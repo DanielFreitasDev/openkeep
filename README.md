@@ -1,64 +1,210 @@
+<div align="center">
+
+<img src="apps/web/public/favicon.svg" width="88" height="88" alt="OpenKeep logo">
+
 # OpenKeep
 
-**An open-source, self-hostable notes app that faithfully reproduces the Google Keep web experience** — appearance, behavior and workflows — with original code and a modern, sustainable architecture.
+**The Google Keep experience — self-hosted and open source.**
 
+Notes, checklists, labels, reminders, drawings and real-time sharing, on your own server and in your own PostgreSQL.
+
+[![CI](https://github.com/DanielFreitasDev/openkeep/actions/workflows/ci.yml/badge.svg)](https://github.com/DanielFreitasDev/openkeep/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/DanielFreitasDev/openkeep?sort=semver)](https://github.com/DanielFreitasDev/openkeep/releases/latest)
+[![Docker image](https://img.shields.io/badge/ghcr.io-openkeep-2496ED?logo=docker&logoColor=white)](https://github.com/DanielFreitasDev/openkeep/pkgs/container/openkeep)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
+
+**English** · [Português (Brasil)](README.pt-BR.md)
+
+[Quick start](#-quick-start) · [Features](#-features) · [AI assistants](#-ai-assistants-mcp) · [Documentation](#-documentation) · [Contributing](#-contributing)
+
+</div>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/board-dark.png">
+  <img alt="The OpenKeep board: pinned and other notes in a masonry grid, with colors, labels, checklists and images" src="docs/images/board-light.png">
+</picture>
+
+> [!NOTE]
 > OpenKeep is an independent open-source project. It is **not affiliated with, endorsed by, or sponsored by Google**. "Google Keep" is a trademark of Google LLC. All UI artwork in this repository is original.
 
-## Why
+## ✨ Why OpenKeep
 
-Google Keep is beloved and has no credible self-hosted twin. OpenKeep reproduces the Keep **web** app (keep.google.com) as faithfully as practical: masonry grid, pinned/others sections, checklists with indenting, the 12 note colors with distinct dark-theme palettes, labels, archive, 7-day trash, collaboration with per-user pin/color/labels, instant search with filter tiles, keyboard shortcuts, undo snackbars — the whole feel.
+Google Keep is loved for its speed and simplicity, yet it has no credible self-hosted twin. OpenKeep reproduces the Keep **web app** as faithfully as practical (the masonry grid, pinned and other sections, checklists with indenting, the 12 note colors with their dark-theme palettes, labels, archive, a 7-day trash, keyboard shortcuts, undo snackbars) with original code and a modern architecture.
 
-Where Google has *removed* features (native reminders moved to Google Tasks in late 2025), OpenKeep deliberately keeps the classic behavior: native date/time reminders with recurrence and web-push notifications.
+Where Google removed a feature, OpenKeep keeps the classic behavior: native reminders with recurrence and push notifications are still here. And where Keep stops, OpenKeep goes a step further, with view-only sharing, public links, Markdown, file attachments, webhooks and first-class support for AI assistants.
 
-## Feature highlights (v1.0)
+## 🎬 See it in action
 
-- Text notes with Keep's exact formatting set (H1/H2/normal, bold/italic/underline) and autosave
-- Checklists: Enter-splitting, one-level indent, drag reorder, collapsible "Completed items"
-- Pin/archive/trash (7-day retention), manual drag ordering, grid/list views
-- 12 colors + 9 original background illustrations, light & dark themes
-- Labels (50 max), `#` quick-labeling, label routes
-- Native reminders: presets, custom date/time, recurrence, web push
-- Sharing with per-user pin/archive/color/labels/reminders and ~1s realtime sync — "can edit" or "can view", the level Keep never had
-- Full-text search (English + Portuguese, accent-insensitive) with Keep's filter tiles
-- Images on notes, link preview chips, version history with `.md` download
-- Multi-select with bulk actions, complete keyboard shortcut map (`?` to view)
-- Markdown as you type, plus `.md` import/export
-- Google Takeout import, JSON export
-- Installable PWA with cached reads
-- i18n: English and Português (Brasil)
-- MCP server for AI assistants (Claude Code/Desktop/API) — everything the UI does, via API tokens ([`docs/MCP.md`](docs/MCP.md))
-- Outgoing webhooks — signed POSTs when your notes change, for n8n, Zapier and Home Assistant
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/demo-compose.gif" alt="Creating a checklist from the composer, then ticking an item on its card"></td>
+    <td width="50%"><img src="docs/images/demo-search.gif" alt="Opening search with its filter tiles, searching for a word, then filtering by lists"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Capture in seconds</b><br>Notes and checklists save as you type.</td>
+    <td align="center"><b>Find anything</b><br>Instant full-text search with filter tiles and operators.</td>
+  </tr>
+</table>
 
-See [`docs/FEATURES.md`](docs/FEATURES.md) for the exhaustive catalog and [`docs/PARITY.md`](docs/PARITY.md) for the side-by-side parity checklist.
+<p align="center">
+  <img src="docs/images/demo-organize.gif" width="80%" alt="Coloring and pinning a note, then switching to the dark theme">
+  <br>
+  <b>Organize your way</b>: colors, pins, labels, and a dark theme that follows your system.
+</p>
 
-## Quick start (development)
+### 📱 Made for your phone, too
 
-Prereqs: [mise](https://mise.jdx.dev), Docker + Compose v2.
+Install it as an app (PWA). On small screens it switches to a layout of its own: a search pill, a floating action button, a full-screen editor and bottom sheets.
+
+<p align="center">
+  <img src="docs/images/phones.png" width="900" alt="OpenKeep on a phone: the board, a checklist open in the editor, and the dark theme">
+</p>
+
+## 🚀 Features
+
+<table>
+<tr>
+<td valign="top" width="50%">
+
+**📝 Notes and checklists**
+- Rich text (headings, bold, italic, underline), simple tables and Markdown as you type
+- Checklists with indenting, drag to reorder and a collapsible "Completed items" section
+- Autosave, version history with `.md` download, in-editor undo and redo
+
+**🗂 Organization**
+- Pin, archive and a 7-day trash; manual drag ordering in grid or list view
+- 12 colors and 9 original background illustrations, in light and dark
+- Labels with sub-labels, colors and emoji, plus `#` quick-labeling
+- Note templates and PIN-protected notes
+
+**⏰ Reminders**
+- Morning/afternoon/evening presets, any date and time, and recurrence
+- Web-push notifications and an iCalendar feed
+
+</td>
+<td valign="top" width="50%">
+
+**🤝 Sharing**
+- Collaborators who **can edit** or **can view**, synced in about a second
+- Your own pin, color, labels and reminders on every shared note
+- Public read-only links that can expire
+
+**🖼 Media**
+- Images, in-browser audio recording, and any file (PDF, documents, archives)
+- Drawings with pens, zoom and lasso selection, even on top of a photo
+- Rich link previews
+
+**🔍 Search and speed**
+- Accent-insensitive full-text search (English and Portuguese) with filter tiles and operators such as `label:`, `color:` and `has:`
+- Multi-select with bulk actions and Keep's complete keyboard map (press `?`)
+
+**🔌 Integrations**
+- An MCP server for AI assistants, plus signed outgoing webhooks
+- Google Takeout and Markdown import; JSON export
+
+</td>
+</tr>
+</table>
+
+The exhaustive catalog is in [`docs/FEATURES.md`](docs/FEATURES.md), and [`docs/PARITY.md`](docs/PARITY.md) compares OpenKeep with Google Keep side by side.
+
+## 🏁 Quick start
+
+### Self-host with Docker
+
+Every release publishes a multi-arch image (`linux/amd64`, `linux/arm64`) and a ready-to-use `compose.yml`:
 
 ```sh
-git clone <this repo> && cd openkeep
-mise install          # node 24 + pnpm 11 (pinned)
-pnpm install
-cp .env.example .env  # defaults work for dev; set BETTER_AUTH_SECRET
-pnpm dev              # starts Postgres (compose), API :3000, web :5173
+mkdir openkeep && cd openkeep
+curl -LO https://github.com/DanielFreitasDev/openkeep/releases/latest/download/compose.yml
+cat > .env <<ENV
+POSTGRES_PASSWORD=$(openssl rand -hex 16)
+BETTER_AUTH_SECRET=$(openssl rand -hex 32)
+APP_URL=https://keep.example.com
+ENV
+docker compose --env-file .env up -d
 ```
 
-Open http://localhost:5173.
+The app listens on `127.0.0.1:3000`; put your TLS reverse proxy (Caddy, Traefik, nginx) in front of it. To upgrade, download the newer `compose.yml` and run `docker compose up -d` again: migrations run at boot. [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) covers optional features, backups and hardening, and [`deploy/README.md`](deploy/README.md) shows a native setup without Docker.
 
-Useful scripts: `pnpm check` (lint + typecheck) · `pnpm test` (unit + integration) · `pnpm test:e2e` (Playwright) · `pnpm db:migrate` · `pnpm db:seed`.
+### Run it locally
 
-## Deployment
+Prerequisites: [mise](https://mise.jdx.dev) (Node 24 and pnpm 11) and Docker.
 
-Docker Compose (app + Postgres 18) behind your TLS reverse proxy (Caddy/Traefik), using the published image `ghcr.io/danielfreitasdev/openkeep` (amd64 + arm64) or a build from source. See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+```sh
+git clone https://github.com/DanielFreitasDev/openkeep.git && cd openkeep
+mise install && pnpm install
+cp .env.example .env   # then set BETTER_AUTH_SECRET: openssl rand -base64 33
+pnpm dev               # Postgres, the API on :3000 and the web app on :5173
+```
 
-## Architecture
+Open http://localhost:5173, or run `pnpm db:seed` first for a demo account (`demo@openkeep.local` / `demo-password`).
 
-SPA (React 19 + Vite) + Fastify API in one monorepo; PostgreSQL 18 (FTS, uuidv7); Drizzle ORM; Better Auth; pg-boss jobs; WebSocket realtime; online-first with optimistic UI. Details in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), decisions in [`docs/DECISIONS.md`](docs/DECISIONS.md).
+## 🤖 AI assistants (MCP)
 
-## Roadmap (post-1.0)
+OpenKeep ships a full [Model Context Protocol](https://modelcontextprotocol.io) server at `/api/mcp`, so AI assistants can do everything the UI can. Hosted apps such as claude.ai and ChatGPT connect with OAuth 2.1: point the connector at your instance and sign in. Local clients use a personal access token:
 
-Drawings (full Keep tool set), audio recording + optional transcription, OCR "grab image text", auto-classification, optional LLM list assistant, native CSS masonry when cross-browser, full local-first offline.
+```sh
+claude mcp add --transport http openkeep https://keep.example.com/api/mcp \
+  --header "Authorization: Bearer okp_…"
+```
 
-## License
+Changes an assistant makes appear live in your open tabs. Setup for every client is in [`docs/MCP.md`](docs/MCP.md).
 
-[MIT](LICENSE) © 2026 OpenKeep contributors
+## 🏗 Architecture
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    SPA["Web app<br/>React 19 PWA"]
+    AI["AI assistants<br/>MCP clients"]
+  end
+  subgraph Server["Fastify 5 server, one origin"]
+    API["REST API + WebSocket"]
+    MCP["MCP endpoint<br/>/api/mcp"]
+    Jobs["pg-boss jobs<br/>reminders, imports, trash"]
+  end
+  SPA -->|HTTPS and WebSocket| API
+  AI -->|Streamable HTTP, OAuth 2.1| MCP
+  MCP -->|same REST layer| API
+  API --> DB[("PostgreSQL 18<br/>full-text search")]
+  Jobs --> DB
+  API --> Files[("Attachment storage")]
+```
+
+A pnpm + Turborepo monorepo in strict TypeScript:
+
+- `apps/web` — React 19, Vite, TanStack Router and Query, Zustand, Tailwind 4, TipTap
+- `apps/server` — Fastify 5, Drizzle ORM, Better Auth, pg-boss
+- `packages/mcp` and `packages/shared`, plus a Playwright `e2e` suite
+
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) explains how it is built, and [`docs/DECISIONS.md`](docs/DECISIONS.md) explains why.
+
+## 📚 Documentation
+
+| Document | What's inside |
+| --- | --- |
+| [Features](docs/FEATURES.md) | The exhaustive feature catalog |
+| [Keep parity](docs/PARITY.md) | Side-by-side comparison with Google Keep |
+| [Deployment](docs/DEPLOYMENT.md) | Docker Compose, reverse proxy, backups, security posture |
+| [Native deployment](deploy/README.md) | systemd behind a Cloudflare Tunnel on a VPS |
+| [MCP](docs/MCP.md) | Connecting AI assistants |
+| [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/DECISIONS.md) | How it is built, and why |
+| [Roadmap](docs/ROADMAP.md) | What comes next |
+| [API reference](docs/openapi.json) | The OpenAPI spec (Swagger UI at `/api/docs` in development) |
+| [Engineering guides](docs/guides/README.md) | The practices contributors and AI agents follow |
+
+## 🗺 Roadmap
+
+Next up: optional audio transcription, OCR ("Grab image text"), automatic classification, an optional AI list assistant, native CSS masonry once browsers ship it, and full local-first offline editing. The living backlog is in [`docs/ROADMAP.md`](docs/ROADMAP.md).
+
+## 🤝 Contributing
+
+Contributions are welcome! Start with [`CONTRIBUTING.md`](CONTRIBUTING.md), and please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Found a security issue? Report it privately as described in [`SECURITY.md`](SECURITY.md).
+
+AI coding agents get their own entry point: [`AGENTS.md`](AGENTS.md) holds the project rules, and [`LEARNING.md`](LEARNING.md) collects the traps earlier work ran into.
+
+## 📄 License
+
+[MIT](LICENSE) © 2026 OpenKeep contributors.
