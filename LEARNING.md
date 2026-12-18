@@ -1,0 +1,32 @@
+# LEARNING.md — project knowledge base
+
+Read the entries related to your task. Details live in `docs/learning/`; the format and the maintenance procedure are in `docs/guides/CONTEXT.md` Parts 3–6.
+
+## Bugs and fixes
+
+- [Writes to one note are ordered, and no-op saves are dropped](docs/learning/bug-offline-writes-ordered-per-note.md) — new note mutations go through `noteWriteChain`; concurrent replays let the stale save win.
+- [Shortcuts on Enter must leave focused controls alone](docs/learning/bug-enter-swallowed-by-shortcuts.md) — the grid's bare Enter swallowed every focused link and button.
+- [Authenticate WebSockets in preValidation](docs/learning/bug-websocket-auth-before-upgrade.md) — `@fastify/websocket` upgrades inside the handler; checks there come too late.
+- [Unstable refs and draggable cards swallow clicks](docs/learning/bug-unstable-ref-and-drag-eat-clicks.md) — inline ref callbacks caused a render loop that detached buttons mid-click.
+- [A drag preview must show only drops the order can deliver](docs/learning/bug-drag-preview-must-match-drop.md) — reuse `dropSlot`; index math must lift the dragged row out first.
+
+## Environment, dependency and library gotchas
+
+- [`pnpm test -- <pattern>` runs the whole suite](docs/learning/gotcha-pnpm-test-double-dash.md) — pass the Vitest pattern without `--`.
+- [Running a production build locally](docs/learning/gotcha-local-production-run.md) — restart after rebuilds, use localhost, pin the locale; e2e with port 3000 taken.
+- [The strict CSP exists only in production](docs/learning/gotcha-production-csp-not-in-dev.md) — inline scripts, `blob:` and inlined `data:` fonts work in Vite dev and break in the served build.
+- [The service worker must not answer /api navigations](docs/learning/gotcha-service-worker-api-navigation.md) — the app-shell fallback swallowed OAuth callbacks and downloads.
+- [Editor popovers must hand the caret back synchronously](docs/learning/gotcha-editor-popover-focus-handoff.md) — focus sits on `<body>` for a frame and keystrokes vanish.
+- [Imports keep their timestamps; sharp must tolerate phone JPEGs](docs/learning/gotcha-import-timestamps-and-sharp-failon.md) — `touchNote: false` and `failOn: 'none'`.
+- [Measure images on the stored bytes, after rotation](docs/learning/gotcha-image-size-after-exif-rotation.md) — EXIF-rotated photos and animated GIFs report a size nobody sees.
+
+## Architecture decisions
+
+- [Client-side limits on every database pool](docs/learning/decision-database-client-limits.md) — connect, read and keepalive limits via `poolConfig()`; no `statement_timeout`, for poolers.
+- [Native US English is the repository standard](docs/learning/decision-us-english-standard.md) — the guides were adapted; Portuguese only in translations and fixtures.
+
+## Approaches that did NOT work
+
+## Performance notes
+
+## External references

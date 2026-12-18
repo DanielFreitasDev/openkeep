@@ -14,7 +14,7 @@ Run the verification gate from the repo root, in this order. Stop and fix failur
 
 Then check the two CI-breakers that are easy to forget:
 
-- Any server route/schema changed → regenerate `docs/openapi.json` with `UPDATE_OPENAPI=1 pnpm --filter @openkeep/server test -- openapi` and include the diff in the commit.
+- Any server route/schema changed → regenerate `docs/openapi.json` with `UPDATE_OPENAPI=1 pnpm --filter @openkeep/server test openapi` and include the diff in the commit.
 - Any EN locale string added or changed → mirror it in pt-BR under `apps/web/src/i18n/locales/` (the parity test in `pnpm test` enforces this).
 
 Report pass/fail per step with the failing output. Do not declare the change done while any step is red.
