@@ -18,3 +18,11 @@ e2e/blob-report/
 .claude/scheduled_tasks.lock
 dist-release/
 .idea/
+
+# Personal agent files (shared instructions live in AGENTS.md and CLAUDE.md)
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Skill evaluation runs: only the eval definitions are versioned
+.claude/skills/*-workspace/*
+!.claude/skills/*-workspace/evals/
