@@ -40,6 +40,8 @@ export const zUserSettings = z.object({
   noteSort: zNoteSort,
   /** Sidebar shortcuts, in the order they were saved (newest last). */
   savedSearches: z.array(zSavedSearch).max(LIMITS.savedSearchesPerUserMax),
+  /** OpenKeep-only features in the UI (off = the Keep experience as is). */
+  openkeepExtras: z.boolean(),
 });
 
 export const zUserSettingsPatch = zUserSettings.partial();

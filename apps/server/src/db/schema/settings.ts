@@ -41,6 +41,12 @@ export const userSettings = pgTable(
      */
     savedSearches: jsonb().$type<SavedSearch[]>().notNull().default(sql`'[]'::jsonb`),
     /**
+     * OpenKeep's own features (markdown, sub-labels, templates, sort, merge…)
+     * change Keep's menus and flows, so they stay out of the default
+     * experience until the person turns this on (account menu, reversible).
+     */
+    openkeepExtras: boolean().notNull().default(false),
+    /**
      * scrypt hash of the optional PIN that unlocks protected notes, as a
      * shortcut for retyping the account password. Null = no PIN. Never part of
      * the settings DTO — setting or clearing it goes through /api/protection,

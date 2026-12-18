@@ -19,6 +19,7 @@ function toDto(row: SettingsRow): UserSettings {
     viewMode: row.viewMode as UserSettings['viewMode'],
     noteSort: row.noteSort as UserSettings['noteSort'],
     savedSearches: row.savedSearches,
+    openkeepExtras: row.openkeepExtras,
   };
 }
 

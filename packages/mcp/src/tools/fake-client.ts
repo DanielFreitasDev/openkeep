@@ -60,6 +60,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   noteSort: 'manual',
   viewMode: 'grid',
   savedSearches: [],
+  openkeepExtras: false,
 };
 
 /**

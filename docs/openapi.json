@@ -331,6 +331,9 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "openkeepExtras": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -344,7 +347,8 @@
                     "timezone",
                     "viewMode",
                     "noteSort",
-                    "savedSearches"
+                    "savedSearches",
+                    "openkeepExtras"
                   ],
                   "additionalProperties": false
                 }
@@ -439,6 +443,9 @@
                         "q"
                       ]
                     }
+                  },
+                  "openkeepExtras": {
+                    "type": "boolean"
                   }
                 }
               }
@@ -529,6 +536,9 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "openkeepExtras": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -542,7 +552,8 @@
                     "timezone",
                     "viewMode",
                     "noteSort",
-                    "savedSearches"
+                    "savedSearches",
+                    "openkeepExtras"
                   ],
                   "additionalProperties": false
                 }

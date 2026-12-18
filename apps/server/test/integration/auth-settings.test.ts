@@ -55,6 +55,7 @@ describe('auth & settings', () => {
       viewMode: 'grid',
       noteSort: 'manual',
       savedSearches: [],
+      openkeepExtras: false,
     });
   });
 

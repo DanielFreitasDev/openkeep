@@ -1,0 +1,1 @@
+ALTER TABLE "user_settings" ADD COLUMN "openkeep_extras" boolean DEFAULT false NOT NULL;
