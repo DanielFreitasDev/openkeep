@@ -7,30 +7,31 @@ import type { DragLocationHistory } from '@atlaskit/pragmatic-drag-and-drop/type
 import { Menu } from '@base-ui/react/menu';
 import { Popover } from '@base-ui/react/popover';
 import addSvg from '@material-symbols/svg-700/outlined/add.svg?raw';
-import addAlertSvg from '@material-symbols/svg-700/outlined/add_alert.svg?raw';
-import archiveSvg from '@material-symbols/svg-700/outlined/archive.svg?raw';
-import brushSvg from '@material-symbols/svg-700/outlined/brush.svg?raw';
-import checkboxSvg from '@material-symbols/svg-700/outlined/check_box.svg?raw';
-import closeSvg from '@material-symbols/svg-700/outlined/close.svg?raw';
 import dragSvg from '@material-symbols/svg-700/outlined/drag_indicator.svg?raw';
-import formatSvg from '@material-symbols/svg-700/outlined/format_color_text.svg?raw';
-import imageSvg from '@material-symbols/svg-700/outlined/image.svg?raw';
-import pinSvg from '@material-symbols/svg-700/outlined/keep.svg?raw';
-import pinFilledSvg from '@material-symbols/svg-700/outlined/keep-fill.svg?raw';
-import moreSvg from '@material-symbols/svg-700/outlined/more_vert.svg?raw';
 import noteStackSvg from '@material-symbols/svg-700/outlined/note_stack.svg?raw';
-import paletteSvg from '@material-symbols/svg-700/outlined/palette.svg?raw';
-import personAddSvg from '@material-symbols/svg-700/outlined/person_add.svg?raw';
 import redoSvg from '@material-symbols/svg-700/outlined/redo.svg?raw';
-import undoSvg from '@material-symbols/svg-700/outlined/undo.svg?raw';
 import type { Collaborator, NoteBackground, NoteColor, SetReminder } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import addAlertSvg from '../../assets/icons/add-alert.svg?raw';
+import archiveSvg from '../../assets/icons/archive.svg?raw';
+import brushSvg from '../../assets/icons/brush.svg?raw';
+import checkboxSvg from '../../assets/icons/check-box.svg?raw';
+import closeSvg from '../../assets/icons/close.svg?raw';
+import imageSvg from '../../assets/icons/image.svg?raw';
+import moreSvg from '../../assets/icons/more-vert.svg?raw';
+import paletteSvg from '../../assets/icons/palette.svg?raw';
+import personAddSvg from '../../assets/icons/person-add.svg?raw';
+import pinSvg from '../../assets/icons/pin.svg?raw';
+import pinFilledSvg from '../../assets/icons/pin-filled.svg?raw';
+import formatSvg from '../../assets/icons/text-format.svg?raw';
+import undoSvg from '../../assets/icons/undo.svg?raw';
 import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js';
 import { useCollaboratorMutations } from '../../hooks/use-collaborator-mutations.js';
+import { useExtras } from '../../hooks/use-extras.js';
 import { useKeyScope } from '../../hooks/use-key-scope.js';
 import { useLabelMutations } from '../../hooks/use-label-mutations.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
@@ -46,7 +47,7 @@ import { dropSlot, moveToSlot } from '../../lib/reorder.js';
 import { NOTE_INPUT_RULES, noteExtensions, returnCaretOnCancel } from '../../lib/tiptap.js';
 import { useSnackbarStore } from '../../stores/snackbar.js';
 import { Icon } from '../Icon.js';
-import { IconButton, iconButtonClass } from '../IconButton.js';
+import { headerButtonClass, IconButton, iconButtonClass } from '../IconButton.js';
 import { LabelChips } from '../labels/LabelChips.js';
 import { LabelPicker } from '../labels/LabelPicker.js';
 import { ColorPicker } from './ColorPicker.js';
@@ -107,6 +108,7 @@ export function Composer() {
   });
   const [notePicker, setNotePicker] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
+  const extras = useExtras();
   const { data: hasTemplates } = useQuery({ ...notesQuery, select: selectHasTemplates });
 
   // While composing, block grid/base shortcuts entirely (same as the editor
@@ -502,12 +504,12 @@ export function Composer() {
   );
 
   return (
-    <div className="mx-auto mt-8 mb-6 w-full max-w-[600px] px-4">
+    <div className="mx-auto mt-8 mb-4 w-full max-w-[600px]">
       {/* biome-ignore lint/a11y/noStaticElementInteractions: shortcuts bubble up from the inner inputs */}
       <div
         ref={rootRef}
         data-no-marquee
-        className="rounded-lg border shadow-(--elevation-2)"
+        className="rounded-lg border shadow-(--k-composer-shadow)"
         style={{
           background: `var(--note-${color})`,
           borderColor: isDefaultColor ? 'var(--outline)' : 'transparent',
@@ -521,13 +523,24 @@ export function Composer() {
         }}
       >
         {!expanded ? (
-          <div className="flex items-center py-1 pr-2 pl-4">
+          // Keep's collapsed bar: a 44px field whose hint sits 16px in and 12px
+          // down, and three 48px actions hung from the top edge, 6px apart and
+          // 12px off the right.
+          <div className="relative h-[44px]">
+            {/* The hint is a layer over the field, as in Keep: drawn as plain
+                text it gets the same greyscale antialiasing (a native
+                placeholder renders with colour fringes). */}
+            <div
+              aria-hidden
+              className="pointer-events-none absolute top-0 left-0 px-4 pt-3 font-display text-(--k-composer-hint) text-base leading-[22.08px]"
+            >
+              {t('takeANote')}
+            </div>
             <input
               ref={collapsedRef}
               type="text"
-              placeholder={t('takeANote')}
               aria-label={t('takeANote')}
-              className="h-10 w-full bg-transparent font-medium text-[0.95rem] text-on-surface outline-none placeholder:text-on-surface-variant"
+              className="h-[44px] w-full bg-transparent px-4 pt-3 pb-[10px] font-display text-base text-on-surface leading-[22px] outline-none"
               onClick={() => setExpanded(true)}
               onKeyDown={(e) => {
                 // Focused on load (Keep) but expands only on click/typing.
@@ -539,32 +552,38 @@ export function Composer() {
               }}
               readOnly
             />
-            <IconButton
-              svg={checkboxSvg}
-              label={t('newList')}
-              className="text-on-surface-variant"
-              onClick={startList}
-            />
-            <IconButton
-              svg={brushSvg}
-              label={t('newNoteWithDrawing')}
-              className="text-on-surface-variant"
-              onClick={startDrawing}
-            />
-            <IconButton
-              svg={imageSvg}
-              label={t('newNoteWithImage')}
-              className="text-on-surface-variant"
-              onClick={() => newNoteImageRef.current?.click()}
-            />
-            {hasTemplates && (
+            <div className="absolute top-[-1px] right-[11px] flex gap-1.5">
               <IconButton
-                svg={noteStackSvg}
-                label={t('newFromTemplate')}
-                className="text-on-surface-variant"
-                onClick={() => setShowTemplates(true)}
+                svg={checkboxSvg}
+                label={t('newList')}
+                bare
+                className={headerButtonClass}
+                onClick={startList}
               />
-            )}
+              <IconButton
+                svg={brushSvg}
+                label={t('newNoteWithDrawing')}
+                bare
+                className={headerButtonClass}
+                onClick={startDrawing}
+              />
+              <IconButton
+                svg={imageSvg}
+                label={t('newNoteWithImage')}
+                bare
+                className={headerButtonClass}
+                onClick={() => newNoteImageRef.current?.click()}
+              />
+              {extras && hasTemplates && (
+                <IconButton
+                  svg={noteStackSvg}
+                  label={t('newFromTemplate')}
+                  bare
+                  className={headerButtonClass}
+                  onClick={() => setShowTemplates(true)}
+                />
+              )}
+            </div>
             <input
               ref={newNoteImageRef}
               type="file"

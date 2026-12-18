@@ -16,7 +16,8 @@
       "!**/drizzle/meta",
       "!docs/openapi.json",
       "!pnpm-lock.yaml",
-      "!apps/web/src/styles/app.css"
+      "!apps/web/src/styles/app.css",
+      "!apps/web/src/assets/icons"
     ]
   },
   "formatter": {

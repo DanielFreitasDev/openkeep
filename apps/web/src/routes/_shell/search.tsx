@@ -195,7 +195,7 @@ function SearchView() {
   const nothing = hasAny && active.length === 0 && archived.length === 0;
 
   return (
-    <div className="px-3 py-4 md:px-6 md:py-6">
+    <div className="px-3 py-4 md:px-0 md:py-6">
       {/* Active filter chips, and the shortcut this whole screen can become */}
       {hasAny && (
         <div className="mx-auto mb-6 flex max-w-[960px] flex-wrap items-center gap-2">

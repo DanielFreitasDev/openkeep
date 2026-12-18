@@ -52,11 +52,14 @@ describe('layoutMasonry', () => {
 });
 
 describe('columnsForWidth', () => {
-  it('matches Keep: floor((w+16)/(240+16)), min 1', () => {
-    expect(columnsForWidth(240)).toBe(1);
-    expect(columnsForWidth(495)).toBe(1);
-    expect(columnsForWidth(496)).toBe(2);
-    expect(columnsForWidth(1024)).toBe(4);
+  it('matches Keep: floor((w-16)/(240+16)), min 1', () => {
+    expect(columnsForWidth(272)).toBe(1);
+    expect(columnsForWidth(527)).toBe(1);
+    expect(columnsForWidth(528)).toBe(2);
+    // keep.google.com at a 1440px window (1148px of content): four columns.
+    expect(columnsForWidth(1148)).toBe(4);
+    expect(columnsForWidth(1295)).toBe(4);
+    expect(columnsForWidth(1296)).toBe(5);
     expect(columnsForWidth(100)).toBe(1);
   });
 });

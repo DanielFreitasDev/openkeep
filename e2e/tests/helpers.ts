@@ -21,6 +21,17 @@ export async function signUpFreshUser(context: BrowserContext, name = 'E2E User'
 }
 
 /**
+ * Turns on the account's "OpenKeep extras" — the features Keep does not have
+ * (markdown, templates, sort, protection, print, …) stay out of the default
+ * experience until then. Call it after signing up and before the page loads,
+ * so the settings the app fetches already carry it.
+ */
+export async function enableExtras(context: BrowserContext): Promise<void> {
+  const res = await context.request.patch('/api/settings', { data: { openkeepExtras: true } });
+  expect(res.ok(), `enabling extras failed: ${res.status()}`).toBeTruthy();
+}
+
+/**
  * Create a note through the composer, waiting until the card appears.
  *
  * The title is typed key by key rather than `fill()`ed, and then read back

@@ -87,5 +87,6 @@
   "unlockUsePassword": "Use password instead",
   "unlockUsePin": "Use PIN instead",
   "unlockConfirm": "Unlock",
-  "noteProtected": "Note protected"
+  "noteProtected": "Note protected",
+  "archiveNote": "Archive"
 }

@@ -1,6 +1,11 @@
 @import 'tailwindcss';
+@import './fonts.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Keep's hover styles are plain :hover. Tailwind 4 wraps `hover:` in
+   @media (hover: hover), which drops them wherever the primary pointer cannot
+   hover (a touchscreen laptop, a pointerless renderer) — match Keep instead. */
+@custom-variant hover (&:hover);
 
 /*
  * Design tokens. The semantic layer (surface/on-surface/outline/primary) and
@@ -39,6 +44,25 @@
   --note-blossom: #f6e2dd;
   --note-clay: #e9e3d4;
   --note-chalk: #efeff1;
+
+  /* Keep web's chrome, measured on keep.google.com (light). */
+  --k-icon: #444746;
+  --k-header-icon: #000;
+  --k-hover: rgba(60, 64, 67, 0.08);
+  --k-hover-strong: rgba(95, 99, 104, 0.157);
+  --k-search-bg: #f0f4f9;
+  --k-search-text: #1f1f1f;
+  --k-wordmark: #1f1f1f;
+  --k-menu-bg: #fff;
+  --k-menu-text: #3c4043;
+  --k-menu-hover: rgba(0, 0, 0, 0.08);
+  --k-menu-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 2px 6px 2px rgba(60, 64, 67, 0.15);
+  --k-composer-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 2px 6px 2px rgba(60, 64, 67, 0.15);
+  --k-nav-icon: #5f6368;
+  --k-nav-hover: #f1f3f4;
+  --k-composer-hint: rgba(0, 0, 0, 0.6);
+  --k-divider: rgba(0, 0, 0, 0.1);
+  --k-glyph: #000;
 
   --card-w: 240px;
   --gutter: 16px;
@@ -94,6 +118,24 @@
   --note-blossom: #6c394f;
   --note-clay: #4b443a;
   --note-chalk: #232427;
+
+  --k-icon: #c4c7c5;
+  --k-header-icon: #fff;
+  --k-hover: rgba(232, 234, 237, 0.08);
+  --k-hover-strong: rgba(232, 234, 237, 0.157);
+  --k-search-bg: #282a2c;
+  --k-search-text: #e3e3e3;
+  --k-wordmark: #e3e3e3;
+  --k-menu-bg: #2d2e30;
+  --k-menu-text: #e8eaed;
+  --k-menu-hover: rgba(255, 255, 255, 0.08);
+  --k-menu-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.6), 0 2px 6px 2px rgba(0, 0, 0, 0.3);
+  --k-composer-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.6), 0 2px 6px 2px rgba(0, 0, 0, 0.3);
+  --k-nav-icon: #9aa0a6;
+  --k-nav-hover: rgba(232, 234, 237, 0.08);
+  --k-composer-hint: rgba(255, 255, 255, 0.6);
+  --k-divider: rgba(255, 255, 255, 0.1);
+  --k-glyph: #fff;
 }
 
 @theme inline {
@@ -108,6 +150,9 @@
   --color-accent-container: var(--accent-container);
 
   --font-sans: 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Keep's two Google Sans voices (styles/fonts.css): the chrome and the note text. */
+  --font-display: 'Google Sans', 'Roboto', Arial, sans-serif;
+  --font-text: 'Google Sans Text', 'Google Sans', 'Roboto', Arial, sans-serif;
 }
 
 html,
@@ -121,6 +166,9 @@ body {
   color: var(--on-surface);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  /* Only the Google Sans Text faces carry an opsz axis: this selects the text
+     design (Keep's "Google Sans Text") and is ignored by every other face. */
+  font-variation-settings: 'opsz' 17;
 }
 
 /* Material Symbols inline SVG icons inherit text color. */
@@ -134,10 +182,97 @@ body {
   fill: currentColor;
 }
 
-/* Subtle scrollbars, Keep-like. */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--outline) transparent;
+/* Scrollbars: Keep web's classic Google bars — 16px tracks with a 6px-inset
+   thumb, the page's own one 12px wide (measured on keep.google.com). Chrome
+   ignores these pseudo-elements wherever the standard scrollbar-width or
+   scrollbar-color is set, so those two must stay unset. */
+body {
+  overflow-y: auto;
+}
+::-webkit-scrollbar {
+  height: 16px;
+  overflow: visible;
+  width: 16px;
+}
+::-webkit-scrollbar-track {
+  background-clip: padding-box;
+  border: solid transparent;
+  border-width: 0 0 0 4px;
+}
+::-webkit-scrollbar-track:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+  box-shadow: inset 1px 0 0 rgba(0, 0, 0, 0.1);
+}
+::-webkit-scrollbar-track:active {
+  background-color: rgba(0, 0, 0, 0.05);
+  box-shadow:
+    inset 1px 0 0 rgba(0, 0, 0, 0.14),
+    inset -1px 0 0 rgba(0, 0, 0, 0.07);
+}
+::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0.2);
+  background-clip: padding-box;
+  border: solid transparent;
+  border-width: 1px 1px 1px 6px;
+  min-height: 28px;
+  padding: 100px 0 0;
+  box-shadow:
+    inset 1px 1px 0 rgba(0, 0, 0, 0.1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.07);
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(0, 0, 0, 0.4);
+  box-shadow: inset 1px 1px 1px rgba(0, 0, 0, 0.25);
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-button {
+  height: 0;
+  width: 0;
+}
+body::-webkit-scrollbar {
+  width: 12px;
+}
+body::-webkit-scrollbar-track-piece {
+  background-clip: padding-box;
+  background-color: #f5f5f5;
+  border: 0 solid #fff;
+  box-shadow:
+    inset 1px 0 0 rgba(0, 0, 0, 0.14),
+    inset -1px 0 0 rgba(0, 0, 0, 0.07);
+}
+body::-webkit-scrollbar-thumb {
+  border-width: 1px 1px 1px 2px;
+}
+body::-webkit-scrollbar-track-piece:horizontal {
+  border-width: 3px 0 0;
+  box-shadow:
+    inset 0 1px 0 rgba(0, 0, 0, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.07);
+}
+body::-webkit-scrollbar-thumb:horizontal {
+  border-width: 5px 1px 1px;
+}
+.dark ::-webkit-scrollbar-track:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.2);
+}
+.dark ::-webkit-scrollbar-track:active {
+  background-color: rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 1px 0 0 rgba(255, 255, 255, 0.25),
+    inset -1px 0 0 rgba(255, 255, 255, 0.15);
+}
+.dark ::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.3);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.15),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.1);
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.6);
+  box-shadow: inset 1px 1px 1px rgba(255, 255, 255, 0.37);
 }
 
 /* Note content typography — card previews (.note-body) and the TipTap editor. */

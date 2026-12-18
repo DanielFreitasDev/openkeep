@@ -50,13 +50,17 @@ export function layoutMasonry(
   return { rects, containerHeight: tallest > 0 ? tallest - gutter : 0, colHeights };
 }
 
-/** Keep's column fit: floor((w + gutter) / (cardW + gutter)), min 1. */
+/**
+ * Keep's column fit, measured on keep.google.com across 390–1920px: over the
+ * full content width (no side padding), floor((w − gutter) / (cardW + gutter)),
+ * min 1 — so Keep's grid gains a column 16px later than a gutter-only fit.
+ */
 export function columnsForWidth(
   width: number,
   cardW: number = CARD_W,
   gutter: number = GUTTER,
 ): number {
-  return Math.max(1, Math.floor((width + gutter) / (cardW + gutter)));
+  return Math.max(1, Math.floor((width - gutter) / (cardW + gutter)));
 }
 
 /** Total grid width for centering. */

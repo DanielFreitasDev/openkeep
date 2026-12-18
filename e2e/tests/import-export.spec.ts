@@ -9,7 +9,7 @@ test('export produces a downloadable zip from the Import / Export dialog', async
   await page.goto('/');
   await composeNote(page, { title: 'Exportable', body: 'take me with you' });
 
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'OpenKeep account' }).click();
   await page.getByRole('menuitem', { name: 'Import / Export' }).click();
 
   const dialog = page.getByRole('dialog', { name: 'Import / Export' });

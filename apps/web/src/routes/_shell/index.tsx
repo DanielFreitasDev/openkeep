@@ -33,7 +33,7 @@ function NotesView() {
   usePublishViewOrder(useMemo(() => [...pinned, ...others].map((n) => n.id), [pinned, others]));
 
   return (
-    <div className="px-3 pt-3 pb-28 md:px-6 md:pt-0 md:pb-16">
+    <div className="px-3 pt-3 pb-28 md:px-0 md:pt-0 md:pb-4">
       {/* Mobile creates through the FAB instead (Keep-app layout). */}
       <div className="hidden md:block">
         <Composer />
@@ -42,33 +42,27 @@ function NotesView() {
       {isEmpty ? (
         <EmptyView svg={lightbulbSvg} text={t('emptyStateNotes')} />
       ) : (
-        <div className="mx-auto flex max-w-full flex-col gap-4">
+        // Keep's rhythm under the composer: 32px down to "PINNED" (16 when
+        // there is no caption), and 72px from the pinned cards to "OTHERS".
+        <div className={`mx-auto flex max-w-full flex-col ${pinned.length > 0 ? 'pt-8' : 'pt-4'}`}>
           {pinned.length > 0 && (
-            <>
-              <SectionHeader label={t('pinnedSection')} />
-              <NotesGrid
-                notes={pinned}
-                viewMode={viewMode}
-                {...(noteSort === 'manual' && { dndSection: 'pinned' as const })}
-              />
-              {others.length > 0 && <SectionHeader label={t('othersSection')} />}
-            </>
+            <NotesGrid
+              notes={pinned}
+              viewMode={viewMode}
+              label={t('pinnedSection')}
+              {...(noteSort === 'manual' && { dndSection: 'pinned' as const })}
+            />
           )}
-          <NotesGrid
-            notes={others}
-            viewMode={viewMode}
-            {...(noteSort === 'manual' && { dndSection: 'others' as const })}
-          />
+          <div className={pinned.length > 0 && others.length > 0 ? 'mt-[72px]' : ''}>
+            <NotesGrid
+              notes={others}
+              viewMode={viewMode}
+              {...(pinned.length > 0 && others.length > 0 && { label: t('othersSection') })}
+              {...(noteSort === 'manual' && { dndSection: 'others' as const })}
+            />
+          </div>
         </div>
       )}
     </div>
-  );
-}
-
-function SectionHeader({ label }: { label: string }) {
-  return (
-    <h2 className="mx-auto w-full max-w-full px-1 font-medium text-[0.6875rem] text-on-surface-variant uppercase tracking-wider">
-      {label}
-    </h2>
   );
 }

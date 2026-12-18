@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { cardByTitle, signUpFreshUser } from './helpers.js';
+import { cardByTitle, enableExtras, signUpFreshUser } from './helpers.js';
 
 /**
  * Markdown: the note understands it as typed, pasted, exported and imported.
@@ -13,6 +13,7 @@ import { cardByTitle, signUpFreshUser } from './helpers.js';
 
 test.beforeEach(async ({ context, page }) => {
   await signUpFreshUser(context);
+  await enableExtras(context);
   await page.goto('/');
   await expect(page.getByLabel('Take a note…')).toBeVisible();
 });
@@ -211,7 +212,7 @@ test('a note downloads as .md and comes back as a note', async ({ page }) => {
   await page.keyboard.press('Escape');
 
   // …and the same text imports back as a note.
-  await page.getByLabel('Settings', { exact: true }).click();
+  await page.getByRole('button', { name: 'OpenKeep account' }).click();
   await page.getByRole('menuitem', { name: 'Import / Export' }).click();
   await page.locator('input[type="file"][accept*=".md"]').setInputFiles({
     name: 'imported.md',

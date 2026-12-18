@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { composeNote, signUpFreshUser } from './helpers.js';
+import { composeNote, enableExtras, signUpFreshUser } from './helpers.js';
 
 /** Card order as rendered — the open-card button carries the title as its label. */
 async function gridOrder(page: Page): Promise<string[]> {
@@ -22,6 +22,7 @@ test('sorts the grid by title, creation and edit date, and comes back to manual 
   page,
 }) => {
   await signUpFreshUser(context);
+  await enableExtras(context);
   await page.goto('/');
   await expect(page.getByLabel('Take a note…')).toBeVisible();
 

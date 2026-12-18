@@ -1,25 +1,26 @@
 import { Menu } from '@base-ui/react/menu';
 import { Popover } from '@base-ui/react/popover';
-import addAlertSvg from '@material-symbols/svg-700/outlined/add_alert.svg?raw';
-import archiveSvg from '@material-symbols/svg-700/outlined/archive.svg?raw';
-import checkCircleSvg from '@material-symbols/svg-700/outlined/check_circle.svg?raw';
-import deleteForeverSvg from '@material-symbols/svg-700/outlined/delete_forever.svg?raw';
-import imageSvg from '@material-symbols/svg-700/outlined/image.svg?raw';
-import pinSvg from '@material-symbols/svg-700/outlined/keep.svg?raw';
-import pinFilledSvg from '@material-symbols/svg-700/outlined/keep-fill.svg?raw';
 import lockSvg from '@material-symbols/svg-700/outlined/lock.svg?raw';
 import lockOpenSvg from '@material-symbols/svg-700/outlined/lock_open.svg?raw';
-import moreSvg from '@material-symbols/svg-700/outlined/more_vert.svg?raw';
-import paletteSvg from '@material-symbols/svg-700/outlined/palette.svg?raw';
-import personAddSvg from '@material-symbols/svg-700/outlined/person_add.svg?raw';
-import restoreSvg from '@material-symbols/svg-700/outlined/restore_from_trash.svg?raw';
-import unarchiveSvg from '@material-symbols/svg-700/outlined/unarchive.svg?raw';
 import type { FullNote } from '@openkeep/shared';
 import { useNavigate } from '@tanstack/react-router';
 import { memo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import addAlertSvg from '../../assets/icons/add-alert.svg?raw';
+import archiveSvg from '../../assets/icons/archive.svg?raw';
+import checkCircleSvg from '../../assets/icons/check-circle.svg?raw';
+import deleteForeverSvg from '../../assets/icons/delete-forever.svg?raw';
+import imageSvg from '../../assets/icons/image.svg?raw';
+import moreSvg from '../../assets/icons/more-vert.svg?raw';
+import paletteSvg from '../../assets/icons/palette.svg?raw';
+import personAddSvg from '../../assets/icons/person-add.svg?raw';
+import pinSvg from '../../assets/icons/pin.svg?raw';
+import pinFilledSvg from '../../assets/icons/pin-filled.svg?raw';
+import restoreSvg from '../../assets/icons/restore-from-trash.svg?raw';
+import unarchiveSvg from '../../assets/icons/unarchive.svg?raw';
 import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js';
 import { useNoteFromTemplate } from '../../hooks/use-create-note.js';
+import { useExtras } from '../../hooks/use-extras.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
 import { usePrintNote } from '../../hooks/use-print-note.js';
 import { useProtectionMutations, useRevealed } from '../../hooks/use-protection.js';
@@ -32,9 +33,10 @@ import { useUiStore } from '../../stores/ui.js';
 import type { Direction } from '../grid/focus.js';
 import { nextInDirection } from '../grid/focus.js';
 import { Icon } from '../Icon.js';
-import { IconButton, iconButtonClass } from '../IconButton.js';
+import { cardButtonClass, IconButton } from '../IconButton.js';
 import { NoteLabelChips } from '../labels/LabelChips.js';
 import { NoteLabelPicker } from '../labels/LabelPicker.js';
+import { keepMenuItemClass, keepMenuPopupClass } from '../menu-styles.js';
 import { ColorPicker } from './ColorPicker.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
 import { LinkPreviewChips } from './LinkPreviewChips.js';
@@ -47,9 +49,6 @@ import { NoteReminderPicker } from './ReminderPicker.js';
 import { HighlightedText } from './SearchHighlight.js';
 import { NoteShareDialog } from './ShareDialog.js';
 import { VersionHistoryDialog } from './VersionHistoryDialog.js';
-
-const menuItemClass =
-  'flex cursor-default select-none items-center px-4 py-2 text-sm text-on-surface outline-none data-[highlighted]:bg-(--surface-hover)';
 
 /** Arrow keys steer the roving tab stop; j/k (global) stay reading order. */
 const ARROWS: Record<string, Direction | undefined> = {
@@ -100,6 +99,7 @@ export const NoteCard = memo(function NoteCard({
   const revealed = useRevealed();
   const protection = useProtectionMutations();
   const isOpenInEditor = useUiStore((s) => s.openEditorNoteId === note.id);
+  const extras = useExtras();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showLabelPicker, setShowLabelPicker] = useState(false);
@@ -170,6 +170,7 @@ export const NoteCard = memo(function NoteCard({
   };
 
   const isDefaultColor = note.color === 'default';
+  const hasChecked = note.items.some((i) => i.checked);
   const isEmpty =
     !note.title && !note.bodyHtml && note.items.length === 0 && note.attachments.length === 0;
 
@@ -178,7 +179,7 @@ export const NoteCard = memo(function NoteCard({
       ref={rootRef}
       data-selected={isSelected || undefined}
       data-editor-open={isOpenInEditor || undefined}
-      className={`group relative flex flex-col rounded-lg border transition-shadow duration-100 hover:shadow-(--elevation-2) max-md:select-none max-md:rounded-xl ${
+      className={`group relative flex flex-col rounded-lg border transition-[box-shadow] duration-[218ms] ease-in hover:shadow-(--elevation-2) max-md:select-none max-md:rounded-xl ${
         isSelected ? 'ring-2 ring-(--on-surface)' : isFocused ? 'ring-2 ring-(--primary)' : ''
       }`}
       style={{
@@ -187,36 +188,36 @@ export const NoteCard = memo(function NoteCard({
       }}
     >
       {!trashed && (
-        <div
-          className={`absolute -top-2 -left-2 z-20 transition-opacity duration-100 max-md:hidden ${
-            isSelected || selectionActive
-              ? 'opacity-100'
-              : 'opacity-0 group-hover:opacity-100 has-[:focus-visible]:opacity-100'
+        // Keep's select mark: a 20px white disc 7px outside the corner, the
+        // 24px check-circle glyph filling it, shown on hover.
+        <button
+          type="button"
+          aria-label={isSelected ? t('deselectNote') : t('selectNote')}
+          data-tooltip={isSelected ? t('deselectNote') : t('selectNote')}
+          className={`absolute -top-[7px] -left-[7px] z-20 flex h-5 w-5 items-center justify-center rounded-full bg-surface text-(--k-glyph) outline-none transition-opacity duration-[218ms] focus-visible:opacity-100 max-md:hidden ${
+            isSelected || selectionActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
           }`}
+          onClick={(e) => {
+            e.stopPropagation();
+            toggleSelect(note.id);
+          }}
         >
-          <IconButton
-            svg={checkCircleSvg}
-            label={isSelected ? t('deselectNote') : t('selectNote')}
-            size={28}
-            iconSize={22}
-            className={`rounded-full bg-surface ${isSelected ? 'text-on-surface' : 'text-on-surface-variant'}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              toggleSelect(note.id);
-            }}
-          />
-        </div>
+          <Icon svg={checkCircleSvg} size={24} className="flex-none" />
+        </button>
       )}
       <NoteBackgroundArt background={note.background} />
 
       {!trashed && (
-        <div className="absolute top-1 right-1 z-10 opacity-0 transition-opacity duration-100 focus-within:opacity-100 group-hover:opacity-100 max-md:hidden">
+        // The pin sits 6px down and 8px in, inside Keep's top toolbar, which
+        // fades to 54% on hover (so the glyph reads at 38%).
+        <div className="absolute top-1.5 right-2 z-10 opacity-0 transition-opacity duration-[218ms] ease-in focus-within:opacity-100 group-hover:opacity-54 max-md:hidden">
           <IconButton
             svg={note.pinned ? pinFilledSvg : pinSvg}
             label={note.pinned ? t('unpinNote') : t('pinNote')}
-            size={38}
-            iconSize={20}
-            className="text-on-surface-variant"
+            size={34}
+            iconSize={24}
+            bare
+            className={cardButtonClass}
             onClick={() => m.togglePin(note)}
           />
         </div>
@@ -279,12 +280,12 @@ export const NoteCard = memo(function NoteCard({
               </div>
             )}
             <NoteImages note={note} />
-            <div className="px-4 pt-3 pb-2">
-              {note.title && (
-                <div className="mb-1.5 break-words pr-7 font-semibold text-[1.1875rem] text-on-surface leading-7 max-md:pr-0 max-md:text-[1rem] max-md:leading-6">
-                  <HighlightedText text={note.title} />
-                </div>
-              )}
+            {note.title && (
+              <div className="min-h-[38px] whitespace-pre-wrap break-words px-4 pt-4 font-display text-[20px] text-on-surface leading-[25px] tracking-[0.285714px] max-md:text-[1rem] max-md:leading-6">
+                <HighlightedText text={note.title} />
+              </div>
+            )}
+            <div className={`px-4 pb-3 ${note.title ? 'pt-3' : 'pt-4'}`}>
               {isEmpty ? (
                 <div className="py-3 text-[1rem] text-on-surface-variant">{t('emptyNote')}</div>
               ) : (
@@ -318,7 +319,7 @@ export const NoteCard = memo(function NoteCard({
         </ul>
       )}
 
-      <div className="relative flex h-[38px] items-center gap-0.5 px-1.5 pb-0.5 opacity-0 transition-opacity duration-100 focus-within:opacity-100 group-hover:opacity-100 max-md:hidden">
+      <div className="relative my-1 flex h-[34px] opacity-0 transition-opacity duration-[218ms] ease-in focus-within:opacity-100 group-hover:opacity-100 has-[[data-popup-open]]:opacity-100 max-md:hidden">
         {trashed ? (
           <>
             <IconButton
@@ -326,7 +327,8 @@ export const NoteCard = memo(function NoteCard({
               label={t('trash:deleteForever')}
               size={34}
               iconSize={18}
-              className="text-on-surface-variant"
+              bare
+              className={`${cardButtonClass} mx-[3px]`}
               onClick={() => setConfirmDelete(true)}
             />
             <IconButton
@@ -334,88 +336,19 @@ export const NoteCard = memo(function NoteCard({
               label={t('trash:restore')}
               size={34}
               iconSize={18}
-              className="text-on-surface-variant"
+              bare
+              className={`${cardButtonClass} mx-[3px]`}
               onClick={() => m.restoreWithUndo(note)}
-            />
-          </>
-        ) : hidden ? (
-          // A locked card keeps exactly the two things that are about the card
-          // — its colour and which pile it sits in — plus the way back in.
-          <>
-            <IconButton
-              svg={lockOpenSvg}
-              label={t('unlockNote')}
-              size={34}
-              iconSize={18}
-              className="text-on-surface-variant"
-              onClick={() => setUnlockPrompt(note.id)}
-            />
-            <Popover.Root>
-              <Popover.Trigger
-                aria-label={t('backgroundOptions')}
-                data-tooltip={t('backgroundOptions')}
-                className={iconButtonClass}
-                style={{ width: 34, height: 34 }}
-              >
-                <Icon svg={paletteSvg} size={18} />
-              </Popover.Trigger>
-              <Popover.Portal>
-                <Popover.Positioner className="z-50" sideOffset={4}>
-                  <Popover.Popup className="z-40 rounded-lg border border-(--outline-variant) bg-surface shadow-(--elevation-3)">
-                    <ColorPicker
-                      color={note.color}
-                      background={note.background}
-                      onColor={(color) => m.patchState.mutate({ id: note.id, patch: { color } })}
-                      onBackground={(background) =>
-                        m.patchState.mutate({ id: note.id, patch: { background } })
-                      }
-                    />
-                  </Popover.Popup>
-                </Popover.Positioner>
-              </Popover.Portal>
-            </Popover.Root>
-            <IconButton
-              svg={note.archived ? unarchiveSvg : archiveSvg}
-              label={note.archived ? t('unarchiveNote') : t('shell:navArchive')}
-              size={34}
-              iconSize={18}
-              className="text-on-surface-variant"
-              onClick={() => (note.archived ? m.unarchiveWithUndo(note) : m.archiveWithUndo(note))}
             />
           </>
         ) : (
           <>
-            <Popover.Root>
-              <Popover.Trigger
-                aria-label={t('reminders:addReminder')}
-                data-tooltip={t('reminders:addReminder')}
-                className={iconButtonClass}
-                style={{ width: 34, height: 34 }}
-              >
-                <Icon svg={addAlertSvg} size={18} />
-              </Popover.Trigger>
-              <Popover.Portal>
-                <Popover.Positioner className="z-50" sideOffset={4}>
-                  <Popover.Popup className="rounded-lg border border-(--outline-variant) bg-surface shadow-(--elevation-3)">
-                    <ReminderPickerPop note={note} />
-                  </Popover.Popup>
-                </Popover.Positioner>
-              </Popover.Portal>
-            </Popover.Root>
-
-            <IconButton
-              svg={personAddSvg}
-              label={t('sharing:collaborator')}
-              size={34}
-              iconSize={18}
-              className="text-on-surface-variant"
-              onClick={() => setShowShare(true)}
-            />
+            {/* Keep's order: background, remind, collaborator, image, archive, more. */}
             <Popover.Root>
               <Popover.Trigger
                 aria-label={t('backgroundOptions')}
                 data-tooltip={t('backgroundOptions')}
-                className={iconButtonClass}
+                className={`${cardButtonClass} mx-[3px]`}
                 style={{ width: 34, height: 34 }}
               >
                 <Icon svg={paletteSvg} size={18} />
@@ -436,14 +369,56 @@ export const NoteCard = memo(function NoteCard({
               </Popover.Portal>
             </Popover.Root>
 
-            {canEdit && (
+            {hidden ? (
+              // A locked card keeps what is about the card — its colour and
+              // which pile it sits in — plus the way back in.
+              <IconButton
+                svg={lockOpenSvg}
+                label={t('unlockNote')}
+                size={34}
+                iconSize={18}
+                bare
+                className={`${cardButtonClass} mx-[3px]`}
+                onClick={() => setUnlockPrompt(note.id)}
+              />
+            ) : (
               <>
+                <Popover.Root>
+                  <Popover.Trigger
+                    aria-label={t('reminders:addReminder')}
+                    data-tooltip={t('reminders:addReminder')}
+                    className={`${cardButtonClass} mx-[3px]`}
+                    style={{ width: 34, height: 34 }}
+                  >
+                    <Icon svg={addAlertSvg} size={18} />
+                  </Popover.Trigger>
+                  <Popover.Portal>
+                    <Popover.Positioner className="z-50" sideOffset={4}>
+                      <Popover.Popup className="rounded-lg border border-(--outline-variant) bg-surface shadow-(--elevation-3)">
+                        <ReminderPickerPop note={note} />
+                      </Popover.Popup>
+                    </Popover.Positioner>
+                  </Popover.Portal>
+                </Popover.Root>
+
+                <IconButton
+                  svg={personAddSvg}
+                  label={t('sharing:collaborator')}
+                  size={34}
+                  iconSize={18}
+                  bare
+                  className={`${cardButtonClass} mx-[3px]`}
+                  onClick={() => setShowShare(true)}
+                />
+
                 <IconButton
                   svg={imageSvg}
                   label={t('addImage')}
                   size={34}
                   iconSize={18}
-                  className="text-on-surface-variant"
+                  bare
+                  className={`${cardButtonClass} mx-[3px]`}
+                  disabled={!canEdit}
                   onClick={() => fileInputRef.current?.click()}
                 />
                 <input
@@ -462,89 +437,145 @@ export const NoteCard = memo(function NoteCard({
 
             <IconButton
               svg={note.archived ? unarchiveSvg : archiveSvg}
-              label={note.archived ? t('unarchiveNote') : t('shell:navArchive')}
+              label={note.archived ? t('unarchiveNote') : t('archiveNote')}
               size={34}
               iconSize={18}
-              className="text-on-surface-variant"
+              bare
+              className={`${cardButtonClass} mx-[3px]`}
               onClick={() => (note.archived ? m.unarchiveWithUndo(note) : m.archiveWithUndo(note))}
             />
 
-            <Menu.Root>
-              <Menu.Trigger
-                aria-label={t('more')}
-                data-tooltip={t('more')}
-                className={iconButtonClass}
-                style={{ width: 34, height: 34 }}
-              >
-                <Icon svg={moreSvg} size={18} />
-              </Menu.Trigger>
-              <Menu.Portal>
-                <Menu.Positioner className="z-50" sideOffset={2}>
-                  <Menu.Popup className="z-40 min-w-44 rounded-lg border border-(--outline-variant) bg-surface py-1.5 shadow-(--elevation-3)">
-                    {canEdit && (
-                      <Menu.Item className={menuItemClass} onClick={() => m.trashWithUndo(note)}>
-                        {t('deleteNote')}
-                      </Menu.Item>
-                    )}
-                    <Menu.Item className={menuItemClass} onClick={() => setShowLabelPicker(true)}>
-                      {note.labelIds.length > 0 ? t('labels:changeLabels') : t('labels:addLabel')}
-                    </Menu.Item>
-                    {note.isTemplate ? (
+            {!hidden && (
+              <Menu.Root>
+                <Menu.Trigger
+                  aria-label={t('more')}
+                  data-tooltip={t('more')}
+                  className={cardButtonClass}
+                  style={{ width: 34, height: 34 }}
+                >
+                  <Icon svg={moreSvg} size={18} />
+                </Menu.Trigger>
+                <Menu.Portal>
+                  <Menu.Positioner className="z-50" sideOffset={0} align="start">
+                    <Menu.Popup className={`${keepMenuPopupClass} rounded-none`}>
                       <Menu.Item
-                        className={menuItemClass}
-                        onClick={() => noteFromTemplate(note.id)}
+                        className={keepMenuItemClass}
+                        onClick={() => setShowLabelPicker(true)}
                       >
-                        {t('useTemplate')}
+                        {note.labelIds.length > 0 ? t('labels:changeLabels') : t('labels:addLabel')}
                       </Menu.Item>
-                    ) : (
-                      <Menu.Item className={menuItemClass} onClick={() => m.copy.mutate(note.id)}>
-                        {t('makeACopy')}
-                      </Menu.Item>
-                    )}
-                    <Menu.Item
-                      className={menuItemClass}
-                      onClick={() => m.toggleTemplateWithUndo(note)}
-                    >
-                      {note.isTemplate ? t('removeFromTemplates') : t('saveAsTemplate')}
-                    </Menu.Item>
-                    <Menu.Item
-                      className={menuItemClass}
-                      onClick={() =>
-                        note.locked
-                          ? protection.unprotect.mutate(note.id)
-                          : protection.protect.mutate(note.id)
-                      }
-                    >
-                      {note.locked ? t('removeProtection') : t('protectNote')}
-                    </Menu.Item>
-                    <Menu.Item className={menuItemClass} onClick={() => setShowVersions(true)}>
-                      {t('editor:versionHistory')}
-                    </Menu.Item>
-                    <Menu.Item className={menuItemClass} onClick={() => downloadNoteMarkdown(note)}>
-                      {t('editor:downloadMarkdown')}
-                    </Menu.Item>
-                    <Menu.Item className={menuItemClass} onClick={() => printNote(note)}>
-                      {t('editor:print')}
-                    </Menu.Item>
-                    {canEdit && (
+                      {canEdit && (
+                        <Menu.Item
+                          className={keepMenuItemClass}
+                          onClick={() =>
+                            void navigate({
+                              to: '.',
+                              search: (old: Record<string, unknown>) => ({
+                                ...old,
+                                note: note.id,
+                                drawing: 'new',
+                              }),
+                              resetScroll: false,
+                            })
+                          }
+                        >
+                          {t('editor:addDrawing')}
+                        </Menu.Item>
+                      )}
+                      {note.isTemplate ? (
+                        <Menu.Item
+                          className={keepMenuItemClass}
+                          onClick={() => noteFromTemplate(note.id)}
+                        >
+                          {t('useTemplate')}
+                        </Menu.Item>
+                      ) : (
+                        <Menu.Item
+                          className={keepMenuItemClass}
+                          onClick={() => m.copy.mutate(note.id)}
+                        >
+                          {t('makeACopy')}
+                        </Menu.Item>
+                      )}
+                      {canEdit && note.type === 'list' && hasChecked && (
+                        <>
+                          <Menu.Item
+                            className={keepMenuItemClass}
+                            onClick={() => m.uncheckAll.mutate(note.id)}
+                          >
+                            {t('editor:uncheckAllItems')}
+                          </Menu.Item>
+                          <Menu.Item
+                            className={keepMenuItemClass}
+                            onClick={() => m.deleteChecked.mutate(note.id)}
+                          >
+                            {t('editor:deleteCheckedItems')}
+                          </Menu.Item>
+                        </>
+                      )}
+                      {canEdit && (
+                        <Menu.Item
+                          className={keepMenuItemClass}
+                          onClick={() =>
+                            m.convert.mutate({
+                              id: note.id,
+                              to: note.type === 'list' ? 'text' : 'list',
+                            })
+                          }
+                        >
+                          {note.type === 'list'
+                            ? t('editor:hideCheckboxes')
+                            : t('editor:showCheckboxes')}
+                        </Menu.Item>
+                      )}
                       <Menu.Item
-                        className={menuItemClass}
-                        onClick={() =>
-                          m.convert.mutate({
-                            id: note.id,
-                            to: note.type === 'list' ? 'text' : 'list',
-                          })
-                        }
+                        className={keepMenuItemClass}
+                        onClick={() => setShowVersions(true)}
                       >
-                        {note.type === 'list'
-                          ? t('editor:hideCheckboxes')
-                          : t('editor:showCheckboxes')}
+                        {t('editor:versionHistory')}
                       </Menu.Item>
-                    )}
-                  </Menu.Popup>
-                </Menu.Positioner>
-              </Menu.Portal>
-            </Menu.Root>
+                      {extras && (
+                        <>
+                          <Menu.Item
+                            className={keepMenuItemClass}
+                            onClick={() => m.toggleTemplateWithUndo(note)}
+                          >
+                            {note.isTemplate ? t('removeFromTemplates') : t('saveAsTemplate')}
+                          </Menu.Item>
+                          <Menu.Item
+                            className={keepMenuItemClass}
+                            onClick={() =>
+                              note.locked
+                                ? protection.unprotect.mutate(note.id)
+                                : protection.protect.mutate(note.id)
+                            }
+                          >
+                            {note.locked ? t('removeProtection') : t('protectNote')}
+                          </Menu.Item>
+                          <Menu.Item
+                            className={keepMenuItemClass}
+                            onClick={() => downloadNoteMarkdown(note)}
+                          >
+                            {t('editor:downloadMarkdown')}
+                          </Menu.Item>
+                          <Menu.Item className={keepMenuItemClass} onClick={() => printNote(note)}>
+                            {t('editor:print')}
+                          </Menu.Item>
+                        </>
+                      )}
+                      {canEdit && (
+                        <Menu.Item
+                          className={`${keepMenuItemClass} relative mt-1 before:absolute before:-top-0.5 before:right-3 before:left-3 before:h-px before:bg-(--outline-variant)`}
+                          onClick={() => m.trashWithUndo(note)}
+                        >
+                          {t('deleteNote')}
+                        </Menu.Item>
+                      )}
+                    </Menu.Popup>
+                  </Menu.Positioner>
+                </Menu.Portal>
+              </Menu.Root>
+            )}
           </>
         )}
       </div>

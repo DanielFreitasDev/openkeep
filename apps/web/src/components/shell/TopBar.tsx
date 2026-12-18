@@ -1,20 +1,22 @@
 import arrowBackSvg from '@material-symbols/svg-700/outlined/arrow_back.svg?raw';
-import closeSvg from '@material-symbols/svg-700/outlined/close.svg?raw';
 import cloudDoneSvg from '@material-symbols/svg-700/outlined/cloud_done.svg?raw';
 import gridViewSvg from '@material-symbols/svg-700/outlined/grid_view.svg?raw';
-import menuSvg from '@material-symbols/svg-700/outlined/menu.svg?raw';
 import progressActivitySvg from '@material-symbols/svg-700/outlined/progress_activity.svg?raw';
-import refreshSvg from '@material-symbols/svg-700/outlined/refresh.svg?raw';
-import searchSvg from '@material-symbols/svg-700/outlined/search.svg?raw';
-import viewAgendaSvg from '@material-symbols/svg-700/outlined/view_agenda.svg?raw';
 import type { UserSettings } from '@openkeep/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useRouterState, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import closeSvg from '../../assets/icons/close.svg?raw';
+import menuSvg from '../../assets/icons/menu.svg?raw';
+import refreshSvg from '../../assets/icons/refresh.svg?raw';
+import searchSvg from '../../assets/icons/search.svg?raw';
+import viewAgendaSvg from '../../assets/icons/view-agenda.svg?raw';
+import { useExtras } from '../../hooks/use-extras.js';
 import { patchSettings, settingsQuery } from '../../lib/queries.js';
 import { useUiStore } from '../../stores/ui.js';
-import { IconButton } from '../IconButton.js';
+import { Icon } from '../Icon.js';
+import { headerButtonClass, IconButton } from '../IconButton.js';
 import { AccountMenu } from './AccountMenu.js';
 import { SettingsMenu } from './SettingsMenu.js';
 import { SortMenu } from './SortMenu.js';
@@ -25,6 +27,7 @@ export function TopBar() {
   const setDrawerOpen = useUiStore((s) => s.setMobileDrawerOpen);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const extras = useExtras();
   const pathname = useRouterState({ select: (st) => st.location.pathname });
   const urlSearch = useSearch({ strict: false }) as { q?: string };
   const onSearchRoute = pathname === '/search';
@@ -74,62 +77,88 @@ export function TopBar() {
       label={viewMode === 'grid' ? t('listView') : t('gridView')}
       size={size}
       iconSize={iconSize}
+      bare={size === undefined}
+      className={size === undefined ? headerButtonClass : undefined}
       onClick={() => toggleView.mutate()}
     />
   );
 
   return (
     <>
-      {/* Desktop: Keep-web bar (hamburger, logo, search field, actions). */}
-      <header className="fixed inset-x-0 top-0 z-30 hidden h-(--topbar-h) items-center gap-1 border-b border-(--outline-variant) bg-surface px-2 md:flex">
-        <IconButton svg={menuSvg} label={t('mainMenu')} onClick={toggleSidebar} />
-
-        <Link to="/" className="flex shrink-0 items-center gap-1 rounded px-1 outline-(--primary)">
-          <img src="/favicon.svg" alt="" className="h-10 w-10 p-1" />
-          <span className="hidden text-[22px] leading-none text-on-surface-variant md:inline">
-            {t('common:appName')}
-          </span>
-        </Link>
-
-        <search className="mx-2 min-w-0 max-w-[720px] flex-1 sm:mx-4">
-          <div className="search-elevated flex h-12 items-center rounded-lg bg-surface-container transition-shadow duration-150">
+      {/* Desktop: Keep-web bar. Geometry mirrors keep.google.com box for box:
+          an 8px inset row of three groups — menu + logo (232px), the search
+          field with the three actions, and the account. */}
+      <header className="fixed inset-x-0 top-0 z-30 hidden h-(--topbar-h) bg-surface shadow-[inset_0_-1px_0_0_var(--outline-variant)] md:block">
+        <div className="flex h-full justify-between p-2">
+          <div className="flex w-[232px] shrink-0 items-center pr-[25px]">
             <IconButton
-              svg={searchSvg}
-              label={t('searchPlaceholder')}
-              iconSize={22}
-              onClick={() => goSearch(searchValue)}
+              svg={menuSvg}
+              label={t('mainMenu')}
+              className="mx-1 text-(--k-icon) hover:bg-(--k-hover)"
+              onClick={toggleSidebar}
             />
-            <input
-              type="text"
-              value={searchValue}
-              placeholder={t('searchPlaceholder')}
-              aria-label={t('searchPlaceholder')}
-              enterKeyHint="search"
-              className="h-full w-full min-w-0 bg-transparent pr-2 text-base text-on-surface outline-none placeholder:text-on-surface-variant"
-              onFocus={() => {
-                if (!onSearchRoute) goSearch('');
-              }}
-              onChange={(e) => goSearch(e.target.value)}
-              onKeyDown={leaveSearch}
-            />
-            {onSearchRoute && (
-              <IconButton
-                svg={closeSvg}
-                label={t('clearSearch')}
-                iconSize={20}
-                onClick={() => void navigate({ to: '/' })}
-              />
-            )}
+            <Link to="/" className="flex shrink-0 items-center outline-(--primary)">
+              <img src="/favicon.svg" alt="" className="h-10 w-11 object-contain" />
+              <span className="whitespace-nowrap font-display text-(--k-wordmark) text-[22px] leading-[48px]">
+                {t('common:appName')}
+              </span>
+            </Link>
           </div>
-        </search>
 
-        <div className="ml-auto flex items-center gap-1">
-          <SyncButton />
-          {sortable && <SortMenu />}
-          {viewToggleButton()}
-          <SettingsMenu />
-          <div className="ml-1 mr-2">
-            <AccountMenu />
+          <div className="flex min-w-0 flex-1 items-center">
+            <search className="min-w-0 flex-1 pr-[30px] pl-[10px]">
+              <div className="search-elevated relative h-12 max-w-[722px] overflow-hidden rounded-lg border border-transparent bg-(--k-search-bg) transition-[background] duration-100 ease-in">
+                <button
+                  type="button"
+                  aria-label={t('searchPlaceholder')}
+                  data-tooltip={t('searchPlaceholder')}
+                  className="absolute top-0 left-0 flex h-[46px] w-14 items-center justify-center px-[5px] text-(--k-icon) outline-none [&:focus-visible_.msym]:bg-(--k-hover) [&:hover_.msym]:bg-(--k-hover)"
+                  onClick={() => goSearch(searchValue)}
+                >
+                  <Icon svg={searchSvg} size={40} className="rounded-full p-2" />
+                </button>
+                <input
+                  type="text"
+                  value={searchValue}
+                  placeholder={t('searchPlaceholder')}
+                  aria-label={t('searchPlaceholder')}
+                  enterKeyHint="search"
+                  className="ml-14 h-[46px] w-[calc(100%-56px)] min-w-0 bg-transparent py-[11px] pr-12 font-display text-(--k-search-text) text-base outline-none placeholder:text-(--k-icon)"
+                  onFocus={() => {
+                    if (!onSearchRoute) goSearch('');
+                  }}
+                  onChange={(e) => goSearch(e.target.value)}
+                  onKeyDown={leaveSearch}
+                />
+                {onSearchRoute && (
+                  <button
+                    type="button"
+                    aria-label={t('clearSearch')}
+                    data-tooltip={t('clearSearch')}
+                    className="absolute top-0 right-0 flex h-[46px] w-14 items-center justify-center px-[5px] text-(--k-icon) outline-none [&:focus-visible_.msym]:bg-(--k-hover) [&:hover_.msym]:bg-(--k-hover)"
+                    onClick={() => void navigate({ to: '/' })}
+                  >
+                    <Icon svg={closeSvg} size={40} className="rounded-full p-2" />
+                  </button>
+                )}
+              </div>
+            </search>
+
+            <div className="flex shrink-0">
+              <SyncButton />
+              {extras && sortable && <SortMenu />}
+              {viewToggleButton()}
+              <SettingsMenu />
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center pr-1 pl-[5px]">
+            {/* Keep's Google-apps launcher sits here; OpenKeep has no app
+                suite, so the slot stays empty and the account keeps its place. */}
+            <span aria-hidden className="w-[42px]" />
+            <div className="py-1 pr-0.5 pl-1.5">
+              <AccountMenu />
+            </div>
           </div>
         </div>
       </header>
@@ -227,9 +256,10 @@ function SyncButton() {
     <IconButton
       svg={phase === 'syncing' ? progressActivitySvg : phase === 'done' ? cloudDoneSvg : refreshSvg}
       label={t('refresh')}
-      className={
+      bare
+      className={`${headerButtonClass} ${
         phase === 'syncing' ? '[&_.msym]:animate-spin motion-reduce:[&_.msym]:animate-none' : ''
-      }
+      }`}
       onClick={refresh}
     />
   );

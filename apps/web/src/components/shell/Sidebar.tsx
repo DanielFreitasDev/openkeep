@@ -1,18 +1,18 @@
-import archiveSvg from '@material-symbols/svg-700/outlined/archive.svg?raw';
 import bookmarkSvg from '@material-symbols/svg-700/outlined/bookmark.svg?raw';
 import chevronRightSvg from '@material-symbols/svg-700/outlined/chevron_right.svg?raw';
-import deleteSvg from '@material-symbols/svg-700/outlined/delete.svg?raw';
-import editSvg from '@material-symbols/svg-700/outlined/edit.svg?raw';
 import labelSvg from '@material-symbols/svg-700/outlined/label.svg?raw';
-import lightbulbSvg from '@material-symbols/svg-700/outlined/lightbulb.svg?raw';
 import noteStackSvg from '@material-symbols/svg-700/outlined/note_stack.svg?raw';
-import notificationsSvg from '@material-symbols/svg-700/outlined/notifications.svg?raw';
 import settingsSvg from '@material-symbols/svg-700/outlined/settings.svg?raw';
 import { flattenLabelTree } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import archiveSvg from '../../assets/icons/archive-nav.svg?raw';
+import notificationsSvg from '../../assets/icons/bell.svg?raw';
+import editSvg from '../../assets/icons/edit.svg?raw';
+import lightbulbSvg from '../../assets/icons/lightbulb.svg?raw';
+import deleteSvg from '../../assets/icons/trash-nav.svg?raw';
 import { useMountTransition } from '../../hooks/use-mount-transition.js';
 import { labelsQuery } from '../../lib/labels-api.js';
 import { selectHasTemplates } from '../../lib/note-selectors.js';
@@ -22,6 +22,9 @@ import { savedSearchTarget } from '../../lib/saved-searches.js';
 import { useUiStore } from '../../stores/ui.js';
 import { Icon } from '../Icon.js';
 import { LabelDot } from '../labels/LabelStyleMenu.js';
+
+/** Where "Open-source licenses" leads: the project's license and its credits. */
+const LICENSES_URL = 'https://github.com/DanielFreitasDev/openKeep/blob/main/LICENSE';
 
 interface NavItem {
   to: string;
@@ -87,12 +90,27 @@ export function Sidebar() {
     return () => document.removeEventListener('keydown', onKey);
   }, [drawerOpen, setDrawerOpen]);
 
+  /**
+   * Keep's rows: 48px tall with a 1px transparent border, the glyph in a 48px
+   * box that starts 13px in whatever the state, and the label 20px after it.
+   * Expanded they run the full 280px with a 25px pill end; on the rail each
+   * is a 48px disc 12px in, so the glyph never moves while the drawer slides.
+   * Phones keep the drawer pills of the mobile layer.
+   */
   const itemClass = (isExpanded: boolean) =>
-    `flex h-12 items-center text-on-surface text-sm font-medium outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--primary) ${
+    `group/nav flex h-12 flex-none items-center border border-transparent font-display font-medium text-on-surface text-sm tracking-[0.25px] outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--primary) ${
       isExpanded
-        ? 'gap-8 pl-6 max-md:mx-3 max-md:rounded-full md:mr-3 md:rounded-r-full'
-        : 'mx-3 w-12 justify-center rounded-full'
-    } hover:bg-(--surface-hover) focus-visible:bg-(--surface-hover)`;
+        ? 'max-md:mx-3 max-md:rounded-full max-md:pl-3 md:w-full md:rounded-r-[25px] md:pl-3'
+        : 'ml-3 w-12 rounded-full'
+    } hover:bg-(--k-nav-hover) focus-visible:bg-(--k-nav-hover)`;
+
+  /** The 24px glyph in Keep's 48×24 box; grey unless its row is the current page. */
+  const navIcon = (svg: string) => (
+    <span className="flex flex-none px-3 text-(--k-nav-icon) group-aria-[current=page]/nav:text-on-surface">
+      <Icon svg={svg} size={24} />
+    </span>
+  );
+  const navText = (text: string) => <span className="ml-5 truncate">{text}</span>;
 
   return (
     <>
@@ -110,10 +128,8 @@ export function Sidebar() {
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         data-entered={drawerEntered || undefined}
-        className={`fixed top-0 bottom-0 left-0 z-40 overflow-y-auto overflow-x-hidden bg-surface pt-2 transition-[width] duration-150 motion-reduce:transition-none max-md:rounded-r-2xl max-md:pt-[calc(0.5rem+env(safe-area-inset-top))] max-md:pb-[env(safe-area-inset-bottom)] max-md:pl-[env(safe-area-inset-left)] md:top-(--topbar-h) md:z-20 ${
-          drawerMounted
-            ? 'drawer-panel block w-(--sidebar-w) shadow-(--elevation-3)'
-            : 'hidden md:block'
+        className={`fixed top-0 bottom-0 left-0 z-40 flex flex-col overflow-y-auto overflow-x-hidden bg-surface pt-2 transition-[width,box-shadow] duration-150 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none max-md:rounded-r-2xl max-md:pt-[calc(0.5rem+env(safe-area-inset-top))] max-md:pb-[env(safe-area-inset-bottom)] max-md:pl-[env(safe-area-inset-left)] md:top-(--topbar-h) md:z-20 ${
+          drawerMounted ? 'drawer-panel w-(--sidebar-w) shadow-(--elevation-3)' : 'max-md:hidden'
         } ${expanded ? 'md:w-(--sidebar-w)' : 'md:w-(--rail-w)'} ${overlay ? 'md:shadow-(--elevation-2)' : ''}`}
       >
         <div className="mb-1 flex h-12 items-center gap-2 px-5 md:hidden">
@@ -135,8 +151,8 @@ export function Sidebar() {
               'aria-current': 'page',
             }}
           >
-            <Icon svg={item.svg} size={24} />
-            {expanded && <span className="truncate">{t(item.labelKey)}</span>}
+            {navIcon(item.svg)}
+            {expanded && navText(t(item.labelKey))}
           </Link>
         ))}
 
@@ -163,7 +179,7 @@ export function Sidebar() {
               }}
               // Indent only while expanded: on the icon rail every label is a
               // 12-unit circle in one column, and nesting has nowhere to go.
-              style={expanded ? { paddingLeft: `${1.5 + depth * 1.25}rem` } : undefined}
+              style={expanded && depth > 0 ? { paddingLeft: `${12 + depth * 20}px` } : undefined}
             >
               {/* The label's own mark where the generic tag icon used to be —
                   the emoji when it has one, otherwise its colour. */}
@@ -172,9 +188,9 @@ export function Sidebar() {
                   <LabelDot label={label} size={22} />
                 </span>
               ) : (
-                <Icon svg={labelSvg} size={24} />
+                navIcon(labelSvg)
               )}
-              {expanded && <span className="truncate">{label.name}</span>}
+              {expanded && navText(label.name)}
             </Link>
             {/* The twisty sits outside the Link: nesting a button inside an
                 anchor is invalid, and collapsing must not navigate. */}
@@ -210,8 +226,8 @@ export function Sidebar() {
           // own `w-12` and push the icon off the column the links sit on.
           className={`${expanded ? 'max-md:w-[calc(100%-1.5rem)] md:w-full' : ''} ${itemClass(expanded)}`}
         >
-          <Icon svg={editSvg} size={24} />
-          {expanded && <span className="truncate">{t('editLabels')}</span>}
+          {navIcon(editSvg)}
+          {expanded && navText(t('editLabels'))}
         </button>
 
         {savedSearches.length > 0 && (
@@ -235,8 +251,8 @@ export function Sidebar() {
               'aria-current': 'page',
             }}
           >
-            <Icon svg={bookmarkSvg} size={24} />
-            {expanded && <span className="truncate">{search.name}</span>}
+            {navIcon(bookmarkSvg)}
+            {expanded && navText(search.name)}
           </Link>
         ))}
 
@@ -252,8 +268,8 @@ export function Sidebar() {
               'aria-current': 'page',
             }}
           >
-            <Icon svg={item.svg} size={24} />
-            {expanded && <span className="truncate">{t(item.labelKey)}</span>}
+            {navIcon(item.svg)}
+            {expanded && navText(t(item.labelKey))}
           </Link>
         ))}
 
@@ -270,6 +286,22 @@ export function Sidebar() {
             <span className="truncate">{t('settings')}</span>
           </button>
         </div>
+
+        {/* Keep's footer link, pinned to the bottom of the expanded drawer. */}
+        {expanded && (
+          <div className="mt-auto hidden md:block">
+            <div className="mt-5 mb-3 pt-1 pb-1.5 pl-6 font-sans text-[15px] leading-[normal]">
+              <a
+                href={LICENSES_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="whitespace-nowrap px-[5px] py-0.5 font-normal text-(--k-nav-icon) text-[12px] leading-[normal] tracking-normal hover:underline"
+              >
+                {t('openSourceLicenses')}
+              </a>
+            </div>
+          </div>
+        )}
       </nav>
     </>
   );

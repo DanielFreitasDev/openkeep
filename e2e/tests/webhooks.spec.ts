@@ -9,7 +9,7 @@ test.beforeEach(async ({ context, page }) => {
 });
 
 async function openWebhooks(page: Page) {
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'OpenKeep account' }).click();
   await page.getByRole('menuitem', { name: 'Webhooks' }).click();
   await expect(page.getByRole('heading', { name: 'Webhooks' })).toBeVisible();
 }

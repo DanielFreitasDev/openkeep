@@ -1,8 +1,15 @@
 import { expect, test } from '@playwright/test';
-import { cardByTitle, cardRootByTitle, composeNote, signUpFreshUser } from './helpers.js';
+import {
+  cardByTitle,
+  cardRootByTitle,
+  composeNote,
+  enableExtras,
+  signUpFreshUser,
+} from './helpers.js';
 
 test.beforeEach(async ({ context, page }) => {
   await signUpFreshUser(context);
+  await enableExtras(context);
   await page.goto('/');
   await expect(page.getByLabel('Take a note…')).toBeVisible();
 });

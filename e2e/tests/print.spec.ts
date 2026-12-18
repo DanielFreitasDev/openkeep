@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { cardByTitle, cardRootByTitle, signUpFreshUser } from './helpers.js';
+import { cardByTitle, cardRootByTitle, enableExtras, signUpFreshUser } from './helpers.js';
 
 /**
  * Print / "Save as PDF". The dialog itself is native and out of Playwright's
@@ -11,6 +11,7 @@ import { cardByTitle, cardRootByTitle, signUpFreshUser } from './helpers.js';
 
 test.beforeEach(async ({ context, page }) => {
   await signUpFreshUser(context);
+  await enableExtras(context);
   // Browser code as a string, like the other specs: the e2e package compiles
   // against Node's libs, so `window` is not a name it knows.
   await page.addInitScript(`

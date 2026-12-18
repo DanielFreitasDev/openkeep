@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
@@ -94,6 +95,14 @@ export default defineConfig({
       devOptions: { enabled: false },
     }),
   ],
+  resolve: {
+    alias: {
+      // Self-hosted Google Sans (styles/fonts.css): the package's font files, by name.
+      '@google-sans': fileURLToPath(
+        new URL('./node_modules/@fontsource-variable/google-sans/files', import.meta.url),
+      ),
+    },
+  },
   server: {
     port: 5173,
     proxy: {

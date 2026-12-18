@@ -67,7 +67,7 @@ function LabelView() {
   }
 
   return (
-    <div className="px-3 pt-4 pb-28 md:px-6 md:py-8">
+    <div className="px-3 pt-4 pb-28 md:px-0 md:py-8">
       <MobileFab labelId={label?.id} />
       <div className="mx-auto flex max-w-full flex-col gap-4">
         {pinned.length > 0 && (

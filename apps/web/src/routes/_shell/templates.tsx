@@ -35,7 +35,7 @@ function TemplatesView() {
     return <EmptyView svg={noteStackSvg} text={t('emptyStateTemplates')} />;
   }
   return (
-    <div className="px-3 py-4 md:px-6 md:py-8">
+    <div className="px-3 py-4 md:px-0 md:py-8">
       <NotesGrid notes={templates ?? []} viewMode={settings?.viewMode ?? 'grid'} />
     </div>
   );

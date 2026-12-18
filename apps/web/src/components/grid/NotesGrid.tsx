@@ -54,6 +54,11 @@ interface NotesGridProps {
   viewMode: 'grid' | 'list';
   /** Enables manual drag-reorder; 'pinned'/'others' also patches pin state. */
   dndSection?: 'pinned' | 'others';
+  /**
+   * Keep's section caption ("PINNED", "OTHERS"): 16px in from the grid's own
+   * left edge, wherever the centered grid lands, 8px above the cards.
+   */
+  label?: string;
 }
 
 /**
@@ -65,7 +70,7 @@ interface NotesGridProps {
  * see the virtualization notes above. A rect a card has not measured yet is
  * sized by `estimateNoteHeight`.
  */
-export function NotesGrid({ notes, viewMode, dndSection }: NotesGridProps) {
+export function NotesGrid({ notes, viewMode, dndSection, label }: NotesGridProps) {
   const m = useNoteMutations();
   const focusedNoteId = useUiStore((s) => s.focusedNoteId);
   const notesRef = useRef(notes);
@@ -454,6 +459,14 @@ export function NotesGrid({ notes, viewMode, dndSection }: NotesGridProps) {
 
   return (
     <div ref={containerRef} className="w-full">
+      {label && (
+        <h2
+          className="mx-auto mb-2 pl-4 font-medium text-[11px] text-on-surface-variant uppercase leading-4 tracking-[0.8px]"
+          style={{ width: innerW || '100%' }}
+        >
+          {label}
+        </h2>
+      )}
       <div
         ref={innerRef}
         className="relative mx-auto"

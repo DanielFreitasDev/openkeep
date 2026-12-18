@@ -38,5 +38,9 @@
   "importExport": "Import / Export",
   "apiTokens": "API tokens",
   "webhooks": "Webhooks",
-  "administration": "Administration"
+  "administration": "Administration",
+  "help": "Help",
+  "appDownloads": "App downloads",
+  "openkeepExtras": "OpenKeep extras",
+  "openSourceLicenses": "Open-source licenses"
 }

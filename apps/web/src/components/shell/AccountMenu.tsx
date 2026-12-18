@@ -1,18 +1,44 @@
 import { Menu } from '@base-ui/react/menu';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { UserSettings } from '@openkeep/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { useExtras } from '../../hooks/use-extras.js';
+import { adminMeQuery } from '../../lib/admin-api.js';
 import { authClient } from '../../lib/auth-client.js';
-import { sessionQuery } from '../../lib/queries.js';
+import { patchSettings, sessionQuery, settingsQuery } from '../../lib/queries.js';
+import { useUiStore } from '../../stores/ui.js';
+import { keepMenuItemClass, keepMenuPopupClass } from '../menu-styles.js';
 
+/**
+ * The avatar. Keep's opens the Google account card; OpenKeep has its own
+ * accounts, so this is where everything Keep has no equivalent for lives —
+ * including the switch that brings OpenKeep's extra features into the rest of
+ * the interface.
+ */
 export function AccountMenu() {
   const { t } = useTranslation('shell');
   const { data: session } = useQuery(sessionQuery);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const setActiveDialog = useUiStore((s) => s.setActiveDialog);
+  const extras = useExtras();
+  // Like labels and saved searches: the entry exists only for whoever it is
+  // for — an instance with no ADMIN_EMAILS shows no sign of a panel.
+  const { data: adminMe } = useQuery(adminMeQuery);
 
   const user = session?.user;
   const initial = (user?.name || user?.email || '?').charAt(0).toUpperCase();
+
+  const toggleExtras = useMutation({
+    mutationFn: (next: boolean) => patchSettings({ openkeepExtras: next }),
+    onMutate: (next) => {
+      queryClient.setQueryData(settingsQuery.queryKey, (old): UserSettings | undefined =>
+        old ? { ...old, openkeepExtras: next } : undefined,
+      );
+    },
+    onSuccess: (data) => queryClient.setQueryData(settingsQuery.queryKey, data),
+  });
 
   const signOut = async () => {
     await authClient.signOut();
@@ -26,21 +52,51 @@ export function AccountMenu() {
       <Menu.Trigger
         aria-label={t('account')}
         data-tooltip={t('account')}
-        className="flex h-8 w-8 items-center justify-center rounded-full bg-primary font-medium text-on-primary text-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-(--primary)"
+        className="flex h-10 w-10 items-center justify-center rounded-full p-1 outline-none hover:bg-(--k-hover) focus-visible:bg-(--k-hover) data-[popup-open]:bg-(--k-hover)"
       >
-        {initial}
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary font-medium text-on-primary text-sm">
+          {initial}
+        </span>
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner className="z-50" sideOffset={6} align="end">
-          <Menu.Popup className="z-50 min-w-64 rounded-lg border border-(--outline-variant) bg-surface py-2 shadow-(--elevation-3)">
-            <div className="border-(--outline-variant) border-b px-4 pt-1 pb-3">
-              <div className="font-medium text-on-surface text-sm">{user?.name}</div>
+          <Menu.Popup className={`${keepMenuPopupClass} min-w-64`}>
+            <div className="border-(--outline-variant) border-b px-[18px] pt-1 pb-3">
+              <div className="font-display font-medium text-on-surface text-sm">{user?.name}</div>
               <div className="text-on-surface-variant text-xs">{user?.email}</div>
             </div>
-            <Menu.Item
-              className="flex cursor-default select-none items-center px-4 py-2.5 text-on-surface text-sm outline-none data-[highlighted]:bg-(--surface-hover)"
-              onClick={() => void signOut()}
+            <Menu.CheckboxItem
+              className={`${keepMenuItemClass} justify-between gap-6`}
+              checked={extras}
+              onCheckedChange={(next) => toggleExtras.mutate(next)}
+              closeOnClick={false}
             >
+              {t('openkeepExtras')}
+              <Menu.CheckboxItemIndicator
+                keepMounted
+                className="text-primary data-[unchecked]:invisible"
+              >
+                ✓
+              </Menu.CheckboxItemIndicator>
+            </Menu.CheckboxItem>
+            <Menu.Item
+              className={keepMenuItemClass}
+              onClick={() => setActiveDialog('import-export')}
+            >
+              {t('importExport')}
+            </Menu.Item>
+            <Menu.Item className={keepMenuItemClass} onClick={() => setActiveDialog('api-tokens')}>
+              {t('apiTokens')}
+            </Menu.Item>
+            <Menu.Item className={keepMenuItemClass} onClick={() => setActiveDialog('webhooks')}>
+              {t('webhooks')}
+            </Menu.Item>
+            {adminMe?.admin && (
+              <Menu.Item className={keepMenuItemClass} onClick={() => setActiveDialog('admin')}>
+                {t('administration')}
+              </Menu.Item>
+            )}
+            <Menu.Item className={keepMenuItemClass} onClick={() => void signOut()}>
               {t('signOut')}
             </Menu.Item>
           </Menu.Popup>
