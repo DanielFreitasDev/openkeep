@@ -116,5 +116,8 @@ export default defineConfig({
   },
   build: {
     sourcemap: true,
+    // Fonts always ship as files. Vite would inline the smallest Roboto subsets as data:
+    // URIs, which the production CSP (`font-src 'self'`) blocks.
+    assetsInlineLimit: (filePath) => (/\.(woff2?|ttf|otf)$/.test(filePath) ? false : undefined),
   },
 });
