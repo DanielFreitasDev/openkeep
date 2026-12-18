@@ -20,7 +20,9 @@ test('Enter follows a focused sidebar link', async ({ page }) => {
 
 test('j then Enter still opens the focused note', async ({ page }) => {
   await composeNote(page, { title: 'Keyboard pick', body: 'opened with j and Enter' });
-  await page.locator('body').click({ position: { x: 5, y: 300 } });
+  // Empty board, right of the single card: (5, 300) used to land on the drawer's
+  // Trash link and navigate away from the note.
+  await page.mouse.click(1100, 650);
   await page.keyboard.press('j');
   await expect(cardByTitle(page, 'Keyboard pick')).toBeFocused();
   await page.keyboard.press('Enter');
