@@ -111,6 +111,34 @@ describe('KeyboardManager scope stack', () => {
     expect(selectAll).toHaveBeenCalledOnce();
   });
 
+  it('leaves Enter and Space to the focused link, button or checkbox', () => {
+    const open = vi.fn();
+    km.push('grid', { enter: open, space: open });
+
+    const link = document.createElement('a');
+    link.href = '/archive';
+    const icon = document.createElement('span');
+    const button = document.createElement('button');
+    button.append(icon);
+    const checkbox = document.createElement('div');
+    checkbox.setAttribute('role', 'checkbox');
+
+    for (const target of [link, button, icon, checkbox]) {
+      for (const key of ['Enter', ' ']) {
+        const event = keyEvent(key, {}, target);
+        km.handle(event);
+        expect(event.defaultPrevented).toBe(false);
+      }
+    }
+    expect(open).not.toHaveBeenCalled();
+
+    // Nothing focused: the grid still opens the note picked with j/k.
+    const event = keyEvent('Enter', {}, document.body);
+    km.handle(event);
+    expect(open).toHaveBeenCalledOnce();
+    expect(event.defaultPrevented).toBe(true);
+  });
+
   it('editable detection covers inputs and contenteditable', () => {
     const input = document.createElement('textarea');
     expect(isEditableTarget(input)).toBe(true);

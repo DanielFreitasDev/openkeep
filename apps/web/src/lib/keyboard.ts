@@ -40,6 +40,27 @@ export function isEditableTarget(target: EventTarget | null): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
 }
 
+/** Controls the browser activates on Enter or Space. */
+const ACTIVATABLE = [
+  'a[href]',
+  'button',
+  'summary',
+  '[role="button"]',
+  '[role="link"]',
+  '[role="checkbox"]',
+  '[role="radio"]',
+  '[role="switch"]',
+  '[role="tab"]',
+  '[role="option"]',
+  '[role="menuitem"]',
+  '[role="menuitemcheckbox"]',
+  '[role="menuitemradio"]',
+].join(', ');
+
+export function isActivatableTarget(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(ACTIVATABLE) !== null;
+}
+
 export class KeyboardManager {
   private stack: ScopeEntry[] = [];
   private listener = (event: KeyboardEvent) => this.handle(event);
@@ -85,6 +106,11 @@ export class KeyboardManager {
       const producesText = !combo.includes('mod+') && !combo.includes('alt+');
       if (producesText || combo === 'mod+a') return;
     }
+
+    // Enter and Space belong to the focused control: a link follows, a button clicks, a
+    // checkbox toggles. The grid binds a bare Enter (open the focused note), and claiming it
+    // here would swallow the activation of every focused link and button on the page.
+    if ((combo === 'enter' || combo === 'space') && isActivatableTarget(event.target)) return;
 
     for (let i = this.stack.length - 1; i >= 0; i--) {
       const entry = this.stack[i]!;
