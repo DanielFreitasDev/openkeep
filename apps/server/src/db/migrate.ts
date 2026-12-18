@@ -4,6 +4,15 @@ import { fileURLToPath } from 'node:url';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
+import { poolConfig } from './client.js';
+
+/**
+ * A migration may rebuild an index over a large instance, so it gets far longer than an
+ * app query. Hitting this limit fails the boot loudly instead of hanging it. The server
+ * keeps running the statement until it finishes; Drizzle applies the pending batch in
+ * one transaction, so the batch then rolls back rather than leaving a half-migrated schema.
+ */
+export const MIGRATION_QUERY_TIMEOUT_MS = 30 * 60_000;
 
 /** Locate the committed drizzle migrations folder from dev (src/) or a bundle (dist/). */
 export function migrationsFolder(): string {
@@ -20,7 +29,9 @@ export function migrationsFolder(): string {
 }
 
 export async function runMigrations(databaseUrl: string): Promise<void> {
-  const pool = new pg.Pool({ connectionString: databaseUrl, max: 1 });
+  const pool = new pg.Pool(
+    poolConfig(databaseUrl, { max: 1, queryTimeoutMs: MIGRATION_QUERY_TIMEOUT_MS }),
+  );
   try {
     await migrate(drizzle({ client: pool }), { migrationsFolder: migrationsFolder() });
   } finally {
