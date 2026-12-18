@@ -1,23 +1,23 @@
-# Deploy nativo (VPS + systemd + Cloudflare Tunnel)
+# Native deploy (VPS + systemd + Cloudflare Tunnel)
 
-Este diretório documenta o deploy **nativo** do OpenKeep numa VPS Linux (Node 24 +
-systemd), atrás de um **Cloudflare Tunnel** — nada é exposto publicamente; o túnel
-alcança o app por `127.0.0.1:54322` (loopback). É uma alternativa ao Docker
-(`docker/`), escolhida para conviver com outros serviços nativos no mesmo host.
+This directory documents the **native** deploy of OpenKeep on a Linux VPS (Node 24 +
+systemd), behind a **Cloudflare Tunnel** — nothing is exposed publicly; the tunnel
+reaches the app at `127.0.0.1:54322` (loopback). It is an alternative to Docker
+(`docker/`), chosen to coexist with other native services on the same host.
 
-Arquitetura: `Cloudflare Tunnel → http://localhost:54322 → openkeep.service (Node/Fastify)`.
-O Fastify serve o SPA e a API na mesma origem (sem CORS). PostgreSQL local dedicado.
+Architecture: `Cloudflare Tunnel → http://localhost:54322 → openkeep.service (Node/Fastify)`.
+Fastify serves the SPA and the API from the same origin (no CORS). A dedicated local PostgreSQL.
 
-## Arquivos
+## Files
 
-| Arquivo | Destino na máquina | Descrição |
+| File | Destination on the machine | Description |
 |---|---|---|
-| `openkeep.service` | `/etc/systemd/system/openkeep.service` | Unit systemd (endurecida). |
-| `openkeep.env.example` | `/etc/openkeep/openkeep.env` (600) | Modelo das variáveis. |
-| `deploy.sh` | `/opt/openkeep/deploy.sh` (root, 0755) | Troca artefatos + restart + health-check + rollback. |
-| `../.github/workflows/deploy-vps.yml` | — | CI/CD: build no runner self-hosted + deploy. |
+| `openkeep.service` | `/etc/systemd/system/openkeep.service` | Hardened systemd unit. |
+| `openkeep.env.example` | `/etc/openkeep/openkeep.env` (600) | Variables template. |
+| `deploy.sh` | `/opt/openkeep/deploy.sh` (root, 0755) | Swaps artifacts + restart + health check + rollback. |
+| `../.github/workflows/deploy-vps.yml` | — | CI/CD: build on the self-hosted runner + deploy. |
 
-## Primeira instalação (uma vez)
+## First installation (once)
 
 ```bash
 # 1) Runtime
@@ -25,64 +25,64 @@ curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
 sudo apt-get install -y nodejs git
 sudo corepack enable && sudo corepack prepare pnpm@11.17.0 --activate
 
-# 2) Usuário de sistema + diretórios
+# 2) System user + directories
 sudo useradd -r -s /usr/sbin/nologin openkeep
 sudo install -d -o root -g root -m 0755 /opt/openkeep
 sudo install -d -o root -g root -m 0750 /etc/openkeep
 sudo install -d -o openkeep -g openkeep -m 0750 /var/lib/openkeep
 
-# 3) Banco de dados dedicado (PostgreSQL local)
+# 3) Dedicated database (local PostgreSQL)
 sudo -u postgres psql -c "CREATE ROLE openkeep LOGIN PASSWORD '$(openssl rand -hex 24)';"
 sudo -u postgres createdb -O openkeep openkeep
 
-# 4) Variáveis (preencha DATABASE_URL, BETTER_AUTH_SECRET, APP_URL, VAPID)
+# 4) Variables (fill in DATABASE_URL, BETTER_AUTH_SECRET, APP_URL, VAPID)
 sudo cp deploy/openkeep.env.example /etc/openkeep/openkeep.env
 sudo chmod 600 /etc/openkeep/openkeep.env
 sudoedit /etc/openkeep/openkeep.env
 
-# 5) deploy.sh + sudoers (o runner roda só este script como root, sem senha)
+# 5) deploy.sh + sudoers (the runner runs only this script as root, without a password)
 sudo cp deploy/deploy.sh /opt/openkeep/deploy.sh
 sudo chown root:root /opt/openkeep/deploy.sh && sudo chmod 0755 /opt/openkeep/deploy.sh
 echo 'RUNNER_USER ALL=(root) NOPASSWD: /opt/openkeep/deploy.sh' | sudo tee /etc/sudoers.d/openkeep-deploy
 sudo chmod 0440 /etc/sudoers.d/openkeep-deploy
 
-# 6) Unit systemd
+# 6) systemd unit
 sudo cp deploy/openkeep.service /etc/systemd/system/openkeep.service
 sudo systemctl daemon-reload && sudo systemctl enable openkeep
 ```
 
-Faça um primeiro build/instalação manual dos artefatos (ou dispare o workflow
-`Deploy VPS (native)` pelo botão **Run workflow**), depois `sudo systemctl start openkeep`
-e confira `curl -fsS http://127.0.0.1:54322/api/readyz`.
+Do a first manual build/installation of the artifacts (or trigger the
+`Deploy VPS (native)` workflow with the **Run workflow** button), then
+`sudo systemctl start openkeep` and check `curl -fsS http://127.0.0.1:54322/api/readyz`.
 
 ## Cloudflare Tunnel
 
-No painel **Zero Trust → Networks → Tunnels → (seu túnel) → Public Hostname**, adicione:
+In the **Zero Trust → Networks → Tunnels → (your tunnel) → Public Hostname** dashboard, add:
 
 - **Subdomain**: `openkeep` · **Domain**: `cepify.com.br`
 - **Service**: `HTTP` → `localhost:54322`
 
-Isso cria o registro DNS automaticamente. WebSocket (`/api/ws`) é suportado nativamente.
+This creates the DNS record automatically. WebSocket (`/api/ws`) is supported natively.
 
-## Deploy automático (CI/CD)
+## Automatic deploy (CI/CD)
 
-Um **runner self-hosted** (label `openkeep`) roda na VPS como serviço. A cada push
-na `main`, quando o workflow **CI** passa, o **Deploy VPS (native)** dispara: o runner
-faz `pnpm build` + `pnpm deploy --prod` (arm64), monta o build e chama
-`sudo /opt/openkeep/deploy.sh`, que troca os artefatos, reinicia o serviço, confere
-a saúde e faz **rollback** se a nova versão não subir.
+A **self-hosted runner** (label `openkeep`) runs on the VPS as a service. On every push
+to `main`, once the **CI** workflow passes, **Deploy VPS (native)** triggers: the runner
+runs `pnpm build` + `pnpm deploy --prod` (arm64), assembles the build, and calls
+`sudo /opt/openkeep/deploy.sh`, which swaps the artifacts, restarts the service, checks
+health, and **rolls back** if the new version does not come up.
 
-Registrar o runner (uma vez):
+Register the runner (once):
 
 ```bash
 mkdir -p ~/actions-runner-openkeep && cd ~/actions-runner-openkeep
 curl -fsSLo runner.tar.gz https://github.com/actions/runner/releases/download/v2.334.0/actions-runner-linux-arm64-2.334.0.tar.gz
 tar xzf runner.tar.gz
 ./config.sh --url https://github.com/DanielFreitasDev/openKeep \
-  --token <TOKEN_DE_REGISTRO> --name openkeep-vps --labels openkeep --unattended --replace
+  --token <REGISTRATION_TOKEN> --name openkeep-vps --labels openkeep --unattended --replace
 sudo ./svc.sh install $USER && sudo ./svc.sh start
 ```
 
-> Atualizar o `deploy.sh` ou a unit: edite aqui, dê commit, e copie manualmente para
-> a máquina (`sudo cp`). O workflow **não** sobrescreve esses arquivos root — ele só
-> troca `dist/`, `drizzle/`, `web-dist/` e `node_modules/` em `/opt/openkeep`.
+> Updating `deploy.sh` or the unit: edit it here, commit, and copy it manually to
+> the machine (`sudo cp`). The workflow does **not** overwrite these root-owned files — it only
+> swaps `dist/`, `drizzle/`, `web-dist/`, and `node_modules/` in `/opt/openkeep`.

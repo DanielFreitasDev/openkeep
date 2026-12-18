@@ -1,6 +1,6 @@
-# Serviço systemd do OpenKeep (Node 24; SPA + API Fastify same-origin).
+# OpenKeep systemd service (Node 24; SPA + Fastify API, same-origin).
 #
-# Instalação:
+# Installation:
 #   sudo cp deploy/openkeep.service /etc/systemd/system/openkeep.service
 #   sudo systemctl daemon-reload
 #   sudo systemctl enable --now openkeep
@@ -8,15 +8,15 @@
 # Logs:   journalctl -u openkeep -f
 # Status: systemctl status openkeep
 #
-# Pré-requisitos (ver deploy/README.md):
-#   - artefatos em /opt/openkeep (dist/, drizzle/, web-dist/, node_modules/), dono root
-#   - variáveis em /etc/openkeep/openkeep.env (root:600; ver deploy/openkeep.env.example)
-#   - usuário de sistema 'openkeep' (sudo useradd -r -s /usr/sbin/nologin openkeep)
-#   - storage gravável em /var/lib/openkeep (dono openkeep)
-#   - PostgreSQL local com database 'openkeep' (as migrations rodam sozinhas no boot)
+# Prerequisites (see deploy/README.md):
+#   - artifacts in /opt/openkeep (dist/, drizzle/, web-dist/, node_modules/), owned by root
+#   - variables in /etc/openkeep/openkeep.env (root:600; see deploy/openkeep.env.example)
+#   - system user 'openkeep' (sudo useradd -r -s /usr/sbin/nologin openkeep)
+#   - storage writable at /var/lib/openkeep (owned by openkeep)
+#   - local PostgreSQL with an 'openkeep' database (migrations run on their own at boot)
 
 [Unit]
-Description=OpenKeep - clone self-hosted do Google Keep
+Description=OpenKeep - self-hosted Google Keep clone
 After=network-online.target postgresql.service
 Wants=network-online.target
 Requires=postgresql.service
@@ -30,17 +30,17 @@ EnvironmentFile=/etc/openkeep/openkeep.env
 ExecStart=/usr/bin/node /opt/openkeep/dist/index.js
 Restart=on-failure
 RestartSec=5
-# Encerramento gracioso via SIGTERM (128+15) não deve contar como falha.
+# A graceful shutdown via SIGTERM (128+15) must not count as a failure.
 SuccessExitStatus=143
 
-# Teto de memória (defesa contra o OOM-killer global do VPS; sharp usa memória
-# nativa fora do heap V8). MemoryHigh estrangula antes; MemoryMax mata só o openkeep.
+# Memory ceiling (defense against the VPS-wide OOM killer; sharp uses native memory
+# outside the V8 heap). MemoryHigh throttles first; MemoryMax kills only openkeep.
 MemoryHigh=900M
 MemoryMax=1200M
-# WebSockets + conexões podem passar do soft limit padrão de 1024 descritores.
+# WebSockets + connections can exceed the default soft limit of 1024 descriptors.
 LimitNOFILE=65536
 
-# Endurecimento. ProtectSystem=strict deixa TODO o FS só-leitura, exceto ReadWritePaths.
+# Hardening. ProtectSystem=strict makes the ENTIRE filesystem read-only, except ReadWritePaths.
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict

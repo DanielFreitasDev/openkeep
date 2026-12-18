@@ -1,1229 +1,1227 @@
-# Roadmap — o que falta construir
+# Roadmap — what's left to build
 
-> Backlog vivo do OpenKeep. A ideia: **atacar um item por vez** e marcar `[x]` quando concluir
-> (com a data, ex.: `[x] ... — feito em 2026-08-02`). Escrito em pt-BR por ser documento de
-> trabalho; os demais docs do repo permanecem em inglês.
+> OpenKeep's living backlog. The idea: **tackle one item at a time** and mark it `[x]` when done
+> (with the date, e.g. `[x] ... — done on 2026-08-02`). Originally written in pt-BR as a working
+> document; it has since been translated to English like the rest of the repo's docs.
 >
-> Última atualização: **2026-08-03** (undo/redo de sessão para título e itens de lista;
-> antes: proteger nota com PIN/senha;
-> webhooks de saída;
-> cotas de armazenamento por conta;
-> painel de administração da instância;
-> modelos de nota;
-> anexar qualquer arquivo — PDF, documentos, zip;
-> compartilhar por link público somente leitura;
-> vincular notas com `[[` e backlinks;
-> gravação de áudio no navegador;
-> permissão somente-leitura no compartilhamento;
-> backup automático agendado; indentar item de checklist arrastando; buscas salvas; operadores de busca; apagar todas as notas da conta; feed iCalendar dos lembretes; cor/emoji e ordem manual nos marcadores; mesclar notas; roving tabindex + setas no grid, `/metrics`; ordenação
-> alternativa das notas; imprimir / salvar como PDF;
-> antes: busca dentro da nota com
-> Ctrl+F; ações em massa — lembrete, marcadores e colaborador na barra de seleção; markdown fases
-> A, B e C — o vocabulário da nota agora é o do markdown, com
-> import/export `.md`; PWA share target, filtro "Pessoas" na busca, auth do WS no handshake, aviso
-> de sharees no import, e2e de login/signup, CSP da API, heartbeat de WS, flush em blur, retenção da
-> lixeira, atalhos do manifest, contador de palavras)
+> Last updated: **2026-08-03** (session undo/redo for the title and list items;
+> before that: protecting a note with a PIN/password;
+> outgoing webhooks;
+> per-account storage quotas;
+> instance admin panel;
+> note templates;
+> attaching any file — PDF, documents, zip;
+> sharing via a read-only public link;
+> linking notes with `[[` and backlinks;
+> in-browser audio recording;
+> read-only permission when sharing;
+> scheduled automatic backup; indenting a checklist item by dragging; saved searches; search operators; deleting all of the account's notes; iCalendar feed of reminders; color/emoji and manual order on labels; merging notes; roving tabindex + arrow keys in the grid, `/metrics`; alternative
+> note sorting; print / save as PDF;
+> before that: in-note search with
+> Ctrl+F; bulk actions — reminder, labels and collaborator in the selection bar; markdown phases
+> A, B and C — the note vocabulary is now markdown's, with
+> `.md` import/export; PWA share target, "People" filter in search, WS auth in the handshake, sharee
+> warning on import, login/signup e2e, API CSP, WS heartbeat, flush on blur, trash
+> retention, manifest shortcuts, word counter)
 
-**Legenda de esforço** — `P` até ~1 dia · `M` 2–4 dias · `G` 1 semana ou mais.
-**Legenda de impacto** — `alto` muda o dia a dia de quem usa · `médio` melhora perceptível · `baixo` polimento.
+**Effort legend** — `S` up to ~1 day · `M` 2–4 days · `L` 1 week or more.
+**Impact legend** — `high` changes day-to-day use · `medium` a noticeable improvement · `low` polish.
 
-Relação com os outros docs:
+Relationship to the other docs:
 
-- [PARITY.md](PARITY.md) — checklist de paridade com o Keep. Quando um item de paridade daqui for
-  concluído, atualize também a linha/seção correspondente lá.
-- [FEATURES.md](FEATURES.md) — catálogo do que o Keep faz e o que a v1.0 cobriu.
-- [DECISIONS.md](DECISIONS.md) — decisões de arquitetura; consulte antes de implementar algo que
-  esbarre nelas (ex.: sem CORS, Better Auth core-only, LWW sem CRDT).
-
----
-
-## 1. Dívidas de paridade da v1.0
-
-Os adiamentos conscientes listados em PARITY.md ("Known deferrals"), agora com plano de ataque.
-Eram 16 na v1.0; os concluídos saem de lá e ficam marcados `[x]` aqui.
-
-### 1.1 Funcionalidade visível
-
-- [x] **Filtro "Pessoas" na busca** *(impacto alto · esforço P)* — feito em 2026-07-30
-  **O quê:** tile "People" nos filtros da busca (avatares dos colaboradores) + filtro combinável.
-  **Como:** o corpus do cliente já carrega colaboradores → seletor client-side é imediato; no
-  servidor, um parâmetro `collaborator` em `/api/search` vira um `EXISTS` sobre `note_members`.
-  **Entregue:** `selectPeople` monta os tiles a partir do próprio corpus (dedup, sem mim, sem
-  lixeira) e `?collaborator=<userId>` combina com texto/tipo/label/cor. No servidor o `EXISTS` é
-  um self-join de `note_members` (a linha de fora é a minha, a de dentro é a dele), exposto
-  também no `search_notes` do MCP. O chip cai no id cru se a pessoa sair da última nota
-  compartilhada enquanto o filtro está ligado.
-
-- [x] **Ações em massa "Lembrete" e "Alterar marcadores"** *(impacto médio · esforço M)* — feito em 2026-07-30
-  **O quê:** na barra de seleção múltipla, o botão Remind e o menu "Change labels" operando sobre
-  N notas (os fluxos por nota já existem).
-  **Como:** reaproveitar os popovers existentes; no estado de labels, exibir checkbox
-  indeterminado quando parte da seleção tem o label (comportamento do Keep). Mutações em lote =
-  N PATCHes otimistas (padrão já usado no bulk pin/color/archive).
-  **Entregue:** os três componentes já eram controlados (`ReminderPicker`, `LabelPicker`,
-  `ShareDialog`), então o lote é wiring: `BulkReminderPicker` e `BulkLabelPicker` ao lado dos
-  `Note*` existentes, e nenhuma mudança de API. O tri-estado sai de `selectBulkLabels` (todas ×
-  algumas), e o `indeterminate` só existe no DOM — não há atributo — então é aplicado por ref a
-  cada render, sobre a caixa não-controlada que já existia. Clicar numa caixa mista cai em
-  `checked=true` pelo próprio browser, que é o comportamento do Keep ("aplicar a todas"), e o
-  toggle só dispara PATCH nas notas que de fato mudam. O lembrete em lote recebe *um* lembrete da
-  seleção só para poder oferecer "Excluir lembrete" — aplicar sobrescreve todas, excluir limpa
-  todas as que tinham. **Mobile:** seis alvos de 48px não cabem em 360px (a barra media 397px), então
-  o ícone de lembrete é `max-md:hidden` e vira item do menu "Mais" abaixo de `md` — o e2e mede a
-  barra e falha se ela voltar a estourar.
-
-- [x] **Atalhos de item de lista `n`/`p`/`Shift+N`/`Shift+P`** *(impacto baixo · esforço M/G)* — feito em 2026-08-03
-  **O quê:** navegar/mover o "item selecionado" do checklist pelo teclado, como no Keep.
-  **Como:** exige um estado de foco de item que não digita (hoje cada item é um `textarea`
-  nativo). Criar um "modo seleção de item" no editor de checklist; devolver os atalhos ao
-  diálogo `?` (foram removidos de lá para não anunciar atalho morto).
-  **Entregue:** a seleção é um **foco de verdade** — a caixa da linha, e não o `textarea` dentro
-  dela, é que fica com o foco do DOM. É o que faz `n` continuar sendo a letra n enquanto se
-  digita (o motor já entrega qualquer tecla que produza texto ao campo, `lib/keyboard.ts`) e
-  virar atalho assim que a linha assume; de quebra, focar a linha é o que rola a lista até ela.
-  Os quatro atalhos entram pelo **escopo `editor` que já existia** no `EditorModal`, através do
-  handle do checklist: um segundo `useKeyScope('editor', …)` seria um escopo modal a mais na
-  pilha e calaria o `Ctrl+F` do próprio editor.
-  **A porta de entrada é o Escape**, como no editor de desenho: o editor abre com um campo focado,
-  então sem ela os atalhos só seriam alcançáveis dando Tab até sair do texto. Escape dentro de um
-  item sai do campo *para o item*; o Escape seguinte, já na linha, fecha a nota como sempre.
-  Enter devolve o cursor ao campo, no fim do texto.
-  **Mover é o mesmo gesto do arrasto, só que discreto:** anda uma casa **dentro do próprio grupo
-  de exibição** (o divisor "Itens concluídos" é parede) e reaplica o mesmo grampo do arrasto — a
-  linha que sobe para o topo perde o recuo, porque o primeiro item nunca é recuado. Um passo de
-  undo por movimento, e um `PATCH` só (`position` + `indent`).
-
-- [x] **Indentar item de checklist arrastando para a direita** *(impacto baixo · esforço P/M)* — feito em 2026-07-31
-  **O quê:** além de `Tab`/`Ctrl+]`, arrastar o item ~24px à direita indenta (paridade Keep).
-  **Como:** no drag handler (pragmatic-drag-and-drop), usar o deslocamento X do ponteiro para
-  decidir indent vs reorder; primeiro item continua não indentável.
-  **Entregue:** o mesmo gesto passa a ter duas metades — a vertical continua decidindo a posição
-  fracionária, a horizontal decide o nível —, e as duas viajam num PATCH só (`indent` e `position`
-  já eram campos do mesmo corpo, então nenhuma rota mudou). Soltar sem sair da própria linha, que
-  antes era um no-op, agora é justamente o gesto de indentar.
-  **A origem do gesto é a alça, não o ponteiro:** `dragstart` só dispara alguns pixels depois do
-  clique (e, em automação, já no destino), enquanto a caixa da alça está exatamente onde a linha
-  ainda está — então `getInitialData` guarda o centro dela e o deslocamento é medido a partir dali.
-  O nível é julgado contra **onde a linha cai**, não de onde saiu: arrastada para a direita e para o
-  topo da lista ela é a primeira linha, e a primeira nunca indenta — o mesmo `canIndent` também
-  desfaz o caso antigo em que um simples reordenar levava uma linha indentada para o topo.
-  Como 24px é um limiar invisível, a linha se desloca sob o ponteiro durante o arrasto (só a
-  fantasma na lista; a prévia nativa é uma foto do início).
-  **No e2e:** `dragTo` do Playwright, não mouse cru — só ele inicia o DnD nativo do Chromium —, e o
-  alvo de soltura é escolhido por quem está por cima no ponto (desindentar termina à esquerda da
-  coluna do editor, sobre o scrim). O teste também precisou esperar o **morph** do editor assentar:
-  medir a caixa do diálogo no meio da animação dava larguras diferentes a cada execução.
-
-- [x] **Extras do editor de desenho** *(impacto médio · esforço G)* — feito em 2026-08-03
-  **O quê:** ferramenta de laço (mover seleção de traços), zoom/pan do canvas, desenhar sobre
-  fotos e canvas auto-extensível (hoje o tamanho é fixo na criação).
-  **Como:** os traços já são vetores (`drawing_data` jsonb, DECISIONS #24), então laço/zoom são
-  transformações client-side; desenhar sobre foto = novo `kind` ligando a um attachment de
-  imagem como fundo. Fatiar em 4 entregas independentes, nessa ordem: zoom/pan → laço →
-  auto-extend → sobre fotos.
-  **Entregue:** nas quatro entregas planejadas, uma por commit. A aritmética da vista virou
-  módulo próprio (`lib/drawing-view.ts`), testado à parte: o piso do zoom é a escala que mostra
-  a página inteira (sair além disso só acrescenta margem) e o pan é grampeado para o papel nunca
-  ficar meio fora da tela. A vista só se re-ajusta sozinha até a pessoa assumir o controle.
-  **O laço leva o traço inteiro ou nada:** um vizinho meio cruzado fica onde está, então um
-  círculo folgado em volta de uma palavra não arrasta a de trás junto. Mover é um passo de undo
-  só, e qualquer undo/redo **solta** a seleção — o histórico remexe exatamente nos traços que ela
-  aponta. Escape agora solta a seleção antes de fechar o editor.
-  **O auto-extend precisou de um loop de frames:** um ponteiro parado na borda inferior não manda
-  evento nenhum, então quem alimenta a linha e rola o papel é um `requestAnimationFrame`. Crescer
-  derruba o "fitted" de propósito: re-ajustar uma página que acabou de ficar mais alta encolheria
-  a tinta no meio da linha, que é justamente o solavanco que se quer evitar.
-  **A foto de fundo é referência, não bytes:** `drawing_data` ganhou `photoAttachmentId` (campo
-  opcional, sem `version: 2` — linha antiga continua válida), o DTO de attachment o expõe para o
-  cliente não ter que buscar os vetores de todo desenho, e a foto some da pilha da nota (uma
-  função só, `selectImageStack`, usada pelo card, pelo editor, pelo print e pela página pública).
-  Ela continua anexada porque é o que mantém o desenho editável — e volta se o desenho for
-  apagado. Composto sobre foto sai em **JPEG**: a mesma imagem em PNG custaria megabytes da cota
-  de alguém. Copiar a nota remapeia o id para a foto da cópia, senão apagar a original levaria o
-  fundo da cópia junto.
-
-### 1.2 Robustez e infraestrutura
-
-- [x] **Flush do autosave em blur de campo** *(impacto médio · esforço P)* — feito em 2026-07-30
-  Hoje o flush cobre debounce/close/Esc/`visibilitychange`/pagehide/unmount; falta disparar no
-  blur simples de título/corpo. Adicionar handler de blur que força o flush do campo sujo.
-  **Entregue:** `onBlur` no textarea de título e no `useEditor` do corpo, ambos chamando
-  `autosave.flush()`. O guard anti-stomp não regride: o PATCH disparado pelo flush fica in-flight
-  e in-flight próprio já é excluído do merge remoto.
-
-- [x] **Versões guardam markdown, não texto puro** *(impacto médio · esforço P)* — feito em 2026-07-30
-  Não estava no roadmap: apareceu ao fazer a fase B. O snapshot guardava `bodyText`, então
-  restaurar uma nota formatada devolvia parágrafos lisos — o histórico destruía calado justamente a
-  formatação que deveria proteger. Agora o snapshot guarda markdown (mesmo serializer do export), o
-  restore reconstrói o html e o download da versão virou `.md`. Linhas antigas continuam válidas:
-  texto puro é markdown válido.
-
-- [x] **Undo/redo de sessão para título e itens de lista** *(impacto médio · esforço M)* — feito em 2026-08-03
-  O histórico do TipTap cobre só o corpo. Construir o ring buffer de snapshots
-  (título + itens) por sessão de edição, integrado aos mesmos atalhos Ctrl+Z/Y do editor.
-  **Entregue:** ring de 100 snapshots inteiros (`lib/field-history.ts` + `use-field-history.ts`),
-  não de operações inversas — o vocabulário dos itens já tem oito verbos, e inverter cada um é
-  oito chances de errar sutilmente. **As linhas são endereçadas pela chave local, nunca pelo id do
-  servidor:** desfazer uma exclusão *cria* a linha de novo, e os passos seguintes precisam
-  continuar apontando para ela. O passo é gravado por um effect sobre as linhas já commitadas, e
-  não dentro da op — é isso que faz o Enter (que muda um texto e adiciona uma linha) ser um passo
-  só e deixa de fora todo `setRows` que ninguém pediu (merge de colaborador, id chegando do
-  servidor, o próprio restore). E undo/redo empilham a nota **como ela está na tela**, não o
-  snapshot do último passo, para que a edição de um colaborador que caiu no meio não seja
-  ressuscitada por um redo. Agrupamento por campo na mesma janela de meio segundo do ProseMirror;
-  atalho vai para a superfície em que foi digitado (o corpo continua com o histórico dele até
-  acabar), botões da barra seguem a última superfície editada. Converter a nota zera o ring.
-  Ver DECISIONS #36.
-
-- [ ] **Mídia offline** *(impacto médio · esforço M/G)*
-  Nota composta offline restaura texto/labels/lembrete após reload, mas perde imagens; uploads
-  pausados não sobrevivem ao reload. Persistir os blobs no IndexedDB junto ao outbox
-  (DECISIONS #22) e re-enfileirar o upload no replay (FormData não serializa — guardar blob +
-  metadados e reconstruir).
-
-- [x] **Virtualização do grid acima de ~400 cards/seção** *(impacto médio · esforço G)* — feito em 2026-07-31
-  Hoje todo card renderiza (teto prático ~5k notas, ver ARCHITECTURE.md). O motor de masonry já
-  é posicionamento absoluto → janela de renderização por faixa de scroll é encaixável sem trocar
-  o layout. Cuidado com FLIP animations e âncora de scroll.
-  **Entregue:** já estava no código desde o commit `934b50e` ("render only the notes near the
-  viewport") — o item ficou por marcar. A janela liga a partir de 60 notas por seção, cobre o
-  viewport ± 900px e segue o scroll em passos de 300px; todo card continua tendo um *rect* na
-  layout, então masonry, preview de arrasto e altura de rolagem não sabem quem está montado.
-
-- [x] **Heartbeat de WebSocket no cliente** *(impacto baixo · esforço P)* — feito em 2026-07-30
-  O servidor pinga a cada 30s; o cliente confia em reconexão por visibilidade/online. Adicionar
-  timer client-side que fecha e reconecta se nenhuma mensagem/pong chegar em N segundos.
-  **Entregue:** heartbeat de camada de aplicação (`WS_PING`/`WS_PONG` no shared) porque o browser
-  nunca expõe frames pong ao JS — o cliente sonda a cada 25s e fecha o socket após 60s de silêncio,
-  caindo no backoff normal. O handler de `visibilitychange` também derruba socket obsoleto (caso
-  do notebook acordando, em que os timers ficaram congelados).
-
-- [x] **Roving tabindex no grid** *(impacto baixo · esforço P/M)* — feito em 2026-07-31
-  Todos os cards são tab stops (`tabIndex=0`). Implementar roving: um tab stop por grid, setas/j/k
-  movem o foco ativo — melhora Tab-navigation com centenas de notas.
-  **Entregue:** cada grade expõe **um** tab stop (a nota focada quando é dela, senão a primeira),
-  então Tab atravessa o quadro em vez de percorrer N cards — com a seção fixada na tela são dois,
-  um por grade. As setas são do próprio card (`onKeyDown`), não do gerenciador de atalhos: o
-  gerenciador dá `preventDefault` em tudo que casa, e sequestrar as setas globalmente tiraria do
-  usuário a rolagem da página quando nenhum card tem foco.
-  **O detalhe que decide o desenho:** masonry não tem linhas — duas colunas vizinhas quase nunca
-  compartilham um `y` —, então "o card de baixo" não é um passo de índice. A direção sai da
-  geometria (`components/grid/focus.ts`, puro e testado): vence o card mais próximo que
-  **sobrepõe** o atual no eixo perpendicular. Cima/baixo ficam presos à coluna, sem exceção
-  (colunas terminam em alturas diferentes; pular de lado no fim de uma levaria o foco para onde o
-  olho não estava), enquanto esquerda/direita caem no card mais próximo do semiplano quando nada
-  está no mesmo nível — senão o escalonamento poderia isolar uma coluna. j/k continuam sendo a
-  ordem de leitura. Adotar o foco exige `:focus-visible`: sem isso, todo editor fechado devolveria
-  o card com o anel de foco aceso para quem usa mouse.
-
-- [x] **Auth do WS durante o handshake** *(impacto baixo · esforço P/M)* — feito em 2026-07-30
-  Hoje o cookie de sessão é checado logo após o upgrade (fecha 4401 antes de registrar). Mover a
-  verificação para antes de aceitar o upgrade (hook de `upgrade`/`preValidation` da rota WS).
-  **Entregue:** `preValidation` na rota checa Origin + sessão e lança os erros normais
-  (`errors.forbidden`/`errors.unauthorized`) — o `@fastify/websocket` só faz o upgrade dentro do
-  handler, então responder de um hook deixa a requisição como HTTP comum e o cliente rejeitado
-  recebe 403/401 em vez de um socket que abre e fecha. Sem PAT aqui de propósito (browser não
-  manda `Authorization` em WebSocket). O cliente não olha código de fechamento: cai no mesmo
-  backoff de sempre.
-
-- [x] **CSP nas respostas JSON da API** *(impacto baixo · esforço P)* — feito em 2026-07-30
-  A CSP estrita cobre SPA/estáticos; a API responde só com `nosniff` + checagens same-origin.
-  Adicionar cabeçalho CSP mínimo (`default-src 'none'`) nas respostas JSON.
-  **Entregue:** `API_CSP` (`default-src 'none'; frame-ancestors 'none'; base-uri 'none'`) num hook
-  `onSend` que decide pelo content-type (`application/json` e `application/problem+json`), então
-  Swagger UI, SPA e downloads de anexo mantêm os cabeçalhos deles.
-
-- [x] **Endpoint `/metrics`** *(impacto baixo · esforço P/M)* — feito em 2026-07-31
-  `METRICS_ENABLED` já é validado na config mas a rota não existe. Expor Prometheus
-  (contadores HTTP, jobs pg-boss, sockets ativos) atrás de auth/bind interno; avaliar Sentry
-  como opt-in por env.
-  **Entregue:** `GET /metrics` no formato texto do Prometheus, **fora do `/api`** de propósito —
-  não é a API JSON (sem sessão, sem PAT, fora do OpenAPI) e scrapers esperam na raiz. Desligado, a
-  rota não existe (404), não é um 401. Expõe requisições e latência por *template* de rota
-  (`/api/notes/:id` é uma série; por id seria uma bomba de cardinalidade, e requisição sem rota cai
-  em `unmatched`), execuções e duração dos jobs pg-boss por fila, sockets abertos e as métricas
-  padrão do Node. O registro é **por instância**, não o global do prom-client: a suíte de
-  integração levanta um app por teste e registrar o mesmo nome duas vezes num registro
-  compartilhado lança. Auth é escolha do deploy: com `METRICS_TOKEN` exige `Bearer` (comparação em
-  tempo constante), sem ele fica aberto e a rota deve ficar fora do listener público — está em
-  DEPLOYMENT.md e no `.env.example`. O gauge de sockets é amostrado no scrape, porque um par de
-  contadores desanda no primeiro socket que morre sem frame de close. Sentry segue fora (adiado, e
-  a linha do PARITY.md agora fala só dele).
-
-- [x] **Aviso de `sharees` no import do Takeout** *(impacto baixo · esforço P)* — feito em 2026-07-30
-  Notas importadas nunca são recompartilhadas e nada avisa. Ao final do job, listar no relatório
-  de import as notas que tinham colaboradores no Takeout ("N notas eram compartilhadas — o
-  compartilhamento não é importado").
-  **Entregue:** o parser marca `wasShared` ignorando a entrada do próprio dono (o Takeout lista o
-  dono entre os `sharees`), o job soma no `summary` (`{imported, skipped, shared}`) e o diálogo
-  mostra uma segunda linha com plural nos dois idiomas. A contagem cobre as notas puladas por
-  duplicidade também — o aviso é sobre o zip, não sobre o que entrou.
-
-- [x] **E2E de login/signup pela UI** *(impacto baixo · esforço P)* — feito em 2026-07-30
-  Os specs autenticam via API. Adicionar spec Playwright cobrindo cadastro, login, erro de senha
-  e logout pela interface.
-  **Entregue:** `e2e/tests/auth.spec.ts` com dois fluxos (cadastro → logout → guard → senha errada
-  → login; e-mail duplicado + senha curta). O spec já pagou por si: o Better Auth devolve
-  `USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL` no cadastro, então o e-mail duplicado caía na mensagem
-  genérica — agora os dois códigos são aceitos. `X-Forwarded-For` por execução mantém o rate limit
-  de 10/min/IP fora do caminho em reexecuções.
+- [PARITY.md](PARITY.md) — Keep parity checklist. When a parity item here is completed, also
+  update the corresponding line/section there.
+- [FEATURES.md](FEATURES.md) — catalog of what Keep does and what v1.0 covered.
+- [DECISIONS.md](DECISIONS.md) — architecture decisions; check them before implementing anything
+  that touches them (e.g., no CORS, Better Auth core-only, LWW without CRDT).
 
 ---
 
-## 2. Pós-1.0 já planejado (FEATURES.md)
+## 1. v1.0 parity debts
 
-Itens que o próprio catálogo já lista como roadmap.
+The conscious deferrals listed in PARITY.md ("Known deferrals"), now with a plan of attack.
+There were 16 in v1.0; the completed ones leave that list and are marked `[x]` here.
 
-- [x] **Gravação de áudio no navegador** *(impacto alto · esforço M)* — feito em 2026-07-31
-  O player e o import de áudio existem; falta gravar (o Keep web não grava — divergência boa).
-  `MediaRecorder` → upload como attachment de áudio existente. Transcrição fica no item 3.6.
-  **Entregue:** o caminho todo já existia menos as duas pontas — `kind='audio'` está no banco desde
-  a v1.0 e o player renderiza o anexo —, então a entrega é o gravador no cliente e uma rota,
-  `POST /api/notes/:id/audio`, que reusa o mesmo `ingestAudio` do import do Takeout (guarda os bytes
-  como vieram: uma gravação não é uma foto, e transcodificar no servidor custaria uma pilha de mídia
-  para perder fidelidade). Entradas: botão de microfone na barra do editor, item na folha
-  "Adicionar à nota" do mobile e "Gravação" no FAB — esse cria a nota já com o microfone armado
-  (`?record`, que o editor consome e apaga da URL) e nasce `new`, então recusar a permissão não
-  deixa nota vazia para trás.
-  **O formato é negociado, não escolhido:** cada engine grava no seu contêiner (Opus em WebM no
-  Chrome, Opus em Ogg no Firefox, AAC em MP4 no Safari) e não aceita o dos outros, então o cliente
-  pede o primeiro candidato que o browser admitir e o servidor sniffa o resultado como qualquer
-  upload. O único formato novo no allowlist é o WebM — e ele exigiu mais que uma assinatura: EBML
-  não diz o que está dentro, então a regra também lê os *codec ids* do Tracks (precisa declarar
-  áudio e não declarar vídeo), senão a rota de áudio viraria upload de vídeo por acidente.
-  **A barra é toda a UI**: não há o que configurar, então ela mostra que o microfone está aberto, há
-  quanto tempo, e as duas saídas (Parar / Descartar). Detalhes que decidiram o desenho: (a) o tempo
-  sai do relógio, não da contagem de ticks, para que uma aba em segundo plano relate a duração real
-  — e o teto de 10 min caia onde deve; (b) o teto existe pela aba esquecida, não pelo limite de 20 MB
-  (Opus só chega lá depois de horas); (c) Esc cancela a gravação, não a nota — enquanto a barra está
-  de pé ela é o que está mais por dentro na tela, e diz isso com um "Descartar" ao lado; (d) tomada
-  abaixo de 400ms não sobe: medindo o que o Chrome escreve, até ~100ms o arquivo é só cabeçalho
-  (110 bytes, sem faixa declarada) e o servidor recusa com razão — então tocar Parar na subida
-  responde "a gravação foi curta demais" em vez de falhar um upload; (e) fechar a
-  nota no meio **guarda** a gravação: o áudio já foi falado, e a mutation de upload é registrada no
-  `useMutation` (não no `mutate`) justamente para sobreviver ao editor que a começou; (f) o botão de
-  remover do anexo de áudio fica sempre visível, ao contrário do da imagem — um player nativo ocupa
-  a linha inteira e não sobra canto quieto para revelá-lo.
-  **No e2e:** dispositivo falso do Chromium (`--use-fake-device-for-media-stream`) com a permissão
-  concedida pelo contexto, então o que sobe é um WebM/Opus de verdade passando pelo sniffer — não um
-  blob dublê.
+### 1.1 Visible functionality
 
-- [ ] **OCR — "Capturar texto da imagem"** *(impacto médio · esforço M/G)*
-  Extrair texto de imagens para o corpo (paridade com o Keep) e, idealmente, indexar no FTS
-  para busca dentro de fotos. Opções: tesseract.js no cliente (privado, lento) vs job pg-boss
-  server-side. Guardar o texto num campo do attachment e concatenar no documento FTS.
+- [x] **"People" filter in search** *(impact high · effort S)* — done on 2026-07-30
+  **What:** a "People" tile in the search filters (collaborator avatars) + a combinable filter.
+  **How:** the client corpus already carries collaborators → a client-side selector is immediate; on
+  the server, a `collaborator` parameter on `/api/search` becomes an `EXISTS` over `note_members`.
+  **Delivered:** `selectPeople` builds the tiles from the corpus itself (deduped, excluding me, excluding
+  trash) and `?collaborator=<userId>` combines with text/type/label/color. On the server the `EXISTS` is
+  a self-join of `note_members` (the outer row is mine, the inner one is theirs), also exposed
+  in the MCP's `search_notes`. The chip falls back to the raw id if the person leaves the last
+  shared note while the filter is on.
 
-- [ ] **Classificação automática "Things"** *(impacto baixo · esforço M)*
-  Agrupamentos automáticos tipo Keep (compras, viagem…) na busca. Heurística por palavras-chave
-  por locale já entrega o essencial; LLM é overkill aqui.
+- [x] **"Reminder" and "Change labels" bulk actions** *(impact medium · effort M)* — done on 2026-07-30
+  **What:** in the multi-select bar, the Remind button and the "Change labels" menu operating on
+  N notes (the per-note flows already exist).
+  **How:** reuse the existing popovers; in the labels state, show an indeterminate checkbox
+  when only part of the selection has the label (Keep's behavior). Batch mutations =
+  N optimistic PATCHes (the pattern already used in bulk pin/color/archive).
+  **Delivered:** the three components were already controlled (`ReminderPicker`, `LabelPicker`,
+  `ShareDialog`), so the batch is just wiring: `BulkReminderPicker` and `BulkLabelPicker` next to the
+  existing `Note*` ones, and no API change. The tri-state comes from `selectBulkLabels` (all ×
+  some), and `indeterminate` exists only in the DOM — there is no attribute — so it is applied by ref on
+  every render, over the uncontrolled checkbox that was already there. Clicking a mixed checkbox falls to
+  `checked=true` by the browser itself, which is Keep's behavior ("apply to all"), and the
+  toggle only fires a PATCH on the notes that actually change. The bulk reminder receives *one* reminder from the
+  selection just so it can offer "Delete reminder" — applying overwrites all, deleting clears
+  all the ones that had one. **Mobile:** six 48px targets don't fit in 360px (the bar measured 397px), so
+  the reminder icon is `max-md:hidden` and becomes an item of the "More" menu below `md` — the e2e measures the
+  bar and fails if it overflows again.
 
-- [ ] **Masonry nativo `display: grid-lanes`** *(impacto baixo · esforço P/M)*
-  Progressive enhancement quando sair do Safari-only (DECISIONS #6). Manter o motor JS como
-  fallback; feature-detect e desligar o posicionamento absoluto.
+- [x] **List-item shortcuts `n`/`p`/`Shift+N`/`Shift+P`** *(impact low · effort M/L)* — done on 2026-08-03
+  **What:** navigate/move the checklist's "selected item" from the keyboard, as in Keep.
+  **How:** requires an item focus state that doesn't type (today each item is a native
+  `textarea`). Create an "item selection mode" in the checklist editor; bring the shortcuts back to the
+  `?` dialog (they were removed from there to avoid advertising a dead shortcut).
+  **Delivered:** the selection is **real focus** — the row's box, not the `textarea` inside
+  it, is what holds DOM focus. That is what keeps `n` being the letter n while typing (the engine
+  already hands any key that produces text to the field, `lib/keyboard.ts`) and
+  makes it a shortcut as soon as the row takes over; as a bonus, focusing the row is what scrolls the list to it.
+  The four shortcuts go in through the **`editor` scope that already existed** in `EditorModal`, via the
+  checklist handle: a second `useKeyScope('editor', …)` would be one more modal scope on the
+  stack and would silence the editor's own `Ctrl+F`.
+  **The entry point is Escape**, as in the drawing editor: the editor opens with a field focused,
+  so without it the shortcuts would only be reachable by tabbing out of the text. Escape inside an
+  item leaves the field *for the item*; the next Escape, now on the row, closes the note as usual.
+  Enter returns the cursor to the field, at the end of the text.
+  **Moving is the same gesture as dragging, only discrete:** it moves one slot **within its own
+  display group** (the "Completed items" divider is a wall) and reapplies the same clamp as the drag — the
+  row that moves to the top loses its indent, because the first item is never indented. One undo
+  step per move, and a single `PATCH` (`position` + `indent`).
 
-- [ ] **Offline local-first completo** *(impacto médio · esforço G)*
-  Hoje: leitura via cache do SW + outbox de escrita + draft mirror (DECISIONS #22). O passo
-  final é persistir o corpus (queries) e resolver conflitos de forma mais rica. Só atacar com
-  demanda real — o modelo LWW atual é uma limitação documentada e aceita.
+- [x] **Indent a checklist item by dragging right** *(impact low · effort S/M)* — done on 2026-07-31
+  **What:** besides `Tab`/`Ctrl+]`, dragging the item ~24px to the right indents it (Keep parity).
+  **How:** in the drag handler (pragmatic-drag-and-drop), use the pointer's X offset to
+  decide indent vs reorder; the first item remains non-indentable.
+  **Delivered:** the same gesture now has two halves — the vertical one still decides the fractional
+  position, the horizontal one decides the level —, and both travel in a single PATCH (`indent` and `position`
+  were already fields of the same body, so no route changed). Dropping without leaving the row itself, which
+  used to be a no-op, is now precisely the indent gesture.
+  **The gesture's origin is the handle, not the pointer:** `dragstart` only fires a few pixels after
+  the click (and, in automation, already at the destination), whereas the handle's box is exactly where the row
+  still is — so `getInitialData` stores its center and the offset is measured from there.
+  The level is judged against **where the row lands**, not where it came from: dragged right and to the
+  top of the list it is the first row, and the first never indents — the same `canIndent` also
+  fixes the old case in which a plain reorder took an indented row to the top.
+  Since 24px is an invisible threshold, the row shifts under the pointer during the drag (only the
+  ghost in the list; the native preview is a snapshot of the start).
+  **In the e2e:** Playwright's `dragTo`, not a raw mouse — only it starts Chromium's native DnD —, and the
+  drop target is chosen by whatever is on top at that point (unindenting ends up to the left of the
+  editor column, over the scrim). The test also had to wait for the editor's **morph** to settle:
+  measuring the dialog's box mid-animation gave different widths on every run.
+
+- [x] **Drawing editor extras** *(impact medium · effort L)* — done on 2026-08-03
+  **What:** lasso tool (move a selection of strokes), canvas zoom/pan, drawing over
+  photos and a self-extending canvas (today the size is fixed at creation).
+  **How:** strokes are already vectors (`drawing_data` jsonb, DECISIONS #24), so lasso/zoom are
+  client-side transformations; drawing over a photo = a new `kind` linking to an image
+  attachment as the background. Slice into 4 independent deliveries, in this order: zoom/pan → lasso →
+  auto-extend → over photos.
+  **Delivered:** in the four planned deliveries, one per commit. The view arithmetic became its own
+  module (`lib/drawing-view.ts`), tested separately: the zoom floor is the scale that shows
+  the whole page (zooming out beyond that only adds margin) and the pan is clamped so the paper is never
+  half off-screen. The view only re-fits on its own until the person takes control.
+  **The lasso takes the whole stroke or nothing:** a half-crossed neighbor stays where it is, so a
+  loose circle around a word doesn't drag the one behind it along. Moving is a single undo step,
+  and any undo/redo **drops** the selection — the history reworks exactly the strokes it
+  points at. Escape now drops the selection before closing the editor.
+  **Auto-extend needed a frame loop:** a pointer resting on the bottom edge sends no event
+  at all, so what feeds the line and scrolls the paper is a `requestAnimationFrame`. Growing
+  drops "fitted" on purpose: re-fitting a page that just got taller would shrink
+  the ink mid-line, which is exactly the jolt we want to avoid.
+  **The background photo is a reference, not bytes:** `drawing_data` gained `photoAttachmentId` (an
+  optional field, no `version: 2` — old rows remain valid), the attachment DTO exposes it to the
+  client so it doesn't have to fetch the vectors of every drawing, and the photo disappears from the note's stack (a single
+  function, `selectImageStack`, used by the card, the editor, print and the public page).
+  It stays attached because that is what keeps the drawing editable — and it comes back if the drawing is
+  deleted. A composite over a photo comes out as **JPEG**: the same image as PNG would cost megabytes of
+  someone's quota. Copying the note remaps the id to the copy's photo, otherwise deleting the original would take
+  the copy's background with it.
+
+### 1.2 Robustness and infrastructure
+
+- [x] **Autosave flush on field blur** *(impact medium · effort S)* — done on 2026-07-30
+  Today the flush covers debounce/close/Esc/`visibilitychange`/pagehide/unmount; what's missing is firing on a
+  plain blur of the title/body. Add a blur handler that forces a flush of the dirty field.
+  **Delivered:** `onBlur` on the title textarea and on the body's `useEditor`, both calling
+  `autosave.flush()`. The anti-stomp guard doesn't regress: the PATCH fired by the flush stays
+  in flight, and the field's own in-flight state is already excluded from the remote merge.
+
+- [x] **Versions store markdown, not plain text** *(impact medium · effort S)* — done on 2026-07-30
+  It wasn't on the roadmap: it surfaced while doing phase B. The snapshot stored `bodyText`, so
+  restoring a formatted note returned plain paragraphs — the history silently destroyed exactly the
+  formatting it was supposed to protect. Now the snapshot stores markdown (same serializer as the export), the
+  restore rebuilds the html and the version download became `.md`. Old rows remain valid:
+  plain text is valid markdown.
+
+- [x] **Session undo/redo for the title and list items** *(impact medium · effort M)* — done on 2026-08-03
+  TipTap's history covers only the body. Build the ring buffer of snapshots
+  (title + items) per editing session, integrated with the editor's same Ctrl+Z/Y shortcuts.
+  **Delivered:** a ring of 100 whole snapshots (`lib/field-history.ts` + `use-field-history.ts`),
+  not of inverse operations — the items' vocabulary already has eight verbs, and inverting each one is
+  eight chances to get it subtly wrong. **Rows are addressed by the local key, never by the
+  server id:** undoing a deletion *creates* the row again, and the following steps must
+  keep pointing at it. The step is recorded by an effect over the already-committed rows, not
+  inside the op — that is what makes Enter (which changes a text and adds a row) a single step
+  and leaves out every `setRows` nobody asked for (collaborator merge, id arriving from the
+  server, the restore itself). And undo/redo stack the note **as it is on screen**, not the
+  snapshot of the last step, so that an edit by a collaborator that landed in the middle isn't
+  resurrected by a redo. Grouping per field in the same half-second window as ProseMirror;
+  the shortcut goes to the surface where it was typed (the body keeps its own history until
+  it runs out), and the bar's buttons follow the last edited surface. Converting the note resets the ring.
+  See DECISIONS #36.
+
+- [ ] **Offline media** *(impact medium · effort M/L)*
+  A note composed offline restores text/labels/reminder after a reload, but loses images; paused
+  uploads don't survive a reload. Persist the blobs in IndexedDB alongside the outbox
+  (DECISIONS #22) and re-enqueue the upload on replay (FormData doesn't serialize — store blob +
+  metadata and rebuild).
+
+- [x] **Grid virtualization above ~400 cards/section** *(impact medium · effort L)* — done on 2026-07-31
+  Today every card renders (practical ceiling ~5k notes, see ARCHITECTURE.md). The masonry engine is
+  already absolute positioning → a render window by scroll range can be slotted in without changing
+  the layout. Watch out for FLIP animations and the scroll anchor.
+  **Delivered:** it had been in the code since commit `934b50e` ("render only the notes near the
+  viewport") — the item just never got marked. The window kicks in from 60 notes per section, covers the
+  viewport ± 900px and follows the scroll in 300px steps; every card still has a *rect* in the
+  layout, so masonry, drag preview and scroll height don't know who is mounted.
+
+- [x] **WebSocket heartbeat on the client** *(impact low · effort S)* — done on 2026-07-30
+  The server pings every 30s; the client relies on reconnecting on visibility/online. Add a
+  client-side timer that closes and reconnects if no message/pong arrives within N seconds.
+  **Delivered:** an application-layer heartbeat (`WS_PING`/`WS_PONG` in shared) because the browser
+  never exposes pong frames to JS — the client probes every 25s and closes the socket after 60s of silence,
+  falling into the normal backoff. The `visibilitychange` handler also drops a stale socket (the case
+  of the laptop waking up, where the timers were frozen).
+
+- [x] **Roving tabindex in the grid** *(impact low · effort S/M)* — done on 2026-07-31
+  Every card is a tab stop (`tabIndex=0`). Implement roving: one tab stop per grid, arrows/j/k
+  move the active focus — improves Tab navigation with hundreds of notes.
+  **Delivered:** each grid exposes **one** tab stop (the focused note when it belongs to the grid, otherwise the first),
+  so Tab crosses the board instead of walking through N cards — with the pinned section on screen there are two,
+  one per grid. The arrows belong to the card itself (`onKeyDown`), not to the shortcut manager: the
+  manager calls `preventDefault` on everything it matches, and hijacking the arrows globally would take
+  page scrolling away from the user when no card has focus.
+  **The detail that decides the design:** masonry has no rows — two neighboring columns almost never
+  share a `y` —, so "the card below" isn't an index step. The direction comes from
+  geometry (`components/grid/focus.ts`, pure and tested): the nearest card that
+  **overlaps** the current one on the perpendicular axis wins. Up/down stay locked to the column, no exceptions
+  (columns end at different heights; jumping sideways at the end of one would send focus to where the
+  eye wasn't), while left/right fall to the nearest card in the half-plane when nothing
+  is on the same level — otherwise the staggering could isolate a column. j/k remain the
+  reading order. Taking focus requires `:focus-visible`: without it, every closed editor would hand back
+  the card with the focus ring lit for mouse users.
+
+- [x] **WS auth during the handshake** *(impact low · effort S/M)* — done on 2026-07-30
+  Today the session cookie is checked right after the upgrade (closes 4401 before registering). Move
+  the check to before accepting the upgrade (`upgrade` hook/`preValidation` of the WS route).
+  **Delivered:** `preValidation` on the route checks Origin + session and throws the normal errors
+  (`errors.forbidden`/`errors.unauthorized`) — `@fastify/websocket` only does the upgrade inside the
+  handler, so replying from a hook leaves the request as plain HTTP and the rejected client
+  gets 403/401 instead of a socket that opens and closes. No PAT here on purpose (browsers don't
+  send `Authorization` on a WebSocket). The client doesn't look at the close code: it falls into the same
+  backoff as always.
+
+- [x] **CSP on the API's JSON responses** *(impact low · effort S)* — done on 2026-07-30
+  The strict CSP covers the SPA/static files; the API responds with only `nosniff` + same-origin checks.
+  Add a minimal CSP header (`default-src 'none'`) to JSON responses.
+  **Delivered:** `API_CSP` (`default-src 'none'; frame-ancestors 'none'; base-uri 'none'`) in an
+  `onSend` hook that decides by content type (`application/json` and `application/problem+json`), so
+  Swagger UI, the SPA and attachment downloads keep their own headers.
+
+- [x] **`/metrics` endpoint** *(impact low · effort S/M)* — done on 2026-07-31
+  `METRICS_ENABLED` is already validated in the config but the route doesn't exist. Expose Prometheus
+  (HTTP counters, pg-boss jobs, active sockets) behind auth/internal bind; evaluate Sentry
+  as opt-in via env.
+  **Delivered:** `GET /metrics` in Prometheus text format, **outside `/api`** on purpose —
+  it isn't the JSON API (no session, no PAT, outside the OpenAPI) and scrapers expect it at the root. When disabled, the
+  route doesn't exist (404), not a 401. It exposes requests and latency per route *template*
+  (`/api/notes/:id` is one series; per id would be a cardinality bomb, and a request with no route falls into
+  `unmatched`), pg-boss job runs and duration per queue, open sockets and Node's default
+  metrics. The registry is **per instance**, not prom-client's global one: the integration suite
+  spins up one app per test and registering the same name twice in a shared registry
+  throws. Auth is a deploy choice: with `METRICS_TOKEN` it requires `Bearer` (constant-time
+  comparison), without it it's open and the route should stay off the public listener — it's in
+  DEPLOYMENT.md and in `.env.example`. The sockets gauge is sampled at scrape time, because a pair of
+  counters drifts at the first socket that dies without a close frame. Sentry stays out (deferred, and
+  the PARITY.md line now talks only about it).
+
+- [x] **`sharees` warning on Takeout import** *(impact low · effort S)* — done on 2026-07-30
+  Imported notes are never re-shared and nothing warns about it. At the end of the job, list in the import
+  report the notes that had collaborators in Takeout ("N notes were shared — sharing
+  is not imported").
+  **Delivered:** the parser sets `wasShared` ignoring the owner's own entry (Takeout lists the
+  owner among the `sharees`), the job adds it to the `summary` (`{imported, skipped, shared}`) and the dialog
+  shows a second line with plurals in both languages. The count also covers notes skipped as
+  duplicates — the warning is about the zip, not about what got in.
+
+- [x] **Login/signup e2e through the UI** *(impact low · effort S)* — done on 2026-07-30
+  The specs authenticate via the API. Add a Playwright spec covering signup, login, wrong password
+  and logout through the interface.
+  **Delivered:** `e2e/tests/auth.spec.ts` with two flows (signup → logout → guard → wrong password
+  → login; duplicate email + short password). The spec has already paid for itself: Better Auth returns
+  `USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL` on signup, so the duplicate email was falling into the
+  generic message — now both codes are accepted. A per-run `X-Forwarded-For` keeps the 10/min/IP rate limit
+  out of the way on reruns.
 
 ---
 
-## 3. Além do Keep — o que as pessoas sempre pediram
+## 2. Post-1.0 already planned (FEATURES.md)
 
-Pesquisado em 2026-07 em fóruns/imprensa internacional e brasileira (fontes no fim do doc).
-Recorrentes em toda parte: **pastas/hierarquia, markdown/formatação melhor, vincular notas,
-proteger notas, compartilhar por link/exportar, buscar dentro da nota**. Cada item novo aqui é
-uma divergência consciente do Keep → quando entregue, marcar 🔀 no PARITY.md.
+Items that the catalog itself already lists as roadmap.
 
-### 3.1 Editor e conteúdo
+- [x] **In-browser audio recording** *(impact high · effort M)* — done on 2026-07-31
+  The player and audio import exist; recording is missing (web Keep doesn't record — a good divergence).
+  `MediaRecorder` → upload as an existing audio attachment. Transcription is in item 3.6.
+  **Delivered:** the whole path already existed except the two ends — `kind='audio'` has been in the database since
+  v1.0 and the player renders the attachment —, so the delivery is the recorder on the client and one route,
+  `POST /api/notes/:id/audio`, which reuses the same `ingestAudio` as the Takeout import (it stores the bytes
+  as they came: a recording is not a photo, and transcoding on the server would cost a media stack
+  to lose fidelity). Entry points: a microphone button in the editor bar, an item in the mobile
+  "Add to note" sheet and "Recording" in the FAB — the latter creates the note with the microphone already armed
+  (`?record`, which the editor consumes and erases from the URL) and is born `new`, so refusing the permission
+  doesn't leave an empty note behind.
+  **The format is negotiated, not chosen:** each engine records in its own container (Opus in WebM in
+  Chrome, Opus in Ogg in Firefox, AAC in MP4 in Safari) and doesn't accept the others', so the client
+  asks for the first candidate the browser admits and the server sniffs the result like any
+  upload. The only new format in the allowlist is WebM — and it required more than a signature: EBML
+  doesn't say what's inside, so the rule also reads the *codec ids* from Tracks (it must declare
+  audio and must not declare video), otherwise the audio route would turn into a video upload by accident.
+  **The bar is the entire UI**: there is nothing to configure, so it shows that the microphone is open, for
+  how long, and the two exits (Stop / Discard). Details that decided the design: (a) the time
+  comes from the clock, not from counting ticks, so that a background tab reports the real duration
+  — and the 10 min cap lands where it should; (b) the cap exists because of the forgotten tab, not because of the 20 MB limit
+  (Opus only reaches it after hours); (c) Esc cancels the recording, not the note — while the bar is
+  up it is the innermost thing on screen, and says so with a "Discard" next to it; (d) a take
+  under 400ms isn't uploaded: measuring what Chrome writes, up to ~100ms the file is just a header
+  (110 bytes, no declared track) and the server rightly refuses it — so tapping Stop on the way up
+  answers "the recording was too short" instead of failing an upload; (e) closing the
+  note midway **keeps** the recording: the audio has already been spoken, and the upload mutation is registered in
+  `useMutation` (not in `mutate`) precisely to survive the editor that started it; (f) the audio
+  attachment's remove button is always visible, unlike the image's — a native player takes up
+  the whole row and there is no quiet corner left to reveal it.
+  **In the e2e:** Chromium's fake device (`--use-fake-device-for-media-stream`) with the permission
+  granted by the context, so what gets uploaded is a real WebM/Opus going through the sniffer — not a
+  stand-in blob.
 
-- [x] **⭐ Markdown — Fase A: digitação e colagem** *(impacto alto · esforço P/M)* — feito em 2026-07-30
-  **O quê:** a nota "entende" markdown ao digitar: `# `/`## ` viram H1/H2, `**x**` negrito,
-  `*x*` itálico, e colar texto markdown converte para rich text. É a ideia-guia deste roadmap.
-  **Como:** TipTap 3 — as extensões já usadas trazem *input rules* (verificar se estão ativas na
-  config atual e habilitar); colagem via serializer markdown→ProseMirror (ex.:
-  `prosemirror-markdown` restrito ao vocabulário atual H1/H2/B/I/U). Nada muda no servidor:
-  o HTML resultante já pertence ao allowlist do sanitizador.
-  **Entregue:** as *input rules* do StarterKit já existiam mas o heading estava **morto** — os dois
-  editores engoliam a tecla `#` para abrir o quick-label do Keep, então `# ` nunca chegava ao
-  ProseMirror. A regra nova: `#` só é interceptado quando o bloco tem algo além dos próprios
-  hashes; no início de um bloco ele digita normalmente (permitindo `#`/`##`/`###…`) e uma input
-  rule `#x` devolve o gesto ao label assim que o caractere seguinte prova que não era heading —
-  já com o seed no filtro do picker. A colagem é um conversor próprio
-  (`lib/markdown.ts`), não `prosemirror-markdown`: o vocabulário é o do Keep, então um parser
-  completo só produziria nós que o sanitizador descartaria — pior que colar como texto. Ele
-  devolve `null` quando não há markdown e o caminho normal do editor assume. As *paste rules* do
-  StarterKit foram desligadas (`enablePasteRules: false`) porque são mais frouxas que as guardas
-  daqui e italicizavam `2 * 3 * 4`.
-  *(Na fase B esse conversor saiu de `apps/web/src/lib/markdown.ts` para `@openkeep/shared` — virou
-  o mesmo motor usado por colagem, import, export, versões e MCP.)*
+- [ ] **OCR — "Grab image text"** *(impact medium · effort M/L)*
+  Extract text from images into the body (Keep parity) and, ideally, index it in the FTS
+  for search inside photos. Options: tesseract.js on the client (private, slow) vs a server-side
+  pg-boss job. Store the text in an attachment field and concatenate it into the FTS document.
 
-- [x] **⭐ Markdown — Fase B: importar e exportar `.md`** *(impacto alto · esforço M)* — feito em 2026-07-30
-  **O quê:** exportar nota como `.md` (menu da nota + em massa no export zip) e importar arquivos
-  `.md` criando notas (título = H1 ou nome do arquivo; `- [ ]`/`- [x]` viram itens de checklist).
-  **Como:** serializer ProseMirror→markdown no servidor (vale para o export JSON existente e
-  para o MCP); import como job leve reaproveitando o pipeline do Takeout. Abre interoperabilidade
-  com Obsidian/Joplin — a razão nº 1 de migração citada nos fóruns.
-  **Entregue:** o serializer não é ProseMirror→markdown e sim html→markdown (`markdown-serialize.ts`
-  no shared), porque o html sanitizado é o formato que todo mundo já tem em mãos — servidor, MCP e
-  navegador — e o ProseMirror só existe no navegador. "Baixar como .md" sai do menu da nota e do
-  card sem passar pelo servidor (mesmo serializer dos dois lados; funciona offline), e o zip de
-  backup ganhou uma pasta `markdown/` com uma cópia de cada nota — essas com front matter YAML
-  (labels, cor, fixada, datas), que o import lê de volta: exportar e importar é ida e volta, não
-  perda. Na entrada há dois caminhos: `.md` avulsos vão por `POST /api/import/markdown` e importam
-  na hora (é parse + insert, o job só adicionaria latência), e um cofre inteiro entra como zip pela
-  rota do Takeout, que agora indexa entradas `.md` além dos JSON (pastas de ferramenta como
-  `.obsidian/` ficam de fora). Fingerprint = nome + bytes, então reimportar um cofre intacto não
-  duplica nada. Arquivo só de `- [ ]` vira nota de lista; arquivo misto vira texto com as caixas
-  literais — o modelo tem uma checklist por nota e não sabe intercalar (ver "Texto e checklist na
-  mesma nota").
+- [ ] **Automatic "Things" classification** *(impact low · effort M)*
+  Keep-style automatic groupings (shopping, travel…) in search. A per-locale keyword heuristic
+  already delivers the essentials; an LLM is overkill here.
 
-- [x] **⭐ Markdown — Fase C: sintaxe estendida** *(impacto médio · esforço M/G)* — feito em 2026-07-30
-  **O quê:** tachado (`~~x~~`), código inline e bloco de código, citação (`> `), régua (`---`),
-  link nomeado (`[texto](url)`). Divergência do set May-2025 do Keep — marcar 🔀.
-  **Como:** adicionar as extensões TipTap correspondentes + **ampliar o allowlist do sanitizador
-  no servidor** (hoje casado com o set do Keep) + renderização no card. FTS não muda (indexa
-  texto). Decidir tema de bloco de código (sem highlight na v1 é ok).
-  **Entregue:** o vocabulário virou `NOTE_HTML_TAGS` no shared — h1–h6 (não só três: markdown tem
-  seis e clampar perdia hierarquia no import), `s`, `code`, `pre`, `blockquote`, `ul`/`ol`/`li`,
-  `hr`, `a` — e o sanitizador do servidor passou a ser gerado dele. Continua sem nenhum atributo de
-  estilo: sobram `a[href]` (esquema limitado a http/https/mailto, `target=_blank` +
-  `rel="noopener noreferrer nofollow"`; href reprovado derruba a tag e mantém o texto),
-  `ol[start]` e a classe `language-*` do `code`. Sem highlight, como combinado.
-  **O bug que apareceu no caminho:** as *input rules* do StarterKit não são só frouxas, elas não
-  disparavam depois de um `<br>` — a fase A entregou markdown que funcionava só na primeira linha
-  de cada parágrafo. O texto que o TipTap casa escreve quebra dura como `%leaf%`, e o anchor
-  `(?:^|\s)` não vê isso; pior, consumir `%leaf%` no match desalinha a verificação de offset do
-  TipTap (6 caracteres para um nó de 1 posição), então o anchor virou lookbehind. As regras de marca
-  agora são nossas (as do StarterKit ficam desligadas por `enableInputRules`, que é uma whitelist —
-  regra que casa primeiro vence, então adicionar regra melhor ao lado não adiantaria) e guardam os
-  dois lados do delimitador, igual ao parser de colagem: `2 * 3 * 4` não vira itálico digitado nem
-  colado. ```` ``` ```` abre bloco de código no terceiro crase, sem esperar linguagem — nota não é
-  editor de código. Barra de formatação ganhou H3, tachado, listas, citação, código, bloco, link
-  (com campo de url) e régua, e virou rolável na horizontal por causa do mobile.
+- [ ] **Native masonry `display: grid-lanes`** *(impact low · effort S/M)*
+  Progressive enhancement once it leaves Safari-only (DECISIONS #6). Keep the JS engine as a
+  fallback; feature-detect and turn off absolute positioning.
 
-- [x] **Busca dentro da nota (Ctrl+F)** *(impacto alto · esforço P/M)* — feito em 2026-07-30
-  **O quê:** localizar/realçar termos dentro de uma nota aberta — ausência famosa do Keep por
-  13 anos ([Tom's Guide](https://www.tomsguide.com/computing/mobile-apps/google-keep-is-finally-adding-a-feature-thats-been-missing-for-13-years)).
-  **Como:** no editor, decoration do ProseMirror destacando matches + contador/navegação
-  (interceptar Ctrl+F quando o editor está aberto; Esc devolve o atalho ao navegador).
-  **Entregue:** barra fixa no topo do editor (Ctrl+F, item "Localizar na nota" no menu ⋮ e na
-  sheet "Mais" do mobile), contador `1/3`, Enter/Shift+Enter e setas percorrendo com wrap nos dois
-  sentidos. A busca cobre **a nota inteira em ordem de leitura** — título, depois corpo (ou itens,
-  quando é lista) —, é insensível a maiúsculas e a acentos e leva o match atual à vista.
-  **O trade-off do realce:** só o corpo é rich text; título e itens de lista são `textarea`
-  nativos, onde não existe marcação por trecho — o navegador não pinta seleção de campo sem foco,
-  e roubar o foco quebraria o Enter da barra. Então o corpo marca as palavras (decorations) e os
-  campos nativos são realçados **inteiros** (banho + anel no atual). Contagem é por ocorrência nos
-  dois casos, para o número não mentir. Detalhes que apareceram no caminho: (a) o *folding* de
-  acentos precisa **preservar o comprimento** — `normalizeForSearch` (NFD) não serve aqui porque
-  cada offset vira posição de documento, então "ß" e marcas combinantes soltas ficam como estão em
-  vez de deslocar a régua; (b) o Esc da barra tem de parar a propagação, senão fecha a nota junto;
-  (c) o plugin é dono da lista de matches (a barra pergunta quantos foram) para que o doc contado e
-  o decorado sejam sempre o mesmo, e a transação de busca sai do histórico e do evento `update` —
-  o autosave não pode enxergar uma busca como edição; (d) um hit dentro da seção "Itens concluídos"
-  recolhida força a seção a abrir; (e) o realce dos campos é `box-shadow` inset, porque `background`
-  e `outline` já pertencem a utilitários Tailwind nos mesmos elementos.
+- [ ] **Full local-first offline** *(impact medium · effort L)*
+  Today: reading via the SW cache + write outbox + draft mirror (DECISIONS #22). The final
+  step is to persist the corpus (queries) and resolve conflicts more richly. Only tackle it with
+  real demand — the current LWW model is a documented and accepted limitation.
 
-- [ ] **Texto e checklist na mesma nota** *(impacto alto · esforço G)*
-  **O quê:** a reclamação nº 1 da Android Police: marcar checkbox converte a nota inteira em
-  lista; querem parágrafos + checklists misturados.
-  **Como:** caminho A (grande): checklists como nós TipTap dentro do corpo — colide com o modelo
-  `note_items` (endpoints por item, LWW fino, MCP). Caminho B (pragmático): manter os dois blocos
-  na mesma nota (corpo rico **e** seção de checklist), que o Keep não tem. Decidir antes de
-  codar; B preserva a arquitetura e resolve 80% do pedido.
+---
 
-- [x] **Vincular notas (`[[` + backlinks)** *(impacto alto · esforço M)* — feito em 2026-07-31
-  **O quê:** digitar `[[` abre um picker de notas (como o `#` de labels) e insere um chip-link;
-  painel "mencionada em" (backlinks) no editor. Pedido recorrente (Keep trata cada nota como
-  post-it isolado — [XDA](https://www.xda-developers.com/i-used-notion-obsidian-and-evernote-only-to-go-back-to-google-keep/)).
-  **Como:** reaproveitar o popover do quick-label; link = marca TipTap com o uuid da nota
-  (`?note=` já é deep link estável, DECISIONS #13); backlinks = índice client-side sobre o
-  corpus + coluna/consulta no servidor para contas grandes. Sanitizador: permitir o atributo.
-  **Entregue:** o link **não é um nó novo** — é um `<a>` comum carregando o deep link do próprio
-  app (`?note=<uuid>`), e nenhum atributo foi criado. Essa é a decisão que paga o resto: o
-  vocabulário, o sanitizador, o serializer markdown, o `.md` de ida e volta, as versões, a
-  impressão e o MCP já sabem o que é uma âncora, então o link atravessa tudo isso sem que nenhum
-  deles aprenda uma forma nova. O preço fica no sanitizador, que até aqui recusava **todo** href
-  relativo: `?note=<uuid>` entra como forma exata (`parseNoteLinkHref`), não como afrouxamento, e
-  é o único link que não ganha `target=_blank` — nota não é destino externo, e abrir aba seria uma
-  segunda cópia do app. O clique é interceptado na fase de captura, à frente tanto da navegação do
-  browser quanto do handler do TipTap.
-  **O gesto é input rule, não keydown** (ao contrário do `#`): quem faz o gesto é o *segundo*
-  colchete, então não há nada a decidir no primeiro — `[` sozinho continua começando um link
-  markdown. Input rules já não disparam dentro de código, que é exatamente o certo aqui. Os dois
-  colchetes são comidos e o que sobra na nota é o link, nunca a sintaxe.
-  **O rótulo é cópia do título, não referência:** renomear o alvo depois deixa em paz a frase que
-  foi escrita em volta dele — é o que `[label](href)` significa no arquivo, e é o comportamento
-  mais gentil. O picker também não cria nota: linkar para o que ainda não existe é outra feature.
-  **Os backlinks são o mesmo link lido do outro lado**, varrendo o corpus que o cliente já tem —
-  a mesma aposta da busca instantânea — atrás do href exato entre aspas, e não do id solto (uma
-  nota que só *menciona* `?note=…` no texto não é backlink). Só corpo carrega link; item de
-  checklist é texto puro, então nota de lista nunca aparece como origem.
-  **O detalhe que decidiu o desenho da UI:** o popover rouba o foco, e devolvê-lo é o que separa o
-  gesto de ser utilizável — inserir na mesma volta do loop poria o cursor no corpo só para o
-  fechamento tirá-lo um quadro depois, deixando quem escreve encalhado ao lado de um link. A
-  inserção espera uma volta, e o e2e afirma isso continuando a frase depois de escolher a nota.
-  `[[` e `#` entraram juntos no diálogo `?`: nenhum dos dois é combinação de teclas, então não há
-  como descobri-los tentando modificadores.
+## 3. Beyond Keep — what people have always asked for
 
-- [x] **Modelos de nota (templates)** *(impacto médio · esforço M)* — feito em 2026-08-01
-  **O quê:** salvar nota como modelo e criar a partir dele (composer → "Novo a partir de
-  modelo"). Ausência sentida por quem vai para o Notion/Obsidian.
-  **Como:** flag `is_template` no membership ou tabela própria; criar = clonar conteúdo
-  (reaproveitar o "Make a copy", que já copia cor/labels/imagens).
-  **Entregue:** uma coluna (`note_members.is_template`) e **nenhuma rota nova**. Modelo é estado
-  por usuário, então ele mora onde moram fixar e arquivar — o mesmo `PATCH /api/notes/:id/state`,
-  o mesmo nível `member` no chokepoint — e "usar modelo" é o `POST /api/notes/:id/copy` que já
-  existia, porque a cópia nasce com a flag no padrão: um modelo usado devolve **nota**, não um
-  segundo modelo. Isso é o que faz a feature caber numa sessão.
-  **Salvar como modelo move a nota, não a duplica:** copiar deixaria duas coisas para manter em
-  sincronia e uma para apagar à mão. É o gesto de arquivar — some do quadro, o snackbar oferece o
-  desfazer na hora, e o mesmo item de menu é o caminho de volta. Por isso também o editor se fecha
-  ao salvar: a nota acabou de sair da tela que estava por baixo.
-  **A prateleira é uma exclusão só, dita uma vez:** `onBoard()` em `note-selectors.ts` (fora da
-  lixeira e fora dos modelos) governa quadro, arquivo, marcadores, lembretes, busca, alvos de `[[`
-  e backlinks — e o `view=templates` do `/api/notes` mais o `EXISTS` do `/api/search` repetem o
-  mesmo corte do lado de lá, senão o MCP veria modelos onde o navegador não vê. A **lixeira vence a
-  prateleira**: modelo jogado fora aparece na lixeira (e volta para a prateleira ao ser restaurado),
-  porque jogar fora tem de continuar reversível. `archived` e `is_template` são independentes —
-  tirar da prateleira devolve a nota ao arquivo de onde ela veio.
-  **O que aparece só depois do primeiro modelo:** a linha "Modelos" no sidebar, o botão no composer
-  e o item no FAB, pela mesma regra que já vale para marcadores e buscas salvas — quem nunca faz um
-  modelo nunca vê a feature. O seletor é diálogo, não popover, porque os dois pontos de entrada
-  (barra do composer no desktop, folha do FAB no mobile) não têm como compartilhar uma âncora.
-  O MCP ganhou `view=templates` no `list_notes` e nada mais: salvar como modelo é decisão visual,
-  como cor de marcador.
+Researched in 2026-07 in international and Brazilian forums/press (sources at the end of the doc).
+Recurring everywhere: **folders/hierarchy, markdown/better formatting, linking notes,
+protecting notes, sharing via link/exporting, searching inside the note**. Each new item here is
+a conscious divergence from Keep → when delivered, mark 🔀 in PARITY.md.
 
-- [x] **Anexar qualquer arquivo (PDF etc.)** *(impacto médio · esforço M)* — feito em 2026-07-31
-  **O quê:** hoje só imagem/áudio/desenho; self-host pede PDF, docs, zip.
-  **Como:** novo `kind='file'` em `attachments` com allowlist de extensão+magic bytes e teto de
-  tamanho; chip de download no card/editor. PDF ganha preview depois (iframe same-origin).
-  **Entregue:** `kind='file'` ao lado de image/audio/drawing e uma rota, `POST /api/notes/:id/files`,
-  no molde da de áudio (teto próprio de 25 MB dito ao busboy por requisição, nenhuma passagem pelo
-  sharp, bytes guardados como vieram). A coluna nova é uma só, `filename` — e ela é obrigatória
-  exatamente quando o anexo é arquivo (`check` no banco), porque um documento é o único anexo cujo
-  **nome é conteúdo**: sem ele não há o que mostrar num chip nem como nomear o download.
-  **A regra que decide o allowlist: os bytes provam o contêiner, a extensão nomeia qual formato é.**
-  Um PDF tem assinatura própria, mas `.docx`, `.odt`, `.epub` e `.zip` são o mesmo zip byte a byte
-  (e `.doc`/`.xls` o mesmo OLE2), então assinatura sozinha não distingue e mime declarado continua
-  não valendo nada: a extensão escolhe **entre as entradas da família em que os bytes caíram**, e
-  extensão fora da tabela é 415. Texto é a única família sem assinatura — lá a prova é o conteúdo
-  (decodifica como UTF-8, sem NUL nem controle solto), o que recusa binário renomeado para `.txt` sem
-  fingir adivinhar charset. A tabela (`FILE_TYPES` no shared) é lida pelos dois lados: o servidor
-  decide, o cliente monta o `accept` do seletor.
-  **O download é sempre download.** `Content-Disposition: attachment` (com o par ASCII + RFC 5987,
-  senão `orçamento.pdf` chega mutilado) sai só para `kind='file'`: imagem e áudio existem para
-  renderizar na página, mas abrir arquivo arbitrário na **nossa própria origem** é oferecer a origem
-  de graça — e é por isso que html não está no allowlist e nem por isso passa a ser servido inline.
-  A mesma regra vale na rota pública, que já servia bytes pelo token.
-  **Onde o chip ficou:** ao lado dos chips de link preview, no rodapé do card e do editor — não na
-  pilha de imagens acima do título. Um documento é algo para onde a nota aponta, não algo que ela
-  mostra; como o servidor já força o download, o chip é uma âncora e nada mais. Entradas: clipe na
-  barra do editor e item na folha "Adicionar à nota" do mobile. O composer segue só com imagem: ele
-  segura arquivos em memória antes de a nota existir, e isso é o item "mídia offline".
-  **De carona:** `has:file` (com `has:pdf`/`has:document` como sinônimos) e o tile "Arquivos" na
-  busca — o filtro por tipo já era genérico sobre `attachments.kind` nos dois executores, então
-  nenhuma linha de SQL nova. Preview de PDF continua adiado, como previsto aqui.
+### 3.1 Editor and content
 
-- [x] **Tabelas simples** *(impacto baixo · esforço G)* — feito em 2026-08-03
-  Pedido clássico, mas pesado: extensão de tabela do TipTap + sanitizador + render no card +
-  export. A dependência ("depois do markdown C") caiu — falta o `|---|` no parser/serializer do
-  shared, `table/tr/td` no allowlist e uma UI mínima de linha/coluna.
-  **Entregue:** exatamente essas quatro peças, e o "simples" do título virou a regra de projeto —
-  quem decidiu o escopo foi o *serializer*, não o editor. GFM não escreve célula mesclada, largura
-  de coluna nem (num vocabulário sem atributos de estilo) alinhamento, então o allowlist ganhou
-  `table/thead/tbody/tr/th/td` e **nenhum atributo**, e as células do TipTap foram estendidas para
-  dizer o mesmo: `colspan`/`rowspan` continuam no schema porque o prosemirror-tables lê os dois
-  para montar o mapa de colunas, mas entram fixos em 1 e nunca são renderizados — tabela colada de
-  uma página web chega desmesclada em vez de chegar com uma mesclagem que o primeiro save desfaria
-  calado. Virou DECISIONS #37.
-  **As duas invariantes que sustentam isso:** toda tabela é retangular (`fixTables` do
-  prosemirror-tables roda a cada transação, e o parser completa/corta cada linha na largura do
-  cabeçalho, como o GFM) e a primeira linha é o cabeçalho, escrita com `th` ou não — markdown não
-  tem tabela sem cabeçalho. O parser exige pipe **nas duas** linhas para enxergar uma tabela:
-  sem isso `a` sobre `---` (regra aqui, setext no CommonMark) viraria tabela de uma coluna e
-  `- a | b` sobre `- | -` deixaria de ser a lista de dois itens que aparenta.
-  **Onde a UI ficou:** um espaço na barra de formatação com dois controles — fora de uma tabela um
-  botão comum que insere 3×3 com cabeçalho, dentro dela o menu de linha/coluna. Dois controles e
-  não um: um gatilho de menu toma o foco enquanto decide se abre, e as primeiras letras digitadas
-  na célula nova iam junto.
-  **De carona:** colar uma tabela markdown já funciona (mesmo parser), e ela sobrevive a export
-  `.md`, import, versões, impressão, link público e MCP sem que nenhum deles aprendesse um nó novo.
+- [x] **⭐ Markdown — Phase A: typing and pasting** *(impact high · effort S/M)* — done on 2026-07-30
+  **What:** the note "understands" markdown as you type: `# `/`## ` become H1/H2, `**x**` bold,
+  `*x*` italic, and pasting markdown text converts to rich text. It is this roadmap's guiding idea.
+  **How:** TipTap 3 — the extensions already in use ship *input rules* (check whether they're active in the
+  current config and enable them); pasting via a markdown→ProseMirror serializer (e.g.,
+  `prosemirror-markdown` restricted to the current H1/H2/B/I/U vocabulary). Nothing changes on the server:
+  the resulting HTML already belongs to the sanitizer's allowlist.
+  **Delivered:** StarterKit's *input rules* already existed but the heading was **dead** — both
+  editors swallowed the `#` key to open Keep's quick-label, so `# ` never reached
+  ProseMirror. The new rule: `#` is only intercepted when the block has something besides the hashes
+  themselves; at the start of a block it types normally (allowing `#`/`##`/`###…`) and an input
+  rule `#x` hands the gesture back to the label as soon as the next character proves it wasn't a heading —
+  already with the seed in the picker's filter. Pasting is a converter of our own
+  (`lib/markdown.ts`), not `prosemirror-markdown`: the vocabulary is Keep's, so a full
+  parser would only produce nodes the sanitizer would discard — worse than pasting as text. It
+  returns `null` when there is no markdown and the editor's normal path takes over. StarterKit's *paste rules*
+  were turned off (`enablePasteRules: false`) because they are looser than the guards
+  here and italicized `2 * 3 * 4`.
+  *(In phase B this converter moved from `apps/web/src/lib/markdown.ts` to `@openkeep/shared` — it became
+  the same engine used by paste, import, export, versions and MCP.)*
 
-- [x] **Contador de palavras/caracteres** *(impacto baixo · esforço P)* — feito em 2026-07-30
-  No rodapé do editor (junto do "Edited…"), contagem de palavras/caracteres do corpo — os limites
-  (19.999) hoje são invisíveis até estourar.
-  **Entregue:** rodapé do desktop e sheet "Mais" do mobile. A contagem sai do mesmo
-  `htmlToPlainText` que o servidor usa, então o número bate com o limite realmente aplicado; a
-  partir de 90% do teto a metade de caracteres vira "usado / 19.999" em vermelho. Nota do tipo
-  lista conta os itens.
+- [x] **⭐ Markdown — Phase B: import and export `.md`** *(impact high · effort M)* — done on 2026-07-30
+  **What:** export a note as `.md` (note menu + in bulk in the zip export) and import `.md`
+  files creating notes (title = H1 or file name; `- [ ]`/`- [x]` become checklist items).
+  **How:** a ProseMirror→markdown serializer on the server (applies to the existing JSON export and
+  to MCP); import as a lightweight job reusing the Takeout pipeline. It opens up interoperability
+  with Obsidian/Joplin — the #1 migration reason cited in the forums.
+  **Delivered:** the serializer isn't ProseMirror→markdown but html→markdown (`markdown-serialize.ts`
+  in shared), because sanitized html is the format everyone already has at hand — server, MCP and
+  browser — and ProseMirror only exists in the browser. "Download as .md" comes out of the note menu and the
+  card without going through the server (same serializer on both sides; works offline), and the backup
+  zip gained a `markdown/` folder with a copy of each note — those with YAML front matter
+  (labels, color, pinned, dates), which the import reads back: exporting and importing is a round trip, not a
+  loss. On the way in there are two paths: standalone `.md` files go through `POST /api/import/markdown` and import
+  right away (it's parse + insert, a job would only add latency), and a whole vault comes in as a zip through the
+  Takeout route, which now indexes `.md` entries besides the JSON ones (tool folders such as
+  `.obsidian/` are left out). Fingerprint = name + bytes, so reimporting an intact vault doesn't
+  duplicate anything. A file of only `- [ ]` becomes a list note; a mixed file becomes text with the literal
+  boxes — the model has one checklist per note and doesn't know how to interleave (see "Text and checklist in the
+  same note").
 
-### 3.2 Organização e busca
+- [x] **⭐ Markdown — Phase C: extended syntax** *(impact medium · effort M/L)* — done on 2026-07-30
+  **What:** strikethrough (`~~x~~`), inline code and code block, blockquote (`> `), horizontal rule (`---`),
+  named link (`[text](url)`). A divergence from Keep's May-2025 set — mark 🔀.
+  **How:** add the corresponding TipTap extensions + **widen the server sanitizer's allowlist**
+  (today matched to Keep's set) + rendering on the card. FTS doesn't change (it indexes
+  text). Decide the code block theme (no highlighting in v1 is fine).
+  **Delivered:** the vocabulary became `NOTE_HTML_TAGS` in shared — h1–h6 (not just three: markdown has
+  six and clamping lost hierarchy on import), `s`, `code`, `pre`, `blockquote`, `ul`/`ol`/`li`,
+  `hr`, `a` — and the server's sanitizer is now generated from it. It still has no style
+  attribute: what's left is `a[href]` (scheme limited to http/https/mailto, `target=_blank` +
+  `rel="noopener noreferrer nofollow"`; a rejected href drops the tag and keeps the text),
+  `ol[start]` and `code`'s `language-*` class. No highlighting, as agreed.
+  **The bug that showed up along the way:** StarterKit's *input rules* aren't just loose, they
+  didn't fire after a `<br>` — phase A shipped markdown that only worked on the first line
+  of each paragraph. The text TipTap matches writes hard breaks as `%leaf%`, and the
+  `(?:^|\s)` anchor doesn't see that; worse, consuming `%leaf%` in the match throws off TipTap's offset
+  check (6 characters for a 1-position node), so the anchor became a lookbehind. The mark rules
+  are now ours (StarterKit's are turned off via `enableInputRules`, which is a whitelist —
+  the rule that matches first wins, so adding a better rule next to it wouldn't help) and they guard
+  both sides of the delimiter, like the paste parser: `2 * 3 * 4` doesn't become italic, typed or
+  pasted. ```` ``` ```` opens a code block at the third backtick, without waiting for a language — a note isn't a
+  code editor. The formatting bar gained H3, strikethrough, lists, blockquote, code, block, link
+  (with a url field) and horizontal rule, and became horizontally scrollable because of mobile.
 
-- [x] **Sub-labels / pastas (hierarquia)** *(impacto alto · esforço M/G)* — feito em 2026-08-05
-  **O quê:** o pedido nº 1 no Brasil e fora ("faltam pastas"; labels planos não escalam —
+- [x] **In-note search (Ctrl+F)** *(impact high · effort S/M)* — done on 2026-07-30
+  **What:** find/highlight terms inside an open note — a famous absence in Keep for
+  13 years ([Tom's Guide](https://www.tomsguide.com/computing/mobile-apps/google-keep-is-finally-adding-a-feature-thats-been-missing-for-13-years)).
+  **How:** in the editor, a ProseMirror decoration highlighting matches + counter/navigation
+  (intercept Ctrl+F when the editor is open; Esc hands the shortcut back to the browser).
+  **Delivered:** a fixed bar at the top of the editor (Ctrl+F, "Find in note" item in the ⋮ menu and in the
+  mobile "More" sheet), a `1/3` counter, Enter/Shift+Enter and arrows stepping with wrap in both
+  directions. The search covers **the whole note in reading order** — title, then body (or items,
+  when it's a list) —, is case- and accent-insensitive and brings the current match into view.
+  **The highlight trade-off:** only the body is rich text; the title and list items are native
+  `textarea`s, where there is no per-span marking — the browser doesn't paint the selection of an unfocused field,
+  and stealing focus would break the bar's Enter. So the body marks the words (decorations) and the
+  native fields are highlighted **whole** (a wash + a ring on the current one). Counting is per occurrence in
+  both cases, so the number doesn't lie. Details that showed up along the way: (a) accent *folding*
+  must **preserve length** — `normalizeForSearch` (NFD) doesn't work here because
+  every offset becomes a document position, so "ß" and loose combining marks stay as they are instead of
+  shifting the ruler; (b) the bar's Esc must stop propagation, otherwise it closes the note too;
+  (c) the plugin owns the list of matches (the bar asks how many there were) so that the counted and the
+  decorated doc are always the same, and the search transaction stays out of the history and out of the `update` event —
+  autosave must not see a search as an edit; (d) a hit inside the collapsed "Completed items"
+  section forces the section open; (e) the field highlight is an inset `box-shadow`, because `background`
+  and `outline` already belong to Tailwind utilities on the same elements.
+
+- [ ] **Text and checklist in the same note** *(impact high · effort L)*
+  **What:** Android Police's #1 complaint: ticking a checkbox converts the whole note into a
+  list; they want paragraphs + checklists mixed.
+  **How:** path A (big): checklists as TipTap nodes inside the body — collides with the
+  `note_items` model (per-item endpoints, fine-grained LWW, MCP). Path B (pragmatic): keep both blocks
+  in the same note (rich body **and** a checklist section), which Keep doesn't have. Decide before
+  coding; B preserves the architecture and solves 80% of the request.
+
+- [x] **Linking notes (`[[` + backlinks)** *(impact high · effort M)* — done on 2026-07-31
+  **What:** typing `[[` opens a note picker (like the labels' `#`) and inserts a link chip;
+  a "mentioned in" panel (backlinks) in the editor. A recurring request (Keep treats each note as an
+  isolated post-it — [XDA](https://www.xda-developers.com/i-used-notion-obsidian-and-evernote-only-to-go-back-to-google-keep/)).
+  **How:** reuse the quick-label popover; link = a TipTap mark with the note's uuid
+  (`?note=` is already a stable deep link, DECISIONS #13); backlinks = a client-side index over the
+  corpus + a column/query on the server for large accounts. Sanitizer: allow the attribute.
+  **Delivered:** the link **is not a new node** — it's an ordinary `<a>` carrying the app's own
+  deep link (`?note=<uuid>`), and no attribute was created. That is the decision that pays for the rest: the
+  vocabulary, the sanitizer, the markdown serializer, the `.md` round trip, versions, print
+  and MCP already know what an anchor is, so the link crosses all of that without any of
+  them learning a new shape. The price lands on the sanitizer, which until now refused **every** relative
+  href: `?note=<uuid>` gets in as an exact form (`parseNoteLinkHref`), not as a loosening, and
+  it is the only link that doesn't get `target=_blank` — a note isn't an external destination, and opening a tab would be a
+  second copy of the app. The click is intercepted in the capture phase, ahead of both the
+  browser's navigation and TipTap's handler.
+  **The gesture is an input rule, not keydown** (unlike `#`): what makes the gesture is the *second*
+  bracket, so there's nothing to decide on the first — a lone `[` still starts a markdown
+  link. Input rules already don't fire inside code, which is exactly right here. Both
+  brackets are eaten and what's left in the note is the link, never the syntax.
+  **The label is a copy of the title, not a reference:** renaming the target later leaves alone the sentence
+  that was written around it — that's what `[label](href)` means in the file, and it's the
+  gentler behavior. The picker also doesn't create notes: linking to something that doesn't exist yet is another feature.
+  **Backlinks are the same link read from the other side**, sweeping the corpus the client already has —
+  the same bet as instant search — for the exact quoted href, not the bare id (a
+  note that merely *mentions* `?note=…` in the text isn't a backlink). Only the body carries links; a
+  checklist item is plain text, so a list note never shows up as a source.
+  **The detail that decided the UI design:** the popover steals focus, and giving it back is what separates
+  a usable gesture from an unusable one — inserting in the same turn of the loop would put the cursor in the body only for the
+  close to take it away a frame later, leaving the writer stranded next to a link. The
+  insertion waits one turn, and the e2e asserts this by continuing the sentence after choosing the note.
+  `[[` and `#` went into the `?` dialog together: neither is a key combination, so there is no
+  way to discover them by trying modifiers.
+
+- [x] **Note templates** *(impact medium · effort M)* — done on 2026-08-01
+  **What:** save a note as a template and create from it (composer → "New from
+  template"). An absence felt by those moving to Notion/Obsidian.
+  **How:** an `is_template` flag on the membership or its own table; create = clone the content
+  (reuse "Make a copy", which already copies color/labels/images).
+  **Delivered:** one column (`note_members.is_template`) and **no new route**. A template is per-user
+  state, so it lives where pinning and archiving live — the same `PATCH /api/notes/:id/state`,
+  the same `member` level at the chokepoint — and "use template" is the `POST /api/notes/:id/copy` that
+  already existed, because the copy is born with the flag at its default: a used template returns a **note**, not a
+  second template. That is what makes the feature fit in one session.
+  **Saving as a template moves the note, it doesn't duplicate it:** copying would leave two things to keep in
+  sync and one to delete by hand. It is the archive gesture — it vanishes from the board, the snackbar offers
+  undo right away, and the same menu item is the way back. That is also why the editor closes
+  on save: the note has just left the screen that was underneath.
+  **The shelf is a single exclusion, stated once:** `onBoard()` in `note-selectors.ts` (outside the
+  trash and outside templates) governs the board, archive, labels, reminders, search, `[[` targets
+  and backlinks — and `/api/notes`'s `view=templates` plus `/api/search`'s `EXISTS` repeat the
+  same cut on the server side, otherwise MCP would see templates where the browser doesn't. **Trash beats the
+  shelf**: a discarded template shows up in the trash (and returns to the shelf when restored),
+  because discarding has to stay reversible. `archived` and `is_template` are independent —
+  taking a note off the shelf returns it to the archive it came from.
+  **What only appears after the first template:** the "Templates" row in the sidebar, the button in the composer
+  and the item in the FAB, by the same rule that already applies to labels and saved searches — someone who never makes a
+  template never sees the feature. The picker is a dialog, not a popover, because the two entry points
+  (the composer bar on desktop, the FAB sheet on mobile) can't share an anchor.
+  MCP gained `view=templates` in `list_notes` and nothing else: saving as a template is a visual decision,
+  like a label's color.
+
+- [x] **Attach any file (PDF etc.)** *(impact medium · effort M)* — done on 2026-07-31
+  **What:** today only image/audio/drawing; self-hosters ask for PDF, docs, zip.
+  **How:** a new `kind='file'` in `attachments` with an extension+magic-bytes allowlist and a size
+  cap; a download chip on the card/editor. PDF gets a preview later (same-origin iframe).
+  **Delivered:** `kind='file'` alongside image/audio/drawing and one route, `POST /api/notes/:id/files`,
+  modeled on the audio one (its own 25 MB cap told to busboy per request, no pass through
+  sharp, bytes stored as they came). The new column is a single one, `filename` — and it is required
+  exactly when the attachment is a file (a database `check`), because a document is the only attachment whose
+  **name is content**: without it there is nothing to show on a chip and no way to name the download.
+  **The rule that decides the allowlist: the bytes prove the container, the extension names which format it is.**
+  A PDF has its own signature, but `.docx`, `.odt`, `.epub` and `.zip` are the same zip byte for byte
+  (and `.doc`/`.xls` the same OLE2), so a signature alone doesn't distinguish them and a declared mime is still
+  worth nothing: the extension picks **among the entries of the family the bytes fell into**, and
+  an extension outside the table is 415. Text is the only family without a signature — there the proof is the content
+  (it decodes as UTF-8, with no NUL or stray control character), which refuses a binary renamed to `.txt` without
+  pretending to guess a charset. The table (`FILE_TYPES` in shared) is read by both sides: the server
+  decides, the client builds the picker's `accept`.
+  **A download is always a download.** `Content-Disposition: attachment` (with the ASCII + RFC 5987 pair,
+  otherwise `orçamento.pdf` arrives mangled) is sent only for `kind='file'`: images and audio exist to
+  render on the page, but opening an arbitrary file on **our own origin** is handing out the origin
+  for free — which is why html is not in the allowlist and still doesn't get served inline.
+  The same rule holds on the public route, which already served bytes by token.
+  **Where the chip ended up:** next to the link-preview chips, in the footer of the card and the editor — not in the
+  image stack above the title. A document is something the note points to, not something it
+  shows; since the server already forces the download, the chip is an anchor and nothing more. Entry points: a paperclip in the
+  editor bar and an item in the mobile "Add to note" sheet. The composer remains image-only: it
+  holds files in memory before the note exists, and that is the "offline media" item.
+  **Along for the ride:** `has:file` (with `has:pdf`/`has:document` as synonyms) and the "Files" tile in
+  search — the type filter was already generic over `attachments.kind` in both executors, so
+  no new SQL line. PDF preview remains deferred, as foreseen here.
+
+- [x] **Simple tables** *(impact low · effort L)* — done on 2026-08-03
+  A classic request, but heavy: TipTap's table extension + sanitizer + rendering on the card +
+  export. The dependency ("after markdown C") is gone — what's missing is the `|---|` in shared's parser/serializer,
+  `table/tr/td` in the allowlist and a minimal row/column UI.
+  **Delivered:** exactly those four pieces, and the "simple" in the title became the design rule —
+  the *serializer* decided the scope, not the editor. GFM doesn't write a merged cell, a column
+  width or (in a vocabulary with no style attributes) alignment, so the allowlist gained
+  `table/thead/tbody/tr/th/td` and **no attributes**, and TipTap's cells were extended to
+  say the same: `colspan`/`rowspan` stay in the schema because prosemirror-tables reads both
+  to build the column map, but they come in fixed at 1 and are never rendered — a table pasted from
+  a web page arrives unmerged instead of arriving with a merge that the first save would silently
+  undo. It became DECISIONS #37.
+  **The two invariants that hold this up:** every table is rectangular (prosemirror-tables' `fixTables`
+  runs on every transaction, and the parser pads/trims each row to the header's width,
+  like GFM) and the first row is the header, written with `th` or not — markdown has no
+  headerless table. The parser requires a pipe on **both** lines to see a table:
+  without that, `a` over `---` (a rule here, setext in CommonMark) would become a one-column table and
+  `- a | b` over `- | -` would stop being the two-item list it appears to be.
+  **Where the UI ended up:** one slot in the formatting bar with two controls — outside a table a plain
+  button that inserts a 3×3 with a header, inside it the row/column menu. Two controls and
+  not one: a menu trigger takes focus while it decides whether to open, and the first letters typed
+  in the new cell went along with it.
+  **Along for the ride:** pasting a markdown table already works (same parser), and it survives `.md`
+  export, import, versions, print, public link and MCP without any of them learning a new node.
+
+- [x] **Word/character counter** *(impact low · effort S)* — done on 2026-07-30
+  In the editor footer (next to "Edited…"), a word/character count of the body — the limits
+  (19,999) are invisible today until they overflow.
+  **Delivered:** the desktop footer and the mobile "More" sheet. The count comes from the same
+  `htmlToPlainText` the server uses, so the number matches the limit actually applied; from
+  90% of the cap on, the characters half becomes "used / 19,999" in red. A list-type note
+  counts its items.
+
+### 3.2 Organization and search
+
+- [x] **Sub-labels / folders (hierarchy)** *(impact high · effort M/L)* — done on 2026-08-05
+  **What:** the #1 request in Brazil and elsewhere ("folders are missing"; flat labels don't scale —
   [Edivaldo Brito](https://www.edivaldobrito.com.br/as-melhorias-do-google-keep-nao-sao-suficientes-para-mudar-minha-opiniao-sobre-o-app/),
   [Medium](https://kurtis-redux.medium.com/from-google-keep-to-obsidian-its-not-complex-features-that-end-the-chaos-it-s-simple-6c093ea21d2d)).
-  **Entregue:** um `parent_id` anulável em `labels`, profundidade livre, e tudo o mais saiu daí —
-  "pasta" continua sendo só label com filhos, como o plano previa. Sidebar em árvore com
-  expandir/recolher (o *fechado* é que fica salvo em `localStorage`, para que um submarcador
-  recém-criado apareça sozinho), rota splat `/label/Trabalho/Clientes/ACME`, e filtro incluindo
-  descendentes tanto na visão do marcador quanto no `label:` da busca.
-  **A decisão que o item obrigou não foi a coluna e sim o identificador.** Com unicidade por
-  nível — que é o que faz `Trabalho/Ideias` e `Pessoal/Ideias` coexistirem, o ponto inteiro de
-  pastas — o nome deixa de identificar um marcador na conta, e quem identifica passa a ser o
-  **caminho**. Isso atravessou toda a superfície que resolvia por nome: rota, `label:`,
-  `GET /notes?label=`, as seis tools de MCP e o front matter do markdown (que agora exporta
-  caminho, então um round-trip reconstrói a árvore em vez de achatá-la). O preço é `/` reservado
-  dentro de um nome — barrado no `zLabelName`, não num CHECK, para que nomes antigos com barra
-  continuem funcionando e endereçáveis; só não dá mais para criá-los. Virou DECISIONS #39.
-  **O índice único é a parte sutil:** `(user_id, coalesce(parent_id, uuid-nil), lower(name))` — o
-  `coalesce` é obrigatório, porque índice único trata NULLs como distintos e deixaria a conta ter
-  dois marcadores-raiz com o mesmo nome. Como toda linha existente entra com `parent_id` nulo, o
-  índice novo é a mesma restrição que o antigo para os dados de hoje: nenhuma conta pode estar
-  com um par que ele recusaria.
-  Excluir um pai leva a subárvore (self-FK em cascata, `note_labels` em cascata atrás) — as notas
-  ficam, e o diálogo pede confirmação quando há filhos. Reordenar e reaninhar viraram **um** verbo
-  (`move(id, parentId, index)`, um PATCH só), porque numa árvore são o mesmo gesto: o arrasto lê
-  três zonas por linha (antes / dentro / depois) e as setas →/← na alça de arrasto espelham isso
-  no teclado. Nenhuma tool nova no MCP — seguem 59.
+  **Delivered:** a nullable `parent_id` on `labels`, free depth, and everything else followed from it —
+  a "folder" is still just a label with children, as the plan foresaw. A tree sidebar with
+  expand/collapse (it's the *collapsed* state that is saved in `localStorage`, so that a newly created
+  sublabel shows up on its own), a splat route `/label/Work/Clients/ACME`, and a filter that includes
+  descendants both in the label view and in search's `label:`.
+  **The decision the item forced wasn't the column but the identifier.** With per-level
+  uniqueness — which is what lets `Work/Ideas` and `Personal/Ideas` coexist, the whole point of
+  folders — the name stops identifying a label in the account, and what identifies it becomes the
+  **path**. That cut across the whole surface that resolved by name: route, `label:`,
+  `GET /notes?label=`, the six MCP tools and the markdown front matter (which now exports the
+  path, so a round trip rebuilds the tree instead of flattening it). The price is `/` being reserved
+  inside a name — blocked in `zLabelName`, not in a CHECK, so that old names containing a slash
+  keep working and stay addressable; it's just no longer possible to create them. It became DECISIONS #39.
+  **The unique index is the subtle part:** `(user_id, coalesce(parent_id, uuid-nil), lower(name))` — the
+  `coalesce` is mandatory, because a unique index treats NULLs as distinct and would let the account have
+  two root labels with the same name. Since every existing row enters with a null `parent_id`, the new
+  index is the same constraint as the old one for today's data: no account can
+  have a pair that it would refuse.
+  Deleting a parent takes the subtree with it (cascading self-FK, `note_labels` cascading behind it) — the notes
+  stay, and the dialog asks for confirmation when there are children. Reordering and re-nesting became **one** verb
+  (`move(id, parentId, index)`, a single PATCH), because in a tree they are the same gesture: the drag reads
+  three zones per row (before / inside / after) and the →/← arrows on the drag handle mirror that
+  on the keyboard. No new MCP tool — it's still 59.
 
-- [x] **Cor/emoji e ordem manual nos labels** *(impacto médio · esforço P/M)* — feito em 2026-07-31
-  Cor ou emoji por label (chip e sidebar) + reordenar por arrasto no sidebar em vez de ordem
-  alfabética fixa. Reusar `fractional-indexing` (DECISIONS #12).
-  **Entregue:** três colunas em `labels` (`color`, `emoji`, `position`) e um `PATCH /api/labels/:id`
-  só — renomear, colorir, dar emoji e reordenar são o mesmo verbo, cada campo opcional. A cor é do
-  **mesmo palette das notas** (`NOTE_COLORS` + os tokens `--note-*` que já existem), então marcador
-  colorido não inventa uma segunda linguagem de cor: o chip se pinta e o sidebar troca o ícone
-  genérico de etiqueta pela marca do próprio marcador (emoji quando tem, senão a bolinha da cor).
-  O emoji é decorativo — `aria-hidden`, porque o nome está ao lado — e vem de uma lista curta mais
-  um campo livre: um seletor de emoji completo é um megabyte de dados para um enfeite.
-  **A migração é a parte que exige cuidado:** `position` é `NOT NULL` e a tabela já tem linhas, então
-  ela entra nula, é preenchida com `row_number()` **na ordem alfabética atual** (congelando o que a
-  conta já vê, em chaves `a0…az` do alfabeto base62 do `fractional-indexing`, que cobre o teto de 50)
-  e só depois vira `NOT NULL`. Quem nunca arrastar nada não percebe diferença; marcador novo entra
-  no fim, não no meio do alfabeto.
-  **Onde o arrasto ficou:** no diálogo "Editar marcadores", não no sidebar. No sidebar cada marcador
-  é um `Link` de navegação que também vira ícone na régua colapsada e item do drawer no mobile —
-  arrastar ali disputa com o clique que navega. O diálogo já é a tela de gerência, tem linhas
-  estáveis e ganhou alça de arrasto própria; o sidebar reflete a ordem escolhida. As setas ↑/↓ na
-  alça movem uma casa (o arrasto sozinho não é acessível) e é esse o caminho que o e2e exercita.
-  Só a linha movida é escrita — uma posição fracionária —, e soltar de volta no mesmo intervalo não
-  escreve nada. O MCP continua com `rename_label` só de nome: cor e ordem são decisão visual, e
-  nenhuma tool ficou devendo comportamento existente.
+- [x] **Color/emoji and manual order on labels** *(impact medium · effort S/M)* — done on 2026-07-31
+  A color or emoji per label (chip and sidebar) + reordering by dragging in the sidebar instead of a fixed
+  alphabetical order. Reuse `fractional-indexing` (DECISIONS #12).
+  **Delivered:** three columns on `labels` (`color`, `emoji`, `position`) and a single `PATCH /api/labels/:id`
+  — renaming, coloring, giving an emoji and reordering are the same verb, each field optional. The color is from the
+  **same palette as notes** (`NOTE_COLORS` + the `--note-*` tokens that already exist), so a colored
+  label doesn't invent a second color language: the chip gets painted and the sidebar swaps the generic
+  tag icon for the label's own mark (emoji when it has one, otherwise the color dot).
+  The emoji is decorative — `aria-hidden`, because the name is next to it — and comes from a short list plus
+  a free field: a full emoji picker is a megabyte of data for an ornament.
+  **The migration is the part that demands care:** `position` is `NOT NULL` and the table already has rows, so
+  it enters null, is filled with `row_number()` **in the current alphabetical order** (freezing what the
+  account already sees, in keys `a0…az` of `fractional-indexing`'s base62 alphabet, which covers the cap of 50)
+  and only then becomes `NOT NULL`. Someone who never drags anything notices no difference; a new label enters
+  at the end, not in the middle of the alphabet.
+  **Where the drag ended up:** in the "Edit labels" dialog, not in the sidebar. In the sidebar each label
+  is a navigation `Link` that also becomes an icon in the collapsed rail and a drawer item on mobile —
+  dragging there competes with the click that navigates. The dialog is already the management screen, has stable
+  rows and gained its own drag handle; the sidebar reflects the chosen order. The ↑/↓ arrows on the
+  handle move one slot (dragging alone isn't accessible) and that is the path the e2e exercises.
+  Only the moved row is written — one fractional position —, and dropping back into the same interval writes
+  nothing. MCP keeps `rename_label` as name-only: color and order are a visual decision, and
+  no tool was left owing existing behavior.
 
-- [x] **Ordenação alternativa das notas** *(impacto médio · esforço P/M)* — feito em 2026-07-31
-  O Keep só tem ordem manual. Adicionar seletor por visão: manual (padrão) · data de edição ·
-  data de criação · título. Client-side sobre o corpus; persistir em settings. Não mexe nas
-  posições fracionais (a manual continua a fonte de verdade).
-  **Entregue:** botão "Ordenar notas" na barra superior (desktop e pilha do mobile), com menu de
-  rádio e a preferência em `settings.noteSort` — uma só, global, como o `viewMode`, e não uma por
-  visão: são quatro colunas para um seletor que ninguém troca por tela. O botão só aparece onde a
-  ordem se aplica (Notas, Arquivo, marcador, busca); Lixeira e Lembretes têm ordem própria e ficam
-  de fora. Todo o trabalho é um comparador em `note-selectors.ts` — o `byPosition` já era o único
-  ponto de ordenação —, então nenhuma rota do servidor mudou.
-  **O detalhe que decide o desenho:** ordenação alternativa e arrastar não podem coexistir. Soltar
-  um card fora da ordem manual gravaria uma posição que a tela nem está mostrando; então fora de
-  `manual` o `dndSection` some da grade da home e o arrasto simplesmente não existe — nenhuma
-  ordenação escreve posição, e voltar para manual devolve o arranjo intacto (o e2e afirma isso
-  comparando a ordem inicial com a de volta). Outros detalhes: (a) o comparador desempata sempre
-  pela posição fracionária, então notas com o mesmo minuto de edição não trocam de lugar a cada
-  render; (b) título usa `localeCompare` com `sensitivity: 'base'` e `numeric`, e nota sem título
-  cai no fim — string vazia no topo seria um bloco de cards mudos; (c) datas são ISO em UTC, que
-  comparam lexicograficamente (mesmo truque da lixeira); (d) o `select` do React Query passou a ser
-  memoizado por `noteSort` nas quatro rotas, senão o corpus era reordenado a cada render.
+- [x] **Alternative note sorting** *(impact medium · effort S/M)* — done on 2026-07-31
+  Keep only has manual order. Add a per-view selector: manual (default) · edit
+  date · creation date · title. Client-side over the corpus; persist in settings. Doesn't touch the
+  fractional positions (manual remains the source of truth).
+  **Delivered:** a "Sort notes" button in the top bar (desktop and the mobile stack), with a
+  radio menu and the preference in `settings.noteSort` — a single, global one, like `viewMode`, and not one per
+  view: that's four columns for a selector nobody changes per screen. The button only appears where the
+  order applies (Notes, Archive, label, search); Trash and Reminders have their own order and are left
+  out. All the work is a comparator in `note-selectors.ts` — `byPosition` was already the only
+  ordering point —, so no server route changed.
+  **The detail that decides the design:** alternative sorting and dragging can't coexist. Dropping
+  a card outside the manual order would write a position the screen isn't even showing; so outside
+  `manual` the `dndSection` disappears from the home grid and dragging simply doesn't exist — no
+  sort writes a position, and going back to manual returns the arrangement intact (the e2e asserts this
+  by comparing the initial order with the one after returning). Other details: (a) the comparator always breaks ties
+  by fractional position, so notes with the same edit minute don't swap places on every
+  render; (b) title uses `localeCompare` with `sensitivity: 'base'` and `numeric`, and an untitled note
+  falls to the end — an empty string at the top would be a block of mute cards; (c) dates are ISO in UTC, which
+  compare lexicographically (same trick as the trash); (d) React Query's `select` is now
+  memoized by `noteSort` on the four routes, otherwise the corpus was reordered on every render.
 
-- [x] **Operadores de busca** *(impacto médio · esforço M)* — feito em 2026-07-31
-  `label:mercado`, `color:blue`, `has:image|list|reminder`, `is:pinned|archived`,
-  `before:/after:2026-01-01`, `-termo`. Parser client-side sobre o corpus (a busca já é
-  instantânea) + tradução para parâmetros do `/api/search` para contas grandes/MCP.
-  **Entregue:** um parser só, em `@openkeep/shared` (`parseSearchQuery`), rodando nos dois lados:
-  no navegador ele vira o filtro do corpus e no `/api/search` vira condição SQL. Os operadores
-  viajam **dentro do `q`**, não como parâmetros novos da rota — assim a mesma string que a pessoa
-  digita é a que um agente manda pelo `search_notes`, e a API não ganhou superfície. O vocabulário
-  é inglês nos dois idiomas (um `marcador:` teria de atravessar o i18n para chegar ao servidor, que
-  não tem locale), mas `color:` aceita a palavra do dia a dia além do nome da paleta —
-  `color:blue` e `color:fog` são o mesmo filtro, pelo mapa que o Takeout já usava.
-  **A regra que evita surpresa:** o que não é entendido vira texto. Chave desconhecida, valor
-  inválido, `https://example.com` e o `label:` ainda sendo digitado são palavras de busca, nunca um
-  filtro invisível — e todo operador reconhecido aparece como chip, cujo × **reescreve a query**
-  (caixa e chips são um estado só, não dois). Negação: `-` vale para palavra e para filtro
-  (`-label:trabalho`), e as flags têm o negativo por extenso (`is:unpinned`), porque `-is:pinned` e
-  `is:unpinned` precisam dizer a mesma coisa. Data não tem negativo — `-before:` é palavra.
-  **Detalhes que decidem o comportamento:** (a) repetir `label:`/`has:` é E, repetir `color:` é OU
-  (a nota tem uma cor só; E nunca devolveria nada); (b) `before:`/`after:` comparam o **dia UTC** da
-  edição nos dois lados — o cliente compara o prefixo ISO e o servidor recebe o `Z` explícito, então
-  nenhum dos dois faz conta de fuso; (c) no FTS, exclusão não é a negação do E: a nota não pode
-  conter **nenhuma** das palavras, então `buildPrefixTsquery` ganhou modo `|` e a condição é
-  `NOT (a:* | b:*)` sobre corpo **e** itens; (d) `label:` é o único operador resolvido fora do
-  filtro puro — o corpus só tem ids, então a rota traduz nome→id (nome que ninguém tem resolve para
-  ele mesmo e casa com nada, que é a resposta honesta para `label:typo`).
+- [x] **Search operators** *(impact medium · effort M)* — done on 2026-07-31
+  `label:groceries`, `color:blue`, `has:image|list|reminder`, `is:pinned|archived`,
+  `before:/after:2026-01-01`, `-term`. A client-side parser over the corpus (search is already
+  instant) + translation into `/api/search` parameters for large accounts/MCP.
+  **Delivered:** a single parser, in `@openkeep/shared` (`parseSearchQuery`), running on both sides:
+  in the browser it becomes the corpus filter and in `/api/search` it becomes an SQL condition. The operators
+  travel **inside `q`**, not as new route parameters — so the same string the person
+  types is the one an agent sends through `search_notes`, and the API gained no surface. The vocabulary
+  is English in both languages (a localized `label:` would have to cross i18n to reach the server, which
+  has no locale), but `color:` accepts the everyday word besides the palette name —
+  `color:blue` and `color:fog` are the same filter, via the map Takeout already used.
+  **The rule that avoids surprises:** what isn't understood becomes text. An unknown key, an invalid
+  value, `https://example.com` and a `label:` still being typed are search words, never an invisible
+  filter — and every recognized operator shows up as a chip, whose × **rewrites the query**
+  (the box and the chips are one state, not two). Negation: `-` works for a word and for a filter
+  (`-label:work`), and the flags have a spelled-out negative (`is:unpinned`), because `-is:pinned` and
+  `is:unpinned` have to say the same thing. A date has no negative — `-before:` is a word.
+  **Details that decide the behavior:** (a) repeating `label:`/`has:` is AND, repeating `color:` is OR
+  (a note has only one color; AND would never return anything); (b) `before:`/`after:` compare the edit's **UTC day**
+  on both sides — the client compares the ISO prefix and the server receives the explicit `Z`, so
+  neither does timezone math; (c) in FTS, exclusion isn't the negation of AND: the note must not
+  contain **any** of the words, so `buildPrefixTsquery` gained a `|` mode and the condition is
+  `NOT (a:* | b:*)` over the body **and** items; (d) `label:` is the only operator resolved outside the
+  pure filter — the corpus only has ids, so the route translates name→id (a name nobody has resolves to
+  itself and matches nothing, which is the honest answer for `label:typo`).
 
-- [x] **Buscas salvas** *(impacto baixo · esforço P/M)* — feito em 2026-07-31
-  Salvar uma combinação busca+filtros como atalho no sidebar (vira "label inteligente").
-  Destravado: os operadores acima já são a linguagem a salvar — a busca inteira cabe numa string
-  (`q`), então o atalho é um nome + essa string em settings, sem esquema novo.
-  **Entregue:** botão "Salvar busca" na própria tela de busca, ao lado dos chips, e a lista em
-  `settings.savedSearches` (coluna `jsonb` em `user_settings`, teto de 20) — o mesmo DTO que o
-  cliente já tem em mãos, então o PATCH de settings e o evento `settings.updated` fazem o atalho
-  aparecer nas outras abas sem rota nova.
-  **A decisão que sustenta o resto: o que é salvo é a query canônica.** Os tiles de tipo, marcador
-  e cor são dobrados para dentro do `q` (`has:list`, `label:"a fazer"`, `color:coral`), porque a
-  linguagem de busca já os expressa — assim existe **uma** representação para guardar, mostrar e
-  entregar a um agente, em vez de um atalho com metade dos filtros na string e metade ao lado. A
-  exceção é o filtro "Pessoas": colaborador é um id de usuário, que nenhum operador escreve, então
-  viaja num campo próprio da entrada e faz parte da identidade dela.
-  **Onde ficou o gerenciamento:** o botão é um estado só — busca não salva oferece o nome, busca
-  salva oferece a remoção. É o mesmo motivo pelo qual o arrasto dos marcadores foi para o diálogo:
-  no sidebar cada item é um `Link` de navegação, e pendurar um "×" ali disputa com o clique que
-  navega. O nome vem preenchido com a própria query (é o que a pessoa acabou de digitar) e o link
-  do sidebar casa por caminho **e** busca — senão dois atalhos acenderiam juntos na mesma rota.
+- [x] **Saved searches** *(impact low · effort S/M)* — done on 2026-07-31
+  Save a search+filters combination as a sidebar shortcut (becomes a "smart label").
+  Unblocked: the operators above are already the language to save — the whole search fits in one string
+  (`q`), so the shortcut is a name + that string in settings, with no new schema.
+  **Delivered:** a "Save search" button on the search screen itself, next to the chips, and the list in
+  `settings.savedSearches` (a `jsonb` column in `user_settings`, cap of 20) — the same DTO the
+  client already has at hand, so the settings PATCH and the `settings.updated` event make the shortcut
+  show up in other tabs with no new route.
+  **The decision that holds up the rest: what's saved is the canonical query.** The type, label
+  and color tiles are folded into `q` (`has:list`, `label:"to do"`, `color:coral`), because the search
+  language already expresses them — so there is **one** representation to store, show and
+  hand to an agent, instead of a shortcut with half the filters in the string and half beside it. The
+  exception is the "People" filter: a collaborator is a user id, which no operator writes, so it
+  travels in a field of its own on the entry and is part of its identity.
+  **Where the management ended up:** the button is a single state — an unsaved search offers the name, a saved
+  search offers removal. It's the same reason the label drag went to the dialog:
+  in the sidebar each item is a navigation `Link`, and hanging an "×" there competes with the click that
+  navigates. The name comes prefilled with the query itself (it's what the person just typed) and the sidebar
+  link matches by path **and** search — otherwise two shortcuts would light up together on the same route.
 
-- [x] **Mesclar notas** *(impacto baixo · esforço P/M)* — feito em 2026-07-31
-  Na seleção múltipla, "Mesclar" concatena corpos/itens/imagens numa nota (Apple Notes tem, o
-  pessoal sente falta —
+- [x] **Merge notes** *(impact low · effort S/M)* — done on 2026-07-31
+  In multi-select, "Merge" concatenates bodies/items/images into one note (Apple Notes has it, people
+  miss it —
   [Jornal em Destaque](https://www.jornalemdestaque.com/tecnologia/eu-uso-o-google-keep-todos-os-dias-mas-esses-recursos-do-apple-notes-ainda-me-deixam-com-ciumes/580398/)).
-  Original vai para a lixeira (desfazível por 7 dias).
-  **Entregue:** `POST /api/notes/merge` recebe a lista e **a primeira nota sobrevive** — ela não é
-  uma nota nova: mantém o id (deep link, lembrete, colaboradores e estado por usuário seguem
-  intactos) e as outras vão para a lixeira. Quem decide quem é a primeira é a **ordem da tela**
-  (`viewNoteIds`), não a ordem do corpus: o usuário está olhando para o quadro.
-  **O tipo da sobrevivente decide o resto:** nota de texto recebe cada fonte como markdown, com o
-  título da fonte rebaixado de `#` para `##` (o serializer é o mesmo do export `.md`, então
-  formatação, listas e código sobrevivem); nota de lista recebe itens, e o título de cada fonte
-  vira um item — senão seria a única coisa que a mesclagem apagaria em silêncio. Não há terceira
-  opção porque o modelo tem uma checklist por nota (ver "Texto e checklist na mesma nota"). Anexos
-  são **copiados**, não repontados, para que a fonte na lixeira continue inteira e restaure completa.
-  **Sem botão de desfazer, de propósito:** as fontes estão na lixeira, mas a sobrevivente já tem o
-  texto mesclado — um "desfazer" que só devolvesse as fontes deixaria tudo duplicado. O caminho de
-  volta é o snapshot forçado no histórico de versões (feito antes de mesclar) mais a lixeira.
-  Exige ser dono de **todas** as notas, inclusive da sobrevivente: mesclar joga fora as fontes, e
-  jogar fora é coisa de dono.
+  The originals go to the trash (undoable for 7 days).
+  **Delivered:** `POST /api/notes/merge` receives the list and **the first note survives** — it isn't
+  a new note: it keeps the id (deep link, reminder, collaborators and per-user state stay
+  intact) and the others go to the trash. What decides which is first is the **screen order**
+  (`viewNoteIds`), not the corpus order: the user is looking at the board.
+  **The survivor's type decides the rest:** a text note receives each source as markdown, with the
+  source's title demoted from `#` to `##` (the serializer is the same as the `.md` export, so
+  formatting, lists and code survive); a list note receives items, and each source's title
+  becomes an item — otherwise it would be the one thing the merge silently erased. There is no third
+  option because the model has one checklist per note (see "Text and checklist in the same note"). Attachments
+  are **copied**, not repointed, so that the source in the trash stays whole and restores complete.
+  **No undo button, on purpose:** the sources are in the trash, but the survivor already has the
+  merged text — an "undo" that only returned the sources would leave everything duplicated. The way
+  back is the forced snapshot in the version history (taken before merging) plus the trash.
+  It requires owning **all** the notes, including the survivor: merging throws the sources away, and
+  throwing away is an owner's business.
 
-- [ ] **Visão calendário dos lembretes** *(impacto baixo · esforço M)*
-  Alternativa mensal à lista de Reminders, mostrando as ocorrências (o wrapper de rrule já
-  expande recorrência). Só leitura na v1; clicar abre a nota.
+- [ ] **Reminders calendar view** *(impact low · effort M)*
+  A monthly alternative to the Reminders list, showing the occurrences (the rrule wrapper already
+  expands recurrence). Read-only in v1; clicking opens the note.
 
-### 3.3 Compartilhamento, privacidade e exportação
+### 3.3 Sharing, privacy and export
 
-- [x] **Permissão somente-leitura no compartilhamento** *(impacto alto · esforço M)* — feito em 2026-07-31
-  **O quê:** o Keep só tem "pode editar"; visualizar-sem-editar é pedido constante.
-  **Como:** coluna `role` (`editor`/`viewer`) em `note_members` — cai exatamente no chokepoint
-  `assertNoteAccess` (DECISIONS #9), que passa a receber o nível exigido por rota. UI: seletor no
-  diálogo de colaboradores; viewer mantém estado próprio (pin/cor/labels) por definição do modelo.
-  **Entregue:** um terceiro valor (`viewer`) ao lado de `owner`/`collaborator` e um terceiro nível no
-  chokepoint — `member` < `editor` < `owner`. Cada rota continua com **uma** chamada a
-  `assertNoteAccess`; o trabalho foi classificar qual nível cada uma exige. `collaborator` continua
-  com esse nome sendo o nível de edição: rebatizá-lo de `editor` reescreveria linhas gravadas, o DTO
-  `Collaborator`, o vocabulário do WS, o MCP e os dois locales para dizer a mesma coisa.
-  **A classificação é o desenho:** conteúdo compartilhado (título, corpo, itens, anexos, tipo da nota,
-  restaurar versão) é `editor`; a existência da nota (lixeira, restaurar, excluir, mesclar,
-  compartilhar) é `owner`; e tudo que a linha de `note_members` guarda por usuário — fixar, arquivar,
-  cor, fundo, posição, marcadores, lembrete — fica em `member`. Quem só vê organiza o próprio quadro
-  como qualquer um, e isso sai do modelo em vez de ser exceção dentro dele. "Fazer uma cópia" também é
-  `member`: a cópia é uma nota nova de quem copiou, e quem pode ler já poderia redigitar.
-  **A troca de permissão precisa alcançar um editor aberto**, então ela viaja num evento próprio
-  (`collaborator.role_changed`) carregando o papel de quem foi afetado — o mesmo evento redesenha a
-  lista de colaboradores para todos e vira a nota daquela pessoa em somente-leitura ao vivo (o
-  `editable` do TipTap é lido na criação da instância, então há um `setEditable` explícito). No
-  cliente o mesmo corte vive em `lib/note-permissions.ts` (`canEditContent`), que é honestidade de UI
-  e não autorização: botão que só pode dar 403 não fica na tela, mas toda chamada continua batendo no
-  chokepoint — e o 403 tem código próprio (`note_read_only`) para o cliente dizer *por quê* em vez de
-  "proibido".
+- [x] **Read-only permission when sharing** *(impact high · effort M)* — done on 2026-07-31
+  **What:** Keep only has "can edit"; view-without-editing is a constant request.
+  **How:** a `role` column (`editor`/`viewer`) on `note_members` — it lands exactly on the
+  `assertNoteAccess` chokepoint (DECISIONS #9), which now receives the level required by each route. UI: a selector in the
+  collaborators dialog; a viewer keeps their own state (pin/color/labels) by the model's definition.
+  **Delivered:** a third value (`viewer`) alongside `owner`/`collaborator` and a third level in the
+  chokepoint — `member` < `editor` < `owner`. Each route still makes **one** call to
+  `assertNoteAccess`; the work was classifying which level each one requires. `collaborator` keeps
+  that name as the editing level: renaming it `editor` would rewrite stored rows, the `Collaborator`
+  DTO, the WS vocabulary, MCP and both locales to say the same thing.
+  **The classification is the design:** shared content (title, body, items, attachments, note type,
+  restoring a version) is `editor`; the note's existence (trash, restore, delete, merge,
+  share) is `owner`; and everything the `note_members` row stores per user — pin, archive,
+  color, background, position, labels, reminder — sits at `member`. Someone who can only view organizes their own board
+  like anyone else, and that falls out of the model instead of being an exception inside it. "Make a copy" is also
+  `member`: the copy is a new note belonging to whoever copied, and whoever can read could already retype it.
+  **A permission change has to reach an open editor**, so it travels in an event of its own
+  (`collaborator.role_changed`) carrying the role of whoever was affected — the same event redraws the
+  collaborators list for everyone and flips that person's note to read-only live (TipTap's
+  `editable` is read when the instance is created, so there is an explicit `setEditable`). On the
+  client the same cut lives in `lib/note-permissions.ts` (`canEditContent`), which is UI honesty
+  and not authorization: a button that could only give a 403 doesn't stay on screen, but every call still hits the
+  chokepoint — and the 403 has its own code (`note_read_only`) so the client can say *why* instead of
+  "forbidden".
 
-- [x] **Compartilhar por link público (somente leitura)** *(impacto alto · esforço M)* — feito em 2026-07-31
-  **O quê:** "sem opção de compartilhar por link" é uma das 6 faltas da
+- [x] **Share via public link (read-only)** *(impact high · effort M)* — done on 2026-07-31
+  **What:** "no option to share by link" is one of the 6 missing features at
   [Android Police](https://www.androidpolice.com/google-keep-missing-features-annoy-me/).
-  **Como:** token aleatório por nota (`share_links`: id, note_id, token, expiração, revogável) →
-  rota pública `/s/<token>` (SSR leve ou SPA sem auth) com rate limit; imagens servidas por URL
-  assinada derivada do token. Excluir de robots; revogar = deletar linha.
-  **Entregue:** `note_share_links` é **uma linha por nota** — o `note_id` é a chave primária —, então
-  compartilhar por link é um interruptor e não uma lista: emitir de novo sobrescreve a linha e mata o
-  endereço anterior no mesmo gesto ("regerar" e "revogar" são a mesma garantia, e nunca existem dois
-  endereços vivos para acompanhar). O token (24 bytes, base64url) fica em claro pelo mesmo motivo do
-  feed iCalendar: a URL *é* a credencial e precisa continuar copiável de outro dispositivo.
-  **O que o leitor recebe é uma projeção, não a nota inteira** (`zPublicNote`): só conteúdo
-  compartilhado — tipo, título, corpo, itens, anexos, a cor do dono e as datas. Tudo que a linha de
-  `note_members` guarda por usuário (marcadores, lembrete, fixada, arquivada, posição) fica para trás,
-  e nenhum nome ou e-mail de ninguém viaja: a página é a nota, não a conta atrás dela.
-  **Anexos andam no mesmo token** (`/api/public/notes/:token/attachments/:id/:variant`) em vez de uma
-  URL assinada à parte — o token já limita a busca à própria nota, então id emprestado de outra nota é
-  404 por construção; um segundo segredo compraria exatamente isso mais um problema de rotação.
-  **Detalhes que decidem o comportamento:** (a) nota na lixeira faz o link parar de responder sem
-  apagar a linha, e restaurar a nota o traz de volta — jogar fora é reversível, e o link devia ser
-  também; (b) token inválido, expirado e revogado
-  dão o mesmo 404, sem oráculo; (c) toda a superfície anônima tem rate limit, responde
-  `X-Robots-Tag: noindex` e é repetida num `robots.txt` que barra `/s/` — o *fallback* da SPA carimba
-  o mesmo cabeçalho na página, já que um único HTML serve todas as rotas; (d) a página fica **fora do
-  `_shell`**: não há sessão a guardar, barra lateral a desenhar nem para onde navegar; (e) a validade
-  opcional (7/30 dias) é um seletor, não um campo de data.
+  **How:** a random token per note (`share_links`: id, note_id, token, expiry, revocable) →
+  a public route `/s/<token>` (light SSR or a no-auth SPA) with rate limiting; images served by a signed
+  URL derived from the token. Exclude from robots; revoke = delete the row.
+  **Delivered:** `note_share_links` is **one row per note** — `note_id` is the primary key —, so
+  sharing by link is a switch and not a list: issuing again overwrites the row and kills the previous
+  address in the same gesture ("regenerate" and "revoke" are the same guarantee, and there are never two
+  live addresses to keep track of). The token (24 bytes, base64url) is stored in the clear for the same reason as the
+  iCalendar feed: the URL *is* the credential and has to stay copyable from another device.
+  **What the reader receives is a projection, not the whole note** (`zPublicNote`): only shared
+  content — type, title, body, items, attachments, the owner's color and the dates. Everything the
+  `note_members` row stores per user (labels, reminder, pinned, archived, position) is left behind,
+  and nobody's name or email travels: the page is the note, not the account behind it.
+  **Attachments ride on the same token** (`/api/public/notes/:token/attachments/:id/:variant`) instead of a
+  separate signed URL — the token already limits the lookup to the note itself, so an id borrowed from another note is
+  a 404 by construction; a second secret would buy exactly that plus a rotation problem.
+  **Details that decide the behavior:** (a) a note in the trash makes the link stop responding without
+  deleting the row, and restoring the note brings it back — discarding is reversible, and the link should be
+  too; (b) an invalid, expired and revoked token
+  give the same 404, no oracle; (c) the whole anonymous surface is rate limited, replies
+  `X-Robots-Tag: noindex` and is repeated in a `robots.txt` that blocks `/s/` — the SPA *fallback* stamps
+  the same header on the page, since a single HTML serves every route; (d) the page sits **outside the
+  `_shell`**: there is no session to guard, no sidebar to draw and nowhere to navigate to; (e) the optional
+  expiry (7/30 days) is a selector, not a date field.
 
-- [x] **Compartilhar várias notas de uma vez** *(impacto baixo · esforço P)* — feito em 2026-07-30
-  Na barra de seleção, "Colaborador" aplica o convite às N notas (a Android Police também cita).
-  Depende só de reaproveitar o diálogo existente em lote.
-  **Entregue:** o mesmo `ShareDialog`, com a lista de colaboradores vazia (em lote não há uma lista
-  única para remover ninguém — remoção continua sendo por nota) e uma linha nova de subtítulo
-  dizendo em quantas notas o convite vai cair. Só notas minhas entram: a seleção é filtrada por
-  `role === 'owner'` e o item do menu some quando não sobra nenhuma. Convidar dispara N POSTs,
-  fecha o diálogo e limpa a seleção; falhas continuam aparecendo no snackbar de erro do próprio
-  `invite` (uma por nota que recusar, ex.: já colaborador).
+- [x] **Share several notes at once** *(impact low · effort S)* — done on 2026-07-30
+  In the selection bar, "Collaborator" applies the invite to the N notes (Android Police also mentions it).
+  It only depends on reusing the existing dialog in bulk.
+  **Delivered:** the same `ShareDialog`, with the collaborators list empty (in bulk there is no single
+  list from which to remove anyone — removal remains per note) and a new subtitle line
+  saying how many notes the invite will land on. Only my notes get in: the selection is filtered by
+  `role === 'owner'` and the menu item disappears when none is left. Inviting fires N POSTs,
+  closes the dialog and clears the selection; failures still show up in `invite`'s own error snackbar
+  (one per note that refuses, e.g., already a collaborator).
 
-- [x] **Apagar todas as notas da conta** *(impacto baixo · esforço P)* — feito em 2026-07-31
-  **O quê:** item pedido fora do roadmap: uma saída em Configurações para zerar a conta de uma vez,
-  em vez de excluir nota por nota (a lixeira também é esvaziada).
-  **Entregue:** "Zona de perigo" no diálogo de Configurações, com `POST /api/notes/delete-all`.
-  **A confirmação é o texto digitado, não o botão** — o botão de confirmar nasce desabilitado e só
-  arma quando a palavra (`EXCLUIR`/`DELETE`, traduzida) é digitada, com a contagem do que vai sumir
-  na tela enquanto se digita. O corpo da requisição também carrega um literal
-  (`{"confirm":"delete-all-notes"}`): um POST acidental de script não basta, porque atrás desta rota
-  não existe lixeira.
-  **O que ela não faz:** não toca em dado de terceiro. Notas minhas são destruídas (com os arquivos
-  dos anexos); notas apenas **compartilhadas comigo** eu apenas *deixo* — some a minha linha de
-  `note_members`, a nota continua com o dono. Os **marcadores vão junto** (revisto em 2026-07-31: a
-  primeira versão os preservava): são meus e só meus, e zerar a conta de propósito não devia deixar
-  um sidebar cheio de nomes que não organizam mais nada — o diálogo diz quantos, e o marcador de
-  quem compartilha comigo continua sendo dele. O evento
-  `notes.purged` avisa as minhas outras abas (mandar um `note.removed` por nota seriam milhares), e
-  os colaboradores recebem o evento certo para cada metade: `note.removed` nas minhas, que
-  acabaram, e `collaborator.removed` nas deles, que só perderam um colaborador.
+- [x] **Delete all of the account's notes** *(impact low · effort S)* — done on 2026-07-31
+  **What:** an item requested outside the roadmap: an exit in Settings to wipe the account in one go,
+  instead of deleting note by note (the trash is emptied too).
+  **Delivered:** a "Danger zone" in the Settings dialog, with `POST /api/notes/delete-all`.
+  **The confirmation is the typed text, not the button** — the confirm button is born disabled and only
+  arms when the word (`DELETE`, translated) is typed, with the count of what will vanish
+  on screen while typing. The request body also carries a literal
+  (`{"confirm":"delete-all-notes"}`): an accidental script POST isn't enough, because behind this route
+  there is no trash.
+  **What it doesn't do:** it doesn't touch anyone else's data. My notes are destroyed (along with the attachment
+  files); notes merely **shared with me** I just *leave* — my `note_members` row goes away, the note stays with
+  the owner. The **labels go too** (revised on 2026-07-31: the first version kept them): they are mine and only mine, and wiping the account on purpose shouldn't leave
+  a sidebar full of names that no longer organize anything — the dialog says how many, and the label of
+  whoever shares with me stays theirs. The
+  `notes.purged` event notifies my other tabs (sending a `note.removed` per note would be thousands), and
+  collaborators receive the right event for each half: `note.removed` on mine, which
+  ended, and `collaborator.removed` on theirs, which only lost a collaborator.
 
-- [x] **Proteger nota com PIN/senha (ocultar)** *(impacto médio · esforço M)* — feito em 2026-08-03
-  **O quê:** nota "trancada": conteúdo borrado/oculto (inclusive na busca) até confirmar senha
-  da conta ou PIN. Top-6 da Android Police.
-  **Entregue:** flag `locked` por membership, "Proteger nota" nos menus da nota e do card. A
-  decisão que define o resto: **quem esconde é o servidor, não o cliente**. Uma nota protegida sai
-  da API já sem título, corpo, itens e anexos — a versão "borrar no CSS" cairia com um F12, e
-  ninguém instala um cadeado que só engana o dono. O que sobra é o que o board precisa para
-  desenhar o card no lugar certo (cor, fundo, fixado, posição, marcadores, colaboradores): a nota
-  protegida continua sendo arrastada, colorida e arquivada, porque nada disso conta o que ela diz.
-  **A trava mora no `assertNoteAccess`**, e é isso que a torna verificável: toda leitura e toda
-  escrita já passavam por lá, então nenhuma rota nova pode crescer por fora. Quem precisa passar
-  carrega `allowLocked` — são quatro casos, todos sobre o cadeado ou sobre o card, nunca sobre o
-  conteúdo. Os caminhos que **não** passam pelo chokepoint tiveram que repetir a checagem, e são
-  exatamente os que vazariam: os bytes do anexo (uma `<img>` lê uma nota tão bem quanto o texto) e
-  o link público — nota protegida que a internet inteira ainda lê não está protegida, então o link
-  apaga junto (reversível, como o lixo).
-  **A busca não devolve a nota "vazia", devolve nada**: um resultado em branco já responderia a
-  única pergunta que o cadeado existe para recusar — se existe uma nota sobre *aquilo*. Mesma
-  regra no servidor e no corpus client-side.
-  **A liberação é por sessão, com 15 minutos**, guardada em memória (reiniciar o processo tranca
-  tudo de novo — é feature). Por sessão, não por conta: destrancar no celular não pode descobrir
-  o notebook aberto na mesa do escritório. Como "esta requisição herdou a liberação?" é escopo de
-  requisição igual a um request id, ela viaja em `AsyncLocalStorage` em vez de virar parâmetro em
-  trinta funções de serviço — e o padrão de contexto ausente é `false`, então job do pg-boss,
-  frame de WebSocket e teste unitário veem a nota redigida, que é a resposta que falha para o lado
-  seguro. O **PIN (4–8 dígitos) é atalho da senha**, com o mesmo scrypt do Better Auth, e por isso
-  é a senha que o instala; cinco erros custam cinco minutos, porque o que protege um segredo de
-  quatro dígitos é o contador, não a entropia.
-  **Três coisas que só apareceram no caminho:** (a) o export **não** é redigido — é backup, não
-  visualização, e devolver um zip que perdeu silenciosamente o conteúdo seria pior que qualquer
-  vazamento (o `locked` viaja junto, então restaurar recoloca a cortina); (b) eventos de conteúdo
-  pulam quem trancou a nota (`contentAudience`) — o REST já lhe nega o texto, e um evento é o
-  mesmo texto entrando por outra porta; (c) o service worker não grava o que foi lido com a
-  cortina aberta, e o marcador é um header nosso, não `no-store` — o Better Auth marca a rota de
-  sessão assim por conta própria, e um worker que pulasse tudo com esse header pararia de guardar
-  justamente a sessão de que o app precisa para abrir offline.
-  **Token de API nunca destranca**, porque não dá para pedir uma senha a um token: notas
-  protegidas são invisíveis para o MCP e para qualquer agente, por construção e não por política.
-  **Não é criptografia** — a seção de Configurações diz isso com todas as letras: o servidor
-  continua lendo a nota.
+- [x] **Protect a note with a PIN/password (hide)** *(impact medium · effort M)* — done on 2026-08-03
+  **What:** a "locked" note: content blurred/hidden (including in search) until the account
+  password or PIN is confirmed. Android Police's top 6.
+  **Delivered:** a `locked` flag per membership, "Protect note" in the note and card menus. The
+  decision that defines the rest: **the server hides, not the client**. A protected note leaves
+  the API already without title, body, items and attachments — the "blur it in CSS" version would fall to an F12, and
+  nobody installs a lock that only fools the owner. What's left is what the board needs to
+  draw the card in the right place (color, background, pinned, position, labels, collaborators): a protected
+  note can still be dragged, colored and archived, because none of that tells what it says.
+  **The lock lives in `assertNoteAccess`**, and that is what makes it verifiable: every read and every
+  write already went through there, so no new route can grow outside it. Whoever needs to pass
+  carries `allowLocked` — there are four cases, all about the lock or the card, never about the
+  content. The paths that **don't** go through the chokepoint had to repeat the check, and they are
+  exactly the ones that would leak: the attachment bytes (an `<img>` reads a note as well as text does) and
+  the public link — a protected note that the whole internet can still read isn't protected, so the link
+  is erased along with it (reversible, like the trash).
+  **Search doesn't return the note "empty", it returns nothing**: a blank result would already answer the
+  one question the lock exists to refuse — whether there is a note about *that*. The same
+  rule on the server and in the client-side corpus.
+  **Unlocking is per session, for 15 minutes**, kept in memory (restarting the process locks
+  everything again — a feature). Per session, not per account: unlocking on the phone can't uncover
+  the laptop left open on the office desk. Since "did this request inherit the unlock?" is request-scoped
+  like a request id, it travels in `AsyncLocalStorage` instead of becoming a parameter in
+  thirty service functions — and the default for missing context is `false`, so a pg-boss job,
+  a WebSocket frame and a unit test see the redacted note, which is the answer that fails to the safe
+  side. The **PIN (4–8 digits) is a shortcut for the password**, with the same scrypt as Better Auth, and that is why
+  it's the password that installs it; five wrong attempts cost five minutes, because what protects a four-digit
+  secret is the counter, not the entropy.
+  **Three things that only showed up along the way:** (a) the export is **not** redacted — it's a backup, not
+  a view, and returning a zip that silently lost content would be worse than any
+  leak (`locked` travels along, so restoring puts the curtain back); (b) content events
+  skip whoever locked the note (`contentAudience`) — REST already denies them the text, and an event is the
+  same text coming in through another door; (c) the service worker doesn't store what was read with the
+  curtain open, and the marker is a header of ours, not `no-store` — Better Auth marks the session route
+  that way on its own, and a worker that skipped everything with that header would stop storing
+  precisely the session the app needs to open offline.
+  **An API token never unlocks**, because you can't ask a token for a password: protected
+  notes are invisible to MCP and to any agent, by construction and not by policy.
+  **It isn't encryption** — the Settings section says so in so many words: the server
+  still reads the note.
 
-- [x] **Exportar como PDF / imprimir bem** *(impacto médio · esforço P/M)* — feito em 2026-07-31
-  Menu da nota → "Imprimir/PDF": stylesheet de impressão dedicada (nota limpa, sem chrome) +
-  `window.print()`. Resolve "exportar como PDF ou imagem" sem dependência server-side.
-  **Entregue:** "Imprimir" no menu ⋮ da nota, na sheet "Mais" do mobile e no menu do card. A página
-  que vai para a impressora **não é o app**: `lib/print-note.ts` monta um `<article>` próprio
-  (título, imagens, corpo *ou* checklist, rodapé com marcadores e "Editado …"), pendura em `<body>`
-  e o `@media print` esconde todo o resto. Imprimir o editor aberto não serviria — título e itens de
-  lista são `textarea` nativos, que saem cortados na altura de rolagem, e o modal levaria a moldura
-  inteira do app junto. Tudo no navegador, como o "Baixar como .md": funciona offline e imprime o
-  que a nota diz **agora**, inclusive a edição que o autosave ainda deve (o menu dá flush antes).
-  Detalhes que apareceram no caminho: (a) as cores de papel saem de tokens repontados no
-  `#print-root` (`--on-surface` etc.), não de `!important` sobre cada regra — assim o `.note-body`,
-  que já estiliza o vocabulário markdown, imprime igual nos dois temas; (b) `document.title` vira o
-  título da nota durante a impressão, porque é dele que o navegador tira o nome do PDF; (c) a
-  limpeza fica no `afterprint`, não no retorno de `window.print()` (só o Chrome bloqueia lá) — e
-  imprimir duas vezes seguidas desfaz a folha anterior *inteira*, senão o listener velho devolveria
-  como título do app o título da primeira nota; (d) as imagens são aguardadas antes do diálogo (com
-  teto de 3s), já que a folha está `display:none` até a mídia de impressão valer; (e) áudio não vai
-  para o papel. A regra que esconde o app precisa de `!important`: diálogos e popovers se posicionam
-  por style inline.
+- [x] **Export as PDF / print well** *(impact medium · effort S/M)* — done on 2026-07-31
+  Note menu → "Print/PDF": a dedicated print stylesheet (clean note, no chrome) +
+  `window.print()`. Solves "export as PDF or image" with no server-side dependency.
+  **Delivered:** "Print" in the note's ⋮ menu, in the mobile "More" sheet and in the card menu. The page
+  that goes to the printer **is not the app**: `lib/print-note.ts` builds an `<article>` of its own
+  (title, images, body *or* checklist, footer with labels and "Edited …"), hangs it on `<body>`
+  and `@media print` hides everything else. Printing the open editor wouldn't do — the title and list items
+  are native `textarea`s, which come out clipped at the scroll height, and the modal would carry the app's whole
+  frame along. Everything in the browser, like "Download as .md": it works offline and prints what
+  the note says **now**, including the edit that autosave still owes (the menu flushes first).
+  Details that showed up along the way: (a) the paper colors come from tokens repointed on
+  `#print-root` (`--on-surface` etc.), not from `!important` on each rule — so `.note-body`,
+  which already styles the markdown vocabulary, prints the same in both themes; (b) `document.title` becomes the
+  note's title during printing, because that's where the browser takes the PDF's name from; (c) cleanup
+  happens on `afterprint`, not on the return of `window.print()` (only Chrome blocks there) — and
+  printing twice in a row undoes the previous sheet *entirely*, otherwise the old listener would restore
+  the first note's title as the app's title; (d) images are awaited before the dialog (with a
+  3s cap), since the sheet is `display:none` until the print media applies; (e) audio doesn't go
+  to paper. The rule that hides the app needs `!important`: dialogs and popovers are positioned
+  by inline style.
 
-### 3.4 Captura e integrações
+### 3.4 Capture and integrations
 
-- [x] **PWA Share Target (compartilhar → OpenKeep)** *(impacto alto · esforço P)* — feito em 2026-07-30
-  **O quê:** no Android/desktop, o OpenKeep instalado aparece na folha de compartilhar do
-  sistema; compartilhar texto/URL/imagem cria nota. Mata a maior vantagem prática do app nativo.
-  **Como:** `share_target` no manifest (method POST + enctype multipart p/ arquivos) → rota
-  `/share` que abre o composer pré-preenchido (o fluxo de imagem do FAB já cobre o resto).
-  **Entregue:** `share_target` POST/multipart → o service worker drena o corpo para a Cache API
-  (`share-target-v1`) e responde 303 para um `GET /share` que o router entende; a rota
-  `_shell/share.tsx` consome o payload (one-shot: recarregar não cria segunda nota) e cai no
-  mesmo `useCreateAndOpenNote` do FAB e dos atalhos. Cache em vez de IndexedDB/postMessage porque
-  os dois lados já falam Cache e ela guarda `Blob` nativamente. Abre o editor em vez do composer
-  — é o mesmo caminho dos outros entry points e o que existe no mobile, o cenário do share sheet.
-  Ficar sob `_shell` faz um share recebido deslogado passar pelo login e voltar, com o payload
-  esperando. Dois bugs reais caíram junto: o upload de anexo disparava antes do POST da nota
-  existir (agora espera o create, o que também enfileira o arquivo atrás dele quando offline) e o
-  editor se fechava sozinho quando o corpus recarregava antes de o create acertar.
+- [x] **PWA Share Target (share → OpenKeep)** *(impact high · effort S)* — done on 2026-07-30
+  **What:** on Android/desktop, the installed OpenKeep shows up in the system's share sheet;
+  sharing text/URL/image creates a note. Kills the native app's biggest practical advantage.
+  **How:** `share_target` in the manifest (method POST + multipart enctype for files) → a `/share`
+  route that opens the prefilled composer (the FAB's image flow already covers the rest).
+  **Delivered:** `share_target` POST/multipart → the service worker drains the body into the Cache API
+  (`share-target-v1`) and replies 303 to a `GET /share` that the router understands; the
+  `_shell/share.tsx` route consumes the payload (one-shot: reloading doesn't create a second note) and falls into the
+  same `useCreateAndOpenNote` as the FAB and the shortcuts. Cache instead of IndexedDB/postMessage because
+  both sides already speak Cache and it stores `Blob` natively. It opens the editor instead of the composer
+  — it's the same path as the other entry points and the one that exists on mobile, the share-sheet scenario.
+  Living under `_shell` makes a share received while logged out go through login and come back, with the payload
+  waiting. Two real bugs fell out along with it: the attachment upload fired before the note's POST
+  existed (it now waits for the create, which also queues the file behind it when offline) and the
+  editor closed on its own when the corpus reloaded before the create landed.
 
-- [ ] **Extensão de captura no navegador (clipper)** *(impacto médio · esforço M)*
-  **O quê:** o Keep tem extensão Chrome; self-host não tem nada. Selecionou texto → salvar como
-  nota com a URL de origem.
-  **Como:** MV3 mínima falando com a API REST via personal access token (`okp_…`, já existem) —
-  zero mudança no servidor. Publicar na Web Store como projeto irmão (fora do monorepo? decidir).
+- [ ] **Browser capture extension (clipper)** *(impact medium · effort M)*
+  **What:** Keep has a Chrome extension; self-hosting has nothing. Select text → save as a
+  note with the source URL.
+  **How:** a minimal MV3 talking to the REST API via personal access token (`okp_…`, which already exist) —
+  zero server changes. Publish on the Web Store as a sibling project (outside the monorepo? decide).
 
-- [x] **Atalhos de app (manifest shortcuts)** *(impacto baixo · esforço P)* — feito em 2026-07-30
-  Long-press no ícone instalado → "Nova nota", "Nova lista", "Novo desenho" (o FAB já sabe criar
-  os três; é só rota com query param + `shortcuts` no manifest).
-  **Entregue:** `shortcuts` no manifest apontando para `/?compose=text`, `/?compose=list` e
-  `/?drawing=new` (esse último já funcionava). A criação do FAB virou o hook `useCreateAndOpenNote`,
-  reusado pelo handler de `?compose=`, então os dois caminhos produzem a mesma nota. Sem ícones
-  próprios por atalho — o sistema cai no ícone do app.
+- [x] **App shortcuts (manifest shortcuts)** *(impact low · effort S)* — done on 2026-07-30
+  Long-press on the installed icon → "New note", "New list", "New drawing" (the FAB already knows how to create
+  all three; it's just a route with a query param + `shortcuts` in the manifest).
+  **Delivered:** `shortcuts` in the manifest pointing to `/?compose=text`, `/?compose=list` and
+  `/?drawing=new` (the last one already worked). The FAB's creation became the `useCreateAndOpenNote` hook,
+  reused by the `?compose=` handler, so both paths produce the same note. No icons
+  of their own per shortcut — the system falls back to the app icon.
 
-- [x] **Webhooks de saída** *(impacto médio · esforço M)* — feito em 2026-08-01
-  **O quê:** POST assinado (HMAC) em URL configurável quando nota é criada/editada/arquivada —
-  destrava n8n/Zapier/Home Assistant, pedido típico de self-host.
-  **Como:** tabela de webhooks por usuário + job pg-boss com retry/backoff pendurado no mesmo
-  ponto que publica no WS (`publishToUsers`); payload = DTO já existente.
-  **Entregue:** o engate é o previsto — um *sink* opcional no `publishToUsers`, e não uma chamada
-  nova em cada uma das ~40 rotas que publicam —, mas **o que sai não é o que trafega por dentro**.
-  O socket fala com o nosso próprio cliente, que vem junto com o servidor; um webhook fala com o
-  n8n de outra pessoa, e cada nome ali é promessa feita a estranho. Então vinte eventos internos
-  viram sete fatos no nível da nota (`toWebhookEvent`): subir anexo, mexer num item da checklist e
-  colar no corpo são todos `note.updated`, e o que não tem nota atrás (job, settings, o purge da
-  conta inteira) simplesmente não sai.
-  **O corpo é sempre `{event, noteId, note}`, com a nota lida na hora da entrega** pelo caminho
-  normal por usuário — então o receptor nunca precisa ligar de volta, o estado por usuário
-  (marcadores, lembrete, fixada) é o de quem pediu o hook, e nenhum receptor aprende o formato dos
-  nossos *patch results*. `note` só é nulo quando a nota já não existe, que é o caso normal de
+- [x] **Outgoing webhooks** *(impact medium · effort M)* — done on 2026-08-01
+  **What:** a signed (HMAC) POST to a configurable URL when a note is created/edited/archived —
+  unlocks n8n/Zapier/Home Assistant, a typical self-hosting request.
+  **How:** a per-user webhooks table + a pg-boss job with retry/backoff hung on the same
+  point that publishes to the WS (`publishToUsers`); payload = the existing DTO.
+  **Delivered:** the hook-in is as planned — an optional *sink* in `publishToUsers`, rather than a new call
+  in each of the ~40 routes that publish —, but **what goes out isn't what travels internally**.
+  The socket talks to our own client, which ships with the server; a webhook talks to someone else's
+  n8n, and every name there is a promise made to a stranger. So twenty internal events
+  become seven note-level facts (`toWebhookEvent`): uploading an attachment, touching a checklist item and
+  pasting into the body are all `note.updated`, and what has no note behind it (a job, settings, the purge of the
+  whole account) simply doesn't go out.
+  **The body is always `{event, noteId, note}`, with the note read at delivery time** via the
+  normal per-user path — so the receiver never needs to call back, the per-user state
+  (labels, reminder, pinned) is that of whoever requested the hook, and no receiver learns the format of
+  our *patch results*. `note` is only null when the note no longer exists, which is the normal case for
   `note.deleted`.
-  **Duas coisas caem do caminho quente:** o conjunto de contas com endereço vivo fica em memória
-  (todo autosave publica, e quase nenhuma instância tem webhook), e a entrega é job pg-boss com
-  backoff exponencial — cinco tentativas, teto de 1h — em vez de um `await` dentro da requisição.
-  **A assinatura cobre `<timestamp>.<corpo>`**, não o corpo sozinho: sobre o corpo ela seria
-  replayável para sempre. O segredo é guardado em claro, ao contrário do hash de um PAT, porque
-  precisamos reproduzi-lo para assinar — e ele não dá acesso a nada aqui, só prova ao receptor que
-  a requisição veio de nós.
-  **Endereço privado é decisão do deploy** (`WEBHOOK_ALLOW_PRIVATE_TARGETS`): o guard de SSRF do
-  link preview está certo para instância multiusuário e errado para o homelab cuja lista inteira de
-  alvos está na LAN. O endereço é guardado nos dois modos — só a entrega é barrada —, então virar a
-  env não obriga ninguém a recadastrar nada. O corpo da resposta é descartado sem leitura sempre:
-  webhook não pode virar um jeito de buscar página. Virou DECISIONS #34.
-  **De carona, um evento que não é mudança de ninguém:** `reminder.fired`. O job que dispara
-  lembretes já anuncia no mesmo canal, e "quando o lembrete tocar, faça X" é a razão pela qual a
-  maioria das pessoas liga um app de notas a qualquer coisa.
-  **O teste é o botão**: "Enviar teste" entrega na hora (não enfileira) para poder devolver o
-  código que o receptor respondeu — e entrega como `webhook.test`, nunca como `note.created`, senão
-  um teste acionaria a automação de verdade. Gerenciar é sessão-only como os PATs, o que também
-  mantém o painel fora do MCP.
+  **Two things leave the hot path:** the set of accounts with a live address is kept in memory
+  (every autosave publishes, and almost no instance has a webhook), and delivery is a pg-boss job with
+  exponential backoff — five attempts, 1h cap — instead of an `await` inside the request.
+  **The signature covers `<timestamp>.<body>`**, not the body alone: over the body alone it would be
+  replayable forever. The secret is stored in the clear, unlike a PAT's hash, because
+  we need to reproduce it to sign — and it grants access to nothing here, it only proves to the receiver that
+  the request came from us.
+  **A private address is a deploy decision** (`WEBHOOK_ALLOW_PRIVATE_TARGETS`): the link preview's SSRF guard
+  is right for a multi-user instance and wrong for the homelab whose entire list of
+  targets is on the LAN. The address is stored in both modes — only delivery is blocked —, so flipping the
+  env doesn't force anyone to re-register anything. The response body is always discarded unread:
+  a webhook can't become a way to fetch a page. It became DECISIONS #34.
+  **Along for the ride, an event that is nobody's change:** `reminder.fired`. The job that fires
+  reminders already announces on the same channel, and "when the reminder rings, do X" is the reason
+  most people connect a notes app to anything.
+  **The test is the button**: "Send test" delivers right away (it doesn't enqueue) so it can return the
+  code the receiver answered — and delivers as `webhook.test`, never as `note.created`, otherwise
+  a test would trigger the real automation. Managing is session-only like PATs, which also
+  keeps the panel out of MCP.
 
-- [x] **Feed iCalendar (.ics) dos lembretes** *(impacto médio · esforço P/M)* — feito em 2026-07-31
-  URL secreta `/api/calendar/<token>.ics` para assinar no Google Calendar/Thunderbird/Proton.
-  Lembretes já são RFC-5545 por dentro (DECISIONS — rrule) → mapeamento quase direto para VEVENT.
-  **Entregue:** token por conta em `user_settings` (nulo = sem feed), criado/rotacionado/revogado
-  numa seção nova do diálogo de Configurações. O token fica **fora** do DTO de settings de
-  propósito: `zUserSettingsPatch` é o parcial de `zUserSettings`, e um segredo não pode morar num
-  corpo que o cliente dá PATCH. Guardado em claro, não em hash — o endereço *é* a credencial e
-  precisa continuar copiável de outro dispositivo; rotacionar cancela todas as assinaturas de uma
-  vez. A rota `.ics` não tem sessão nenhuma (cliente de calendário não faz login), tem rate limit
-  como qualquer superfície anônima e devolve o mesmo 404 para token inválido e para token que já
-  existiu — sem oráculo.
-  **A decisão que não é óbvia: o feed não exporta `RRULE`.** Recorrência é expandida em VEVENTs
-  individuais em UTC (janela de −30 a +365 dias, teto de 366 por regra). O motivo é o próprio
-  DECISIONS: a expansão daqui roda em "fake UTC" no fuso do lembrete justamente para manter o
-  horário de parede através do horário de verão, e reproduzir isso em iCalendar exigiria embarcar
-  um `VTIMEZONE` com as regras de transição de cada fuso — trabalho de biblioteca inteira para
-  errar diferente. Expandir usa o mesmo expansor do job que dispara os lembretes, então feed e
-  notificação nunca discordam. O preço é o feed ser uma projeção, e por isso o cabeçalho anuncia
-  `REFRESH-INTERVAL:PT1H`. O serializer é puro e testado à parte, inclusive o *folding* de 75
-  **octetos** que não pode cortar um caractere multibyte no meio (emoji em título de nota).
+- [x] **iCalendar (.ics) feed of reminders** *(impact medium · effort S/M)* — done on 2026-07-31
+  A secret URL `/api/calendar/<token>.ics` to subscribe to in Google Calendar/Thunderbird/Proton.
+  Reminders are already RFC-5545 inside (DECISIONS — rrule) → an almost direct mapping to VEVENT.
+  **Delivered:** a per-account token in `user_settings` (null = no feed), created/rotated/revoked
+  in a new section of the Settings dialog. The token stays **out** of the settings DTO on
+  purpose: `zUserSettingsPatch` is the partial of `zUserSettings`, and a secret can't live in a
+  body the client PATCHes. Stored in the clear, not hashed — the address *is* the credential and
+  has to stay copyable from another device; rotating cancels all subscriptions at
+  once. The `.ics` route has no session at all (a calendar client doesn't log in), is rate limited
+  like any anonymous surface and returns the same 404 for an invalid token and for a token that
+  once existed — no oracle.
+  **The non-obvious decision: the feed doesn't export `RRULE`.** Recurrence is expanded into
+  individual VEVENTs in UTC (a window of −30 to +365 days, cap of 366 per rule). The reason is DECISIONS
+  itself: the expansion here runs in "fake UTC" in the reminder's timezone precisely to keep the
+  wall-clock time across daylight saving, and reproducing that in iCalendar would require shipping
+  a `VTIMEZONE` with each zone's transition rules — a whole library's worth of work to
+  be wrong differently. Expanding uses the same expander as the job that fires reminders, so feed and
+  notification never disagree. The price is that the feed is a projection, and that is why the header announces
+  `REFRESH-INTERVAL:PT1H`. The serializer is pure and tested separately, including the 75-**octet**
+  *folding* that can't cut a multibyte character in the middle (an emoji in a note title).
 
-- [ ] **Criar nota por e-mail** *(impacto baixo · esforço G)*
-  Endereço secreto que vira nota. Exige receber e-mail (inbound webhook de um provedor ou SMTP
-  próprio) — complexidade alta para self-host; deixar por último ou como plugin opcional.
+- [ ] **Create a note by email** *(impact low · effort L)*
+  A secret address that becomes a note. Requires receiving email (an inbound webhook from a provider or your
+  own SMTP) — high complexity for self-hosting; leave it for last or as an optional plugin.
 
-### 3.5 Self-host e administração
+### 3.5 Self-hosting and administration
 
-- [x] **Painel/rotas de administração** *(impacto alto · esforço M/G)* — feito em 2026-08-01
-  **O quê:** o dono da instância hoje administra via SQL. Mínimo viável: listar usuários,
-  desativar cadastro público, deletar usuário (com purge de dados/arquivos), uso de disco por
-  usuário.
-  **Como:** `ADMIN_EMAILS` no env → flag no usuário; rotas `/api/admin/*` + página simples em
-  Settings. Cuidado: manter fora do escopo dos PATs (como já é feito com gestão de tokens).
-  **Entregue:** o "flag no usuário" previsto aqui **não** existe — quem administra sai só do
-  `ADMIN_EMAILS`, comparado sem caixa com o e-mail da sessão. Uma coluna precisaria responder quem
-  promove o primeiro admin numa instância vazia, estaria a um `UPDATE` de distância de quem
-  alcançar o banco e viveria longe de quem de fato manda na máquina; o env já é o que o operador
-  controla para o servidor sequer subir. Sem `ADMIN_EMAILS` ninguém administra: o `GET
-  /api/admin/me` responde `{admin:false}`, o item do menu não nasce e as outras rotas são 403 para
-  todo mundo. Tudo é `rejectPatAuth` como a gestão de tokens — o que também mantém o painel fora do
-  MCP, que fala com estas mesmas rotas por PAT.
-  **Só uma coisa vira linha no banco:** `instance_settings`, uma linha só (`id = 'singleton'`, com
-  check), hoje guardando `signup_enabled`. Linha ausente = padrão, então nada precisa semear.
-  **O cadastro é fechado onde a conta nasce, não na rota de cadastro:** o
-  `databaseHooks.user.create.before` do Better Auth é o único ponto por onde passa tanto o
-  formulário quanto o primeiro login OAuth, e é lido a cada tentativa — o `disableSignUp` nativo é
-  decidido no boot e não serviria a um interruptor de runtime. Endereço do `ADMIN_EMAILS` passa
-  mesmo com a porta fechada: quem é dono precisa poder criar a própria conta numa instância que já
-  fechou.
-  **Excluir conta se apoia no schema em vez de reimplementá-lo:** toda tabela por usuário cascateia
-  de `user`, então a linha sumir *é* a exclusão; o que o banco não faz são os arquivos dos anexos,
-  colhidos antes das linhas (falha no meio deixa linha apontando para arquivo, nunca o contrário) —
-  a mesma ordem do `deleteAllNotes`. Dois cercados: o corpo carrega o literal
-  (`{"confirm":"delete-user"}`) e o diálogo pede o endereço digitado, porque atrás disso não há
-  lixeira; e conta ainda listada no `ADMIN_EMAILS` é recusada — apagar a linha deixaria um nome que
-  entra de novo no minuto seguinte, e sendo a sua, tiraria de você o painel que desfaria isso.
-  **O limite honesto:** a sessão vive num cookie assinado por 5 minutos (`cookieCache`), então o
-  navegador que estava aberto na hora da exclusão continua respondendo por ele até vencer — olhando
-  para uma conta sem nada dentro. O teste de integração afirma exatamente isso em vez de fingir um
-  401 imediato.
+- [x] **Admin panel/routes** *(impact high · effort M/L)* — done on 2026-08-01
+  **What:** the instance owner currently administers via SQL. Minimum viable: list users,
+  disable public signup, delete a user (with a purge of data/files), disk usage per
+  user.
+  **How:** `ADMIN_EMAILS` in the env → a flag on the user; `/api/admin/*` routes + a simple page in
+  Settings. Careful: keep it outside the PATs' scope (as is already done with token management).
+  **Delivered:** the "flag on the user" foreseen here does **not** exist — who administers comes only from
+  `ADMIN_EMAILS`, compared case-insensitively with the session's email. A column would have to answer who
+  promotes the first admin on an empty instance, would be one `UPDATE` away from whoever
+  reaches the database and would live far from whoever actually controls the machine; the env is already what the operator
+  controls for the server to even start. Without `ADMIN_EMAILS` nobody administers: `GET
+  /api/admin/me` answers `{admin:false}`, the menu item isn't born and the other routes are 403 for
+  everyone. Everything is `rejectPatAuth` like token management — which also keeps the panel out of
+  MCP, which talks to these same routes via PAT.
+  **Only one thing becomes a database row:** `instance_settings`, a single row (`id = 'singleton'`, with a
+  check), currently holding `signup_enabled`. A missing row = the default, so nothing needs seeding.
+  **Signup is closed where the account is born, not on the signup route:** Better Auth's
+  `databaseHooks.user.create.before` is the only point that both the
+  form and the first OAuth login pass through, and it's read on every attempt — the native `disableSignUp` is
+  decided at boot and wouldn't serve a runtime switch. An address in `ADMIN_EMAILS` gets through
+  even with the door closed: whoever is the owner must be able to create their own account on an instance that already
+  closed.
+  **Deleting an account leans on the schema instead of reimplementing it:** every per-user table cascades
+  from `user`, so the row going away *is* the deletion; what the database doesn't do is the attachment files,
+  collected before the rows (a failure midway leaves a row pointing at a file, never the other way around) —
+  the same order as `deleteAllNotes`. Two fences: the body carries the literal
+  (`{"confirm":"delete-user"}`) and the dialog asks for the typed address, because behind this there is no
+  trash; and an account still listed in `ADMIN_EMAILS` is refused — deleting the row would leave a name that
+  comes back in the next minute, and if it were yours, it would take away the panel that would undo it.
+  **The honest limit:** the session lives in a signed cookie for 5 minutes (`cookieCache`), so the
+  browser that was open at the moment of deletion keeps answering for it until it expires — looking
+  at an account with nothing inside. The integration test asserts exactly that instead of pretending
+  an immediate 401.
 
-- [ ] **SSO genérico OIDC (Authentik/Keycloak/Pocket ID)** *(impacto alto · esforço M)*
-  **O quê:** o pedido nº 1 da comunidade self-host para qualquer app. Hoje: Google/GitHub
-  opcionais.
-  **Como:** ⚠️ conflita com a postura "Better Auth core-only, sem plugins" (DECISIONS #4/19 —
-  CVEs em plugins). Decidir: (a) aceitar o plugin `genericOAuth` pinado + gate de audit, ou
-  (b) rota OIDC own-rolled nos moldes dos PATs (~code flow + PKCE + discovery). Documentar a
-  escolha em DECISIONS.md.
+- [ ] **Generic OIDC SSO (Authentik/Keycloak/Pocket ID)** *(impact high · effort M)*
+  **What:** the self-hosting community's #1 request for any app. Today: optional Google/GitHub.
+  **How:** ⚠️ conflicts with the "Better Auth core-only, no plugins" stance (DECISIONS #4/19 —
+  CVEs in plugins). Decide: (a) accept the pinned `genericOAuth` plugin + an audit gate, or
+  (b) an own-rolled OIDC route in the mold of PATs (~code flow + PKCE + discovery). Document the
+  choice in DECISIONS.md.
 
-- [ ] **Passkeys / 2FA** *(impacto médio · esforço M)*
-  Mesmo dilema de plugin do item anterior (plugin `passkey`/`twoFactor` vs não ter). Se a decisão
-  do OIDC for "aceitar plugin pinado", este pega carona; senão, adiar — não bloqueia nada.
+- [ ] **Passkeys / 2FA** *(impact medium · effort M)*
+  The same plugin dilemma as the previous item (the `passkey`/`twoFactor` plugin vs not having it). If the OIDC
+  decision is "accept a pinned plugin", this one rides along; otherwise, postpone — it blocks nothing.
 
-- [x] **Retenção da lixeira configurável** *(impacto baixo · esforço P)* — feito em 2026-07-30
-  7 dias fixo (paridade). Env `TRASH_RETENTION_DAYS` lido pelo job de purge horário + banner
-  dinâmico ("As notas na lixeira são excluídas após N dias") — string i18n nos dois idiomas.
-  **Entregue:** env validado (inteiro ≥ 1), `purgeExpiredTrash` recebe a janela, e o valor sai em
-  `/api/meta` (`zInstanceMeta`) para o banner plural (`banner_one`/`banner_other`) nos dois
-  idiomas. Documentado em DEPLOYMENT.md e `.env.example`.
+- [x] **Configurable trash retention** *(impact low · effort S)* — done on 2026-07-30
+  A fixed 7 days (parity). A `TRASH_RETENTION_DAYS` env read by the hourly purge job + a dynamic
+  banner ("Notes in the trash are deleted after N days") — an i18n string in both languages.
+  **Delivered:** a validated env (integer ≥ 1), `purgeExpiredTrash` receives the window, and the value goes out in
+  `/api/meta` (`zInstanceMeta`) for the plural banner (`banner_one`/`banner_other`) in both
+  languages. Documented in DEPLOYMENT.md and `.env.example`.
 
-- [ ] **Armazenamento de anexos em S3/MinIO** *(impacto médio · esforço M/G)*
-  Hoje anexos vivem em disco. Interface de storage (disco = default, S3 opcional por env) para
-  quem roda em container efêmero/quer backup por bucket. Atenção a streams no upload/download e
-  às URLs de thumb com cache-bust `?v=` (DECISIONS #24).
+- [ ] **Attachment storage on S3/MinIO** *(impact medium · effort M/L)*
+  Today attachments live on disk. A storage interface (disk = default, S3 optional via env) for
+  those running on ephemeral containers/wanting bucket backups. Watch out for streams on upload/download and
+  for the thumb URLs with the `?v=` cache-bust (DECISIONS #24).
 
-- [x] **Backup automático agendado** *(impacto médio · esforço P/M)* — feito em 2026-07-31
-  O export JSON completo já existe; agendar via pg-boss (cron por env) gravando o zip em
-  diretório/S3 com rotação (manter N). DEPLOYMENT.md ganha a seção "restaurar".
-  **Entregue:** `BACKUP_CRON` (cron de 5 campos) liga um job pg-boss que grava **um arquivo por
-  conta** em `BACKUP_DIR/<userId>/openkeep-<carimbo UTC>.zip`, mantendo os `BACKUP_KEEP` mais novos
-  (padrão 7). Sem o cron, a fila nem é registrada — e um cron malformado derruba o boot, porque um
-  job que nunca dispara é indistinguível de "os backups estão rodando". S3 fica de fora: é o item
-  vizinho do roadmap, e o backup vai atrás da interface de storage quando ela existir.
-  **Um arquivo por conta, e é o mesmo arquivo do export:** `writeExportZip` saiu de dentro do
-  `runExport` e agora serve aos dois, então backup e "Exportar" produzem o mesmo zip — restaurar é o
-  fluxo de import que já existe, não um segundo formato que ninguém testa. O carimbo é ISO sem
-  separadores (`20260731T030000Z`): ordem alfabética *é* ordem cronológica, então a rotação é um
-  `sort()` e não uma leitura de mtime.
-  **O que o job promete quando algo dá errado:** cada arquivo é escrito como `.part` e renomeado no
-  fim — um crash no meio não deixa um zip truncado com cara de backup, e a rotação só enxerga
-  arquivos prontos, já que `.part` não casa com o padrão do nome. Conta que falha não aborta a
-  rodada nem gira a rotação dela (senão um erro repetido apagaria os backups bons, um por dia).
-  **A honestidade fica no DEPLOYMENT.md:** o par `pg_dump` + volume continua sendo o backup
-  completo. O arquivo por conta restaura notas, marcadores, cor, fixadas e datas pelo `markdown/`,
-  mas **não** anexos (estão no zip, o importador não os reata) nem compartilhamento.
+- [x] **Scheduled automatic backup** *(impact medium · effort S/M)* — done on 2026-07-31
+  The full JSON export already exists; schedule it via pg-boss (cron via env) writing the zip to a
+  directory/S3 with rotation (keep N). DEPLOYMENT.md gains a "restore" section.
+  **Delivered:** `BACKUP_CRON` (a 5-field cron) turns on a pg-boss job that writes **one file per
+  account** to `BACKUP_DIR/<userId>/openkeep-<UTC stamp>.zip`, keeping the newest `BACKUP_KEEP`
+  (default 7). Without the cron, the queue isn't even registered — and a malformed cron brings down the boot, because a
+  job that never fires is indistinguishable from "the backups are running". S3 is left out: it's the
+  neighboring roadmap item, and the backup will follow the storage interface when it exists.
+  **One file per account, and it's the same file as the export:** `writeExportZip` came out of
+  `runExport` and now serves both, so backup and "Export" produce the same zip — restoring is the
+  import flow that already exists, not a second format nobody tests. The stamp is ISO with no
+  separators (`20260731T030000Z`): alphabetical order *is* chronological order, so rotation is a
+  `sort()` and not a read of mtime.
+  **What the job promises when something goes wrong:** each file is written as `.part` and renamed at the
+  end — a crash midway doesn't leave a truncated zip that looks like a backup, and rotation only sees
+  finished files, since `.part` doesn't match the name pattern. An account that fails doesn't abort the
+  round nor turn its own rotation (otherwise a repeated error would delete the good backups, one per day).
+  **The honesty is in DEPLOYMENT.md:** the `pg_dump` + volume pair remains the complete
+  backup. The per-account file restores notes, labels, color, pinned state and dates through `markdown/`,
+  but **not** attachments (they are in the zip, the importer doesn't reattach them) nor sharing.
 
-- [ ] **Mais idiomas (es, depois comunidade)** *(impacto médio · esforço M)*
-  A estrutura i18n é sólida (EN base + pt-BR completo + teste de paridade). Generalizar o teste
-  de paridade para N locales e adicionar espanhol; abrir CONTRIBUTING para traduções.
+- [ ] **More languages (es, then community)** *(impact medium · effort M)*
+  The i18n structure is solid (EN base + complete pt-BR + a parity test). Generalize the parity test
+  to N locales and add Spanish; open CONTRIBUTING to translations.
 
-- [x] **Cotas por usuário** *(impacto baixo · esforço M)* — feito em 2026-08-01
-  Para instância multiusuário: teto de armazenamento/anexos por conta (env), erro claro no
-  upload. Junto do painel admin.
-  **Entregue:** `USER_STORAGE_QUOTA_MB` (sem ele, sem teto — que é a resposta certa para instância
-  de uma pessoa só) e **nenhuma tabela nova**: a soma que o painel admin já imprimia por conta virou
-  também a régua, num helper só (`assertStorageQuota`) que toda entrada de bytes atravessa. É isso
-  que fez a feature caber numa sessão.
-  **A conta é do dono da nota, não de quem envia.** Anexo que um colaborador põe na minha nota cai
-  no meu teto — porque a cobrança tem de usar a mesma atribuição da contabilidade, senão o painel e
-  o limite falariam de coisas diferentes e o dono leria um número que não é o dele. Pela mesma razão
-  a **lixeira conta**: o arquivo continua no volume até o purge levá-lo.
-  **Onde o teto é cobrado:** as quatro rotas de upload, o *replace* de desenho (que paga só a
-  diferença `novo − antigo`, então redesenhar mais simples nunca esbarra), e **cópia e mesclagem** —
-  bytes duplicados são bytes novos, e um laço de "fazer uma cópia" seria o caminho mais barato para
-  furar o limite. O import do Takeout é o único que engole a recusa: pula a mídia que não cabe do
-  mesmo jeito que já pulava a mídia corrompida, porque derrubar um cofre inteiro no byte que passou
-  da linha é o pior negócio.
-  **A recusa tem código próprio** (`storage_quota_exceeded`, 413) e não `payload_too_large`: para
-  quem chama, os dois dizem coisas opostas — "manda um arquivo menor" contra "apaga alguma coisa" —,
-  e é justamente por isso que o cliente re-diz **esse** no idioma de quem lê (o detail do servidor é
-  inglês, ele não tem locale). O teto vem do cache da própria consulta de uso, não de parsing da
-  frase.
-  **Antes de bater, o número aparece:** seção "Armazenamento" nas Configurações (`GET /api/storage`,
-  rota minúscula e própria — uso não é *setting*, nada ali é patchável), com barra que fica vermelha
-  a partir de 90%. O painel admin imprime o limite ao lado dos totais e marca quem já está acima —
-  situação alcançável sem upload nenhum, bastando baixar a cota de uma instância com contas dentro.
-  Admin não é isento, de propósito.
+- [x] **Per-user quotas** *(impact low · effort M)* — done on 2026-08-01
+  For a multi-user instance: a cap on storage/attachments per account (env), a clear error on
+  upload. Together with the admin panel.
+  **Delivered:** `USER_STORAGE_QUOTA_MB` (without it, no cap — which is the right answer for a
+  single-person instance) and **no new table**: the sum the admin panel already printed per account became
+  the ruler too, in a single helper (`assertStorageQuota`) that every entry of bytes crosses. That is what
+  made the feature fit in one session.
+  **The account is the note owner's, not the uploader's.** An attachment a collaborator puts on my note counts
+  against my cap — because billing has to use the same attribution as the accounting, otherwise the panel and
+  the limit would talk about different things and the owner would read a number that isn't theirs. For the same reason
+  the **trash counts**: the file stays on the volume until the purge takes it.
+  **Where the cap is enforced:** the four upload routes, the drawing *replace* (which pays only the
+  `new − old` difference, so redrawing something simpler never hits it), and **copy and merge** —
+  duplicated bytes are new bytes, and a "make a copy" loop would be the cheapest way to
+  breach the limit. The Takeout import is the only one that swallows the refusal: it skips the media that doesn't fit the
+  same way it already skipped corrupted media, because tearing down a whole vault over the byte that crossed
+  the line is the worst deal.
+  **The refusal has its own code** (`storage_quota_exceeded`, 413) and not `payload_too_large`: to
+  the caller, the two say opposite things — "send a smaller file" versus "delete something" —,
+  and that is precisely why the client re-says **this one** in the reader's language (the server's detail is
+  English, it has no locale). The cap comes from the cache of the usage query itself, not from parsing the
+  sentence.
+  **Before hitting it, the number shows up:** a "Storage" section in Settings (`GET /api/storage`,
+  a tiny route of its own — usage isn't a *setting*, nothing there is patchable), with a bar that turns red
+  from 90%. The admin panel prints the limit next to the totals and flags whoever is already over —
+  a situation reachable with no upload at all, just by lowering the quota of an instance that has accounts in it.
+  Admin isn't exempt, on purpose.
 
-### 3.6 IA (opcional, sempre opt-in, BYO key)
+### 3.6 AI (optional, always opt-in, BYO key)
 
-A base já é forte: MCP com 59 tools + PATs significa que **agentes externos já fazem tudo** (o
-Claude já pode resumir/organizar suas notas hoje). Os itens abaixo são conveniências embutidas —
-todas desligadas por padrão, com chave do usuário (`ANTHROPIC_API_KEY`/OpenAI-compat por env) e
-tráfego passando pela REST normal (mesmo caminho do MCP, DECISIONS #20).
+The foundation is already strong: MCP with 59 tools + PATs means **external agents already do everything** (Claude
+can already summarize/organize your notes today). The items below are built-in conveniences —
+all off by default, with the user's key (`ANTHROPIC_API_KEY`/OpenAI-compat via env) and
+traffic going through the normal REST (the same path as MCP, DECISIONS #20).
 
-- [ ] **Transcrição de áudio** *(impacto médio · esforço M)*
-  Já citada no roadmap do FEATURES.md. Job pg-boss ao anexar áudio → texto pesquisável no
-  attachment (mesmo campo do OCR) + botão "ver transcrição". Backend Whisper API ou binário
-  local (faster-whisper) por env.
+- [ ] **Audio transcription** *(impact medium · effort M)*
+  Already mentioned in FEATURES.md's roadmap. A pg-boss job when attaching audio → searchable text on the
+  attachment (same field as OCR) + a "view transcript" button. Backend: Whisper API or a local
+  binary (faster-whisper) via env.
 
-- [ ] **Sugestão de labels** *(impacto médio · esforço P/M)*
-  Ao salvar nota sem label, sugerir 1–3 labels existentes (chip "aceitar"). Começar com
-  heurística/embeddings antes de LLM.
+- [ ] **Label suggestion** *(impact medium · effort S/M)*
+  When saving a note with no label, suggest 1–3 existing labels ("accept" chip). Start with
+  heuristics/embeddings before an LLM.
 
-- [ ] **Busca semântica** *(impacto médio · esforço M/G)*
-  `pgvector` + embeddings por nota (job no save), combinada ao FTS (RRF). Deixa "aquela nota
-  sobre a reforma do banheiro" encontrável sem a palavra exata. PG 18 + extensão — checar
-  disponibilidade na imagem Docker.
+- [ ] **Semantic search** *(impact medium · effort M/L)*
+  `pgvector` + per-note embeddings (a job on save), combined with FTS (RRF). Makes "that note
+  about the bathroom renovation" findable without the exact word. PG 18 + extension — check
+  availability in the Docker image.
 
-- [ ] **Resumir / gerar título** *(impacto baixo · esforço P/M)*
-  Botão no menu da nota para notas longas; escreve no corpo/título via PATCH normal (desfazível).
+- [ ] **Summarize / generate title** *(impact low · effort S/M)*
+  A button in the note menu for long notes; writes to the body/title via a normal PATCH (undoable).
 
-- [ ] **"Me ajude a criar uma lista"** *(impacto baixo · esforço P/M)*
-  Paridade com o Gemini do Keep Android: prompt → checklist pronta no composer. Já listado no
-  FEATURES.md como opcional.
-
----
-
-## 4. Avaliado e descartado (por ora)
-
-Registrado para não rediscutir do zero. Reabrir só com demanda real.
-
-- **Criptografia de ponta a ponta (E2EE)** — incompatível com o coração do produto: FTS no
-  Postgres, thumbnails, link previews SSRF-safe, ts_headline, MCP server-side. Joplin paga esse
-  preço abrindo mão de busca server-side. Caminho realista se um dia importar: "cofre" E2EE
-  separado para notas sensíveis (sem busca/preview). O item 3.3 "PIN" cobre o caso de uso comum.
-- **Funções matemáticas na nota** (Apple Notes faz) — fora do caráter do produto.
-- **Lembretes por localização** — o próprio Keep descontinuou; FEATURES.md já marca fora de
-  escopo.
-- **Apps nativos (lojas)** — a aposta é PWA + camada mobile (DECISIONS #23). Reavaliar wrapper
-  Capacitor só se o share target (3.4) não bastar.
-- **Integrações Google (Docs/Calendar/Assistant)** — fora de escopo por definição.
-- **CORS/API cross-origin** — nunca (DECISIONS #8); integrações externas usam PAT server-to-server.
+- [ ] **"Help me create a list"** *(impact low · effort S/M)*
+  Parity with Gemini in Keep for Android: prompt → a ready checklist in the composer. Already listed in
+  FEATURES.md as optional.
 
 ---
 
-## 5. Ordem de ataque sugerida
+## 4. Evaluated and discarded (for now)
 
-O status oficial é o checkbox lá em cima; isto aqui é só a fila recomendada (impacto ÷ esforço):
+Recorded so we don't rehash it from scratch. Reopen only with real demand.
 
-1. ~~**Sub-labels/pastas** (3.2)~~ — saiu em 2026-08-05 (ver abaixo). A fila ficou vazia.
-2. ~~**Tabelas simples** (3.1)~~ — saiu em 2026-08-03 (ver abaixo).
-3. ~~**Cotas por usuário** (3.5)~~ — saiu em 2026-08-01 (ver abaixo).
-
-A seção 1.2 fechou: roving tabindex e `/metrics` saíram na rodada de 2026-07-31, e a virtualização
-do grid já estava no código sem estar marcada. Com o undo/redo de sessão (2026-08-03), sobra lá só
-mídia offline.
-
-**Buscas salvas** saíram junto (2026-07-31): eram o item barato que os operadores destravaram.
-
-O antigo item 1 da fila — **somente-leitura no compartilhamento** — saiu em 2026-07-31 e caiu no
-chokepoint como previsto: nenhuma rota ganhou uma segunda checagem, só um nível a mais.
-
-**Link público** saiu logo atrás (2026-07-31), e era o nº 2 desta fila. A previsão de que ele seria
-"a versão sem conta do `viewer`" não se confirmou no código: o `viewer` é um nível *dentro* do
-chokepoint, e o link é o contrário disso — uma rota sem sessão alguma, servindo uma projeção da nota
-(`zPublicNote`) em vez do `FullNote`, justamente porque não há usuário de quem ler estado por
-usuário. As duas features se encontram só na UI, no mesmo diálogo de compartilhamento.
-
-**Gravação de áudio** saiu em 2026-07-31: era o único item de impacto alto cuja infraestrutura
-inteira já estava no repo (`kind='audio'`, player, sniffer) — restavam o gravador e uma rota. A
-seção 2 agora só tem OCR, "Things", masonry nativo e o offline completo.
-
-**Vincular notas** saiu junto (2026-07-31), e era o antigo nº 2 desta fila. Confirmou a aposta que
-o justificava: o link cabe numa âncora com o deep link que já existia, então nenhuma tabela,
-coluna, atributo ou rota nasceu — o servidor só aprendeu a deixar passar uma forma de href
-relativo. Isso muda o custo do item 3.1 **texto e checklist na mesma nota**? Não: continua sendo
-o modelo de uma checklist por nota, não a falta de vocabulário no corpo.
-
-**Anexar qualquer arquivo** saiu em 2026-07-31. Não estava na fila dos três, e saiu justamente pelo
-motivo que a gravação de áudio tinha: quase tudo já existia (tabela de anexos, storage, sniffer de
-magic bytes, cópia, export, projeção pública), então a entrega foi uma coluna, uma rota e um chip. O
-que o item obrigou a decidir foi o allowlist — assinatura não distingue `.docx` de `.zip` —, e a
-resposta virou DECISIONS #31. Isso muda a fila? Não: **sub-labels/pastas** segue sendo o nº 1, e
-preview de PDF fica adiado (iframe same-origin é o oposto do `Content-Disposition: attachment` que
-esta entrega escolheu — quando vier, será decisão nova, não continuação desta).
-
-**Modelos de nota** saíram em 2026-08-01, também fora da fila dos três e pelo mesmo motivo dos dois
-anteriores: quase tudo já existia. A cópia de nota, o `PATCH /state` e o corpus filtrado no cliente
-já eram exatamente as três peças da feature, então o que sobrou foi uma coluna e uma exclusão dita
-num lugar só (`onBoard()`). Isso muda a fila? Não — e vale registrar o que o item **não** decidiu:
-a prateleira é plana, então ela não é um ensaio de **sub-labels/pastas**, que continua sendo o nº 1
-e continua precisando de `parent_id` e árvore no sidebar.
-
-**Painel admin** saiu em 2026-08-01 e era o nº 2 desta fila. O que ele obrigou a decidir não foi
-nenhuma rota e sim *onde mora o poder*: administrar virou env (`ADMIN_EMAILS`), não coluna, e a
-única linha nova no banco é a que o painel escreve (`instance_settings.signup_enabled`) — virou
-DECISIONS #32. O item vizinho **cotas por usuário** ficou barato de carona: o uso de disco por conta
-já é calculado e mostrado, então falta só o teto e a recusa no upload. Isso muda a fila?
-**Sub-labels/pastas** segue sendo o nº 1, e continua precisando de `parent_id` e árvore no sidebar.
-
-**Cotas por usuário** saíram em 2026-08-01, no dia seguinte ao painel admin e exatamente pelo motivo
-previsto ali: o uso de disco por conta já era calculado, então faltavam o teto e a recusa. O que o
-item obrigou a decidir não foi onde checar e sim **de quem é a conta** — do dono da nota, para que
-cobrança e contabilidade sejam a mesma coisa —, e que cópia e mesclagem também pagam, senão o limite
-teria uma porta dos fundos com dois cliques. Virou DECISIONS #33. Isso muda a fila? **Sub-labels/
-pastas** segue sendo o nº 1, e a fila agora tem só ele e **tabelas simples**.
-
-**Webhooks de saída** saíram em 2026-08-01, no mesmo dia das cotas e também fora da fila dos dois:
-foram escolhidos por serem o item de maior impacto que **fechava inteiro numa sessão** — superfície
-toda nova, sem colidir com nada de pé. O que ele obrigou a decidir não foi onde engatar (o
-`publishToUsers` já era o ponto previsto aqui) e sim **o que atravessa a fronteira**: vinte eventos
-internos viram sete, porque um nome dito a um n8n de estranho é promessa, enquanto um nome dito ao
-nosso próprio cliente é código que viaja junto. Virou DECISIONS #34. Isso muda a fila?
-**Sub-labels/pastas** segue sendo o nº 1, com **tabelas simples** atrás.
-
-**Tabelas simples** saíram em 2026-08-03 e eram o nº 2 desta fila. O que o item obrigou a decidir
-não foi o parser (o `|---|` estava previsto aqui) e sim **quem define o escopo de uma feature de
-editor**: o serializer, não a UI. Markdown não escreve mesclagem, largura nem alinhamento, então
-nada disso existe — e o custo de manter essa promessa foi uma invariante nova (toda tabela é
-retangular, `fixTables` a cada transação), não uma exceção no sanitizador. Virou DECISIONS #37.
-Isso muda a fila? **Sub-labels/pastas** fica sozinho no topo, e a seção 3.1 agora só tem
-texto+checklist na mesma nota — o item que esbarra no modelo de uma checklist por nota, não no
-vocabulário do corpo.
-
-**Sub-labels/pastas** saíram em 2026-08-05 e eram o nº 1 desta fila desde que ela existe. A
-previsão feita aqui — que o item precisava de `parent_id` e árvore no sidebar — se confirmou e era
-a parte barata. O que ele obrigou a decidir foi **quem identifica um marcador**: unicidade por
-nível (sem a qual não existem duas "Ideias" em pastas diferentes, que é o ponto) tira essa função
-do nome e passa para o **caminho**, e aí toda superfície que resolvia por nome — rota, `label:`,
-`GET /notes?label=`, seis tools de MCP, front matter do markdown — teve de aprender a ler
-`Trabalho/Clientes/ACME`. Virou DECISIONS #39. E confirmou a leitura registrada em **modelos de
-nota**: aquela prateleira plana não era ensaio nenhum para isto.
-
-Isso muda a fila? A fila dos três **acabou** — os três saíram. O que resta na seção 3.1 é
-texto+checklist na mesma nota, que esbarra no modelo de uma checklist por nota; o resto está
-espalhado pelas outras seções sem nº 1 óbvio.
-
-Depois disso, reavaliar: mixed text+checklist (G), OCR/transcrição, SSO OIDC (decisão de
-DECISIONS antes).
+- **End-to-end encryption (E2EE)** — incompatible with the heart of the product: FTS in
+  Postgres, thumbnails, SSRF-safe link previews, ts_headline, server-side MCP. Joplin pays this
+  price by giving up server-side search. A realistic path if it ever matters: a separate E2EE "vault"
+  for sensitive notes (no search/preview). Item 3.3 "PIN" covers the common use case.
+- **Math functions in notes** (Apple Notes does it) — outside the product's character.
+- **Location-based reminders** — Keep itself discontinued them; FEATURES.md already marks it out of
+  scope.
+- **Native apps (stores)** — the bet is PWA + a mobile layer (DECISIONS #23). Reevaluate a Capacitor
+  wrapper only if the share target (3.4) isn't enough.
+- **Google integrations (Docs/Calendar/Assistant)** — out of scope by definition.
+- **CORS/cross-origin API** — never (DECISIONS #8); external integrations use a server-to-server PAT.
 
 ---
 
-## 6. Como manter este doc
+## 5. Suggested order of attack
 
-- Concluiu → `[x]` com data. Item de paridade → refletir no PARITY.md; divergência nova → linha
-  🔀 no PARITY.md e, se houver decisão técnica relevante, entrada no DECISIONS.md.
-- Item novo → entra na seção certa com **O quê/Como**, impacto e esforço.
-- Mudou de ideia → move para a seção 4 com o porquê (nada some do doc).
-- Commits pequenos por item (`feat:`/`fix:` — semantic-release cuida da versão); rodar
-  `pnpm check && pnpm test` (e e2e quando web mudar) antes de marcar como feito.
+The official status is the checkbox up above; this is just the recommended queue (impact ÷ effort):
 
-## Fontes da pesquisa (2026-07)
+1. ~~**Sub-labels/folders** (3.2)~~ — shipped on 2026-08-05 (see below). The queue is now empty.
+2. ~~**Simple tables** (3.1)~~ — shipped on 2026-08-03 (see below).
+3. ~~**Per-user quotas** (3.5)~~ — shipped on 2026-08-01 (see below).
+
+Section 1.2 is closed: roving tabindex and `/metrics` shipped in the 2026-07-31 round, and grid virtualization
+was already in the code without being marked. With session undo/redo (2026-08-03), only
+offline media is left there.
+
+**Saved searches** shipped along with them (2026-07-31): they were the cheap item the operators unblocked.
+
+The former item 1 in the queue — **read-only permission when sharing** — shipped on 2026-07-31 and landed on the
+chokepoint as foreseen: no route gained a second check, just one more level.
+
+**Public link** shipped right behind it (2026-07-31), and was #2 in this queue. The prediction that it would be
+"the account-less version of `viewer`" wasn't borne out in the code: `viewer` is a level *inside* the
+chokepoint, and the link is the opposite of that — a route with no session at all, serving a projection of the note
+(`zPublicNote`) instead of the `FullNote`, precisely because there is no user to read per-user state
+from. The two features meet only in the UI, in the same sharing dialog.
+
+**Audio recording** shipped on 2026-07-31: it was the only high-impact item whose entire infrastructure
+was already in the repo (`kind='audio'`, player, sniffer) — what remained was the recorder and a route.
+Section 2 now only has OCR, "Things", native masonry and full offline.
+
+**Linking notes** shipped together with it (2026-07-31), and was the former #2 in this queue. It confirmed the bet that
+justified it: the link fits in an anchor with the deep link that already existed, so no table,
+column, attribute or route was born — the server only learned to let one form of relative href through.
+Does that change the cost of item 3.1 **text and checklist in the same note**? No: it is still
+the one-checklist-per-note model, not a lack of vocabulary in the body.
+
+**Attach any file** shipped on 2026-07-31. It wasn't in the queue of three, and it shipped for precisely
+the reason audio recording did: almost everything already existed (attachments table, storage, magic-bytes
+sniffer, copy, export, public projection), so the delivery was one column, one route and one chip. What
+the item forced us to decide was the allowlist — a signature doesn't tell `.docx` from `.zip` —, and the
+answer became DECISIONS #31. Does that change the queue? No: **sub-labels/folders** is still #1, and
+PDF preview stays deferred (a same-origin iframe is the opposite of the `Content-Disposition: attachment` this
+delivery chose — when it comes, it will be a new decision, not a continuation of this one).
+
+**Note templates** shipped on 2026-08-01, also outside the queue of three and for the same reason as the two
+before: almost everything already existed. Note copy, `PATCH /state` and the corpus filtered on the client
+were already exactly the feature's three pieces, so what was left was one column and one exclusion stated
+in a single place (`onBoard()`). Does that change the queue? No — and it's worth recording what the item **didn't** decide:
+the shelf is flat, so it isn't a rehearsal for **sub-labels/folders**, which is still #1
+and still needs `parent_id` and a tree in the sidebar.
+
+**Admin panel** shipped on 2026-08-01 and was #2 in this queue. What it forced us to decide wasn't
+any route but *where power lives*: administering became an env (`ADMIN_EMAILS`), not a column, and the
+only new row in the database is the one the panel writes (`instance_settings.signup_enabled`) — it became
+DECISIONS #32. The neighboring item **per-user quotas** got cheap as a result: disk usage per account
+is already computed and shown, so only the cap and the upload refusal are missing. Does that change the queue?
+**Sub-labels/folders** is still #1, and still needs `parent_id` and a tree in the sidebar.
+
+**Per-user quotas** shipped on 2026-08-01, the day after the admin panel and for exactly the reason
+foreseen there: disk usage per account was already computed, so the cap and the refusal were what was missing. What the
+item forced us to decide wasn't where to check but **whose account it is** — the note owner's, so that
+billing and accounting are the same thing —, and that copy and merge pay too, otherwise the limit
+would have a two-click back door. It became DECISIONS #33. Does that change the queue? **Sub-labels/
+folders** is still #1, and the queue now has only it and **simple tables**.
+
+**Outgoing webhooks** shipped on 2026-08-01, the same day as quotas and also outside the queue of the two:
+they were chosen as the highest-impact item that **closed entirely within a session** — an all-new
+surface, colliding with nothing standing. What it forced us to decide wasn't where to hook in (`publishToUsers`
+was already the point foreseen here) but **what crosses the boundary**: twenty internal events
+become seven, because a name said to a stranger's n8n is a promise, whereas a name said to
+our own client is code that travels along. It became DECISIONS #34. Does that change the queue?
+**Sub-labels/folders** is still #1, with **simple tables** behind it.
+
+**Simple tables** shipped on 2026-08-03 and were #2 in this queue. What the item forced us to decide
+wasn't the parser (the `|---|` was foreseen here) but **who defines the scope of an editor
+feature**: the serializer, not the UI. Markdown doesn't write merges, widths or alignment, so
+none of that exists — and the cost of keeping that promise was a new invariant (every table is
+rectangular, `fixTables` on every transaction), not an exception in the sanitizer. It became DECISIONS #37.
+Does that change the queue? **Sub-labels/folders** is left alone at the top, and section 3.1 now only has
+text+checklist in the same note — the item that bumps into the one-checklist-per-note model, not into the
+body's vocabulary.
+
+**Sub-labels/folders** shipped on 2026-08-05 and had been #1 in this queue since it existed. The
+prediction made here — that the item needed `parent_id` and a tree in the sidebar — was confirmed and was
+the cheap part. What it forced us to decide was **who identifies a label**: per-level uniqueness
+(without which there are no two "Ideas" in different folders, which is the point) takes that role
+away from the name and gives it to the **path**, and then every surface that resolved by name — route, `label:`,
+`GET /notes?label=`, six MCP tools, markdown front matter — had to learn to read
+`Work/Clients/ACME`. It became DECISIONS #39. And it confirmed the reading recorded in **note
+templates**: that flat shelf was no rehearsal for this.
+
+Does that change the queue? The queue of three is **over** — all three shipped. What remains in section 3.1 is
+text+checklist in the same note, which bumps into the one-checklist-per-note model; the rest is
+spread across the other sections with no obvious #1.
+
+After that, reevaluate: mixed text+checklist (L), OCR/transcription, OIDC SSO (a decision in
+DECISIONS first).
+
+---
+
+## 6. How to maintain this doc
+
+- Completed → `[x]` with a date. A parity item → reflect it in PARITY.md; a new divergence → a 🔀
+  line in PARITY.md and, if there is a relevant technical decision, an entry in DECISIONS.md.
+- A new item → goes into the right section with **What/How**, impact and effort.
+- Changed your mind → move it to section 4 with the why (nothing disappears from the doc).
+- Small commits per item (`feat:`/`fix:` — semantic-release handles the version); run
+  `pnpm check && pnpm test` (and e2e when web changes) before marking it done.
+
+## Research sources (2026-07)
 
 - Android Police — [6 basic features Keep is missing](https://www.androidpolice.com/google-keep-missing-features-annoy-me/)
-  (headers colapsáveis/checkbox misto, formatação web, imagem no meio do texto, matemática,
-  proteger nota, compartilhar por link/PDF)
-- Tom's Guide — [busca dentro da nota após 13 anos](https://www.tomsguide.com/computing/mobile-apps/google-keep-is-finally-adding-a-feature-thats-been-missing-for-13-years)
-- XDA — [fui para Notion/Obsidian/Evernote e voltei ao Keep](https://www.xda-developers.com/i-used-notion-obsidian-and-evernote-only-to-go-back-to-google-keep/)
-- Medium (Kurtis Redux) — [do Keep ao Obsidian: arquitetura de informação](https://kurtis-redux.medium.com/from-google-keep-to-obsidian-its-not-complex-features-that-end-the-chaos-it-s-simple-6c093ea21d2d)
-- Android Police — [troquei o Keep pelo Obsidian](https://www.androidpolice.com/moved-notes-to-obsidian-didnt-regret-leaving-google-keep/)
-- CrossCardsNotes — [por que usuários sofrem com Keep/OneNote/Obsidian/Notion](https://crosscardsnotes.com/why-users-struggle-with-google-keep-onenote-obsidian-and-notion-and-how-crosscardsnotes-solves-it/)
-- Edivaldo Brito (BR) — [as melhorias do Keep não bastam](https://www.edivaldobrito.com.br/as-melhorias-do-google-keep-nao-sao-suficientes-para-mudar-minha-opiniao-sobre-o-app/) (pastas, formatação, organização)
-- Jornal em Destaque (BR) — [recursos do Apple Notes que dão inveja](https://www.jornalemdestaque.com/tecnologia/eu-uso-o-google-keep-todos-os-dias-mas-esses-recursos-do-apple-notes-ainda-me-deixam-com-ciumes/580398/)
-- GitHub — [keep-it-markdown](https://github.com/djsudduth/keep-it-markdown) e
-  [remarkable-googlekeep](https://github.com/sasindumendis/remarkable-googlekeep) (demanda por
-  markdown no Keep), thread oficial [Support markdown for Google Keep](https://support.google.com/docs/thread/4828335?hl=en)
-- Joplin — [E2EE e sync self-hosted](https://joplinapp.org/) (referência do trade-off E2EE × busca)
+  (collapsible headers/mixed checkbox, web formatting, image in the middle of text, math,
+  protecting a note, sharing by link/PDF)
+- Tom's Guide — [in-note search after 13 years](https://www.tomsguide.com/computing/mobile-apps/google-keep-is-finally-adding-a-feature-thats-been-missing-for-13-years)
+- XDA — [I went to Notion/Obsidian/Evernote and came back to Keep](https://www.xda-developers.com/i-used-notion-obsidian-and-evernote-only-to-go-back-to-google-keep/)
+- Medium (Kurtis Redux) — [from Keep to Obsidian: information architecture](https://kurtis-redux.medium.com/from-google-keep-to-obsidian-its-not-complex-features-that-end-the-chaos-it-s-simple-6c093ea21d2d)
+- Android Police — [I swapped Keep for Obsidian](https://www.androidpolice.com/moved-notes-to-obsidian-didnt-regret-leaving-google-keep/)
+- CrossCardsNotes — [why users struggle with Keep/OneNote/Obsidian/Notion](https://crosscardsnotes.com/why-users-struggle-with-google-keep-onenote-obsidian-and-notion-and-how-crosscardsnotes-solves-it/)
+- Edivaldo Brito (BR) — [Keep's improvements aren't enough](https://www.edivaldobrito.com.br/as-melhorias-do-google-keep-nao-sao-suficientes-para-mudar-minha-opiniao-sobre-o-app/) (folders, formatting, organization)
+- Jornal em Destaque (BR) — [Apple Notes features that inspire envy](https://www.jornalemdestaque.com/tecnologia/eu-uso-o-google-keep-todos-os-dias-mas-esses-recursos-do-apple-notes-ainda-me-deixam-com-ciumes/580398/)
+- GitHub — [keep-it-markdown](https://github.com/djsudduth/keep-it-markdown) and
+  [remarkable-googlekeep](https://github.com/sasindumendis/remarkable-googlekeep) (demand for
+  markdown in Keep), official thread [Support markdown for Google Keep](https://support.google.com/docs/thread/4828335?hl=en)
+- Joplin — [E2EE and self-hosted sync](https://joplinapp.org/) (reference for the E2EE × search trade-off)
