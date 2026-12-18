@@ -86,7 +86,19 @@ export function detectLanguage(): 'en' | 'pt-BR' {
   return lang.startsWith('pt') ? 'pt-BR' : 'en';
 }
 
+/**
+ * Keeps <html lang> on the active language (WCAG 3.1.1): index.html ships
+ * lang="en", and a screen reader would read pt-BR text with English phonetics.
+ */
+function syncDocumentLang(lng: string) {
+  if (typeof document !== 'undefined') document.documentElement.lang = lng;
+}
+
 export function initI18n(lng = detectLanguage()) {
+  // off() first: initI18n may run more than once (tests), and one listener is enough.
+  i18n.off('languageChanged', syncDocumentLang);
+  i18n.on('languageChanged', syncDocumentLang);
+  syncDocumentLang(lng);
   return i18n.use(initReactI18next).init({
     resources,
     lng,

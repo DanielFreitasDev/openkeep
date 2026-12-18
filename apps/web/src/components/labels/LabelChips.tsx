@@ -43,7 +43,7 @@ export function LabelChips({
           key={label.id}
           // A coloured label tints its own chip; 'default' keeps the neutral
           // surface, so an account that never picks colours looks unchanged.
-          className="group/chip relative inline-flex h-6 max-w-40 items-center gap-1 rounded-full px-2.5 font-medium text-[0.6875rem] text-on-surface-variant"
+          className="group/chip relative inline-flex h-6 min-w-0 max-w-[min(100%,10rem)] items-center gap-1 rounded-full px-2.5 font-medium text-[0.6875rem] text-on-surface-variant"
           style={{
             background:
               label.color === 'default' ? 'var(--surface-hover)' : `var(--note-${label.color})`,

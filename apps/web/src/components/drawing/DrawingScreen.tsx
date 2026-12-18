@@ -1149,7 +1149,7 @@ function DrawingEditor({
 
   return (
     <div className="fixed inset-0 z-[70] flex flex-col bg-[#e9eaed]">
-      <header className="flex h-14 flex-none items-center gap-1 border-[#dadce0] border-b bg-white px-2">
+      <header className="flex h-[calc(3.5rem+env(safe-area-inset-top))] flex-none items-center gap-1 border-[#dadce0] border-b bg-white px-2 pt-[env(safe-area-inset-top)]">
         <button
           type="button"
           aria-label={t('common:back')}

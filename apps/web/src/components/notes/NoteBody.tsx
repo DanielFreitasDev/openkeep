@@ -109,7 +109,9 @@ function PreviewRow({ row, readOnly, onCheck }: PreviewRowProps) {
           role="checkbox"
           aria-checked={row.checked}
           aria-label={row.text || t('listItemPlaceholder')}
-          className={`${boxClass} rounded hover:text-on-surface`}
+          // The ::after grows the hit area to 24×24 (WCAG 2.5.8) without touching the
+          // 20px box or the row height; it is out of flow and invisible.
+          className={`${boxClass} relative rounded after:absolute after:-inset-0.5 hover:text-on-surface`}
           onClick={(e) => {
             // The whole card is a button; ticking a box must not open the note.
             e.stopPropagation();

@@ -117,7 +117,7 @@ export function NoteImages({
         picture(att)
       )}
       {editable && (
-        <div className="absolute right-1 bottom-1 flex gap-1 opacity-0 transition-opacity group-hover/img:opacity-100">
+        <div className="absolute right-1 bottom-1 flex gap-1 opacity-0 transition-opacity group-hover/img:opacity-100 has-[:focus-visible]:opacity-100">
           {att.kind === 'image' && (
             <IconButton
               svg={drawSvg}

@@ -103,6 +103,8 @@ export function TopBar() {
               type="text"
               value={searchValue}
               placeholder={t('searchPlaceholder')}
+              aria-label={t('searchPlaceholder')}
+              enterKeyHint="search"
               className="h-full w-full min-w-0 bg-transparent pr-2 text-base text-on-surface outline-none placeholder:text-on-surface-variant"
               onFocus={() => {
                 if (!onSearchRoute) goSearch('');
@@ -134,7 +136,7 @@ export function TopBar() {
 
       {/* Mobile: Keep-Android pill — hamburger, hint, view toggle and avatar in
           one rounded search bar; on /search it becomes the live input. */}
-      <header className="fixed inset-x-0 top-0 z-30 flex h-(--topbar-h) items-center bg-surface px-3 md:hidden">
+      <header className="fixed inset-x-0 top-0 z-30 flex h-(--topbar-h) items-center bg-surface px-3 pt-[env(safe-area-inset-top)] md:hidden">
         <div className="flex h-12 w-full min-w-0 items-center rounded-full bg-surface-container pr-2 pl-0.5">
           {onSearchRoute ? (
             <>
@@ -149,6 +151,8 @@ export function TopBar() {
                 type="text"
                 value={searchValue}
                 placeholder={t('searchYourNotes')}
+                aria-label={t('searchYourNotes')}
+                enterKeyHint="search"
                 // biome-ignore lint/a11y/noAutofocus: opening the search screen focuses the query field (Keep app behavior)
                 autoFocus
                 className="h-full w-full min-w-0 bg-transparent text-[0.95rem] text-on-surface outline-none placeholder:text-on-surface-variant"

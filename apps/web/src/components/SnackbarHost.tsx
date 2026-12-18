@@ -13,7 +13,7 @@ export function SnackbarHost() {
 
   return (
     <output
-      className="fixed bottom-6 left-6 z-50 flex min-w-72 max-w-[min(90vw,480px)] items-center gap-2 rounded-lg bg-[#202124] py-1.5 pr-1.5 pl-4 text-[#e8eaed] text-sm shadow-(--elevation-3) dark:bg-[#e8eaed] dark:text-[#202124]"
+      className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-[max(1.5rem,env(safe-area-inset-left))] z-50 flex max-md:bottom-[calc(6rem+env(safe-area-inset-bottom))] min-w-72 max-w-[min(90vw,480px)] items-center gap-2 rounded-lg bg-[#202124] py-1.5 pr-1.5 pl-4 text-[#e8eaed] text-sm shadow-(--elevation-3) dark:bg-[#e8eaed] dark:text-[#202124]"
       aria-live="polite"
     >
       <span className="flex-1 py-1.5">{snack.message}</span>

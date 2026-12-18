@@ -88,7 +88,7 @@ export function Sidebar() {
   }, [drawerOpen, setDrawerOpen]);
 
   const itemClass = (isExpanded: boolean) =>
-    `flex h-12 items-center text-on-surface text-sm font-medium outline-none ${
+    `flex h-12 items-center text-on-surface text-sm font-medium outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--primary) ${
       isExpanded
         ? 'gap-8 pl-6 max-md:mx-3 max-md:rounded-full md:mr-3 md:rounded-r-full'
         : 'mx-3 w-12 justify-center rounded-full'
@@ -110,7 +110,7 @@ export function Sidebar() {
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         data-entered={drawerEntered || undefined}
-        className={`fixed top-0 bottom-0 left-0 z-40 overflow-y-auto overflow-x-hidden bg-surface pt-2 transition-[width] duration-150 max-md:rounded-r-2xl md:top-(--topbar-h) md:z-20 ${
+        className={`fixed top-0 bottom-0 left-0 z-40 overflow-y-auto overflow-x-hidden bg-surface pt-2 transition-[width] duration-150 motion-reduce:transition-none max-md:rounded-r-2xl max-md:pt-[calc(0.5rem+env(safe-area-inset-top))] max-md:pb-[env(safe-area-inset-bottom)] max-md:pl-[env(safe-area-inset-left)] md:top-(--topbar-h) md:z-20 ${
           drawerMounted
             ? 'drawer-panel block w-(--sidebar-w) shadow-(--elevation-3)'
             : 'hidden md:block'

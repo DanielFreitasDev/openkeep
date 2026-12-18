@@ -189,7 +189,9 @@ export const NoteCard = memo(function NoteCard({
       {!trashed && (
         <div
           className={`absolute -top-2 -left-2 z-20 transition-opacity duration-100 max-md:hidden ${
-            isSelected || selectionActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+            isSelected || selectionActive
+              ? 'opacity-100'
+              : 'opacity-0 group-hover:opacity-100 has-[:focus-visible]:opacity-100'
           }`}
         >
           <IconButton

@@ -22,7 +22,10 @@ export function ConfirmDialog({
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-(--scrim)" />
         <Dialog.Popup className="-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 w-[min(90vw,360px)] rounded-lg bg-surface p-6 shadow-(--elevation-3)">
-          <Dialog.Description className="text-on-surface text-sm">{text}</Dialog.Description>
+          {/* The message doubles as the dialog name: Title wires aria-labelledby. */}
+          <Dialog.Title render={<p />} className="text-on-surface text-sm">
+            {text}
+          </Dialog.Title>
           <div className="mt-6 flex justify-end gap-2">
             <Dialog.Close className="rounded px-4 py-2 font-medium text-primary text-sm hover:bg-(--surface-hover)">
               {t('cancel')}

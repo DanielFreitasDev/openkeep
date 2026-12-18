@@ -326,7 +326,7 @@ function LabelRow({
           label={t('nestLabel', { name: label.name, parent: nestInto.name })}
           size={36}
           iconSize={16}
-          className="opacity-0 group-hover/label:opacity-100"
+          className="opacity-0 focus-visible:opacity-100 group-hover/label:opacity-100"
           onClick={() => m.setParent(label.id, nestInto.id)}
         />
       )}
@@ -335,7 +335,9 @@ function LabelRow({
         label={editing ? t('common:save') : t('renameLabel')}
         size={36}
         iconSize={16}
-        className={editing ? '' : 'opacity-0 group-hover/label:opacity-100'}
+        className={
+          editing ? '' : 'opacity-0 focus-visible:opacity-100 group-hover/label:opacity-100'
+        }
         onClick={(e) => {
           e.preventDefault();
           if (editing) commit();
@@ -347,7 +349,7 @@ function LabelRow({
         label={t('deleteLabel')}
         size={36}
         iconSize={16}
-        className="opacity-0 group-hover/label:opacity-100"
+        className="opacity-0 focus-visible:opacity-100 group-hover/label:opacity-100"
         // A leaf goes on the click, like it always did. A folder takes its
         // sub-labels with it (the server cascades), and that is not something
         // to discover after the fact.

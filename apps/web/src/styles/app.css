@@ -55,6 +55,16 @@
   --ease-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
 }
 
+/* The mobile top bar (and the selection bar that replaces it) grows by the
+   notch / status-bar inset in standalone mode, so everything positioned from
+   --topbar-h (page padding, offline banner) follows. The inset is 0 elsewhere,
+   which leaves the 64px untouched. */
+@media (max-width: 767px) {
+  :root {
+    --topbar-h: calc(64px + env(safe-area-inset-top, 0px));
+  }
+}
+
 .dark {
   --surface: #202124;
   --surface-container: #292a2d;

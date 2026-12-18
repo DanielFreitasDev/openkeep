@@ -84,7 +84,7 @@ function ShellLayout() {
       <Sidebar />
       <main
         ref={mainRef}
-        className={`pt-(--topbar-h) transition-[margin] duration-150 ${
+        className={`pt-(--topbar-h) transition-[margin] duration-150 motion-reduce:transition-none ${
           sidebarOpen ? 'md:ml-(--sidebar-w)' : 'md:ml-(--rail-w)'
         }`}
       >

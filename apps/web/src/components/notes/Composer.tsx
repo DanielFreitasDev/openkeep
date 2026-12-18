@@ -115,6 +115,9 @@ export function Composer() {
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const collapsedRef = useRef<HTMLInputElement | null>(null);
+  // Set when the keyboard closes the composer, so focus lands back on the
+  // collapsed field instead of falling to <body>.
+  const refocusCollapsedRef = useRef(false);
   const newNoteImageRef = useRef<HTMLInputElement | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -429,6 +432,12 @@ export function Composer() {
     collapsedRef.current?.focus({ preventScroll: true });
   }, []);
 
+  useEffect(() => {
+    if (expanded || !refocusCollapsedRef.current) return;
+    refocusCollapsedRef.current = false;
+    collapsedRef.current?.focus({ preventScroll: true });
+  }, [expanded]);
+
   // Keyboard shortcuts: c → compose note, l → compose list.
   useEffect(() => {
     const onCompose = (e: Event) => {
@@ -506,6 +515,7 @@ export function Composer() {
         onKeyDown={(e) => {
           if (expanded && (e.key === 'Escape' || (e.key === 'Enter' && e.ctrlKey))) {
             e.preventDefault();
+            refocusCollapsedRef.current = true;
             void save();
           }
         }}
@@ -573,7 +583,7 @@ export function Composer() {
                 {images.map((img) => (
                   <div key={img.key} className="group/img relative">
                     <img src={img.url} alt="" className="block h-auto w-full" />
-                    <div className="absolute right-1 bottom-1 opacity-0 transition-opacity group-hover/img:opacity-100">
+                    <div className="absolute right-1 bottom-1 opacity-0 transition-opacity group-hover/img:opacity-100 has-[:focus-visible]:opacity-100">
                       <IconButton
                         svg={closeSvg}
                         label={t('removeImage')}
@@ -1007,7 +1017,7 @@ function ComposerListRow({
           label={t('editor:deleteItem')}
           size={28}
           iconSize={16}
-          className="opacity-0 group-hover/crow:opacity-100"
+          className="opacity-0 focus-visible:opacity-100 group-hover/crow:opacity-100"
           onClick={() => onRemove(row.key)}
         />
       )}

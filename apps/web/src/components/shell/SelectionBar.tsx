@@ -116,7 +116,7 @@ export function SelectionBar() {
   return (
     <div
       data-testid="selection-bar"
-      className="fixed inset-x-0 top-0 z-40 flex h-(--topbar-h) items-center gap-1 border-b border-(--outline-variant) bg-surface px-2 shadow-(--elevation-2)"
+      className="fixed inset-x-0 top-0 z-40 flex h-(--topbar-h) items-center gap-1 border-b border-(--outline-variant) bg-surface px-2 max-md:pt-[env(safe-area-inset-top)] shadow-(--elevation-2)"
     >
       <IconButton svg={closeSvg} label={t('clearSelection')} onClick={clear} />
       <span className="ml-1 font-medium text-lg text-on-surface">
