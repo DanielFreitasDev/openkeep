@@ -270,6 +270,46 @@ There were 16 in v1.0; the completed ones leave that list and are marked `[x]` h
 
 ---
 
+- [ ] **Release Drizzle transaction connections on timeout** *(impact medium · effort S)*
+  Every pool now has connect, read and keepalive limits (`poolConfig()` in `apps/server/src/db/client.ts`),
+  but Drizzle releases a transaction's client without the error and runs `BEGIN` outside its `try`: after a
+  network drop, a stuck connection can go back to the pool, and a timed-out `BEGIN` loses its pool slot until
+  restart. Patch Drizzle (`pnpm patch`) or wrap transactions so the client is released with the error. See
+  `docs/learning/decision-database-client-limits.md`.
+
+### 1.3 Accessibility follow-ups (audit of 2026-12-18)
+
+A responsive and accessibility audit on 2026-12-18 (Playwright + axe in Chromium, Firefox and WebKit, plus a
+code review against WCAG 2.2 AA) fixed the contained findings the same day: Enter activating links and
+buttons, fonts blocked by the production CSP, focus visibility, safe areas, `<html lang>`, a 320px overflow
+and more. These remain, because each one changes structure or design:
+
+- [ ] **Card semantics without nested controls** *(impact high · effort M)*
+  The note card is a `div[role=button]` that contains checkboxes and toolbar buttons (axe
+  `nested-interactive`, WCAG 4.1.2): assistive technology hears one button with hidden controls inside, and
+  every card adds about eight tab stops. Give the card a dedicated "open" control (a group with a stretched
+  open button) so the checkboxes and the toolbar stand on their own. Touches `NoteCard`, roving focus, drag,
+  multi-select and the e2e helper `cardByTitle`, which finds cards by role.
+
+- [ ] **Contrast of completed items on colored notes** *(impact medium · effort S/M)*
+  In the dark theme, struck-through completed items (`text-on-surface-variant`) drop to 2.8:1 on some note
+  colors (`#9aa0a6` on `#7c4a03`), and a search highlight on a struck item to 2.2:1 (WCAG 1.4.3). Derive the
+  secondary text color per note color, and add a colored checklist to `e2e/tests/a11y.spec.ts`.
+
+- [ ] **Card actions on touch screens wider than 768px** *(impact medium · effort M)*
+  Above `md`, the card toolbar, pin and select circle appear only on hover, so tablets and touch laptops
+  reach them only through the open note. Gate the hover reveal with `@media (hover: hover)` and offer the
+  long-press selection at every width.
+
+- [ ] **Text alternatives for note images** *(impact low · effort S)*
+  Note photos render with `alt=""` (`NoteImages`, `PhotoViewer`, the public page), so screen readers skip
+  them. Keep has no alt text either; a generic "Image 1 of 3" or the file name would announce them.
+
+- [ ] **Smaller audit leftovers** *(impact low · effort S)*
+  A visually hidden `h1` per view (axe `page-has-heading-one`); the label chip's remove button is hover-only;
+  landscape safe-area insets for the top bar and the drawing header; the editor checklist checkbox is 16×16
+  (WCAG 2.5.8); Firefox reports a CSP `eval` violation from the auth client bundle.
+
 ## 2. Post-1.0 already planned (FEATURES.md)
 
 Items that the catalog itself already lists as roadmap.
