@@ -1,0 +1,100 @@
+# Keep web parity matrix (December 2026 re-baseline)
+
+One row per testable behavior, compared against keep.google.com as it renders
+for a signed-in pt-BR account in Chrome 159 at device pixel ratio 1. Method
+and batch history: [KEEP-WEB-PROGRESS.md](../KEEP-WEB-PROGRESS.md). The
+feature checklist kept since v1 stays in [PARITY.md](../PARITY.md).
+
+**Evidence:** *observed* (measured on keep.google.com), *documented* (Keep
+Help Center), *inferred*, *unverified*. **Visual / Functional:** *pending*,
+*partial*, *validated*, *divergent*, *blocked*. **Priority:** P1 (every
+screen), P2 (a whole feature), P3 (a detail). A cell marked *brand* or
+*integration* is a declared, inevitable difference: OpenKeep's own name and
+logo, or a Google service OpenKeep does not have.
+
+Pixel figures are the share of differing pixels in the region (and, in
+brackets, of pixels off by more than 40/255), same data in both apps.
+
+## Shell
+
+| ID | Screen | Precondition | Action | Expected (Keep) | Current (OpenKeep) | Evidence | Difference | Priority | Files | Test | Visual | Functional |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| SHELL-01 | Header | 1440×900 | Load | 64px bar, inset 1px `#dadce0` bottom line, 8px inset row: menu (12,8), logo 44×40 at (64,12), wordmark at x=108 | Same geometry | observed | Wordmark is "OpenKeep" in Google Sans (Keep: "Keep" in Product Sans) — brand | P1 | `shell/TopBar.tsx` | pixel diff | validated (brand excluded) | validated |
+| SHELL-02 | Header search | 1440×900 | Load | 722×48 field at x=250, `#f0f4f9`, radius 8, 56px search button, Google Sans 16px input, `#444746` placeholder | Same | observed | none (0.00%) | P1 | `shell/TopBar.tsx` | pixel diff | validated | validated |
+| SHELL-03 | Header actions | 1440×900 | Load | Refresh, view, settings: 48px, black glyph at 54%, contiguous at x=1189/1237/1285 (no page scrollbar) | Same | observed | none (0.00%) | P1 | `shell/TopBar.tsx`, `IconButton.tsx` | pixel diff | validated | validated |
+| SHELL-04 | Header actions | Pointer over an action | Hover | Grey disc `rgba(95,99,104,.157)`, glyph at 87%, Roboto 12px tooltip below | Disc and opacity implemented; tooltip style not yet matched | observed | Tooltip typography | P2 | `IconButton.tsx`, `Tooltip.tsx` | — | partial | validated |
+| SHELL-05 | Header | — | Load | Google-apps launcher (9 dots) at x=1338 | Empty 42px slot keeps the account in place | observed | integration | P3 | `shell/TopBar.tsx` | — | validated (integration) | validated (integration) |
+| SHELL-06 | Header | — | Click avatar | Google account card | OpenKeep account menu: name, email, OpenKeep extras, import/export, tokens, webhooks, admin, sign out | observed | integration | P2 | `shell/AccountMenu.tsx` | e2e | validated (integration) | validated (integration) |
+| SHELL-07 | Gear menu | — | Click gear | Menu at the gear's left edge: Settings, Enable dark theme, Send feedback, Help, App downloads, Keyboard shortcuts; 32px rows, Google Sans 14px `#3c4043`, hover 8% black | Same items and order; Help/App downloads open OpenKeep docs | observed | Help/App downloads targets — brand | P1 | `shell/SettingsMenu.tsx`, `menu-styles.ts` | e2e | pending | validated |
+| SHELL-08 | Header refresh | — | Click refresh | Spinner then cloud-done glyph | Spinner and cloud-done from Material Symbols | observed | Glyph set | P3 | `shell/TopBar.tsx` | — | pending | validated |
+| SHELL-09 | Header | Page scrolled | Scroll | Bar gains a drop shadow | Not implemented | observed | Missing shadow | P2 | `shell/TopBar.tsx` | — | pending | pending |
+| SHELL-10 | Page | Content taller than viewport | Load | Classic 12px Google scrollbar, `#f5f5f5` track, 20% thumb | Same | observed | none (0.00%, also on hover) | P1 | `styles/app.css` | pixel diff | validated | validated |
+
+## Navigation drawer
+
+| ID | Screen | Precondition | Action | Expected (Keep) | Current (OpenKeep) | Evidence | Difference | Priority | Files | Test | Visual | Functional |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| NAV-01 | Drawer | Expanded | Load | 280px rows of 48px from y=72, 25px pill end, glyph at x=25, label at x=81 Google Sans 14/20 500 ls .25px | Same | observed | none (0.54% → 0.00% with footer fix) | P1 | `shell/Sidebar.tsx` | pixel diff | validated | validated |
+| NAV-02 | Drawer | Expanded | Hover a row | `#f1f3f4` row | Same token | observed | — | P2 | `shell/Sidebar.tsx` | — | pending | validated |
+| NAV-03 | Drawer | — | Current page | `#feefc3` row, glyph `#202124` (others `#5f6368`) | Same | observed | — | P1 | `shell/Sidebar.tsx` | pixel diff | validated | validated |
+| NAV-04 | Drawer | — | Click menu | Collapses to 48px discs at x=12 | Rail of 48px discs | observed | Rail width / content offset not yet compared | P1 | `shell/Sidebar.tsx`, `routes/_shell.tsx` | — | pending | pending |
+| NAV-05 | Drawer | Collapsed | Hover rail | Slides out over the content to 280px | Slides out | observed | Shadow/timing not compared | P2 | `shell/Sidebar.tsx` | — | pending | pending |
+| NAV-06 | Drawer | Expanded | Load | "Licenças de código aberto" Roboto 12px `#5f6368`, 12px above the bottom | Same, links to OpenKeep's license | observed | target — brand | P3 | `shell/Sidebar.tsx` | pixel diff | validated | validated |
+| NAV-07 | Drawer | Labels exist | Load | Labels between Reminders and Edit labels, label glyph, alphabetical | Labels in manual order with colour/emoji marks | documented | OpenKeep-only ordering and marks | P1 | `shell/Sidebar.tsx` | — | pending | pending |
+
+## Typography
+
+| ID | Screen | Precondition | Action | Expected (Keep) | Current (OpenKeep) | Evidence | Difference | Priority | Files | Test | Visual | Functional |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| FONT-01 | All chrome | — | Load | "Google Sans" v14 variable (`wght`, display design) | The same file, self-hosted | observed | none (byte-identical; 0.00% px) | P1 | `styles/fonts.css`, `vite.config.ts` | pixel diff | validated | validated |
+| FONT-02 | Note text | — | Load | "Google Sans Text" v12 static (proprietary) | OFL Google Sans at `opsz` 17 | observed | Identical advance widths and line breaks; 0.35% (400) / 0.83% (500) glyph pixels — declared exclusion (license) | P1 | `styles/fonts.css`, `styles/app.css` | width + pixel probe | validated (declared exclusion) | validated |
+| FONT-03 | Wordmark | — | Load | Product Sans (proprietary) | Google Sans 22px | observed | brand | P3 | `shell/TopBar.tsx` | — | validated (brand) | validated |
+| FONT-04 | Captions, footer | — | Load | Roboto for section captions, footer link, promo body | Roboto (`@fontsource/roboto`) | observed | — | P2 | `main.tsx` | pixel diff | validated | validated |
+
+## Composer
+
+| ID | Screen | Precondition | Action | Expected (Keep) | Current (OpenKeep) | Evidence | Difference | Priority | Files | Test | Visual | Functional |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| COMP-01 | Notes | — | Load | 600×46 bar, 32px below the header, centered, two-layer shadow, `#e0e0e0` border, hint Google Sans 16px at 60% black | Same | observed | 0.14% (0.00%) | P1 | `notes/Composer.tsx` | pixel diff | validated | validated |
+| COMP-02 | Notes | — | Load | New list, New note with drawing, New note with image: 48px, 6px apart, 12px from the right, 54% black | Same | observed | — | P1 | `notes/Composer.tsx` | pixel diff | validated | validated |
+| COMP-03 | Notes | — | Click the hint | Expands: Title, body, pin, toolbar (format, background, remind, collaborator, image, archive, more, undo, redo, Close) | Expands with its own geometry | observed | Not yet compared | P1 | `notes/Composer.tsx` | — | pending | pending |
+| COMP-04 | Notes | Expanded, empty | Close / Esc / click away | Collapses, nothing saved | Same + "Empty note discarded" | observed | Snackbar not observed on Keep yet | P1 | `notes/Composer.tsx` | e2e | pending | partial |
+| COMP-05 | Notes | — | New list | List composer: title, first "item da lista" row focused | Own list composer | observed | Not yet compared | P1 | `notes/Composer.tsx` | — | pending | pending |
+
+## Board and cards
+
+| ID | Screen | Precondition | Action | Expected (Keep) | Current (OpenKeep) | Evidence | Difference | Priority | Files | Test | Visual | Functional |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| GRID-01 | Notes | Any width ≥ 620 | Load | N = floor((w − 16)/256) columns of 240px, 16px gutter, centered | Same rule | observed (390–1920) | Validated at 1440; other widths pending | P1 | `grid/masonry.ts`, `grid/NotesGrid.tsx` | unit + pixel diff | partial | validated |
+| GRID-02 | Notes | Pinned + others | Load | "FIXADAS"/"OUTRAS" Roboto 11/16 500 ls .8px `#5f6368`, 16px in from the grid, 32px under the composer, 8px above cards, 72px between sections | Same | observed | — | P1 | `routes/_shell/index.tsx`, `grid/NotesGrid.tsx` | pixel diff | validated | validated |
+| GRID-03 | Notes | Width ≤ ~600 | Load | Rail drawer, one full-width column from x=88, min card 344px (overflows at 390) | Android-style mobile layer | observed | divergent | P1 | `routes/_shell.tsx`, mobile components | — | divergent | divergent |
+| GRID-04 | Notes | Same column | Load | Vertical gap between cards | 16px | inferred | Not yet measured | P1 | `grid/masonry.ts` | — | pending | pending |
+| GRID-05 | Notes | Last card | Load | Page ends 16px below the last card | Same | observed | — | P2 | `routes/_shell/index.tsx` | pixel diff | validated | validated |
+| CARD-01 | Card | Text note | Load | 240px, radius 8, `#e0e0e0` border; title Google Sans 20/25 ls .2857px, 16px padding; body Google Sans Text 14.67/24, 12/16px padding | Same | observed | 0.09% (0.00%) | P1 | `notes/NoteCard.tsx`, `notes/NoteBody.tsx` | pixel diff | validated | validated |
+| CARD-02 | Card | List note | Load | 31px rows, 18px box at 71%, text 30px in; hairline, "N item concluído" Google Sans 15px with a turned chevron, ticked rows at 71% | Same | observed | 0.03% (0.00%) | P1 | `notes/NoteBody.tsx` | pixel diff | validated | validated |
+| CARD-03 | Card | Long note | Load | Whole text, 24px lines | Same | observed | 0.41% (0.07%), glyph-level | P1 | `notes/NoteBody.tsx` | pixel diff | validated | validated |
+| CARD-04 | Card | Pointer over card | Hover | Shadow, toolbar fades in (218ms): background, remind, collaborator, image, archive, more; pin at 38%; 20px select disc | Implemented to the measured geometry | observed | Not yet pixel-compared | P1 | `notes/NoteCard.tsx`, `IconButton.tsx` | — | pending | validated |
+| CARD-05 | Card | — | Click More | Text: Adicionar marcador, Adicionar desenho, Fazer uma cópia, Mostrar caixas de seleção, Copiar para o Google Docs, Histórico de versões, — , Excluir nota. List adds Desmarcar todos os itens, Excluir itens marcados and Ocultar caixas de seleção | Same, without "Copy to Google Docs" | observed | integration (Docs) | P1 | `notes/NoteCard.tsx` | e2e | pending | partial |
+| CARD-06 | Card | List note | Click a box | Ticks without opening the note | Same | inferred | — | P2 | `notes/NoteBody.tsx` | e2e | validated | pending |
+
+## First mandatory scenario
+
+| ID | Screen | Precondition | Action | Expected (Keep) | Current (OpenKeep) | Evidence | Difference | Priority | Files | Test | Visual | Functional |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| S1-01 | Notes | Three synthetic notes | Load | Board as measured | Same | observed | 0.30% whole screen, brand + glyphs | P1 | — | pixel diff | validated | validated |
+| S1-02 | Editor | — | Open the pinned note | Editor morphs from the card | — | — | Not yet compared | P1 | `notes/EditorModal.tsx` | — | pending | pending |
+| S1-03 | Editor | Open | Edit an accent, close, reload | Text, position and focus persist | — | — | Not yet compared | P1 | `notes/EditorModal.tsx` | — | pending | pending |
+
+## Onboarding and notices
+
+| ID | Screen | Precondition | Action | Expected (Keep) | Current (OpenKeep) | Evidence | Difference | Priority | Files | Test | Visual | Functional |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| PROMO-01 | Notes | Dark theme never enabled | Load | "O tema escuro está disponível" card (Entendi / Ativar) in the grid | Not implemented | observed | Missing | P3 | — | — | pending | pending |
+| PROMO-02 | Editor | First note opened | Open | "Novidade! Os lembretes agora estão no Google Tarefas" banner | Not applicable | observed | integration (Google Tasks) | P3 | — | — | validated (integration) | validated (integration) |
+
+## OpenKeep extras switch
+
+| ID | Screen | Precondition | Action | Expected (Keep) | Current (OpenKeep) | Evidence | Difference | Priority | Files | Test | Visual | Functional |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| EXTRA-01 | Account menu | — | Toggle "OpenKeep extras" | (Keep has none) | Off by default; persisted per account | — | — | P1 | `shell/AccountMenu.tsx`, `hooks/use-extras.ts`, settings schema + migration 0023 | e2e | validated | partial |
+| EXTRA-02 | All | Extras off | Use the app | Keep's menus, shortcuts and flows only | Sort menu, template entry points and extra card-menu items gated; markdown, sub-labels, label styles, find, note links, protect, merge, saved searches, operators, public links, roles, recording, files still to gate | — | — | P1 | many | e2e | partial | partial |

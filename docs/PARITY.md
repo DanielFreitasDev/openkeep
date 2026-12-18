@@ -2,6 +2,16 @@
 
 Side-by-side verification against keep.google.com. Updated at the end of every milestone.
 
+> **December 2026 re-baseline.** Keep web has moved on since v1 (Google Sans
+> type, new toolbars and menus, reminders handed to Google Tasks), and OpenKeep
+> is being measured against it again, pixel by pixel and flow by flow. The
+> per-behavior verdicts — with evidence, files and tests — are in
+> [parity/MATRIX.md](parity/MATRIX.md); the method and batch log in
+> [KEEP-WEB-PROGRESS.md](KEEP-WEB-PROGRESS.md). OpenKeep-only features (🔀
+> below) now stay out of the default experience behind the per-account
+> **OpenKeep extras** switch in the account menu. The table below is the v1
+> history and is kept as written.
+
 Legend: ✅ verified parity · 🚧 in progress · ⬜ not started · 🔀 deliberate divergence (see DECISIONS.md)
 
 | Area | Keep web behavior | Status | Milestone |
