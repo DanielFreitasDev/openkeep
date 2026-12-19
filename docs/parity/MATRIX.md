@@ -82,8 +82,29 @@ brackets, of pixels off by more than 40/255), same data in both apps.
 | ID | Screen | Precondition | Action | Expected (Keep) | Current (OpenKeep) | Evidence | Difference | Priority | Files | Test | Visual | Functional |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | S1-01 | Notes | Three synthetic notes | Load | Board as measured | Same | observed | 0.30% whole screen, brand + glyphs | P1 | — | pixel diff | validated | validated |
-| S1-02 | Editor | — | Open the pinned note | Editor morphs from the card | — | — | Not yet compared | P1 | `notes/EditorModal.tsx` | — | pending | pending |
-| S1-03 | Editor | Open | Edit an accent, close, reload | Text, position and focus persist | — | — | Not yet compared | P1 | `notes/EditorModal.tsx` | — | pending | pending |
+| S1-02 | Editor | — | Open the pinned note | Dialog grows from the card rect in 218ms cubic-bezier(.25,.8,.25,1), scrim `#202124` to 60% ease-in; caret at the start of the body (first open item for a list), wherever the card was clicked | Same | observed (frame by frame) | Settled dialog 2.34% (0.30%), the rest the edit time | P1 | `notes/EditorModal.tsx` | pixel diff + `s1-flow` probe | validated | validated |
+| S1-03 | Editor | Open | Edit an accent ("maçã" → "maça"), close, reload | Text persists, card keeps its place, focus returns to the card on close and to the composer after reload | Same | observed | — | P1 | `notes/EditorModal.tsx` | `s1-flow` probe, e2e | validated | validated |
+
+## Editor
+
+| ID | Screen | Precondition | Action | Expected (Keep) | Current (OpenKeep) | Evidence | Difference | Priority | Files | Test | Visual | Functional |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| EDIT-01 | Editor | Desktop | Open | 600px dialog centred on the window; container top = (vh − (h + 32)) × 0.275; re-centres in 130ms as it grows | Same formula (verified on three notes to 0.01px) | observed | — | P1 | `notes/EditorModal.tsx` | pixel diff | validated | validated |
+| EDIT-02 | Editor | Open | — | Title Google Sans 20/24 ls .125px, hint "Título" 500 at 60% black; body 14.67/24 with 12/16/4 padding; "Editada: HH:MM" Roboto 12/16 80% black, creation time as tooltip | Same | observed | title 0.12%, body 0.17% | P1 | `notes/EditorModal.tsx`, `styles/app.css` | pixel diff | validated | validated |
+| EDIT-03 | Editor | Open | — | Toolbar: format, background, remind, collaborator, image, archive, more, undo, redo (34px, 16px apart, 71%; undo/redo 25% when idle; redo = mirrored undo); "Fechar" Google Sans 14/20 500 | Same; file attach and recording only with extras | observed | 0.24% | P1 | `notes/EditorModal.tsx`, `assets/icons/redo.svg` | pixel diff | validated | validated |
+| EDIT-04 | Editor | Open | — | Page scrollbar hidden, body gets a 12px right margin so the board stays put; the opened card is not drawn | Same | observed | board 0.66% (0.03%) | P1 | `notes/EditorModal.tsx`, `styles/app.css` | pixel diff | validated | validated |
+| EDIT-05 | Editor | Open | Esc / Close / click outside | Saves and morphs back onto the card (218ms) | Same | observed | — | P1 | `notes/EditorModal.tsx` | e2e | validated | validated |
+| EDIT-06 | Editor | List item focused | Esc | Closes the note | Closes it (stepping onto the item is an extra) | observed | — | P2 | `notes/ChecklistEditor.tsx` | e2e | validated | validated |
+| EDIT-07 | Editor | — | URL | `#NOTE/<id>` while open, `#home` after | `?note=<uuid>` | observed | Route format | P3 | `routes/_shell.tsx` | — | divergent | divergent |
+
+## List ↔ text conversion
+
+| ID | Screen | Precondition | Action | Expected (Keep) | Current (OpenKeep) | Evidence | Difference | Priority | Files | Test | Visual | Functional |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| CONV-01 | Card / editor | List with ticked items | Hide checkboxes | "Excluir itens marcados" dialog (430px, ✕ / Excluir / Manter), no scrim | Same | observed | text 0.09%, buttons 0.00% | P1 | `hooks/use-hide-checkboxes.tsx` | e2e | validated | validated |
+| CONV-02 | Card / editor | — | Manter | Plain lines, unticked first, ticked last; no bullets | Same (bullets only with extras) | observed | — | P1 | `modules/notes/service.ts` | integration + e2e | validated | validated |
+| CONV-03 | Card / editor | — | Excluir | Ticked items deleted, the rest become lines | Same | inferred | — | P2 | `hooks/use-hide-checkboxes.tsx` | e2e | validated | validated |
+| CONV-04 | Card / editor | — | ✕ | Nothing changes | Same | observed | — | P2 | `hooks/use-hide-checkboxes.tsx` | e2e | validated | validated |
 
 ## Onboarding and notices
 

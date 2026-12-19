@@ -66,10 +66,45 @@ cards 0.16% (0.03% above 40/255, all glyph-level), composer 0.14%, search
 field and header actions 0.00%, scrollbar 0.00%. The rest is brand: logo,
 wordmark, avatar, and Keep's Google-apps launcher.
 
+## Batch 2 — editor and the first scenario's flow (2026-12-18)
+
+- **Editor.** Keep's dialog measured frame by frame: it grows from the card
+  rect in 218ms on cubic-bezier(.25,.8,.25,1) while a `#202124` scrim fades to
+  60%, sits at 27.5% of the free height, hides the page scrollbar (paying it
+  back as a body margin so the board does not move) and hides the opened card.
+  Title, body, edited stamp, toolbar order and "Fechar" now match; opening
+  puts the caret at the start of the body, or in the first open list item.
+- **Scenario flow.** Open "Feira de sábado", turn "maçã" into "maça", close,
+  reload: text persists, the card keeps its place, focus returns to the card
+  on close and to the composer after reload — in both apps.
+- **Conversion.** Hiding checkboxes on a list with ticked items now asks
+  first, as Keep does, and converts to plain lines (ticked items last);
+  OpenKeep's bullet conversion moved behind the extras switch.
+- **Bug found and fixed.** Focusing the first list item on open exposed a
+  hidden-editor write: TipTap behind a checklist saved `<p></p>` over the
+  body. Lists no longer let the hidden body write
+  (`docs/learning/bug-hidden-editor-wrote-list-body.md`).
+- **Keep quirks noted.** Converting and trashing a note in Keep shows "Nota
+  movida para a lixeira" with Desfazer; the dark-theme card and the
+  reminders-moved-to-Tasks banner are one-time promotions.
+
+Result at 1440×900 with the editor open: whole screen 1.76% (0.18% above
+40/255), dialog 2.34%, board under the scrim 0.66% (0.03%); the pin 0.00%.
+
+Verification of the batch: `pnpm check` passed; unit and integration tests
+136 + 71 + 252 + 420 = 879 passed; e2e 135/135 passed (6.3 min). The first
+e2e run caught three regressions, fixed before committing: a collaborator's
+edit did not reach a focused (untouched) body, the editor stopped re-placing
+itself when an image arrived (Base UI mounts the popup after the component's
+effects, so the size watcher now starts from the ref callback), and the
+absolute pin covered the recording bar's Stop button (it now hangs in the
+title row). Specs for OpenKeep-only controls (file attachments, recording,
+word counts, public links) turn the extras switch on first.
+
 ## Next
 
-1. Hover, card menu and select states; editor open/close; the accent edit,
-   reload and focus check of the first scenario.
+1. Hover/pressed states of the card toolbar, card select and menus; the
+   composer's expanded state (text and list) and the snackbars.
 2. Gate the remaining OpenKeep-only features behind the extras switch.
 3. Narrow widths: Keep web shows its desktop layout squeezed (rail sidebar,
    full-width single column, horizontal overflow at 390px) — replace the
