@@ -277,6 +277,32 @@ word counts, public links) turn the extras switch on first.
 - **CI.** Eighth push (version history, rate-limit note): CI
   50450315817, release v1.53.0, deploy 50451089415, all green.
 
+## Batch 12 — search screen, dark dialogs, half pixels (2026-12-19)
+
+- **Search screen** rebuilt to Keep's. A focused, empty search shows square
+  640px filter cards offering only what the notes carry. To see the Labels
+  and Colors cards, one synthetic note took the test label and a colour,
+  then both were put back. Keep's "Things" card relies on Google's
+  classifiers and stays on the roadmap; the operator help and the Files type
+  are extras.
+- **Results**:
+  - they start 16px under the header;
+  - matches are marked in Keep's #fdd663 in both themes;
+  - "nothing found" is one centred line;
+  - the drawer keeps the page you searched from lit;
+  - the view toggle waits for results;
+  - label rows in the drawer wear Keep's icon.
+  Tipos card, result card, highlight, no-results and drawer all land at
+  0.00% above 40 levels.
+- **Dark theme** checked for the shortcuts dialog, the formatting bar and the
+  empty archive:
+  - the bar's dark surface is #202124 and its "on" disc Keep's;
+  - the normal-text button is "Normal" in Portuguese;
+  - the shortcuts dialog sizes to its table and lands on a half pixel, as
+    Keep's does (shared with the history dialog).
+- **CI.** Ninth push: CI 50455844010, release v1.54.0, deploy 50456680288,
+  all green.
+
 ## Next
 
 1. One-time tips (ONB-02, PROMO-01).

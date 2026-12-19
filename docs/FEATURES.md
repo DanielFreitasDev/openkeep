@@ -77,9 +77,10 @@ Real Keep migrated reminders to Google Tasks (Oct 2025). OpenKeep implements the
 ## Search
 
 - Full-text over title + body + list items; English + Portuguese stemming-free word-prefix matching, accent-insensitive.
-- Focusing the search box shows filter tiles: **Types** (Lists, Images, URLs, Audio, Drawings, Reminders), **Labels**, **People** *(deferred in v1.0)*, **Colors** — combinable with text.
-- Search operators typed in the box *(divergence — Keep has none)*: `label:`, `color:`, `has:`, `is:pinned|archived`, `before:`/`after:` and `-` to exclude; each one becomes a chip that removes itself from the query.
-- Archived notes included, grouped under an "ARCHIVE" section header; trashed excluded.
+- Focusing the search box shows Keep's filter cards, each offering only what the notes carry: **Types** (Reminders, Lists, Images, Drawings, URLs, Audio — a tile only when a note has that kind of content), **Labels** in use, **People**, and **Colors** once any note has one (the default joins them as its own swatch). Keep's **Things** card classifies notes with Google's models and is not reproduced *(deferred — see the roadmap)*. The Files type and the operators card are OpenKeep extras.
+- Search operators typed in the box *(divergence — Keep has none; the help card needs OpenKeep extras)*: `label:`, `color:`, `has:`, `is:pinned|archived`, `before:`/`after:` and `-` to exclude; each one becomes a chip that removes itself from the query.
+- Archived notes included, under the board's "ARCHIVE" caption ("ARQUIVADAS" in Portuguese); trashed excluded. Matched words are marked in Keep's #fdd663 yellow.
+- The drawer keeps the page you searched from lit (Notes on a fresh load), and the view toggle waits until there are results, as on Keep.
 - Live filtering as you type; "No matching results." empty state; `/` focuses search.
 
 ## Images & attachments
