@@ -28,6 +28,7 @@ function toDto(row: SettingsRow): UserSettings {
       (TIP_IDS as readonly string[]).includes(id),
     ),
     aiEnabled: row.aiEnabled,
+    reflowNarrow: row.reflowNarrow,
   };
 }
 

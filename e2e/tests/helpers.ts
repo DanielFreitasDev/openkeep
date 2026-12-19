@@ -162,3 +162,52 @@ export async function openNoteCard(page: Page, title: string) {
 export function cardRootByTitle(page: Page, title: string) {
   return page.locator('[data-note-id]').filter({ has: cardByTitle(page, title) });
 }
+
+/** The document's scroll and client widths: scrollWidth > clientWidth means it scrolls sideways. */
+export async function pageWidths(
+  page: Page,
+): Promise<{ scrollWidth: number; clientWidth: number; innerWidth: number }> {
+  return (await page.evaluate(`({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+    innerWidth: window.innerWidth,
+  })`)) as { scrollWidth: number; clientWidth: number; innerWidth: number };
+}
+
+/**
+ * Resizes the window and waits for the page to follow: the grid re-measures its
+ * column on a resize observer, so the card has to settle at its new width too.
+ */
+export async function resizeTo(page: Page, width: number, height = 900) {
+  await page.setViewportSize({ width, height });
+  await expect.poll(async () => (await pageWidths(page)).clientWidth).toBe(width);
+}
+
+/** What sticks out past the window's right edge, widest first: names the culprit when a page scrolls sideways. */
+export async function overflowCulprits(page: Page): Promise<string[]> {
+  return (await page.evaluate(`(() => {
+    const limit = document.documentElement.clientWidth;
+    return [...document.querySelectorAll('body *')]
+      .map((el) => ({ el, right: Math.round(el.getBoundingClientRect().right) }))
+      .filter(({ el, right }) => right > limit && getComputedStyle(el).position !== 'fixed')
+      .sort((a, b) => b.right - a.right)
+      .slice(0, 5)
+      .map(({ el, right }) => el.tagName.toLowerCase() + '.' + String(el.className).slice(0, 80) + ' right=' + right);
+  })()`)) as string[];
+}
+
+/** The page fits the window: no sideways scroll once the grid has re-measured; names what sticks out if it never does. */
+export async function expectNoSidewaysScroll(page: Page) {
+  const overflow = async () => {
+    const widths = await pageWidths(page);
+    return widths.scrollWidth - widths.clientWidth;
+  };
+  try {
+    await expect.poll(overflow).toBe(0);
+  } catch (err) {
+    const culprits = (await overflowCulprits(page)).join(' | ');
+    throw new Error(`page scrolls sideways by ${await overflow()}px; sticking out: ${culprits}`, {
+      cause: err,
+    });
+  }
+}

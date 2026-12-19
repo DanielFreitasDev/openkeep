@@ -58,6 +58,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Starting containers aborts Chromium's requests mid-run](docs/learning/gotcha-docker-churn-aborts-chromium-requests.md) — `ERR_NETWORK_CHANGED` breaks local e2e ("Failed to fetch dynamically imported module") while Testcontainers runs; keep e2e and integration tests apart.
 - [Error messages quote user content, so scrubbing patterns alone leak it](docs/learning/gotcha-error-report-free-text.md) — empty quoted prose and ORM query echoes before an error report leaves.
 - [A process listener for crashes replaces Node's exit-on-crash default](docs/learning/gotcha-node-crash-listeners.md) — flush briefly and `exit(1)` by hand; install only with reporting on.
+- [Keep's 440px page, scrollbars and the viewport meta in tests](docs/learning/gotcha-narrow-440-viewport-and-scrollbars.md) — a Keep viewport of V is V − 12 headless; the meta already matches Keep's on phones.
 
 ## Architecture decisions
 

@@ -15,11 +15,16 @@ Side-by-side verification against keep.google.com. Updated at the end of every m
 > **Narrow windows (December 2026).** Below 768px OpenKeep used to switch to a
 > layout modeled on Keep's Android app (DECISIONS #23). Keep web has no such
 > layout: it squeezes its own, so that is now the default (DECISIONS #41), and
-> the phone layout is an OpenKeep extra. Two deliberate deviations remain:
-> below 440px Keep fixes a 440px page and scrolls sideways, while OpenKeep keeps
-> reflowing (WCAG 1.4.10); and Keep sizes its narrow column from the window,
-> scrollbar included, while OpenKeep sizes it from the page, which differs only
-> where the scrollbar takes room (desktop browsers).
+> the phone layout is an OpenKeep extra. Below 440px Keep fixes a 440px page
+> and scrolls sideways, and so does OpenKeep by default (NARROW-08, DECISIONS
+> #69); the account setting Settings > Accessibility > "Reflow in narrow
+> windows" turns that into a reflow with no sideways scroll (WCAG 1.4.10),
+> with extras on or off, and the phone layout always reflows. Two deliberate
+> differences remain: that option, and the viewport meta, which does not copy
+> Keep's `maximum-scale=2.0` so pinch zoom stays unlimited; and Keep sizes its
+> narrow column from the window, scrollbar included, while OpenKeep sizes it
+> from the page, which differs only where the scrollbar takes room (desktop
+> browsers).
 
 > **Cards and accessibility (December 2026).** The note card now has Keep's
 > structure: no single control, the card itself first in the Tab order (an open

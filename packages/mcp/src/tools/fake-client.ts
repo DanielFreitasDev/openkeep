@@ -64,6 +64,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   errorReports: true,
   dismissedTips: [],
   aiEnabled: false,
+  reflowNarrow: false,
 };
 
 /**

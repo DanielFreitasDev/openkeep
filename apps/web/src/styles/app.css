@@ -244,6 +244,14 @@
   }
 }
 
+/* Keep fixes the page at 440px of content and scrolls sideways below it
+   (measured 2026-12-19: card 344px and composer 342px at that minimum, the
+   fixed header and rail stay on the viewport). The accessibility setting
+   (<html data-reflow>) and the phone layer opt out; both reflow. */
+:root:not([data-mobile-layer]):not([data-reflow]) .keep-page {
+  min-width: 440px;
+}
+
 /* Keep web below 600px (without the phone layer): a 56px header. */
 @media (max-width: 599.98px) {
   :root:not([data-mobile-layer]) {

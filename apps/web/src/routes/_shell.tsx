@@ -36,7 +36,7 @@ import { useRealtime } from '../hooks/use-realtime.js';
 import { useReminderToasts } from '../hooks/use-reminder-toasts.js';
 import { useRetireDarkPromo } from '../hooks/use-tip.js';
 import { useUnsavedGuard } from '../hooks/use-unsaved-guard.js';
-import { setPhoneLayer } from '../lib/layout.js';
+import { setPhoneLayer, setReflow } from '../lib/layout.js';
 import { activateAccount, resolveSession } from '../lib/local-account.js';
 import { settingsQuery } from '../lib/queries.js';
 import { isDarkEffective, useUiStore } from '../stores/ui.js';
@@ -91,6 +91,11 @@ function ShellLayout() {
   useEffect(() => {
     if (extras !== undefined) setPhoneLayer(extras);
   }, [extras]);
+  // Accessibility: reflow below 440px instead of Keep's sideways-scrolling page.
+  const { data: reflow } = useQuery({ ...settingsQuery, select: (s) => s.reflowNarrow });
+  useEffect(() => {
+    if (reflow !== undefined) setReflow(reflow);
+  }, [reflow]);
   const mainRef = useRef<HTMLElement | null>(null);
   const marquee = useMarqueeSelection(mainRef);
   useGridAutoScroll();
@@ -106,7 +111,7 @@ function ShellLayout() {
   useRevealExpiry();
   useGoogleReturn();
   return (
-    <div className="min-h-full">
+    <div className="keep-page min-h-full">
       <TopBar />
       <Sidebar />
       <main

@@ -21,10 +21,10 @@ brackets, of pixels off by more than 40/255), same data in both apps.
 | Count | Total | Detail |
 |---|---|---|
 | Matrix rows | 146 | matrix-visual-functional: 146 |
-| Visual parity | 146 | validated 127, partial 4, pending 6, divergent 4, blocked 0, not stated 5 |
-| Functional parity | 146 | validated 126, partial 7, pending 1, divergent 1, blocked 0, not stated 11 |
+| Visual parity | 146 | validated 128, partial 4, pending 6, divergent 3, blocked 0, not stated 5 |
+| Functional parity | 146 | validated 127, partial 7, pending 1, divergent 0, blocked 0, not stated 11 |
 | Texts (wording rows) |  12 | fixed 12, deliberate 0, pinned by a test file 12 |
-| Tests |  64 | distinct test files cited; 106 records cite one, 41 only a manual proof, 25 only a generic claim, 1 none |
+| Tests |  66 | distinct test files cited; 107 records cite one, 41 only a manual proof, 25 only a generic claim, 0 none |
 | Roadmap |  80 | done 79, open 1 |
 
 <!-- parity:summary:end -->
@@ -81,7 +81,7 @@ brackets, of pixels off by more than 40/255), same data in both apps.
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | GRID-01 | Notes | Any width | Load | N = floor((w − 16)/256) columns of 240px, 16px gutter, centered; one page-wide column below 600px | Same rule | observed (390–1920) | Board 0.00–0.01% at 480, 700, 1000, 1280, 1440, 1920 (overlay scrollbars) | P1 | `grid/masonry.ts`, `grid/NotesGrid.tsx` | `masonry.test.ts` + pixel diff | validated | validated |
 | GRID-02 | Notes | Pinned + others | Load | "FIXADAS"/"OUTRAS" Roboto 11/16 500 ls .8px `#5f6368`, 16px in from the grid, 32px under the composer, 8px above cards, 72px between sections | Same | observed | — | P1 | `routes/_shell/index.tsx`, `grid/NotesGrid.tsx` | pixel diff | validated | validated |
-| GRID-03 | Notes | Width ≤ ~600 | Load | Rail drawer, one full-width column from x=88, min card 344px (overflows at 390) | Same since batch 6 (NARROW-01–07); below 440px OpenKeep keeps reflowing where Keep scrolls sideways (NARROW-08) | observed | see NARROW-03 | P1 | `routes/_shell.tsx`, `grid/NotesGrid.tsx` | `narrow.spec.ts` | validated | validated |
+| GRID-03 | Notes | Width ≤ ~600 | Load | Rail drawer, one full-width column from x=88, min card 344px (overflows at 390) | Same since batch 6 (NARROW-01–07); below 440px both hold a 440px page and scroll sideways (NARROW-08), unless the account turns on "Reflow in narrow windows" | observed | see NARROW-03 | P1 | `routes/_shell.tsx`, `grid/NotesGrid.tsx` | `narrow.spec.ts` | validated | validated |
 | GRID-04 | Notes | Same column | Load | 16px between cards in a column; 8px below 600px | Same | observed | none | P1 | `grid/masonry.ts` | `masonry.test.ts` | validated | validated |
 | GRID-05 | Notes | Last card | Load | Page ends 16px below the last card | Same | observed | — | P2 | `routes/_shell/index.tsx` | pixel diff | validated | validated |
 | CARD-01 | Card | Text note | Load | 240px, radius 8, `#e0e0e0` border; title Google Sans 20/25 ls .2857px, 16px padding; body Google Sans Text 14.67/24, 12/16px padding | Same | observed | 0.09% (0.00%) | P1 | `notes/NoteCard.tsx`, `notes/NoteBody.tsx` | pixel diff | validated | validated |
@@ -186,7 +186,7 @@ Measured with fresh loads, the page scrolled to the top and overlay scrollbars
 | NARROW-05 | Header 600–1023px | Window < 1024px | Load | 10px after the field, none before the account group; 30px and 5px from 1024px | Same | observed | Control positions identical at 480/700/1000/1440 | P2 | `shell/TopBar.tsx` | pixel diff | validated | — |
 | NARROW-06 | Composer 600px+ | Narrow page | Load | 16px of page either side until it reaches 600px | Same | observed | 0.00% at 700 | P2 | `notes/Composer.tsx` | pixel diff | validated | — |
 | NARROW-07 | Editor below 632px | Narrow window | Open a note | 600px or the page less 32px; below 600px edge to edge, 27.5% down the free height without the 16px frame, bar buttons 40px apart, pin 15px in | Same | observed | Box identical at 480/620/1440; bar and title 0.00% >40 | P1 | `notes/EditorModal.tsx` | pixel diff | validated | — |
-| NARROW-08 | Below 440px | Window < 440px | Load | Keep fixes a 440px page and scrolls sideways | OpenKeep keeps reflowing (WCAG 1.4.10) | observed | Deliberate | P2 | — | — | deviation | deviation |
+| NARROW-08 | Below 440px | Window < 440px of content | Load; scroll sideways | Keep fixes a 440px page and scrolls sideways: overflow 62px at a 390 viewport, 13 at 439, 12 at 440, 11 at 441 (12px scrollbar); card 344px and composer 342px at the minimum; header and rail stay on the window; on a phone the layout viewport becomes 441 (clientWidth 390) | Same by default: `.keep-page` holds 440px, same overflow at the equivalent widths (378/427/428/429 here, no scrollbar), card 344, composer 342, header and rail fixed; same 441/390 on a touch phone. Settings > Accessibility > "Reflow in narrow windows" (any extras state, per account) reflows instead, with no sideways scroll at 320px (WCAG 1.4.10); the phone layout (extras) always reflows | observed — Keep: V6 `keep-narrow` sweep 2026-12-19; OpenKeep: `narrow.spec.ts`, `settings-reflow.spec.ts` | Overflow 62/13/12/11px identical at the equivalent widths, card 344px and composer 342px identical. Deliberate additions: the reflow option, which Keep lacks, and a viewport meta without Keep's `maximum-scale=2.0` (DECISIONS #69) | P2 | `routes/_shell.tsx`, `styles/app.css`, `lib/layout.ts`, `shell/SettingsDialog.tsx` | `narrow.spec.ts`, `settings-reflow.spec.ts`, `layout.test.ts` | validated | validated |
 
 ## Pages and views
 
@@ -280,7 +280,7 @@ already shared, 50 English twins matched; the rest are fixed and pinned in
 | EXT-07 | Labels | A to Z, plain | Tree, colours, emoji, manual order | `labels-search` |
 | EXT-09 | Board keyboard | Every card a tab stop | Roving stop + arrows (the card's open control; its boxes and buttons stay tab stops, as in Keep) | `keyboard-multiselect` |
 | EXT-10 | Saved searches | None | Save search + drawer shortcuts | `saved-searches` |
-| EXT-11 | Phone layout below 768px (search pill, 2-up grid, FAB, full-screen editor, bottom sheets, long-press) | Keep web's own narrow layout (NARROW-01..07) | On | `mobile.spec.ts` (with extras), `narrow.spec.ts` (default) |
+| EXT-11 | Phone layout below 768px (search pill, 2-up grid, FAB, full-screen editor, bottom sheets, long-press) | Keep web's own narrow layout (NARROW-01..07), a 440px page that scrolls sideways below 440px (NARROW-08) | On; it reflows by design, so it needs no 440px minimum and the reflow option changes nothing there | `mobile.spec.ts` (with extras), `narrow.spec.ts` (default), `settings-reflow.spec.ts` (320/390) |
 | EXT-08 | Earlier batches | Sort menu, templates, protect, .md, print, file attachments, recording, word counts, list-item selection, list → bullets, composer archive | On | various |
 
 ## Reminders and sharing

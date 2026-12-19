@@ -13,7 +13,7 @@ import i18n, { initI18n } from './i18n/index.js';
 import { ApiError } from './lib/api.js';
 import { installErrorReporting } from './lib/error-reporting.js';
 import { createKeepHistory } from './lib/keep-history.js';
-import { readPhoneLayerHint } from './lib/layout.js';
+import { readPhoneLayerHint, readReflowHint } from './lib/layout.js';
 import { bootLocalAccount } from './lib/local-account.js';
 import { registerNoteMutationDefaults } from './lib/note-mutation-defaults.js';
 import { notesQuery } from './lib/notes-api.js';
@@ -90,6 +90,7 @@ declare module '@tanstack/react-router' {
 // Lay the page out as the last session did (the phone layer is an extra)
 // before settings arrive, so a reload does not flash the other layout.
 if (readPhoneLayerHint()) document.documentElement.setAttribute('data-mobile-layer', '');
+if (readReflowHint()) document.documentElement.setAttribute('data-reflow', '');
 
 const rootEl = document.getElementById('root');
 if (!rootEl) throw new Error('missing #root element');

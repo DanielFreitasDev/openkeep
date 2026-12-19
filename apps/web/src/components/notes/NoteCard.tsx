@@ -399,7 +399,7 @@ export const NoteCard = memo(function NoteCard({
 
       {/* Painted over the open control: the gaps between the buttons still
           open the note, as anywhere else on the card. */}
-      <div className="pointer-events-none relative my-1 flex h-[34px] can-hover:opacity-0 [&_button]:pointer-events-auto transition-opacity duration-[218ms] ease-in focus-within:opacity-100 group-hover:opacity-100 has-[[data-popup-open]]:opacity-100 max-md:hidden">
+      <div className="pointer-events-none relative my-1 flex min-h-[34px] flex-wrap can-hover:opacity-0 [&_button]:pointer-events-auto transition-opacity duration-[218ms] ease-in focus-within:opacity-100 group-hover:opacity-100 has-[[data-popup-open]]:opacity-100 max-md:hidden">
         {trashed ? (
           <>
             <IconButton

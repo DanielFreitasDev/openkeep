@@ -392,6 +392,9 @@
                     },
                     "aiEnabled": {
                       "type": "boolean"
+                    },
+                    "reflowNarrow": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -409,7 +412,8 @@
                     "openkeepExtras",
                     "errorReports",
                     "dismissedTips",
-                    "aiEnabled"
+                    "aiEnabled",
+                    "reflowNarrow"
                   ],
                   "additionalProperties": false
                 }
@@ -525,6 +529,9 @@
                   },
                   "aiEnabled": {
                     "type": "boolean"
+                  },
+                  "reflowNarrow": {
+                    "type": "boolean"
                   }
                 }
               }
@@ -636,6 +643,9 @@
                     },
                     "aiEnabled": {
                       "type": "boolean"
+                    },
+                    "reflowNarrow": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -653,7 +663,8 @@
                     "openkeepExtras",
                     "errorReports",
                     "dismissedTips",
-                    "aiEnabled"
+                    "aiEnabled",
+                    "reflowNarrow"
                   ],
                   "additionalProperties": false
                 }

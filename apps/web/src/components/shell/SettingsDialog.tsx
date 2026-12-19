@@ -1,7 +1,7 @@
 import { Dialog } from '@base-ui/react/dialog';
 import type { UserSettings } from '@openkeep/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import checkedSvg from '../../assets/icons/check-box.svg?raw';
 import uncheckedSvg from '../../assets/icons/check-box-blank.svg?raw';
@@ -26,6 +26,7 @@ interface Draft {
   moveCheckedToBottom: boolean;
   richLinkPreviews: boolean;
   sharingEnabled: boolean;
+  reflowNarrow: boolean;
   dark: boolean;
 }
 
@@ -74,6 +75,7 @@ export function SettingsDialog() {
           moveCheckedToBottom: settings.moveCheckedToBottom,
           richLinkPreviews: settings.richLinkPreviews,
           sharingEnabled: settings.sharingEnabled,
+          reflowNarrow: settings.reflowNarrow,
           dark: isDarkEffective(theme),
         },
     );
@@ -196,6 +198,17 @@ export function SettingsDialog() {
             />
           </section>
 
+          {/* Accessibility is not an extra: it shows with extras on or off. */}
+          <section className="mt-[20px]">
+            <h3 className={sectionClass}>{t('accessibility')}</h3>
+            <KeepCheck
+              label={t('reflowNarrow')}
+              description={t('reflowNarrowHint')}
+              checked={draft.reflowNarrow}
+              onChange={flip('reflowNarrow')}
+            />
+          </section>
+
           {extras && (
             <>
               <NoteProtectionSection />
@@ -233,28 +246,43 @@ const dialogButtonClass =
 /** Keep's settings row: a Google Sans 12 label and an 18px Material box at 54%. */
 function KeepCheck({
   label,
+  description,
   checked,
   onChange,
 }: {
   label: string;
+  /** Help text under the row, announced with it (OpenKeep's own rows; Keep's have none). */
+  description?: string;
   checked: boolean;
   onChange: () => void;
 }) {
+  const descriptionId = useId();
   return (
-    // biome-ignore lint/a11y/useSemanticElements: the row is Keep's role=checkbox, label and Material box in one target
-    <button
-      type="button"
-      role="checkbox"
-      aria-checked={checked}
-      onClick={onChange}
-      className="mt-[15px] flex h-[18px] w-full items-center justify-between text-left outline-none focus-visible:outline-2 focus-visible:outline-(--primary)"
-    >
-      <span className="font-display text-(--k-menu-text) text-xs leading-4 tracking-[0.3px]">
-        {label}
-      </span>
-      <span className="flex h-[18px] w-[18px] flex-none text-(--k-glyph) opacity-54">
-        <Icon svg={checked ? checkedSvg : uncheckedSvg} size={18} />
-      </span>
-    </button>
+    <>
+      {/* biome-ignore lint/a11y/useSemanticElements: the row is Keep's role=checkbox, label and Material box in one target */}
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={checked}
+        aria-describedby={description ? descriptionId : undefined}
+        onClick={onChange}
+        className="mt-[15px] flex h-[18px] w-full items-center justify-between text-left outline-none focus-visible:outline-2 focus-visible:outline-(--primary)"
+      >
+        <span className="font-display text-(--k-menu-text) text-xs leading-4 tracking-[0.3px]">
+          {label}
+        </span>
+        <span className="flex h-[18px] w-[18px] flex-none text-(--k-glyph) opacity-54">
+          <Icon svg={checked ? checkedSvg : uncheckedSvg} size={18} />
+        </span>
+      </button>
+      {description && (
+        <p
+          id={descriptionId}
+          className="mt-1 pr-6 font-display text-on-surface-variant text-xs leading-4 tracking-[0.3px]"
+        >
+          {description}
+        </p>
+      )}
+    </>
   );
 }

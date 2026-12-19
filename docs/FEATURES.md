@@ -136,6 +136,7 @@ Keep's map, as its `?` / `Ctrl+/` dialog lists it (same layout and wording): `j/
 - Add new items to the bottom · Move checked items to bottom of list · Display rich link previews · Enable dark theme · Reminder default times (morning/afternoon/evening) · Enable sharing.
 - Protected notes: set / change / remove the unlock PIN (the account password authorizes it) and "Lock now" to close the reveal window early.
 - Theme is per device, with "follow system" *(small enhancement)*.
+- Accessibility *(OpenKeep addition, shown with extras on or off)*: "Reflow in narrow windows", per account and off by default. Below 440px Keep fixes a 440px page and scrolls sideways, and OpenKeep does the same until this is on; then the page fits the window down to 320px with no sideways scroll (WCAG 1.4.10). The phone layout (extras) always reflows.
 - AI features *(OpenKeep extra, only on an instance with an AI provider)*: the per-account opt-in, off by default, which names the provider host before anything is sent.
 
 ## UI chrome

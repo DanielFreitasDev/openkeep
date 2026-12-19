@@ -1,0 +1,1 @@
+ALTER TABLE "user_settings" ADD COLUMN "reflow_narrow" boolean DEFAULT false NOT NULL;

@@ -92,6 +92,7 @@ describe('auth & settings', () => {
       errorReports: true,
       dismissedTips: [],
       aiEnabled: false,
+      reflowNarrow: false,
     });
   });
 
