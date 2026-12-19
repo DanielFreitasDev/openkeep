@@ -41,6 +41,11 @@ const KEEP: Record<string, [en: string | null, pt: string]> = {
   ],
   'notes:promoGotIt': [null, 'Entendi'],
   'notes:promoTurnOn': [null, 'Ativar'],
+  'editor:tipIndent': [
+    null,
+    'Para recuar, arraste os itens da sua lista ou use o atalho CTRL + ].',
+  ],
+  'editor:tipGotIt': [null, 'Entendi'],
   'editor:versionHistory': ['Version history', 'Histórico de versões'],
   'editor:versionHistoryHint': [
     'Download a previous version of your note in text format.',

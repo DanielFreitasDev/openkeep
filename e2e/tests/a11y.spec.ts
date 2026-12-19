@@ -121,3 +121,23 @@ test('the collapsed rail keeps a name on every row', async ({ context, page }) =
   await expect(nav.getByRole('link', { name: 'Trash' })).toBeAttached();
   await expect(nav.getByRole('button', { name: 'Edit labels' })).toBeAttached();
 });
+
+test("axe: Keep's one-time tips pass", async ({ context, page }) => {
+  await signUpFreshUser(context, 'A11y tips', { tips: true });
+  await page.goto('/');
+  await composeNote(page, { title: 'Tips note', body: 'text' });
+  await expect(page.getByRole('region', { name: 'Dark theme is available' })).toBeVisible();
+  await expectNoSeriousViolations(page, 'dark-theme card');
+
+  await page.getByRole('button', { name: 'New list' }).click();
+  await page.getByLabel('Title', { exact: true }).fill('Tips list');
+  await page.getByRole('textbox', { name: 'List item' }).last().fill('item');
+  await page.locator('main').getByRole('button', { name: 'Close' }).click();
+  await cardByTitle(page, 'Tips list').click();
+  await expect(
+    page
+      .getByRole('dialog')
+      .getByText('To indent, drag your list items or use the CTRL + ] shortcut.'),
+  ).toBeVisible();
+  await expectNoSeriousViolations(page, 'list tip');
+});

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { cardByTitle, composeNote, signUpFreshUser } from './helpers.js';
+import { cardByTitle, cardRootByTitle, composeNote, signUpFreshUser } from './helpers.js';
 
 test.beforeEach(async ({ context, page }) => {
   await signUpFreshUser(context, 'Tips User', { tips: true });
@@ -33,4 +33,23 @@ test('"Turn on" switches to the dark theme and retires the card for good', async
   await page.reload();
   await expect(cardByTitle(page, 'First')).toBeVisible();
   await expect(promo).toHaveCount(0);
+});
+
+test("a list note shows Keep's indent tip until it is dismissed", async ({ page }) => {
+  await page.getByRole('button', { name: 'New list' }).click();
+  await page.getByLabel('Title', { exact: true }).fill('Groceries');
+  await page.getByRole('textbox', { name: 'List item' }).last().fill('Milk');
+  await page.locator('main').getByRole('button', { name: 'Close' }).click();
+
+  await cardByTitle(page, 'Groceries').click();
+  const dialog = page.getByRole('dialog');
+  const tip = dialog.getByText('To indent, drag your list items or use the CTRL + ] shortcut.');
+  await expect(tip).toBeVisible();
+  await dialog.getByRole('button', { name: 'Got it' }).click();
+  await expect(tip).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await cardRootByTitle(page, 'Groceries').click();
+  await expect(page.getByRole('dialog').getByText('Milk')).toBeVisible();
+  await expect(tip).toHaveCount(0);
 });

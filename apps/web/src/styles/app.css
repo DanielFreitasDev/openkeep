@@ -83,6 +83,8 @@
   --k-promo-body: #3c4043;
   --k-promo-dismiss: rgba(0, 0, 0, 0.87);
   --k-promo-action: #1a73e8;
+  --k-tip-band: #1a73e8;
+  --k-tip-band-text: #fff;
   /* Keep's search screen: filter cards and their tiles. */
   --k-search-card-bg: #fff;
   --k-search-card-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 1px 3px 1px rgba(60, 64, 67, 0.15);

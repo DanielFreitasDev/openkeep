@@ -56,6 +56,7 @@ import { useKeepCompact } from '../../hooks/use-layout.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
 import { usePrintNote } from '../../hooks/use-print-note.js';
 import { useProtectionMutations, useRevealed } from '../../hooks/use-protection.js';
+import { useTip } from '../../hooks/use-tip.js';
 import { formatCreatedTooltip, formatEdited } from '../../lib/dates.js';
 import { downloadNoteMarkdown } from '../../lib/download-markdown.js';
 import { takeEditorOrigin } from '../../lib/editor-origin.js';
@@ -327,6 +328,7 @@ function EditorBody({
   const viewOnly = isViewer(note);
   const canEdit = canEditContent(note);
   const extras = useExtras();
+  const listTip = useTip('list-indent');
   const compact = useKeepCompact();
   // Below 600px Keep packs the bottom bar (40px apart instead of 50) and
   // draws the pin 5px nearer the edge, so "Close" still fits.
@@ -1577,6 +1579,23 @@ function EditorBody({
               {t('common:close')}
             </button>
           </div>
+
+          {/* Keep's one-time tip in a list note: a blue band under the bar,
+              until "Got it". */}
+          {isList && canEdit && !trashed && listTip.shown && (
+            <div className="flex h-[50px] flex-none items-center rounded-b-lg bg-(--k-tip-band) px-[15px] max-md:hidden">
+              <p className="min-w-0 flex-1 font-sans text-(--k-tip-band-text) text-[13px] leading-[normal]">
+                {t('tipIndent')}
+              </p>
+              <button
+                type="button"
+                onClick={listTip.dismiss}
+                className="h-9 flex-none rounded-[4px] px-6 font-display font-medium text-(--k-tip-band-text) text-sm leading-5 tracking-[0.25px] outline-none hover:bg-white/10 focus-visible:bg-white/10"
+              >
+                {t('tipGotIt')}
+              </button>
+            </div>
+          )}
 
           {/* Mobile bottom bar: add / palette / format on the left, ⋮ right. */}
           {!trashed && (

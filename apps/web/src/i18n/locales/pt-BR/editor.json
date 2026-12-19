@@ -82,5 +82,7 @@
   "untitled": "Nota sem título",
   "mentionedIn_one": "Mencionada em {{count}} nota",
   "mentionedIn_other": "Mencionada em {{count}} notas",
-  "keepCheckedItems": "Manter"
+  "keepCheckedItems": "Manter",
+  "tipIndent": "Para recuar, arraste os itens da sua lista ou use o atalho CTRL + ].",
+  "tipGotIt": "Entendi"
 }
