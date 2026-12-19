@@ -16,7 +16,7 @@ overrides:
   # archiver's readdir-glob); older minimatch lines are on the unaffected 2.x,
   # so the pin is scoped rather than global. Drop it once minimatch ships the
   # bump itself.
-  minimatch@10>brace-expansion: '>=5.0.9'
+  minimatch@10>brace-expansion: '>=5.0.11'
   # GHSA-7p8r-x3mc-p8w7 (high): fast-uri reads a backslash as an authority
   # introducer, so a URL parsed here and fetched elsewhere can disagree about
   # the host. It arrives under fastify, its ajv compiler and @fastify/swagger,
@@ -24,38 +24,38 @@ overrides:
   # Patch-level bumps of a parser, so they need no coordination with fastify —
   # but each pin keeps its own major ceiling, or an unbounded `>=3.1.5` hands
   # ajv (which asks for ^3.0.1) the v4 API instead of the patch it needs.
-  fast-uri@3: '>=3.1.5 <4'
-  fast-uri@4: '>=4.1.2 <5'
-minimumReleaseAgeExclude:
-  # MCP TypeScript SDK v2 — spec-day releases (2026-07-28), pinned exact.
-  - '@modelcontextprotocol/client@2.0.0'
-  - '@modelcontextprotocol/core@2.0.0'
-  - '@modelcontextprotocol/server@2.0.0'
-  - '@tiptap/core@3.29.1'
-  - '@tiptap/extension-blockquote@3.29.1'
-  - '@tiptap/extension-bold@3.29.1'
-  - '@tiptap/extension-bubble-menu@3.29.1'
-  - '@tiptap/extension-bullet-list@3.29.1'
-  - '@tiptap/extension-code-block@3.29.1'
-  - '@tiptap/extension-code@3.29.1'
-  - '@tiptap/extension-document@3.29.1'
-  - '@tiptap/extension-dropcursor@3.29.1'
-  - '@tiptap/extension-floating-menu@3.29.1'
-  - '@tiptap/extension-gapcursor@3.29.1'
-  - '@tiptap/extension-hard-break@3.29.1'
-  - '@tiptap/extension-heading@3.29.1'
-  - '@tiptap/extension-horizontal-rule@3.29.1'
-  - '@tiptap/extension-italic@3.29.1'
-  - '@tiptap/extension-link@3.29.1'
-  - '@tiptap/extension-list-item@3.29.1'
-  - '@tiptap/extension-list-keymap@3.29.1'
-  - '@tiptap/extension-list@3.29.1'
-  - '@tiptap/extension-ordered-list@3.29.1'
-  - '@tiptap/extension-paragraph@3.29.1'
-  - '@tiptap/extension-strike@3.29.1'
-  - '@tiptap/extension-text@3.29.1'
-  - '@tiptap/extension-underline@3.29.1'
-  - '@tiptap/extensions@3.29.1'
-  - '@tiptap/pm@3.29.1'
-  - '@tiptap/react@3.29.1'
-  - '@tiptap/starter-kit@3.29.1'
+  fast-uri@3: '>=3.1.7 <4'
+  fast-uri@4: '>=4.1.4 <5'
+  # GHSA-xjh9-v7x6-24jw, GHSA-x8mw-p69m-v3mx (high): @fastify/busboy before
+  # 3.2.1 can be stalled by an oversized boundary or a prototype-named part
+  # header. @fastify/multipart asks for ^3.0.0, so a patch pin is enough.
+  '@fastify/busboy@3': '>=3.2.1 <4'
+  # GHSA-2v37-7h3g-55p8 (high): nanoid 3 before 3.3.18 can loop on a zero
+  # size. It reaches us through sanitize-html's postcss.
+  nanoid@3: '>=3.3.18 <4'
+  # GHSA-68fv-2mgg-jv7q (high): source-map-js before 1.2.2 can be made to
+  # spin on indexed source-map offsets; also through sanitize-html's postcss.
+  source-map-js@1: '>=1.2.2 <2'
+  # GHSA-c8x8-7fp4-3x9w (high): prosemirror-view before 1.42.3 lets pasted
+  # HTML run script. TipTap's @tiptap/pm asks for ^1.x, so pin the patch.
+  prosemirror-view@1: '>=1.42.3 <2'
+  # GHSA-37g9-w4hg-h9qr (high): ws before 8.23.0 answers unbounded pings and
+  # runs out of memory. It arrives under @fastify/websocket and happy-dom.
+  ws@8: '>=8.23.0 <9'
+  # GHSA-mrhx-c7xc-m3w5 (high): zod before 4.6.6 can exhaust memory on huge
+  # constrained collections. The MCP SDK resolves a copy of its own; keep it
+  # on the patched line with ours.
+  zod@4: '>=4.6.6 <5'
+auditConfig:
+  # Reviewed and not applicable: each needs a Better Auth plugin OpenKeep does
+  # not enable, and the fixes ship only in better-auth 1.7, where the MCP
+  # plugin this server's OAuth flow runs on was replaced by a new provider
+  # with its own schema. apps/server/test/integration/auth-settings.test.ts
+  # fails if any of these plugins' endpoints appears.
+  ignoreGhsas:
+    # Magic Link plugin + social sign-in (OAuth state reused as a link token).
+    - GHSA-965c-763c-88jm
+    # OAuth Proxy plugin (forged provider profile).
+    - GHSA-r4xp-prcw-77qf
+    # Device authorization plugin (approval page lacks the client and scopes).
+    - GHSA-q84f-53jg-9ppm

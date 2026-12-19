@@ -15,11 +15,11 @@
   "dependencies": {
     "fractional-indexing": "4.0.0",
     "uuid": "14.0.1",
-    "zod": "4.4.3"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@openkeep/config": "workspace:*",
     "typescript": "7.0.2",
-    "vitest": "4.1.10"
+    "vitest": "4.1.12"
   }
 }

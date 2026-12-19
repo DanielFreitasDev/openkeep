@@ -19,6 +19,38 @@ describe('auth & settings', () => {
     expect(ready.statusCode).toBe(200);
   });
 
+  it('serves none of the Better Auth plugins the audit exceptions rule out', async () => {
+    // pnpm-workspace.yaml ignores three better-auth advisories that need the
+    // magic-link, OAuth Proxy or device-authorization plugin. Turning one of
+    // them on has to fail here, before it ships on an affected version.
+    const probes = [
+      ['POST', '/api/auth/sign-in/magic-link'],
+      ['GET', '/api/auth/magic-link/verify'],
+      ['GET', '/api/auth/oauth-proxy-callback'],
+      ['POST', '/api/auth/device/code'],
+      ['POST', '/api/auth/device/token'],
+      ['GET', '/api/auth/device'],
+    ] as const;
+    // Each probe comes from its own address: /api/auth is rate limited per
+    // client, and the sign-ups later in this file share the default one.
+    for (const [i, [method, url]] of probes.entries()) {
+      const remoteAddress = `10.77.0.${i + 1}`;
+      const res = await t.app.inject(
+        method === 'POST'
+          ? { method, url, remoteAddress, payload: {} }
+          : { method, url, remoteAddress },
+      );
+      expect(res.statusCode, `${method} ${url}`).toBe(404);
+    }
+    // A real endpoint answers, so the 404s above are not the router's.
+    const session = await t.app.inject({
+      method: 'GET',
+      url: '/api/auth/get-session',
+      remoteAddress: '10.77.0.99',
+    });
+    expect(session.statusCode).toBe(200);
+  });
+
   it('returns problem+json for unknown routes', async () => {
     const res = await t.app.inject({ method: 'GET', url: '/api/nope' });
     expect(res.statusCode).toBe(404);
