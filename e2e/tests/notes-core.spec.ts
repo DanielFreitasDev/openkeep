@@ -13,7 +13,7 @@ test.beforeEach(async ({ context, page }) => {
   await expect(page.getByLabel('Take a note…')).toBeVisible();
 });
 
-test('composer saves on click-away; empty note is discarded', async ({ page }) => {
+test('composer saves on click-away; an empty one closes without a trace', async ({ page }) => {
   await page.getByLabel('Take a note…').click();
   await page.getByLabel('Title', { exact: true }).fill('Click away note');
   await page.getByRole('textbox', { name: 'Take a note…' }).fill('saved by clicking outside');
@@ -21,10 +21,15 @@ test('composer saves on click-away; empty note is discarded', async ({ page }) =
   await expect(cardByTitle(page, 'Click away note')).toBeVisible();
   await expect(page.getByText('saved by clicking outside')).toBeVisible();
 
-  // Empty composer discards with a snackbar.
+  // An empty composer closes without a trace, as Keep's does: no note, no
+  // snackbar.
   await page.getByLabel('Take a note…').click();
+  await expect(page.getByLabel('Title', { exact: true })).toBeVisible();
   await page.locator('main').click({ position: { x: 10, y: 400 } });
-  await expect(page.getByText('Empty note discarded')).toBeVisible();
+  await expect(page.getByLabel('Title', { exact: true })).toBeHidden();
+  await page.waitForTimeout(800);
+  await expect(page.getByText('Empty note discarded')).toHaveCount(0);
+  await expect(page.locator('[data-note-id]')).toHaveCount(1);
 });
 
 test('pinning creates PINNED/OTHERS sections and unpin restores', async ({ page }) => {

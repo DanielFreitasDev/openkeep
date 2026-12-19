@@ -51,7 +51,6 @@ import {
   noteExtensions,
   returnCaretOnCancel,
 } from '../../lib/tiptap.js';
-import { useSnackbarStore } from '../../stores/snackbar.js';
 import { Icon } from '../Icon.js';
 import { cardButtonClass, headerButtonClass, IconButton } from '../IconButton.js';
 import { LabelChips } from '../labels/LabelChips.js';
@@ -78,7 +77,7 @@ interface PendingImage {
 
 /**
  * The Keep composer: collapsed "Take a note…" row that expands in place;
- * click-away saves; empty notes are discarded with a snackbar. Expanded, it
+ * click-away saves; an empty one closes without a trace. Expanded, it
  * carries the same toolbar as the editor — everything that needs a note id
  * (reminder, labels, images, collaborators) is held as a draft and applied
  * right after the note is created.
@@ -90,7 +89,6 @@ export function Composer() {
   const labelM = useLabelMutations();
   const attachmentM = useAttachmentMutations();
   const collaboratorM = useCollaboratorMutations();
-  const show = useSnackbarStore((s) => s.show);
   const { data: session } = useQuery(sessionQuery);
   const { data: settings } = useQuery(settingsQuery);
   const navigate = useNavigate();
@@ -346,7 +344,6 @@ export function Composer() {
       draft.title !== '' ||
       (mode === 'text' ? bodyHtml !== '' : items.length > 0) ||
       draft.files.length > 0;
-    const wasExpanded = expanded;
     // Reuse the mirrored draft id so the queued create and the draft agree;
     // savingRef keeps the mirror-clear path quiet while reset() empties state.
     savingRef.current = true;
@@ -354,10 +351,10 @@ export function Composer() {
     draftIdRef.current = null;
     reset();
 
+    // Keep closes an empty composer without a word: no note, no snackbar.
     if (!hasContent) {
       savingRef.current = false;
       clearComposerDraft();
-      if (wasExpanded) show({ message: t('emptyNoteDiscarded') });
       return;
     }
 
