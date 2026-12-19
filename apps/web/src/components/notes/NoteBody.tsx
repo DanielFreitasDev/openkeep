@@ -104,7 +104,6 @@ interface PreviewRowProps {
 }
 
 function PreviewRow({ row, readOnly, onCheck }: PreviewRowProps) {
-  const { t } = useTranslation('editor');
   const svg = row.checked ? checkedSvg : uncheckedSvg;
   // The 18px box sits in a 22px cell; the text starts 30px in (Keep).
   const boxClass = 'flex h-[18px] w-[18px] flex-none text-(--k-glyph) opacity-71';
@@ -119,12 +118,15 @@ function PreviewRow({ row, readOnly, onCheck }: PreviewRowProps) {
             <Icon svg={svg} size={18} />
           </span>
         ) : (
-          // biome-ignore lint/a11y/useSemanticElements: a native checkbox cannot carry the Material box glyph
-          <button
-            type="button"
-            role="checkbox"
-            aria-checked={row.checked}
-            aria-label={row.text || t('listItemPlaceholder')}
+          // The card is one button that opens the note, and a button's content
+          // is presentational: a checkbox nested in it would announce nothing
+          // and still be a tab stop inside a control (axe: nested-interactive).
+          // So the box here is a pointer shortcut only, hidden from assistive
+          // tech; the keyboard and screen readers tick items in the open note.
+          <span
+            aria-hidden="true"
+            data-card-box={row.text}
+            data-checked={row.checked || undefined}
             // The ::after grows the hit area to 24×24 (WCAG 2.5.8) without
             // touching the 18px box or the row height; it is out of flow.
             className={`${boxClass} relative after:absolute after:-inset-[3px] hover:opacity-100`}
@@ -135,7 +137,7 @@ function PreviewRow({ row, readOnly, onCheck }: PreviewRowProps) {
             }}
           >
             <Icon svg={svg} size={18} />
-          </button>
+          </span>
         )}
       </div>
       <span className={`ml-2 min-w-0 break-words ${row.checked ? 'line-through' : ''}`}>

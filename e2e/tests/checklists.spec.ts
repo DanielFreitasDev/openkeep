@@ -222,19 +222,22 @@ test('card checkboxes tick items without opening the note', async ({ page }) => 
 
   // Ticking straight from the closed card: no editor, item moves to Completed.
   const card = cardRootByTitle(page, 'Tick me');
-  await card.getByRole('checkbox', { name: 'Milk' }).click();
+  // The card's boxes are pointer shortcuts, hidden from assistive tech (the
+  // card is one button); they are found by their item text.
+  await card.locator('[data-card-box="Milk"]').click();
   await expect(card.getByText('1 Completed item', { exact: true })).toBeVisible();
-  await expect(card.getByRole('checkbox', { name: 'Milk' })).toBeChecked();
+  await expect(card.locator('[data-card-box="Milk"]')).toHaveAttribute('data-checked', 'true');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   // Unticking works from the Completed group too, and the change is persisted.
-  await card.getByRole('checkbox', { name: 'Milk' }).click();
+  await card.locator('[data-card-box="Milk"]').click();
   await expect(card.getByText('Completed item')).toHaveCount(0);
-  await card.getByRole('checkbox', { name: 'Bread' }).click();
+  await card.locator('[data-card-box="Bread"]').click();
   await page.reload();
-  await expect(
-    cardRootByTitle(page, 'Tick me').getByRole('checkbox', { name: 'Bread' }),
-  ).toBeChecked();
+  await expect(cardRootByTitle(page, 'Tick me').locator('[data-card-box="Bread"]')).toHaveAttribute(
+    'data-checked',
+    'true',
+  );
 });
 
 test('convert text ↔ list from the card menu', async ({ page }) => {
@@ -408,7 +411,7 @@ test('hiding checkboxes on a list with ticked items asks first (Keep), and Keep 
     await row.press('Enter');
   }
   await page.locator('main').getByRole('button', { name: 'Close' }).click();
-  await cardRootByTitle(page, 'Ask first').getByRole('checkbox', { name: 'one' }).click();
+  await cardRootByTitle(page, 'Ask first').locator('[data-card-box="one"]').click();
 
   const openMenu = async () => {
     await cardRootByTitle(page, 'Ask first').hover();
@@ -424,12 +427,12 @@ test('hiding checkboxes on a list with ticked items asks first (Keep), and Keep 
   await expect(ask).toBeVisible();
   await ask.getByRole('button', { name: 'Cancel' }).click();
   await expect(ask).toBeHidden();
-  await expect(cardRootByTitle(page, 'Ask first').getByRole('checkbox')).toHaveCount(3);
+  await expect(cardRootByTitle(page, 'Ask first').locator('[data-card-box]')).toHaveCount(3);
 
   // Keep: plain lines, the ticked item last, nothing deleted.
   await openMenu();
   await ask.getByRole('button', { name: 'Keep', exact: true }).click();
-  await expect(cardRootByTitle(page, 'Ask first').getByRole('checkbox')).toHaveCount(0);
+  await expect(cardRootByTitle(page, 'Ask first').locator('[data-card-box]')).toHaveCount(0);
   await expect(cardByTitle(page, 'Ask first')).toContainText('two');
   const lines = await cardByTitle(page, 'Ask first').locator('.note-body p').allInnerTexts();
   expect(lines).toEqual(['two', 'three', 'one']);
@@ -444,14 +447,14 @@ test('hiding checkboxes and choosing Delete drops the ticked items', async ({ pa
     await row.press('Enter');
   }
   await page.locator('main').getByRole('button', { name: 'Close' }).click();
-  await cardRootByTitle(page, 'Drop ticked').getByRole('checkbox', { name: 'drop me' }).click();
+  await cardRootByTitle(page, 'Drop ticked').locator('[data-card-box="drop me"]').click();
   await cardRootByTitle(page, 'Drop ticked').hover();
   await cardRootByTitle(page, 'Drop ticked')
     .getByRole('button', { name: 'More', exact: true })
     .click();
   await page.getByRole('menuitem', { name: 'Hide checkboxes' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
-  await expect(cardRootByTitle(page, 'Drop ticked').getByRole('checkbox')).toHaveCount(0);
+  await expect(cardRootByTitle(page, 'Drop ticked').locator('[data-card-box]')).toHaveCount(0);
   await expect(cardByTitle(page, 'Drop ticked').locator('.note-body p')).toHaveText(['keep me']);
 });
 

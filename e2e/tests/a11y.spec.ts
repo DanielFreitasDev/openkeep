@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { cardByTitle, composeNote, signUpFreshUser } from './helpers.js';
+import { cardByTitle, cardRootByTitle, composeNote, signUpFreshUser } from './helpers.js';
 
 /**
  * Axe reads computed colors, so a surface caught mid-fade reports a blended
@@ -64,6 +64,17 @@ test('axe: grid, editor, search, settings and trash pass in light and dark', asy
   await signUpFreshUser(context);
   await page.goto('/');
   await composeNote(page, { title: 'A11y note', body: 'accessible body text' });
+  // Something for each of the search screen's cards to offer: a list for
+  // Types and a colour for Colors (Keep shows only what the notes carry).
+  await page.getByRole('button', { name: 'New list' }).click();
+  await page.getByRole('textbox', { name: 'List item' }).last().fill('accessible item');
+  await page.keyboard.press('Escape');
+  await cardRootByTitle(page, 'A11y note').hover();
+  await cardRootByTitle(page, 'A11y note')
+    .getByRole('button', { name: 'Background options' })
+    .click();
+  await page.getByRole('radio', { name: 'Coral' }).click();
+  await page.keyboard.press('Escape');
 
   for (const theme of ['light', 'dark'] as const) {
     if (theme === 'dark') {
@@ -81,6 +92,7 @@ test('axe: grid, editor, search, settings and trash pass in light and dark', asy
 
     await page.getByRole('textbox', { name: 'Search' }).click();
     await expect(page.getByRole('heading', { name: 'Types' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Colors' })).toBeVisible();
     await expectNoSeriousViolations(page, `search ${theme}`);
     await page.getByRole('button', { name: 'Clear search' }).click();
 
