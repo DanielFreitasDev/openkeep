@@ -3,6 +3,7 @@ import {
   findLabelByPath,
   htmlToMarkdown,
   htmlToPlainText,
+  isMixedNote,
   labelPathMap,
   splitLabelPath,
 } from '@openkeep/shared';
@@ -65,13 +66,18 @@ function labelNamesOf(note: FullNote, labels: ReadonlyMap<string, string>): stri
 }
 
 function snippetOf(note: FullNote): string | undefined {
-  const source =
+  // A mixed note (a list with text above it) leads with its text.
+  const source = [
+    htmlToPlainText(note.bodyHtml),
     note.type === 'list'
       ? note.items
           .slice(0, 6)
           .map((i) => `${i.checked ? '[x]' : '[ ]'} ${i.text}`)
           .join('\n')
-      : htmlToPlainText(note.bodyHtml);
+      : '',
+  ]
+    .filter((part) => part !== '')
+    .join('\n');
   if (source === '') return undefined;
   return source.length > SNIPPET_MAX ? `${source.slice(0, SNIPPET_MAX)}…` : source;
 }
@@ -121,9 +127,12 @@ export function noteRender(
     created_at: note.createdAt,
     updated_at: note.updatedAt,
   };
-  if (note.type === 'text') {
+  // Items stay plain text here (their formatting is display, not data an
+  // agent needs); a mixed note has both its markdown text and its items.
+  if (note.type === 'text' || isMixedNote(note)) {
     rendered.markdown = htmlToMarkdown(note.bodyHtml);
-  } else {
+  }
+  if (note.type === 'list') {
     // Items arrive ordered by fractional position; position itself is
     // omitted (drag-reorder is a UI concern, not a tool concern).
     rendered.items = note.items.map((i) => ({

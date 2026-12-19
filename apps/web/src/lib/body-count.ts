@@ -12,8 +12,12 @@ export function countedText(
   isList: boolean,
   items: readonly { text: string }[],
   bodyText: string | null | undefined,
+  /** A list may also show text above its items (an OpenKeep extra); a text note always does. */
+  showBody: boolean = !isList,
 ): string {
-  return isList ? items.map((i) => i.text).join('\n') : (bodyText ?? '');
+  return [showBody ? (bodyText ?? '') : '', isList ? items.map((i) => i.text).join('\n') : '']
+    .filter((part) => part !== '')
+    .join('\n');
 }
 
 /** Words are runs of non-space characters; characters are the raw length. */

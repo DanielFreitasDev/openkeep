@@ -19,6 +19,7 @@ import { AppError, errors } from '../../lib/errors.js';
 import type { Storage } from '../../lib/storage.js';
 import type { AttachmentFile } from '../attachments/service.js';
 import { streamAttachment, toAttachmentDto } from '../attachments/service.js';
+import { toItemDto } from '../items/content.js';
 import { assertNoteAccess, assertNotTrashed } from '../notes/access.js';
 
 export async function listCollaborators(
@@ -397,13 +398,7 @@ export async function publicNoteByToken(
     type: row.note.type as PublicNote['type'],
     title: row.note.title,
     bodyHtml: row.note.bodyHtml,
-    items: items.map((i) => ({
-      id: i.id,
-      text: i.text,
-      checked: i.checked,
-      indent: i.indent as 0 | 1,
-      position: i.position,
-    })),
+    items: items.map(toItemDto),
     // The words read out of images and recordings stay with the account: a
     // link shows the note, it does not hand out a machine transcript of it.
     attachments: atts.map((a) => ({ ...toAttachmentDto(a), text: null, textStatus: null })),

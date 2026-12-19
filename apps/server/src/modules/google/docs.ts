@@ -1,6 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import type { GoogleDocCopy } from '@openkeep/shared';
-import { escapeAttr, escapeHtml, NOTE_HTML_TAGS, parseNoteLinkHref } from '@openkeep/shared';
+import {
+  escapeAttr,
+  escapeHtml,
+  isBlankBody,
+  NOTE_HTML_TAGS,
+  parseNoteLinkHref,
+} from '@openkeep/shared';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import sanitizeHtml from 'sanitize-html';
 import sharp from 'sharp';
@@ -104,7 +110,11 @@ export function buildDocHtml(src: DocSource): string {
   if (src.images.length > 0) parts.push('<p><br></p>');
   const title = src.title.trim();
   if (title !== '') parts.push(`<h1><b>${escapeHtml(title)}</b></h1>`);
-  parts.push(src.items ? checklistHtml(src.items) : bodyForDoc(src.bodyHtml, src.appUrl));
+  // A mixed note (DECISIONS #72) copies its text, then its checklist.
+  if (src.items === null || !isBlankBody(src.bodyHtml)) {
+    parts.push(bodyForDoc(src.bodyHtml, src.appUrl));
+  }
+  if (src.items) parts.push(checklistHtml(src.items));
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title></head><body>${parts.join('')}</body></html>`;
 }
 

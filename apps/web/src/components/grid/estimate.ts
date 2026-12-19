@@ -1,4 +1,5 @@
 import type { FullNote } from '@openkeep/shared';
+import { isMixedNote } from '@openkeep/shared';
 
 /**
  * Predicted card height, used to place a card the grid has not rendered yet.
@@ -82,13 +83,14 @@ function checklistHeight(note: FullNote, availW: number): number {
   const unchecked = note.items.filter((i) => !i.checked);
   const checked = note.items.filter((i) => i.checked);
   const rowsOf = (items: typeof note.items, max: number) =>
-    items
-      .slice(0, max)
-      .reduce(
-        (sum, i) =>
-          sum + lines(i.text, BODY_CHAR_W, availW - ITEM_TEXT_INSET - i.indent * 20) * ITEM_ROW,
-        0,
-      );
+    items.slice(0, max).reduce(
+      (sum, i) =>
+        sum +
+        lines(i.text, BODY_CHAR_W, availW - ITEM_TEXT_INSET - i.indent * 20) *
+          // A heading item (COMP-02) draws taller rows.
+          (i.html.startsWith('<h1>') ? 34 : i.html.startsWith('<h2>') ? 32 : ITEM_ROW),
+      0,
+    );
 
   let h = rowsOf(unchecked, MAX_UNCHECKED);
   if (unchecked.length > MAX_UNCHECKED) h += 16; // the "…" row
@@ -122,8 +124,11 @@ export function estimateNoteHeight(note: FullNote, cardW: number): number {
     content += lines(note.title, TITLE_CHAR_W, bodyW - TITLE_PIN_GUTTER) * TITLE_LINE + TITLE_GAP;
   }
   if (isEmpty) content += EMPTY_BODY;
-  else if (note.type === 'list') content += checklistHeight(note, bodyW);
-  else content += bodyHeight(note.bodyHtml, bodyW);
+  else if (note.type === 'list') {
+    // A mixed note's text sits above its checklist.
+    if (isMixedNote(note)) content += bodyHeight(note.bodyHtml, bodyW);
+    content += checklistHeight(note, bodyW);
+  } else content += bodyHeight(note.bodyHtml, bodyW);
 
   let h = imagesHeight(note, cardW) + Math.max(MIN_CONTENT, content) + TOOLBAR + BORDER;
   if (note.reminder) h += CHIP_ROW;

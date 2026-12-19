@@ -27,6 +27,7 @@ import {
   FILE_ACCEPT,
   type FullNote,
   htmlToPlainText,
+  isMixedNote,
   LIMITS,
   parseNoteLinkHref,
 } from '@openkeep/shared';
@@ -94,13 +95,13 @@ import { LabelSuggestions } from '../labels/LabelSuggestions.js';
 import { keepMenuItemClass, keepMenuPopupClass } from '../menu-styles.js';
 import { AiReviewDialog } from './AiReviewDialog.js';
 import { AudioRecorderBar } from './AudioRecorderBar.js';
-import type { ChecklistHandle } from './ChecklistEditor.js';
+import type { ChecklistHandle, ItemFormatState } from './ChecklistEditor.js';
 import { ChecklistEditor } from './ChecklistEditor.js';
 import { ColorPicker } from './ColorPicker.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
 import { displayGroups } from './checklist-logic.js';
 import { FindBar } from './FindBar.js';
-import { FormatBar } from './FormatBar.js';
+import { FormatBar, ItemFormatBar } from './FormatBar.js';
 import { LinkPreviewChips } from './LinkPreviewChips.js';
 import { ListIndentTip } from './ListIndentTip.js';
 import { NoteBackgroundArt } from './NoteBackground.js';
@@ -354,6 +355,31 @@ function EditorBody({
   // draws the pin 5px nearer the edge, so "Close" still fits.
   const barGap = compact ? 'mx-[3px]' : 'mx-2';
   const isList = note.type === 'list';
+  /**
+   * A list can carry text above its checklist — a mixed note (R13, an OpenKeep
+   * extra, DECISIONS #72). One that has text always shows it, extras or not,
+   * so nothing a note holds is ever hidden; "Add text" opens the field on a
+   * list that has none yet.
+   */
+  const mixedNow = isMixedNote(note);
+  // Sticky for the session: emptying the text while typing must not take the
+  // field away under the caret. A conversion starts over.
+  const [listBodyOpen, setListBodyOpen] = useState(mixedNow);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the type is the trigger — a conversion decides afresh
+  useEffect(() => setListBodyOpen(isMixedNote(note)), [note.type]);
+  useEffect(() => {
+    if (mixedNow) setListBodyOpen(true);
+  }, [mixedNow]);
+  const listBody = isList && listBodyOpen;
+  /** Whether the TipTap body is part of the note on screen. */
+  const showBody = !isList || listBody;
+  /**
+   * What the "A" bar formats: the body or the checklist items (Keep formats
+   * list items too). A mixed note follows the half that last had the caret.
+   */
+  const [formatTarget, setFormatTarget] = useState<'body' | 'items'>(isList ? 'items' : 'body');
+  const formatItems = isList && (formatTarget === 'items' || !listBody);
+  const [itemFormat, setItemFormat] = useState<ItemFormatState | null>(null);
   const navigate = useNavigate();
   const noteFromTemplate = useNoteFromTemplate();
   // Block grid/base single-char shortcuts while the editor is open; Ctrl+F is
@@ -362,7 +388,7 @@ function EditorBody({
   const openFindRef = useRef<() => void>(() => {});
   const checklistRef = useRef<ChecklistHandle | null>(null);
   // Keep's list-item keys. They reach the engine only when the focus is not
-  // typing — inside the title, the body or an item's textarea `n` is still the
+  // typing — inside the title, the body or an item's text field `n` is still the
   // letter n — so the checklist's own "selected item" is what they steer. On a
   // note that is not a list there is no handle to ask, and they do nothing.
   const editorBindings = useMemo(
@@ -676,6 +702,8 @@ function EditorBody({
   /** Read by TipTap's callbacks, which outlive the render that created them. */
   const isListRef = useRef(isList);
   isListRef.current = isList;
+  const showBodyRef = useRef(showBody);
+  showBodyRef.current = showBody;
   const editor = useEditor(
     {
       // Keep's `#` quick-labeling lives in the shared extension, which also
@@ -697,7 +725,8 @@ function EditorBody({
         // A checklist keeps its words in its items: the TipTap instance behind
         // it is empty and must never write the body, or opening a list could
         // save "<p></p>" over the text a later conversion back depends on.
-        if (isListRef.current) return;
+        // A mixed note's body is on screen, and writes like a text note's.
+        if (!showBodyRef.current) return;
         bodyTouchedRef.current = true;
         bodyEmptyRef.current = ed.isEmpty;
         lastSurfaceRef.current = 'body';
@@ -706,6 +735,7 @@ function EditorBody({
       // Leaving a field commits it: the debounce is there to batch keystrokes,
       // not to keep an edit the user has visibly walked away from in limbo.
       onBlur: () => autosave.flush(),
+      onFocus: () => setFormatTarget('body'),
     },
     [extras],
   );
@@ -721,8 +751,9 @@ function EditorBody({
 
   // ------------------------------------------------------ session undo/redo
   /**
-   * TipTap's history covers the body; the title and the list items are native
-   * textareas with nothing behind Ctrl+Z. They get a ring buffer of snapshots
+   * TipTap's history covers the body; the title (a native textarea) and the
+   * list items (fields whose browser history is off) have nothing behind
+   * Ctrl+Z. They get a ring buffer of snapshots
    * for the life of the editing session (see `lib/field-history.ts`) —
    * recorded as each edit lands, applied by writing the title back into its
    * uncontrolled textarea and handing the rows to the checklist.
@@ -735,6 +766,7 @@ function EditorBody({
           (i): HistoryItem => ({
             key: i.id,
             text: i.text,
+            html: i.html,
             checked: i.checked,
             indent: i.indent,
             position: i.position,
@@ -769,7 +801,7 @@ function EditorBody({
   const runHistory = (dir: 'undo' | 'redo', prefer: 'body' | 'fields') => {
     if (!canEdit) return;
     const body = () => {
-      if (isList || !editor) return false;
+      if (!showBody || !editor) return false;
       if (!(dir === 'undo' ? editor.can().undo() : editor.can().redo())) return false;
       const chain = editor.chain().focus();
       (dir === 'undo' ? chain.undo() : chain.redo()).run();
@@ -789,7 +821,8 @@ function EditorBody({
   };
 
   const bodyHistory = (dir: 'undo' | 'redo') =>
-    !isList && (dir === 'undo' ? (editor?.can().undo() ?? false) : (editor?.can().redo() ?? false));
+    showBody &&
+    (dir === 'undo' ? (editor?.can().undo() ?? false) : (editor?.can().redo() ?? false));
   const canUndo = history.canUndo || bodyHistory('undo');
   const canRedo = history.canRedo || bodyHistory('redo');
 
@@ -868,7 +901,7 @@ function EditorBody({
     editor,
     selector: ({ editor: ed }) => (ed ? htmlToPlainText(ed.getHTML()) : ''),
   });
-  const counted = countedText(isList, note.items, bodyText);
+  const counted = countedText(isList, note.items, bodyText, showBody);
   const trimmed = counted.trim();
   const { words } = countBody(counted);
 
@@ -906,7 +939,7 @@ function EditorBody({
    * (debounced, for the same reason as the title).
    */
   const applyAiSummary = (text: string) => {
-    if (!editor || isList) return;
+    if (!editor || !showBody) return;
     const paragraphs = text
       .split(/\n{2,}/)
       .map((p) => p.trim())
@@ -950,13 +983,19 @@ function EditorBody({
 
   const bodyHits =
     useEditorState({ editor, selector: ({ editor: ed }) => (ed ? findMatchCount(ed) : 0) }) ?? 0;
-  const findTotal = titleHits + (isList ? itemHits.reduce((n, r) => n + r.count, 0) : bodyHits);
+  // Reading order: title, body (a mixed note's text), items.
+  const shownBodyHits = showBody ? bodyHits : 0;
+  const findTotal =
+    titleHits + shownBodyHits + (isList ? itemHits.reduce((n, r) => n + r.count, 0) : 0);
   const findIndex = findTotal === 0 ? -1 : ((find.step % findTotal) + findTotal) % findTotal;
   const titleIsCurrent = findIndex >= 0 && findIndex < titleHits;
-  const bodyIndex = !isList && findIndex >= titleHits ? findIndex - titleHits : -1;
+  const bodyIndex =
+    showBody && findIndex >= titleHits && findIndex < titleHits + shownBodyHits
+      ? findIndex - titleHits
+      : -1;
   const currentItemId = (() => {
-    if (!isList || findIndex < titleHits) return null;
-    let rest = findIndex - titleHits;
+    if (!isList || findIndex < titleHits + shownBodyHits) return null;
+    let rest = findIndex - titleHits - shownBodyHits;
     for (const hit of itemHits) {
       if (rest < hit.count) return hit.id;
       rest -= hit.count;
@@ -979,8 +1018,8 @@ function EditorBody({
   openFindRef.current = openFind;
 
   useEffect(() => {
-    if (editor) applyFind(editor, isList ? '' : findQuery, bodyIndex);
-  }, [editor, isList, findQuery, bodyIndex]);
+    if (editor) applyFind(editor, showBody ? findQuery : '', bodyIndex);
+  }, [editor, showBody, findQuery, bodyIndex]);
 
   // Bring the current match into view — a decorated word in the body, the
   // whole field for the title and the checklist rows.
@@ -995,17 +1034,11 @@ function EditorBody({
   // After list→text conversion the (previously hidden) TipTap instance holds
   // stale content — sync it when the note flips to text and the editor is empty.
   useEffect(() => {
-    if (
-      !isList &&
-      editor &&
-      editor.isEmpty &&
-      note.bodyHtml !== '' &&
-      !autosave.isDirty('bodyHtml')
-    ) {
+    if (showBody && editor?.isEmpty && note.bodyHtml !== '' && !autosave.isDirty('bodyHtml')) {
       editor.commands.setContent(note.bodyHtml, { emitUpdate: false });
       bodyEmptyRef.current = editor.isEmpty;
     }
-  }, [isList, editor, note.bodyHtml, autosave]);
+  }, [showBody, editor, note.bodyHtml, autosave]);
 
   // Collaborator edits merge into the open editor, field-level LWW: only
   // non-dirty, unfocused surfaces update (dirty/focused fields win locally;
@@ -1030,7 +1063,7 @@ function EditorBody({
 
   useEffect(() => {
     if (
-      !isList &&
+      showBody &&
       editor &&
       !autosave.isDirty('bodyHtml') &&
       !m.patchContent.isPending &&
@@ -1049,7 +1082,7 @@ function EditorBody({
       }
       bodyEmptyRef.current = editor.isEmpty;
     }
-  }, [isList, editor, note.bodyHtml, autosave, m.patchContent.isPending]);
+  }, [showBody, editor, note.bodyHtml, autosave, m.patchContent.isPending]);
 
   // A brand-new text note (mobile FAB) starts writing in the body, like Keep.
   useEffect(() => {
@@ -1075,7 +1108,7 @@ function EditorBody({
     if (n.trashedAt !== null) return false;
     const titleEmpty = (titleRef.current?.value ?? n.title).trim() === '';
     const bodyEmpty = isListRef.current
-      ? n.items.every((i) => i.text.trim() === '')
+      ? n.items.every((i) => i.text.trim() === '') && (!showBodyRef.current || bodyEmptyRef.current)
       : bodyEmptyRef.current;
     const untouched =
       titleEmpty &&
@@ -1152,18 +1185,50 @@ function EditorBody({
     onClose();
   };
 
+  // ------------------------------------------------------- mixed notes (R13)
+  /** Set by "Add checkboxes": the checklist that opens takes the caret. */
+  const startChecklistRef = useRef(false);
+  /**
+   * "Add checkboxes": a checklist under the text, which stays as it is — a
+   * mixed note. Keep's "Show checkboxes" (which turns the text into the items)
+   * is still there beside it.
+   */
+  const addCheckboxes = () => {
+    autosave.flush();
+    startChecklistRef.current = true;
+    m.convert.mutate({ id: note.id, to: 'list', keepText: true });
+  };
+  useEffect(() => {
+    if (!isList || !startChecklistRef.current) return;
+    startChecklistRef.current = false;
+    checklistRef.current?.startTyping();
+  }, [isList]);
+  /** "Add text": a text field above a list's checklist. */
+  const addText = () => {
+    // The instance may still hold the text the note had before it became a
+    // list; what the field opens with is the note's own (blank) body.
+    editor?.commands.setContent(note.bodyHtml, { emitUpdate: false });
+    bodyEmptyRef.current = true;
+    setListBodyOpen(true);
+    setFormatTarget('body');
+    requestAnimationFrame(() => editor?.commands.focus('end'));
+  };
+
   /** The note as it reads right now, including edits the autosave still owes. */
   const currentNote = (): FullNote => ({
     ...note,
     title: titleRef.current?.value ?? note.title,
-    bodyHtml: !isList && editor ? editor.getHTML() : note.bodyHtml,
+    bodyHtml: showBody && editor ? editor.getHTML() : note.bodyHtml,
   });
 
   const shareNote = () => {
     const live = currentNote();
-    const body = isList
-      ? note.items.map((i) => `${i.checked ? '☑' : '☐'} ${i.text}`).join('\n')
-      : htmlToShareText(live.bodyHtml);
+    const body = [
+      live.bodyHtml ? htmlToShareText(live.bodyHtml) : '',
+      isList ? note.items.map((i) => `${i.checked ? '☑' : '☐'} ${i.text}`).join('\n') : '',
+    ]
+      .filter((part) => part !== '')
+      .join('\n\n');
     const text = live.title ? `${live.title}\n\n${body}` : body;
     void navigator.share({ text }).catch(() => undefined);
   };
@@ -1181,8 +1246,8 @@ function EditorBody({
     if (openType === 'touch') return popupRef.current;
     if (!canEdit) return titleRef.current;
     if (isList) {
-      const first = popupRef.current?.querySelector<HTMLTextAreaElement>(
-        `textarea[aria-label="${CSS.escape(t('listItemPlaceholder'))}"]:not([readonly])`,
+      const first = popupRef.current?.querySelector<HTMLElement>(
+        `[role="textbox"][aria-label="${CSS.escape(t('listItemPlaceholder'))}"][contenteditable="true"]`,
       );
       return first ?? titleRef.current;
     }
@@ -1261,7 +1326,7 @@ function EditorBody({
               if (inBody && e.defaultPrevented) return;
               if (inBody && (dir === 'undo' ? editor?.can().undo() : editor?.can().redo())) return;
               // The title's native undo would fight this one, and the item
-              // textareas are controlled, so theirs does nothing at all.
+              // fields turn the browser's off, so theirs does nothing at all.
               e.preventDefault();
               e.stopPropagation();
               runHistory(dir, inBody ? 'body' : 'fields');
@@ -1396,21 +1461,31 @@ function EditorBody({
               }}
             >
               {isList ? (
-                <ChecklistEditor
-                  note={note}
-                  readOnly={!canEdit}
-                  moveCheckedToBottom={settings?.moveCheckedToBottom ?? true}
-                  addItemsToBottom={settings?.addItemsToBottom ?? true}
-                  handleRef={checklistRef}
-                  find={find.open ? checklistFind : undefined}
-                  onStep={(items, groupKey) => {
-                    lastSurfaceRef.current = 'fields';
-                    history.record(
-                      { title: titleRef.current?.value ?? note.title, items },
-                      groupKey,
-                    );
-                  }}
-                />
+                <>
+                  {/* A mixed note's text, above its checklist (DECISIONS #72). */}
+                  {listBody && (
+                    <div className="px-4 pb-2">
+                      <EditorContent editor={editor} className="note-editor" />
+                    </div>
+                  )}
+                  <ChecklistEditor
+                    note={note}
+                    readOnly={!canEdit}
+                    moveCheckedToBottom={settings?.moveCheckedToBottom ?? true}
+                    addItemsToBottom={settings?.addItemsToBottom ?? true}
+                    handleRef={checklistRef}
+                    find={find.open ? checklistFind : undefined}
+                    onStep={(items, groupKey) => {
+                      lastSurfaceRef.current = 'fields';
+                      history.record(
+                        { title: titleRef.current?.value ?? note.title, items },
+                        groupKey,
+                      );
+                    }}
+                    onFormatState={setItemFormat}
+                    onItemFocus={() => setFormatTarget('items')}
+                  />
+                </>
               ) : (
                 <EditorContent editor={editor} className="note-editor" />
               )}
@@ -1437,7 +1512,15 @@ function EditorBody({
           {/* The phone layer's bar runs inline above its bottom bar. */}
           {showFormatBar && canEdit && editor && (
             <div className="md:hidden">
-              <FormatBar editor={editor} inline />
+              {formatItems ? (
+                <ItemFormatBar
+                  state={itemFormat}
+                  onFormat={(command) => checklistRef.current?.format(command)}
+                  inline
+                />
+              ) : (
+                <FormatBar editor={editor} inline />
+              )}
             </div>
           )}
 
@@ -1446,9 +1529,19 @@ function EditorBody({
             className={`relative my-1 flex flex-none items-center ${trashed ? 'px-2' : 'max-md:hidden'}`}
           >
             {/* Keep floats its bar over the note, lined up with its button. */}
-            {showFormatBar && canEdit && editor && !trashed && (
-              <FormatBar editor={editor} className={compact ? 'left-[3px]' : 'left-2'} />
-            )}
+            {showFormatBar &&
+              canEdit &&
+              editor &&
+              !trashed &&
+              (formatItems ? (
+                <ItemFormatBar
+                  state={itemFormat}
+                  onFormat={(command) => checklistRef.current?.format(command)}
+                  className={compact ? 'left-[3px]' : 'left-2'}
+                />
+              ) : (
+                <FormatBar editor={editor} className={compact ? 'left-[3px]' : 'left-2'} />
+              ))}
             {trashed ? (
               <>
                 <span className="pl-2 text-on-surface-variant text-sm">
@@ -1478,7 +1571,8 @@ function EditorBody({
                     {t('sharing:viewOnly')}
                   </span>
                 )}
-                {!isList && canEdit && (
+                {/* Keep offers the bar on lists too: it formats the items. */}
+                {canEdit && (
                   <IconButton
                     svg={formatSvg}
                     label={t('formattingOptions')}
@@ -1677,6 +1771,18 @@ function EditorBody({
                             {t('ai:suggestTitle')}
                           </Menu.Item>
                         )}
+                        {/* Text and a checklist in one note: an OpenKeep extra (R13),
+                            first among the extras, nearest Keep's checkbox item. */}
+                        {extras && canEdit && !isList && (
+                          <Menu.Item className={keepMenuItemClass} onClick={addCheckboxes}>
+                            {t('addCheckboxes')}
+                          </Menu.Item>
+                        )}
+                        {extras && canEdit && isList && !listBody && (
+                          <Menu.Item className={keepMenuItemClass} onClick={addText}>
+                            {t('addText')}
+                          </Menu.Item>
+                        )}
                         {extras && (
                           <>
                             <Menu.Item className={keepMenuItemClass} onClick={toggleTemplate}>
@@ -1786,7 +1892,7 @@ function EditorBody({
                 label={t('notes:backgroundOptions')}
                 onClick={() => setSheet('palette')}
               />
-              {!isList && canEdit && (
+              {canEdit && (
                 <MobileAction
                   round
                   svg={formatSvg}
@@ -1897,6 +2003,26 @@ function EditorBody({
                 onClick={() => {
                   setSheet(null);
                   m.convert.mutate({ id: note.id, to: 'list' });
+                }}
+              />
+            )}
+            {extras && canEdit && !isList && (
+              <SheetItem
+                svg={checkboxSvg}
+                label={t('addCheckboxes')}
+                onClick={() => {
+                  setSheet(null);
+                  addCheckboxes();
+                }}
+              />
+            )}
+            {extras && canEdit && isList && !listBody && (
+              <SheetItem
+                svg={formatSvg}
+                label={t('addText')}
+                onClick={() => {
+                  setSheet(null);
+                  addText();
                 }}
               />
             )}

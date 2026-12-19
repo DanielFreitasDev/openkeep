@@ -74,6 +74,8 @@
   "send": "Enviar",
   "showCheckboxes": "Mostrar caixas de seleção",
   "hideCheckboxes": "Ocultar caixas de seleção",
+  "addCheckboxes": "Adicionar caixas de seleção",
+  "addText": "Adicionar texto",
   "uncheckAllItems": "Desmarcar todos os itens",
   "deleteCheckedItems": "Excluir itens marcados",
   "linkNote": "Vincular uma nota",

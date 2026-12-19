@@ -77,6 +77,8 @@
   "send": "Enviar",
   "showCheckboxes": "Mostrar casillas de verificación",
   "hideCheckboxes": "Ocultar casillas de verificación",
+  "addCheckboxes": "Agregar casillas de verificación",
+  "addText": "Agregar texto",
   "uncheckAllItems": "Desmarcar todos los elementos",
   "deleteCheckedItems": "Eliminar elementos marcados",
   "linkNote": "Enlazar una nota",

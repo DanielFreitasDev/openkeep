@@ -5,7 +5,15 @@ import {
 } from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 import type { DragLocationHistory } from '@atlaskit/pragmatic-drag-and-drop/types';
 import type { FullNote, NoteItem, PatchItemInput } from '@openkeep/shared';
-import { LIMITS, positionBetween } from '@openkeep/shared';
+import {
+  deleteItemRange,
+  itemFields,
+  joinItems,
+  LIMITS,
+  positionBetween,
+  richItemOf,
+  splitItem,
+} from '@openkeep/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   useCallback,
@@ -28,6 +36,8 @@ import { useReorderFlip } from '../../hooks/use-reorder-flip.js';
 import { clearDraftItems, saveNoteDraftItems } from '../../lib/drafts.js';
 import { liftedRowPreview } from '../../lib/drag-preview.js';
 import type { HistoryItem } from '../../lib/field-history.js';
+import { itemSelection, itemTextLength, setItemSelection } from '../../lib/item-dom.js';
+import { applyItemFormat, type ItemFormatState, itemFormatState } from '../../lib/item-format.js';
 import {
   createItemApi,
   deleteCheckedApi,
@@ -53,8 +63,8 @@ import {
   positionAfterRow,
   positionAtIndex,
   selectableRows,
-  splitText,
 } from './checklist-logic.js';
+import { type ItemFormat, itemFormatFromKey, RichItemField } from './RichItemField.js';
 
 /**
  * How far right (negative: left) the pointer has travelled from the drag
@@ -97,13 +107,22 @@ export interface ChecklistHandle {
   moveItem: (delta: 1 | -1) => void;
   /** New unchecked rows after the last one, as one undo step ("Grab image text"). */
   appendItems: (texts: readonly string[]) => void;
+  /** Keep's format bar on the item that holds (or last held) the caret. */
+  format: (command: ItemFormat) => void;
+  /** Whether a row has had the caret, i.e. whether the format bar has something to act on. */
+  hasActiveItem: () => boolean;
+  /** The caret into the list: its last row, or a first one when it has none. */
+  startTyping: () => void;
 }
+
+export type { ItemFormatState } from '../../lib/item-format.js';
 
 /** Rows → the shape an undo step remembers (no server ids: see field-history). */
 function toHistoryItems(rows: readonly ChecklistRow[]): HistoryItem[] {
   return rows.map((r) => ({
     key: r.key,
     text: r.text,
+    html: r.html,
     checked: r.checked,
     indent: r.indent,
     position: r.position,
@@ -112,7 +131,7 @@ function toHistoryItems(rows: readonly ChecklistRow[]): HistoryItem[] {
 
 /**
  * Which rows the find bar hit, and which one is the current match. Item text
- * lives in a native textarea, so the row is highlighted as a whole — the words
+ * lives in a rich item field, so the row is highlighted as a whole — the words
  * themselves can only be marked up in the rich-text body.
  */
 export interface ChecklistFind {
@@ -132,6 +151,10 @@ interface ChecklistEditorProps {
    * in (null when the change is structural, which never coalesces).
    */
   onStep?: (items: HistoryItem[], groupKey: string | null) => void;
+  /** The active item's formatting moved (caret, selection or a format command). */
+  onFormatState?: (state: ItemFormatState | null) => void;
+  /** A row took the caret: the format bar now acts on the items. */
+  onItemFocus?: () => void;
 }
 
 /**
@@ -148,6 +171,8 @@ export function ChecklistEditor({
   handleRef,
   find,
   onStep,
+  onFormatState,
+  onItemFocus,
 }: ChecklistEditorProps) {
   const { t } = useTranslation('editor');
   const queryClient = useQueryClient();
@@ -160,6 +185,7 @@ export function ChecklistEditor({
       key: i.id,
       id: i.id,
       text: i.text,
+      html: i.html,
       checked: i.checked,
       indent: i.indent,
       position: i.position,
@@ -171,7 +197,7 @@ export function ChecklistEditor({
   const [collapsed, setCollapsed] = useState(false);
   /**
    * The "selected item" `n`/`p`/`Shift+N`/`Shift+P` operate on — a focus that
-   * does NOT type: the row's own box holds it, not the textarea inside it, so
+   * does NOT type: the row's own box holds it, not the text field inside it, so
    * the letters stay shortcuts instead of becoming text (see keyboard.ts).
    */
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -179,7 +205,11 @@ export function ChecklistEditor({
   selectedKeyRef.current = selectedKey;
   const creations = useRef(new Map<string, Promise<string | null>>());
   const textTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  const inputRefs = useRef(new Map<string, HTMLTextAreaElement>());
+  const inputRefs = useRef(new Map<string, HTMLDivElement>());
+  /** The row the format bar acts on, and its last selection (the bar takes focus). */
+  const activeRef = useRef<{ key: string; start: number; end: number } | null>(null);
+  const onFormatStateRef = useRef(onFormatState);
+  onFormatStateRef.current = onFormatState;
   const rowRefs = useRef(new Map<string, HTMLDivElement>());
   const focusRequest = useRef<{ key: string; caret: number } | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -265,14 +295,15 @@ export function ChecklistEditor({
   );
 
   const scheduleTextSync = useCallback(
-    (key: string, text: string) => {
+    (key: string) => {
       const existing = textTimers.current.get(key);
       if (existing) clearTimeout(existing);
       textTimers.current.set(
         key,
         setTimeout(() => {
           textTimers.current.delete(key);
-          patchServer(key, { text });
+          const row = rowsRef.current.find((r) => r.key === key);
+          if (row) patchServer(key, { text: row.text, html: row.html });
         }, 400),
       );
     },
@@ -285,7 +316,7 @@ export function ChecklistEditor({
       for (const [key, timer] of textTimers.current) {
         clearTimeout(timer);
         const row = rowsRef.current.find((r) => r.key === key);
-        if (row) patchServer(key, { text: row.text });
+        if (row) patchServer(key, { text: row.text, html: row.html });
       }
       textTimers.current.clear();
     },
@@ -302,6 +333,7 @@ export function ChecklistEditor({
         id: r.id,
         key: r.key,
         text: r.text,
+        html: r.html,
         checked: r.checked,
         indent: r.indent,
         position: r.position,
@@ -329,20 +361,38 @@ export function ChecklistEditor({
   // ---------------------------------------------------------------- ops
 
   const addRow = useCallback(
-    (afterKey: string | null, seedText = '', indent: 0 | 1 = 0, caret = 0) => {
+    (afterKey: string | null, seedText = '', indent: 0 | 1 = 0, caret = 0, seedHtml = '') => {
       dirtiedRef.current = true;
       pendingStepRef.current = { key: null };
       const key = crypto.randomUUID();
       const position = positionAfterRow(rowsRef.current, afterKey);
-      const row: ChecklistRow = { key, id: null, text: seedText, checked: false, indent, position };
+      const row: ChecklistRow = {
+        key,
+        id: null,
+        text: seedText,
+        html: seedHtml,
+        checked: false,
+        indent,
+        position,
+      };
       setRows((prev) => [...prev, row]);
       focusRequest.current = { key, caret };
 
-      const creation = createItemApi(noteId, { text: seedText, checked: false, indent, position })
+      const creation = createItemApi(noteId, {
+        text: seedText,
+        html: seedHtml,
+        checked: false,
+        indent,
+        position,
+      })
         .then((item) => {
           setRows((prev) => prev.map((r) => (r.key === key ? { ...r, id: item.id } : r)));
           const current = rowsRef.current.find((r) => r.key === key);
-          cacheUpsert({ ...item, text: current?.text ?? item.text });
+          cacheUpsert({
+            ...item,
+            text: current?.text ?? item.text,
+            html: current?.html ?? item.html,
+          });
           return item.id;
         })
         .catch(() => {
@@ -358,11 +408,15 @@ export function ChecklistEditor({
   );
 
   const changeText = useCallback(
-    (key: string, text: string) => {
+    (key: string, text: string, html: string, groupKey: string | null = `item:${key}`) => {
       dirtiedRef.current = true;
-      pendingStepRef.current = { key: `item:${key}` };
-      setRows((prev) => prev.map((r) => (r.key === key ? { ...r, text } : r)));
-      scheduleTextSync(key, text);
+      pendingStepRef.current = { key: groupKey };
+      const next = rowsRef.current.map((r) => (r.key === key ? { ...r, text, html } : r));
+      // The ref leads the commit: a split's second op, or the sync timer,
+      // reads the row this op just wrote.
+      rowsRef.current = next;
+      setRows(next);
+      scheduleTextSync(key);
     },
     [scheduleTextSync],
   );
@@ -417,6 +471,7 @@ export function ChecklistEditor({
       if (focusPrev && prev) {
         focusRequest.current = { key: prev.key, caret: prev.text.length };
       }
+      if (activeRef.current?.key === key) activeRef.current = null;
       setRows((list) => list.filter((r) => r.key !== key));
       const timer = textTimers.current.get(key);
       if (timer) clearTimeout(timer);
@@ -430,13 +485,21 @@ export function ChecklistEditor({
     [withServerId, noteId, cacheRemove, show, t],
   );
 
+  /**
+   * Enter inside an item: both halves keep their marks, and Enter at the end
+   * of a heading starts a Normal item (Keep).
+   */
   const splitRow = useCallback(
-    (key: string, caret: number) => {
+    (key: string, caret: number, end = caret) => {
       const row = rowsRef.current.find((r) => r.key === key);
       if (!row) return;
-      const [head, tail] = splitText(row.text, caret);
-      changeText(key, head);
-      addRow(key, tail, row.indent, 0);
+      const rich = deleteItemRange(richItemOf(row), caret, end);
+      const [head, tail] = splitItem(rich, Math.min(caret, end)).map(itemFields) as [
+        { text: string; html: string },
+        { text: string; html: string },
+      ];
+      changeText(key, head.text, head.html, null);
+      addRow(key, tail.text, row.indent, 0, tail.html);
     },
     [changeText, addRow],
   );
@@ -449,7 +512,8 @@ export function ChecklistEditor({
       const row = ordered[idx];
       if (!prev || !row) return;
       const junction = prev.text.length;
-      changeText(prev.key, prev.text + row.text);
+      const joined = itemFields(joinItems(richItemOf(prev), richItemOf(row)));
+      changeText(prev.key, joined.text, joined.html, null);
       focusRequest.current = { key: prev.key, caret: junction };
       removeRow(key);
     },
@@ -504,20 +568,20 @@ export function ChecklistEditor({
       const el = target && inputRefs.current.get(target.key);
       if (!el) return;
       el.focus();
-      el.setSelectionRange(el.value.length, el.value.length);
+      setItemSelection(el, itemTextLength(el));
     },
     [selectableNow],
   );
 
   /**
-   * Escape inside an item's textarea: step out of the field onto the item
+   * Escape inside an item's text field: step out of the field onto the item
    * itself. Without it the selection would be unreachable from where people
    * actually are — the editor opens with a field focused, and every bare
    * letter belongs to that field.
    */
   const selectRow = useCallback((key: string) => setSelectedKey(key), []);
 
-  /** Enter on a selected row: hand the keystrokes back to its textarea. */
+  /** Enter on a selected row: hand the keystrokes back to its text field. */
   const editSelected = useCallback((key: string) => {
     const row = rowsRef.current.find((r) => r.key === key);
     if (!row) return;
@@ -564,6 +628,7 @@ export function ChecklistEditor({
           key: s.key,
           id: byKey.get(s.key)?.id ?? null,
           text: s.text,
+          html: s.html,
           checked: s.checked,
           indent: s.indent,
           position: s.position,
@@ -575,6 +640,7 @@ export function ChecklistEditor({
         if (!row) {
           const creation = createItemApi(noteId, {
             text: s.text,
+            html: s.html,
             checked: s.checked,
             indent: s.indent,
             position: s.position,
@@ -582,7 +648,11 @@ export function ChecklistEditor({
             .then((item) => {
               setRows((prev) => prev.map((r) => (r.key === s.key ? { ...r, id: item.id } : r)));
               const live = rowsRef.current.find((r) => r.key === s.key);
-              cacheUpsert({ ...item, text: live?.text ?? item.text });
+              cacheUpsert({
+                ...item,
+                text: live?.text ?? item.text,
+                html: live?.html ?? item.html,
+              });
               return item.id;
             })
             .catch(() => {
@@ -594,6 +664,7 @@ export function ChecklistEditor({
         }
         if (
           row.text === s.text &&
+          row.html === s.html &&
           row.checked === s.checked &&
           row.indent === s.indent &&
           row.position === s.position
@@ -603,6 +674,7 @@ export function ChecklistEditor({
         dropTimer(s.key);
         patchServer(s.key, {
           text: s.text,
+          html: s.html,
           checked: s.checked,
           indent: s.indent,
           position: s.position,
@@ -611,6 +683,82 @@ export function ChecklistEditor({
     },
     [noteId, withServerId, patchServer, cacheUpsert, cacheRemove, show, t],
   );
+
+  // -------------------------------------------------------------- format
+
+  /** A selection to put back once a format command's rows are on screen. */
+  const selectionRequest = useRef<{ key: string; start: number; end: number } | null>(null);
+
+  /** The last state reported, so the editor re-renders only when the bar would change. */
+  const reportedRef = useRef<string | null>(null);
+  /** The active item's formatting, for the bar's pressed buttons. */
+  const reportFormat = useCallback(() => {
+    const report = onFormatStateRef.current;
+    if (!report) return;
+    const active = activeRef.current;
+    const row = active && rowsRef.current.find((r) => r.key === active.key);
+    const state =
+      active && row
+        ? itemFormatState(row, active.start, active.end, inputRefs.current.get(row.key))
+        : null;
+    const key = JSON.stringify(state);
+    if (key === reportedRef.current) return;
+    reportedRef.current = key;
+    report(state);
+  }, []);
+
+  /** The row that has the caret becomes the one the format bar acts on. */
+  const trackSelection = useCallback(
+    (key: string) => {
+      const el = inputRefs.current.get(key);
+      const selection = el ? itemSelection(el) : null;
+      if (selection) activeRef.current = { key, ...selection };
+      else if (activeRef.current?.key !== key) activeRef.current = { key, start: 0, end: 0 };
+      onItemFocus?.();
+      reportFormat();
+    },
+    [reportFormat, onItemFocus],
+  );
+
+  /**
+   * Keep's list-item formatting: marks on the selection, a block format for
+   * the whole item, "Clear formatting" — from the "A" bar or the shortcuts.
+   * The field may have lost the focus to the bar's button, so the selection
+   * it had is remembered and put back.
+   */
+  const formatActive = useCallback(
+    (command: ItemFormat) => {
+      if (readOnly) return;
+      const active = activeRef.current;
+      const row = active && rowsRef.current.find((r) => r.key === active.key);
+      if (!active || !row || row.checked) return;
+      const el = inputRefs.current.get(row.key);
+      const live = el && document.activeElement === el ? itemSelection(el) : null;
+      const start = live?.start ?? active.start;
+      const end = live?.end ?? active.end;
+      activeRef.current = { key: row.key, start, end };
+      const fields = applyItemFormat(row, command, start, end, el);
+      if (fields === null) {
+        reportFormat();
+        return;
+      }
+      selectionRequest.current = { key: row.key, start, end };
+      if (fields.html !== row.html) changeText(row.key, fields.text, fields.html, null);
+      else setRows((prev) => [...prev]);
+      reportFormat();
+    },
+    [readOnly, changeText, reportFormat],
+  );
+
+  useLayoutEffect(() => {
+    const req = selectionRequest.current;
+    if (!req) return;
+    const el = inputRefs.current.get(req.key);
+    if (!el) return;
+    selectionRequest.current = null;
+    el.focus();
+    setItemSelection(el, req.start, req.end);
+  });
 
   useImperativeHandle(
     handleRef,
@@ -630,6 +778,7 @@ export function ChecklistEditor({
           return {
             key: crypto.randomUUID(),
             text: text.slice(0, LIMITS.itemTextMax),
+            html: '',
             checked: false,
             indent: 0,
             position,
@@ -639,6 +788,17 @@ export function ChecklistEditor({
         // the change first is what makes it one step for undo.
         pendingStepRef.current = { key: null };
         restore([...current, ...added]);
+      },
+      format: (command) => formatActive(command),
+      hasActiveItem: () => activeRef.current !== null,
+      startTyping: () => {
+        if (readOnly) return;
+        const last = [...rowsRef.current].sort(byPosition).at(-1);
+        if (!last) addRow(null);
+        else {
+          focusRequest.current = { key: last.key, caret: last.text.length };
+          setRows((prev) => [...prev]);
+        }
       },
       uncheckAll: () => {
         dirtiedRef.current = true;
@@ -657,7 +817,7 @@ export function ChecklistEditor({
         );
       },
     }),
-    [noteId, queryClient, restore, selectItem, moveItem],
+    [noteId, queryClient, restore, selectItem, moveItem, formatActive, readOnly, addRow],
   );
 
   // ---------------------------------------------------------------- dnd
@@ -705,6 +865,7 @@ export function ChecklistEditor({
               key: item.id,
               id: item.id,
               text: item.text,
+              html: item.html,
               checked: item.checked,
               indent: item.indent,
               position: item.position,
@@ -715,16 +876,18 @@ export function ChecklistEditor({
         if (pendingPatch.current.has(row.key) || textTimers.current.has(row.key)) continue;
         const textLocked = document.activeElement === inputRefs.current.get(row.key);
         const text = textLocked ? row.text : item.text;
+        const html = textLocked ? row.html : item.html;
         const position = dragKey === row.key ? row.position : item.position;
         if (
           text !== row.text ||
+          html !== row.html ||
           item.checked !== row.checked ||
           item.indent !== row.indent ||
           position !== row.position
         ) {
           next = next.map((r) =>
             r.key === row.key
-              ? { ...r, text, checked: item.checked, indent: item.indent, position }
+              ? { ...r, text, html, checked: item.checked, indent: item.indent, position }
               : r,
           );
           changed = true;
@@ -797,12 +960,12 @@ export function ChecklistEditor({
     if (el) {
       focusRequest.current = null;
       el.focus();
-      el.setSelectionRange(req.caret, req.caret);
+      setItemSelection(el, req.caret);
     }
   });
 
   // The selection IS a DOM focus — that is what keeps the next keystroke away
-  // from any textarea, and what scrolls a row far down the list into view.
+  // from any text field, and what scrolls a row far down the list into view.
   useLayoutEffect(() => {
     if (selectedKey === null) return;
     rowRefs.current.get(selectedKey)?.focus();
@@ -869,6 +1032,11 @@ export function ChecklistEditor({
           selected={selectedKey === row.key}
           find={find}
           onText={changeText}
+          onFormat={(key, command) => {
+            trackSelection(key);
+            formatActive(command);
+          }}
+          onActivate={trackSelection}
           onCheck={toggleCheck}
           onIndent={setIndent}
           onRemove={removeRow}
@@ -920,6 +1088,11 @@ export function ChecklistEditor({
                 selected={selectedKey === row.key}
                 find={find}
                 onText={changeText}
+                onFormat={(key, command) => {
+                  trackSelection(key);
+                  formatActive(command);
+                }}
+                onActivate={trackSelection}
                 onCheck={toggleCheck}
                 onIndent={setIndent}
                 onRemove={removeRow}
@@ -946,16 +1119,21 @@ interface RowProps {
   /** `row.indent`, except mid-drag, where it previews the pending level. */
   indent: 0 | 1;
   onDragStart: () => void;
-  inputRefs: React.RefObject<Map<string, HTMLTextAreaElement>>;
+  inputRefs: React.RefObject<Map<string, HTMLDivElement>>;
   rowRefs: React.RefObject<Map<string, HTMLDivElement>>;
   /** Holds the non-typing item focus (`n`/`p`). */
   selected: boolean;
   find?: ChecklistFind;
-  onText: (key: string, text: string) => void;
+  onText: (key: string, text: string, html: string) => void;
+  /** A formatting shortcut inside the item. */
+  onFormat: (key: string, command: ItemFormat) => void;
+  /** The caret or the selection is in this item now. */
+  onActivate: (key: string) => void;
   onCheck: (key: string, checked: boolean) => void;
   onIndent: (key: string, indent: 0 | 1) => void;
   onRemove: (key: string, focusPrev?: boolean) => void;
-  onSplit: (key: string, caret: number) => void;
+  /** Enter: split at the caret; a selection is taken out first. */
+  onSplit: (key: string, caret: number, end?: number) => void;
   onMergePrev: (key: string) => void;
   /** Keep's Ctrl+O / Ctrl+P. */
   onFocusRelative: (key: string, delta: 1 | -1) => void;
@@ -979,6 +1157,8 @@ function Row({
   selected,
   find,
   onText,
+  onFormat,
+  onActivate,
   onCheck,
   onIndent,
   onRemove,
@@ -993,17 +1173,7 @@ function Row({
   const { t } = useTranslation('editor');
   const rootRef = useRef<HTMLDivElement | null>(null);
   const handleRef = useRef<HTMLButtonElement | null>(null);
-  const textRef = useRef<HTMLTextAreaElement | null>(null);
-
-  // Text can change without anyone typing into the field — an undo, a
-  // collaborator's edit — and the box has to grow or shrink to fit it.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the text is the trigger, not something the effect reads
-  useLayoutEffect(() => {
-    const el = textRef.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
-  }, [row.text]);
+  const textRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const el = rootRef.current;
@@ -1055,7 +1225,7 @@ function Row({
       // Reachable by script, never by Tab: Tab belongs to the fields inside.
       tabIndex={-1}
       onKeyDown={(e) => {
-        // Only while the row itself holds the focus; once the textarea has it,
+        // Only while the row itself holds the focus; once the text field has it,
         // every key is text again.
         if (e.target !== e.currentTarget) return;
         // Enter goes back into the field; Escape is left alone, so it reaches
@@ -1104,34 +1274,48 @@ function Row({
       >
         <Icon svg={row.checked ? checkedSvg : uncheckedSvg} size={18} />
       </button>
-      <textarea
-        ref={(el) => {
+      <RichItemField
+        text={row.text}
+        html={row.html}
+        readOnly={readOnly}
+        checked={row.checked}
+        label={t('listItemPlaceholder')}
+        fieldRef={(el) => {
           textRef.current = el;
           if (el) inputRefs.current.set(row.key, el);
           else inputRefs.current.delete(row.key);
         }}
-        value={row.text}
-        readOnly={readOnly || row.checked}
-        rows={1}
-        aria-label={t('listItemPlaceholder')}
-        className={`mt-[5px] mr-[45px] mb-[5px] ml-[53px] block min-h-[26px] min-w-0 flex-1 resize-none overflow-hidden bg-transparent pt-0 pb-[2px] font-text text-[14.6667px] text-on-surface leading-6 outline-none ${
+        className={`mt-[5px] mr-[45px] mb-[5px] ml-[53px] block min-h-[26px] min-w-0 flex-1 bg-transparent pt-0 pb-[2px] font-text text-[14.6667px] text-on-surface leading-6 outline-none ${
           row.checked ? 'line-through' : ''
         }`}
-        onChange={(e) => onText(row.key, e.target.value)}
+        onChange={(text, html) => onText(row.key, text, html)}
+        onEnter={(start, end) => onSplit(row.key, start, end)}
+        onSelect={() => onActivate(row.key)}
+        onFocus={() => onActivate(row.key)}
         onKeyDown={(e) => {
           // Keep's list keys work while typing: Ctrl+O / Ctrl+P go to the next
-          // or previous item, and with Shift move this one (O up, P down).
+          // or previous item, and with Shift move this one the same way — O
+          // to the next position (down), P to the previous one, as Keep's help
+          // reads ("next/previous") and as Keep does.
           const letter = e.key.toLowerCase();
           if ((e.ctrlKey || e.metaKey) && !e.altKey && (letter === 'o' || letter === 'p')) {
             e.preventDefault();
             e.stopPropagation();
             if (e.shiftKey) {
-              if (!readOnly) onMoveRow(row.key, letter === 'o' ? -1 : 1);
+              if (!readOnly) onMoveRow(row.key, letter === 'o' ? 1 : -1);
             } else onFocusRelative(row.key, letter === 'o' ? 1 : -1);
             return;
           }
           if (readOnly || row.checked) return;
           const el = e.currentTarget;
+          const command = itemFormatFromKey(e);
+          if (command) {
+            // The item's own formatting, not the browser's nor the body's.
+            e.preventDefault();
+            e.stopPropagation();
+            onFormat(row.key, command);
+            return;
+          }
           if (e.key === 'Escape') {
             // Keep closes the note from an item like from anywhere else; the
             // non-typing item selection (n/p, Shift+N/P) is an OpenKeep extra.
@@ -1141,10 +1325,9 @@ function Row({
             e.preventDefault();
             e.stopPropagation();
             onSelect(row.key);
-          } else if (e.key === 'Enter') {
-            e.preventDefault();
-            onSplit(row.key, el.selectionStart ?? row.text.length);
-          } else if (e.key === 'Backspace' && el.selectionStart === 0 && el.selectionEnd === 0) {
+          } else if (e.key === 'Backspace') {
+            const selection = itemSelection(el);
+            if (selection?.start !== 0 || selection.end !== 0) return;
             e.preventDefault();
             if (row.text === '') onRemove(row.key, true);
             else onMergePrev(row.key);

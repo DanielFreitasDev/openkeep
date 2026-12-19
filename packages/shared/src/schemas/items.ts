@@ -1,9 +1,11 @@
 import { z } from 'zod';
 import { LIMITS } from '../constants/limits.js';
-import { zIndent, zNoteItem } from './notes.js';
+import { zIndent, zItemHtml, zNoteItem } from './notes.js';
 
 export const zCreateItemInput = z.object({
   text: z.string().max(LIMITS.itemTextMax).default(''),
+  /** The rich form; when present it wins and `text` is derived from it. */
+  html: zItemHtml.optional(),
   checked: z.boolean().default(false),
   indent: zIndent.default(0),
   /** Explicit fractional position; when absent the server honors the
@@ -15,6 +17,8 @@ export type CreateItemInput = z.infer<typeof zCreateItemInput>;
 export const zPatchItemInput = z
   .object({
     text: z.string().max(LIMITS.itemTextMax),
+    /** The rich form; when present it wins and `text` is derived from it. */
+    html: zItemHtml,
     checked: z.boolean(),
     indent: zIndent,
     position: z.string().max(256),

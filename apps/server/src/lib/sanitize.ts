@@ -1,7 +1,9 @@
 import {
+  itemFields,
   NOTE_HTML_TAGS,
   NOTE_LINK_SCHEMES,
   noteLinkHref,
+  parseItemHtml,
   parseNoteLinkHref,
 } from '@openkeep/shared';
 import sanitizeHtml from 'sanitize-html';
@@ -66,4 +68,22 @@ const URL_RE = /https?:\/\/[^\s<>"']+/i;
 
 export function detectLinks(text: string): boolean {
   return URL_RE.test(text);
+}
+
+/**
+ * A checklist item's rich form (COMP-02): one p/h1/h2 block with
+ * bold/italic/underline, nothing else. The allowlist strips everything the
+ * vocabulary does not have (scripts with their content, attributes, links);
+ * the canonical rebuild then writes the item afresh from its text runs, so the
+ * stored string is always one this app produced.
+ */
+const ITEM_OPTIONS: sanitizeHtml.IOptions = {
+  allowedTags: ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'div', 'strong', 'em', 'u', 'b', 'i'],
+  allowedAttributes: {},
+  disallowedTagsMode: 'discard',
+};
+
+export function sanitizeItemHtml(html: string): { text: string; html: string } {
+  const rich = parseItemHtml(sanitizeHtml(html, ITEM_OPTIONS));
+  return itemFields(rich);
 }

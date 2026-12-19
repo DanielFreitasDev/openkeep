@@ -58,7 +58,8 @@ describe('buildDocHtml', () => {
     const html = buildDocHtml({
       ...base,
       title: 'List',
-      bodyHtml: '<p>ignored for lists</p>',
+      // A blank leftover body (an old editor bug wrote these over lists) is not text.
+      bodyHtml: '<p></p>',
       items: [
         { text: 'a < b', checked: false, indent: 0 },
         { text: 'done', checked: true, indent: 1 },
@@ -67,7 +68,16 @@ describe('buildDocHtml', () => {
     expect(html).toContain(
       '<h1><b>List</b></h1><p>☐ a &lt; b</p><p style="margin-left:36pt">☑ <s>done</s></p>',
     );
-    expect(html).not.toContain('ignored');
+  });
+
+  it('writes a mixed note’s text, then its checklist (DECISIONS #72)', () => {
+    const html = buildDocHtml({
+      ...base,
+      title: 'Trip',
+      bodyHtml: '<p>Pack light</p>',
+      items: [{ text: 'socks', checked: false, indent: 0 }],
+    });
+    expect(html).toContain('<h1><b>Trip</b></h1><p>Pack light</p><p>☐ socks</p>');
   });
 });
 

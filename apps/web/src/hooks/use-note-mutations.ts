@@ -84,7 +84,8 @@ export function useNoteMutations() {
   });
 
   const convert = useMutation({
-    mutationFn: ({ id, to }: { id: string; to: 'text' | 'list' }) => apiNotes.convertNote(id, to),
+    mutationFn: ({ id, to, keepText }: { id: string; to: 'text' | 'list'; keepText?: boolean }) =>
+      apiNotes.convertNote(id, to, keepText),
     onSuccess: (note) => setNotes((old) => upsertNote(old, note)),
   });
 

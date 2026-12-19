@@ -2035,6 +2035,10 @@
                               "type": "string",
                               "maxLength": 1000
                             },
+                            "html": {
+                              "type": "string",
+                              "maxLength": 32000
+                            },
                             "checked": {
                               "type": "boolean"
                             },
@@ -2061,6 +2065,7 @@
                           "required": [
                             "id",
                             "text",
+                            "html",
                             "checked",
                             "indent",
                             "position"
@@ -2402,6 +2407,10 @@
                           "type": "string",
                           "maxLength": 1000
                         },
+                        "html": {
+                          "type": "string",
+                          "maxLength": 32000
+                        },
                         "checked": {
                           "default": false,
                           "type": "boolean"
@@ -2515,6 +2524,10 @@
                             "type": "string",
                             "maxLength": 1000
                           },
+                          "html": {
+                            "type": "string",
+                            "maxLength": 32000
+                          },
                           "checked": {
                             "type": "boolean"
                           },
@@ -2541,6 +2554,7 @@
                         "required": [
                           "id",
                           "text",
+                          "html",
                           "checked",
                           "indent",
                           "position"
@@ -2897,6 +2911,10 @@
                             "type": "string",
                             "maxLength": 1000
                           },
+                          "html": {
+                            "type": "string",
+                            "maxLength": 32000
+                          },
                           "checked": {
                             "type": "boolean"
                           },
@@ -2923,6 +2941,7 @@
                         "required": [
                           "id",
                           "text",
+                          "html",
                           "checked",
                           "indent",
                           "position"
@@ -3654,6 +3673,10 @@
                             "type": "string",
                             "maxLength": 1000
                           },
+                          "html": {
+                            "type": "string",
+                            "maxLength": 32000
+                          },
                           "checked": {
                             "type": "boolean"
                           },
@@ -3680,6 +3703,7 @@
                         "required": [
                           "id",
                           "text",
+                          "html",
                           "checked",
                           "indent",
                           "position"
@@ -4036,6 +4060,10 @@
                             "type": "string",
                             "maxLength": 1000
                           },
+                          "html": {
+                            "type": "string",
+                            "maxLength": 32000
+                          },
                           "checked": {
                             "type": "boolean"
                           },
@@ -4062,6 +4090,7 @@
                         "required": [
                           "id",
                           "text",
+                          "html",
                           "checked",
                           "indent",
                           "position"
@@ -4446,6 +4475,10 @@
                             "type": "string",
                             "maxLength": 1000
                           },
+                          "html": {
+                            "type": "string",
+                            "maxLength": 32000
+                          },
                           "checked": {
                             "type": "boolean"
                           },
@@ -4472,6 +4505,7 @@
                         "required": [
                           "id",
                           "text",
+                          "html",
                           "checked",
                           "indent",
                           "position"
@@ -4786,6 +4820,9 @@
                       "text",
                       "list"
                     ]
+                  },
+                  "keepText": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -4850,6 +4887,10 @@
                             "type": "string",
                             "maxLength": 1000
                           },
+                          "html": {
+                            "type": "string",
+                            "maxLength": 32000
+                          },
                           "checked": {
                             "type": "boolean"
                           },
@@ -4876,6 +4917,7 @@
                         "required": [
                           "id",
                           "text",
+                          "html",
                           "checked",
                           "indent",
                           "position"
@@ -5302,6 +5344,10 @@
                             "type": "string",
                             "maxLength": 1000
                           },
+                          "html": {
+                            "type": "string",
+                            "maxLength": 32000
+                          },
                           "checked": {
                             "type": "boolean"
                           },
@@ -5328,6 +5374,7 @@
                         "required": [
                           "id",
                           "text",
+                          "html",
                           "checked",
                           "indent",
                           "position"
@@ -5784,6 +5831,10 @@
                             "type": "string",
                             "maxLength": 1000
                           },
+                          "html": {
+                            "type": "string",
+                            "maxLength": 32000
+                          },
                           "checked": {
                             "type": "boolean"
                           },
@@ -5810,6 +5861,7 @@
                         "required": [
                           "id",
                           "text",
+                          "html",
                           "checked",
                           "indent",
                           "position"
@@ -6123,6 +6175,10 @@
                     "type": "string",
                     "maxLength": 1000
                   },
+                  "html": {
+                    "type": "string",
+                    "maxLength": 32000
+                  },
                   "checked": {
                     "default": false,
                     "type": "boolean"
@@ -6182,6 +6238,10 @@
                       "type": "string",
                       "maxLength": 1000
                     },
+                    "html": {
+                      "type": "string",
+                      "maxLength": 32000
+                    },
                     "checked": {
                       "type": "boolean"
                     },
@@ -6208,6 +6268,7 @@
                   "required": [
                     "id",
                     "text",
+                    "html",
                     "checked",
                     "indent",
                     "position"
@@ -6235,6 +6296,10 @@
                   "text": {
                     "type": "string",
                     "maxLength": 1000
+                  },
+                  "html": {
+                    "type": "string",
+                    "maxLength": 32000
                   },
                   "checked": {
                     "type": "boolean"
@@ -6306,6 +6371,10 @@
                           "type": "string",
                           "maxLength": 1000
                         },
+                        "html": {
+                          "type": "string",
+                          "maxLength": 32000
+                        },
                         "checked": {
                           "type": "boolean"
                         },
@@ -6332,6 +6401,7 @@
                       "required": [
                         "id",
                         "text",
+                        "html",
                         "checked",
                         "indent",
                         "position"
@@ -6351,6 +6421,10 @@
                           "text": {
                             "type": "string",
                             "maxLength": 1000
+                          },
+                          "html": {
+                            "type": "string",
+                            "maxLength": 32000
                           },
                           "checked": {
                             "type": "boolean"
@@ -6378,6 +6452,7 @@
                         "required": [
                           "id",
                           "text",
+                          "html",
                           "checked",
                           "indent",
                           "position"
@@ -6485,6 +6560,10 @@
                             "type": "string",
                             "maxLength": 1000
                           },
+                          "html": {
+                            "type": "string",
+                            "maxLength": 32000
+                          },
                           "checked": {
                             "type": "boolean"
                           },
@@ -6511,6 +6590,7 @@
                         "required": [
                           "id",
                           "text",
+                          "html",
                           "checked",
                           "indent",
                           "position"
@@ -6575,6 +6655,10 @@
                             "type": "string",
                             "maxLength": 1000
                           },
+                          "html": {
+                            "type": "string",
+                            "maxLength": 32000
+                          },
                           "checked": {
                             "type": "boolean"
                           },
@@ -6601,6 +6685,7 @@
                         "required": [
                           "id",
                           "text",
+                          "html",
                           "checked",
                           "indent",
                           "position"
@@ -7174,6 +7259,10 @@
                               "type": "string",
                               "maxLength": 1000
                             },
+                            "html": {
+                              "type": "string",
+                              "maxLength": 32000
+                            },
                             "checked": {
                               "type": "boolean"
                             },
@@ -7200,6 +7289,7 @@
                           "required": [
                             "id",
                             "text",
+                            "html",
                             "checked",
                             "indent",
                             "position"
@@ -10346,6 +10436,10 @@
                             "type": "string",
                             "maxLength": 1000
                           },
+                          "html": {
+                            "type": "string",
+                            "maxLength": 32000
+                          },
                           "checked": {
                             "type": "boolean"
                           },
@@ -10372,6 +10466,7 @@
                         "required": [
                           "id",
                           "text",
+                          "html",
                           "checked",
                           "indent",
                           "position"

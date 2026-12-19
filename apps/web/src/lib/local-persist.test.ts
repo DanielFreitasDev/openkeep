@@ -83,7 +83,7 @@ describe('local persistence', () => {
       title: 'bank pin',
       bodyHtml: '<p>1234</p>',
       hasLinks: true,
-      items: [{ id: 'i', text: 'x', checked: false, indent: 0, position: 'a0' }],
+      items: [{ id: 'i', text: 'x', html: '', checked: false, indent: 0, position: 'a0' }],
     });
     qc.setQueryData(['notes'], [secret]);
     const p = startPersistence(qc, db, { throttleMs: 0 });

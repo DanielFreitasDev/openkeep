@@ -70,6 +70,7 @@ describe('estimateNoteHeight', () => {
     const item = (i: number, checked = false) => ({
       id: `i${i}`,
       text: 'todo',
+      html: '',
       checked,
       indent: 0 as const,
       position: `a${i}`,

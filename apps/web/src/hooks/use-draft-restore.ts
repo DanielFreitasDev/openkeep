@@ -76,6 +76,7 @@ export function useDraftRestore() {
         patch.items = draft.items.rows.map((r) => ({
           id: r.id ?? r.key,
           text: r.text,
+          html: r.html ?? '',
           checked: r.checked,
           indent: r.indent,
           position: r.position,
@@ -151,6 +152,9 @@ export function useDraftRestore() {
             row.id
               ? patchItemApi(id, row.id, {
                   text: row.text,
+                  // Drafts from before rich items carry no html: their text
+                  // alone keeps whatever block the item has.
+                  ...(row.html !== undefined ? { html: row.html } : {}),
                   checked: row.checked,
                   indent: row.indent,
                   position: row.position,
@@ -163,6 +167,7 @@ export function useDraftRestore() {
                 ? Promise.resolve(null)
                 : createItemApi(id, {
                     text: row.text,
+                    ...(row.html !== undefined ? { html: row.html } : {}),
                     checked: row.checked,
                     indent: row.indent,
                     position: row.position,

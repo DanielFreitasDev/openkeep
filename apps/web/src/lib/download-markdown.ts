@@ -17,6 +17,7 @@ export function downloadNoteMarkdown(note: FullNote): void {
     bodyHtml: note.bodyHtml,
     items: note.items.map((item) => ({
       text: item.text,
+      html: item.html,
       checked: item.checked,
       indent: item.indent,
     })),

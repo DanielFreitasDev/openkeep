@@ -67,10 +67,11 @@ export async function embeddingText(db: Db, noteId: string): Promise<string> {
       : [];
   const extra: string[] = [];
   for (const source of extraTextSources) extra.push(...(await source(db, noteId)));
-  // A list's body is a hidden leftover of its text days, not what it says.
+  // A list's body text is '' unless it is a mixed note's text (DECISIONS #72),
+  // which is what the note says as much as its items.
   const own = noteAsText({
     title: note.title,
-    bodyText: note.type === 'list' ? '' : note.bodyText,
+    bodyText: note.bodyText,
     items,
   });
   return [own, ...extra.map((t) => t.trim()).filter((t) => t !== '')]

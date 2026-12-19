@@ -27,8 +27,8 @@ describe('noteCard', () => {
       color: 'coral',
       labelIds: ['l1'],
       items: [
-        { id: 'i1', text: 'a', checked: true, indent: 0, position: 'a0' },
-        { id: 'i2', text: 'b', checked: false, indent: 0, position: 'a1' },
+        { id: 'i1', text: 'a', html: '', checked: true, indent: 0, position: 'a0' },
+        { id: 'i2', text: 'b', html: '', checked: false, indent: 0, position: 'a1' },
       ],
     });
     const card = noteCard(note, new Map([['l1', 'mercado']]));
@@ -63,7 +63,7 @@ describe('noteRender', () => {
 
     const list = client.seedNote({
       type: 'list',
-      items: [{ id: 'i1', text: 'x', checked: false, indent: 1, position: 'zz' }],
+      items: [{ id: 'i1', text: 'x', html: '', checked: false, indent: 1, position: 'zz' }],
     });
     const renderedList = noteRender(list, new Map());
     expect(renderedList.items).toEqual([{ id: 'i1', text: 'x', checked: false, indent: 1 }]);

@@ -8,6 +8,11 @@ export const LIMITS = {
   noteBodyHtmlMax: 100_000,
   /** Checklist item text cap. */
   itemTextMax: 1_000,
+  /**
+   * Backstop for an item's rich form (COMP-02): even with every character
+   * formatted differently from its neighbours, 1,000 characters fit.
+   */
+  itemHtmlMax: 32_000,
   /** ~1,000 checklist items per note (Keep parity). */
   itemsPerNoteMax: 1_000,
   /** 50 labels per account (Keep parity). */

@@ -2,7 +2,7 @@
  * "Print" / "Save as PDF" for one note.
  *
  * The page that reaches the printer is built here instead of printing the open
- * editor: the title and the checklist rows are native textareas, which print
+ * editor: the title is a native textarea and the checklist rows editable fields, which print
  * clipped to their scroll height, and the modal would drag the whole app chrome
  * onto the paper. So the sheet is a plain article appended to <body>, hidden on
  * screen and revealed only inside `@media print` (styles/app.css), where
@@ -13,8 +13,12 @@
  * including edits the autosave still owes.
  */
 
+import { richItemOf, runsToInlineHtml } from '@openkeep/shared';
+
 export interface PrintItem {
   text: string;
+  /** The item's rich form (COMP-02); `''` when plain. */
+  html?: string;
   checked: boolean;
   indent: 0 | 1;
 }
@@ -22,7 +26,7 @@ export interface PrintItem {
 export interface PrintNoteData {
   /** Empty when the note has no title — the sheet then starts at the content. */
   title: string;
-  /** Sanitized note html; empty for checklists. */
+  /** Sanitized note html; empty for checklists, a mixed note's text above them. */
   bodyHtml: string;
   /** Checklist rows in the order the editor shows them. */
   items: PrintItem[];
@@ -59,9 +63,8 @@ export function buildPrintSheet(data: PrintNoteData): HTMLElement {
     article.append(img);
   }
 
-  if (data.items.length > 0) {
-    article.append(itemList(data.items));
-  } else if (data.bodyHtml) {
+  // A mixed note (DECISIONS #72) prints its text, then its checklist.
+  if (data.bodyHtml) {
     const body = document.createElement('div');
     body.className = 'note-body print-body';
     // Server-sanitized allowlist html — the same contract the card preview and
@@ -69,6 +72,7 @@ export function buildPrintSheet(data: PrintNoteData): HTMLElement {
     body.innerHTML = data.bodyHtml;
     article.append(body);
   }
+  if (data.items.length > 0) article.append(itemList(data.items));
 
   if (data.meta.length > 0) {
     const footer = document.createElement('footer');
@@ -97,8 +101,15 @@ function itemList(items: PrintItem[]): HTMLElement {
     box.textContent = item.checked ? '☑' : '☐';
 
     const text = document.createElement('span');
-    text.className = 'print-text';
-    text.textContent = item.text;
+    text.className = 'print-text list-item-text';
+    if (item.html) {
+      // The item's canonical html (COMP-02): escaped text in strong/em/u.
+      const rich = richItemOf({ text: item.text, html: item.html });
+      text.dataset.block = rich.block;
+      text.innerHTML = runsToInlineHtml(rich.runs);
+    } else {
+      text.textContent = item.text;
+    }
 
     row.append(box, text);
     list.append(row);

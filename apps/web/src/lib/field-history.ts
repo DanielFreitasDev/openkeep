@@ -1,8 +1,8 @@
 /**
  * Session undo/redo for the two surfaces TipTap does not cover: the note
- * title and the checklist items, both native textareas with no history of
- * their own beyond the browser's per-field one (which the controlled item
- * inputs defeat anyway).
+ * title (a native textarea) and the checklist items (rich text fields whose
+ * browser history this app turns off), neither with a history of its own
+ * that could follow the item ops.
  *
  * A step is a whole snapshot rather than an inverse operation: the item ops
  * are already a small algebra (add, split, merge, check with cascade, indent,
@@ -17,6 +17,8 @@
 export interface HistoryItem {
   key: string;
   text: string;
+  /** The item's rich form (`''` when plain): formatting is a step like typing. */
+  html: string;
   checked: boolean;
   indent: 0 | 1;
   position: string;
@@ -56,6 +58,7 @@ function sameItems(a: readonly HistoryItem[] | null, b: readonly HistoryItem[] |
       y !== undefined &&
       x.key === y.key &&
       x.text === y.text &&
+      x.html === y.html &&
       x.checked === y.checked &&
       x.indent === y.indent &&
       x.position === y.position

@@ -13,19 +13,10 @@ import { userSettings } from '../../db/schema/settings.js';
 import { AppError, errors } from '../../lib/errors.js';
 import { assertNoteAccess, assertNotTrashed } from '../notes/access.js';
 import { maybeSnapshot } from '../notes/service.js';
+import { itemContent, toItemDto as toDto } from './content.js';
 
 type ItemRow = typeof noteItems.$inferSelect;
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
-
-function toDto(row: ItemRow): NoteItem {
-  return {
-    id: row.id,
-    text: row.text,
-    checked: row.checked,
-    indent: (row.indent === 1 ? 1 : 0) as 0 | 1,
-    position: row.position,
-  };
-}
 
 async function orderedItems(db: Db | Tx, noteId: string): Promise<ItemRow[]> {
   return db
@@ -78,11 +69,13 @@ export async function createItem(
         : positionBefore(items[0]?.position ?? null);
     }
 
+    const content = itemContent(input) ?? { text: '', html: '' };
     const [created] = await tx
       .insert(noteItems)
       .values({
         noteId,
-        text: input.text,
+        text: content.text,
+        html: content.html,
         checked: input.checked,
         indent: input.indent,
         position,
@@ -116,9 +109,11 @@ export async function patchItem(
     if (!existing) throw errors.notFound();
     await maybeSnapshot(tx, note, userId);
 
+    const { text, html, ...rest } = patch;
+    const content = itemContent({ text, html }, existing);
     const [updated] = await tx
       .update(noteItems)
-      .set(patch)
+      .set({ ...rest, ...(content ?? {}) })
       .where(eq(noteItems.id, itemId))
       .returning();
     const item = updated!;

@@ -14,7 +14,17 @@ import type {
   NoteColor,
   SetReminder,
 } from '@openkeep/shared';
-import { htmlToPlainText, LIMITS } from '@openkeep/shared';
+import {
+  bodyHtmlToItems,
+  deleteItemRange,
+  htmlToPlainText,
+  itemFields,
+  itemsToBodyHtml,
+  joinItems,
+  LIMITS,
+  richItemOf,
+  splitItem,
+} from '@openkeep/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { EditorContent, useEditor } from '@tiptap/react';
@@ -48,9 +58,21 @@ import { useNoteMutations } from '../../hooks/use-note-mutations.js';
 import { useReminderMutations } from '../../hooks/use-reminder-mutations.js';
 import { useReorderFlip } from '../../hooks/use-reorder-flip.js';
 import { labelSuggestions } from '../../lib/ai-api.js';
+import {
+  type ComposerRow,
+  type ComposerSnapshot,
+  createComposerHistory,
+  dropComposerFuture,
+  EMPTY_COMPOSER,
+  recordComposerStep,
+  redoComposer,
+  undoComposer,
+} from '../../lib/composer-history.js';
 import type { DraftInvite } from '../../lib/drafts.js';
 import { clearComposerDraft, saveComposerDraft } from '../../lib/drafts.js';
 import { liftedRowPreview } from '../../lib/drag-preview.js';
+import { itemSelection, setItemSelection } from '../../lib/item-dom.js';
+import { applyItemFormat, type ItemFormatState, itemFormatState } from '../../lib/item-format.js';
 import { labelsQuery } from '../../lib/labels-api.js';
 import { selectHasTemplates } from '../../lib/note-selectors.js';
 import { notesQuery } from '../../lib/notes-api.js';
@@ -70,16 +92,25 @@ import { LabelPicker } from '../labels/LabelPicker.js';
 import { SUGGEST_MIN_CHARS } from '../labels/LabelSuggestions.js';
 import { keepMenuDisabledClass, keepMenuItemClass, keepMenuPopupClass } from '../menu-styles.js';
 import { AiListForm } from './AiListForm.js';
-import { FormatBar } from './FormatBar.js';
+import { FormatBar, ItemFormatBar } from './FormatBar.js';
 import { ListIndentTip } from './ListIndentTip.js';
 import { NotePicker, pickNoteLink } from './NotePicker.js';
 import { PalettePopover } from './PalettePopover.js';
 import { ReminderChip } from './ReminderChip.js';
 import { ReminderPicker } from './ReminderPicker.js';
+import { type ItemFormat, itemFormatFromKey, RichItemField } from './RichItemField.js';
 import { ShareDialog } from './ShareDialog.js';
 import { TemplatePickerDialog } from './TemplatePickerDialog.js';
 
 const EMPTY_BINDINGS: Record<string, (e: KeyboardEvent) => void> = {};
+const EMPTY_ROW = { text: '', html: '' };
+
+/** The draft's rows as the items a new note is created with (empty rows dropped). */
+function draftItems(rows: readonly ComposerRow[]) {
+  return rows
+    .filter((r) => r.text.trim() !== '')
+    .map((r) => ({ text: r.text, html: r.html, checked: false, indent: 0 as const }));
+}
 
 /** An image chosen before the note exists; uploaded once it does. */
 interface PendingImage {
@@ -116,8 +147,14 @@ export function Composer({
 
   const [expanded, setExpanded] = useState(false);
   const [mode, setMode] = useState<'text' | 'list'>('text');
+  /**
+   * A list draft that also has text above it (R13, an OpenKeep extra): saved
+   * as a list note whose body is that text (DECISIONS #72).
+   */
+  const [mixed, setMixed] = useState(false);
+  const showBody = mode === 'text' || mixed;
   const [title, setTitle] = useState('');
-  const [listRows, setListRows] = useState<{ key: string; text: string }[]>([]);
+  const [listRows, setListRows] = useState<ComposerRow[]>([]);
   const [pinned, setPinned] = useState(false);
   const [color, setColor] = useState<NoteColor>('default');
   const [background, setBackground] = useState<NoteBackground>('none');
@@ -175,9 +212,9 @@ export function Composer({
   const imageInputRef = useRef<HTMLInputElement | null>(null);
 
   // ------------------------------------------------------------- list rows
-  /** The row that should hold the caret after the next render (a new one). */
-  const focusRowRef = useRef<string | null>(null);
-  const listInputRefs = useRef(new Map<string, HTMLInputElement>());
+  /** The row that should hold the caret after the next render, and where in it. */
+  const focusRowRef = useRef<{ key: string; start: number; end: number } | null>(null);
+  const listInputRefs = useRef(new Map<string, HTMLDivElement>());
   const listRowRefs = useRef(new Map<string, HTMLElement>());
   /** The row being dragged right now — it leaves a gap while it travels. */
   const [dragRowKey, setDragRowKey] = useState<string | null>(null);
@@ -189,29 +226,135 @@ export function Composer({
   listRowsRef.current = listRows;
 
   useLayoutEffect(() => {
-    const key = focusRowRef.current;
-    if (key === null) return;
-    const el = listInputRefs.current.get(key);
+    const req = focusRowRef.current;
+    if (req === null) return;
+    const el = listInputRefs.current.get(req.key);
     if (!el) return;
     focusRowRef.current = null;
     el.focus();
+    setItemSelection(el, req.start, req.end);
   });
 
-  /** Insert an empty row after `afterKey` (null = at the top) and focus it. */
-  const addListRow = useCallback((afterKey: string | null) => {
-    const key = crypto.randomUUID();
-    focusRowRef.current = key;
-    setListRows((rows) => {
-      const idx = afterKey === null ? -1 : rows.findIndex((r) => r.key === afterKey);
-      const next = [...rows];
-      next.splice(idx + 1, 0, { key, text: '' });
-      return next;
-    });
+  // ------------------------------------------------------------- undo/redo
+  /**
+   * The composer's own history (COMP-03): the switch between a note and a
+   * list, and the list's rows. TipTap keeps the body's typing; the buttons
+   * and Ctrl+Z reach for whichever surface was edited last.
+   */
+  const historyRef = useRef(createComposerHistory());
+  const [historyDepth, setHistoryDepth] = useState({ undo: 0, redo: 0 });
+  const syncHistory = useCallback(() => {
+    const { past, future } = historyRef.current;
+    setHistoryDepth((prev) =>
+      prev.undo === past.length && prev.redo === future.length
+        ? prev
+        : { undo: past.length, redo: future.length },
+    );
   }, []);
+  const lastSurfaceRef = useRef<'body' | 'fields'>('fields');
 
-  const removeListRow = useCallback((key: string) => {
-    setListRows((rows) => rows.filter((r) => r.key !== key));
-  }, []);
+  /** Rows changed by the user: on screen, and one step of the history. */
+  const commitRows = (next: ComposerRow[], groupKey: string | null) => {
+    listRowsRef.current = next;
+    setListRows(next);
+    lastSurfaceRef.current = 'fields';
+    historyRef.current = recordComposerStep(
+      historyRef.current,
+      { ...historyRef.current.present, mode, mixed, rows: next },
+      groupKey,
+      Date.now(),
+    );
+    syncHistory();
+  };
+
+  /** Insert an empty row after `afterKey` (null = at the top) and focus it. */
+  const addListRow = (
+    afterKey: string | null,
+    seed: { text: string; html: string } = EMPTY_ROW,
+  ) => {
+    const key = crypto.randomUUID();
+    focusRowRef.current = { key, start: 0, end: 0 };
+    const rows = listRowsRef.current;
+    const idx = afterKey === null ? -1 : rows.findIndex((r) => r.key === afterKey);
+    const next = [...rows];
+    next.splice(idx + 1, 0, { key, ...seed });
+    return next;
+  };
+
+  const removeListRow = (key: string) => {
+    commitRows(
+      listRowsRef.current.filter((r) => r.key !== key),
+      null,
+    );
+  };
+
+  /** Enter: split at the caret, both halves keeping their marks (as in the editor). */
+  const splitListRow = (key: string, caret: number, end = caret) => {
+    const row = listRowsRef.current.find((r) => r.key === key);
+    if (!row) return;
+    const rich = deleteItemRange(richItemOf(row), caret, end);
+    const [head, tail] = splitItem(rich, Math.min(caret, end)).map(itemFields) as [
+      { text: string; html: string },
+      { text: string; html: string },
+    ];
+    const withHead = listRowsRef.current.map((r) => (r.key === key ? { ...r, ...head } : r));
+    listRowsRef.current = withHead;
+    commitRows(addListRow(key, tail), null);
+  };
+
+  /** Backspace at the start of a row: it joins the row above. */
+  const mergeListRow = (key: string) => {
+    const rows = listRowsRef.current;
+    const idx = rows.findIndex((r) => r.key === key);
+    const prev = rows[idx - 1];
+    const row = rows[idx];
+    if (!prev || !row) return;
+    const joined = itemFields(joinItems(richItemOf(prev), richItemOf(row)));
+    focusRowRef.current = { key: prev.key, start: prev.text.length, end: prev.text.length };
+    commitRows(
+      rows.filter((r) => r.key !== key).map((r) => (r.key === prev.key ? { ...r, ...joined } : r)),
+      null,
+    );
+  };
+
+  // ------------------------------------------------------- item formatting
+  /** The row the "A" bar formats, and its last selection (the bar takes focus). */
+  const activeRowRef = useRef<{ key: string; start: number; end: number } | null>(null);
+  const [itemFormat, setItemFormat] = useState<ItemFormatState | null>(null);
+  /** In a mixed draft, the half that had the caret last is what the bar formats. */
+  const [formatTarget, setFormatTarget] = useState<'body' | 'items'>('body');
+
+  const trackRow = (key: string) => {
+    const el = listInputRefs.current.get(key);
+    const selection = el ? itemSelection(el) : null;
+    if (selection) activeRowRef.current = { key, ...selection };
+    else if (activeRowRef.current?.key !== key) activeRowRef.current = { key, start: 0, end: 0 };
+    setFormatTarget('items');
+    const active = activeRowRef.current;
+    const row = active && listRowsRef.current.find((r) => r.key === active.key);
+    setItemFormat(row && active ? itemFormatState(row, active.start, active.end, el) : null);
+  };
+
+  const formatRow = (command: ItemFormat) => {
+    const active = activeRowRef.current;
+    const row = active && listRowsRef.current.find((r) => r.key === active.key);
+    if (!active || !row) return;
+    const el = listInputRefs.current.get(row.key);
+    const live = el && document.activeElement === el ? itemSelection(el) : null;
+    const start = live?.start ?? active.start;
+    const end = live?.end ?? active.end;
+    activeRowRef.current = { key: row.key, start, end };
+    const fields = applyItemFormat(row, command, start, end, el);
+    if (fields !== null) {
+      focusRowRef.current = { key: row.key, start, end };
+      commitRows(
+        listRowsRef.current.map((r) => (r.key === row.key ? { ...r, ...fields } : r)),
+        null,
+      );
+    }
+    const updated = { ...row, ...(fields ?? {}) };
+    setItemFormat(itemFormatState(updated, start, end, el));
+  };
 
   /** The slot the pointer is over, or null when it names no new one. */
   const slotUnderPointer = useCallback((key: string, location: DragLocationHistory) => {
@@ -222,6 +365,9 @@ export function Composer({
     const before = location.current.input.clientY < rect.top + rect.height / 2;
     return dropSlot(listRowsRef.current, key, overKey, before);
   }, []);
+
+  const commitRowsRef = useRef(commitRows);
+  commitRowsRef.current = commitRows;
 
   // Reorder by dragging a row's handle. Rows here are plain array order (the
   // note does not exist yet, so there are no fractional positions to patch) —
@@ -245,7 +391,7 @@ export function Composer({
         // answer.
         const slot = slotUnderPointer(key, location) ?? dropIndexRef.current;
         if (slot === null) return;
-        setListRows((rows) => moveToSlot(rows, key, slot));
+        commitRowsRef.current(moveToSlot(listRowsRef.current, key, slot), null);
       },
     });
   }, [slotUnderPointer]);
@@ -289,7 +435,14 @@ export function Composer({
         // expanded body stays the same "Take a note…" control as the collapsed row.
         attributes: { role: 'textbox', 'aria-multiline': 'true', 'aria-label': t('takeANote') },
       },
-      onUpdate: () => setDraftTick((n) => n + 1),
+      onUpdate: () => {
+        setDraftTick((n) => n + 1);
+        lastSurfaceRef.current = 'body';
+        // Typing after an undo makes the undone step unreachable.
+        historyRef.current = dropComposerFuture(historyRef.current);
+        syncHistory();
+      },
+      onFocus: () => setFormatTarget('body'),
     },
     [extras],
   );
@@ -301,11 +454,8 @@ export function Composer({
   useEffect(() => {
     if (!expanded) return;
     const timer = setTimeout(() => {
-      const bodyHtml = mode === 'text' && editor && !editor.isEmpty ? editor.getHTML() : '';
-      const items = listRows
-        .map((r) => r.text)
-        .filter((x) => x.trim() !== '')
-        .map((text) => ({ text, checked: false, indent: 0 as const }));
+      const bodyHtml = showBody && editor && !editor.isEmpty ? editor.getHTML() : '';
+      const items = mode === 'list' ? draftItems(listRows) : [];
       const hasContent = title.trim() !== '' || bodyHtml !== '' || items.length > 0;
       if (!hasContent) {
         if (!savingRef.current) clearComposerDraft();
@@ -332,6 +482,7 @@ export function Composer({
   }, [
     expanded,
     mode,
+    showBody,
     title,
     listRows,
     pinned,
@@ -349,9 +500,15 @@ export function Composer({
     setAiList(null);
     setExpanded(false);
     setMode('text');
+    setMixed(false);
     setTitle('');
     editor?.commands.clearContent();
     setListRows([]);
+    historyRef.current = createComposerHistory();
+    syncHistory();
+    activeRowRef.current = null;
+    setItemFormat(null);
+    setFormatTarget('body');
     setPinned(false);
     setColor('default');
     setBackground('none');
@@ -379,11 +536,8 @@ export function Composer({
     archive?: boolean;
     onKept?: (id: string | null) => void;
   } = {}) => {
-    const items = listRows
-      .map((r) => r.text)
-      .filter((x) => x.trim() !== '')
-      .map((text) => ({ text, checked: false, indent: 0 as const }));
-    const bodyHtml = mode === 'text' && editor && !editor.isEmpty ? editor.getHTML() : '';
+    const items = mode === 'list' ? draftItems(listRows) : [];
+    const bodyHtml = showBody && editor && !editor.isEmpty ? editor.getHTML() : '';
     // Snapshot the draft: reset() runs before the create resolves.
     const draft = {
       type: mode,
@@ -401,7 +555,8 @@ export function Composer({
     // A reminder alone is content to Keep: the note is kept, empty but for it.
     const hasContent =
       draft.title !== '' ||
-      (mode === 'text' ? bodyHtml !== '' : items.length > 0) ||
+      bodyHtml !== '' ||
+      items.length > 0 ||
       draft.files.length > 0 ||
       draft.reminder !== null;
     // Reuse the mirrored draft id so the queued create and the draft agree;
@@ -488,16 +643,102 @@ export function Composer({
   const applyAiList = (result: AiListResult) => {
     setMode('list');
     setTitle(result.title);
-    setListRows(result.items.map((text) => ({ key: crypto.randomUUID(), text })));
+    const rows = result.items.map((text) => ({ key: crypto.randomUUID(), text, html: '' }));
+    setListRows(rows);
+    historyRef.current = createComposerHistory({ ...EMPTY_COMPOSER, mode: 'list', rows });
+    syncHistory();
     setAiList('drafted');
   };
 
+  /** The draft as it reads right now, body included. */
+  const liveSnapshot = (): ComposerSnapshot => ({
+    mode,
+    mixed,
+    rows: listRowsRef.current,
+    bodyHtml: editor && !editor.isEmpty ? editor.getHTML() : '',
+  });
+
+  /**
+   * A switch between a note and a list is one step: the present is first
+   * brought up to date (the body's typing is TipTap's and not recorded), so
+   * undoing the switch gives back the draft exactly as it was.
+   */
+  const recordSwitch = (before: ComposerSnapshot, after: ComposerSnapshot) => {
+    historyRef.current = recordComposerStep(
+      { ...historyRef.current, present: before, group: null },
+      after,
+      null,
+      Date.now(),
+    );
+    lastSurfaceRef.current = 'fields';
+    syncHistory();
+  };
+
+  /** Put the draft back the way a step remembers it (undo/redo). */
+  const applySnapshot = (snapshot: ComposerSnapshot, live: ComposerSnapshot) => {
+    setMode(snapshot.mode);
+    setMixed(snapshot.mixed);
+    listRowsRef.current = [...snapshot.rows];
+    setListRows([...snapshot.rows]);
+    // The body only comes back with a switch: typing in it is TipTap's to undo.
+    if (editor && (live.mode !== snapshot.mode || live.mixed !== snapshot.mixed)) {
+      editor
+        .chain()
+        .setMeta('addToHistory', false)
+        .setContent(snapshot.bodyHtml, { emitUpdate: false })
+        .run();
+    }
+    if (snapshot.mode === 'list') {
+      const last = snapshot.rows.at(-1);
+      if (last)
+        focusRowRef.current = { key: last.key, start: last.text.length, end: last.text.length };
+    } else {
+      requestAnimationFrame(() => editor?.commands.focus('end'));
+    }
+  };
+
+  const runHistory = (dir: 'undo' | 'redo') => {
+    const bodyCan = (d: 'undo' | 'redo') =>
+      showBody && editor !== null && (d === 'undo' ? editor.can().undo() : editor.can().redo());
+    const body = () => {
+      if (!bodyCan(dir) || !editor) return false;
+      const chain = editor.chain().focus();
+      (dir === 'undo' ? chain.undo() : chain.redo()).run();
+      return true;
+    };
+    const fields = () => {
+      const live = liveSnapshot();
+      const next =
+        dir === 'undo'
+          ? undoComposer(historyRef.current, live)
+          : redoComposer(historyRef.current, live);
+      if (!next) return false;
+      historyRef.current = next;
+      syncHistory();
+      applySnapshot(next.present, live);
+      return true;
+    };
+    for (const run of lastSurfaceRef.current === 'body' ? [body, fields] : [fields, body]) {
+      if (run()) return;
+    }
+  };
+  const canUndo = historyDepth.undo > 0 || (showBody && (editor?.can().undo() ?? false));
+  const canRedo = historyDepth.redo > 0 || (showBody && (editor?.can().redo() ?? false));
+
   const startList = () => {
     const key = crypto.randomUUID();
+    const before = expanded ? liveSnapshot() : EMPTY_COMPOSER;
+    const rows = [{ key, text: '', html: '' }];
     setMode('list');
-    setListRows([{ key, text: '' }]);
+    setMixed(false);
+    listRowsRef.current = rows;
+    setListRows(rows);
+    // Keep: Undo is live right after "New list", and takes the composer back
+    // to "Take a note…".
+    if (!expanded) historyRef.current = createComposerHistory();
+    recordSwitch(before, { ...before, mode: 'list', mixed: false, rows });
     // Keep opens a new list with the caret already in its first item.
-    focusRowRef.current = key;
+    focusRowRef.current = { key, start: 0, end: 0 };
     setExpanded(true);
   };
 
@@ -528,29 +769,57 @@ export function Composer({
 
   // Keep's "Show checkboxes" turns the draft's lines into list items, and
   // "Hide checkboxes" turns the items back into lines.
+  // Formatting crosses both ways (COMP-02): paragraphs and headings become
+  // items with their marks, and back.
   const toggleCheckboxes = () => {
+    const before = liveSnapshot();
     if (mode === 'text') {
-      const lines = (editor?.getText({ blockSeparator: '\n' }) ?? '')
-        .split('\n')
-        .filter((line) => line.trim() !== '')
-        .map((line) => line.slice(0, LIMITS.itemTextMax));
-      const rows = (lines.length > 0 ? lines : ['']).map((text) => ({
+      const items = bodyHtmlToItems(editor?.getHTML() ?? '', LIMITS.itemTextMax);
+      const rows = (items.length > 0 ? items : [EMPTY_ROW]).map((item) => ({
         key: crypto.randomUUID(),
-        text,
+        text: item.text,
+        html: item.html,
       }));
-      editor?.commands.clearContent();
+      editor?.chain().setMeta('addToHistory', false).clearContent().run();
+      listRowsRef.current = rows;
       setListRows(rows);
       setMode('list');
-      focusRowRef.current = rows[rows.length - 1]?.key ?? null;
+      setMixed(false);
+      recordSwitch(before, { mode: 'list', mixed: false, rows, bodyHtml: '' });
+      const last = rows[rows.length - 1];
+      if (last)
+        focusRowRef.current = { key: last.key, start: last.text.length, end: last.text.length };
     } else {
-      const lines = listRows.map((r) => r.text).filter((text) => text.trim() !== '');
+      // A mixed draft's own text stays first; its items follow it.
+      const html = (mixed ? before.bodyHtml : '') + itemsToBodyHtml(listRowsRef.current);
+      listRowsRef.current = [];
       setListRows([]);
       setMode('text');
-      editor?.commands.setContent({
-        type: 'doc',
-        content: lines.map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] })),
-      });
+      setMixed(false);
+      editor?.chain().setMeta('addToHistory', false).setContent(html, { emitUpdate: false }).run();
+      recordSwitch(before, { mode: 'text', mixed: false, rows: [], bodyHtml: html });
     }
+  };
+
+  /** "Add checkboxes" (R13 extra): a checklist under the draft's text. */
+  const addChecklistToDraft = () => {
+    const before = liveSnapshot();
+    const key = crypto.randomUUID();
+    const rows = [{ key, text: '', html: '' }];
+    listRowsRef.current = rows;
+    setListRows(rows);
+    setMode('list');
+    setMixed(true);
+    recordSwitch(before, { ...before, mode: 'list', mixed: true, rows });
+    focusRowRef.current = { key, start: 0, end: 0 };
+  };
+
+  /** "Add text" (R13 extra): a text field above the draft's checklist. */
+  const addTextToDraft = () => {
+    const before = liveSnapshot();
+    setMixed(true);
+    recordSwitch(before, { ...before, mixed: true });
+    requestAnimationFrame(() => editor?.commands.focus('end'));
   };
 
   const addImages = (files: FileList | null) => {
@@ -657,7 +926,9 @@ export function Composer({
     <button
       type="button"
       className="relative flex h-[38px] w-full flex-none items-start p-[5px] text-left text-on-surface opacity-(--note-fade)"
-      onClick={() => addListRow(addItemsToBottom ? (listRows.at(-1)?.key ?? null) : null)}
+      onClick={() =>
+        commitRows(addListRow(addItemsToBottom ? (listRows.at(-1)?.key ?? null) : null), null)
+      }
     >
       <span className="absolute top-[10px] left-6 flex h-[18px] w-[18px] text-(--k-glyph)">
         <Icon svg={addSvg} size={18} />
@@ -691,6 +962,15 @@ export function Composer({
             e.preventDefault();
             refocusCollapsedRef.current = true;
             void save();
+          } else if (expanded && (e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key)) {
+            const dir = e.key.toLowerCase() === 'y' || e.shiftKey ? 'redo' : 'undo';
+            const inBody = editor?.view.dom.contains(e.target as Node) === true;
+            // Inside the body ProseMirror has the key while its history lasts;
+            // the title keeps its own native undo.
+            if (inBody && (dir === 'undo' ? editor?.can().undo() : editor?.can().redo())) return;
+            if ((e.target as HTMLElement).tagName === 'INPUT') return;
+            e.preventDefault();
+            runHistory(dir);
           }
         }}
       >
@@ -848,12 +1128,15 @@ export function Composer({
                 />
               </div>
             </div>
-            {mode === 'text' ? (
-              <div className="max-h-[60vh] min-h-[42px] overflow-y-auto px-4 pt-3 pb-1">
+            {showBody && (
+              <div
+                className={`max-h-[60vh] min-h-[42px] overflow-y-auto px-4 pt-3 ${mixed ? 'pb-2' : 'pb-1'}`}
+              >
                 <EditorContent editor={editor} className="note-editor" />
               </div>
-            ) : (
-              <div className="max-h-[60vh] overflow-y-auto pt-3">
+            )}
+            {mode === 'list' && (
+              <div className={`max-h-[60vh] overflow-y-auto ${mixed ? '' : 'pt-3'}`}>
                 {!addItemsToBottom && addListRowButton}
                 {displayedRows.map((row) => (
                   <ComposerListRow
@@ -864,17 +1147,37 @@ export function Composer({
                     inputRefs={listInputRefs}
                     rowRefs={listRowRefs}
                     onDragStart={() => setDragRowKey(row.key)}
-                    onText={(key, text) =>
-                      setListRows((rows) => rows.map((r) => (r.key === key ? { ...r, text } : r)))
+                    onText={(key, text, html) =>
+                      commitRows(
+                        listRowsRef.current.map((r) => (r.key === key ? { ...r, text, html } : r)),
+                        `row:${key}`,
+                      )
                     }
-                    onEnter={(key) => addListRow(key)}
+                    onEnter={splitListRow}
                     onBackspace={(key) => {
-                      const idx = listRows.findIndex((r) => r.key === key);
-                      const prev = listRows[idx - 1];
-                      if (prev) focusRowRef.current = prev.key;
+                      const row = listRowsRef.current.find((r) => r.key === key);
+                      if (row && row.text !== '') {
+                        mergeListRow(key);
+                        return;
+                      }
+                      if (listRowsRef.current.length <= 1) return;
+                      const idx = listRowsRef.current.findIndex((r) => r.key === key);
+                      const prev = listRowsRef.current[idx - 1];
+                      if (prev) {
+                        focusRowRef.current = {
+                          key: prev.key,
+                          start: prev.text.length,
+                          end: prev.text.length,
+                        };
+                      }
                       removeListRow(key);
                     }}
                     onRemove={removeListRow}
+                    onActivate={trackRow}
+                    onFormat={(key, command) => {
+                      trackRow(key);
+                      formatRow(command);
+                    }}
                   />
                 ))}
                 {addItemsToBottom && addListRowButton}
@@ -902,16 +1205,21 @@ export function Composer({
                 more, undo, redo), "Fechar" 15px off the right edge. Its
                 formatting bar floats above it, lined up with its button. */}
             <div className="relative my-1 flex items-center">
-              {showFormatBar && editor && <FormatBar editor={editor} className="left-2" />}
+              {showFormatBar &&
+                editor &&
+                (mode === 'list' && (formatTarget === 'items' || !mixed) ? (
+                  <ItemFormatBar state={itemFormat} onFormat={formatRow} className="left-2" />
+                ) : (
+                  <FormatBar editor={editor} className="left-2" />
+                ))}
               <IconButton
                 svg={formatSvg}
                 label={t('editor:formattingOptions')}
                 size={34}
                 iconSize={18}
                 bare
-                // List items are plain text in OpenKeep, so there is nothing
-                // for the formatting bar to act on in a list.
-                disabled={mode !== 'text'}
+                // Keep formats list items too (COMP-02/03): the bar is live in
+                // both modes.
                 className={`${cardButtonClass} mx-2 ${showFormatBar ? 'bg-(--k-hover-strong) opacity-87' : ''}`}
                 onClick={() => setShowFormatBar((v) => !v)}
               />
@@ -1016,6 +1324,18 @@ export function Composer({
                       >
                         {t('editor:versionHistory')}
                       </Menu.Item>
+                      {/* Text and a checklist in one note: an OpenKeep extra (R13),
+                          after Keep's items. */}
+                      {extras && mode === 'text' && (
+                        <Menu.Item className={keepMenuItemClass} onClick={addChecklistToDraft}>
+                          {t('editor:addCheckboxes')}
+                        </Menu.Item>
+                      )}
+                      {extras && mode === 'list' && !mixed && (
+                        <Menu.Item className={keepMenuItemClass} onClick={addTextToDraft}>
+                          {t('editor:addText')}
+                        </Menu.Item>
+                      )}
                       {extras && (
                         <Menu.Item
                           className={`${keepMenuItemClass} relative mt-1 before:absolute before:-top-0.5 before:right-3 before:left-3 before:h-px before:bg-(--outline-variant)`}
@@ -1039,8 +1359,8 @@ export function Composer({
                 iconSize={18}
                 bare
                 className={`${cardButtonClass} mx-2`}
-                disabled={mode !== 'text' || !editor?.can().undo()}
-                onClick={() => editor?.chain().focus().undo().run()}
+                disabled={!canUndo}
+                onClick={() => runHistory('undo')}
               />
               <IconButton
                 svg={redoSvg}
@@ -1049,8 +1369,8 @@ export function Composer({
                 iconSize={18}
                 bare
                 className={`${cardButtonClass} mx-2`}
-                disabled={mode !== 'text' || !editor?.can().redo()}
-                onClick={() => editor?.chain().focus().redo().run()}
+                disabled={!canRedo}
+                onClick={() => runHistory('redo')}
               />
               <button
                 type="button"
@@ -1156,24 +1476,30 @@ export function Composer({
 }
 
 interface ComposerListRowProps {
-  row: { key: string; text: string };
+  row: ComposerRow;
   dragging: boolean;
   /** The last row keeps its close button hidden: a list is never empty here. */
   canRemove: boolean;
-  inputRefs: React.RefObject<Map<string, HTMLInputElement>>;
+  inputRefs: React.RefObject<Map<string, HTMLDivElement>>;
   /** The row boxes the reorder animation measures. */
   rowRefs: React.RefObject<Map<string, HTMLElement>>;
   onDragStart: () => void;
-  onText: (key: string, text: string) => void;
-  onEnter: (key: string) => void;
+  onText: (key: string, text: string, html: string) => void;
+  /** Enter at the caret: the row splits there (a selection is taken out first). */
+  onEnter: (key: string, start: number, end: number) => void;
+  /** Backspace at the very start of the row. */
   onBackspace: (key: string) => void;
   onRemove: (key: string) => void;
+  /** The caret or the selection is in this row now. */
+  onActivate: (key: string) => void;
+  onFormat: (key: string, command: ItemFormat) => void;
 }
 
 /**
  * One row of the composer's list. The checkbox is inert (nothing is checkable
  * before the note exists) — the handle beside it is not: it reorders the row,
- * the same gesture the editor's checklist uses once the note is real.
+ * the same gesture the editor's checklist uses once the note is real. The text
+ * is the editor's rich item field, so formatting typed here arrives intact.
  */
 function ComposerListRow({
   row,
@@ -1186,6 +1512,8 @@ function ComposerListRow({
   onEnter,
   onBackspace,
   onRemove,
+  onActivate,
+  onFormat,
 }: ComposerListRowProps) {
   const { t } = useTranslation('notes');
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -1233,24 +1561,35 @@ function ComposerListRow({
       <span className="absolute top-[7px] left-6 flex h-[18px] w-[18px] text-(--k-glyph) opacity-54">
         <Icon svg={uncheckedSvg} size={18} />
       </span>
-      <input
-        ref={(el) => {
+      <RichItemField
+        text={row.text}
+        html={row.html}
+        readOnly={false}
+        checked={false}
+        label={t('editor:listItemPlaceholder')}
+        fieldRef={(el) => {
           if (el) inputRefs.current.set(row.key, el);
           else inputRefs.current.delete(row.key);
         }}
-        type="text"
-        value={row.text}
-        aria-label={t('editor:listItemPlaceholder')}
-        className="mt-[5px] mr-[45px] mb-[5px] ml-[53px] block h-[26px] min-w-0 flex-1 bg-transparent pb-[2px] font-text text-[14.6667px] text-on-surface leading-6 outline-none"
-        onChange={(e) => onText(row.key, e.target.value)}
+        className="mt-[5px] mr-[45px] mb-[5px] ml-[53px] block min-h-[26px] min-w-0 flex-1 bg-transparent pb-[2px] font-text text-[14.6667px] text-on-surface leading-6 outline-none"
+        onChange={(text, html) => onText(row.key, text, html)}
+        onEnter={(start, end) => onEnter(row.key, start, end)}
+        onSelect={() => onActivate(row.key)}
+        onFocus={() => onActivate(row.key)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') {
+          const command = itemFormatFromKey(e);
+          if (command) {
             e.preventDefault();
-            onEnter(row.key);
-          } else if (e.key === 'Backspace' && row.text === '' && canRemove) {
-            e.preventDefault();
-            onBackspace(row.key);
+            e.stopPropagation();
+            onFormat(row.key, command);
+            return;
           }
+          if (e.key !== 'Backspace') return;
+          const selection = itemSelection(e.currentTarget);
+          if (selection?.start !== 0 || selection.end !== 0) return;
+          if (row.text === '' && !canRemove) return;
+          e.preventDefault();
+          onBackspace(row.key);
         }}
       />
       {/* Keep offers the x even on the only row; Backspace keeps that row. */}

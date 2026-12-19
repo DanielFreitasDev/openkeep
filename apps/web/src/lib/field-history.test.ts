@@ -13,6 +13,7 @@ import {
 const item = (key: string, text: string, over: Partial<HistoryItem> = {}): HistoryItem => ({
   key,
   text,
+  html: '',
   checked: false,
   indent: 0,
   position: key,

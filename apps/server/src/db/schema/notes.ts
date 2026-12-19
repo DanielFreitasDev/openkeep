@@ -132,7 +132,14 @@ export const noteItems = pgTable(
     noteId: uuid()
       .notNull()
       .references(() => notes.id, { onDelete: 'cascade' }),
+    /** Plain projection of the item: search, MCP, webhooks and old clients read it. */
     text: text().notNull().default(''),
+    /**
+     * The item's rich form (COMP-02, DECISIONS #71): '' for a plain Normal
+     * item — every row that predates it — else one canonical p/h1/h2 block
+     * with strong/em/u, sanitized and rebuilt by the server.
+     */
+    html: text().notNull().default(''),
     checked: boolean().notNull().default(false),
     /** One indent level, Keep parity (0 | 1). */
     indent: integer().notNull().default(0),
@@ -148,6 +155,7 @@ export const noteItems = pgTable(
   },
   (t) => [
     check('note_items_text_len_check', sql`char_length(${t.text}) <= 1000`),
+    check('note_items_html_len_check', sql`char_length(${t.html}) <= 32000`),
     check('note_items_indent_check', sql`${t.indent} in (0, 1)`),
     index('note_items_note_idx').on(t.noteId),
     index('note_items_search_idx').using('gin', t.searchTsv),
@@ -156,6 +164,8 @@ export const noteItems = pgTable(
 
 export interface VersionItem {
   text: string;
+  /** Present only when the item is formatted (older snapshots never have it). */
+  html?: string;
   checked: boolean;
   indent: number;
 }
@@ -170,7 +180,10 @@ export const noteVersions = pgTable(
       .references(() => notes.id, { onDelete: 'cascade' }),
     title: text().notNull().default(''),
     bodyText: text().notNull().default(''),
-    /** For list notes: [{text, checked, indent}]; null for text notes. */
+    /**
+     * For list notes: [{text, html?, checked, indent}]; null for text notes.
+     * A list's `bodyText` holds the text of a mixed note (DECISIONS #72).
+     */
     items: jsonb().$type<VersionItem[] | null>(),
     createdBy: text().references(() => user.id, { onDelete: 'set null' }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

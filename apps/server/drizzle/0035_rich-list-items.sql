@@ -1,0 +1,2 @@
+ALTER TABLE "note_items" ADD COLUMN "html" text DEFAULT '' NOT NULL;--> statement-breakpoint
+ALTER TABLE "note_items" ADD CONSTRAINT "note_items_html_len_check" CHECK (char_length("note_items"."html") <= 32000);

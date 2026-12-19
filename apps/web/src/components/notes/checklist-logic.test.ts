@@ -22,6 +22,7 @@ const row = (over: Partial<ChecklistRow>): ChecklistRow => {
     key: `k${n}`,
     id: `id${n}`,
     text: `item ${n}`,
+    html: '',
     checked: false,
     indent: 0,
     position: `a${String(n).padStart(3, '0')}`,

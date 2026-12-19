@@ -72,6 +72,9 @@ Legend: ✅ verified parity · 🚧 in progress · ⬜ not started · 🔀 delib
 | Version history + download | ✓ (.txt) | ✅ 🔀 session-boundary snapshots; snapshots store markdown, so a restore keeps the formatting and the download is a `.md` | M2 |
 | Grid ↔ list toggle | ✓ | ✅ synced via settings.viewMode | M2 |
 | Checklists: Enter split, indent 1 level, drag reorder | ✓ | ✅ (Tab/Ctrl+] and dragging ~24px sideways too; first item can't indent; parent check cascades) | M3 |
+| Formatting inside list items (H1/H2/Normal per item, B/I/U on a selection; "A" bar and shortcuts; kept through split, indent, move, check, reload and both conversions) | ✓ | ✅ COMP-02, DECISIONS #71; items are one block each, the plain `text` stays the projection for search/MCP/webhooks | post-1.0 |
+| Undo right after "New list" (composer) | ✓ Undo live; back to "Take a note…"; Redo returns the list | ✅ COMP-03, DECISIONS #73; the composer's rows are undoable too | post-1.0 |
+| Text and a checklist in one note | Keep has none | ✅ 🔀 extras only: "Add checkboxes" / "Add text" (a list with text above its checklist, DECISIONS #72); with extras off an existing one still shows and edits both halves | post-1.0 |
 | Completed items section (collapsible, per setting) | ✓ | ✅ | M3 |
 | Uncheck all / Delete checked | ✓ | ✅ | M3 |
 | Note ↔ list conversion (Ctrl+Shift+8) | ✓ | ✅ card + editor menus + shortcut | M3 |

@@ -479,6 +479,8 @@ test("the editor's More menu is the card's: Keep's items, extras only with the s
     'Delete note',
   ];
   const extraItems = [
+    // Text and a checklist in one note (R13): a text note can take checkboxes.
+    'Add checkboxes',
     'Save as template',
     'Find in note',
     'Protect note',
@@ -571,8 +573,8 @@ test("the composer's More menu is Keep's: label, drawing, checkboxes, a greyed-o
   await menu.getByRole('menuitem', { name: 'Show checkboxes' }).click();
   const items = page.getByRole('textbox', { name: 'List item' });
   await expect(items).toHaveCount(2);
-  await expect(items.nth(0)).toHaveValue('eggs');
-  await expect(items.nth(1)).toHaveValue('milk');
+  await expect(items.nth(0)).toHaveText('eggs');
+  await expect(items.nth(1)).toHaveText('milk');
   await more.click();
   await menu.getByRole('menuitem', { name: 'Hide checkboxes' }).click();
   await expect(items).toHaveCount(0);

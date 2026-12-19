@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { NoteColor } from '@openkeep/shared';
 import { LIMITS, TAKEOUT_COLOR_MAP } from '@openkeep/shared';
+import { sanitizeItemHtml } from '../../lib/sanitize.js';
 import { normalizeUrl } from '../link-preview/service.js';
 
 /**
@@ -59,7 +60,12 @@ export interface ParsedTakeoutNote {
   type: 'text' | 'list';
   title: string;
   bodyText: string;
-  items: { text: string; checked: boolean }[];
+  /**
+   * `html` is the item's formatting (bold, italic, underline, a heading), read
+   * from Takeout's `textHtml` through the same sanitizer the API uses; present
+   * only when the item has any (DECISIONS #71).
+   */
+  items: { text: string; checked: boolean; html?: string }[];
   color: NoteColor;
   pinned: boolean;
   archived: boolean;
@@ -152,6 +158,21 @@ export function isKeepNoteEntry(fileName: string): boolean {
 }
 
 /**
+ * A list item's formatting from Takeout's `textHtml`, as the item would store
+ * it if typed here: sanitized and rebuilt canonically, with `text` derived from
+ * it so the plain projection matches what shows. Nothing when the html carries
+ * no formatting, says nothing, or is too large to keep.
+ */
+function takeoutItemFormat(
+  textHtml: string | undefined,
+): { text: string; html: string } | Record<string, never> {
+  if (typeof textHtml !== 'string' || textHtml.trim() === '') return {};
+  const rich = sanitizeItemHtml(textHtml);
+  if (rich.html === '' || rich.text === '' || rich.html.length > LIMITS.itemHtmlMax) return {};
+  return { text: rich.text.slice(0, LIMITS.itemTextMax), html: rich.html };
+}
+
+/**
  * Parses one Takeout JSON payload into our import shape. Returns null for
  * payloads that are not Keep notes. The fingerprint is a stable hash of the
  * content → idempotent re-imports via the (owner_id, fingerprint) index.
@@ -171,6 +192,7 @@ export function parseTakeoutNote(json: unknown): ParsedTakeoutNote | null {
     .map((i) => ({
       text: (i.text ?? '').slice(0, LIMITS.itemTextMax),
       checked: i.isChecked === true,
+      ...takeoutItemFormat(i.textHtml),
     }));
 
   const labels = [
@@ -192,7 +214,9 @@ export function parseTakeoutNote(json: unknown): ParsedTakeoutNote | null {
       JSON.stringify({
         title,
         bodyText,
-        items,
+        // Without the formatting: notes imported before it was read must
+        // still be recognised, not imported a second time.
+        items: items.map(({ text, checked }) => ({ text, checked })),
         created: note.createdTimestampUsec ?? 0,
       }),
     )

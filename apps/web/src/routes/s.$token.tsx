@@ -2,6 +2,7 @@ import checkedSvg from '@material-symbols/svg-700/outlined/check_box.svg?raw';
 import uncheckedSvg from '@material-symbols/svg-700/outlined/check_box_outline_blank.svg?raw';
 import linkOffSvg from '@material-symbols/svg-700/outlined/link_off.svg?raw';
 import type { NoteItem, PublicNote } from '@openkeep/shared';
+import { isMixedNote, richItemOf, runsToInlineHtml } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -95,17 +96,15 @@ function PublicNoteCard({ note, token, lang }: { note: PublicNote; token: string
           <h1 className="sr-only">{t('editor:untitled')}</h1>
         )}
 
-        {note.type === 'list' ? (
-          <PublicChecklist items={note.items} />
-        ) : (
-          note.bodyHtml && (
-            <div
-              className="note-body break-words text-[0.9375rem] leading-6"
-              // biome-ignore lint/security/noDangerouslySetInnerHtml: server-sanitized allowlist html (see lib/sanitize on the server)
-              dangerouslySetInnerHTML={{ __html: note.bodyHtml }}
-            />
-          )
+        {/* A mixed note (DECISIONS #72) shows its text, then its checklist. */}
+        {(note.type === 'text' || isMixedNote(note)) && note.bodyHtml && (
+          <div
+            className="note-body break-words text-[0.9375rem] leading-6"
+            // biome-ignore lint/security/noDangerouslySetInnerHtml: server-sanitized allowlist html (see lib/sanitize on the server)
+            dangerouslySetInnerHTML={{ __html: note.bodyHtml }}
+          />
         )}
+        {note.type === 'list' && <PublicChecklist items={note.items} />}
 
         {audios.map((att) => (
           // biome-ignore lint/a11y/useMediaCaption: user-recorded audio notes have no caption track
@@ -153,11 +152,20 @@ function PublicChecklist({ items }: { items: NoteItem[] }) {
             size={18}
             className="mt-0.5 flex-none text-on-surface-variant"
           />
-          <span
-            className={`min-w-0 break-words ${item.checked ? 'text-on-surface-variant line-through' : ''}`}
-          >
-            {item.text}
-          </span>
+          {item.html ? (
+            <span
+              data-block={richItemOf(item).block}
+              className={`list-item-text min-w-0 break-words ${item.checked ? 'text-on-surface-variant line-through' : ''}`}
+              // biome-ignore lint/security/noDangerouslySetInnerHtml: the item's canonical html, rebuilt by the server from escaped text runs
+              dangerouslySetInnerHTML={{ __html: runsToInlineHtml(richItemOf(item).runs) }}
+            />
+          ) : (
+            <span
+              className={`min-w-0 break-words ${item.checked ? 'text-on-surface-variant line-through' : ''}`}
+            >
+              {item.text}
+            </span>
+          )}
         </li>
       ))}
     </ul>

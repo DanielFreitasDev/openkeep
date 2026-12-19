@@ -181,8 +181,8 @@ describe('noteCaption', () => {
       noteCaption({
         ...base,
         items: [
-          { id: 'x', text: ' ', checked: false, indent: 0, position: 'a' },
-          { id: 'y', text: 'Milk', checked: false, indent: 0, position: 'b' },
+          { id: 'x', text: ' ', html: '', checked: false, indent: 0, position: 'a' },
+          { id: 'y', text: 'Milk', html: '', checked: false, indent: 0, position: 'b' },
         ],
       }),
     ).toBe('Milk');

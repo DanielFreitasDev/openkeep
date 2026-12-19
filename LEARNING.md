@@ -16,6 +16,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [A wall time that does not exist must be read with the offset before the gap](docs/learning/bug-wall-time-in-dst-gap.md) — `wallToUtc` put DST-gap times an hour early (and on the wrong day in São Paulo); RFC 5545 rule now pinned by tests.
 
 - [Drizzle's pooled transaction recycled broken connections and leaked slots](docs/learning/bug-drizzle-transaction-keeps-broken-connection.md) — patched `drizzle-orm`; `BEGIN` in the `try`, release with the error, an `error` listener on the checked-out client.
+- [Ctrl+Shift+O moves a list item down, Ctrl+Shift+P up](docs/learning/bug-move-item-shortcut-direction.md) — OpenKeep had it reversed; o is "next", p "previous", as Keep's help and Keep do.
 - [A view that closes on a missing note must wait for the server](docs/learning/bug-deep-link-closed-on-local-copy.md) — the device's copy can predate a note made elsewhere; use `useNotesCorpus().settled`, not `isSuccess`.
 - [A search box fed straight from the address drops fast keystrokes](docs/learning/bug-search-box-drops-keystrokes.md) — keep a local draft; ignore late echoes of what was typed.
 - [The body's last Ctrl+Z also undid a title edit](docs/learning/bug-body-undo-took-a-field-step.md) — the dialog's keydown runs after ProseMirror's; check `defaultPrevented` first.
@@ -56,6 +57,8 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Better Auth 1.7's OAuth provider has five traps for an MCP server](docs/learning/gotcha-better-auth-17-oauth-provider.md) — `disableJwtPlugin` for revocable tokens, `_v2` tables, the Basic shim, cookie POSTs need Origin, HTTPS-only resource.
 - [A cancelled passkey sheet is NotAllowedError; e2e needs the port variables](docs/learning/gotcha-webauthn-cancel-and-e2e-ports.md) — map `ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY` to "cancelled"; unexported ports reuse another checkout's stack.
 - [Testing the drawing editor's chrome has five traps](docs/learning/gotcha-drawing-chrome-testing.md) — new tips are pre-dismissed, Tailwind alpha computes to oklab, the hover wrapper holds the opacity, a Base UI menu closes on its own sibling button.
+- [Checklist items are contenteditable fields, not textareas](docs/learning/gotcha-contenteditable-list-items.md) — assert with `toHaveText`; Enter arrives as `beforeinput`; the DOM is written only when it disagrees.
+- [A list's body may be a blank `<p></p>`; only text makes a mixed note](docs/learning/gotcha-list-blank-body-leftover.md) — use `isMixedNote`/`isBlankBody`, never `bodyHtml !== ''`.
 - [Starting containers aborts Chromium's requests mid-run](docs/learning/gotcha-docker-churn-aborts-chromium-requests.md) — `ERR_NETWORK_CHANGED` breaks local e2e ("Failed to fetch dynamically imported module") while Testcontainers runs; keep e2e and integration tests apart.
 - [Error messages quote user content, so scrubbing patterns alone leak it](docs/learning/gotcha-error-report-free-text.md) — empty quoted prose and ORM query echoes before an error report leaves.
 - [A process listener for crashes replaces Node's exit-on-crash default](docs/learning/gotcha-node-crash-listeners.md) — flush briefly and `exit(1)` by hand; install only with reporting on.

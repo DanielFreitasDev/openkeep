@@ -31,6 +31,8 @@ export interface DraftItemRow {
   /** Client row key — doubles as a provisional item id when painting uncreated rows. */
   key: string;
   text: string;
+  /** Rich form (COMP-02); absent in drafts written before it existed. */
+  html?: string;
   checked: boolean;
   indent: 0 | 1;
   position: string;

@@ -289,7 +289,7 @@ test('help me create a list: generate, review, edit, keep, reopen; discard; fail
   await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Beach weekend');
   const items = page.locator('main').getByRole('textbox', { name: 'List item' });
   await expect(items).toHaveCount(3);
-  await expect(items.nth(0)).toHaveValue('Sunscreen');
+  await expect(items.nth(0)).toHaveText('Sunscreen');
   await items.nth(1).fill('Beach towels');
   await page.locator('main').getByRole('button', { name: 'Close' }).click();
 

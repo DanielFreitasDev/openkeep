@@ -6,6 +6,8 @@ export interface ChecklistRow {
   key: string;
   id: string | null;
   text: string;
+  /** The item's rich form (COMP-02); `''` when it is plain Normal text. */
+  html: string;
   checked: boolean;
   indent: 0 | 1;
   position: string;

@@ -1,4 +1,5 @@
 import type { FullNote } from '@openkeep/shared';
+import { isMixedNote } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import type { Editor } from '@tiptap/react';
 import { useState } from 'react';
@@ -27,8 +28,9 @@ export function pickNoteLink(editor: Editor | null, target: FullNote, untitled: 
 /** The line a note is offered by: its title, or the first thing it says. */
 export function noteLinkLabel(note: FullNote, untitled: string): string {
   if (note.title.trim() !== '') return note.title;
+  // A mixed note (DECISIONS #72) is offered by its text first.
   const body =
-    note.type === 'list'
+    note.type === 'list' && !isMixedNote(note)
       ? note.items.map((i) => i.text).join(', ')
       : note.bodyHtml.replace(/<[^>]+>/g, ' ');
   const snippet = body.replace(/\s+/g, ' ').trim().slice(0, 60);

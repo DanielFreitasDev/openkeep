@@ -43,6 +43,49 @@ describe('parseTakeoutNote', () => {
     expect(parsed?.color).toBe('sage');
   });
 
+  it("keeps a list item's formatting from Takeout's textHtml, with text as its projection", () => {
+    const parsed = parseTakeoutNote({
+      title: 'Formatted',
+      createdTimestampUsec: 7,
+      listContent: [
+        {
+          text: 'Milk and eggs now',
+          textHtml: '<p dir="ltr"><b>Milk</b> and <i>eggs</i> <u>now</u></p>',
+          isChecked: false,
+        },
+        { text: 'Weekend', textHtml: '<h1 dir="ltr">Weekend</h1>', isChecked: true },
+        { text: 'plain', textHtml: '<p dir="ltr">plain</p>', isChecked: false },
+        { text: 'no html', isChecked: false },
+        { text: 'unsafe', textHtml: '<script>alert(1)</script><b>unsafe</b>', isChecked: false },
+      ],
+    });
+    expect(parsed?.items).toEqual([
+      {
+        text: 'Milk and eggs now',
+        html: '<p><strong>Milk</strong> and <em>eggs</em> <u>now</u></p>',
+        checked: false,
+      },
+      { text: 'Weekend', html: '<h1>Weekend</h1>', checked: true },
+      { text: 'plain', checked: false },
+      { text: 'no html', checked: false },
+      { text: 'unsafe', html: '<p><strong>unsafe</strong></p>', checked: false },
+    ]);
+    // The formatting does not change the note's identity: an earlier import
+    // that ignored it is still recognised.
+    const unformatted = parseTakeoutNote({
+      title: 'Formatted',
+      createdTimestampUsec: 7,
+      listContent: [
+        { text: 'Milk and eggs now', isChecked: false },
+        { text: 'Weekend', isChecked: true },
+        { text: 'plain', isChecked: false },
+        { text: 'no html', isChecked: false },
+        { text: 'unsafe', isChecked: false },
+      ],
+    });
+    expect(parsed?.fingerprint).toBe(unformatted?.fingerprint);
+  });
+
   it('maps every Takeout color and defaults unknowns', () => {
     expect(parseTakeoutNote({ textContent: 'x', color: 'GRAY' })?.color).toBe('chalk');
     expect(parseTakeoutNote({ textContent: 'x', color: 'CERULEAN' })?.color).toBe('storm');

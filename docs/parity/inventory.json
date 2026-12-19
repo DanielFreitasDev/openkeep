@@ -3,12 +3,12 @@
   "generator": "scripts/parity/generate.mjs",
   "sources": {
     "docs/parity/MATRIX.md": {
-      "sha256": "cecde7b918c2355130a8b554885640a5baf0b32431ae130bb5945312b1226fca",
-      "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+      "sha256": "b32a45e1ae5cfad5451cf781de57befac70fa6aef31f3ef3ba785c4c9dee70c5",
+      "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
     },
     "docs/ROADMAP.md": {
-      "sha256": "d6cd2b3a814fb055b89abb5df6ed09c45251c8c864d26f3f4f07b891abf3e623",
-      "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+      "sha256": "5edfa5ae3822ebe1de04697321e675c176dd74013340f23b66d695cf3c9047b5",
+      "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
     },
     "docs/parity/overlay.json": {
       "sha256": "c16953ee3f8be056cc10901a2aaa99e0974cc34f02747b7ea10f45c2628fb30f",
@@ -24,7 +24,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Shell",
         "line": 24,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Header",
@@ -80,7 +80,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Shell",
         "line": 25,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Header search",
@@ -136,7 +136,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Shell",
         "line": 26,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Header actions",
@@ -192,7 +192,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Shell",
         "line": 27,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Header actions",
@@ -243,7 +243,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Shell",
         "line": 28,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Header",
@@ -299,7 +299,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Shell",
         "line": 29,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Header",
@@ -350,7 +350,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Shell",
         "line": 30,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Gear menu",
@@ -407,7 +407,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Shell",
         "line": 31,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Header refresh",
@@ -464,7 +464,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Shell",
         "line": 32,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Header",
@@ -520,7 +520,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Shell",
         "line": 33,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Page",
@@ -576,7 +576,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Navigation drawer",
         "line": 39,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Drawer",
@@ -632,7 +632,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Navigation drawer",
         "line": 40,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Drawer",
@@ -688,7 +688,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Navigation drawer",
         "line": 41,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Drawer",
@@ -744,7 +744,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Navigation drawer",
         "line": 42,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Drawer",
@@ -806,7 +806,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Navigation drawer",
         "line": 43,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Drawer",
@@ -863,7 +863,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Navigation drawer",
         "line": 44,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Drawer",
@@ -919,7 +919,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Navigation drawer",
         "line": 45,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Drawer",
@@ -976,7 +976,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Typography",
         "line": 51,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "All chrome",
@@ -1032,7 +1032,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Typography",
         "line": 52,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Note text",
@@ -1088,7 +1088,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Typography",
         "line": 53,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Wordmark",
@@ -1144,7 +1144,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Typography",
         "line": 54,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Captions, footer",
@@ -1200,7 +1200,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer",
         "line": 60,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -1256,7 +1256,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer",
         "line": 61,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -1312,7 +1312,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer",
         "line": 62,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -1363,7 +1363,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer",
         "line": 63,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -1420,7 +1420,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer",
         "line": 64,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -1471,7 +1471,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 70,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -1533,7 +1533,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 71,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -1589,7 +1589,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 72,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -1646,7 +1646,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 73,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -1703,7 +1703,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 74,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -1759,7 +1759,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 75,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card",
@@ -1815,7 +1815,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 76,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card",
@@ -1871,7 +1871,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 77,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card",
@@ -1927,7 +1927,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 78,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card",
@@ -1983,7 +1983,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 79,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card",
@@ -2034,7 +2034,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 80,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card",
@@ -2091,7 +2091,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 81,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card",
@@ -2148,7 +2148,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 82,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card",
@@ -2205,7 +2205,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 83,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card",
@@ -2262,7 +2262,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 84,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card, editor",
@@ -2319,7 +2319,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 85,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card, editor, viewer, public page",
@@ -2391,7 +2391,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 86,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Board",
@@ -2448,7 +2448,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "First mandatory scenario",
         "line": 92,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -2504,7 +2504,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "First mandatory scenario",
         "line": 93,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -2564,7 +2564,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "First mandatory scenario",
         "line": 94,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -2620,7 +2620,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Editor",
         "line": 100,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -2676,7 +2676,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Editor",
         "line": 101,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -2732,7 +2732,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Editor",
         "line": 102,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -2788,7 +2788,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Editor",
         "line": 103,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -2844,7 +2844,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Editor",
         "line": 104,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -2895,7 +2895,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Editor",
         "line": 105,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -2946,7 +2946,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Editor",
         "line": 106,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -3003,7 +3003,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Editor",
         "line": 107,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -3065,7 +3065,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Editor",
         "line": 108,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -3122,7 +3122,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Editor",
         "line": 109,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -3179,7 +3179,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Editor",
         "line": 110,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -3236,7 +3236,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "List ↔ text conversion",
         "line": 116,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card / editor",
@@ -3287,7 +3287,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "List ↔ text conversion",
         "line": 117,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card / editor",
@@ -3338,7 +3338,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "List ↔ text conversion",
         "line": 118,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card / editor",
@@ -3389,7 +3389,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "List ↔ text conversion",
         "line": 119,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card / editor",
@@ -3440,7 +3440,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Palette and tooltips",
         "line": 125,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card palette",
@@ -3491,7 +3491,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Palette and tooltips",
         "line": 126,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Palette colours",
@@ -3547,7 +3547,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Palette and tooltips",
         "line": 127,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Palette states",
@@ -3603,7 +3603,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Palette and tooltips",
         "line": 128,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Palette backgrounds",
@@ -3659,7 +3659,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Palette and tooltips",
         "line": 129,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Palette names",
@@ -3710,7 +3710,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Palette and tooltips",
         "line": 130,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Tooltip",
@@ -3761,7 +3761,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer, checklists, settings and labels",
         "line": 136,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Composer, text",
@@ -3812,24 +3812,24 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer, checklists, settings and labels",
         "line": 137,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Composer toolbar",
       "scenario": {
         "precondition": "Expanded",
-        "action": "Look"
+        "action": "Look; \"A\" in list mode"
       },
-      "expected": "format, palette, remind, collaborator, image, more, undo, redo on a 50px pitch; no archive; \"Fechar\" 15px off the edge",
-      "current": "Same; archive is an extra",
+      "expected": "format, palette, remind, collaborator, image, more, undo, redo on a 50px pitch; no archive; \"Fechar\" 15px off the edge. In a list the \"A\" bar formats the items: Heading 1, Heading 2, Normal text for the whole item, bold/italic/underline on a selection, Clear formatting (also Ctrl+B/I/U, Ctrl+Alt+1/2/0, Ctrl+\\); a split keeps the marks on both halves, Enter at the end of a heading starts a Normal item, indent/move/check keep the formatting (checked: struck through), reload keeps it, both conversions carry it, cards draw it",
+      "current": "Same, in the composer and the editor; archive is an extra; items are one canonical block beside their plain text (DECISIONS #71)",
       "priority": "P1",
       "evidenceType": "observed",
-      "evidenceNote": null,
-      "evidenceRaw": "observed",
+      "evidenceNote": "; `keep-richlist/SPEC-comp02-2026-12-19.md`, `keep-richlist/02-board.png`, `keep-richlist/03-editor-after-ops.png`, `keep-richlist/03-steps.json`, `keep-richlist/05-convert.json`, `keep-list-format/04-format-bar-in-item.png`, `keep-list-format/05-bold-applied.png`, `keep-list-format/06-after-reload.png`",
+      "evidenceRaw": "observed; `keep-richlist/SPEC-comp02-2026-12-19.md`, `keep-richlist/02-board.png`, `keep-richlist/03-editor-after-ops.png`, `keep-richlist/03-steps.json`, `keep-richlist/05-convert.json`, `keep-list-format/04-format-bar-in-item.png`, `keep-list-format/05-bold-applied.png`, `keep-list-format/06-after-reload.png`",
       "evidenceRefs": [],
       "difference": {
-        "text": "Format is disabled in list mode (Keep formats list items)",
-        "kind": "undeclared",
+        "text": "None known (was: format disabled in list mode)",
+        "kind": "none",
         "declared": null
       },
       "implementation": {
@@ -3843,16 +3843,38 @@
         "raw": "validated"
       },
       "functional": {
-        "status": "partial",
+        "status": "validated",
         "qualifier": null,
         "declared": null,
-        "raw": "partial"
+        "raw": "validated"
       },
-      "files": ["notes/Composer.tsx"],
-      "tests": [],
+      "files": [
+        "notes/Composer.tsx",
+        "notes/ChecklistEditor.tsx",
+        "notes/RichItemField.tsx",
+        "notes/FormatBar.tsx",
+        "shared/lib/item-html.ts"
+      ],
+      "tests": [
+        {
+          "ref": "rich-list.spec.ts",
+          "file": "e2e/tests/rich-list.spec.ts",
+          "title": null
+        },
+        {
+          "ref": "rich-items.test.ts",
+          "file": "apps/server/test/integration/rich-items.test.ts",
+          "title": null
+        },
+        {
+          "ref": "item-html.test.ts",
+          "file": "packages/shared/src/lib/item-html.test.ts",
+          "title": null
+        }
+      ],
       "manualProofs": [],
-      "genericTestClaims": ["e2e"],
-      "testRaw": "e2e",
+      "genericTestClaims": [],
+      "testRaw": "`rich-list.spec.ts`, `rich-items.test.ts`, `item-html.test.ts`",
       "overlaps": [],
       "notes": null
     },
@@ -3863,24 +3885,24 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer, checklists, settings and labels",
         "line": 138,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Composer, list",
       "scenario": {
         "precondition": "Board",
-        "action": "Click \"Nova lista\""
+        "action": "Click \"Nova lista\"; Undo; Redo"
       },
-      "expected": "One focused 38px row (rules at 15% black, handle, box, ×) then \"+ Item da lista\"; 600×175",
-      "current": "Same",
+      "expected": "One focused 38px row (rules at 15% black, handle, box, ×) then \"+ Item da lista\"; 600×175. Undo is enabled at once and Redo disabled; Undo turns the composer back into a text note (\"Take a note…\"), Redo brings the list back; the \"A\" button is enabled",
+      "current": "Same; the rows are undoable too (DECISIONS #73)",
       "priority": "P1",
       "evidenceType": "observed",
-      "evidenceNote": null,
-      "evidenceRaw": "observed",
+      "evidenceNote": "; `keep-list-format/01-new-list.png`, `keep-list-format/02-after-undo.png`, `keep-list-format/03-after-redo.png`",
+      "evidenceRaw": "observed; `keep-list-format/01-new-list.png`, `keep-list-format/02-after-undo.png`, `keep-list-format/03-after-redo.png`",
       "evidenceRefs": [],
       "difference": {
-        "text": "Rows 0.00%; Keep's undo is already enabled",
-        "kind": "measurement",
+        "text": "None known (was: undo disabled after \"New list\")",
+        "kind": "none",
         "declared": null
       },
       "implementation": {
@@ -3894,16 +3916,27 @@
         "raw": "validated"
       },
       "functional": {
-        "status": "partial",
+        "status": "validated",
         "qualifier": null,
         "declared": null,
-        "raw": "partial"
+        "raw": "validated"
       },
-      "files": ["notes/Composer.tsx"],
-      "tests": [],
+      "files": ["notes/Composer.tsx", "lib/composer-history.ts"],
+      "tests": [
+        {
+          "ref": "rich-list.spec.ts",
+          "file": "e2e/tests/rich-list.spec.ts",
+          "title": null
+        },
+        {
+          "ref": "composer-history.test.ts",
+          "file": "apps/web/src/lib/composer-history.test.ts",
+          "title": null
+        }
+      ],
       "manualProofs": [],
-      "genericTestClaims": ["e2e"],
-      "testRaw": "e2e",
+      "genericTestClaims": [],
+      "testRaw": "`rich-list.spec.ts`, `composer-history.test.ts`",
       "overlaps": [],
       "notes": null
     },
@@ -3914,7 +3947,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer, checklists, settings and labels",
         "line": 139,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor checklist",
@@ -3965,7 +3998,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer, checklists, settings and labels",
         "line": 140,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "List editor tip",
@@ -4032,7 +4065,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer, checklists, settings and labels",
         "line": 141,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Settings",
@@ -4083,7 +4116,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer, checklists, settings and labels",
         "line": 142,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Edit labels",
@@ -4134,7 +4167,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer, checklists, settings and labels",
         "line": 143,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Edit labels, label picker",
@@ -4185,7 +4218,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Selection, cards, snackbar, header",
         "line": 149,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Selection bar",
@@ -4236,7 +4269,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Selection, cards, snackbar, header",
         "line": 150,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Selected card",
@@ -4287,7 +4320,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Selection, cards, snackbar, header",
         "line": 151,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Snackbar",
@@ -4338,7 +4371,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Selection, cards, snackbar, header",
         "line": 152,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Header",
@@ -4394,7 +4427,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Selection, cards, snackbar, header",
         "line": 153,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Board keyboard",
@@ -4451,7 +4484,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Dark theme",
         "line": 159,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Board",
@@ -4513,7 +4546,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Dark theme",
         "line": 160,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -4575,7 +4608,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Dark theme",
         "line": 161,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Menus and dialogs",
@@ -4637,7 +4670,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Dark theme",
         "line": 162,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Selection bar",
@@ -4699,7 +4732,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Narrow windows",
         "line": 171,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Header below 600px",
@@ -4756,7 +4789,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Narrow windows",
         "line": 172,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Drawer below 600px",
@@ -4813,7 +4846,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Narrow windows",
         "line": 173,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Board below 600px",
@@ -4880,7 +4913,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Narrow windows",
         "line": 174,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Search in a narrow header",
@@ -4937,7 +4970,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Narrow windows",
         "line": 175,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Header 600–1023px",
@@ -4993,7 +5026,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Narrow windows",
         "line": 176,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Composer 600px+",
@@ -5049,7 +5082,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Narrow windows",
         "line": 177,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor below 632px",
@@ -5105,7 +5138,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Narrow windows",
         "line": 178,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Below 440px",
@@ -5172,7 +5205,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
         "line": 184,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -5229,7 +5262,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
         "line": 185,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Archive",
@@ -5286,7 +5319,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
         "line": 186,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Reminders",
@@ -5348,7 +5381,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
         "line": 187,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Label page",
@@ -5410,7 +5443,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
         "line": 188,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Trash",
@@ -5467,7 +5500,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
         "line": 189,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Address bar",
@@ -5518,7 +5551,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
         "line": 190,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Shell",
@@ -5580,7 +5613,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
         "line": 191,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Search",
@@ -5642,7 +5675,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
         "line": 192,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Shell",
@@ -5699,7 +5732,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
         "line": 193,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Shell",
@@ -5756,7 +5789,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
         "line": 194,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Shell",
@@ -5813,7 +5846,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 200,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Shortcuts dialog",
@@ -5875,7 +5908,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 201,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "List editor",
@@ -5932,7 +5965,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 202,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -5989,7 +6022,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 203,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Board",
@@ -6046,7 +6079,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 204,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Formatting bar",
@@ -6103,7 +6136,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 205,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Version history",
@@ -6170,7 +6203,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 206,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Composer \"More\"",
@@ -6227,7 +6260,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 207,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Version history, menus",
@@ -6283,7 +6316,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 208,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Search screen",
@@ -6345,7 +6378,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 209,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Search results",
@@ -6402,7 +6435,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 210,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Search, nothing found",
@@ -6459,7 +6492,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 211,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Drawer on the search screen",
@@ -6516,7 +6549,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 212,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Formatting bar",
@@ -6573,7 +6606,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 213,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Shortcuts dialog",
@@ -6629,7 +6662,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 214,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Search screen, narrow",
@@ -6685,7 +6718,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 215,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Search screen, Things",
@@ -6752,7 +6785,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 216,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Things tile order",
@@ -6814,7 +6847,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 217,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Things classification",
@@ -6876,7 +6909,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 218,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Tile \"Mais\" / \"Menos\"",
@@ -6938,7 +6971,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 219,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Category route",
@@ -6995,7 +7028,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 220,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "List card boxes",
@@ -7057,7 +7090,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 221,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Every view",
@@ -7119,7 +7152,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 222,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Label chip (editor)",
@@ -7176,7 +7209,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 223,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Top bar, selection bar, drawing header",
@@ -7233,7 +7266,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 224,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Checklist boxes",
@@ -7290,7 +7323,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 225,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Banner, sidebar, main area",
@@ -7341,7 +7374,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 226,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor \"More\"",
@@ -7398,7 +7431,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 227,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -7449,7 +7482,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 228,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Menus",
@@ -7506,7 +7539,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
         "line": 229,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card \"More\"",
@@ -7562,7 +7595,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
         "line": 240,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "wording",
       "screen": "Note colours",
@@ -7623,7 +7656,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
         "line": 241,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "wording",
       "screen": "Palette accessible names",
@@ -7684,7 +7717,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
         "line": 242,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "wording",
       "screen": "Back arrows (narrow search field, reminder picker)",
@@ -7745,7 +7778,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
         "line": 243,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "wording",
       "screen": "Drawer rows' accessible names",
@@ -7806,7 +7839,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
         "line": 244,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "wording",
       "screen": "Pinned note's select mark",
@@ -7867,7 +7900,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
         "line": 245,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "wording",
       "screen": "Settings",
@@ -7928,7 +7961,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
         "line": 246,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "wording",
       "screen": "Creation tooltip",
@@ -7989,7 +8022,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
         "line": 247,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "wording",
       "screen": "Search controls (pt-BR)",
@@ -8050,7 +8083,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
         "line": 248,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "wording",
       "screen": "Trash action (pt-BR)",
@@ -8111,7 +8144,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
         "line": 249,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "wording",
       "screen": "Google-only",
@@ -8172,7 +8205,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
         "line": 250,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "wording",
       "screen": "Dark-theme card",
@@ -8233,7 +8266,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
         "line": 251,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "wording",
       "screen": "List indent tip",
@@ -8294,7 +8327,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Bugs found and fixed along the way",
         "line": 257,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "bug",
       "screen": "Board could not scroll after closing a note (v1.46.0–v1.47.0)",
@@ -8351,7 +8384,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Bugs found and fixed along the way",
         "line": 258,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "bug",
       "screen": "Main-menu icon one shade too light",
@@ -8407,7 +8440,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Bugs found and fixed along the way",
         "line": 259,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "bug",
       "screen": "Rail rows had no accessible name (links and \"Edit labels\" button)",
@@ -8464,7 +8497,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Bugs found and fixed along the way",
         "line": 260,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "bug",
       "screen": "pt-BR editor and composer archive buttons read \"Arquivo\" (the page)",
@@ -8521,7 +8554,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
         "line": 266,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "extras-gating",
       "screen": "Markdown as you type, markdown paste, `[[` links",
@@ -8589,7 +8622,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
         "line": 267,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "extras-gating",
       "screen": "Formatting bar",
@@ -8646,7 +8679,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
         "line": 268,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "extras-gating",
       "screen": "Ctrl+F find in note",
@@ -8709,7 +8742,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
         "line": 269,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "extras-gating",
       "screen": "Share dialog",
@@ -8771,7 +8804,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
         "line": 270,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "extras-gating",
       "screen": "Selection menu",
@@ -8828,7 +8861,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
         "line": 271,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "extras-gating",
       "screen": "Settings",
@@ -8885,7 +8918,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
         "line": 272,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "extras-gating",
       "screen": "Labels",
@@ -8946,7 +8979,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
         "line": 273,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "extras-gating",
       "screen": "Board keyboard",
@@ -9003,7 +9036,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
         "line": 274,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "extras-gating",
       "screen": "Saved searches",
@@ -9064,7 +9097,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
         "line": 275,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "extras-gating",
       "screen": "Phone layout below 768px (search pill, 2-up grid, FAB, full-screen editor, bottom sheets, long-press)",
@@ -9131,7 +9164,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
         "line": 276,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "extras-gating",
       "screen": "Earlier batches",
@@ -9182,7 +9215,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Reminders and sharing",
         "line": 282,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Reminder menu",
@@ -9233,7 +9266,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Reminders and sharing",
         "line": 283,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Reminder chip",
@@ -9284,7 +9317,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Reminders and sharing",
         "line": 284,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Reminders page",
@@ -9335,7 +9368,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Reminders and sharing",
         "line": 285,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Reminder notification",
@@ -9386,7 +9419,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Reminders and sharing",
         "line": 286,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Collaborator dialog",
@@ -9443,7 +9476,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Reminders and sharing",
         "line": 287,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Shared note",
@@ -9505,7 +9538,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Reminders and sharing",
         "line": 288,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Collaborator dialog",
@@ -9556,7 +9589,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Reminders and sharing",
         "line": 289,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Collaborator dialog",
@@ -9607,7 +9640,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Reminders and sharing",
         "line": 290,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Collaborator dialog",
@@ -9658,7 +9691,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Reminders and sharing",
         "line": 291,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Shared note link",
@@ -9709,7 +9742,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Google integrations",
         "line": 299,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor, card",
@@ -9766,7 +9799,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Google integrations",
         "line": 300,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -9833,7 +9866,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Google integrations",
         "line": 301,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Reminder menu, Google Tasks",
@@ -9900,7 +9933,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Google integrations",
         "line": 302,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Account menu → Google",
@@ -9957,7 +9990,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Google integrations",
         "line": 303,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Everywhere",
@@ -10014,7 +10047,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Google integrations",
         "line": 304,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Google apps side panel",
@@ -10065,7 +10098,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Google integrations",
         "line": 305,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Docs or Slides",
@@ -10116,7 +10149,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Browser extension",
         "line": 313,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Extension, right-click menu",
@@ -10173,7 +10206,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Browser extension",
         "line": 314,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Extension, toolbar icon",
@@ -10230,7 +10263,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Onboarding and notices",
         "line": 320,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -10292,7 +10325,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Onboarding and notices",
         "line": 321,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -10349,7 +10382,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Pictures and recordings (OCR, transcription)",
         "line": 329,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor \"More\"",
@@ -10406,7 +10439,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Pictures and recordings (OCR, transcription)",
         "line": 330,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -10468,7 +10501,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Pictures and recordings (OCR, transcription)",
         "line": 331,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -10525,7 +10558,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Pictures and recordings (OCR, transcription)",
         "line": 332,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Search",
@@ -10587,7 +10620,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Pictures and recordings (OCR, transcription)",
         "line": 333,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -10644,7 +10677,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Pictures and recordings (OCR, transcription)",
         "line": 334,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -10706,7 +10739,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Pictures and recordings (OCR, transcription)",
         "line": 335,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor, note with pictures",
@@ -10773,7 +10806,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Pictures and recordings (OCR, transcription)",
         "line": 336,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor, composer",
@@ -10824,7 +10857,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Drawing editor and picture viewer",
         "line": 344,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Drawing editor toolbar and its panels",
@@ -10896,7 +10929,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Drawing editor and picture viewer",
         "line": 345,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Drawing editor actions",
@@ -10968,7 +11001,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Drawing editor and picture viewer",
         "line": 346,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Photo viewer → drawing editor",
@@ -11030,7 +11063,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Drawing editor and picture viewer",
         "line": 347,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Photo viewer",
@@ -11102,7 +11135,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Drawings, as the Help Center documents them",
         "line": 355,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Drawing screen",
@@ -11159,7 +11192,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Drawings, as the Help Center documents them",
         "line": 356,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Drawing screen",
@@ -11221,7 +11254,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Drawings, as the Help Center documents them",
         "line": 357,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -11278,7 +11311,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras switch",
         "line": 363,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "Account menu",
@@ -11340,7 +11373,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras switch",
         "line": 364,
-        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "kind": "matrix-visual-functional",
       "screen": "All",
@@ -11444,7 +11477,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.1 Visible functionality",
         "line": 47,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -11503,7 +11536,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.1 Visible functionality",
         "line": 57,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -11562,7 +11595,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.1 Visible functionality",
         "line": 75,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -11632,7 +11665,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.1 Visible functionality",
         "line": 96,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -11691,7 +11724,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.1 Visible functionality",
         "line": 117,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -11750,7 +11783,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.2 Robustness and infrastructure",
         "line": 147,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -11809,7 +11842,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.2 Robustness and infrastructure",
         "line": 162,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -11868,7 +11901,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.2 Robustness and infrastructure",
         "line": 169,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -11927,7 +11960,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.2 Robustness and infrastructure",
         "line": 176,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -11986,7 +12019,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.2 Robustness and infrastructure",
         "line": 193,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -12045,7 +12078,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.2 Robustness and infrastructure",
         "line": 217,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -12104,7 +12137,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.2 Robustness and infrastructure",
         "line": 226,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -12163,7 +12196,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.2 Robustness and infrastructure",
         "line": 234,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -12228,7 +12261,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.2 Robustness and infrastructure",
         "line": 252,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -12287,7 +12320,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.2 Robustness and infrastructure",
         "line": 262,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -12346,7 +12379,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.2 Robustness and infrastructure",
         "line": 269,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -12405,7 +12438,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.2 Robustness and infrastructure",
         "line": 286,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -12464,7 +12497,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.2 Robustness and infrastructure",
         "line": 295,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -12529,7 +12562,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.2 Robustness and infrastructure",
         "line": 306,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -12594,7 +12627,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.3 Accessibility follow-ups (audit of 2026-12-18)",
         "line": 334,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -12669,7 +12702,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.3 Accessibility follow-ups (audit of 2026-12-18)",
         "line": 355,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -12739,7 +12772,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.3 Accessibility follow-ups (audit of 2026-12-18)",
         "line": 370,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -12804,7 +12837,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.3 Accessibility follow-ups (audit of 2026-12-18)",
         "line": 380,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -12869,7 +12902,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.3 Accessibility follow-ups (audit of 2026-12-18)",
         "line": 389,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -12928,7 +12961,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.3 Accessibility follow-ups (audit of 2026-12-18)",
         "line": 394,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -12987,7 +13020,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.3 Accessibility follow-ups (audit of 2026-12-18)",
         "line": 397,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -13046,7 +13079,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.3 Accessibility follow-ups (audit of 2026-12-18)",
         "line": 399,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -13111,7 +13144,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.3 Accessibility follow-ups (audit of 2026-12-18)",
         "line": 401,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -13170,7 +13203,7 @@
         "file": "docs/ROADMAP.md",
         "section": "1.3 Accessibility follow-ups (audit of 2026-12-18)",
         "line": 402,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -13229,7 +13262,7 @@
         "file": "docs/ROADMAP.md",
         "section": "2. Post-1.0 already planned (FEATURES.md)",
         "line": 411,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -13288,7 +13321,7 @@
         "file": "docs/ROADMAP.md",
         "section": "2. Post-1.0 already planned (FEATURES.md)",
         "line": 445,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -13363,7 +13396,7 @@
         "file": "docs/ROADMAP.md",
         "section": "2. Post-1.0 already planned (FEATURES.md)",
         "line": 461,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -13422,7 +13455,7 @@
         "file": "docs/ROADMAP.md",
         "section": "2. Post-1.0 already planned (FEATURES.md)",
         "line": 487,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -13487,7 +13520,7 @@
         "file": "docs/ROADMAP.md",
         "section": "2. Post-1.0 already planned (FEATURES.md)",
         "line": 500,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -13546,7 +13579,7 @@
         "file": "docs/ROADMAP.md",
         "section": "3.1 Editor and content",
         "line": 532,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -13611,7 +13644,7 @@
         "file": "docs/ROADMAP.md",
         "section": "3.1 Editor and content",
         "line": 553,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -13669,8 +13702,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.1 Editor and content",
-        "line": 573,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 574,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -13728,8 +13761,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.1 Editor and content",
-        "line": 597,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 598,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -13793,15 +13826,15 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.1 Editor and content",
-        "line": 620,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 621,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
         "action": null
       },
       "expected": "Text and checklist in the same note",
-      "current": "Open",
+      "current": "Done on 2026-12-19",
       "priority": null,
       "evidenceType": "documented",
       "evidenceNote": "docs/ROADMAP.md",
@@ -13813,8 +13846,8 @@
         "declared": null
       },
       "implementation": {
-        "status": "pending",
-        "basis": "roadmap box open"
+        "status": "implemented",
+        "basis": "roadmap box ticked"
       },
       "visual": {
         "status": "na",
@@ -13829,12 +13862,12 @@
         "raw": null
       },
       "roadmap": {
-        "status": "open",
+        "status": "done",
         "title": "Text and checklist in the same note",
-        "lineText": "- [ ] **Text and checklist in the same note** *(impact high · effort L)*",
+        "lineText": "- [x] **Text and checklist in the same note** *(impact high · effort L)* — done on 2026-12-19",
         "impact": "high",
         "effort": "L",
-        "doneDate": null
+        "doneDate": "2026-12-19"
       },
       "files": [],
       "tests": [],
@@ -13852,8 +13885,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.1 Editor and content",
-        "line": 628,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 642,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -13917,8 +13950,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.1 Editor and content",
-        "line": 662,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 676,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -13976,8 +14009,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.1 Editor and content",
-        "line": 690,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 704,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -14035,8 +14068,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.1 Editor and content",
-        "line": 721,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 735,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -14094,8 +14127,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.1 Editor and content",
-        "line": 746,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 760,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -14153,8 +14186,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.2 Organization and search",
-        "line": 756,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 770,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -14218,8 +14251,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.2 Organization and search",
-        "line": 784,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 798,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -14283,8 +14316,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.2 Organization and search",
-        "line": 808,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 822,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -14342,8 +14375,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.2 Organization and search",
-        "line": 829,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 843,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -14422,8 +14455,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.2 Organization and search",
-        "line": 855,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 869,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -14487,8 +14520,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.2 Organization and search",
-        "line": 875,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 889,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -14552,8 +14585,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.2 Organization and search",
-        "line": 896,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 911,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -14611,8 +14644,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.3 Sharing, privacy and export",
-        "line": 924,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 939,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -14676,8 +14709,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.3 Sharing, privacy and export",
-        "line": 949,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 964,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -14741,8 +14774,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.3 Sharing, privacy and export",
-        "line": 976,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 991,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -14800,8 +14833,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.3 Sharing, privacy and export",
-        "line": 986,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1001,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -14859,8 +14892,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.3 Sharing, privacy and export",
-        "line": 1004,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1019,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -14918,8 +14951,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.3 Sharing, privacy and export",
-        "line": 1045,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1060,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -14977,8 +15010,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.3 Sharing, privacy and export",
-        "line": 1066,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1081,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -15036,8 +15069,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.3 Sharing, privacy and export",
-        "line": 1088,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1103,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -15095,8 +15128,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.4 Capture and integrations",
-        "line": 1104,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1119,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -15154,8 +15187,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.4 Capture and integrations",
-        "line": 1120,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1135,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -15213,8 +15246,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.4 Capture and integrations",
-        "line": 1139,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1154,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -15272,8 +15305,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.4 Capture and integrations",
-        "line": 1147,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1162,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -15331,8 +15364,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.4 Capture and integrations",
-        "line": 1184,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1199,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -15390,8 +15423,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.4 Capture and integrations",
-        "line": 1205,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1220,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -15449,8 +15482,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.4 Capture and integrations",
-        "line": 1227,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1242,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -15508,8 +15541,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.5 Self-hosting and administration",
-        "line": 1243,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1258,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -15567,8 +15600,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.5 Self-hosting and administration",
-        "line": 1277,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1292,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -15626,8 +15659,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.5 Self-hosting and administration",
-        "line": 1293,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1308,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -15685,8 +15718,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.5 Self-hosting and administration",
-        "line": 1306,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1321,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -15760,8 +15793,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.5 Self-hosting and administration",
-        "line": 1313,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1328,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -15835,8 +15868,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.5 Self-hosting and administration",
-        "line": 1337,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1352,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -15894,8 +15927,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.5 Self-hosting and administration",
-        "line": 1358,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1373,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -15953,8 +15986,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.5 Self-hosting and administration",
-        "line": 1377,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1392,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -16012,8 +16045,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.5 Self-hosting and administration",
-        "line": 1405,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1420,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -16071,8 +16104,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.6 AI (optional, always opt-in, BYO key)",
-        "line": 1431,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1446,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -16136,8 +16169,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.6 AI (optional, always opt-in, BYO key)",
-        "line": 1444,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1459,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -16195,8 +16228,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.6 AI (optional, always opt-in, BYO key)",
-        "line": 1457,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1472,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -16254,8 +16287,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.6 AI (optional, always opt-in, BYO key)",
-        "line": 1473,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1488,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,
@@ -16313,8 +16346,8 @@
       "source": {
         "file": "docs/ROADMAP.md",
         "section": "3.6 AI (optional, always opt-in, BYO key)",
-        "line": 1485,
-        "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
+        "line": 1500,
+        "revision": "d06066de5bd7b5476d0f453d40ff63823a00e57c"
       },
       "scenario": {
         "precondition": null,

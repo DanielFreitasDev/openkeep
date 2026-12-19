@@ -232,6 +232,52 @@ describe('mcp endpoint', () => {
       expect(rendered.markdown).toBe('corpo');
     });
 
+    it('a mixed note with formatted items reads as markdown plus plain items, and item edits keep working', async () => {
+      const created = await t.app.inject({
+        method: 'POST',
+        url: '/api/notes',
+        headers: { cookie },
+        payload: {
+          type: 'list',
+          title: 'Mixed via tool',
+          bodyHtml: '<p>Above <em>it</em></p>',
+          items: [{ text: 'zeta', html: '<h1><strong>zeta</strong></h1>' }, { text: 'plain' }],
+        },
+      });
+      const note = created.json() as FullNote;
+
+      const result = await client.callTool({ name: 'get_note', arguments: { note_id: note.id } });
+      const rendered = JSON.parse(textOf(result)) as {
+        markdown?: string;
+        items?: Record<string, unknown>[];
+      };
+      // The plain-text projection is unchanged: no item html on the tool surface.
+      expect(rendered.markdown).toBe('Above *it*');
+      expect(rendered.items?.map((i) => i.text)).toEqual(['zeta', 'plain']);
+      expect(JSON.stringify(rendered.items)).not.toContain('<');
+
+      // A plain-text edit through the tool keeps the item's heading level.
+      const edited = await client.callTool({
+        name: 'update_checklist_item',
+        arguments: { note_id: note.id, item_id: note.items[0]!.id, text: 'zeta 2' },
+      });
+      expect(edited.isError).toBeFalsy();
+      const added = await client.callTool({
+        name: 'add_checklist_items',
+        arguments: { note_id: note.id, items: [{ text: 'from the tool' }] },
+      });
+      expect(added.isError).toBeFalsy();
+      const after = (
+        await t.app.inject({ method: 'GET', url: `/api/notes/${note.id}`, headers: { cookie } })
+      ).json() as FullNote;
+      expect(after.bodyHtml).toBe('<p>Above <em>it</em></p>');
+      expect(after.items.map((i) => [i.text, i.html])).toEqual([
+        ['zeta 2', '<h1>zeta 2</h1>'],
+        ['plain', ''],
+        ['from the tool', ''],
+      ]);
+    });
+
     it('editing a trashed note fails with guidance to restore_note', async () => {
       const created = await t.app.inject({
         method: 'POST',

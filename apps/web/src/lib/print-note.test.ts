@@ -76,13 +76,32 @@ describe('buildPrintSheet', () => {
     expect(rows[2]?.classList.contains('print-item-checked')).toBe(true);
   });
 
-  it('never mixes a checklist with the body html', () => {
+  it('prints a mixed note’s text, then its checklist (the caller drops a plain list’s blank body)', () => {
     const sheet = buildPrintSheet(
-      data({ items: [{ text: 'towel', checked: false, indent: 0 }], bodyHtml: '<p>leftover</p>' }),
+      data({
+        items: [{ text: 'towel', checked: false, indent: 0 }],
+        bodyHtml: '<p>Pack light</p>',
+      }),
     );
 
-    expect(sheet.querySelector('.print-body')).toBeNull();
+    const body = sheet.querySelector('.print-body');
+    expect(body?.textContent).toBe('Pack light');
     expect(sheet.querySelectorAll('.print-item')).toHaveLength(1);
+    // Text first, then the list.
+    expect(body?.nextElementSibling?.classList.contains('print-items')).toBe(true);
+  });
+
+  it('draws a formatted item with its marks and its heading block', () => {
+    const sheet = buildPrintSheet(
+      data({
+        items: [
+          { text: 'zeta', html: '<h1><strong>zeta</strong></h1>', checked: false, indent: 0 },
+        ],
+      }),
+    );
+    const text = sheet.querySelector('.print-text') as HTMLElement | null;
+    expect(text?.dataset.block).toBe('h1');
+    expect(text?.querySelector('strong')?.textContent).toBe('zeta');
   });
 
   it('escapes item text — only the body html is trusted', () => {

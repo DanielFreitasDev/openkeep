@@ -645,6 +645,30 @@ body::-webkit-scrollbar-thumb:horizontal {
   box-shadow: inset 1px 1px 1px rgba(255, 255, 255, 0.37);
 }
 
+/* A checklist item's text (COMP-02): one block whose format is the item's —
+   Keep draws Heading 1 in Google Sans 15pt (20px) and keeps the weight
+   regular; Normal stays the list's 11pt Google Sans Text. Spaces are kept as
+   typed, so a contenteditable item writes plain spaces rather than NBSPs. */
+.list-item-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.list-item-text[data-block='h1'] {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 400;
+}
+.list-item-text[data-block='h2'] {
+  font-family: var(--font-display);
+  font-size: 17.3333px;
+  line-height: 26px;
+  font-weight: 400;
+}
+.list-item-text strong {
+  font-weight: 700;
+}
+
 /* Note content typography — card previews (.note-body) and the TipTap editor. */
 .note-body h1,
 .note-editor h1 {

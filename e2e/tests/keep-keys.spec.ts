@@ -34,12 +34,14 @@ test('Ctrl+O / Ctrl+P walk a list while typing; with Shift they move the item', 
   await page.keyboard.press('Control+p');
   await expect(items.nth(1)).toBeFocused();
 
-  // Ctrl+Shift+P moves Bravo down, Ctrl+Shift+O back up; the caret stays with it.
-  await page.keyboard.press('Control+Shift+p');
-  await expect(items.nth(2)).toHaveValue('Bravo');
-  await expect(items.nth(2)).toBeFocused();
+  // Ctrl+Shift+O moves Bravo to the next position (down), Ctrl+Shift+P back
+  // up — "next/previous", as Keep's help reads and as Keep moved an item in
+  // keep-richlist/SPEC-comp02 step 5. The caret stays with it.
   await page.keyboard.press('Control+Shift+o');
-  await expect(items.nth(1)).toHaveValue('Bravo');
+  await expect(items.nth(2)).toHaveText('Bravo');
+  await expect(items.nth(2)).toBeFocused();
+  await page.keyboard.press('Control+Shift+p');
+  await expect(items.nth(1)).toHaveText('Bravo');
 });
 
 test('Ctrl+Shift+9 turns a note into a list, as Ctrl+Shift+8 does', async ({ page }) => {

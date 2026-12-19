@@ -75,8 +75,8 @@ test('checklist lifecycle: compose list, split, check to completed, uncheck all,
   await bread.press('Enter');
   await expect(dialog.getByRole('textbox', { name: 'List item' })).toHaveCount(3);
   const rows = dialog.getByRole('textbox', { name: 'List item' });
-  await expect(rows.nth(1)).toHaveValue('Br');
-  await expect(rows.nth(2)).toHaveValue('ead');
+  await expect(rows.nth(1)).toHaveText('Br');
+  await expect(rows.nth(2)).toHaveText('ead');
 
   // Check "Milk" → moves into the Completed section with strikethrough.
   await dialog.getByRole('checkbox', { name: 'Milk' }).check();
@@ -152,7 +152,7 @@ test('dragging an item sideways indents and un-indents it', async ({ page }) => 
   );
   await dragRowHandle(page, handles.nth(1), 60);
   await expect(rows.nth(1)).toHaveAttribute('data-indent', '1');
-  await expect(rows.nth(1).getByRole('textbox')).toHaveValue('Child');
+  await expect(rows.nth(1).getByRole('textbox')).toHaveText('Child');
   await indented;
 
   // And it is the server's answer, not just local state.
@@ -200,9 +200,9 @@ test('dragging an item down lands it in the slot the list opened for it', async 
   await handles.nth(0).dragTo(rows.nth(1), {
     targetPosition: { x: box.width / 2, y: box.height - 2 },
   });
-  await expect(rows.nth(0).getByRole('textbox')).toHaveValue('Two');
-  await expect(rows.nth(1).getByRole('textbox')).toHaveValue('One');
-  await expect(rows.nth(2).getByRole('textbox')).toHaveValue('Three');
+  await expect(rows.nth(0).getByRole('textbox')).toHaveText('Two');
+  await expect(rows.nth(1).getByRole('textbox')).toHaveText('One');
+  await expect(rows.nth(2).getByRole('textbox')).toHaveText('Three');
   await moved;
 
   // And it is the order the server kept, not just the preview.
@@ -211,9 +211,9 @@ test('dragging an item down lands it in the slot the list opened for it', async 
   await page.reload();
   await cardByTitle(page, 'Drag order').click();
   await settledEditor(page);
-  await expect(rows.nth(0).getByRole('textbox')).toHaveValue('Two');
-  await expect(rows.nth(1).getByRole('textbox')).toHaveValue('One');
-  await expect(rows.nth(2).getByRole('textbox')).toHaveValue('Three');
+  await expect(rows.nth(0).getByRole('textbox')).toHaveText('Two');
+  await expect(rows.nth(1).getByRole('textbox')).toHaveText('One');
+  await expect(rows.nth(2).getByRole('textbox')).toHaveText('Three');
   await page.keyboard.press('Escape');
 });
 
@@ -375,42 +375,42 @@ test('n/p select a list item and Shift+N/Shift+P move it', async ({ context, pag
   // Escape steps out of the field onto the item it was in.
   await items.nth(0).click();
   await page.keyboard.press('Escape');
-  await expect(selected.getByRole('textbox')).toHaveValue('Alpha');
+  await expect(selected.getByRole('textbox')).toHaveText('Alpha');
   await expect(dialog).toBeVisible();
 
   // n walks down and stops at the bottom; p walks back.
   await page.keyboard.press('n');
   await page.keyboard.press('n');
-  await expect(selected.getByRole('textbox')).toHaveValue('Charlie');
+  await expect(selected.getByRole('textbox')).toHaveText('Charlie');
   await page.keyboard.press('n');
-  await expect(selected.getByRole('textbox')).toHaveValue('Charlie');
+  await expect(selected.getByRole('textbox')).toHaveText('Charlie');
   await page.keyboard.press('p');
-  await expect(selected.getByRole('textbox')).toHaveValue('Bravo');
+  await expect(selected.getByRole('textbox')).toHaveText('Bravo');
 
   // Shift+N moves the selected item down, and the selection travels with it.
   const moved = page.waitForResponse(
     (r) => r.request().method() === 'PATCH' && r.url().includes('/items/'),
   );
   await page.keyboard.press('Shift+N');
-  await expect(items.nth(1)).toHaveValue('Charlie');
-  await expect(items.nth(2)).toHaveValue('Bravo');
-  await expect(selected.getByRole('textbox')).toHaveValue('Bravo');
+  await expect(items.nth(1)).toHaveText('Charlie');
+  await expect(items.nth(2)).toHaveText('Bravo');
+  await expect(selected.getByRole('textbox')).toHaveText('Bravo');
   await moved;
 
   // Shift+P twice takes it to the top; the third press has nowhere to go.
   await page.keyboard.press('Shift+P');
   await page.keyboard.press('Shift+P');
-  await expect(items.nth(0)).toHaveValue('Bravo');
+  await expect(items.nth(0)).toHaveText('Bravo');
   await page.keyboard.press('Shift+P');
-  await expect(items.nth(0)).toHaveValue('Bravo');
-  await expect(items.nth(1)).toHaveValue('Alpha');
+  await expect(items.nth(0)).toHaveText('Bravo');
+  await expect(items.nth(1)).toHaveText('Alpha');
 
   // Enter hands the keystrokes back to the row's own field, where n is a letter
   // again — the whole reason the selection is a focus of its own.
   await page.keyboard.press('Enter');
   await expect(selected).toHaveCount(0);
   await page.keyboard.type('n');
-  await expect(items.nth(0)).toHaveValue('Bravon');
+  await expect(items.nth(0)).toHaveText('Bravon');
 
   // And from the field, Escape is still one step from closing the note.
   await page.keyboard.press('Escape');
@@ -423,9 +423,9 @@ test('n/p select a list item and Shift+N/Shift+P move it', async ({ context, pag
   await cardByTitle(page, 'Keys').click();
   await settledEditor(page);
   const reopened = page.getByRole('dialog').getByRole('textbox', { name: 'List item' });
-  await expect(reopened.nth(0)).toHaveValue('Bravon');
-  await expect(reopened.nth(1)).toHaveValue('Alpha');
-  await expect(reopened.nth(2)).toHaveValue('Charlie');
+  await expect(reopened.nth(0)).toHaveText('Bravon');
+  await expect(reopened.nth(1)).toHaveText('Alpha');
+  await expect(reopened.nth(2)).toHaveText('Charlie');
   await page.keyboard.press('Escape');
 });
 
@@ -454,7 +454,7 @@ test('settings dialog toggles move-checked behavior', async ({ page }) => {
   const editor = page.getByRole('dialog');
   await editor.getByRole('checkbox', { name: 'inline item' }).check();
   await expect(editor.getByText('Completed item')).toHaveCount(0);
-  await expect(editor.getByRole('textbox', { name: 'List item' })).toHaveValue('inline item');
+  await expect(editor.getByRole('textbox', { name: 'List item' })).toHaveText('inline item');
   await page.keyboard.press('Escape');
 });
 
@@ -470,20 +470,20 @@ test('composer list: the add row appends an item and the handle reorders rows', 
   await page.getByRole('button', { name: 'List item' }).click();
   await expect(rows).toHaveCount(2);
   await page.keyboard.type('Bravo');
-  await expect(rows.nth(1)).toHaveValue('Bravo');
+  await expect(rows.nth(1)).toHaveText('Bravo');
 
   // Drag Bravo's handle onto Alpha's top half: it lands above.
   const handles = page.getByRole('button', { name: 'Drag item' });
   await handles.nth(1).dragTo(rows.first(), { targetPosition: { x: 10, y: 2 } });
-  await expect(rows.first()).toHaveValue('Bravo');
-  await expect(rows.nth(1)).toHaveValue('Alpha');
+  await expect(rows.first()).toHaveText('Bravo');
+  await expect(rows.nth(1)).toHaveText('Alpha');
 
   // The saved note keeps the dragged order.
   await page.locator('main').getByRole('button', { name: 'Close' }).click();
   await cardByTitle(page, 'Packing').click();
   const items = page.getByRole('dialog').getByRole('textbox', { name: 'List item' });
-  await expect(items.nth(0)).toHaveValue('Bravo');
-  await expect(items.nth(1)).toHaveValue('Alpha');
+  await expect(items.nth(0)).toHaveText('Bravo');
+  await expect(items.nth(1)).toHaveText('Alpha');
   await page.keyboard.press('Escape');
 });
 
@@ -605,16 +605,16 @@ test('a Shift+N move is one PATCH and one undo step, and the ? dialog lists the 
   );
   await page.keyboard.press('Shift+N');
   await moved;
-  await expect(items.nth(0)).toHaveValue('Bravo');
-  await expect(items.nth(1)).toHaveValue('Alpha');
+  await expect(items.nth(0)).toHaveText('Bravo');
+  await expect(items.nth(1)).toHaveText('Alpha');
   // Position and indent travel together, in one request.
   expect(patches).toHaveLength(1);
   expect(patches[0]).toHaveProperty('position');
 
   // The move is a single step back.
   await dialog.getByRole('button', { name: 'Undo', exact: true }).click();
-  await expect(items.nth(0)).toHaveValue('Alpha');
-  await expect(items.nth(1)).toHaveValue('Bravo');
+  await expect(items.nth(0)).toHaveText('Alpha');
+  await expect(items.nth(1)).toHaveText('Bravo');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);

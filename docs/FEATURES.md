@@ -12,6 +12,7 @@ The v1.0 scope: full parity with the Google Keep **web** app as researched in Ju
 - "Empty note discarded" when a composer/editor closes with no content.
 - Edited timestamp in editor footer, with created-date tooltip on hover.
 - Session-scoped Undo/Redo inside the editor (cleared when the editor closes), over the body, the title and the list items — Ctrl+Z / Ctrl+Y or the toolbar buttons. Typing coalesces per field; adding, splitting, checking, indenting, reordering or deleting a row is one step each, and undoing a deleted row puts it back on the server.
+- The composer's Undo/Redo covers the body (TipTap) and also the switch between a note and a list and the list's rows: right after "New list" Undo is live and takes the composer back to "Take a note…", and Redo brings the list back (Keep, DECISIONS #73).
 - Version history: markdown snapshots per editing session, dated list, download as `.md`; in-place restore keeps the formatting (small enhancement over Keep).
 - "Make a copy": copies content, color, labels, images; does **not** copy reminders, collaborators, or pin state.
 - **Note links** *(divergence — OpenKeep extra)*: typing `[[` in the body opens a note picker and inserts a link to the chosen note, which opens in the same tab; the target shows a "Mentioned in N notes" panel listing the notes that link to it.
@@ -21,10 +22,13 @@ The v1.0 scope: full parity with the Google Keep **web** app as researched in Ju
 
 - Items with checkbox, drag handle, and **one** indent level (`Ctrl+]` / `Ctrl+[` or drag right; the first item can't be indented).
 - Enter splits/creates items; "+ List item" placeholder row.
+- **Formatting inside items** (Keep): each item takes a block format for the whole item — Heading 1, Heading 2 or Normal text — and bold, italic and underline on any selection, from the "A" bar (editor and composer, in list mode too) or `Ctrl+B/I/U`, `Ctrl+Alt+1/2/0` and `Ctrl+\` (clear). A split keeps the marks on both halves; Enter at the end of a heading item starts a Normal one; indenting, moving and checking keep the formatting (a checked item stays a heading, struck through); cards and the public link draw it. The item's `text` stays its plain projection for search, the MCP and webhooks (DECISIONS #71).
+- `Ctrl+O` / `Ctrl+P` walk to the next / previous item while typing; with `Shift` they move the item to the next / previous position (Keep's help: "Move list item to next/previous position").
+- **Text and a checklist in one note** *(divergence — OpenKeep extra, DECISIONS #72)*: "Add checkboxes" puts a checklist under a note's text, "Add text" puts text above a list's checklist (editor and composer). Both halves save, sync, search, version, copy, merge, print and export; "Hide checkboxes" folds the items in after the text. With the extras off a note is text or a list, but an existing mixed note still shows and edits both halves.
 - Checking an item moves it to a collapsible "N Completed items" section (per the "Move checked items to bottom of list" setting), with strikethrough.
 - Checking a parent auto-checks its indented run.
 - Uncheck all / Delete checked items (menu actions).
-- Convert note ↔ list ("Show checkboxes" / "Hide checkboxes", `Ctrl+Shift+8`). List→text drops check state.
+- Convert note ↔ list ("Show checkboxes" / "Hide checkboxes", `Ctrl+Shift+8`). List→text writes each item as its paragraph or heading with its marks and drops check state and indent; with checked items it first asks "Delete checked items" (Delete / Keep / ×). Text→list makes every paragraph or heading an unchecked item with its marks.
 - Card summary shows "+ N completed items" under unchecked items.
 - ~1,000 items per note.
 
@@ -168,7 +172,7 @@ Keep's map, as its `?` / `Ctrl+/` dialog lists it (same layout and wording): `j/
 - **Google Takeout import**: upload the Keep zip; async job with progress; maps colors/labels/pins/archive/trash; idempotent re-import.
 - **Who a Keep note was shared with** *(OpenKeep extra)*: Takeout's `sharees` are kept as information on the imported note — nobody is invited and nothing is sent. With OpenKeep extras on, the note's Share dialog lists "Shared in Keep with …" for the owner, who can share again with one person or with everyone (an ordinary collaborator add: editor by default, only for people who have an account here), or forget the list. The list rides along in the export (`notes.json` and the markdown front matter), and re-importing an archive fills it in on notes imported earlier.
 - **Link previews from Takeout**: the title, description and picture Keep recorded for a link (`annotations`, `WEBLINK`) become that account's preview of the link at import, so the chips draw with no fetch; links without annotations are fetched live as before.
-- **Markdown import** *(divergence)*: `.md` files upload directly, or a zipped vault (Obsidian, Joplin, a folder of notes) goes through the same archive job — front matter restores labels/color/pin, a file of `- [ ]` items becomes a checklist, and re-importing an unchanged file is a no-op.
+- **Markdown import** *(divergence)*: `.md` files upload directly, or a zipped vault (Obsidian, Joplin, a folder of notes) goes through the same archive job — front matter restores labels/color/pin, a file of `- [ ]` items becomes a checklist (prose followed by task items, a mixed note), item formatting reads back from `**bold**`, `*italic*`, `<u>underline</u>` and a `# ` / `## ` heading marker after the box in files OpenKeep marked with `item_format: markdown` (older exports and other apps' tasks keep their text exactly as written), and re-importing an unchanged file is a no-op.
 - JSON export of all your data (+ attachment files) as a zip.
 - **Print / "Save as PDF"** *(divergence)*: "Print" in the note and card menus prints a purpose-built sheet — title, images, body or checklist, labels and the edited stamp — with the app itself hidden; the browser's own dialog handles paper or PDF, and names the file after the note.
 

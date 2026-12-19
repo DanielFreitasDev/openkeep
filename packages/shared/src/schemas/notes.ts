@@ -8,9 +8,19 @@ import { zReminder } from './reminders.js';
 export const zNoteType = z.enum(['text', 'list']);
 export const zIndent = z.union([z.literal(0), z.literal(1)]);
 
+/**
+ * An item's rich form (COMP-02, DECISIONS #71): `''` for a plain Normal item,
+ * else one `<p>`, `<h1>` or `<h2>` with `<strong>`/`<em>`/`<u>` inside. On the
+ * way in it is sanitized and rebuilt by the server, and `text` is derived
+ * from it; a write that sends only `text` keeps the block and drops the marks.
+ */
+export const zItemHtml = z.string().max(LIMITS.itemHtmlMax);
+
 export const zNoteItem = z.object({
   id: zId,
+  /** Plain projection of the item — what search, the MCP and webhooks read. */
   text: z.string().max(LIMITS.itemTextMax),
+  html: zItemHtml,
   checked: z.boolean(),
   indent: zIndent,
   position: z.string(),
@@ -70,6 +80,7 @@ export type FullNote = z.infer<typeof zFullNote>;
 
 export const zCreateNoteItem = z.object({
   text: z.string().max(LIMITS.itemTextMax),
+  html: zItemHtml.optional(),
   checked: z.boolean().default(false),
   indent: zIndent.default(0),
 });
@@ -154,7 +165,15 @@ export const zNoteStateResult = z.object({
 });
 export type NoteStateResult = z.infer<typeof zNoteStateResult>;
 
-export const zConvertNote = z.object({ to: zNoteType });
+export const zConvertNote = z.object({
+  to: zNoteType,
+  /**
+   * With `to: 'list'`: keep the text as it is and add a checklist under it —
+   * a mixed note (an OpenKeep extra, DECISIONS #72) — instead of Keep's
+   * conversion, which turns the text's lines into the items.
+   */
+  keepText: z.boolean().optional(),
+});
 
 /**
  * Merge: the FIRST id is the survivor (it keeps its id and per-user state);

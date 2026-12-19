@@ -74,6 +74,8 @@
   "send": "Send",
   "showCheckboxes": "Show checkboxes",
   "hideCheckboxes": "Hide checkboxes",
+  "addCheckboxes": "Add checkboxes",
+  "addText": "Add text",
   "uncheckAllItems": "Uncheck all items",
   "deleteCheckedItems": "Delete checked items",
   "linkNote": "Link a note",

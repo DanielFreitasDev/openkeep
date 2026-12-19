@@ -568,7 +568,8 @@ a conscious divergence from Keep → when delivered, mark 🔀 in PARITY.md.
   `.obsidian/` are left out). Fingerprint = name + bytes, so reimporting an intact vault doesn't
   duplicate anything. A file of only `- [ ]` becomes a list note; a mixed file becomes text with the literal
   boxes — the model has one checklist per note and doesn't know how to interleave (see "Text and checklist in the
-  same note").
+  same note"; since R13, prose followed by a closing run of tasks imports as a mixed note, and tasks anywhere
+  else stay literal text).
 
 - [x] **⭐ Markdown — Phase C: extended syntax** *(impact medium · effort M/L)* — done on 2026-07-30
   **What:** strikethrough (`~~x~~`), inline code and code block, blockquote (`> `), horizontal rule (`---`),
@@ -617,13 +618,26 @@ a conscious divergence from Keep → when delivered, mark 🔀 in PARITY.md.
   section forces the section open; (e) the field highlight is an inset `box-shadow`, because `background`
   and `outline` already belong to Tailwind utilities on the same elements.
 
-- [ ] **Text and checklist in the same note** *(impact high · effort L)*
+- [x] **Text and checklist in the same note** *(impact high · effort L)* — done on 2026-12-19
   **What:** Android Police's #1 complaint: ticking a checkbox converts the whole note into a
   list; they want paragraphs + checklists mixed.
   **How:** path A (big): checklists as TipTap nodes inside the body — collides with the
   `note_items` model (per-item endpoints, fine-grained LWW, MCP). Path B (pragmatic): keep both blocks
   in the same note (rich body **and** a checklist section), which Keep doesn't have. Decide before
   coding; B preserves the architecture and solves 80% of the request.
+  **Delivered:** path B, with no new column and no new note type: a mixed note is a **list whose
+  body has text** — the text above the checklist (DECISIONS #72). Converting to a list always
+  emptied the body, so no stored note changed meaning, and the API, the MCP and the extension keep
+  their two note types. With the extras on, "Add checkboxes" sits beside Keep's "Show checkboxes"
+  (the text stays and a checklist opens under it), "Add text" opens a text field above a list, and
+  the composer offers both. The rest followed from the body being an ordinary body: autosave and
+  realtime, search (it already indexed both), version history (a list's snapshot now keeps its
+  text), copy, merge (a list survivor keeps its text), the public link, print, `notes.json`, and
+  markdown — the text, then the task list, which the importer reads back as a mixed note. "Hide
+  checkboxes" folds the items in after the text. With the extras off the creation UI is Keep's, and
+  an existing mixed note still shows and edits both halves: nothing is hidden or dropped. It
+  shipped with formatting inside list items (COMP-02, DECISIONS #71), so the checklist half carries
+  headings and bold/italic/underline like the text half.
 
 - [x] **Linking notes (`[[` + backlinks)** *(impact high · effort M)* — done on 2026-07-31
   **What:** typing `[[` opens a note picker (like the labels' `#`) and inserts a link chip;
@@ -885,7 +899,8 @@ a conscious divergence from Keep → when delivered, mark 🔀 in PARITY.md.
   source's title demoted from `#` to `##` (the serializer is the same as the `.md` export, so
   formatting, lists and code survive); a list note receives items, and each source's title
   becomes an item — otherwise it would be the one thing the merge silently erased. There is no third
-  option because the model has one checklist per note (see "Text and checklist in the same note"). Attachments
+  option because the model has one checklist per note (see "Text and checklist in the same note";
+  since R13 a list survivor keeps its own text and the sources still fold into its checklist). Attachments
   are **copied**, not repointed, so that the source in the trash stays whole and restores complete.
   **No undo button, on purpose:** the sources are in the trash, but the survivor already has the
   merged text — an "undo" that only returned the sources would leave everything duplicated. The way

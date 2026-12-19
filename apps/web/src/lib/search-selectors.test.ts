@@ -51,7 +51,9 @@ describe('matchesQuery', () => {
     const n = note({
       title: 'Groceries',
       bodyHtml: '<p><strong>Récipe</strong> list</p>',
-      items: [{ id: 'i1', text: 'Café torrado', checked: false, indent: 0, position: 'a' }],
+      items: [
+        { id: 'i1', text: 'Café torrado', html: '', checked: false, indent: 0, position: 'a' },
+      ],
     });
     expect(matchesQuery(n, 'groc')).toBe(true);
     expect(matchesQuery(n, 'recipe')).toBe(true); // accent-folded
@@ -102,7 +104,7 @@ describe('selectSearch', () => {
     note({
       title: 'List note',
       type: 'list',
-      items: [{ id: 'x', text: 'hello item', checked: false, indent: 0, position: 'a' }],
+      items: [{ id: 'x', text: 'hello item', html: '', checked: false, indent: 0, position: 'a' }],
     }),
     note({ title: 'Linked', bodyHtml: '<p>see https://x.dev</p>', hasLinks: true }),
     note({ title: 'Colored', bodyHtml: '<p>hello paint</p>', color: 'coral' }),

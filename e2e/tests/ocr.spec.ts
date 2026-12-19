@@ -190,8 +190,7 @@ test('in a list note the lines become new items at the end', async ({ page }) =>
   await attachImage(page, 'ocr-search.png');
   await (await openMore(page)).getByRole('menuitem', { name: 'Grab image text' }).click();
   const items = page.getByRole('dialog').getByRole('textbox', { name: 'List item' });
-  const values = () =>
-    items.evaluateAll((els) => els.map((el) => (el as unknown as { value: string }).value));
+  const values = () => items.evaluateAll((els) => els.map((el) => el.textContent ?? ''));
   await expect.poll(values).toEqual(['Rice', 'Xilofone azulado', 'Quiabo 2026']);
   await page.getByRole('dialog').getByRole('button', { name: 'Undo', exact: true }).click();
   await expect.poll(values).toEqual(['Rice']);

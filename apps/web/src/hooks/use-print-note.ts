@@ -1,4 +1,5 @@
 import type { FullNote } from '@openkeep/shared';
+import { isMixedNote } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { displayGroups } from '../components/notes/checklist-logic.js';
@@ -32,8 +33,8 @@ export function usePrintNote(): (note: FullNote) => void {
 
     void printNote({
       title: note.title,
-      bodyHtml: note.type === 'list' ? '' : note.bodyHtml,
-      items: rows.map(({ text, checked, indent }) => ({ text, checked, indent })),
+      bodyHtml: note.type === 'list' && !isMixedNote(note) ? '' : note.bodyHtml,
+      items: rows.map(({ text, html, checked, indent }) => ({ text, html, checked, indent })),
       imageUrls: selectImageStack(note.attachments)
         // Originals, not thumbs: the thumbnail is sized for a 240px card.
         .map((att) => attachmentFileUrl(att.id, att.updatedAt)),

@@ -58,13 +58,25 @@ describe('parseMarkdownNote', () => {
     const note = parseMarkdownNote('# TODO\n\n- [ ] one\n  - [x] sub');
     expect(note.type).toBe('list');
     expect(note.items).toEqual([
-      { text: 'one', checked: false, indent: 0 },
-      { text: 'sub', checked: true, indent: 1 },
+      { text: 'one', html: '', checked: false, indent: 0 },
+      { text: 'sub', html: '', checked: true, indent: 1 },
     ]);
   });
 
-  it('keeps a mixed file as a text note', () => {
-    const note = parseMarkdownNote('# Plan\n\nsome prose\n\n- [ ] one');
+  it('reads prose followed by task items as a mixed note (text, then its checklist)', () => {
+    const note = parseMarkdownNote(
+      '---\nitem_format: markdown\n---\n# Plan\n\nsome prose\n\n- [ ] one\n- [x] **two**',
+    );
+    expect(note.type).toBe('list');
+    expect(note.bodyHtml).toBe('<p>some prose</p>');
+    expect(note.items).toEqual([
+      { text: 'one', html: '', checked: false, indent: 0 },
+      { text: 'two', html: '<p><strong>two</strong></p>', checked: true, indent: 0 },
+    ]);
+  });
+
+  it('keeps task items between paragraphs as literal text in a text note', () => {
+    const note = parseMarkdownNote('# Plan\n\n- [ ] one\n\nsome prose');
     expect(note.type).toBe('text');
     expect(note.bodyHtml).toContain('[ ] one');
   });
@@ -96,11 +108,102 @@ describe('parseMarkdownNote', () => {
     const back = parseMarkdownNote(noteToMarkdown(listNote));
     expect(back.title).toBe(listNote.title);
     expect(back.type).toBe('list');
-    expect(back.items).toEqual(listNote.items);
+    expect(back.items).toEqual(listNote.items.map((i) => ({ ...i, html: '' })));
 
     const backText = parseMarkdownNote(noteToMarkdown(textNote));
     expect(backText.title).toBe(textNote.title);
     expect(backText.bodyHtml).toBe(textNote.bodyHtml);
+  });
+});
+
+describe('rich items in markdown', () => {
+  const rich = {
+    title: 'Rich',
+    type: 'list' as const,
+    bodyHtml: '<p>intro <em>text</em></p>',
+    items: [
+      {
+        text: 'alpha b',
+        html: '<p><strong>alpha</strong> b</p>',
+        checked: false,
+        indent: 0 as const,
+      },
+      { text: 'delta', html: '<p><em>delta</em></p>', checked: false, indent: 1 as const },
+      { text: 'eps', html: '<p><u>eps</u></p>', checked: false, indent: 0 as const },
+      { text: 'zeta', html: '<h1>zeta</h1>', checked: true, indent: 0 as const },
+      { text: 'eta', html: '<h2><strong>eta</strong></h2>', checked: false, indent: 0 as const },
+      { text: '# not a heading *x*', html: '', checked: false, indent: 0 as const },
+    ],
+  };
+
+  it('writes marks as markdown and headings behind a # / ## marker after the box', () => {
+    expect(noteToMarkdown(rich)).toBe(
+      [
+        '---',
+        'item_format: markdown',
+        '---',
+        '',
+        '# Rich',
+        '',
+        'intro *text*',
+        '',
+        '- [ ] **alpha** b',
+        '  - [ ] *delta*',
+        '- [ ] <u>eps</u>',
+        '- [x] # zeta',
+        '- [ ] ## **eta**',
+        '- [ ] \\# not a heading \\*x\\*',
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it('round-trips a mixed note with rich items', () => {
+    const back = parseMarkdownNote(noteToMarkdown(rich));
+    expect(back.type).toBe('list');
+    expect(back.bodyHtml).toBe(rich.bodyHtml);
+    expect(back.items).toEqual(rich.items);
+  });
+
+  it('leaves task text it cannot hold as an item exactly as written', () => {
+    const note = parseMarkdownNote(
+      '---\nitem_format: markdown\n---\n- [ ] buy [milk](https://x.test)\n- [ ] ### three',
+    );
+    expect(note.items.map((i) => [i.text, i.html])).toEqual([
+      ['buy [milk](https://x.test)', ''],
+      ['### three', ''],
+    ]);
+  });
+});
+
+describe('markdown from before list items had formatting', () => {
+  it("reads an older export's items as written: a literal * stays a *", () => {
+    // What an export wrote before items held formatting: the raw text, nothing escaped.
+    const old = parseMarkdownNote(
+      '---\nlabels: [math]\n---\n\n# Sums\n\n- [ ] 2*3*4 = 24\n- [ ] a *star* b\n- [x] **not bold**',
+    );
+    expect(old.items.map((i) => [i.text, i.html])).toEqual([
+      ['2*3*4 = 24', ''],
+      ['a *star* b', ''],
+      ['**not bold**', ''],
+    ]);
+  });
+
+  it('marks an export whose items need markdown, and only that one', () => {
+    const plain = {
+      title: 'Plain',
+      type: 'list' as const,
+      bodyHtml: '',
+      items: [{ text: 'milk', checked: false, indent: 0 as const }],
+    };
+    expect(noteToMarkdown(plain)).not.toContain('item_format');
+    const starred = {
+      ...plain,
+      items: [{ text: 'a *star* b', checked: false, indent: 0 as const }],
+    };
+    const markdown = noteToMarkdown(starred);
+    expect(markdown).toContain('item_format: markdown');
+    expect(parseMarkdownNote(markdown).items[0]).toMatchObject({ text: 'a *star* b', html: '' });
   });
 });
 

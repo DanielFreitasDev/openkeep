@@ -69,7 +69,7 @@ test('session undo brings a deleted list item back, as a row the server keeps', 
   );
   await dialog.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(rows).toHaveCount(2);
-  await expect(rows.nth(1)).toHaveValue('Charger');
+  await expect(rows.nth(1)).toHaveText('Charger');
   await recreated;
 
   await page.keyboard.press('Escape');
@@ -77,7 +77,7 @@ test('session undo brings a deleted list item back, as a row the server keeps', 
   await page.reload();
   await cardByTitle(page, 'Packing').click();
   await expect(rows).toHaveCount(2);
-  await expect(rows.nth(1)).toHaveValue('Charger');
+  await expect(rows.nth(1)).toHaveText('Charger');
 });
 
 test('splitting a row with Enter is one undo step', async ({ page }) => {
@@ -98,7 +98,7 @@ test('splitting a row with Enter is one undo step', async ({ page }) => {
   // together, so they come back together.
   await dialog.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(rows).toHaveCount(1);
-  await expect(rows.first()).toHaveValue('Dracula');
+  await expect(rows.first()).toHaveText('Dracula');
   await page.keyboard.press('Escape');
 });
 
@@ -125,11 +125,11 @@ test('session undo walks back over item text and a check, and stops at the top',
   await undo.click();
   await expect(dialog.getByText('Completed item')).toHaveCount(0);
   await undo.click();
-  await expect(rows.first()).toHaveValue('Dishes');
+  await expect(rows.first()).toHaveText('Dishes');
   await expect(undo).toBeDisabled();
 
   await redo.click();
-  await expect(rows.first()).toHaveValue('Dishes and pans');
+  await expect(rows.first()).toHaveText('Dishes and pans');
   await page.keyboard.press('Escape');
 });
 

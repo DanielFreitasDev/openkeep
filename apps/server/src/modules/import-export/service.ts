@@ -27,6 +27,7 @@ import {
   detectLinks,
   htmlToPlainText,
   plainTextToHtml,
+  sanitizeItemHtml,
   sanitizeNoteHtml,
 } from '../../lib/sanitize.js';
 import type { Storage } from '../../lib/storage.js';
@@ -433,6 +434,7 @@ async function importOneNote(
         parsed.items.map((item, i) => ({
           noteId: note!.id,
           text: item.text,
+          html: item.html ?? '',
           checked: item.checked,
           position: positions[i]!,
         })),
@@ -447,7 +449,12 @@ async function importOneNote(
       await snapshotVersion(
         tx,
         note!,
-        parsed.items.map((i) => ({ text: i.text, checked: i.checked, indent: 0 })),
+        parsed.items.map((i) => ({
+          text: i.text,
+          html: i.html ?? '',
+          checked: i.checked,
+          indent: 0,
+        })),
         userId,
       );
     }
@@ -521,8 +528,9 @@ export async function importMarkdownNote(
     .limit(1);
   if (existing.length > 0) return 'skipped';
 
+  // A list can carry text too: the prose above a mixed note's checklist.
   const { bodyHtml, bodyText } =
-    parsed.type === 'text' ? fitBody(parsed.bodyHtml) : { bodyHtml: '', bodyText: '' };
+    parsed.bodyHtml === '' ? { bodyHtml: '', bodyText: '' } : fitBody(parsed.bodyHtml);
   const { meta } = parsed;
   const createdAt = isoDate(meta.created);
   const updatedAt = isoDate(meta.updated);
@@ -571,7 +579,9 @@ export async function importMarkdownNote(
       await tx.insert(noteItems).values(
         items.map((item, i) => ({
           noteId: note!.id,
-          text: item.text,
+          // The parser rebuilt the html from markdown; the server's own item
+          // sanitizer still has the last word on what is stored.
+          ...(item.html === '' ? { text: item.text, html: '' } : sanitizeItemHtml(item.html)),
           checked: item.checked,
           indent: item.indent,
           position: positions[i]!,

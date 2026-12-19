@@ -116,7 +116,8 @@ export function registerAiRoutes(app: App, db: Db, ai: AiService | undefined): v
           : [];
       const content = {
         title: note.title,
-        bodyText: note.type === 'list' ? '' : note.bodyText,
+        // A list's body is '' unless it is a mixed note's text (DECISIONS #72).
+        bodyText: note.bodyText,
         items,
       };
       if (`${content.title}${content.bodyText}${items.map((i) => i.text).join('')}`.trim() === '') {

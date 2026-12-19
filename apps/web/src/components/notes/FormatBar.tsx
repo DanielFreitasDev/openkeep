@@ -17,6 +17,8 @@ import underlinedSvg from '../../assets/icons/format-underlined.svg?raw';
 import { useExtras } from '../../hooks/use-extras.js';
 import { applyLink } from '../../lib/tiptap.js';
 import { Icon } from '../Icon.js';
+import type { ItemFormatState } from './ChecklistEditor.js';
+import type { ItemFormat } from './RichItemField.js';
 
 /**
  * Keep's formatting bar: a small raised strip floating over the note, just
@@ -189,6 +191,69 @@ export function FormatBar({
   );
 }
 
+/**
+ * Keep's formatting bar over a checklist item (COMP-02): the same H1, H2,
+ * Normal, bold, italic, underline and clear as over a text note — Keep offers
+ * exactly that set inside list items, extras or not. The buttons keep the
+ * caret where it is (no focus on mouse down), so the selection they act on is
+ * still the one on screen.
+ */
+export function ItemFormatBar({
+  state,
+  onFormat,
+  inline = false,
+  className = '',
+}: {
+  state: ItemFormatState | null;
+  onFormat: (command: ItemFormat) => void;
+  inline?: boolean;
+  className?: string;
+}) {
+  const { t } = useTranslation('editor');
+  const block = state?.block ?? 'p';
+  const button = (command: ItemFormat, label: string, active: boolean, glyph: React.ReactNode) => (
+    <FormatButton label={label} active={active} keepFocus onClick={() => onFormat(command)}>
+      {glyph}
+    </FormatButton>
+  );
+  return (
+    <FloatingContext.Provider value={!inline}>
+      <div
+        role="toolbar"
+        aria-label={t('formattingOptions')}
+        className={
+          inline
+            ? 'relative border-(--outline-variant) border-t'
+            : `absolute bottom-full z-10 mb-[6px] max-w-[calc(100%-16px)] rounded-[2px] bg-(--k-format-bg) p-[2px] shadow-(--k-format-shadow) ${className}`
+        }
+      >
+        <div
+          className={`flex items-center ${inline ? 'gap-0.5 overflow-x-auto px-2 py-1' : 'flex-wrap gap-y-1'}`}
+        >
+          {button('h1', t('formatH1'), block === 'h1', <TextGlyph>H1</TextGlyph>)}
+          {button('h2', t('formatH2'), block === 'h2', <TextGlyph>H2</TextGlyph>)}
+          {button('p', t('formatNormal'), block === 'p', <TextGlyph>Aa</TextGlyph>)}
+          <Divider />
+          {button('b', t('formatBold'), state?.marks.b ?? false, <Icon svg={boldSvg} size={18} />)}
+          {button(
+            'i',
+            t('formatItalic'),
+            state?.marks.i ?? false,
+            <Icon svg={italicSvg} size={18} />,
+          )}
+          {button(
+            'u',
+            t('formatUnderline'),
+            state?.marks.u ?? false,
+            <Icon svg={underlinedSvg} size={18} />,
+          )}
+          {button('clear', t('formatClear'), false, <Icon svg={clearSvg} size={18} />)}
+        </div>
+      </div>
+    </FloatingContext.Provider>
+  );
+}
+
 /** The url field for the link button; pre-filled when the caret sits on a link. */
 function LinkField({ editor, onClose }: { editor: Editor; onClose: () => void }) {
   const [url, setUrl] = useState<string>(() => editor.getAttributes('link').href ?? '');
@@ -344,11 +409,14 @@ function FormatButton({
   label,
   active,
   onClick,
+  keepFocus = false,
   children,
 }: {
   label: string;
   active: boolean;
   onClick: () => void;
+  /** Leave the focus (and the selection) in the field the button formats. */
+  keepFocus?: boolean;
   children: React.ReactNode;
 }) {
   const floating = useContext(FloatingContext);
@@ -358,6 +426,7 @@ function FormatButton({
       aria-label={label}
       aria-pressed={active}
       data-tooltip={label}
+      onMouseDown={keepFocus ? (e) => e.preventDefault() : undefined}
       onClick={onClick}
       className={formatButtonClass(active, floating)}
     >

@@ -172,6 +172,7 @@ export class FakeOpenKeepClient implements OpenKeepClient {
       items: (input.items ?? []).map((item, i) => ({
         id: randomUUID(),
         text: item.text,
+        html: '',
         checked: item.checked ?? false,
         indent: item.indent ?? 0,
         position: `a${i}`,
@@ -269,6 +270,7 @@ export class FakeOpenKeepClient implements OpenKeepClient {
       note.items = lines.map((text, i) => ({
         id: randomUUID(),
         text,
+        html: '',
         checked: false,
         indent: 0,
         position: `a${i}`,
@@ -341,6 +343,7 @@ export class FakeOpenKeepClient implements OpenKeepClient {
     const item: NoteItem = {
       id: randomUUID(),
       text: input.text ?? '',
+      html: '',
       checked: input.checked ?? false,
       indent: input.indent ?? 0,
       position: `a${note.items.length}`,

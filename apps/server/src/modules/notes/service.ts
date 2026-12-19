@@ -12,9 +12,12 @@ import type {
   PatchNoteState,
 } from '@openkeep/shared';
 import {
+  bodyHtmlToItems,
   comparePositions,
   contentHash,
-  escapeHtml,
+  itemsToBodyHtml,
+  itemsToBulletHtml,
+  itemToMarkdown,
   LIMITS,
   noteToMarkdown,
   positionBefore,
@@ -51,6 +54,7 @@ import {
   toAttachmentDto,
   unlinkAttachmentFiles,
 } from '../attachments/service.js';
+import { itemContent, toItemDto } from '../items/content.js';
 import { resolveLabelPathToIds } from '../labels/service.js';
 import { toReminderDto } from '../reminders/service.js';
 import type { MembershipRow, NoteRow } from './access.js';
@@ -113,15 +117,7 @@ function toFullNote(
     title: redact ? '' : note.title,
     bodyHtml: redact ? '' : note.bodyHtml,
     hasLinks: redact ? false : note.hasLinks,
-    items: redact
-      ? []
-      : items.map((i) => ({
-          id: i.id,
-          text: i.text,
-          checked: i.checked,
-          indent: (i.indent === 1 ? 1 : 0) as 0 | 1,
-          position: i.position,
-        })),
+    items: redact ? [] : items.map(toItemDto),
     labelIds,
     attachments: redact ? [] : attachmentRows.map(toAttachmentDto),
     reminder: reminder ? toReminderDto(reminder) : null,
@@ -416,21 +412,35 @@ async function topPosition(db: Db | Tx, userId: string): Promise<string> {
   return positionBefore(row?.min ?? null);
 }
 
+/**
+ * What a version keeps of each item. `html` only when the item is formatted:
+ * a plain item's entry stays exactly what snapshots always held, so a note
+ * with no formatting never looks different from its older versions.
+ */
+function versionItems(
+  note: NoteRow,
+  items: (Pick<ItemRow, 'text' | 'checked' | 'indent'> & { html?: string })[],
+): VersionItem[] | null {
+  if (note.type !== 'list') return null;
+  return items.map((i) => ({
+    text: i.text,
+    ...(i.html ? { html: i.html } : {}),
+    checked: i.checked,
+    indent: i.indent,
+  }));
+}
+
 export async function snapshotVersion(
   tx: Tx,
   note: NoteRow,
-  items: Pick<ItemRow, 'text' | 'checked' | 'indent'>[],
+  items: (Pick<ItemRow, 'text' | 'checked' | 'indent'> & { html?: string })[],
   byUserId: string,
 ): Promise<void> {
-  const versionItems: VersionItem[] | null =
-    note.type === 'list'
-      ? items.map((i) => ({ text: i.text, checked: i.checked, indent: i.indent }))
-      : null;
   await tx.insert(noteVersions).values({
     noteId: note.id,
     title: note.title,
     bodyText: versionBody(note),
-    items: versionItems,
+    items: versionItems(note, items),
     createdBy: byUserId,
   });
   // Prune beyond the cap (oldest first).
@@ -459,7 +469,9 @@ export async function snapshotVersion(
  * lossless, and the stored text stays readable in the download.
  */
 function versionBody(note: NoteRow): string {
-  return note.type === 'list' ? '' : htmlToMarkdown(note.bodyHtml);
+  // A list's body is empty unless it is a mixed note (DECISIONS #72), whose
+  // text is versioned exactly like a text note's.
+  return note.bodyHtml === '' ? '' : htmlToMarkdown(note.bodyHtml);
 }
 
 /** Two snapshots are the same version when title, body and items all match. */
@@ -491,9 +503,7 @@ export async function maybeSnapshot(
   const candidate = {
     title: note.title,
     bodyText: versionBody(note),
-    items: (note.type === 'list'
-      ? items.map((i) => ({ text: i.text, checked: i.checked, indent: i.indent }))
-      : null) as VersionItem[] | null,
+    items: versionItems(note, items),
   };
   const isEmpty =
     candidate.title === '' &&
@@ -573,7 +583,7 @@ export async function createNote(db: Db, userId: string, input: CreateNote): Pro
         .values(
           input.items.map((item, i) => ({
             noteId: noteRow.id,
-            text: item.text,
+            ...(itemContent(item) ?? { text: '', html: '' }),
             checked: item.checked,
             indent: item.indent,
             position: positions[i]!,
@@ -889,6 +899,7 @@ export async function copyNote(
           items.map((i) => ({
             noteId: newNote!.id,
             text: i.text,
+            html: i.html,
             checked: i.checked,
             indent: i.indent,
             position: i.position,
@@ -927,9 +938,10 @@ export async function copyNote(
  *
  * The survivor's TYPE decides how the sources are folded in: into a text note
  * each source arrives as markdown (its title demoted to `## `), into a list
- * note each source arrives as items (a text source's lines parsed the same way
- * "convert to list" parses them). The model has one checklist per note, so
- * there is no third option — see the roadmap's mixed text+checklist item.
+ * note each source arrives as items (a text source's paragraphs converted the
+ * same way "Show checkboxes" converts them, formatting included). A list
+ * survivor that has text of its own (a mixed note, DECISIONS #72) keeps it
+ * as it is: the sources only ever add to the checklist.
  */
 export async function mergeNotes(
   db: Db,
@@ -958,26 +970,28 @@ export async function mergeNotes(
 
     if (target.type === 'list') {
       const existing = itemsByNote.get(targetId) ?? [];
-      const appended: { text: string; checked: boolean; indent: 0 | 1 }[] = [];
+      const appended: { text: string; html: string; checked: boolean; indent: 0 | 1 }[] = [];
       for (const source of sources) {
         // The title would otherwise be the one thing a merge silently drops.
         if (source.title.trim() !== '') {
           appended.push({
             text: source.title.trim().slice(0, LIMITS.itemTextMax),
+            html: '',
             checked: false,
             indent: 0,
           });
         }
+        // A text source's paragraphs, and a mixed source's text above its list.
+        appended.push(...bodyHtmlToItems(source.bodyHtml, LIMITS.itemTextMax));
         if (source.type === 'list') {
           for (const item of itemsByNote.get(source.id) ?? []) {
             appended.push({
               text: item.text,
+              html: item.html,
               checked: item.checked,
               indent: (item.indent === 1 ? 1 : 0) as 0 | 1,
             });
           }
-        } else {
-          appended.push(...bodyTextToItems(source.bodyText));
         }
       }
       if (existing.length + appended.length > LIMITS.itemsPerNoteMax) {
@@ -994,6 +1008,7 @@ export async function mergeNotes(
           appended.map((item, i) => ({
             noteId: targetId,
             text: item.text,
+            html: item.html,
             checked: item.checked,
             indent: item.indent,
             position: positions[i]!,
@@ -1009,6 +1024,7 @@ export async function mergeNotes(
           bodyHtml: source.bodyHtml,
           items: (itemsByNote.get(source.id) ?? []).map((i) => ({
             text: i.text,
+            html: i.html,
             checked: i.checked,
             indent: (i.indent === 1 ? 1 : 0) as 0 | 1,
           })),
@@ -1087,29 +1103,12 @@ export async function mergeNotes(
   });
 }
 
-/** Plain body lines → checklist items, markdown markers and `[x]` boxes read. */
-function bodyTextToItems(bodyText: string): { text: string; checked: boolean; indent: 0 | 1 }[] {
-  return bodyText
-    .split('\n')
-    .filter((l) => l.trim() !== '')
-    .map((line) => {
-      const marker = /^(\s*)(?:[-*+]|\d{1,9}[.)])[ \t]+(.*)$/.exec(line);
-      const indent = marker ? Math.min(1, Math.floor(marker[1]!.length / 2)) : 0;
-      const rest = marker ? (marker[2] ?? '') : line.trim();
-      const box = /^\[([ xX])\][ \t]*(.*)$/.exec(rest);
-      return {
-        text: (box ? (box[2] ?? '') : rest).slice(0, LIMITS.itemTextMax),
-        checked: box ? (box[1] ?? ' ').toLowerCase() === 'x' : false,
-        indent: (marker ? indent : 0) as 0 | 1,
-      };
-    });
-}
-
 export async function convertNote(
   db: Db,
   userId: string,
   noteId: string,
   to: 'text' | 'list',
+  opts: { keepText?: boolean | undefined } = {},
 ): Promise<FullNote> {
   return db.transaction(async (tx) => {
     const { note } = await assertNoteAccess(tx as unknown as Db, userId, noteId, 'editor');
@@ -1118,17 +1117,30 @@ export async function convertNote(
 
     await maybeSnapshot(tx, note, userId, { force: true });
 
-    if (to === 'list') {
-      // Body lines become items. A body that already holds a markdown list
-      // converts marker for marker — bullets, nesting and `[x]` boxes — so
-      // ticking checkboxes on a list you wrote by hand keeps its structure.
-      const parsed = bodyTextToItems(note.bodyText);
+    if (to === 'list' && opts.keepText) {
+      // "Add checkboxes" (an OpenKeep extra, DECISIONS #72): the text stays
+      // as it is and an empty checklist opens under it — a mixed note.
+      await tx
+        .update(notes)
+        .set({ type: 'list', lastEditedBy: userId })
+        .where(eq(notes.id, noteId));
+    } else if (to === 'list') {
+      // Keep's "Show checkboxes": every paragraph or heading becomes an item
+      // with its formatting, all unchecked. A body that already holds a
+      // markdown list converts marker for marker — bullets, nesting and `[x]`
+      // boxes — so ticking checkboxes on a list you wrote by hand keeps its
+      // structure.
+      const parsed = bodyHtmlToItems(note.bodyHtml, LIMITS.itemTextMax).slice(
+        0,
+        LIMITS.itemsPerNoteMax,
+      );
       if (parsed.length > 0) {
         const positions = positionsBetween(null, null, parsed.length);
         await tx.insert(noteItems).values(
           parsed.map((item, i) => ({
             noteId,
             text: item.text,
+            html: item.html,
             checked: item.checked,
             indent: item.indent,
             position: positions[i]!,
@@ -1148,25 +1160,28 @@ export async function convertNote(
         })
         .from(userSettings)
         .where(eq(userSettings.userId, userId));
-      const written = items.filter((i) => i.text !== '');
-      let html: string;
-      if (prefs?.extras) {
-        // OpenKeep extra: items become a bullet list, which the body can hold —
-        // structure and indent survive the trip, and converting back re-reads
-        // the bullets as items.
-        const markdown = written.map((i) => `${i.indent === 1 ? '  ' : ''}- ${i.text}`).join('\n');
-        html = renderMarkdown(markdown);
-      } else {
-        // Keep: one plain line per item, in the order the list shows them —
-        // ticked items last when they sit at the bottom. Check state and
-        // indent drop.
-        const shown =
-          (prefs?.checkedToBottom ?? true)
-            ? [...written.filter((i) => !i.checked), ...written.filter((i) => i.checked)]
-            : written;
-        html = shown.map((i) => `<p>${escapeHtml(i.text)}</p>`).join('');
-      }
-      const { bodyHtml, bodyText, hasLinks } = deriveContent(html);
+      const converted = items.map((i) => ({
+        text: i.text,
+        html: i.html,
+        checked: i.checked,
+        indent: (i.indent === 1 ? 1 : 0) as 0 | 1,
+      }));
+      // OpenKeep extra: items become a bullet list, which the body can hold —
+      // structure and indent survive the trip, and converting back re-reads
+      // the bullets as items. Keep: one paragraph (or heading) per item, with
+      // its formatting, in the order the list shows them — ticked items last
+      // when they sit at the bottom. Check state and indent drop.
+      const listHtml = prefs?.extras
+        ? itemsToBulletHtml(converted)
+        : itemsToBodyHtml(
+            (prefs?.checkedToBottom ?? true)
+              ? [...converted.filter((i) => !i.checked), ...converted.filter((i) => i.checked)]
+              : converted,
+          );
+      // A mixed note's own text stays first; its checklist follows it. A blank
+      // leftover body (`<p></p>`) is not text and would only open with a gap.
+      const own = note.bodyText.trim() === '' ? '' : note.bodyHtml;
+      const { bodyHtml, bodyText, hasLinks } = deriveContent(own + listHtml);
       await tx.delete(noteItems).where(eq(noteItems.noteId, noteId));
       await tx
         .update(notes)
@@ -1212,13 +1227,16 @@ export async function versionAsMarkdown(
     .limit(1);
   if (!v) throw errors.notFound();
 
-  // Markdown, matching the note's own `.md` download: task items for a
-  // checklist, the stored markdown body for a text note.
-  const body = v.items
+  // Markdown, matching the note's own `.md` download: the stored markdown
+  // body, then task items for a checklist (both, for a mixed note).
+  const list = v.items
     ? v.items
-        .map((i) => `${i.indent === 1 ? '  ' : ''}- [${i.checked ? 'x' : ' '}] ${i.text}`)
+        .map(
+          (i) => `${i.indent === 1 ? '  ' : ''}- [${i.checked ? 'x' : ' '}] ${itemToMarkdown(i)}`,
+        )
         .join('\n')
-    : v.bodyText;
+    : '';
+  const body = [v.bodyText, list].filter((part) => part !== '').join('\n\n');
   const content = `${v.title ? `# ${v.title}\n\n` : ''}${body}\n`;
   const stamp = v.createdAt.toISOString().slice(0, 10);
   const namePart =
@@ -1255,7 +1273,7 @@ export async function restoreVersion(
         await tx.insert(noteItems).values(
           v.items.map((item, i) => ({
             noteId,
-            text: item.text,
+            ...(itemContent({ text: item.text, html: item.html }) ?? { text: '', html: '' }),
             checked: item.checked,
             indent: item.indent === 1 ? 1 : 0,
             position: positions[i]!,
@@ -1267,9 +1285,10 @@ export async function restoreVersion(
         .set({
           type: 'list',
           title: v.title,
-          bodyHtml: '',
-          bodyText: '',
-          hasLinks: false,
+          // A mixed note's text comes back with its checklist (DECISIONS #72).
+          ...(v.bodyText === ''
+            ? { bodyHtml: '', bodyText: '', hasLinks: false }
+            : deriveContent(renderMarkdown(v.bodyText))),
           lastEditedBy: userId,
         })
         .where(eq(notes.id, noteId));

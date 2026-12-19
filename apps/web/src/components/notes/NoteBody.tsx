@@ -1,4 +1,5 @@
 import type { FullNote } from '@openkeep/shared';
+import { isMixedNote, richItemOf, runsToInlineHtml } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,7 +26,17 @@ type ToggleItem = (itemId: string, checked: boolean) => void;
  * from escaped text) — rendering it raw is safe by contract.
  */
 export function NoteBody({ note, onToggleItem }: { note: FullNote; onToggleItem: ToggleItem }) {
-  if (note.type === 'list') return <ChecklistPreview note={note} onToggleItem={onToggleItem} />;
+  if (note.type === 'list') {
+    // A mixed note (DECISIONS #72) shows its text, then its checklist —
+    // whether or not the extras that create one are on.
+    if (!isMixedNote(note)) return <ChecklistPreview note={note} onToggleItem={onToggleItem} />;
+    return (
+      <>
+        <HtmlPreview html={note.bodyHtml} />
+        <ChecklistPreview note={note} onToggleItem={onToggleItem} />
+      </>
+    );
+  }
 
   if (!note.bodyHtml) return null;
   return <HtmlPreview html={note.bodyHtml} />;
@@ -115,6 +126,24 @@ interface PreviewRowProps {
   onCheck: (row: ChecklistRow, checked: boolean) => void;
 }
 
+/**
+ * A formatted item on the card (COMP-02): its marks, and a heading item in
+ * the heading's size (Keep's card draws H1 items larger). The html is the
+ * server's canonical item form, rebuilt from escaped text runs.
+ */
+function RichItemText({ row }: { row: ChecklistRow }) {
+  const rich = richItemOf(row);
+  const html = useHighlightedHtml(runsToInlineHtml(rich.runs));
+  return (
+    <span
+      data-block={rich.block}
+      className={`list-item-text ml-2 min-w-0 break-words ${row.checked ? 'line-through opacity-(--note-fade)' : ''}`}
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: the item's canonical html, built from escaped text by @openkeep/shared and sanitized again by the server
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
+}
+
 function PreviewRow({ row, readOnly, onCheck }: PreviewRowProps) {
   const { t } = useTranslation('editor');
   const svg = row.checked ? checkedSvg : uncheckedSvg;
@@ -131,7 +160,7 @@ function PreviewRow({ row, readOnly, onCheck }: PreviewRowProps) {
 
   return (
     <div
-      className={`flex h-[31px] items-center border-transparent border-y ${row.indent === 1 ? 'pl-6' : ''}`}
+      className={`flex min-h-[31px] items-center border-transparent border-y ${row.indent === 1 ? 'pl-6' : ''}`}
     >
       <div className="flex w-[22px] flex-none">
         {readOnly ? (
@@ -162,11 +191,15 @@ function PreviewRow({ row, readOnly, onCheck }: PreviewRowProps) {
           </button>
         )}
       </div>
-      <span
-        className={`ml-2 min-w-0 break-words ${row.checked ? 'line-through opacity-(--note-fade)' : ''}`}
-      >
-        <HighlightedText text={row.text} />
-      </span>
+      {row.html ? (
+        <RichItemText row={row} />
+      ) : (
+        <span
+          className={`ml-2 min-w-0 break-words ${row.checked ? 'line-through opacity-(--note-fade)' : ''}`}
+        >
+          <HighlightedText text={row.text} />
+        </span>
+      )}
     </div>
   );
 }
