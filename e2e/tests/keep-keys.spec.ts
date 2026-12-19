@@ -107,14 +107,15 @@ test("Keep's formatting bar floats over the note, lined up with its button", asy
   await cardByTitle(page, 'Float').click();
   const dialog = page.getByRole('dialog', { name: 'Float' });
   await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
-  // Let the open morph finish: measure once the height stops changing.
+  // Let the open morph finish: measure once the box holds still for 250ms.
+  // (Two reads in a row can land in the same frame and agree mid-morph.)
   let before = await dialog.boundingBox();
   await expect
     .poll(async () => {
-      const now = await dialog.boundingBox();
-      const settled = now?.height === before?.height;
-      before = now;
-      return settled;
+      const start = await dialog.boundingBox();
+      await page.waitForTimeout(250);
+      before = await dialog.boundingBox();
+      return start?.height === before?.height && start?.y === before?.y;
     })
     .toBe(true);
   const button = dialog.getByRole('button', { name: 'Formatting options' });
