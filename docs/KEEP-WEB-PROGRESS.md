@@ -332,6 +332,16 @@ word counts, public links) turn the extras switch on first.
   tiles do not react to the pointer).
 - **CI.** Tenth push (search screen and follow-ups): followed below.
 
+## Batch 14 — the header's sync sequence (2026-12-19)
+
+- **Refresh** runs Keep's measured sequence: the arrow fades out (218ms,
+  linear) as Keep's 18px ring spinner turns in; the sync lands and a cloud
+  with a tick fades in at 54%, then the arrow fades back about 1.3s later.
+  The ring is Material's paper spinner in CSS, mounted on the click; the
+  cloud is Keep's glyph. Frames from the cloud on match Keep's at 0.00%;
+  the ring's turn runs about 250ms ahead of Keep's.
+- **CI.** Eleventh push (one-time tips): followed below.
+
 ## Next
 
 1. Done: one-time tips (ONB-02, PROMO-01), batch 13.
