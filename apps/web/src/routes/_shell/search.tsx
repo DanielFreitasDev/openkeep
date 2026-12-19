@@ -260,7 +260,11 @@ function SearchView() {
         // only what the notes carry (no lists, no "Lists" tile). Keep's
         // "Things" card classifies notes with Google's models and is not
         // reproduced (ROADMAP); the operators card is an OpenKeep extra.
-        <div className="search-panel mx-auto w-full max-w-[800px] px-0 md:px-20">
+        <div
+          // Cards 80px in from either side, at most 640px wide; below 600px
+          // they run from the rail to the window's edge.
+          className={`search-panel ${compact ? '-mx-2' : 'mx-auto w-full max-w-[800px] md:px-20'}`}
+        >
           {facets && facets.types.filter((type) => extras || type !== 'file').length > 0 && (
             <FilterCard title={t('typesSection')}>
               {facets.types
