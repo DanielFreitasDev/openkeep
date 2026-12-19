@@ -6,6 +6,21 @@
    @media (hover: hover), which drops them wherever the primary pointer cannot
    hover (a touchscreen laptop, a pointerless renderer) — match Keep instead. */
 @custom-variant hover (&:hover);
+/* Where the primary pointer can hover (a mouse, a trackpad). The card's pin,
+   select mark and toolbar hide until hover only here: a touch tablet or a
+   touch-first hybrid has no hover to reveal them, so it shows them. */
+@custom-variant can-hover {
+  @media (hover: hover) {
+    @slot;
+  }
+}
+/* Its opposite: a primary pointer with no hover, where a hover-only control
+   has to show by itself. */
+@custom-variant no-hover {
+  @media (hover: none) {
+    @slot;
+  }
+}
 /* The phone layout (search pill, 2-up grid, FAB, bottom sheets) is an
    OpenKeep extra: <html data-mobile-layer> turns it on. Without it a narrow
    window gets Keep web's own layout — the desktop one, squeezed — so `md:`
@@ -376,6 +391,115 @@
   --k-editor-scrim: rgba(32, 33, 36, 0.75);
 }
 
+/*
+ * Secondary text on a colored note (WCAG 1.4.3). Keep sets it in one grey per
+ * theme (#5f6368 / #9aa0a6) and fades completed items (and the "+ List item" row) to 71%, which drops
+ * under 4.5:1 on several colors (down to 2.5:1 on dark Fog). Inside a note's
+ * paper (card, editor, composer, public page: whatever carries
+ * `data-note-color`) the grey moves toward the text color only as far as that
+ * color needs to reach 4.6:1 on the paper and on a chip's tint over it, and
+ * completed items fade a little less where 71% is not enough. Colors that
+ * already pass keep Keep's values. DECISIONS #60 has the measurements.
+ */
+:root {
+  --note-fade: 0.71;
+}
+:root:not(.dark) [data-note-color='coral'] {
+  --on-surface-variant: #45474b;
+  --k-nav-icon: #45474b;
+  --k-list-done-text: #45474b;
+  --note-fade: 0.72;
+}
+:root:not(.dark) [data-note-color='peach'] {
+  --on-surface-variant: #3b3d41;
+  --k-nav-icon: #3b3d41;
+  --k-list-done-text: #3b3d41;
+  --note-fade: 0.76;
+}
+:root:not(.dark) [data-note-color='sage'] {
+  --on-surface-variant: #505358;
+  --k-nav-icon: #505358;
+  --k-list-done-text: #505358;
+}
+:root:not(.dark) [data-note-color='fog'] {
+  --on-surface-variant: #575b60;
+  --k-nav-icon: #575b60;
+  --k-list-done-text: #575b60;
+}
+:root:not(.dark) [data-note-color='storm'] {
+  --on-surface-variant: #484b50;
+  --k-nav-icon: #484b50;
+  --k-list-done-text: #484b50;
+}
+:root:not(.dark) [data-note-color='dusk'] {
+  --on-surface-variant: #474a4e;
+  --k-nav-icon: #474a4e;
+  --k-list-done-text: #474a4e;
+}
+:root:not(.dark) [data-note-color='blossom'] {
+  --on-surface-variant: #5a5e63;
+  --k-nav-icon: #5a5e63;
+  --k-list-done-text: #5a5e63;
+}
+:root:not(.dark) [data-note-color='clay'] {
+  --on-surface-variant: #595c61;
+  --k-nav-icon: #595c61;
+  --k-list-done-text: #595c61;
+}
+.dark [data-note-color='coral'] {
+  --on-surface-variant: #b4b8bd;
+  --k-nav-icon: #b4b8bd;
+  --k-list-done-text: #b4b8bd;
+}
+.dark [data-note-color='peach'] {
+  --on-surface-variant: #b8bcc1;
+  --k-nav-icon: #b8bcc1;
+  --k-list-done-text: #b8bcc1;
+}
+.dark [data-note-color='sand'] {
+  --on-surface-variant: #dbdde1;
+  --k-nav-icon: #dbdde1;
+  --k-list-done-text: #dbdde1;
+  --note-fade: 0.81;
+}
+.dark [data-note-color='mint'] {
+  --on-surface-variant: #c4c8cc;
+  --k-nav-icon: #c4c8cc;
+  --k-list-done-text: #c4c8cc;
+}
+.dark [data-note-color='sage'] {
+  --on-surface-variant: #dee0e4;
+  --k-nav-icon: #dee0e4;
+  --k-list-done-text: #dee0e4;
+  --note-fade: 0.83;
+}
+.dark [data-note-color='fog'] {
+  --on-surface-variant: #e5e7ea;
+  --k-nav-icon: #e5e7ea;
+  --k-list-done-text: #e5e7ea;
+  --note-fade: 0.87;
+}
+.dark [data-note-color='storm'] {
+  --on-surface-variant: #bbbfc4;
+  --k-nav-icon: #bbbfc4;
+  --k-list-done-text: #bbbfc4;
+}
+.dark [data-note-color='dusk'] {
+  --on-surface-variant: #b1b6bb;
+  --k-nav-icon: #b1b6bb;
+  --k-list-done-text: #b1b6bb;
+}
+.dark [data-note-color='blossom'] {
+  --on-surface-variant: #c9ccd1;
+  --k-nav-icon: #c9ccd1;
+  --k-list-done-text: #c9ccd1;
+}
+.dark [data-note-color='clay'] {
+  --on-surface-variant: #c3c7cc;
+  --k-nav-icon: #c3c7cc;
+  --k-list-done-text: #c3c7cc;
+}
+
 @theme inline {
   --color-surface: var(--surface);
   --color-surface-container: var(--surface-container);
@@ -672,15 +796,11 @@ body::-webkit-scrollbar-thumb:horizontal {
   pointer-events: none;
 }
 .note-body a,
+.note-body .note-link,
 .note-editor a {
   color: var(--primary);
   text-decoration: underline;
   text-underline-offset: 2px;
-}
-/* On a card the whole surface is one button: a link there would swallow the
-   click that opens the note. Links become live inside the editor. */
-.note-body a {
-  pointer-events: none;
 }
 .note-body s,
 .note-editor s {
@@ -794,6 +914,15 @@ body::-webkit-scrollbar-thumb:horizontal {
 /* Card enter animation (Keep-like fade + scale); exits stay immediate.
    Animates the card itself (first child) — the wrapper's transform is the
    masonry position and must not be touched. */
+/* Native masonry (NotesGrid, where supported): Keep's flow puts each card in
+   the shortest column, leftmost on ties, with no tolerance — the JS engine's
+   rule, so a drag can hand over to it without a jump. Columns and gap are set
+   inline from the section's metrics. */
+.masonry-lanes {
+  display: grid-lanes;
+  flow-tolerance: 0;
+}
+
 @keyframes note-enter {
   from {
     opacity: 0;

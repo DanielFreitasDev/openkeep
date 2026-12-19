@@ -184,10 +184,13 @@ function Viewer({ noteId, attachmentId }: { noteId: string; attachmentId: string
           if (e.target === e.currentTarget) close();
         }}
       >
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: the picture is the thing being looked at — drag pans it, double-click zooms; every command has a button too */}
+        {/* The picture is the thing being looked at — drag pans it, double-click zooms; every command has a button too. */}
         <img
           src={attachmentFileUrl(current.id, current.updatedAt)}
-          alt=""
+          alt={t(current.kind === 'drawing' ? 'drawingAlt' : 'imageAlt', {
+            count: images.length,
+            index: index + 1,
+          })}
           draggable={false}
           className={`max-h-full max-w-full select-none object-contain ${
             zoom > 1 ? 'cursor-grab' : ''

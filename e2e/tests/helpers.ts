@@ -127,11 +127,38 @@ export async function composeNote(page: Page, { title, body }: { title?: string;
   }
 }
 
+/**
+ * A card's open control: the button named by the note's title that opens it
+ * (Enter, a click on the card's content). It holds no content of its own — the
+ * text, boxes and toolbar are its siblings — so read a card through
+ * `cardRootByTitle`.
+ */
 export function cardByTitle(page: Page, title: string) {
   return page.getByRole('button', { name: title, exact: true });
 }
 
-/** The card root (for hover-toolbar actions) that contains the given title. */
+/**
+ * Opens a note by clicking its card on the title. A plain `.click()` on the
+ * open control aims at the card's middle, which on a card with a completed
+ * toggle, file chips or a reminder can be a control of its own (as in Keep);
+ * a fixed point near the top is no better, since a recording's player sits
+ * above the title. The click goes to the open control, where the title shows
+ * through; a card without a visible title is clicked near its top left.
+ */
+export async function openNoteCard(page: Page, title: string) {
+  const open = cardByTitle(page, title);
+  await expect(open).toBeVisible();
+  const heading = cardRootByTitle(page, title).getByText(title, { exact: true }).first();
+  const card = await open.boundingBox();
+  const text = (await heading.isVisible()) ? await heading.boundingBox() : null;
+  const position =
+    card && text
+      ? { x: text.x - card.x + Math.min(8, text.width / 2), y: text.y - card.y + text.height / 2 }
+      : { x: 40, y: 24 };
+  await open.click({ position });
+}
+
+/** The whole card (content, item boxes, chips and hover toolbar) with the given title. */
 export function cardRootByTitle(page: Page, title: string) {
   return page.locator('[data-note-id]').filter({ has: cardByTitle(page, title) });
 }

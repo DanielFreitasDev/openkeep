@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { cardByTitle, composeNote, signUpFreshUser } from './helpers.js';
+import { cardByTitle, composeNote, openNoteCard, signUpFreshUser } from './helpers.js';
 
 /**
  * Keep's "Grab image text" and search inside pictures, against the real
@@ -51,7 +51,7 @@ test("Keep's More menu offers Grab image text only for a note with a picture, in
   page,
 }) => {
   await composeNote(page, { title: 'Receipt', body: '' });
-  await cardByTitle(page, 'Receipt').click();
+  await openNoteCard(page, 'Receipt');
   let menu = await openMore(page);
   await expect(menu.getByRole('menuitem', { name: 'Grab image text' })).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -76,7 +76,7 @@ test('grabs the text to the end of the note, announces it, raises the undo tip, 
   page,
 }) => {
   await composeNote(page, { title: 'Receipt', body: 'Shopping' });
-  await cardByTitle(page, 'Receipt').click();
+  await openNoteCard(page, 'Receipt');
   await attachImage(page, 'ocr-pt.png');
 
   const saved = page.waitForResponse(
@@ -126,7 +126,7 @@ test('grabs the text to the end of the note, announces it, raises the undo tip, 
 
 test('an empty note becomes the lines, with no blank paragraph in front', async ({ page }) => {
   await composeNote(page, { title: 'Only picture', body: '' });
-  await cardByTitle(page, 'Only picture').click();
+  await openNoteCard(page, 'Only picture');
   await attachImage(page, 'ocr-pt.png');
   await (await openMore(page)).getByRole('menuitem', { name: 'Grab image text' }).click();
   await expect(body(page).locator('p')).toHaveText(LINES);
@@ -134,7 +134,7 @@ test('an empty note becomes the lines, with no blank paragraph in front', async 
 
 test('a picture without text says so and changes nothing', async ({ page }) => {
   await composeNote(page, { title: 'Blank picture', body: 'Keep me' });
-  await cardByTitle(page, 'Blank picture').click();
+  await openNoteCard(page, 'Blank picture');
   await attachImage(page, 'no-text.png');
   await (await openMore(page)).getByRole('menuitem', { name: 'Grab image text' }).click();
   // The snackbar for the eye, the note's own live region for a screen reader
@@ -153,7 +153,7 @@ test('search finds a note by a word that only its picture holds, until the pictu
   page,
 }) => {
   await composeNote(page, { title: 'Market', body: 'weekend' });
-  await cardByTitle(page, 'Market').click();
+  await openNoteCard(page, 'Market');
   await attachImage(page, 'ocr-search.png');
   await page.keyboard.press('Escape');
 
@@ -167,7 +167,7 @@ test('search finds a note by a word that only its picture holds, until the pictu
   await expect(cardByTitle(page, 'Market')).toBeVisible();
 
   await page.getByRole('button', { name: 'Clear search' }).click();
-  await cardByTitle(page, 'Market').click();
+  await openNoteCard(page, 'Market');
   const dialog = page.getByRole('dialog');
   await dialog.locator('img[src*="/api/attachments/"]').hover();
   await dialog.getByRole('button', { name: 'Remove image' }).click();
@@ -186,7 +186,7 @@ test('in a list note the lines become new items at the end', async ({ page }) =>
   await titleField.pressSequentially('Pantry');
   await page.getByRole('textbox', { name: 'List item' }).last().fill('Rice');
   await page.locator('main').getByRole('button', { name: 'Close' }).click();
-  await cardByTitle(page, 'Pantry').click();
+  await openNoteCard(page, 'Pantry');
   await attachImage(page, 'ocr-search.png');
   await (await openMore(page)).getByRole('menuitem', { name: 'Grab image text' }).click();
   const items = page.getByRole('dialog').getByRole('textbox', { name: 'List item' });
@@ -199,7 +199,7 @@ test('in a list note the lines become new items at the end', async ({ page }) =>
 
 test('an engine failure says so and leaves the note alone', async ({ page }) => {
   await composeNote(page, { title: 'Engine down', body: 'Untouched' });
-  await cardByTitle(page, 'Engine down').click();
+  await openNoteCard(page, 'Engine down');
   await attachImage(page, 'ocr-pt.png');
   // What the API answers when Tesseract fails on a picture.
   await page.route('**/image-text', (route) =>

@@ -1201,6 +1201,7 @@ function EditorBody({
           ref={attachPopup}
           initialFocus={initialFocus}
           aria-label={note.title || t('notePlaceholder')}
+          data-note-color={note.color}
           // 600px wide with 16px of page either side at least; below 600px
           // Keep runs it edge to edge.
           className={`fixed inset-0 z-40 flex flex-col pt-[env(safe-area-inset-top)] outline-none md:inset-auto md:rounded-lg md:border md:pt-0 md:shadow-(--elevation-3) md:transition-[top] md:duration-[130ms] ${

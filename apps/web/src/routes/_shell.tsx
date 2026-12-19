@@ -21,6 +21,7 @@ import { SettingsDialog } from '../components/shell/SettingsDialog.js';
 import { ShortcutsDialog } from '../components/shell/ShortcutsDialog.js';
 import { Sidebar } from '../components/shell/Sidebar.js';
 import { TopBar } from '../components/shell/TopBar.js';
+import { ViewHeading } from '../components/shell/ViewHeading.js';
 import { WebhooksDialog } from '../components/shell/WebhooksDialog.js';
 import { useAppKeys } from '../hooks/use-app-keys.jsx';
 import { useComposeShortcut } from '../hooks/use-compose-shortcut.js';
@@ -109,6 +110,7 @@ function ShellLayout() {
           compact ? 'ml-(--rail-w) px-2' : sidebarOpen ? 'md:ml-(--sidebar-w)' : 'md:ml-(--rail-w)'
         }`}
       >
+        <ViewHeading />
         <Outlet />
       </main>
       <MarqueeOverlay box={marquee} />

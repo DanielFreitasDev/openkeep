@@ -6,9 +6,7 @@ async function gridOrder(page: Page): Promise<string[]> {
   return page
     .locator('[data-note-id]')
     .evaluateAll((els) =>
-      els.map(
-        (el) => el.querySelector('[role="button"][aria-label]')?.getAttribute('aria-label') ?? '',
-      ),
+      els.map((el) => el.querySelector('[data-card-open]')?.getAttribute('aria-label') ?? ''),
     );
 }
 

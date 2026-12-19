@@ -5,6 +5,7 @@ import {
   cardRootByTitle,
   composeNote,
   enableExtras,
+  openNoteCard,
   signUpFreshUser,
 } from './helpers.js';
 
@@ -232,4 +233,73 @@ test('axe: the Security dialog and the login page pass in light and dark', async
   await page.goto('/login');
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   await expectNoSeriousViolations(page, 'login');
+});
+
+test('axe: list cards on every note color and background keep their contrast, in light and dark', async ({
+  context,
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await signUpFreshUser(context);
+  const colors = [
+    'default',
+    'coral',
+    'peach',
+    'sand',
+    'mint',
+    'sage',
+    'fog',
+    'storm',
+    'dusk',
+    'blossom',
+    'clay',
+    'chalk',
+  ];
+  const backgrounds = ['groceries', 'food', 'music', 'recipes', 'notes', 'places'];
+  for (const [i, color] of colors.entries()) {
+    // A struck-through completed item, an open one, and a search match on the
+    // struck one: the pairs the audit found under 4.5:1.
+    const res = await context.request.post('/api/notes', {
+      data: {
+        type: 'list',
+        title: `List ${color}`,
+        color,
+        background: i % 2 === 1 ? backgrounds[(i - 1) / 2] : 'none',
+        items: [
+          { text: 'open item', checked: false },
+          { text: 'struck zebra item', checked: true },
+        ],
+      },
+    });
+    expect(res.ok()).toBe(true);
+  }
+  await page.goto('/');
+
+  for (const theme of ['light', 'dark'] as const) {
+    if (theme === 'dark') {
+      await page.getByRole('button', { name: 'Settings' }).click();
+      await page.getByRole('menuitem', { name: 'Enable dark theme' }).click();
+    }
+    await expect(cardByTitle(page, 'List chalk')).toBeVisible();
+    await expect(
+      cardRootByTitle(page, 'List fog').getByRole('checkbox', { name: 'struck zebra item' }),
+    ).toHaveAttribute('aria-checked', 'true');
+    await expectNoSeriousViolations(page, `colored lists ${theme}`);
+
+    // The editor fades its completed rows the same way.
+    for (const color of ['fog', 'peach']) {
+      // On the title: a list card's middle can be its completed toggle.
+      await openNoteCard(page, `List ${color}`);
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await expectNoSeriousViolations(page, `colored list editor (${color}) ${theme}`);
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    }
+
+    // A search match on a struck-through item, on every color.
+    await page.getByRole('textbox', { name: 'Search' }).fill('zebra');
+    await expect(page.locator('mark.search-match')).toHaveCount(colors.length);
+    await expectNoSeriousViolations(page, `search highlights on colored lists ${theme}`);
+    await page.getByRole('button', { name: 'Clear search' }).click();
+  }
 });

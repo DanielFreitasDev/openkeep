@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { columnsForWidth, gridMetrics, gridWidth, layoutMasonry } from './masonry.js';
+import {
+  columnsForWidth,
+  gridMetrics,
+  gridWidth,
+  layoutMasonry,
+  masonryEngine,
+} from './masonry.js';
 
 const item = (id: string, height: number) => ({ id, height });
 
@@ -98,5 +104,20 @@ describe('gridMetrics', () => {
     expect(gridMetrics(0, 'grid', 'compact').cols).toBe(1);
     expect(gridMetrics(0, 'grid', 'phone').cols).toBe(1);
     expect(gridMetrics(0, 'grid', 'desktop').cols).toBe(1);
+  });
+});
+
+describe('masonryEngine', () => {
+  const base = { nativeSupported: true, virtualized: false, dragging: false, measured: true };
+
+  it('uses grid-lanes when the browser has it and the section allows it', () => {
+    expect(masonryEngine(base)).toBe('native');
+  });
+
+  it('falls back to the JS engine without support, while virtualized, mid-drag or unmeasured', () => {
+    expect(masonryEngine({ ...base, nativeSupported: false })).toBe('js');
+    expect(masonryEngine({ ...base, virtualized: true })).toBe('js');
+    expect(masonryEngine({ ...base, dragging: true })).toBe('js');
+    expect(masonryEngine({ ...base, measured: false })).toBe('js');
   });
 });

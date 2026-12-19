@@ -5,6 +5,7 @@ import {
   cardRootByTitle,
   composeNote,
   enableExtras,
+  openNoteCard,
   signUpFreshUser,
 } from './helpers.js';
 
@@ -171,6 +172,47 @@ test('a picture opens on its own, with the note others an arrow away', async ({ 
   await page.keyboard.press('Escape');
 });
 
+test('every picture is named by its place in the note: card, editor and viewer', async ({
+  page,
+}) => {
+  await composeNote(page, { title: 'Named pictures', body: 'two pictures' });
+  await cardByTitle(page, 'Named pictures').click();
+  const dialog = page.getByRole('dialog');
+  const images = dialog.locator('img[src*="/api/attachments/"]');
+  for (const n of [1, 2]) {
+    const chooser = page.waitForEvent('filechooser');
+    await dialog.getByRole('button', { name: 'Add image' }).click();
+    await (await chooser).setFiles({ name: `secret-${n}.png`, mimeType: 'image/png', buffer: PNG });
+    await expect(images).toHaveCount(n);
+  }
+
+  // In the editor: the image buttons say what they do, and which picture.
+  await expect(dialog.getByRole('img', { name: 'Image 1 of 2' })).toBeVisible();
+  await expect(dialog.getByRole('img', { name: 'Image 2 of 2' })).toBeVisible();
+  const open = dialog.getByRole('button', { name: 'Open image' });
+  await expect(open).toHaveCount(2);
+  await expect(open.first()).toHaveAccessibleDescription('Image 1 of 2');
+  await expect(open.last()).toHaveAccessibleDescription('Image 2 of 2');
+  // The file name stays out of it.
+  await expect(dialog.locator('img[alt*="secret"]')).toHaveCount(0);
+
+  // The viewer names the picture on screen and follows the arrows.
+  await open.first().click();
+  const viewed = dialog.locator('img[src*="/api/attachments/"]');
+  await expect(viewed).toHaveAttribute('alt', 'Image 1 of 2');
+  await page.getByRole('button', { name: 'Next image' }).click();
+  await expect(viewed).toHaveAttribute('alt', 'Image 2 of 2');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // On the card, in the same order.
+  const card = cardRootByTitle(page, 'Named pictures');
+  await expect(card.getByRole('img')).toHaveCount(2);
+  await expect(card.getByRole('img').first()).toHaveAttribute('alt', 'Image 1 of 2');
+  await expect(card.getByRole('img').last()).toHaveAttribute('alt', 'Image 2 of 2');
+});
+
 test('editor file attachment becomes a download chip on the card', async ({ context, page }) => {
   // An OpenKeep extra: Keep has no such control.
   await enableExtras(context);
@@ -205,7 +247,8 @@ test('editor file attachment becomes a download chip on the card', async ({ cont
   await page.getByRole('button', { name: 'Clear search' }).click();
 
   // Removing it from the editor takes the chip with it.
-  await cardByTitle(page, 'Contract note').click();
+  // The card now carries its file chip: open it by the title.
+  await openNoteCard(page, 'Contract note');
   await dialog.getByRole('button', { name: 'Remove file' }).click();
   await expect(dialog.getByRole('link', { name: /Orçamento\.pdf/ })).toHaveCount(0);
   await page.keyboard.press('Escape');

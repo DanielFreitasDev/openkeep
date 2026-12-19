@@ -98,3 +98,28 @@ export function gridMetrics(width: number, view: 'grid' | 'list', layout: GridLa
 export function gridWidth(cols: number, cardW: number = CARD_W, gutter: number = GUTTER): number {
   return cols * cardW + (cols - 1) * gutter;
 }
+
+/** Who places a section's cards: the browser's `grid-lanes`, or `layoutMasonry`. */
+export type MasonryEngine = 'native' | 'js';
+
+/**
+ * Native masonry is a progressive enhancement, and only where it can do the
+ * whole job: the browser must support `display: grid-lanes`, every card must be
+ * in the DOM (a virtualized section mounts only the cards near the viewport,
+ * which the flow would pack together), the section must be measured (columns
+ * come from its width), and no drag may be running (its preview positions cards
+ * where the flow would not).
+ */
+export function masonryEngine({
+  nativeSupported,
+  virtualized,
+  dragging,
+  measured,
+}: {
+  nativeSupported: boolean;
+  virtualized: boolean;
+  dragging: boolean;
+  measured: boolean;
+}): MasonryEngine {
+  return nativeSupported && !virtualized && !dragging && measured ? 'native' : 'js';
+}

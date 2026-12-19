@@ -7,7 +7,7 @@ import {
   type Page,
   test,
 } from '@playwright/test';
-import { cardByTitle, enableExtras, signUpFreshUser } from './helpers.js';
+import { cardByTitle, enableExtras, openNoteCard, signUpFreshUser } from './helpers.js';
 
 /**
  * OpenKeep's optional AI features against the stub provider (`e2e/stub-ai.mjs`,
@@ -66,7 +66,7 @@ test('with extras off there is no AI surface and no AI request', async ({ contex
   await expect(page.getByLabel('Take a note…')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Help me create a list' })).toHaveCount(0);
 
-  await cardByTitle(page, 'Bathroom').click();
+  await openNoteCard(page, 'Bathroom');
   const editor = page.getByRole('dialog');
   await editor.getByRole('button', { name: 'More' }).click();
   await expect(page.getByRole('menuitem', { name: 'Version history' })).toBeVisible();
@@ -98,7 +98,11 @@ test('the opt-in names the provider host and switches the features on', async ({
 
   const settings = await openSettings(page);
   await expect(settings.getByText('AI features', { exact: true })).toBeVisible();
-  await expect(settings.getByText(/sends note text, including the words read from their pictures and recordings, to 127\.0\.0\.1:\d+/)).toBeVisible();
+  await expect(
+    settings.getByText(
+      /sends note text, including the words read from their pictures and recordings, to 127\.0\.0\.1:\d+/,
+    ),
+  ).toBeVisible();
   const box = settings.getByRole('checkbox', { name: 'Use AI features' });
   await expect(box).not.toBeChecked();
   const axe = await new AxeBuilder({ page }).include('[role="dialog"]').analyze();
@@ -290,7 +294,7 @@ test('help me create a list: generate, review, edit, keep, reopen; discard; fail
   await page.locator('main').getByRole('button', { name: 'Close' }).click();
 
   await expect(cardByTitle(page, 'Beach weekend')).toBeVisible();
-  await cardByTitle(page, 'Beach weekend').click();
+  await openNoteCard(page, 'Beach weekend');
   const editor = page.getByRole('dialog');
   await expect(editor.getByText('Beach towels')).toBeVisible();
   await expect(editor.getByText('Swimsuit')).toBeVisible();

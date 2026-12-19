@@ -1,6 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { cardByTitle, composeNote, enableExtras, signUpFreshUser } from './helpers.js';
+import {
+  cardByTitle,
+  composeNote,
+  enableExtras,
+  openNoteCard,
+  signUpFreshUser,
+} from './helpers.js';
 import { STUB_TRANSCRIPT, TRANSCRIBE_STUB_URL } from './media-env.js';
 
 /**
@@ -22,7 +28,7 @@ const setStub = async (page: Page, mode: 'ok' | 'fail') => {
 
 async function recordInto(page: Page, title: string) {
   await composeNote(page, { title, body: 'voice memo' });
-  await cardByTitle(page, title).click();
+  await openNoteCard(page, title);
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Record audio' }).click();
   await expect(dialog.getByText('0:01')).toBeVisible();
@@ -85,7 +91,7 @@ test.describe('with extras on', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.reload();
-    await cardByTitle(page, 'Shaky').click();
+    await openNoteCard(page, 'Shaky');
     await page.getByRole('dialog').getByRole('button', { name: 'Show transcript' }).click();
     const again = page.getByRole('dialog').getByRole('region', { name: 'Transcript' });
     await expect(again.getByText('No transcript yet.')).toBeVisible();
@@ -126,7 +132,7 @@ test('without extras there is no transcript control (Keep shows none)', async ({
   });
   expect(up.status()).toBe(201);
   await page.reload();
-  await cardByTitle(page, 'Imported memo').click();
+  await openNoteCard(page, 'Imported memo');
   const dialog = page.getByRole('dialog');
   await expect(dialog.locator('audio[src*="/api/attachments/"]')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Show transcript' })).toHaveCount(0);

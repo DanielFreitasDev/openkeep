@@ -189,7 +189,8 @@ export const NoteCard = memo(function NoteCard({
       ref={rootRef}
       data-selected={isSelected || undefined}
       data-editor-open={isOpenInEditor || undefined}
-      className={`group relative flex flex-col rounded-lg border transition-[box-shadow] duration-[218ms] ease-in hover:shadow-(--elevation-2) max-md:select-none max-md:rounded-xl ${
+      data-note-color={note.color}
+      className={`group relative flex flex-col rounded-lg border transition-[background,border,opacity,box-shadow,transform] duration-[218ms] ease-[ease] max-md:select-none max-md:rounded-xl ${
         // Keep marks a selected card with a 2px dark edge inside its own box:
         // the border turns dark and an outline doubles it from within.
         isSelected
@@ -207,72 +208,42 @@ export const NoteCard = memo(function NoteCard({
             : 'transparent',
       }}
     >
-      {!trashed && (
-        // Keep's select mark: a 20px disc 7px outside the card's outer corner
-        // (8px from the padding box this is positioned in), the 24px
-        // check-circle glyph filling it, shown on hover. The disc wears the
-        // note's colour, and turns #6f6f6f once the note is selected (so the
-        // check reads grey).
-        <button
-          type="button"
-          aria-label={selectLabel}
-          data-tooltip={selectLabel}
-          style={{
-            backgroundColor: isSelected
-              ? 'var(--k-select-mark-selected)'
-              : `var(--note-${note.color})`,
-          }}
-          className={`absolute -top-[8px] -left-[8px] z-20 flex h-5 w-5 items-center justify-center overflow-hidden rounded-full text-(--k-glyph) outline-none transition-[opacity,background-color] duration-[218ms] ease-linear focus-visible:opacity-100 max-md:hidden ${
-            isSelected || selectionActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-          }`}
-          onClick={(e) => {
-            e.stopPropagation();
-            toggleSelect(note.id);
-          }}
-        >
-          <Icon svg={checkCircleSvg} size={24} className="flex-none" />
-        </button>
-      )}
-      <NoteBackgroundArt background={note.background} />
-
-      {!trashed && (
-        // The pin sits 6px down and 8px in, inside Keep's top toolbar, which
-        // fades to 54% on hover (so the glyph reads at 38%).
-        <div
-          className={`absolute top-[5px] right-[7px] z-10 transition-opacity duration-[218ms] ease-in focus-within:opacity-100 max-md:hidden ${
-            // A selected card keeps its pin in view, a shade stronger than on hover.
-            isSelected ? 'opacity-71' : 'opacity-0 group-hover:opacity-54'
-          }`}
-        >
-          <IconButton
-            svg={note.pinned ? pinFilledSvg : pinSvg}
-            label={note.pinned ? t('unpinNote') : t('pinNote')}
-            size={34}
-            iconSize={24}
-            bare
-            className={cardButtonClass}
-            onClick={() => m.togglePin(note)}
-          />
-        </div>
-      )}
-
-      {/* biome-ignore lint/a11y/useSemanticElements: a native button cannot contain the toolbar's buttons */}
+      {/*
+        Keep's hover shadow is not the card's: a layer of the card's own box
+        (border included, no border or paper of its own) carries it and fades
+        in by opacity, so the card's edge and paper never animate.
+      */}
+      <div
+        aria-hidden="true"
+        // Inline rather than `shadow-*`: Tailwind pads a shadow with four
+        // transparent ring layers, and Keep's computed value has two.
+        style={{ boxShadow: 'var(--elevation-2)' }}
+        className="pointer-events-none absolute -inset-px rounded-[inherit] opacity-0 transition-[opacity,transform] duration-[218ms] ease-[ease] group-hover:opacity-100"
+      />
+      {/*
+        The card is no single control (Keep): its open action is the control
+        stretched over the whole card, first in the Tab order like Keep's
+        focusable card, and the select mark, the pin, the item boxes, the
+        chips and the toolbar are sibling controls painted over it, so no
+        control sits inside another (axe nested-interactive). Tab order is
+        Keep's: the card, select, pin, boxes, the completed toggle, toolbar.
+      */}
+      {/* biome-ignore lint/a11y/useSemanticElements: a <button> here would stop Firefox from starting the card's drag (it never drags from a form control) */}
       <div
         role="button"
+        data-card-open=""
         tabIndex={roving ? 0 : -1}
         aria-label={hidden ? t('protectedNote') : note.title || t('openNote')}
         onClick={openEditor}
         // Tab into the grid adopts the tab stop; a mouse click must not, or
         // every closed editor would leave its card wearing the focus ring.
         onFocus={(e) => {
-          if (e.target === e.currentTarget && e.target.matches(':focus-visible'))
-            setFocusedNoteId(note.id);
+          if (e.target.matches(':focus-visible')) setFocusedNoteId(note.id);
         }}
         onKeyDown={(e) => {
-          if (e.target !== e.currentTarget) return;
-          if (e.key === 'Enter') {
+          if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            openEditor();
+            if (!e.repeat) openEditor();
             return;
           }
           const dir = extras ? ARROWS[e.key] : undefined;
@@ -292,67 +263,143 @@ export const NoteCard = memo(function NoteCard({
         onContextMenu={(e) => {
           if (justLongPressed()) e.preventDefault();
         }}
-        className="relative min-h-[56px] cursor-default rounded-t-lg outline-none focus-visible:ring-2 focus-visible:ring-(--primary) max-md:rounded-t-xl"
-      >
-        {hidden ? (
-          // No blur, no scramble: there is nothing here to obscure. The card
-          // says what it is and how to open it, which is also the honest
-          // picture — the server never sent this tab the note's words.
-          <div className="flex items-center gap-2.5 px-4 py-5 text-on-surface-variant">
-            <Icon svg={lockSvg} size={20} />
-            <span className="text-[1rem]">{t('protectedNote')}</span>
+        // The card's whole box, border included (Keep focuses the card
+        // itself, so its ring wraps the 8px-rounded card). Painted over the
+        // static text, under the controls, which are raised over it.
+        className="absolute -inset-px cursor-default rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-(--primary)"
+      />
+
+      <NoteBackgroundArt background={note.background} />
+
+      {/* Lets the pointer through to the open control; its controls take it back. */}
+      <div className="pointer-events-none relative min-h-[56px] rounded-t-lg max-md:rounded-t-xl">
+        {!trashed && (
+          // Keep's select mark: a 20px disc 7px outside the card's outer corner
+          // (8px from the padding box this is positioned in), the 24px
+          // check-circle glyph filling it, shown on hover. The disc wears the
+          // note's colour, and turns #6f6f6f once the note is selected (so the
+          // check reads grey).
+          <button
+            type="button"
+            aria-label={selectLabel}
+            data-tooltip={selectLabel}
+            style={{
+              backgroundColor: isSelected
+                ? 'var(--k-select-mark-selected)'
+                : `var(--note-${note.color})`,
+            }}
+            className={`pointer-events-auto absolute -top-[8px] -left-[8px] z-20 flex h-5 w-5 items-center justify-center overflow-hidden rounded-full text-(--k-glyph) outline-none transition-[opacity,background-color] duration-[218ms] ease-linear focus-visible:opacity-100 max-md:hidden ${
+              isSelected || selectionActive
+                ? 'opacity-100'
+                : 'can-hover:opacity-0 group-hover:opacity-100'
+            }`}
+            onClick={() => toggleSelect(note.id)}
+          >
+            <Icon svg={checkCircleSvg} size={24} className="flex-none" />
+          </button>
+        )}
+
+        {!trashed && (
+          // The pin sits 6px down and 8px in, inside Keep's top toolbar, which
+          // fades to 54% on hover (so the glyph reads at 38%).
+          <div
+            className={`pointer-events-auto absolute top-[5px] right-[7px] z-10 transition-opacity duration-[218ms] ease-in focus-within:opacity-100 max-md:hidden ${
+              // A selected card keeps its pin in view, a shade stronger than on hover.
+              isSelected ? 'opacity-71' : 'opacity-54 can-hover:opacity-0 group-hover:opacity-54'
+            }`}
+          >
+            <IconButton
+              svg={note.pinned ? pinFilledSvg : pinSvg}
+              label={note.pinned ? t('unpinNote') : t('pinNote')}
+              size={34}
+              iconSize={24}
+              bare
+              className={cardButtonClass}
+              onClick={() => m.togglePin(note)}
+            />
           </div>
-        ) : (
-          <>
-            {/* Revealed, but still protected — say so, or the reveal ending
-                later looks like the note disappeared. */}
-            {note.locked && (
-              <div className="flex items-center gap-1.5 px-4 pt-2.5 text-on-surface-variant text-xs">
-                <Icon svg={lockSvg} size={14} />
-                <span>{t('protectedNote')}</span>
-              </div>
-            )}
-            <NoteImages note={note} />
-            {note.title && (
-              <div className="min-h-[38px] whitespace-pre-wrap break-words px-4 pt-4 font-display text-[20px] text-on-surface leading-[25px] tracking-[0.285714px] max-md:text-[1rem] max-md:leading-6">
-                <HighlightedText text={note.title} />
-              </div>
-            )}
-            <div className={`px-4 pb-3 ${note.title ? 'pt-3' : 'pt-4'}`}>
-              {isEmpty ? (
-                <div className="py-3 text-[1rem] text-on-surface-variant">{t('emptyNote')}</div>
-              ) : (
-                <NoteBody
-                  note={note}
-                  onToggleItem={(itemId, checked) =>
-                    m.toggleItem.mutate({ noteId: note.id, itemId, checked })
-                  }
-                />
-              )}
+        )}
+
+        {/*
+          The content lets the pointer through to the open control under it;
+          only its own controls (item boxes, the completed toggle, a player)
+          take the pointer back.
+        */}
+        <div className="pointer-events-none">
+          {hidden ? (
+            // No blur, no scramble: there is nothing here to obscure. The card
+            // says what it is and how to open it, which is also the honest
+            // picture — the server never sent this tab the note's words.
+            <div
+              aria-hidden="true"
+              className="flex items-center gap-2.5 px-4 py-5 text-on-surface-variant"
+            >
+              <Icon svg={lockSvg} size={20} />
+              <span className="text-[1rem]">{t('protectedNote')}</span>
             </div>
-          </>
+          ) : (
+            <>
+              {/* Revealed, but still protected — say so, or the reveal ending
+                  later looks like the note disappeared. */}
+              {note.locked && (
+                <div className="flex items-center gap-1.5 px-4 pt-2.5 text-on-surface-variant text-xs">
+                  <Icon svg={lockSvg} size={14} />
+                  <span>{t('protectedNote')}</span>
+                </div>
+              )}
+              <NoteImages note={note} />
+              {note.title && (
+                // The open control already says the title; reading it twice
+                // is noise.
+                <div
+                  aria-hidden="true"
+                  className="min-h-[38px] whitespace-pre-wrap break-words px-4 pt-4 font-display text-[20px] text-on-surface leading-[25px] tracking-[0.285714px] max-md:text-[1rem] max-md:leading-6"
+                >
+                  <HighlightedText text={note.title} />
+                </div>
+              )}
+              <div className={`px-4 pb-3 ${note.title ? 'pt-3' : 'pt-4'}`}>
+                {isEmpty ? (
+                  <div className="py-3 text-[1rem] text-on-surface-variant">{t('emptyNote')}</div>
+                ) : (
+                  <NoteBody
+                    note={note}
+                    onToggleItem={(itemId, checked) =>
+                      m.toggleItem.mutate({ noteId: note.id, itemId, checked })
+                    }
+                  />
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Over the open control; the gaps between chips let the pointer
+          through to it, the chips themselves take it back. */}
+      <div className="pointer-events-none relative flex flex-col [&_[data-tooltip]]:pointer-events-auto [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
+        <NoteFileChips note={note} />
+        <LinkPreviewChips note={note} />
+        <NoteReminderChip note={note} />
+        <NoteLabelChips note={note} />
+        {note.collaborators.length > 1 && (
+          <ul className="flex gap-1 px-3 pb-1.5" aria-label={t('sharing:sharedWith')}>
+            {note.collaborators.slice(0, 4).map((c) => (
+              <li
+                key={c.userId}
+                data-tooltip={`${c.name} <${c.email}>`}
+                className="flex h-6 w-6 items-center justify-center rounded-full bg-primary font-medium text-[0.625rem] text-on-primary"
+              >
+                {(c.name || c.email).charAt(0).toUpperCase()}
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 
-      <NoteFileChips note={note} />
-      <LinkPreviewChips note={note} />
-      <NoteReminderChip note={note} />
-      <NoteLabelChips note={note} />
-      {note.collaborators.length > 1 && (
-        <ul className="flex gap-1 px-3 pb-1.5" aria-label={t('sharing:sharedWith')}>
-          {note.collaborators.slice(0, 4).map((c) => (
-            <li
-              key={c.userId}
-              data-tooltip={`${c.name} <${c.email}>`}
-              className="flex h-6 w-6 items-center justify-center rounded-full bg-primary font-medium text-[0.625rem] text-on-primary"
-            >
-              {(c.name || c.email).charAt(0).toUpperCase()}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className="relative my-1 flex h-[34px] opacity-0 transition-opacity duration-[218ms] ease-in focus-within:opacity-100 group-hover:opacity-100 has-[[data-popup-open]]:opacity-100 max-md:hidden">
+      {/* Painted over the open control: the gaps between the buttons still
+          open the note, as anywhere else on the card. */}
+      <div className="pointer-events-none relative my-1 flex h-[34px] can-hover:opacity-0 [&_button]:pointer-events-auto transition-opacity duration-[218ms] ease-in focus-within:opacity-100 group-hover:opacity-100 has-[[data-popup-open]]:opacity-100 max-md:hidden">
         {trashed ? (
           <>
             <IconButton

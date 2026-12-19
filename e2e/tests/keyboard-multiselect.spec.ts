@@ -63,7 +63,7 @@ test('keyboard-only journey: ? help, j/k focus, Enter open, Ctrl+Enter close, e 
 test('Keep default: every card is a tab stop, and the arrows stay put', async ({ page }) => {
   await composeNote(page, { title: 'Stop one', body: '1' });
   await composeNote(page, { title: 'Stop two', body: '2' });
-  const stops = page.locator('[data-note-id] [role="button"][tabindex="0"]');
+  const stops = page.locator('[data-note-id] [data-card-open][tabindex="0"]');
   await expect(stops).toHaveCount(2);
 
   await cardByTitle(page, 'Stop two').focus();
@@ -83,7 +83,7 @@ test('roving tab stop (OpenKeep extra): one stop per grid, arrows move it', asyn
   await page.getByRole('button', { name: 'Refresh' }).focus();
 
   // The whole grid is a single tab stop — Tab must not walk N cards.
-  const stops = page.locator('[data-note-id] [role="button"][tabindex="0"]');
+  const stops = page.locator('[data-note-id] [data-card-open][tabindex="0"]');
   await expect(stops).toHaveCount(1);
   await expect(stops).toHaveAttribute('aria-label', 'Rove three'); // newest first
 
@@ -245,7 +245,7 @@ test('drag-reorder persists across reload', async ({ page }) => {
 
   const order = () =>
     page
-      .locator('[data-note-id] [role="button"][aria-label]')
+      .locator('[data-note-id] [data-card-open]')
       .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
   expect(await order()).toEqual(['Alpha', 'Beta']);
 

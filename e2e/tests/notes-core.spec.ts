@@ -252,7 +252,7 @@ test('opening and closing a note keeps the grid scrolled where it was', async ({
   expect(before).toBeGreaterThan(0);
 
   // The note lives in a search param, not a new page — the grid must not jump.
-  await page.locator(`[data-note-id="${targetId}"] [role="button"]`).first().click();
+  await page.locator(`[data-note-id="${targetId}"] [data-card-open]`).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   expect(await scrollY()).toBe(before);
 

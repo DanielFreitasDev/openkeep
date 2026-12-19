@@ -653,7 +653,7 @@ export function Composer({
     // Keep's "+ Item da lista" row, as in the editor.
     <button
       type="button"
-      className="relative flex h-[38px] w-full flex-none items-start p-[5px] text-left text-on-surface opacity-71"
+      className="relative flex h-[38px] w-full flex-none items-start p-[5px] text-left text-on-surface opacity-(--note-fade)"
       onClick={() => addListRow(addItemsToBottom ? (listRows.at(-1)?.key ?? null) : null)}
     >
       <span className="absolute top-[10px] left-6 flex h-[18px] w-[18px] text-(--k-glyph)">
@@ -675,6 +675,7 @@ export function Composer({
       <div
         ref={rootRef}
         data-no-marquee
+        data-note-color={color}
         className={`rounded-lg border ${
           expanded ? 'shadow-(--k-composer-open-shadow)' : 'shadow-(--k-composer-shadow)'
         }`}
@@ -799,9 +800,13 @@ export function Composer({
             )}
             {images.length > 0 && (
               <div className="overflow-hidden rounded-t-lg">
-                {images.map((img) => (
+                {images.map((img, i) => (
                   <div key={img.key} className="group/img relative">
-                    <img src={img.url} alt="" className="block h-auto w-full" />
+                    <img
+                      src={img.url}
+                      alt={t('imageAlt', { count: images.length, index: i + 1 })}
+                      className="block h-auto w-full"
+                    />
                     <div className="absolute right-1 bottom-1 opacity-0 transition-opacity group-hover/img:opacity-100 has-[:focus-visible]:opacity-100">
                       <IconButton
                         svg={closeSvg}

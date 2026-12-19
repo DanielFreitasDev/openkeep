@@ -841,7 +841,7 @@ export function ChecklistEditor({
     // the hint in Google Sans 15, the whole row at 71%.
     <button
       type="button"
-      className="relative flex h-[38px] w-full flex-none items-start p-[5px] text-left text-on-surface opacity-71"
+      className="relative flex h-[38px] w-full flex-none items-start p-[5px] text-left text-on-surface opacity-(--note-fade)"
       onClick={() => {
         const ordered = [...rowsRef.current].sort(byPosition);
         const afterKey = addItemsToBottom ? (ordered.at(-1)?.key ?? null) : null;
@@ -1080,7 +1080,7 @@ function Row({
       // in it; drag handle, box, text and delete at fixed offsets.
       className={`group/row relative flex min-h-[38px] flex-none items-start border-transparent border-y outline-offset-1 outline-(--primary) focus-within:border-(--k-list-row-focus) motion-safe:transition-[margin-left] motion-safe:duration-100 ${
         selected ? 'outline-2' : ''
-      } ${indent === 1 ? 'ml-7' : ''} ${dragging ? 'opacity-0' : ''} ${row.checked ? 'opacity-71' : ''} ${
+      } ${indent === 1 ? 'ml-7' : ''} ${dragging ? 'opacity-0' : ''} ${row.checked ? 'opacity-(--note-fade)' : ''} ${
         hit ? (currentHit ? 'find-field find-field-current' : 'find-field') : ''
       }`}
     >
@@ -1103,8 +1103,9 @@ function Row({
         disabled={readOnly}
         aria-label={row.text || t('listItemPlaceholder')}
         onClick={() => onCheck(row.key, !row.checked)}
-        // The ::after grows the hit area to 24x24 (WCAG 2.5.8) around the 18px box.
-        className="absolute top-[7px] left-6 flex h-[18px] w-[18px] text-(--k-glyph) opacity-54 after:absolute after:-inset-[3px] hover:opacity-87 disabled:cursor-default disabled:hover:opacity-54"
+        // A 24x24 target (WCAG 2.5.8) with Keep's 18px box drawn in its middle,
+        // where it always sat: 7px down, 24px in.
+        className="absolute top-[4px] left-[21px] flex h-6 w-6 p-[3px] text-(--k-glyph) opacity-54 hover:opacity-87 disabled:cursor-default disabled:hover:opacity-54"
       >
         <Icon svg={row.checked ? checkedSvg : uncheckedSvg} size={18} />
       </button>

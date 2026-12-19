@@ -21,6 +21,18 @@ Side-by-side verification against keep.google.com. Updated at the end of every m
 > scrollbar included, while OpenKeep sizes it from the page, which differs only
 > where the scrollbar takes room (desktop browsers).
 
+> **Cards and accessibility (December 2026).** The note card now has Keep's
+> structure: no single control, the card itself first in the Tab order (an open
+> control stretched over it), then select, pin, the item checkboxes, the
+> completed-items toggle and the toolbar (MATRIX CARD-06/07). Deliberate
+> deviations, all for WCAG 2.2 AA and none visible with a mouse on a default
+> note: secondary text and the completed-item fade are a step stronger on the
+> note colors where Keep's fall under 4.5:1 (CARD-11); on a screen that cannot
+> hover the card's actions show without one (CARD-10); pictures have a text
+> alternative, every view a hidden h1, and checklist boxes a 24px target
+> (CARD-12, A11Y-01..04). Where the browser has `display: grid-lanes` the board
+> uses it, at the same positions (GRID-06).
+
 Legend: ✅ verified parity · 🚧 in progress · ⬜ not started · 🔀 deliberate divergence (see DECISIONS.md)
 
 | Area | Keep web behavior | Status | Milestone |

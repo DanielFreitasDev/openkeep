@@ -73,7 +73,10 @@ export function LabelChips({
             <button
               type="button"
               aria-label={t('removeLabel', { name: label.name })}
-              className="ml-1 hidden rounded-full group-hover/chip:inline-flex"
+              // Shown on hover (Keep), and also while the chip holds the
+              // keyboard focus and wherever there is no hover (touch), so it
+              // is never out of reach.
+              className="ml-1 hidden rounded-full outline-(--primary) focus-visible:outline-2 group-focus-within/chip:inline-flex group-hover/chip:inline-flex no-hover:inline-flex"
               onClick={(e) => {
                 e.stopPropagation();
                 onRemove(label.id);

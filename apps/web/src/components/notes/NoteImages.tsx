@@ -2,6 +2,7 @@ import closeSvg from '@material-symbols/svg-700/outlined/close.svg?raw';
 import drawSvg from '@material-symbols/svg-700/outlined/draw.svg?raw';
 import type { Attachment, FullNote } from '@openkeep/shared';
 import { useNavigate } from '@tanstack/react-router';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js';
 import { attachmentFileUrl, attachmentThumbUrl } from '../../lib/attachments-api.js';
@@ -51,6 +52,8 @@ export function NoteImages({
   const { t } = useTranslation('notes');
   const navigate = useNavigate();
   const m = useAttachmentMutations();
+  // The same note can be on the board and open in the editor at once.
+  const uid = useId();
   const images = selectImageStack(note.attachments);
   const audios = note.attachments.filter((a) => a.kind === 'audio');
   if (images.length === 0 && audios.length === 0) return null;
@@ -80,15 +83,27 @@ export function NoteImages({
 
   const tiled = images.length > 1;
 
+  /**
+   * Keep's pictures have no text alternative at all; here each one says what
+   * it is and where it sits in the stack ("Image 2 of 3"). Nothing about the
+   * file — a photo's name or metadata is not the reader's business.
+   */
+  const altOf = (att: Attachment) =>
+    t(att.kind === 'drawing' ? 'drawingAlt' : 'imageAlt', {
+      count: images.length,
+      index: images.indexOf(att) + 1,
+    });
+
   const picture = (att: Attachment) => (
     <img
+      id={`${uid}-${att.id}`}
       // updatedAt busts the immutable URL cache when a drawing is re-saved.
       src={
         editable
           ? attachmentFileUrl(att.id, att.updatedAt)
           : attachmentThumbUrl(att.id, att.updatedAt)
       }
-      alt=""
+      alt={altOf(att)}
       // The recorded size, as attributes and never as an `aspect-ratio` rule:
       // attributes hold the space open while the picture is on its way and then
       // stand aside for its true proportions, where the rule would outrank them
@@ -109,6 +124,8 @@ export function NoteImages({
           aria-label={
             editable && att.kind === 'drawing' ? t('drawing:editDrawing') : t('openImage')
           }
+          // The action is the name; which picture it acts on is the description.
+          aria-describedby={`${uid}-${att.id}`}
           className={`block w-full outline-none focus-visible:ring-2 focus-visible:ring-(--primary) ${
             tiled ? 'h-full' : ''
           }`}
@@ -176,7 +193,9 @@ export function NoteImages({
               controls
               preload="none"
               src={attachmentFileUrl(att.id)}
-              className="my-1 min-w-0 flex-1"
+              // On a card the content lets the pointer through to the open
+              // control; the player takes it back.
+              className="pointer-events-auto relative my-1 min-w-0 flex-1"
               onClick={(e) => e.stopPropagation()}
             />
             {editable && (

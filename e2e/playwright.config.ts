@@ -74,6 +74,23 @@ export default defineConfig({
       testIgnore: /(offline-pwa|share-target|extension)\.spec\.ts/,
     },
     {
+      // Native masonry (`display: grid-lanes`): Chromium has it behind its
+      // experimental flag, so this project turns the flag on and runs the
+      // masonry spec on the browser's own engine (the `chromium` project runs
+      // the same spec on the JS fallback).
+      name: 'chromium-lanes',
+      use: {
+        ...devices['Desktop Chrome'],
+        launchOptions: { args: ['--enable-experimental-web-platform-features'] },
+      },
+      testMatch: /masonry\.spec\.ts/,
+    },
+    // WebKit ships grid-lanes unflagged. Local only (CI installs Chromium
+    // alone): OPENKEEP_E2E_WEBKIT=1 and `playwright install webkit`.
+    ...(process.env.OPENKEEP_E2E_WEBKIT
+      ? [{ name: 'webkit', use: { ...devices['Desktop Safari'] }, testMatch: /masonry\.spec\.ts/ }]
+      : []),
+    {
       // Production build behind `vite preview`: the service worker is active,
       // so the offline-reload flow and the share target (a POST only the
       // worker answers) can be exercised for real.

@@ -192,7 +192,7 @@ Keep's Gemini features belong to its Android app and to Workspace accounts; a re
 
 ## Post-1.0 roadmap
 
-Native `display: grid-lanes` masonry when cross-browser · full local-first offline.
+Native `display: grid-lanes` masonry when cross-browser (used where supported since 2026-12-19, JS fallback) · full local-first offline.
 
 ## Out of scope
 

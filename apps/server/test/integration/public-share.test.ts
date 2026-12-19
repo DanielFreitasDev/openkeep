@@ -148,6 +148,53 @@ describe('public share links', () => {
     expect(leak.statusCode).toBe(404);
   });
 
+  it('publishes a photo without its metadata, its file name or where it is stored', async () => {
+    // A phone photo: EXIF with a camera and GPS position, under a revealing name.
+    const photo = await sharp({
+      create: { width: 40, height: 30, channels: 3, background: { r: 200, g: 10, b: 10 } },
+    })
+      .jpeg()
+      .withExif({
+        IFD0: { Make: 'SecretCam', Model: 'Model-X' },
+        IFD3: { GPSLatitudeRef: 'S', GPSLatitude: '3/1 43/1 0/1' },
+      })
+      .toBuffer();
+    expect((await sharp(photo).metadata()).exif).toBeDefined();
+    const note = await createNote({ title: 'Holiday' });
+    const { payload, headers } = multipartBody(photo, 'home-address-photo.jpg', 'image/jpeg');
+    const uploaded = await t.app.inject({
+      method: 'POST',
+      url: `/api/notes/${note.id}/attachments`,
+      headers: { ...headers, cookie: owner },
+      payload,
+    });
+    expect(uploaded.statusCode).toBe(201);
+    const att = uploaded.json() as Attachment;
+
+    const { url } = (await createLink(note.id)).json() as ShareLink;
+    if (!url) throw new Error('no url');
+    const token = new URL(url).pathname.slice(3);
+    const res = await readPublic(url);
+    // The page names the picture by its place in the stack; nothing in what it
+    // receives could name it otherwise.
+    expect(res.body).not.toContain('home-address-photo');
+    expect(res.body).not.toMatch(/storage|\.jpg|\/var\/|attachments\//i);
+    const [published] = (res.json() as PublicNote).attachments;
+    expect(published?.filename).toBeNull();
+
+    for (const variant of ['file', 'thumb'] as const) {
+      const bytes = await t.app.inject({
+        method: 'GET',
+        url: `/api/public/notes/${token}/attachments/${att.id}/${variant}`,
+      });
+      expect(bytes.statusCode).toBe(200);
+      const meta = await sharp(bytes.rawPayload).metadata();
+      expect(meta.exif).toBeUndefined();
+      expect(bytes.rawPayload.includes('SecretCam')).toBe(false);
+      expect(bytes.headers['content-disposition'] ?? '').not.toContain('home-address-photo');
+    }
+  });
+
   it('only the owner can issue, see or revoke the link', async () => {
     const note = await createNote({ title: 'Shared with an editor' });
     const invite = await t.app.inject({

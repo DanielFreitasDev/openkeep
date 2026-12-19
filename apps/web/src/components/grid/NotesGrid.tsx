@@ -22,7 +22,16 @@ import {
 } from './drag.js';
 import { estimateNoteHeight } from './estimate.js';
 import type { MasonryLayout } from './masonry.js';
-import { gridMetrics, gridWidth, layoutMasonry } from './masonry.js';
+import { gridMetrics, gridWidth, layoutMasonry, masonryEngine } from './masonry.js';
+
+/**
+ * Native masonry (`display: grid-lanes`), asked once: WebKit ships it, Chromium
+ * has it behind its experimental flag, Firefox has neither (December 2026).
+ */
+const NATIVE_LANES =
+  typeof CSS !== 'undefined' &&
+  typeof CSS.supports === 'function' &&
+  CSS.supports('display', 'grid-lanes');
 
 /**
  * Controls inside a card must not arm the card's native HTML5 drag: the browser
@@ -452,6 +461,21 @@ export function NotesGrid({ notes, viewMode, dndSection, label, lead }: NotesGri
       ? focusedNoteId
       : notes[0]?.id;
 
+  /**
+   * Who places the cards. The browser's own masonry when it has one and every
+   * card is mounted; the JS engine otherwise, and always for a drag, whose
+   * preview moves cards to where the flow does not put them. Both place each
+   * card in the shortest column, leftmost on ties, so handing over between
+   * them moves nothing.
+   */
+  const engine = masonryEngine({
+    nativeSupported: NATIVE_LANES,
+    virtualized,
+    dragging: draggingId !== null,
+    measured: containerW > 0,
+  });
+  const native = engine === 'native';
+
   const innerW = cols === 1 ? cardW : gridWidth(cols, cardW, gutter);
   // A drag never shrinks the grid: the drop target is this box, and a box that
   // shrank out from under the pointer would drop the preview it just opened.
@@ -480,8 +504,17 @@ export function NotesGrid({ notes, viewMode, dndSection, label, lead }: NotesGri
       )}
       <div
         ref={innerRef}
-        className="relative mx-auto"
-        style={{ width: innerW || '100%', height: containerHeight }}
+        data-masonry={engine}
+        className={`relative mx-auto ${native ? 'masonry-lanes' : ''}`}
+        style={
+          native
+            ? {
+                width: innerW || '100%',
+                gridTemplateColumns: `repeat(${cols}, ${cardW}px)`,
+                gap: gutter,
+              }
+            : { width: innerW || '100%', height: containerHeight }
+        }
       >
         {visibleNotes.map((note) => {
           const rect = dragLayout?.rects.get(note.id) ?? layout.rects.get(note.id);
@@ -503,12 +536,17 @@ export function NotesGrid({ notes, viewMode, dndSection, label, lead }: NotesGri
               } ${draggingId === note.id ? 'opacity-40' : ''} ${
                 animate && !knownIds.has(note.id) ? 'note-enter' : ''
               }`}
-              style={{
-                position: 'absolute',
-                width: cardW,
-                transform: `translate(${rect?.x ?? 0}px, ${rect?.y ?? 0}px)`,
-                visibility: measured ? 'visible' : 'hidden',
-              }}
+              style={
+                native
+                  ? // In the flow: the browser lays it out, measured or not.
+                    { width: cardW }
+                  : {
+                      position: 'absolute',
+                      width: cardW,
+                      transform: `translate(${rect?.x ?? 0}px, ${rect?.y ?? 0}px)`,
+                      visibility: measured ? 'visible' : 'hidden',
+                    }
+              }
             >
               <NoteCard note={note} roving={roving} />
             </div>

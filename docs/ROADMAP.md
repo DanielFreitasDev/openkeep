@@ -313,31 +313,78 @@ code review against WCAG 2.2 AA) fixed the contained findings the same day: Ente
 buttons, fonts blocked by the production CSP, focus visibility, safe areas, `<html lang>`, a 320px overflow
 and more. These remain, because each one changes structure or design:
 
-- [ ] **Card semantics without nested controls** *(impact high · effort M)*
+- [x] **Card semantics without nested controls** *(impact high · effort M)* — done on 2026-12-19
   The note card is a `div[role=button]` that contains checkboxes and toolbar buttons (axe
   `nested-interactive`, WCAG 4.1.2): assistive technology hears one button with hidden controls inside, and
   every card adds about eight tab stops. Give the card a dedicated "open" control (a group with a stretched
   open button) so the checkboxes and the toolbar stand on their own. Touches `NoteCard`, roving focus, drag,
   multi-select and the e2e helper `cardByTitle`, which finds cards by role.
+  **Delivered:** the card is no single control any more, as in Keep. Its open action is a `role="button"`
+  named by the title, stretched over the card's whole border box and first in the Tab order (Keep focuses the
+  card itself; closing the editor hands the focus back to it, ring and all). The select mark, the pin, the item
+  boxes, a new completed-items toggle (`aria-expanded`, folds the ticked rows on the card), the chips and the
+  toolbar are siblings painted over it, with the content letting the pointer through, so nothing interactive
+  sits inside anything else and axe's nested-interactive is gone. Tab order is Keep's measured one: card,
+  select, pin, open boxes, toggle, ticked boxes, toolbar. The boxes are real checkboxes named by the item:
+  Space or Enter ticks in place without opening the note (persisted, with undo and realtime as before). Card
+  body links became styled spans (a preview, as in Keep: the click opens the note). It stays a `div` rather
+  than a `<button>` because Firefox never starts a drag from a form control. Drag, the marquee, long-press,
+  the roving stop (EXT-09) and virtualization are unchanged; `cardByTitle` still finds the open control by
+  role and name, and specs that read a card's content now use `cardRootByTitle`. The hover shadow moved to a
+  separate opacity-faded layer, as Keep draws it. DECISIONS #59; `checklists.spec.ts`,
+  `keyboard-activation.spec.ts`, `a11y.spec.ts`.
 
-- [ ] **Contrast of completed items on colored notes** *(impact medium · effort S/M)*
+- [x] **Contrast of completed items on colored notes** *(impact medium · effort S/M)* — done on 2026-12-19
   In the dark theme, struck-through completed items (`text-on-surface-variant`) drop to 2.8:1 on some note
   colors (`#9aa0a6` on `#7c4a03`), and a search highlight on a struck item to 2.2:1 (WCAG 1.4.3). Derive the
   secondary text color per note color, and add a colored checklist to `e2e/tests/a11y.spec.ts`.
+  **Delivered:** measured on all 12 colors in both themes: Keep's grey fails 4.5:1 on 8 light and 10 dark
+  colors, on the paper or on a chip's tint (down to 2.5:1 on dark Fog), and the 71% fade of completed items on light Peach and dark Sand, Sage
+  and Fog. Every note surface (card, editor, composer, public page) carries `data-note-color`, and CSS moves
+  `--on-surface-variant` (and the completed header's tokens) toward the text color only as far as 4.6:1 on the
+  paper and on a chip's tint needs, and raises the fade (`--note-fade`) only where 71% is short; colors that
+  pass keep Keep's values. The highlight on a struck item (#fdd663 under the fade) measured at 4.8:1 or more
+  on every color in both themes, so it is unchanged; the audit's 2.2:1 could not be reproduced. The
+  new `a11y.spec.ts` case seeds a list on every color and five backgrounds, with a struck item and a search
+  match on it, and runs axe on the board, two editors and the search results in light and dark; it fails
+  without the fix. DECISIONS #60.
 
-- [ ] **Card actions on touch screens wider than 768px** *(impact medium · effort M)*
+- [x] **Card actions on touch screens wider than 768px** *(impact medium · effort M)* — done on 2026-12-19
   Above `md`, the card toolbar, pin and select circle appear only on hover, so tablets and touch laptops
   reach them only through the open note. Gate the hover reveal with `@media (hover: hover)` and offer the
   long-press selection at every width.
+  **Delivered:** the hover-only reveal of the pin, select mark and toolbar is now gated by a `can-hover`
+  variant (`@media (hover: hover)`): where the primary pointer cannot hover they simply show, and a mouse keeps
+  Keep's reveal. Long-press already selected at every width; it now sits on the open control that covers the
+  card. The label chip's ✕ uses the opposite `no-hover` variant. `touch-cards.spec.ts` covers touch emulation
+  at 1024 and 1366px (tap select, tap archive, long-press) and a mouse at 1366px. DECISIONS #61.
 
-- [ ] **Text alternatives for note images** *(impact low · effort S)*
+- [x] **Text alternatives for note images** *(impact low · effort S)* — done on 2026-12-19
   Note photos render with `alt=""` (`NoteImages`, `PhotoViewer`, the public page), so screen readers skip
   them. Keep has no alt text either; a generic "Image 1 of 3" or the file name would announce them.
+  **Delivered:** "Image 2 of 3" / "Drawing 1 of 2" (just "Image" when alone), localized in en, pt-BR and es, in
+  stack order, on cards, the editor, the composer preview, the photo viewer (it follows the arrows) and the
+  public page. The editor's image buttons keep their action as the name and point at the picture as their
+  description. File names are deliberately not used: images have none on the server, and the public page must
+  not leak one; `public-share.test.ts` proves the published bytes carry no EXIF and nothing names the file.
 
-- [ ] **Smaller audit leftovers** *(impact low · effort S)*
+- [x] **Smaller audit leftovers** *(impact low · effort S)* — done on 2026-12-19
   A visually hidden `h1` per view (axe `page-has-heading-one`); the label chip's remove button is hover-only;
   landscape safe-area insets for the top bar and the drawing header; the editor checklist checkbox is 16×16
   (WCAG 2.5.8); Firefox reports a CSP `eval` violation from the auth client bundle.
+  **Delivered:**
+  - [x] A visually hidden `h1` per view (`ViewHeading`: Notes, Reminders, Archive, Trash, Templates, Search,
+    the label's name), and on the public page the title or "Untitled note" (the unavailable-link caption is
+    the h1 there).
+  - [x] The label chip's ✕ also shows while the chip holds the focus (so Tab reaches it) and wherever there is
+    no hover.
+  - [x] Left and right safe-area insets on both top bars, the selection bar and the drawing header; checked
+    with Chromium's safe-area override in `safe-area.spec.ts`.
+  - [x] Checklist boxes (editor and card) are 24×24 targets with the same 18px glyph in the same place.
+  - [x] The Firefox violation still happened: zod 4 probes `Function('')` to decide whether it may compile
+    its parsers. `lib/zod-csp.ts` switches zod to jitless before anything parses; Firefox 153 on the
+    production build under the production CSP now reports no violation (checked on login and on the board).
+    The CSP is unchanged.
 
 ## 2. Post-1.0 already planned (FEATURES.md)
 
@@ -419,9 +466,18 @@ Items that the catalog itself already lists as roadmap.
   the lists for those gaps on 63 (97%, 0 false positives; the two left are pinned as known misses). That set is no
   longer held out. Not done: any model, title/entity lookup beyond the curated name lists, languages beyond pt/en/es.
 
-- [ ] **Native masonry `display: grid-lanes`** *(impact low · effort S/M)*
+- [x] **Native masonry `display: grid-lanes`** *(impact low · effort S/M)* — done on 2026-12-19
   Progressive enhancement once it leaves Safari-only (DECISIONS #6). Keep the JS engine as a
   fallback; feature-detect and turn off absolute positioning.
+  **Delivered:** support today (Playwright builds): WebKit 26.5 has `display: grid-lanes` and
+  `flow-tolerance`; Chromium 151 only behind `--enable-experimental-web-platform-features`; Firefox 153 has
+  neither (only the older `grid-template-rows: masonry` behind a pref, which is not used). `NotesGrid` asks
+  `CSS.supports('display', 'grid-lanes')` once and lets the browser place the cards (`flow-tolerance: 0`, the
+  JS engine's rule: shortest column, leftmost on ties) when every card is mounted and no drag runs; a
+  virtualized section (60+ notes) and every drag use the JS engine, which keeps measuring so the hand-over
+  moves nothing. `masonry.spec.ts` checks positions against Keep's flow, `j` order, a card growing and a
+  drag-reorder: on the JS path (`chromium`), the native path (`chromium-lanes`, the flag on, in CI too) and,
+  locally, WebKit (`OPENKEEP_E2E_WEBKIT=1`). DECISIONS #62.
 
 - [ ] **Full local-first offline** *(impact medium · effort L)*
   Today: reading via the SW cache + write outbox + draft mirror (DECISIONS #22). The final

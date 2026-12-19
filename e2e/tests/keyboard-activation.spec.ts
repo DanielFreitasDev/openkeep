@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { cardByTitle, composeNote, signUpFreshUser } from './helpers.js';
+import { cardByTitle, cardRootByTitle, composeNote, signUpFreshUser } from './helpers.js';
 
 /**
  * Enter belongs to the focused control. The grid binds a bare Enter to "open the
@@ -33,4 +33,29 @@ test('Enter presses a focused button', async ({ page }) => {
   await page.getByRole('button', { name: 'Settings' }).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('menuitem', { name: 'Enable dark theme' })).toBeVisible();
+});
+
+test('closing the note hands the focus back to the whole card, ring and all (Keep)', async ({
+  page,
+}) => {
+  await composeNote(page, { title: 'Back to card', body: 'focus returns here' });
+  await cardByTitle(page, 'Back to card').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // The focused element is the card's own box: Keep focuses the card itself.
+  const open = cardByTitle(page, 'Back to card');
+  await expect(open).toBeFocused();
+  const card = cardRootByTitle(page, 'Back to card').locator('> div').first();
+  const [openBox, cardBox] = [await open.boundingBox(), await card.boundingBox()];
+  expect(openBox).toEqual(cardBox);
+  await expect(open).toHaveCSS('border-radius', '8px');
+  // Closed from the keyboard, the ring shows.
+  await expect(open).not.toHaveCSS('box-shadow', 'none');
+
+  // A fresh load still starts in the composer.
+  await page.reload();
+  await expect(page.getByLabel('Take a note…')).toBeVisible();
+  await expect(open).not.toBeFocused();
 });

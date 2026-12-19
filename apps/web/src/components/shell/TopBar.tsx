@@ -132,7 +132,9 @@ export function TopBar() {
           as in Keep. Leaving the header painted underneath would also force
           the bar's text off subpixel antialiasing (an overlapped layer). */}
       <header
-        className={`@container/topbar fixed inset-x-0 top-0 z-30 hidden h-(--topbar-h) bg-surface ${
+        // A phone on its side puts the notch on a side: keep the bar's
+        // controls clear of it (the insets are 0 everywhere else).
+        className={`@container/topbar fixed inset-x-0 top-0 z-30 hidden h-(--topbar-h) bg-surface pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] ${
           scrolled ? 'shadow-(--k-header-raised)' : 'shadow-[inset_0_-1px_0_0_var(--k-header-line)]'
         } ${selecting ? '' : 'md:block'}`}
       >
@@ -261,7 +263,7 @@ export function TopBar() {
 
       {/* Mobile: Keep-Android pill — hamburger, hint, view toggle and avatar in
           one rounded search bar; on /search it becomes the live input. */}
-      <header className="fixed inset-x-0 top-0 z-30 flex h-(--topbar-h) items-center bg-surface px-3 pt-[env(safe-area-inset-top)] md:hidden">
+      <header className="fixed inset-x-0 top-0 z-30 flex h-(--topbar-h) items-center bg-surface pt-[env(safe-area-inset-top)] pr-[calc(0.75rem+env(safe-area-inset-right))] pl-[calc(0.75rem+env(safe-area-inset-left))] md:hidden">
         <div className="flex h-12 w-full min-w-0 items-center rounded-full bg-surface-container pr-2 pl-0.5">
           {onSearchRoute ? (
             <>

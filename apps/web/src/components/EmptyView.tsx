@@ -9,9 +9,12 @@ export function EmptyView({
   svg,
   text,
   afterComposer = false,
+  heading = false,
 }: {
   svg: string;
   text: string;
+  /** The caption is the page's h1 (a page with nothing else to say). */
+  heading?: boolean;
   /** Under the composer, whose own 16px margin already counts toward the 200. */
   afterComposer?: boolean;
 }) {
@@ -22,7 +25,11 @@ export function EmptyView({
       }`}
     >
       <Icon svg={svg} size={120} className="text-(--k-empty-icon)" />
-      <p className="text-center font-display text-[22px] leading-7">{text}</p>
+      {heading ? (
+        <h1 className="text-center font-display font-normal text-[22px] leading-7">{text}</h1>
+      ) : (
+        <p className="text-center font-display text-[22px] leading-7">{text}</p>
+      )}
     </div>
   );
 }

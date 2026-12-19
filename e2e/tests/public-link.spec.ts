@@ -70,3 +70,42 @@ test('public link: a stranger reads the note, revoking closes the door', async (
   await reader.reload();
   await expect(reader.getByText("This link isn't available")).toBeVisible();
 });
+
+test('public link: pictures are named by their place, and nothing about their files leaks', async ({
+  browser,
+}) => {
+  const ownerCtx = await browser.newContext({ locale: 'en-US' });
+  const readerCtx = await browser.newContext({ locale: 'en-US' });
+  await signUpFreshUser(ownerCtx, 'Picture Owner');
+  await enableExtras(ownerCtx);
+  // Untitled on purpose: the page still has its one h1.
+  const created = await ownerCtx.request.post('/api/notes', { data: { bodyHtml: '<p>beach</p>' } });
+  const { id } = (await created.json()) as { id: string };
+  // 1x1 PNGs under names that must not reach the reader.
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64',
+  );
+  for (const name of ['home-address.png', 'passport.png']) {
+    const up = await ownerCtx.request.post(`/api/notes/${id}/attachments`, {
+      multipart: { file: { name, mimeType: 'image/png', buffer: png } },
+    });
+    expect(up.status()).toBe(201);
+  }
+  const link = await ownerCtx.request.post(`/api/notes/${id}/share-link`, {
+    data: { expiresInDays: null },
+  });
+  const { url } = (await link.json()) as { url: string };
+
+  const reader = await readerCtx.newPage();
+  await reader.goto(new URL(url).pathname);
+  await expect(reader.getByText('beach')).toBeVisible();
+  await expect(reader.getByRole('img', { name: 'Image 1 of 2' })).toBeVisible();
+  await expect(reader.getByRole('img', { name: 'Image 2 of 2' })).toBeVisible();
+  await expect(reader.getByRole('heading', { level: 1, name: 'Untitled note' })).toBeAttached();
+  const html = await reader.content();
+  expect(html).not.toContain('home-address');
+  expect(html).not.toContain('passport');
+  await ownerCtx.close();
+  await readerCtx.close();
+});

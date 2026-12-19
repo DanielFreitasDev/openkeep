@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { cardByTitle, enableExtras, signUpFreshUser } from './helpers.js';
+import { cardByTitle, cardRootByTitle, enableExtras, signUpFreshUser } from './helpers.js';
 
 /**
  * Markdown: the note understands it as typed, pasted, exported and imported.
@@ -167,7 +167,7 @@ test('a table goes in from the bar and survives the round trip', async ({ page }
 
   // The card preview renders the grid, and so does the reopened note: the
   // sanitizer keeps the whole vocabulary, merges and widths aside.
-  await expect(cardByTitle(page, 'Table note').locator('table th').first()).toHaveText('Item');
+  await expect(cardRootByTitle(page, 'Table note').locator('table th').first()).toHaveText('Item');
   await cardByTitle(page, 'Table note').click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.locator('table tr')).toHaveCount(4);

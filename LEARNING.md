@@ -38,6 +38,8 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Better Auth's Google provider hardcodes Google; tests reroute fetch to a fake](docs/learning/gotcha-google-endpoints-and-fake.md) — `GOOGLE_TEST_ORIGIN` + `apps/server/test/fake-google.ts`; the e2e API needs `GOOGLE_ENV`.
 - [A Playwright file filter is matched against the absolute path](docs/learning/gotcha-playwright-filter-matches-path.md) — `playwright test google` ran every spec in `openkeep-wt/google`; filter on `google\.spec`.
 - [Local AI models: reasoning tokens, slow first calls, per-model thresholds](docs/learning/gotcha-local-reasoning-models-and-embedding-thresholds.md) — qwen3 always thinks; measure similarity floors per embedding model.
+- [Zod 4 probes eval, which Firefox reports under the strict CSP](docs/learning/gotcha-zod-eval-probe-csp.md) — `lib/zod-csp.ts` makes it jitless; keep it main.tsx's first import.
+- [`display: grid-lanes` support](docs/learning/gotcha-grid-lanes-support.md) — WebKit yes, Chromium behind a flag (`chromium-lanes` project), Firefox no.
 - [Testing the browser extension: permission prompt, menus, headless](docs/learning/gotcha-extension-e2e-prompt-and-headless.md) — the e2e uses a test build with granted hosts and exposed handlers; `channel: 'chromium'` for headless.
 - [A missing translation falls back to English without a sound](docs/learning/gotcha-i18n-silent-english-fallback.md) — the missing-key warning, the parity test and the optional `_many` plural form.
 - [`outline-none` plus `focus-visible:outline-2` draws no ring in Tailwind 4](docs/learning/gotcha-tailwind-outline-none-hides-focus-ring.md) — the style stays `none`; drop `outline-none`.
@@ -51,9 +53,11 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Client-side limits on every database pool](docs/learning/decision-database-client-limits.md) — connect, read and keepalive limits via `poolConfig()`; no `statement_timeout`, for poolers.
 - [Attachments sit behind a `Storage` interface; S3 is a driver](docs/learning/decision-storage-interface-s3.md) — private bucket read only by the API, local scratch zips, atomic writes, verified migration.
 - [Native US English is the repository standard](docs/learning/decision-us-english-standard.md) — the guides were adapted; Portuguese only in translations and fixtures.
-- [A note card's checkboxes are a pointer shortcut](docs/learning/decision-card-checkboxes-pointer-only.md) — the card is one button; nested boxes fail axe, so the keyboard ticks items in the open note.
+- [A note card is a stretched open control with sibling controls](docs/learning/decision-card-open-control-siblings.md) — no control inside another; content lets the pointer through, controls take it back.
 
 ## Approaches that did NOT work
+
+- [Reversed: card checkboxes as a pointer-only shortcut](docs/learning/decision-card-checkboxes-pointer-only.md) — hid the boxes from assistive tech; replaced by Keep's model on 2026-12-19.
 
 ## Performance notes
 

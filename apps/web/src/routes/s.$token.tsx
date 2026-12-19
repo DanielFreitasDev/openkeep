@@ -43,7 +43,7 @@ function PublicNotePage() {
         )}
         {isError && (
           <>
-            <EmptyView svg={linkOffSvg} text={t('linkUnavailable')} />
+            <EmptyView svg={linkOffSvg} text={t('linkUnavailable')} heading />
             <p className="text-center text-on-surface-variant text-sm">
               {t('linkUnavailableHint')}
             </p>
@@ -63,15 +63,21 @@ function PublicNoteCard({ note, token, lang }: { note: PublicNote; token: string
 
   return (
     <article
+      data-note-color={note.color}
       className="overflow-hidden rounded-lg border border-(--outline-variant) text-on-surface shadow-(--elevation-1)"
       style={{ background: `var(--note-${note.color})` }}
     >
-      {images.map((att) => (
+      {images.map((att, i) => (
         <img
           key={att.id}
           // The original, not the thumb: this page is the note at full size.
           src={publicAttachmentUrl(token, att.id, 'file', att.updatedAt)}
-          alt=""
+          // Its kind and place in the stack, and nothing the owner did not
+          // publish: no file name, no metadata (the stored bytes carry none).
+          alt={t(att.kind === 'drawing' ? 'notes:drawingAlt' : 'notes:imageAlt', {
+            count: images.length,
+            index: i + 1,
+          })}
           // Attributes only: they reserve the space, the loaded picture settles
           // the proportions. See NoteImages.
           width={att.width ?? undefined}
@@ -81,7 +87,13 @@ function PublicNoteCard({ note, token, lang }: { note: PublicNote; token: string
       ))}
 
       <div className="px-5 py-4">
-        {note.title && <h1 className="pb-2 font-medium text-xl">{note.title}</h1>}
+        {/* The page is the note, so its title is the page's h1; an untitled
+            note still gets one, for heading navigation, unseen. */}
+        {note.title ? (
+          <h1 className="pb-2 font-medium text-xl">{note.title}</h1>
+        ) : (
+          <h1 className="sr-only">{t('editor:untitled')}</h1>
+        )}
 
         {note.type === 'list' ? (
           <PublicChecklist items={note.items} />

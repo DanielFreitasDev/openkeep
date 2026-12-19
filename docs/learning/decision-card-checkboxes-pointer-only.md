@@ -1,19 +1,17 @@
 ---
-name: A note card's checkboxes are a pointer shortcut, hidden from assistive tech
-description: The card is one button; boxes nested in it fail axe's nested-interactive rule, so they tick by pointer and the keyboard ticks items in the open note
+name: Reversed — a note card's checkboxes as a pointer shortcut hidden from assistive tech
+description: Kept for its history. The card was one button, so its boxes were aria-hidden spans; reversed on 2026-12-19 for Keep's measured model (see decision-card-open-control-siblings.md)
 type: project
-category: decision
+category: failed
 date: 2026-12-19
+updated: 2026-12-19
 ---
-A list card's checkboxes are `aria-hidden` spans with a click handler. They are neither checkboxes nor tab stops. Tests find them by `[data-card-box="<item text>"]`.
+**Reversed on 2026-12-19.** The current decision is [the card's open control and its sibling controls](decision-card-open-control-siblings.md).
 
-**Problem/Context:** the card's body is one `role="button"` that opens the note, with Enter, the roving tab stop and j/k. A button's content is presentational: checkboxes nested in it announce nothing, and are still focus stops inside a control. axe reports this as nested-interactive, a serious violation. axe-core 4.12 flags it even with `tabindex="-1"`. Keep avoids it differently: its card is no single control, and its boxes are focusable (`role="checkbox"`, `tabindex="0"`).
+**What it was:** the card's body was one `role="button"` that opened the note, so its list boxes were `aria-hidden` spans with a click handler, neither checkboxes nor tab stops (found by `[data-card-box]`). It avoided axe's nested-interactive rule (serious; axe-core 4.12 flags it even with `tabindex="-1"`), and keyboard and screen-reader users had to tick items in the open note.
 
-**Why it matters:** the accessibility test missed this for months because its board never had a list. Giving it one for the search screen exposed the violation.
+**Why it was reversed:** it was a deviation from Keep (MATRIX CARD-07). Measured on keep.google.com, Keep's card is a focusable container with no role, and its boxes are `role="checkbox"` tab stops: card, select, pin, open boxes, "+N completed" toggle, ticked boxes, toolbar; Space ticks in place. The note above already warned that matching it meant rebuilding the card's focus model; that rebuild is what replaced it.
 
-**How to apply:**
-- Ticking from the card stays a pointer convenience. Keyboard and screen-reader users tick items in the open note, where the checklist rows are real checkboxes.
-- Matching Keep's model (focusable boxes in a card that is not a button) would mean rebuilding the grid's focus model. Weigh that before changing it again.
-- Recorded as CARD-07, a deviation in `docs/parity/MATRIX.md`.
+**Still true:** the accessibility test missed the original violation for months because its board never had a list; keep a list card in `a11y.spec.ts`.
 
-**Evidence:** fixed on 2026-12-19 in `notes/NoteBody.tsx`. The `a11y.spec.ts` axe run now covers a list card on the board, in light and dark.
+**Evidence:** introduced and reversed on 2026-12-19 (`notes/NoteBody.tsx`, `notes/NoteCard.tsx`); DECISIONS #59.
