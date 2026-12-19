@@ -248,9 +248,39 @@ word counts, public links) turn the extras switch on first.
   deleted at once, and older outline dumps were scrubbed of the same name.
 - **CI.** Seventh push: CI, release and deploy followed below.
 
+## Batch 11 — menus, composer menu, version history rendering (2026-12-19)
+
+- **The editor's "More" is the card's**, as on Keep: Keep's items, order and
+  surface. Five OpenKeep-only items (template, find, protect, .md, print)
+  had shown to everyone; they need the extras switch now. Rows 0.00%.
+- **The composer's "More"** holds Keep's four items: label, drawing,
+  checkboxes, and a greyed-out history. The drawing keeps the draft as a
+  note; the checkboxes convert the draft both ways. Rows 0.00% in both
+  themes.
+- **Menus are not modal**, as Keep's are (card and gear checked): the page
+  scrolls under an open menu and a click elsewhere goes through. The modal
+  backdrop had also pushed menu text onto composited layers, greyscale where
+  Keep's is subpixel. The card menu's rows went from 13% of pixels differing
+  to 0.00%; its corners are Keep's 4px again.
+- **Version history, drawn as Keep's**:
+  - the dialog takes its subtitle's width (narrower in English) and lands
+    on a half pixel;
+  - the rows use Keep's 25px stamp line, clipboard icon and 11/13px rhythm;
+  - a raised footer replaces the rule;
+  - the dark surface is #202124;
+  - the English wording is read off Keep.
+  Title and subtitle are 0.00% in both themes. The list text stays
+  greyscale where Keep's is subpixel (residual; see the learning note on
+  Chrome's subpixel text).
+- **Test.** The floating-bar test compared two reads of the same frame and
+  passed mid-morph; it now waits for the box to hold still for 250ms.
+- **CI.** Eighth push (version history, rate-limit note): CI
+  50450315817, release v1.53.0, deploy 50451089415, all green.
+
 ## Next
 
 1. One-time tips (ONB-02, PROMO-01).
-2. Gate the remaining OpenKeep-only features behind the extras switch.
+2. Gate the remaining OpenKeep-only features behind the extras switch (the
+   editor's and the composer's menus are done).
 3. List view, the remaining screens (archive, trash, search, reminders,
    drawing, image viewer, shortcuts, history) and the widths 1280/1920.

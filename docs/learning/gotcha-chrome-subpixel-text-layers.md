@@ -1,0 +1,30 @@
+---
+name: Chrome drops subpixel text in OpenKeep's popups unless the text sits on its own opaque background
+description: Keep's menus and dialogs show colour-fringed (subpixel) text, and OpenKeep's came out greyscale; the cause is compositing, which half-pixel positions and modal backdrops also affect
+type: project
+category: gotcha
+date: 2026-12-19
+---
+In pixel diffs against keep.google.com, a popup's text can differ by up to about 40 levels everywhere while sitting at the same place. Keep's text is subpixel-antialiased, with colour fringes. OpenKeep's came out greyscale.
+
+**Problem/Context:** on a low-DPI screen, Chrome draws text with subpixel antialiasing only where it can prove the background under the text is opaque. Three things broke that in OpenKeep:
+- **Modal menus.** Base UI's modal `Menu` adds an invisible full-page backdrop. The backdrop overlaps the header and the drawer, which are composited, so it is composited too. Every menu above it then gets its own non-opaque layer.
+  - Keep's menus are not modal: the page scrolls under them and a click elsewhere goes through. Every `Menu.Root` is `modal={false}` now.
+- **A shadowed or round-clipped popup.** Under a popup with a `box-shadow`, or `overflow: hidden` with a radius, the popup's own background does not count as opaque for its text.
+  - Text keeps subpixel antialiasing only if each block of text sits on its own background, inside the popup: the header, the subtitle, and a list with `background-attachment: local`. See `VersionHistoryDialog.tsx`.
+- **Fractional positions.** Keep centres dialogs on a half pixel: x = 499.5 at a 1440 window, and 523.5 for the narrower English history. Text drawn at 524 instead of 523.5 rasterizes differently.
+
+**Why it matters:**
+- These read as font or colour differences and invite the wrong fixes (weights, colours, letter-spacing).
+- `Math.round` in a probe hides the half pixel: an early probe reported Keep's dialog at x=500.
+
+**How to apply:**
+- Count fringed pixels (max − min channel > 24) per region of both captures to see which mode each side drew. Fringed text on both sides means the cause is position. Otherwise it is compositing.
+- List composited layers and their reasons over CDP: `LayerTree.enable`, then `LayerTree.compositingReasons`. In the evidence tools this is `layer-reasons.mjs`.
+- Try fixes on the live DOM before editing code. `ok-lcd-variants.mjs` and `ok-layer-variants.mjs` swap styles and count fringes.
+- Read positions with decimals (`toFixed(3)`), and crop both captures with the same `Math.floor`.
+- Keep's secondary lines fade through `opacity`, which keeps them greyscale. A translucent colour would draw them subpixel.
+
+**Evidence:** on 2026-12-19, the card menu's rows went from 13% of pixels differing (up to 40 levels) to 0.00% once menus were non-modal. The history's title and subtitle went to 0.00% in both themes after the opaque-background and half-pixel changes.
+
+Still open: text inside the history's scrolling list stays greyscale. Its icons and scroller get their own overlap layers, and none of the variants tried made them fringe as Keep's do.
