@@ -221,6 +221,18 @@ word counts, public links) turn the extras switch on first.
   and are left for the maintainer to remove. Evidence `NOTES.md`.
 - **CI.** Fifth push: CI, release v1.50.0 and deploy green.
 
+## Batch 9 — keyboard shortcuts (2026-12-19)
+
+- **Keep's list, implemented.** Keep's dialog lists 27 rows; OpenKeep was
+  missing `Ctrl+O/P` and `Ctrl+Shift+O/P` (list items while typing),
+  `Ctrl+Shift+9`, `Ctrl+\`, `Alt+F10` / `Ctrl+Alt+T` and `@`. They work now;
+  OpenKeep's n/p item selection moved to the extras.
+- **The dialog** is Keep's: 685×600, ruled rows, keys as Keep prints them.
+  It was read in both languages (the account switched to English and back).
+  Rows and rules land on the same pixels.
+- **Wording.** The label page's archived section reads "Archive" in English.
+- **CI.** Sixth push: CI, release v1.51.0 and deploy green.
+
 ## Next
 
 1. One-time tips (ONB-02, PROMO-01).

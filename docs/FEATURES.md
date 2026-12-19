@@ -112,9 +112,9 @@ Real Keep migrated reminders to Google Tasks (Oct 2025). OpenKeep implements the
 
 ## Keyboard shortcuts
 
-Complete Keep map (see `packages/shared/src/constants/shortcuts.ts`), with the `?` help dialog: `j/k`, `Shift+J/K`, `c`, `l`, `/`, `Ctrl+A`, `?`, `e`, `#`, `f`, `x`, `Enter`, `Ctrl+G`, `Esc`/`Ctrl+Enter`, `Ctrl+Shift+8`, `Ctrl+]`/`[`, `Ctrl+B/I/U`, and inside a list `n/p` + `Shift+N/P`.
+Keep's map, as its `?` / `Ctrl+/` dialog lists it (same layout and wording): `j/k`, `Shift+J/K`, inside a list `Ctrl+O/P` (next/previous item while typing) and `Ctrl+Shift+O/P` (move the item), `c`, `l`, `/`, `Ctrl+A`, `?`/`Ctrl+/`, `@` (send feedback), `e`, `#`, `f`, `x`, `Ctrl+G`, `Esc`/`Ctrl+Enter`, `Ctrl+Shift+8`/`9`, `Ctrl+]`/`[`, `Ctrl+B/I/U`, `Ctrl+Alt+0/1/2`, `Ctrl+\` (clear formatting) and `Alt+F10`/`Ctrl+Alt+T` (focus the note's toolbar). The engine registry is `packages/shared/src/constants/shortcuts.ts`.
 
-The list-item four need an item that holds focus without typing: `Esc` inside an item steps out of the field onto the item (the next `Esc`, from the item, closes the note as usual), `n/p` walk the selection, `Shift+N/P` move it one slot inside its display group, and `Enter` puts the cursor back in the field.
+*(divergence — OpenKeep extras)* A list item can also hold focus without typing: `Esc` inside an item steps out of the field onto the item (the next `Esc` closes the note as usual), `n/p` walk the selection, `Shift+N/P` move it one slot inside its display group, and `Enter` puts the cursor back in the field. The arrow keys move between cards, `Ctrl+F` finds in the note, and the dialog lists these under "OpenKeep extras".
 
 ## Settings
 

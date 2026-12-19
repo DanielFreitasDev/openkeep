@@ -174,6 +174,15 @@ Measured with fresh loads, the page scrolled to the top and overlay scrollbars
 | PAGE-03 | Label page | — | Load; compose | Composer; the note wears the label; Pinned, Others and Archived sections; "Não há notas com este marcador ainda" | Same | observed | 0.10% (label glyph) | P1 | `routes/_shell/label.$.tsx`, `lib/note-selectors.ts` | `labels-search.spec.ts`, `note-selectors.test.ts` | validated | validated |
 | PAGE-04 | Trash | — | Load | Italic banner "As notas na lixeira são excluídas após sete dias." with "Esvaziar lixeira" | Same wording for the default week; other retentions are counted | observed | Empty-trash state not observable on Keep (it holds notes) | P2 | `routes/_shell/trash.tsx` | `keep-wording.test.ts` | validated (banner) | validated |
 
+## Keyboard shortcuts
+
+| ID | Screen | Precondition | Action | Expected (Keep) | Current (OpenKeep) | Evidence | Difference | Priority | Files | Test | Visual | Functional |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| KEY-01 | Shortcuts dialog | — | `?`, `Ctrl+/` or gear → Atalhos do teclado | 685×600 centered, close cross 16px in; "Atalhos do teclado" Google Sans 18 bold; Navegação / App / Ações / Editor in Google Sans 15 bold (later ones 15px lower); 27 ruled rows, label 13.5px `#5f6368`, keys 13.5px bold `#3c4043` as Keep prints them | Same; extras add an "OpenKeep extras" section | observed (pt and en) | Box identical; rows and rules on the same pixels; 0.10% with antialiasing smoothed out | P2 | `shell/ShortcutsDialog.tsx` | `keep-keys.spec.ts`, `keyboard-multiselect.spec.ts` | validated | validated |
+| KEY-02 | List editor | Typing in an item | `Ctrl+O` / `Ctrl+P`; with Shift | Next / previous item; Shift moves the item (O up, P down) | Same; n/p selection is an extra | observed | none | P2 | `notes/ChecklistEditor.tsx` | `keep-keys.spec.ts` | — | validated |
+| KEY-03 | Editor | Note open | `Ctrl+Shift+9`, `Ctrl+\`, `Alt+F10` / `Ctrl+Alt+T`, `Ctrl+Alt+0/1/2` | Toggle note/list; clear formatting; focus the toolbar; text styles | Same | observed | none | P2 | `notes/EditorModal.tsx` | `keep-keys.spec.ts` | — | validated |
+| KEY-04 | Board | Nothing focused | `@` | Send feedback | Opens OpenKeep's issue tracker, as the gear menu's item does | observed | target — brand | P3 | `hooks/use-app-keys.tsx` | `keep-keys.spec.ts` | — | validated |
+
 ## English wording
 
 The test account was switched to English in its Google Account settings,
