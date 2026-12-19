@@ -55,5 +55,8 @@
   "pinPasswordLabel": "Account password",
   "pinSaved": "PIN saved",
   "pinRemoved": "PIN removed",
-  "lockNow": "Lock now"
+  "lockNow": "Lock now",
+  "errorReports": "Error reports",
+  "errorReportsHint": "This instance sends crash reports to the administrator's error tracker. A report holds the error and where it happened — never your notes, email address or passwords.",
+  "errorReportsToggle": "Send error reports from this browser"
 }

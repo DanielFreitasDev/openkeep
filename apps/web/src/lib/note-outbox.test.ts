@@ -227,8 +227,10 @@ describe('note outbox', () => {
     await vi.waitFor(() => expect(cached()?.trashedAt).not.toBeNull());
 
     // A corpus straight from the server knows none of it yet.
-    const overlaid = overlayPendingWrites([note()], qc)[0];
-    expect(overlaid).toMatchObject({ archived: true, labelIds: ['L'], pinned: false });
+    // The owner's Takeout sharees ride along untouched.
+    const keepSharees = [{ email: 'ana@example.com', type: 'USER' }];
+    const overlaid = overlayPendingWrites([note({ keepSharees })], qc)[0];
+    expect(overlaid).toMatchObject({ archived: true, labelIds: ['L'], pinned: false, keepSharees });
     expect(overlaid?.trashedAt).not.toBeNull();
 
     reply = (req) =>

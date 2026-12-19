@@ -18,9 +18,10 @@ import { and, count, desc, eq, inArray, isNotNull, isNull, lt, type SQL, sql } f
 import yauzl from 'yauzl';
 import type { Db } from '../../db/client.js';
 import { attachments as attachmentsTable } from '../../db/schema/attachments.js';
+import { user as userTable } from '../../db/schema/auth.js';
 import { userJobs } from '../../db/schema/jobs.js';
 import { labels as labelsTable, noteLabels } from '../../db/schema/labels.js';
-import { noteItems, noteMembers, notes } from '../../db/schema/notes.js';
+import { noteItems, noteKeepSharees, noteMembers, notes } from '../../db/schema/notes.js';
 import { errors } from '../../lib/errors.js';
 import {
   detectLinks,
@@ -32,9 +33,15 @@ import type { Storage } from '../../lib/storage.js';
 import type { QuotaOpts } from '../attachments/service.js';
 import { importMediaAttachment } from '../attachments/service.js';
 import { listLabels } from '../labels/service.js';
+import { storeAnnotatedPreviews } from '../link-preview/service.js';
 import { listNotes, snapshotVersion } from '../notes/service.js';
 import { getSettings } from '../settings/service.js';
-import { type ParsedTakeoutNote, parseTakeoutNote } from './takeout.js';
+import {
+  type ParsedSharee,
+  type ParsedTakeoutNote,
+  parseKeepSharees,
+  parseTakeoutNote,
+} from './takeout.js';
 
 export type JobRow = typeof userJobs.$inferSelect;
 
@@ -195,8 +202,10 @@ export async function runTakeoutImport(
     let done = 0;
     let imported = 0;
     let skipped = 0;
-    // Sharing is never re-created on import; count it so the report can say so.
+    // Sharing is never re-created on import: the report counts the notes that
+    // were shared in Keep, and who with is kept for the owner to act on.
     let shared = 0;
+    const ownerEmail = await emailOf(db, userId);
 
     const tick = async () => {
       done++;
@@ -207,7 +216,15 @@ export async function runTakeoutImport(
     };
 
     for (const { parsed } of entries) {
-      const outcome = await importOneNote(db, storage, userId, parsed, zip.readMedia, quota);
+      const outcome = await importOneNote(
+        db,
+        storage,
+        userId,
+        parsed,
+        zip.readMedia,
+        quota,
+        ownerEmail,
+      );
       if (outcome === 'imported') imported++;
       else skipped++;
       if (parsed.wasShared) shared++;
@@ -318,6 +335,36 @@ async function attachLabels(
   }
 }
 
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+
+async function emailOf(db: Db, userId: string): Promise<string> {
+  const [row] = await db
+    .select({ email: userTable.email })
+    .from(userTable)
+    .where(eq(userTable.id, userId))
+    .limit(1);
+  return row?.email.toLowerCase() ?? '';
+}
+
+/**
+ * Remembers who Keep had the note shared with. Information only: this writes
+ * no membership and sends nothing — re-sharing is the owner's own click later.
+ * The owner's own address (some exports list it without the owner flag) and
+ * repeats are skipped, and re-running over the same note changes nothing.
+ */
+async function saveKeepSharees(
+  db: Db | Tx,
+  noteId: string,
+  ownerEmail: string,
+  sharees: ParsedSharee[],
+): Promise<void> {
+  const rows = sharees
+    .filter((s) => s.email !== ownerEmail)
+    .slice(0, LIMITS.collaboratorsPerNoteMax)
+    .map((s) => ({ noteId, email: s.email, keepType: s.type }));
+  if (rows.length > 0) await db.insert(noteKeepSharees).values(rows).onConflictDoNothing();
+}
+
 async function importOneNote(
   db: Db,
   storage: Storage,
@@ -325,6 +372,7 @@ async function importOneNote(
   parsed: ParsedTakeoutNote,
   readMedia: (baseName: string) => Promise<Buffer | null>,
   quota: QuotaOpts,
+  ownerEmail: string,
 ): Promise<'imported' | 'skipped'> {
   // Idempotency: (owner_id, imported_fingerprint) partial unique index.
   const existing = await db
@@ -332,7 +380,13 @@ async function importOneNote(
     .from(notes)
     .where(and(eq(notes.ownerId, userId), eq(notes.importedFingerprint, parsed.fingerprint)))
     .limit(1);
-  if (existing.length > 0) return 'skipped';
+  if (existing[0]) {
+    // A note imported before sharees and link data were kept gets them now:
+    // importing the same archive again is how an older import catches up.
+    await saveKeepSharees(db, existing[0].id, ownerEmail, parsed.sharees);
+    await storeAnnotatedPreviews(db, userId, parsed.links).catch(() => {});
+    return 'skipped';
+  }
 
   const bodyHtml =
     parsed.type === 'text' && parsed.bodyText ? plainTextToHtml(parsed.bodyText) : '';
@@ -386,6 +440,7 @@ async function importOneNote(
     }
 
     await attachLabels(tx, userId, note!.id, parsed.labels);
+    await saveKeepSharees(tx, note!.id, ownerEmail, parsed.sharees);
 
     // Version capture "at import": the arriving content is the first snapshot.
     if (parsed.title !== '' || parsed.bodyText !== '' || parsed.items.length > 0) {
@@ -399,6 +454,10 @@ async function importOneNote(
 
     return note!.id;
   });
+
+  // What Keep recorded about each link, so the chips draw without a fetch.
+  // A failure here must not cost the note, which is already in.
+  await storeAnnotatedPreviews(db, userId, parsed.links).catch(() => {});
 
   // Attachments outside the tx (sharp + file IO). Images and audio both
   // ingest; unrecognized/corrupt media is skipped.
@@ -468,6 +527,10 @@ export async function importMarkdownNote(
   const createdAt = isoDate(meta.created);
   const updatedAt = isoDate(meta.updated);
   const items = parsed.items.slice(0, LIMITS.itemsPerNoteMax);
+  // Front matter an export wrote: who Keep had the note shared with. Re-checked
+  // like the Takeout's own, because a hand-edited file can say anything.
+  const ownerEmail = await emailOf(db, userId);
+  const keepSharees = parseKeepSharees(meta.keepSharees);
 
   await db.transaction(async (tx) => {
     const [note] = await tx
@@ -517,6 +580,7 @@ export async function importMarkdownNote(
     }
 
     await attachLabels(tx, userId, note!.id, meta.labels ?? []);
+    await saveKeepSharees(tx, note!.id, ownerEmail, keepSharees);
     await snapshotVersion(tx, note!, items, userId);
   });
 
@@ -613,6 +677,7 @@ async function buildExportZip(
       background: note.background,
       pinned: note.pinned,
       archived: note.archived,
+      keepSharees: (note.keepSharees ?? []).map((s) => s.email),
       created: note.createdAt,
       updated: note.updatedAt,
     });

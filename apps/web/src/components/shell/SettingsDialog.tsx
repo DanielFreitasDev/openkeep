@@ -14,6 +14,7 @@ import { Select } from '../Select.js';
 import { AiSection } from './AiSection.js';
 import { CalendarFeedSection } from './CalendarFeedSection.js';
 import { DeleteAllNotesSection } from './DeleteAllNotesSection.js';
+import { ErrorReportsSection } from './ErrorReportsSection.js';
 import { NoteProtectionSection } from './NoteProtectionSection.js';
 import { StorageSection } from './StorageSection.js';
 
@@ -201,6 +202,7 @@ export function SettingsDialog() {
               <AiSection />
               <CalendarFeedSection />
               <StorageSection />
+              <ErrorReportsSection />
               <DeleteAllNotesSection />
             </>
           )}

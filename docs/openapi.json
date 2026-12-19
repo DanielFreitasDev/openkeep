@@ -222,6 +222,9 @@
                         "transcription"
                       ],
                       "additionalProperties": false
+                    },
+                    "errorReporting": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -230,7 +233,8 @@
                     "passwordSignupEnabled",
                     "trashRetentionDays",
                     "signupEnabled",
-                    "media"
+                    "media",
+                    "errorReporting"
                   ],
                   "additionalProperties": false
                 }
@@ -371,6 +375,9 @@
                     "openkeepExtras": {
                       "type": "boolean"
                     },
+                    "errorReports": {
+                      "type": "boolean"
+                    },
                     "dismissedTips": {
                       "maxItems": 3,
                       "type": "array",
@@ -400,6 +407,7 @@
                     "noteSort",
                     "savedSearches",
                     "openkeepExtras",
+                    "errorReports",
                     "dismissedTips",
                     "aiEnabled"
                   ],
@@ -498,6 +506,9 @@
                     }
                   },
                   "openkeepExtras": {
+                    "type": "boolean"
+                  },
+                  "errorReports": {
                     "type": "boolean"
                   },
                   "dismissedTips": {
@@ -608,6 +619,9 @@
                     "openkeepExtras": {
                       "type": "boolean"
                     },
+                    "errorReports": {
+                      "type": "boolean"
+                    },
                     "dismissedTips": {
                       "maxItems": 3,
                       "type": "array",
@@ -637,6 +651,7 @@
                     "noteSort",
                     "savedSearches",
                     "openkeepExtras",
+                    "errorReports",
                     "dismissedTips",
                     "aiEnabled"
                   ],
@@ -2203,6 +2218,28 @@
                           "additionalProperties": false
                         }
                       },
+                      "keepSharees": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "email": {
+                              "type": "string",
+                              "maxLength": 320
+                            },
+                            "type": {
+                              "nullable": true,
+                              "type": "string",
+                              "maxLength": 32
+                            }
+                          },
+                          "required": [
+                            "email",
+                            "type"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
                       "role": {
                         "type": "string",
                         "enum": [
@@ -2661,6 +2698,28 @@
                         "additionalProperties": false
                       }
                     },
+                    "keepSharees": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "email": {
+                            "type": "string",
+                            "maxLength": 320
+                          },
+                          "type": {
+                            "nullable": true,
+                            "type": "string",
+                            "maxLength": 32
+                          }
+                        },
+                        "required": [
+                          "email",
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "role": {
                       "type": "string",
                       "enum": [
@@ -3017,6 +3076,28 @@
                           "email",
                           "name",
                           "role"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "keepSharees": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "email": {
+                            "type": "string",
+                            "maxLength": 320
+                          },
+                          "type": {
+                            "nullable": true,
+                            "type": "string",
+                            "maxLength": 32
+                          }
+                        },
+                        "required": [
+                          "email",
+                          "type"
                         ],
                         "additionalProperties": false
                       }
@@ -3756,6 +3837,28 @@
                         "additionalProperties": false
                       }
                     },
+                    "keepSharees": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "email": {
+                            "type": "string",
+                            "maxLength": 320
+                          },
+                          "type": {
+                            "nullable": true,
+                            "type": "string",
+                            "maxLength": 32
+                          }
+                        },
+                        "required": [
+                          "email",
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "role": {
                       "type": "string",
                       "enum": [
@@ -4112,6 +4215,28 @@
                           "email",
                           "name",
                           "role"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "keepSharees": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "email": {
+                            "type": "string",
+                            "maxLength": 320
+                          },
+                          "type": {
+                            "nullable": true,
+                            "type": "string",
+                            "maxLength": 32
+                          }
+                        },
+                        "required": [
+                          "email",
+                          "type"
                         ],
                         "additionalProperties": false
                       }
@@ -4504,6 +4629,28 @@
                         "additionalProperties": false
                       }
                     },
+                    "keepSharees": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "email": {
+                            "type": "string",
+                            "maxLength": 320
+                          },
+                          "type": {
+                            "nullable": true,
+                            "type": "string",
+                            "maxLength": 32
+                          }
+                        },
+                        "required": [
+                          "email",
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "role": {
                       "type": "string",
                       "enum": [
@@ -4882,6 +5029,28 @@
                           "email",
                           "name",
                           "role"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "keepSharees": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "email": {
+                            "type": "string",
+                            "maxLength": 320
+                          },
+                          "type": {
+                            "nullable": true,
+                            "type": "string",
+                            "maxLength": 32
+                          }
+                        },
+                        "required": [
+                          "email",
+                          "type"
                         ],
                         "additionalProperties": false
                       }
@@ -5312,6 +5481,28 @@
                           "email",
                           "name",
                           "role"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "keepSharees": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "email": {
+                            "type": "string",
+                            "maxLength": 320
+                          },
+                          "type": {
+                            "nullable": true,
+                            "type": "string",
+                            "maxLength": 32
+                          }
+                        },
+                        "required": [
+                          "email",
+                          "type"
                         ],
                         "additionalProperties": false
                       }
@@ -5772,6 +5963,28 @@
                           "email",
                           "name",
                           "role"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "keepSharees": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "email": {
+                            "type": "string",
+                            "maxLength": 320
+                          },
+                          "type": {
+                            "nullable": true,
+                            "type": "string",
+                            "maxLength": 32
+                          }
+                        },
+                        "required": [
+                          "email",
+                          "type"
                         ],
                         "additionalProperties": false
                       }
@@ -7140,6 +7353,28 @@
                             "email",
                             "name",
                             "role"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "keepSharees": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "email": {
+                              "type": "string",
+                              "maxLength": 320
+                            },
+                            "type": {
+                              "nullable": true,
+                              "type": "string",
+                              "maxLength": 32
+                            }
+                          },
+                          "required": [
+                            "email",
+                            "type"
                           ],
                           "additionalProperties": false
                         }
@@ -9601,6 +9836,175 @@
         }
       }
     },
+    "/api/notes/{id}/keep-sharees/share": {
+      "post": {
+        "tags": [
+          "sharing"
+        ],
+        "description": "Share an imported note with the people Google Keep had it shared with. Omit `emails` for everyone listed; each person is added exactly as by POST /collaborators and answers on its own.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "emails": {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 320
+                    }
+                  },
+                  "role": {
+                    "default": "collaborator",
+                    "type": "string",
+                    "enum": [
+                      "collaborator",
+                      "viewer"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "email": {
+                            "type": "string"
+                          },
+                          "outcome": {
+                            "type": "string",
+                            "enum": [
+                              "shared",
+                              "already_shared",
+                              "no_account",
+                              "not_accepting",
+                              "sharing_disabled",
+                              "limit_reached",
+                              "failed"
+                            ]
+                          },
+                          "collaborator": {
+                            "type": "object",
+                            "properties": {
+                              "userId": {
+                                "type": "string"
+                              },
+                              "email": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "viewer",
+                                  "collaborator",
+                                  "owner"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "userId",
+                              "email",
+                              "name",
+                              "role"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "email",
+                          "outcome"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "results"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notes/{id}/keep-sharees": {
+      "delete": {
+        "tags": [
+          "sharing"
+        ],
+        "description": "Forget who Google Keep had the imported note shared with: one person (`email`) or all of them.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 320
+            },
+            "in": "query",
+            "name": "email",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    null
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/notes/{id}/collaborators/{userId}": {
       "patch": {
         "tags": [
@@ -10859,6 +11263,65 @@
                     "url"
                   ],
                   "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/client-errors": {
+      "post": {
+        "tags": [
+          "meta"
+        ],
+        "description": "Browser error report, forwarded (scrubbed) to the instance’s error-reporting endpoint. 404 when the operator has not configured one; 204 when accepted or when the signed-in account opted out.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "message": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "stack": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "route": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "kind": {
+                    "type": "string",
+                    "maxLength": 40
+                  }
+                },
+                "required": [
+                  "message"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    null
+                  ]
                 }
               }
             }

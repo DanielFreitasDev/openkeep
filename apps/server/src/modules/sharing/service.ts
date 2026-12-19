@@ -1,11 +1,17 @@
 import { randomBytes } from 'node:crypto';
-import type { Collaborator, InviteRole, NoteColor, PublicNote } from '@openkeep/shared';
+import type {
+  Collaborator,
+  InviteRole,
+  KeepShareeOutcome,
+  NoteColor,
+  PublicNote,
+} from '@openkeep/shared';
 import { LIMITS, positionBefore } from '@openkeep/shared';
 import { and, asc, count, eq, min, ne } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { attachments } from '../../db/schema/attachments.js';
 import { user } from '../../db/schema/auth.js';
-import { noteItems, noteMembers, notes } from '../../db/schema/notes.js';
+import { noteItems, noteKeepSharees, noteMembers, notes } from '../../db/schema/notes.js';
 import { reminders } from '../../db/schema/reminders.js';
 import { userSettings } from '../../db/schema/settings.js';
 import { noteShareLinks } from '../../db/schema/sharing.js';
@@ -119,6 +125,79 @@ export async function addCollaborator(
 
     return { userId: target.id, email: target.email, name: target.name, role };
   });
+}
+
+const OUTCOME_BY_CODE: Record<string, KeepShareeOutcome> = {
+  collaborator_not_registered: 'no_account',
+  sharing_disabled_for_target: 'not_accepting',
+  sharing_disabled: 'sharing_disabled',
+  already_collaborator: 'already_shared',
+  collaborator_limit_reached: 'limit_reached',
+};
+
+/**
+ * The owner re-shares an imported note with people Keep had it shared with —
+ * the one place those remembered emails turn into memberships, and only when
+ * the owner asks. Everything goes through `addCollaborator`, so a person needs
+ * a registered account that accepts shared notes, exactly as for a typed
+ * address; each one answers on its own, and one refusal never stops the rest.
+ */
+export async function shareKeepSharees(
+  db: Db,
+  ownerId: string,
+  noteId: string,
+  emails: string[] | undefined,
+  role: InviteRole,
+): Promise<{ email: string; outcome: KeepShareeOutcome; collaborator?: Collaborator }[]> {
+  await assertNoteAccess(db, ownerId, noteId, 'owner');
+  const kept = (
+    await db
+      .select({ email: noteKeepSharees.email })
+      .from(noteKeepSharees)
+      .where(eq(noteKeepSharees.noteId, noteId))
+      .orderBy(asc(noteKeepSharees.createdAt), asc(noteKeepSharees.email))
+  ).map((r) => r.email);
+  const wanted =
+    emails === undefined ? kept : [...new Set(emails.map((e) => e.trim().toLowerCase()))];
+
+  const results: { email: string; outcome: KeepShareeOutcome; collaborator?: Collaborator }[] = [];
+  for (const email of wanted) {
+    // Only people Keep recorded: this is not a second invite box.
+    if (!kept.includes(email)) {
+      results.push({ email, outcome: 'failed' });
+      continue;
+    }
+    try {
+      const collaborator = await addCollaborator(db, ownerId, noteId, email, role);
+      results.push({ email, outcome: 'shared', collaborator });
+    } catch (err) {
+      results.push({
+        email,
+        outcome: (err instanceof AppError && OUTCOME_BY_CODE[err.code]) || 'failed',
+      });
+    }
+  }
+  return results;
+}
+
+/** Forget one remembered person, or all of them when no address is named. */
+export async function forgetKeepSharees(
+  db: Db,
+  ownerId: string,
+  noteId: string,
+  email?: string,
+): Promise<void> {
+  await assertNoteAccess(db, ownerId, noteId, 'owner');
+  await db
+    .delete(noteKeepSharees)
+    .where(
+      email === undefined
+        ? eq(noteKeepSharees.noteId, noteId)
+        : and(
+            eq(noteKeepSharees.noteId, noteId),
+            eq(noteKeepSharees.email, email.trim().toLowerCase()),
+          ),
+    );
 }
 
 /**

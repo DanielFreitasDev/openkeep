@@ -124,8 +124,15 @@ Legend: ✅ verified parity · 🚧 in progress · ⬜ not started · 🔀 delib
 Planned (or Keep-parity) items consciously not shipped in v1.0 — tracked here so
 the table above stays honest. Roughly in order of user impact:
 
-- **Takeout `sharees`** — imported notes are never re-shared; the import report
-  now says how many were shared in Keep. `annotations` (WEBLINK) are typed but
-  unused (links are re-detected from text).
-- **Sentry (or any error-reporting SaaS)** — not wired; `/metrics` now ships
-  (opt-in Prometheus), but crash reporting is still logs-only.
+None at the moment.
+
+Delivered since v1.0 (kept here so the list above stays honest about what it
+once held): **offline media** — pictures, recordings and files added offline
+are kept in the browser and uploaded once the note reaches the server
+(DECISIONS #63); **Takeout `sharees`** — imported notes are still never shared
+automatically, but who Keep had them shared with is now kept, shown to the owner
+and re-shareable on their click; **Takeout `annotations` (WEBLINK)** — the title,
+description and image Keep recorded for a link now fill that account's link
+previews at import; **error reporting** — opt-in crash reports to a
+Sentry-compatible endpoint (`ERROR_REPORTING_DSN`), off by default. See the
+Roadmap entries and DECISIONS #65–#67.

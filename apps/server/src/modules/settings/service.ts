@@ -21,6 +21,7 @@ function toDto(row: SettingsRow): UserSettings {
     noteSort: row.noteSort as UserSettings['noteSort'],
     savedSearches: row.savedSearches,
     openkeepExtras: row.openkeepExtras,
+    errorReports: row.errorReports,
     // A tip retired in a later release may still sit in the column: it no
     // longer means anything to the client, so it is not sent.
     dismissedTips: row.dismissedTips.filter((id): id is TipId =>

@@ -1,9 +1,12 @@
+import type { Collaborator } from '@openkeep/shared';
 import {
   zCollaborator,
   zCreateShareLink,
   zId,
   zInviteRole,
   zPublicNote,
+  zShareKeepSharees,
+  zShareKeepShareesResult,
   zShareLink,
 } from '@openkeep/shared';
 import { z } from 'zod';
@@ -31,6 +34,27 @@ export function registerSharingRoutes(
   storage: Storage,
 ): void {
   const auth = { preHandler: [app.requireAuth] };
+
+  /** Everyone already on the note hears of the newcomer, and the newcomer gets the whole note. */
+  const announceCollaborator = async (
+    clientId: string | string[] | undefined,
+    noteId: string,
+    collaborator: Collaborator,
+  ) => {
+    const origin = typeof clientId === 'string' ? clientId : undefined;
+    const members = await memberIds(db, noteId);
+    realtime.publishToUsers(
+      members.filter((m) => m !== collaborator.userId),
+      { type: 'collaborator.added', payload: { noteId, collaborator } },
+      origin,
+    );
+    // The new collaborator's devices learn about the whole note.
+    const { assembleForUser } = await import('../notes/service.js');
+    const note = await assembleForUser(db, collaborator.userId, noteId);
+    if (note) {
+      realtime.publishToUsers([collaborator.userId], { type: 'note.added', payload: { note } });
+    }
+  };
 
   app.get(
     '/api/notes/:id/collaborators',
@@ -65,23 +89,63 @@ export function registerSharingRoutes(
         req.body.email,
         req.body.role,
       );
-      const origin = req.headers['x-client-id'] as string | undefined;
-      const members = await memberIds(db, req.params.id);
-      realtime.publishToUsers(
-        members.filter((m) => m !== collaborator.userId),
-        { type: 'collaborator.added', payload: { noteId: req.params.id, collaborator } },
-        origin,
-      );
-      // The new collaborator's devices learn about the whole note.
-      const { assembleForUser } = await import('../notes/service.js');
-      const note = await assembleForUser(db, collaborator.userId, req.params.id);
-      if (note) {
-        realtime.publishToUsers([collaborator.userId], {
-          type: 'note.added',
-          payload: { note },
-        });
-      }
+      await announceCollaborator(req.headers['x-client-id'], req.params.id, collaborator);
       return reply.status(201).send(collaborator);
+    },
+  );
+
+  /**
+   * Imported notes remember who Keep had them shared with (nothing was sent).
+   * These two routes are the owner's answer to that list: share again with
+   * some or all of them — through the ordinary collaborator path — or forget.
+   */
+  app.post(
+    '/api/notes/:id/keep-sharees/share',
+    {
+      ...auth,
+      config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+      schema: {
+        tags: ['sharing'],
+        description:
+          'Share an imported note with the people Google Keep had it shared with. Omit `emails` for everyone listed; each person is added exactly as by POST /collaborators and answers on its own.',
+        params: zNoteParams,
+        body: zShareKeepSharees,
+        response: { 200: zShareKeepShareesResult },
+      },
+    },
+    async (req) => {
+      const results = await svc.shareKeepSharees(
+        db,
+        req.user.id,
+        req.params.id,
+        req.body.emails,
+        req.body.role,
+      );
+      const origin = req.headers['x-client-id'];
+      for (const result of results) {
+        if (result.collaborator)
+          await announceCollaborator(origin, req.params.id, result.collaborator);
+      }
+      return { results };
+    },
+  );
+
+  app.delete(
+    '/api/notes/:id/keep-sharees',
+    {
+      ...auth,
+      schema: {
+        tags: ['sharing'],
+        description:
+          'Forget who Google Keep had the imported note shared with: one person (`email`) or all of them.',
+        params: zNoteParams,
+        querystring: z.object({ email: z.string().max(320).optional() }),
+        response: { 204: z.null() },
+      },
+    },
+    async (req, reply) => {
+      await svc.forgetKeepSharees(db, req.user.id, req.params.id, req.query.email);
+      return reply.status(204).send(null);
     },
   );
 

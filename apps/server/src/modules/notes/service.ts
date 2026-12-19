@@ -3,6 +3,7 @@ import type {
   ContentField,
   CreateNote,
   FullNote,
+  KeepSharee,
   NoteContentResult,
   NoteLockResult,
   NoteStateResult,
@@ -25,7 +26,13 @@ import { attachments as attachmentsTable } from '../../db/schema/attachments.js'
 import { user as userTable } from '../../db/schema/auth.js';
 import { labels as labelsTable, noteLabels } from '../../db/schema/labels.js';
 import type { VersionItem } from '../../db/schema/notes.js';
-import { noteItems, noteMembers, notes, noteVersions } from '../../db/schema/notes.js';
+import {
+  noteItems,
+  noteKeepSharees,
+  noteMembers,
+  notes,
+  noteVersions,
+} from '../../db/schema/notes.js';
 import { reminders as remindersTable } from '../../db/schema/reminders.js';
 import { userSettings } from '../../db/schema/settings.js';
 import { errors } from '../../lib/errors.js';
@@ -97,6 +104,7 @@ function toFullNote(
   reminder: ReminderRow | null = null,
   collaborators: Collaborator[] = [],
   reveal = false,
+  keepSharees: KeepSharee[] = [],
 ): FullNote {
   const redact = !reveal && isRedacted(member);
   return {
@@ -118,6 +126,8 @@ function toFullNote(
     attachments: redact ? [] : attachmentRows.map(toAttachmentDto),
     reminder: reminder ? toReminderDto(reminder) : null,
     collaborators,
+    // Owner only, and not on a curtained card: it names people outside the note.
+    ...(member.role === 'owner' && !redact && keepSharees.length > 0 ? { keepSharees } : {}),
     role: member.role as FullNote['role'],
     pinned: member.pinned,
     archived: member.archived,
@@ -217,6 +227,28 @@ async function loadCollaborators(
   return map;
 }
 
+/** Who Keep had each note shared with — asked only for the notes this user owns. */
+async function loadKeepSharees(db: Db | Tx, noteIds: string[]): Promise<Map<string, KeepSharee[]>> {
+  const map = new Map<string, KeepSharee[]>();
+  if (noteIds.length === 0) return map;
+  const found = await db
+    .select({
+      noteId: noteKeepSharees.noteId,
+      email: noteKeepSharees.email,
+      type: noteKeepSharees.keepType,
+    })
+    .from(noteKeepSharees)
+    .where(inArray(noteKeepSharees.noteId, noteIds))
+    .orderBy(asc(noteKeepSharees.createdAt), asc(noteKeepSharees.email));
+  for (const row of found) {
+    const list = map.get(row.noteId);
+    const sharee = { email: row.email, type: row.type };
+    if (list) list.push(sharee);
+    else map.set(row.noteId, [sharee]);
+  }
+  return map;
+}
+
 async function loadReminders(
   db: Db | Tx,
   userId: string,
@@ -247,7 +279,9 @@ async function loadFullNote(db: Db | Tx, userId: string, noteId: string): Promis
   const atts = (await loadAttachments(db, [noteId])).get(noteId) ?? [];
   const rem = (await loadReminders(db, userId, [noteId])).get(noteId) ?? null;
   const collabs = (await loadCollaborators(db, [noteId])).get(noteId) ?? [];
-  return toFullNote(note, member, items, labelIds, atts, rem, collabs);
+  const sharees =
+    member.role === 'owner' ? ((await loadKeepSharees(db, [noteId])).get(noteId) ?? []) : [];
+  return toFullNote(note, member, items, labelIds, atts, rem, collabs, false, sharees);
 }
 
 /** Single FullNote for a user; 404 (no oracle) when they have no membership. */
@@ -281,6 +315,10 @@ export async function assembleFullNotes(
   const attsByNote = await loadAttachments(db, ids);
   const remByNote = await loadReminders(db, userId, ids);
   const collabsByNote = await loadCollaborators(db, ids);
+  const shareesByNote = await loadKeepSharees(
+    db,
+    rows.filter((r) => r.member.role === 'owner').map((r) => r.note.id),
+  );
   return rows.map(({ member, note }) =>
     toFullNote(
       note,
@@ -291,6 +329,7 @@ export async function assembleFullNotes(
       remByNote.get(note.id) ?? null,
       collabsByNote.get(note.id) ?? [],
       reveal,
+      shareesByNote.get(note.id) ?? [],
     ),
   );
 }

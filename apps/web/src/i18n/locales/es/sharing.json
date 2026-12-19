@@ -32,5 +32,19 @@
   "linkExpiresOn": "Caduca el {{date}}",
   "linkFailed": "No se ha podido actualizar el enlace",
   "linkUnavailable": "Este enlace no está disponible",
-  "linkUnavailableHint": "Puede que se haya revocado o haya caducado, o que se haya eliminado la nota."
+  "linkUnavailableHint": "Puede que se haya revocado o haya caducado, o que se haya eliminado la nota.",
+  "keepTitle": "Compartida en Keep con",
+  "keepHint": "No se envió nada al importar esta nota. Compártela de nuevo aquí: con una persona o con todas.",
+  "keepShare": "Compartir",
+  "keepShareWith": "Compartir con {{email}}",
+  "keepShareAll": "Compartir con todos",
+  "keepForget": "Olvidar a {{email}}",
+  "keepForgetAll": "Olvidar a todos",
+  "keepAdded": "Añadido",
+  "keepNoAccount": "Sin cuenta en esta instancia",
+  "keepNotAccepting": "No acepta notas compartidas",
+  "keepLimit": "Límite de colaboradores alcanzado",
+  "keepSharingOff": "Compartir está desactivado en tus ajustes",
+  "keepFailed": "No se pudo compartir",
+  "keepForgetShort": "Olvidar"
 }

@@ -1,4 +1,4 @@
-import type { Collaborator, FullNote, InviteRole } from '@openkeep/shared';
+import type { Collaborator, FullNote, InviteRole, ShareKeepShareesResult } from '@openkeep/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ApiError, api } from '../lib/api.js';
@@ -80,5 +80,50 @@ export function useCollaboratorMutations() {
     },
   });
 
-  return { invite, remove, setRole };
+  /**
+   * Imported notes remember who Keep had them shared with. This is the owner's
+   * click that turns some or all of those into collaborators — each through the
+   * ordinary path on the server, which answers per person. Rejects only when
+   * the request itself fails; a person who cannot be added is a result, not an error.
+   */
+  const shareKeepSharees = useMutation({
+    mutationFn: ({ noteId, emails }: { noteId: string; emails?: string[] }) =>
+      api<ShareKeepShareesResult>(`/api/notes/${noteId}/keep-sharees/share`, {
+        method: 'POST',
+        body: emails ? { emails } : {},
+      }),
+    onSuccess: (data, { noteId }) => {
+      const added = data.results.flatMap((r) => (r.collaborator ? [r.collaborator] : []));
+      if (added.length === 0) return;
+      patchNote(noteId, (n) => ({
+        collaborators: [
+          ...n.collaborators,
+          ...added.filter((a) => !n.collaborators.some((c) => c.userId === a.userId)),
+        ],
+      }));
+    },
+    onError: (err) => {
+      show({
+        message:
+          err instanceof ApiError ? (err.problem.detail ?? err.problem.title) : t('inviteFailed'),
+      });
+    },
+  });
+
+  const forgetKeepSharees = useMutation({
+    mutationFn: ({ noteId, email }: { noteId: string; email?: string }) =>
+      api<undefined>(
+        `/api/notes/${noteId}/keep-sharees${email ? `?email=${encodeURIComponent(email)}` : ''}`,
+        { method: 'DELETE' },
+      ),
+    onSuccess: (_d, { noteId, email }) =>
+      patchNote(noteId, (n) => {
+        const left = email
+          ? (n.keepSharees ?? []).filter((s) => s.email !== email.toLowerCase())
+          : [];
+        return left.length > 0 ? { keepSharees: left } : { keepSharees: undefined };
+      }),
+  });
+
+  return { invite, remove, setRole, shareKeepSharees, forgetKeepSharees };
 }

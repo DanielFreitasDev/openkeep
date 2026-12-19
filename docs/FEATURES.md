@@ -111,6 +111,7 @@ Real Keep migrated reminders to Google Tasks (Oct 2025). OpenKeep implements the
 - URLs in the body produce a preview chip (favicon, title, domain) at the bottom of card/editor.
 - Server fetch is SSRF-safe; the browser loads preview images directly.
 - "Display rich link previews" setting.
+- Notes imported from Takeout show the title Keep recorded for their links straight away (see Import / export).
 
 ## Multi-select
 
@@ -156,6 +157,8 @@ Keep's map, as its `?` / `Ctrl+/` dialog lists it (same layout and wording): `j/
 ## Import / export
 
 - **Google Takeout import**: upload the Keep zip; async job with progress; maps colors/labels/pins/archive/trash; idempotent re-import.
+- **Who a Keep note was shared with** *(OpenKeep extra)*: Takeout's `sharees` are kept as information on the imported note — nobody is invited and nothing is sent. With OpenKeep extras on, the note's Share dialog lists "Shared in Keep with …" for the owner, who can share again with one person or with everyone (an ordinary collaborator add: editor by default, only for people who have an account here), or forget the list. The list rides along in the export (`notes.json` and the markdown front matter), and re-importing an archive fills it in on notes imported earlier.
+- **Link previews from Takeout**: the title, description and picture Keep recorded for a link (`annotations`, `WEBLINK`) become that account's preview of the link at import, so the chips draw with no fetch; links without annotations are fetched live as before.
 - **Markdown import** *(divergence)*: `.md` files upload directly, or a zipped vault (Obsidian, Joplin, a folder of notes) goes through the same archive job — front matter restores labels/color/pin, a file of `- [ ]` items becomes a checklist, and re-importing an unchanged file is a no-op.
 - JSON export of all your data (+ attachment files) as a zip.
 - **Print / "Save as PDF"** *(divergence)*: "Print" in the note and card menus prints a purpose-built sheet — title, images, body or checklist, labels and the edited stamp — with the app itself hidden; the browser's own dialog handles paper or PDF, and names the file after the note.

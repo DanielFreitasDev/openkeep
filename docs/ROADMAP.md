@@ -1063,6 +1063,42 @@ a conscious divergence from Keep → when delivered, mark 🔀 in PARITY.md.
   to paper. The rule that hides the app needs `!important`: dialogs and popovers are positioned
   by inline style.
 
+- [x] **Keep the people a Takeout note was shared with, and let the owner share again** *(impact medium · effort M)* — done on 2026-12-19
+  **What:** the import said how many notes had been shared in Keep and then forgot with whom. Keep that, show it
+  to the owner, and let them re-share on purpose — without ever inviting anyone for them.
+  **How:** `sharees` become a small table (`note_keep_sharees`) that is information, not membership; the
+  re-share goes through the normal collaborator path.
+  **Delivered:** the parser keeps each sharee's email (lowercased, de-duplicated, the owner's own entry and
+  junk dropped, at most 20) with the `type` Takeout wrote, and the import writes them in the same
+  transaction as the note. Nothing else happens: no `note_members` row, no event, no email — the integration
+  test imports a note shared with two registered accounts and checks that their boards stay empty and that
+  only the owner's job feed heard anything. The owner's note DTO carries `keepSharees` (absent for anyone else, and
+  for a curtained card), and with OpenKeep extras on the Share dialog gains **Shared in Keep with …**: one button
+  per person, **Share with everyone**, and **Forget**. `POST /api/notes/:id/keep-sharees/share` answers per
+  person — `shared`, `already_shared`, `no_account`, `not_accepting`, `sharing_disabled`, `limit_reached` — so one
+  address without an account here never stops the rest, and the row keeps saying why. It is `addCollaborator`
+  underneath, so the editor level (Keep's only one; `role: viewer` is accepted), the sharing switches at both
+  ends, the cap and the realtime announcements are exactly those of typing the address. Addresses Keep never
+  recorded are refused, so this is not a second invite box. **Re-importing an archive backfills** notes imported
+  before this existed, which is how an old import catches up. The export carries the list in `notes.json` and, as
+  `keep_sharees`, in the markdown front matter, which the markdown importer reads back (still unshared). Honest
+  limit: Takeout does not say whether a sharee could edit or only read — Keep's collaborators all edit — so
+  "roles" here is the `type` as recorded plus that default.
+
+- [x] **Use the link data Keep recorded (`annotations`) when importing** *(impact low · effort S)* — done on 2026-12-19
+  **What:** Takeout stores the title, description and picture Keep had fetched for each link; the importer
+  threw them away and let the chips fetch every page again.
+  **Delivered:** each `WEBLINK` annotation with a valid http(s) URL and at least one of title, description or
+  image is stored in the existing `link_previews` table as that account's `ok` preview of the URL (normalized
+  the way the cache keys it), so the chips draw immediately and nothing is fetched at import — the fetcher
+  and its SSRF guard are untouched and remain the only thing that reaches out. **The row is keyed per account**
+  (`sha256("annotation\0<user>\0<url>")`), not by the URL alone: the shared cache serves everyone, so an
+  archive that claims "this URL is titled X" must not be able to answer for another person's note.
+  `getOrQueue` looks at that row first (30-day TTL, then the live fetch takes over), then the shared cache, then
+  queues a fetch — the re-detection fallback is unchanged, and it is also what runs for a link whose annotation
+  had no data, a malformed annotation or a note that never had one. The image is stored as a URL the browser
+  loads, like fetched previews; the chips do not draw it yet.
+
 ### 3.4 Capture and integrations
 
 - [x] **PWA Share Target (share → OpenKeep)** *(impact high · effort S)* — done on 2026-07-30
@@ -1365,6 +1401,25 @@ a conscious divergence from Keep → when delivered, mark 🔀 in PARITY.md.
   from 90%. The admin panel prints the limit next to the totals and flags whoever is already over —
   a situation reachable with no upload at all, just by lowering the quota of an instance that has accounts in it.
   Admin isn't exempt, on purpose.
+
+- [x] **Optional error reporting (Sentry-compatible), off by default** *(impact medium · effort M)* — done on 2026-12-19
+  **What:** crashes were logs-only; an operator who runs an error tracker (a self-hosted GlitchTip, Sentry) had
+  no way to hear about them. Without turning the app into a telemetry source.
+  **Delivered:** `ERROR_REPORTING_DSN`. Unset — the default — there is no reporter object with a timer or a
+  socket, the browser's check against `/api/meta` says no, and `/api/client-errors` answers 404; the tests
+  prove no request is made. Set, it reports unhandled 5xx, failed background jobs (not webhook deliveries,
+  which fail on purpose whenever a receiver is down), a crash of the process, and browser errors. **No SDK:**
+  a 300-line envelope sender builds each event from an allow-list (class, scrubbed message, scrubbed stack,
+  method + route template, status, release, environment) instead of an SDK's collect-everything-then-redact
+  model (DECISIONS #65). Scrubbing (`@openkeep/shared`, used by both ends) removes emails, uuids, tokens,
+  `key=value` credentials, query strings, quoted prose and what an ORM echoes of a failed query (the SQL and its
+  parameters, i.e. the note) — best effort for free text, which the DEPLOYMENT notes say plainly. Browsers send to the
+  instance (`POST /api/client-errors`), which scrubs again and forwards: no CSP change, no CORS, no endpoint
+  address handed out. **Per-account opt-out:** `user_settings.error_reports` (default on), a switch in Settings
+  under OpenKeep extras when reporting is configured, honoured by the browser and by the server. A dead endpoint
+  costs nothing: 5 s timeout, 30 events a minute, identical errors once a minute, one log warning per five minutes,
+  and the process-crash hook still exits with status 1. Tested against a local fake ingest (unit, integration
+  and Playwright).
 
 ### 3.6 AI (optional, always opt-in, BYO key)
 

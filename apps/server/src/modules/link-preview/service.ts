@@ -1,12 +1,14 @@
 import { createHash } from 'node:crypto';
 import type { LinkPreview } from '@openkeep/shared';
-import { eq, lt } from 'drizzle-orm';
+import { and, eq, lt } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { linkPreviews } from '../../db/schema/attachments.js';
 import type { FetchedPreview } from './fetcher.js';
 
 const OK_TTL_MS = 7 * 24 * 3600 * 1000;
 const FAILED_TTL_MS = 24 * 3600 * 1000;
+/** What Keep recorded is the owner's own record, so it outlives a live fetch. */
+const ANNOTATION_TTL_MS = 30 * 24 * 3600 * 1000;
 
 export function normalizeUrl(raw: string): string {
   const url = new URL(raw);
@@ -16,6 +18,56 @@ export function normalizeUrl(raw: string): string {
 
 export function urlHashOf(normalizedUrl: string): string {
   return createHash('sha256').update(normalizedUrl).digest('hex');
+}
+
+/**
+ * Cache key of a preview that came from a Takeout annotation. The cache is
+ * global (one fetched page serves everybody), so what one person's archive
+ * *claims* about a link must never answer for another person's note: the key
+ * carries the account, and only that account's lookups consult it.
+ */
+export function annotationHashOf(userId: string, normalizedUrl: string): string {
+  return createHash('sha256').update(`annotation\0${userId}\0${normalizedUrl}`).digest('hex');
+}
+
+export interface AnnotatedLink {
+  /** Already normalized (see `normalizeUrl`). */
+  url: string;
+  title: string | null;
+  description: string | null;
+  imageUrl: string | null;
+}
+
+/**
+ * Stores the title, description and picture Keep recorded for a link as this
+ * account's preview of it. Pure database work: nothing is fetched, so the
+ * SSRF rules have nothing to guard here, and the picture is only ever a URL
+ * the browser loads — exactly as for a fetched preview.
+ */
+export async function storeAnnotatedPreviews(
+  db: Db,
+  userId: string,
+  links: AnnotatedLink[],
+): Promise<void> {
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + ANNOTATION_TTL_MS);
+  for (const link of links) {
+    const values = {
+      url: link.url,
+      status: 'ok',
+      title: link.title,
+      description: link.description,
+      siteName: null,
+      faviconUrl: null,
+      imageUrl: link.imageUrl,
+      fetchedAt: now,
+      expiresAt,
+    };
+    await db
+      .insert(linkPreviews)
+      .values({ urlHash: annotationHashOf(userId, link.url), ...values })
+      .onConflictDoUpdate({ target: linkPreviews.urlHash, set: values });
+  }
 }
 
 type PreviewRow = typeof linkPreviews.$inferSelect;
@@ -39,12 +91,31 @@ function toDto(row: PreviewRow): LinkPreview {
 export async function getOrQueue(
   db: Db,
   rawUrl: string,
+  /** The asking account: what its own Takeout recorded answers before the shared cache. */
+  userId?: string,
 ): Promise<{ preview: LinkPreview; enqueue: string | null }> {
   const normalized = normalizeUrl(rawUrl);
+  const now = Date.now();
+
+  if (userId !== undefined) {
+    const [annotated] = await db
+      .select()
+      .from(linkPreviews)
+      .where(
+        and(
+          eq(linkPreviews.urlHash, annotationHashOf(userId, normalized)),
+          eq(linkPreviews.status, 'ok'),
+        ),
+      )
+      .limit(1);
+    if (annotated?.expiresAt && annotated.expiresAt.getTime() > now) {
+      return { preview: toDto(annotated), enqueue: null };
+    }
+  }
+
   const hash = urlHashOf(normalized);
   const [row] = await db.select().from(linkPreviews).where(eq(linkPreviews.urlHash, hash)).limit(1);
 
-  const now = Date.now();
   if (row && row.status !== 'pending' && row.expiresAt && row.expiresAt.getTime() > now) {
     return { preview: toDto(row), enqueue: null };
   }

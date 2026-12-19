@@ -32,6 +32,8 @@ export interface MarkdownFrontMatter {
   archived?: boolean;
   created?: string;
   updated?: string;
+  /** Emails the note was shared with in Google Keep (information, never a share). */
+  keepSharees?: string[];
 }
 
 /** Characters no file system (or zip entry) should have to carry. */
@@ -55,6 +57,9 @@ function renderFrontMatter(meta: MarkdownFrontMatter): string {
   if (meta.background && meta.background !== 'none') lines.push(`background: ${meta.background}`);
   if (meta.pinned) lines.push('pinned: true');
   if (meta.archived) lines.push('archived: true');
+  if (meta.keepSharees && meta.keepSharees.length > 0) {
+    lines.push(`keep_sharees: [${meta.keepSharees.map(yamlString).join(', ')}]`);
+  }
   if (meta.created) lines.push(`created: ${meta.created}`);
   if (meta.updated) lines.push(`updated: ${meta.updated}`);
   return lines.length === 0 ? '' : `---\n${lines.join('\n')}\n---\n\n`;
@@ -117,6 +122,11 @@ function parseFrontMatter(text: string): { meta: MarkdownFrontMatter; rest: stri
       const list = /^\[(.*)\]$/.exec(raw);
       const values = splitFlow(list?.[1] ?? raw);
       meta.labels = values.map((v) => unquote(v.trim()).replace(/^#/, '')).filter((v) => v !== '');
+    } else if (key === 'keep_sharees') {
+      const list = /^\[(.*)\]$/.exec(raw);
+      meta.keepSharees = splitFlow(list?.[1] ?? raw)
+        .map((v) => unquote(v.trim()))
+        .filter((v) => v !== '');
     } else if (key === 'color') meta.color = unquote(raw);
     else if (key === 'background') meta.background = unquote(raw);
     else if (key === 'pinned') meta.pinned = raw === 'true';

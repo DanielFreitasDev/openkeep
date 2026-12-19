@@ -5,6 +5,7 @@ import { loadConfig, loadDotenv } from './config.js';
 import { createDb } from './db/client.js';
 import { runMigrations } from './db/migrate.js';
 import { AI_INDEX_NOTE_QUEUE, AI_INDEX_SWEEP_QUEUE, startJobs } from './jobs/index.js';
+import { installCrashReporting } from './lib/error-reporting.js';
 import { createStorage } from './lib/storage.js';
 import type { EnqueueAiIndex } from './modules/ai/indexing.js';
 import { googleConfigured } from './modules/google/connection.js';
@@ -68,6 +69,7 @@ const shutdown = async (signal: string) => {
   await pool.end();
   process.exit(0);
 };
+installCrashReporting(app.errorReporter, app.log);
 process.on('SIGTERM', () => void shutdown('SIGTERM'));
 process.on('SIGINT', () => void shutdown('SIGINT'));
 
@@ -85,6 +87,7 @@ try {
     app.metrics,
     mediaEngines,
     app.ai,
+    app.errorReporter,
   );
   enqueueLinkPreview = async (url, requestedBy) => {
     const { urlHashOf, normalizeUrl } = await import('./modules/link-preview/service.js');

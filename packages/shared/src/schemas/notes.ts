@@ -17,6 +17,17 @@ export const zNoteItem = z.object({
 });
 export type NoteItem = z.infer<typeof zNoteItem>;
 
+/**
+ * A person the note was shared with in Google Keep, as the Takeout recorded it.
+ * Information for the owner: it is not a membership and nothing was sent.
+ */
+export const zKeepSharee = z.object({
+  email: z.string().max(320),
+  /** The sharee's `type` as Takeout wrote it ("USER"); null when it did not say. */
+  type: z.string().max(32).nullable(),
+});
+export type KeepSharee = z.infer<typeof zKeepSharee>;
+
 /** A note as the requesting user sees it: shared content + their per-user state. */
 export const zFullNote = z.object({
   id: zId,
@@ -32,6 +43,11 @@ export const zFullNote = z.object({
   reminder: zReminder.nullable(),
   /** All members incl. the owner (shown as avatars when shared). */
   collaborators: z.array(zCollaborator),
+  /**
+   * Who Keep had this note shared with (imported from Takeout) — owner only,
+   * and absent when there is nothing to show. Not a membership.
+   */
+  keepSharees: z.array(zKeepSharee).optional(),
   role: zNoteRole,
   pinned: z.boolean(),
   archived: z.boolean(),

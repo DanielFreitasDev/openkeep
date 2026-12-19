@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseTakeoutNote } from './takeout.js';
+import { parseKeepSharees, parseTakeoutNote } from './takeout.js';
 
 describe('parseTakeoutNote', () => {
   it('parses a text note with metadata', () => {
@@ -89,5 +89,140 @@ describe('parseTakeoutNote', () => {
     expect(parsed?.attachmentPaths).toEqual([
       { filePath: 'photos/img1.png', mimetype: 'image/png' },
     ]);
+  });
+
+  it('keeps the sharees as normalized emails, without the owner, repeats or junk', () => {
+    const parsed = parseTakeoutNote({
+      textContent: 'ours',
+      sharees: [
+        { email: 'Me@Example.com', isOwner: true, type: 'USER' },
+        { email: '  Ana@Example.com ', type: 'USER' },
+        { email: 'ana@example.com', type: 'USER' },
+        { email: 'bob@example.com' },
+        { email: 'nope', type: 'USER' },
+        { email: 42 },
+        { type: 'USER' },
+        null,
+        'text',
+      ],
+    });
+    expect(parsed?.sharees).toEqual([
+      { email: 'ana@example.com', type: 'USER' },
+      { email: 'bob@example.com', type: null },
+    ]);
+    expect(parsed?.wasShared).toBe(true);
+  });
+
+  it('survives sharees that are not a list', () => {
+    expect(parseTakeoutNote({ textContent: 'x', sharees: { email: 'a@b.co' } })?.sharees).toEqual(
+      [],
+    );
+    expect(parseTakeoutNote({ textContent: 'x', sharees: 'a@b.co' })?.wasShared).toBe(false);
+  });
+
+  it('caps the sharees at what a note can hold as collaborators', () => {
+    const sharees = Array.from({ length: 60 }, (_, i) => ({ email: `p${i}@example.com` }));
+    expect(parseTakeoutNote({ textContent: 'x', sharees })?.sharees).toHaveLength(20);
+    expect(parseKeepSharees(['a@example.com', 'broken'])).toEqual([
+      { email: 'a@example.com', type: null },
+    ]);
+  });
+
+  it('keeps what Keep recorded for each WEBLINK annotation', () => {
+    const parsed = parseTakeoutNote({
+      textContent: 'see https://example.com/post#top',
+      annotations: [
+        {
+          source: 'WEBLINK',
+          url: 'https://example.com/post#top',
+          title: '  A   post\n about things ',
+          description: 'Nice  text',
+          imageUrl: 'https://cdn.example.com/p.png',
+        },
+        {
+          source: 'WEBLINK',
+          url: 'https://other.example.com/',
+          title: 'Other',
+          image: { url: 'https://cdn.example.com/o.jpg' },
+        },
+        {
+          source: 'WEBLINK',
+          url: 'https://thumb.example.com/',
+          thumbnailUrl: 'https://cdn.example.com/t.jpg',
+        },
+      ],
+    });
+    expect(parsed?.links).toEqual([
+      {
+        // Normalized the way the cache keys it: no fragment.
+        url: 'https://example.com/post',
+        title: 'A post about things',
+        description: 'Nice text',
+        imageUrl: 'https://cdn.example.com/p.png',
+      },
+      {
+        url: 'https://other.example.com/',
+        title: 'Other',
+        description: null,
+        imageUrl: 'https://cdn.example.com/o.jpg',
+      },
+      {
+        url: 'https://thumb.example.com/',
+        title: null,
+        description: null,
+        imageUrl: 'https://cdn.example.com/t.jpg',
+      },
+    ]);
+  });
+
+  it('ignores annotations that are malformed, empty, unsafe or not links', () => {
+    const parsed = parseTakeoutNote({
+      textContent: 'x',
+      annotations: [
+        null,
+        5,
+        'WEBLINK',
+        {},
+        { source: 'WEBLINK' },
+        { source: 'WEBLINK', url: 'not a url', title: 'x' },
+        { source: 'WEBLINK', url: 'javascript:alert(1)', title: 'x' },
+        { source: 'WEBLINK', url: 'ftp://example.com/', title: 'x' },
+        { source: 'WEBLINK', url: 'https://example.com/only-a-url' },
+        { source: 'WEBLINK', url: 'https://example.com/numbers', title: 7, description: {} },
+        { source: 'TASK_ASSIST', url: 'https://example.com/other-kind', title: 'x' },
+        { source: 'WEBLINK', url: `https://example.com/${'a'.repeat(3000)}`, title: 'too long' },
+        {
+          source: 'WEBLINK',
+          url: 'https://example.com/bad-image',
+          title: 'ok',
+          imageUrl: 'javascript:1',
+          image: 5,
+        },
+      ],
+    });
+    expect(parsed?.links).toEqual([
+      { url: 'https://example.com/bad-image', title: 'ok', description: null, imageUrl: null },
+    ]);
+    for (const annotations of ['x', 7, {}, null, undefined]) {
+      expect(parseTakeoutNote({ textContent: 'x', annotations })?.links).toEqual([]);
+    }
+  });
+
+  it('caps and de-duplicates annotations, and trims their text', () => {
+    const many = Array.from({ length: 100 }, (_, i) => ({
+      source: 'WEBLINK',
+      url: `https://example.com/${i}`,
+      title: `t${i}`,
+    }));
+    expect(parseTakeoutNote({ textContent: 'x', annotations: many })?.links).toHaveLength(20);
+    const dup = parseTakeoutNote({
+      textContent: 'x',
+      annotations: [
+        { source: 'WEBLINK', url: 'https://example.com/a', title: 'first' },
+        { source: 'WEBLINK', url: 'https://example.com/a#frag', title: 'second' },
+        { source: 'WEBLINK', url: 'https://example.com/long', title: 'y'.repeat(1000) },
+      ],
+    });
+    expect(dup?.links.map((l) => l.title)).toEqual(['first', 'y'.repeat(300)]);
   });
 });

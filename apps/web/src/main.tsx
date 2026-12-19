@@ -11,6 +11,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import i18n, { initI18n } from './i18n/index.js';
 import { ApiError } from './lib/api.js';
+import { installErrorReporting } from './lib/error-reporting.js';
 import { createKeepHistory } from './lib/keep-history.js';
 import { readPhoneLayerHint } from './lib/layout.js';
 import { bootLocalAccount } from './lib/local-account.js';
@@ -57,6 +58,7 @@ const queryClient = new QueryClient({
 });
 
 registerNoteMutationDefaults(queryClient);
+const reportError = installErrorReporting(queryClient);
 
 // The address bar follows Keep (`/#archive`, `/#NOTE/<id>`); the router keeps
 // its path routes. A list note's address says LIST, which only the cached notes
@@ -75,6 +77,8 @@ const router = createRouter({
   context: { queryClient },
   defaultPreload: 'intent',
   scrollRestoration: true,
+  // A render error caught by the router's boundary never reaches window.onerror.
+  defaultOnCatch: (error) => void reportError(error, 'react'),
 });
 
 declare module '@tanstack/react-router' {

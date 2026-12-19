@@ -47,6 +47,12 @@ export const userSettings = pgTable(
      */
     openkeepExtras: boolean().notNull().default(false),
     /**
+     * Lets this account's browser send crash reports to the instance's
+     * error-reporting endpoint, when the operator configured one. On unless
+     * the person opts out; moot on an instance without an endpoint.
+     */
+    errorReports: boolean().notNull().default(true),
+    /**
      * Keep's one-time tips this account has dismissed (the dark-theme card,
      * the list-indent band). Ids rather than booleans, so a new tip is a new
      * id and not a new column.

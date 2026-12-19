@@ -23,6 +23,12 @@ export interface ErrorHandlerOptions {
   spaFallback?: (req: FastifyRequest, reply: FastifyReply) => unknown;
 }
 
+/** The route template and method — never the URL, which holds ids and query strings. */
+function routeOf(req: FastifyRequest): { route?: string; method: string } {
+  const route = req.routeOptions?.url;
+  return { method: req.method, ...(route ? { route } : {}) };
+}
+
 export function registerErrorHandler(app: FastifyInstance, opts: ErrorHandlerOptions = {}): void {
   app.setErrorHandler((err: unknown, req: FastifyRequest, reply: FastifyReply) => {
     const requestId = req.id;
@@ -55,6 +61,11 @@ export function registerErrorHandler(app: FastifyInstance, opts: ErrorHandlerOpt
 
     if (isResponseSerializationError(err)) {
       req.log.error({ err, requestId }, 'response serialization failed');
+      app.errorReporter.captureException(err, {
+        source: 'server',
+        ...routeOf(req),
+        status: 500,
+      });
       return send(reply, {
         type: `${PROBLEM_TYPE_BASE}/internal_error`,
         title: 'Internal Server Error',
@@ -88,6 +99,7 @@ export function registerErrorHandler(app: FastifyInstance, opts: ErrorHandlerOpt
     }
 
     req.log.error({ err, requestId }, 'unhandled error');
+    app.errorReporter.captureException(err, { source: 'server', ...routeOf(req), status: 500 });
     return send(reply, {
       type: `${PROBLEM_TYPE_BASE}/internal_error`,
       title: 'Internal Server Error',

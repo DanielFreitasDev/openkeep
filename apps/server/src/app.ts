@@ -11,6 +11,7 @@ import { z } from 'zod';
 import type { Auth } from './auth/auth.js';
 import type { Config } from './config.js';
 import type { Db } from './db/client.js';
+import { createErrorReporter, NO_REPORTER } from './lib/error-reporting.js';
 import { buildLogger } from './lib/logger.js';
 import { createMetrics } from './lib/metrics.js';
 import type { Storage } from './lib/storage.js';
@@ -26,6 +27,7 @@ import { AiService } from './modules/ai/service.js';
 import { registerApiTokenRoutes } from './modules/api-tokens/routes.js';
 import { registerAttachmentRoutes } from './modules/attachments/routes.js';
 import { registerCalendarRoutes } from './modules/calendar/routes.js';
+import { registerErrorReportRoutes } from './modules/error-reports/routes.js';
 import { routeGoogleTo } from './modules/google/http.js';
 import { registerGoogleRoutes } from './modules/google/routes.js';
 import type { EnqueueGoogleTasksSync } from './modules/google/tasks.js';
@@ -91,6 +93,16 @@ export async function buildApp(config: Config, deps: AppDeps) {
     trustProxy: true,
     bodyLimit: 1024 * 1024,
   }).withTypeProvider<ZodTypeProvider>();
+
+  // Nothing exists unless the operator named an endpoint: with no DSN this is
+  // the do-nothing reporter and no request is ever made.
+  const errorReporter = config.errorReporting
+    ? createErrorReporter(config.errorReporting, {
+        environment: config.NODE_ENV,
+        onFailure: (reason) => app.log.warn({ reason }, 'error reporting endpoint unreachable'),
+      })
+    : NO_REPORTER;
+  app.decorate('errorReporter', errorReporter);
 
   // Test seam only (loadConfig refuses it in production): Google is a fake.
   if (config.GOOGLE_TEST_ORIGIN) routeGoogleTo(config.GOOGLE_TEST_ORIGIN);
@@ -172,6 +184,7 @@ export async function buildApp(config: Config, deps: AppDeps) {
         ocr: mediaText.engines.ocr !== null,
         transcription: mediaText.engines.transcriber !== null,
       },
+      errorReporting: errorReporter.enabled,
     }),
   );
 
@@ -226,6 +239,7 @@ export async function buildApp(config: Config, deps: AppDeps) {
   registerImportExportRoutes(app, deps.db, deps.storage, deps.enqueueJob ?? (async () => {}));
   registerInboundEmailRoutes(app, deps.db, config, deps.storage, realtime);
   registerGoogleRoutes(app, deps.db, config, deps.storage, enqueueGoogleTasksSync);
+  registerErrorReportRoutes(app, deps.db);
   registerMcp(app, config, deps.db);
 
   // Production: serve the built SPA same-origin with the strict CSP.

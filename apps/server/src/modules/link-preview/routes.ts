@@ -38,7 +38,7 @@ export function registerLinkPreviewRoutes(
         };
       }
 
-      const { preview, enqueue } = await getOrQueue(db, req.query.url);
+      const { preview, enqueue } = await getOrQueue(db, req.query.url, req.user.id);
       // Pass the URL as the client asked it — it is their cache key, and the
       // worker re-normalizes anyway. requestedBy targets the resolved event.
       if (enqueue) await enqueueFetch(req.query.url, req.user.id);

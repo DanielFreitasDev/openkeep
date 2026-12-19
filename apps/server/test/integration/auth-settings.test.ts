@@ -89,6 +89,7 @@ describe('auth & settings', () => {
       noteSort: 'manual',
       savedSearches: [],
       openkeepExtras: false,
+      errorReports: true,
       dismissedTips: [],
       aiEnabled: false,
     });

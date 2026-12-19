@@ -95,6 +95,25 @@ describe('local persistence', () => {
     await p.stop();
   });
 
+  it('keeps the owner’s Takeout sharees through the local copy, but not on a protected note', async () => {
+    const db = memoryAccountDb('u1');
+    const keepSharees = [{ email: 'ana@example.com', type: 'USER' }];
+    qc.setQueryData(
+      ['notes'],
+      [note('shared', { keepSharees }), note('locked', { locked: true, keepSharees })],
+    );
+    const p = startPersistence(qc, db, { throttleMs: 0 });
+    await p.stop();
+    expect((await db.notes.get<FullNote>('shared'))?.keepSharees).toEqual(keepSharees);
+    expect(JSON.stringify(await db.notes.get<FullNote>('locked'))).not.toContain('ana@');
+
+    // Back from the local copy (an offline boot), and under a queued write.
+    const fresh = new QueryClient();
+    await hydrateQueries(fresh, db);
+    const restored = fresh.getQueryData<FullNote[]>(['notes'])?.find((n) => n.id === 'shared');
+    expect(restored?.keepSharees).toEqual(keepSharees);
+  });
+
   it('keeps who is signed in but not the session token', async () => {
     const db = memoryAccountDb('u1');
     qc.setQueryData(['session'], {

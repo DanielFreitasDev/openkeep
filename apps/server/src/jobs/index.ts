@@ -4,6 +4,7 @@ import { PgBoss } from 'pg-boss';
 import type { Config } from '../config.js';
 import type { Db } from '../db/client.js';
 import { userJobs } from '../db/schema/jobs.js';
+import type { ErrorReporter } from '../lib/error-reporting.js';
 import type { Metrics } from '../lib/metrics.js';
 import { trackJob } from '../lib/metrics.js';
 import type { Storage } from '../lib/storage.js';
@@ -144,6 +145,20 @@ export const AI_INDEX_NOTE_QUEUE = 'ai-index-note';
 export const AI_INDEX_SWEEP_QUEUE = 'ai-index-sweep';
 
 /**
+ * Every worker body runs through here, so a queue is never counted twice and a
+ * crash is never missed. A failed webhook delivery is the one exception: it
+ * throws on purpose, to be retried, whenever somebody's receiver is down — that
+ * is their endpoint's health, not a defect of this app.
+ */
+export function jobRunner(metrics: Metrics | undefined, reporter: ErrorReporter | undefined) {
+  return <T>(queue: string, body: () => Promise<T>): Promise<T> =>
+    trackJob(metrics, queue, body).catch((err: unknown) => {
+      if (queue !== 'webhook-deliver') reporter?.captureException(err, { source: 'job', queue });
+      throw err;
+    });
+}
+
+/**
  * pg-boss over the shared pg Pool. In-process workers; idempotent schedules.
  */
 export async function startJobs(
@@ -156,9 +171,9 @@ export async function startJobs(
   metrics?: Metrics,
   engines?: MediaEngines,
   ai?: AiService,
+  reporter?: ErrorReporter,
 ): Promise<PgBoss> {
-  /** Every worker body runs through here, so a queue is never counted twice. */
-  const work = <T>(queue: string, body: () => Promise<T>) => trackJob(metrics, queue, body);
+  const work = jobRunner(metrics, reporter);
   const boss = new PgBoss({
     db: {
       executeSql: (text, values) =>

@@ -177,3 +177,30 @@ export const noteVersions = pgTable(
   },
   (t) => [index('note_versions_note_idx').on(t.noteId, t.createdAt)],
 );
+
+/**
+ * Who a note was shared with in Google Keep, as its Takeout recorded it.
+ *
+ * Information only: a row here is never a membership and never sends anything.
+ * It lets the owner see "Shared in Keep with …" on the imported note and
+ * decide, person by person or all at once, to share it again here (which then
+ * goes through the ordinary collaborator path). Only the owner ever reads it —
+ * a collaborator on the note does not learn who else Keep had it shared with.
+ */
+export const noteKeepSharees = pgTable(
+  'note_keep_sharees',
+  {
+    noteId: uuid()
+      .notNull()
+      .references(() => notes.id, { onDelete: 'cascade' }),
+    /** Lowercased, trimmed. */
+    email: text().notNull(),
+    /** The sharee's `type` exactly as Takeout wrote it ("USER"); null when it did not say. */
+    keepType: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.noteId, t.email] }),
+    check('note_keep_sharees_email_len_check', sql`char_length(${t.email}) <= 320`),
+  ],
+);

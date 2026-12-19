@@ -405,4 +405,21 @@ describe('loadConfig — single sign-on', () => {
       ).toBe(true);
     });
   });
+
+  describe('error reporting', () => {
+    it('is off by default', () => {
+      expect(loadConfig({ ...valid }).errorReporting).toBeNull();
+    });
+
+    it('parses a Sentry-compatible DSN into its envelope endpoint', () => {
+      const cfg = loadConfig({ ...valid, ERROR_REPORTING_DSN: 'https://k@glitch.example.com/3' });
+      expect(cfg.errorReporting?.envelopeUrl).toBe('https://glitch.example.com/api/3/envelope/');
+    });
+
+    it('fails the boot on a DSN that cannot work, rather than reporting nowhere', () => {
+      expect(() =>
+        loadConfig({ ...valid, ERROR_REPORTING_DSN: 'https://glitch.example.com/3' }),
+      ).toThrow(/public key/);
+    });
+  });
 });

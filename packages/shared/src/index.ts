@@ -14,6 +14,7 @@ export * from './lib/labels.js';
 export * from './lib/markdown.js';
 export * from './lib/markdown-serialize.js';
 export * from './lib/note-markdown.js';
+export * from './lib/scrub.js';
 export * from './lib/search-query.js';
 export * from './lib/text.js';
 export * from './lib/things.js';

@@ -50,6 +50,12 @@ export const zUserSettings = z.object({
   savedSearches: z.array(zSavedSearch).max(LIMITS.savedSearchesPerUserMax),
   /** OpenKeep-only features in the UI (off = the Keep experience as is). */
   openkeepExtras: z.boolean(),
+  /**
+   * Allow this account's browser to send crash reports to the instance's
+   * error-reporting endpoint. Only matters when the instance has one
+   * (`InstanceMeta.errorReporting`); on by default, switch off to opt out.
+   */
+  errorReports: z.boolean(),
   /** The one-time tips already dismissed on this account (the whole list on write). */
   dismissedTips: z.array(zTipId).max(TIP_IDS.length),
   /**
@@ -88,5 +94,26 @@ export const zInstanceMeta = z.object({
    * transcription. Off means the feature is not offered at all.
    */
   media: z.object({ ocr: z.boolean(), transcription: z.boolean() }),
+  /**
+   * The operator pointed this instance at an error-reporting endpoint
+   * (`ERROR_REPORTING_DSN`). Off means the browser never reports anything.
+   */
+  errorReporting: z.boolean(),
 });
 export type InstanceMeta = z.infer<typeof zInstanceMeta>;
+
+/**
+ * An error the browser caught, as it reports it to the instance. Free text
+ * only (no URL with a query, no page content): the client scrubs it before
+ * sending and the server scrubs it again before forwarding.
+ */
+export const zClientErrorReport = z.object({
+  name: z.string().max(100).optional(),
+  message: z.string().max(2000),
+  stack: z.string().max(20_000).optional(),
+  /** The page the error happened on; reduced to a route shape on arrival. */
+  route: z.string().max(500).optional(),
+  /** Which handler caught it: `error`, `unhandledrejection` or `react`. */
+  kind: z.string().max(40).optional(),
+});
+export type ClientErrorReport = z.infer<typeof zClientErrorReport>;

@@ -30,5 +30,19 @@
   "linkExpiresOn": "Expira em {{date}}",
   "linkFailed": "Não foi possível atualizar o link",
   "linkUnavailable": "Este link não está disponível",
-  "linkUnavailableHint": "Ele pode ter sido revogado ou expirado, ou a nota foi excluída."
+  "linkUnavailableHint": "Ele pode ter sido revogado ou expirado, ou a nota foi excluída.",
+  "keepTitle": "Compartilhada no Keep com",
+  "keepHint": "Nada foi enviado quando esta nota foi importada. Compartilhe de novo aqui — uma pessoa por vez, ou todas.",
+  "keepShare": "Compartilhar",
+  "keepShareWith": "Compartilhar com {{email}}",
+  "keepShareAll": "Compartilhar com todos",
+  "keepForget": "Esquecer {{email}}",
+  "keepForgetAll": "Esquecer todos",
+  "keepAdded": "Adicionado",
+  "keepNoAccount": "Sem conta nesta instância",
+  "keepNotAccepting": "Não aceita notas compartilhadas",
+  "keepLimit": "Limite de colaboradores atingido",
+  "keepSharingOff": "O compartilhamento está desativado nas suas configurações",
+  "keepFailed": "Não foi possível compartilhar",
+  "keepForgetShort": "Esquecer"
 }

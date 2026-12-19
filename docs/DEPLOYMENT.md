@@ -73,6 +73,7 @@ Set `APP_URL` to the exact public origin — cookies are `Secure` when it is htt
 | `TRASH_RETENTION_DAYS` | How long trashed notes survive the hourly purge (default `7`, Keep parity). The Trash banner states whatever you set. |
 | `USER_STORAGE_QUOTA_MB` | Attachment megabytes one account may own (see below). Unset = no ceiling. |
 | `METRICS_ENABLED`, `METRICS_TOKEN` | Prometheus metrics at `GET /metrics` (see below) |
+| `ERROR_REPORTING_DSN` | Crash and error reports to a Sentry-compatible endpoint, e.g. a self-hosted GlitchTip (see "Error reporting"). Unset = nothing is sent, ever. |
 | `BACKUP_CRON`, `BACKUP_DIR`, `BACKUP_KEEP`, `BACKUP_TARGET` | Scheduled per-account export archives (see below). Unset `BACKUP_CRON` = no backup job. `BACKUP_TARGET=bucket` writes them to the S3 bucket. |
 | `STORAGE_DRIVER`, `S3_*` | Keep attachments in an S3-compatible bucket instead of on the volume (see "Attachment storage on S3 / MinIO"). Default `disk`. |
 | `WEBHOOK_ALLOW_PRIVATE_TARGETS` | Lets outgoing webhooks reach private/LAN addresses (see below). Off by default. |
@@ -215,9 +216,20 @@ The release that moved OpenKeep to Better Auth 1.7 replaced the OAuth server beh
 - **Health**: `GET /api/healthz` (process) and `GET /api/readyz` (DB). The container healthcheck lives in the Docker image (`HEALTHCHECK` → `/api/healthz`), so `docker compose up --wait` and orchestrators gate on it; point external monitoring at `/api/readyz` for DB-aware readiness.
 - **Jobs** (in-process pg-boss): reminder firing (per-minute), trash purge (hourly), storage cleanup (daily), link-preview fetches, imports/exports, and the scheduled backup when `BACKUP_CRON` is set.
 - **Backups**: `pg_dump` the database + snapshot the `openkeep-storage` volume (attachments, pending exports) — or, with `STORAGE_DRIVER=s3`, back up the bucket (versioning or replication on the bucket side) instead of the attachment folders. Restore both, start the app. That pair is the *complete* backup; the scheduled export archives below are a convenience on top of it, not a replacement.
-- **Logs**: structured JSON on stdout (pino). Note content never appears above debug level.
+- **Logs**: structured JSON on stdout (pino). Note content never appears above debug level. For crash reports to an error tracker, see "Error reporting".
 - **Calendar feeds** (per user, opt-in): Settings → Calendar feed mints `/api/calendar/<token>.ics`. The route has no session — the token in the path is the credential, stored in plaintext so the URL keeps working in the calendar app it was pasted into. It exposes reminder titles and note body snippets to whoever holds the link; rotating or turning it off revokes every subscription at once.
 - **Metrics** (opt-in): `METRICS_ENABLED=true` serves the Prometheus text format at `GET /metrics` — HTTP requests and latency by route *template*, pg-boss runs and duration by queue, open WebSocket connections, plus the standard `process_*`/`nodejs_*` gauges. Left off, the route does not exist (404). It carries no note content, but it does describe the instance: set `METRICS_TOKEN` (≥16 chars) to require `Authorization: Bearer <token>`, or keep the path off your public listener. The endpoint sits at the root, not under `/api` — no session, no PAT, not in the OpenAPI spec.
+
+### Error reporting (opt-in)
+
+Set `ERROR_REPORTING_DSN` to a Sentry-compatible DSN — `https://<public key>@<host>/<project id>`, from a self-hosted [GlitchTip](https://glitchtip.com) or Sentry — and the instance reports: unhandled server errors (HTTP 5xx), failed background jobs (except webhook deliveries, which fail whenever a receiver is down), a crash of the process, and errors caught in the browsers of accounts that have OpenKeep extras on and have not opted out. **Unset (the default), nothing is sent anywhere, the browser never reports, and `POST /api/client-errors` answers 404.** A DSN that cannot work (no key, no project id) stops the boot with a readable message.
+
+What a report holds: the error's class, its message, the stack (file paths from `src/`, `dist/` or `node_modules/` onward, never your home directory), the HTTP method and the **route template** (`/api/notes/:id`, never the real URL), the status, the release (`openkeep@<version>`) and the environment. It never holds a request body, query string, header, cookie, token, user id, IP address or breadcrumb. Messages are scrubbed of email addresses, ids, tokens, credentials-looking pairs and quoted prose, and the SQL and parameters an ORM prints for a failed query are dropped. That scrubbing is best effort — a library can still put a note's words in a message in some form no pattern recognises — so treat the endpoint as you treat your logs: keep it on infrastructure you trust.
+
+- **Browsers** send to the instance (`/api/client-errors`), which scrubs again and forwards; the endpoint's address is never given to a visitor and the app's CSP needs no change. Only accounts with OpenKeep extras on send browser reports; there, with reporting configured, Settings shows an **Error reports** switch: an account can opt out, and the server honours it as well as the browser.
+- **The endpoint being down never breaks the app.** Sends have a 5 s timeout, at most 30 events a minute are sent (identical errors once a minute), and an unreachable endpoint is logged as a warning at most every five minutes. Look for “error reporting endpoint unreachable” in the app’s log.
+- The DSN is operator configuration, so it may point at a private address (GlitchTip on your LAN) — the SSRF guard that protects link previews and webhooks does not apply to it.
+- To test it: `ERROR_REPORTING_DSN=http://k@localhost:8000/1` with any server that accepts `POST /api/1/envelope/` shows the payloads.
 
 ## Receiving email (create a note by email)
 

@@ -1,5 +1,12 @@
 import { Dialog } from '@base-ui/react/dialog';
-import type { Collaborator, FullNote, InviteRole } from '@openkeep/shared';
+import type {
+  Collaborator,
+  FullNote,
+  InviteRole,
+  KeepSharee,
+  KeepShareeOutcome,
+  ShareKeepShareesResult,
+} from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -31,6 +38,12 @@ interface ShareDialogProps {
    * over its scrim (Keep).
    */
   top?: number;
+  /** Who Keep had the (imported) note shared with — information, nobody was invited. */
+  keepSharees?: KeepSharee[];
+  /** Share again with these people, or with everyone remembered when none are named. */
+  onShareKeepSharees?: (emails?: string[]) => Promise<ShareKeepShareesResult>;
+  /** Forget one remembered person, or all of them. */
+  onForgetKeepSharees?: (email?: string) => void;
 }
 
 /** The two levels the owner hands out; `collaborator` is the editor level. */
@@ -240,6 +253,9 @@ function ExtrasShareDialog({
   onInvite,
   onRemove,
   onRole,
+  keepSharees,
+  onShareKeepSharees,
+  onForgetKeepSharees,
 }: ShareDialogProps) {
   const { t } = useTranslation('sharing');
   const { data: session } = useQuery(sessionQuery);
@@ -335,6 +351,15 @@ function ExtrasShareDialog({
               </form>
             )}
 
+            {isOwner && keepSharees && keepSharees.length > 0 && (
+              <KeepShareesSection
+                sharees={keepSharees}
+                collaborators={collaborators}
+                {...(onShareKeepSharees ? { onShare: onShareKeepSharees } : {})}
+                {...(onForgetKeepSharees ? { onForget: onForgetKeepSharees } : {})}
+              />
+            )}
+
             {/* Keep shares with accounts only. */}
             {isOwner && noteId && <PublicLinkSection noteId={noteId} />}
           </div>
@@ -347,6 +372,123 @@ function ExtrasShareDialog({
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
+  );
+}
+
+const OUTCOME_KEY: Partial<Record<KeepShareeOutcome, string>> = {
+  already_shared: 'keepAdded',
+  no_account: 'keepNoAccount',
+  not_accepting: 'keepNotAccepting',
+  limit_reached: 'keepLimit',
+  sharing_disabled: 'keepSharingOff',
+  failed: 'keepFailed',
+};
+
+/**
+ * "Shared in Keep with …": the people an imported note was shared with in
+ * Google Keep. Nothing was sent when it was imported; each row (or the button
+ * for all of them) is the owner's explicit decision to share it here, through
+ * the same path as typing the address. A person with no account on this
+ * instance stays listed with the reason, so the answer is not lost.
+ */
+function KeepShareesSection({
+  sharees,
+  collaborators,
+  onShare,
+  onForget,
+}: {
+  sharees: KeepSharee[];
+  collaborators: Collaborator[];
+  onShare?: (emails?: string[]) => Promise<ShareKeepShareesResult>;
+  onForget?: (email?: string) => void;
+}) {
+  const { t } = useTranslation('sharing');
+  const [outcomes, setOutcomes] = useState<Record<string, KeepShareeOutcome>>({});
+  const [busy, setBusy] = useState(false);
+
+  const added = new Set(collaborators.map((c) => c.email.toLowerCase()));
+  const pending = sharees.filter((s) => !added.has(s.email));
+
+  const share = async (emails?: string[]) => {
+    if (!onShare) return;
+    setBusy(true);
+    try {
+      const { results } = await onShare(emails);
+      setOutcomes((prev) => ({
+        ...prev,
+        ...Object.fromEntries(results.map((r) => [r.email, r.outcome])),
+      }));
+    } catch {
+      // the mutation already told the person (snackbar); the rows stay as they were
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const linkButton =
+    'rounded px-2 py-1 font-medium text-primary text-xs hover:bg-(--surface-hover) disabled:opacity-40';
+
+  return (
+    <section
+      className="mt-3 border-(--outline-variant) border-t px-2 pt-3"
+      aria-labelledby="keep-sharees-title"
+    >
+      <h3 id="keep-sharees-title" className="font-medium text-on-surface text-sm">
+        {t('keepTitle')}
+      </h3>
+      <p className="py-1 text-on-surface-variant text-xs">{t('keepHint')}</p>
+      <ul>
+        {sharees.map((s) => {
+          const outcome = added.has(s.email) ? 'already_shared' : outcomes[s.email];
+          const reason = outcome ? OUTCOME_KEY[outcome] : undefined;
+          return (
+            <li key={s.email} className="flex items-center gap-2 py-1">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-on-surface text-sm">{s.email}</span>
+                {reason && (
+                  <span className="block truncate text-on-surface-variant text-xs">
+                    {t(reason)}
+                  </span>
+                )}
+              </span>
+              {!added.has(s.email) && onShare && (
+                <button
+                  type="button"
+                  className={linkButton}
+                  disabled={busy}
+                  aria-label={t('keepShareWith', { email: s.email })}
+                  onClick={() => void share([s.email])}
+                >
+                  {t('keepShare')}
+                </button>
+              )}
+              {onForget && (
+                <button
+                  type="button"
+                  className="rounded px-2 py-1 text-on-surface-variant text-xs hover:bg-(--surface-hover)"
+                  aria-label={t('keepForget', { email: s.email })}
+                  onClick={() => onForget(s.email)}
+                >
+                  {t('keepForgetShort')}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <div className="flex justify-end gap-1 pt-1">
+        {onForget && (
+          <button type="button" className={linkButton} onClick={() => onForget()}>
+            {t('keepForgetAll')}
+          </button>
+        )}
+        {onShare && pending.length > 0 && (
+          <button type="button" className={linkButton} disabled={busy} onClick={() => void share()}>
+            {t('keepShareAll')}
+          </button>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -371,6 +513,13 @@ export function NoteShareDialog({
       isOwner={note.role === 'owner'}
       noteId={note.id}
       top={top}
+      keepSharees={note.keepSharees ?? []}
+      onShareKeepSharees={(emails) =>
+        m.shareKeepSharees.mutateAsync({ noteId: note.id, ...(emails ? { emails } : {}) })
+      }
+      onForgetKeepSharees={(email) =>
+        m.forgetKeepSharees.mutate({ noteId: note.id, ...(email ? { email } : {}) })
+      }
       inviting={m.invite.isPending}
       onInvite={(email, role) => m.invite.mutate({ noteId: note.id, email, role })}
       onRole={(userId, role) => m.setRole.mutate({ noteId: note.id, userId, role })}

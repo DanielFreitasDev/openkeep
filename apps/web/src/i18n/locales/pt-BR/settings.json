@@ -55,5 +55,8 @@
   "pinPasswordLabel": "Senha da conta",
   "pinSaved": "PIN salvo",
   "pinRemoved": "PIN removido",
-  "lockNow": "Trancar agora"
+  "lockNow": "Trancar agora",
+  "errorReports": "Relatórios de erro",
+  "errorReportsHint": "Esta instância envia relatórios de falhas ao rastreador de erros do administrador. Um relatório traz o erro e onde ele aconteceu — nunca suas notas, seu e-mail ou suas senhas.",
+  "errorReportsToggle": "Enviar relatórios de erro deste navegador"
 }

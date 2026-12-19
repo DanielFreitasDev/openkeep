@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { zAttachment } from './attachments.js';
-import { zNoteColor } from './common.js';
+import { zInviteRole, zNoteColor } from './common.js';
 import { zNoteItem, zNoteType } from './notes.js';
+import { zCollaborator } from './realtime.js';
 
 /**
  * The owner's view of a note's public link. `url` null = no link; the address
@@ -37,3 +38,38 @@ export const zPublicNote = z.object({
   updatedAt: z.iso.datetime(),
 });
 export type PublicNote = z.infer<typeof zPublicNote>;
+
+/**
+ * The owner re-shares an imported note with the people Keep had it shared with.
+ * `emails` omitted = everyone still listed; naming some limits it to them. Each
+ * one goes through the ordinary add-a-collaborator path, so the same rules
+ * apply: a registered account, sharing switched on at both ends, the cap.
+ */
+export const zShareKeepSharees = z.object({
+  emails: z.array(z.string().max(320)).min(1).max(20).optional(),
+  /** Keep's collaborators could always edit, so that is the default here too. */
+  role: zInviteRole.default('collaborator'),
+});
+export type ShareKeepSharees = z.infer<typeof zShareKeepSharees>;
+
+export const zKeepShareeOutcome = z.enum([
+  'shared',
+  'already_shared',
+  'no_account',
+  'not_accepting',
+  'sharing_disabled',
+  'limit_reached',
+  'failed',
+]);
+export type KeepShareeOutcome = z.infer<typeof zKeepShareeOutcome>;
+
+export const zShareKeepShareesResult = z.object({
+  results: z.array(
+    z.object({
+      email: z.string(),
+      outcome: zKeepShareeOutcome,
+      collaborator: zCollaborator.optional(),
+    }),
+  ),
+});
+export type ShareKeepShareesResult = z.infer<typeof zShareKeepShareesResult>;

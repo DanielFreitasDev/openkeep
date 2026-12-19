@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { LIMITS } from '@openkeep/shared';
 import { z } from 'zod';
+import { type ParsedDsn, parseDsn } from './lib/error-reporting.js';
 
 /** `true` and nothing else turns a flag on, like the other boolean switches here. */
 const flag = z
@@ -253,6 +254,16 @@ const EnvSchema = z.object({
   AI_LABEL_MIN_SCORE: z.coerce.number().min(0).max(1).default(0.45),
   /** Quiet period after an edit before the note is re-embedded (one call per burst of typing). */
   AI_INDEX_DELAY_SECONDS: z.coerce.number().int().min(0).max(3600).default(30),
+  /**
+   * Crash and error reports, off unless this is set. A Sentry-compatible DSN
+   * (Sentry, or a self-hosted GlitchTip): `https://<key>@host/<project id>`.
+   * With it set, unhandled server errors, failed background jobs and errors
+   * from the browsers of accounts with OpenKeep extras on that have not
+   * opted out are sent there, scrubbed of note content, emails, tokens and
+   * cookies (DEPLOYMENT.md).
+   * Without it nothing is sent anywhere and the browser never reports.
+   */
+  ERROR_REPORTING_DSN: z.string().min(1).optional(),
 });
 
 /** Where one kind of AI call goes; null in `AiConfig` when the instance has none. */
@@ -382,6 +393,8 @@ export type Config = z.infer<typeof EnvSchema> & {
   oidc: OidcConfig | null;
   /** The AI provider, or null when this instance has none (no AI surface at all). */
   ai: AiConfig | null;
+  /** Where error reports go, parsed from ERROR_REPORTING_DSN; null = reporting is off. */
+  errorReporting: ParsedDsn | null;
 };
 
 export interface OidcConfig {
@@ -515,6 +528,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     storageQuotaBytes:
       cfg.USER_STORAGE_QUOTA_MB === undefined ? null : cfg.USER_STORAGE_QUOTA_MB * 1024 * 1024,
     oidc: resolveOidc(cfg),
+    errorReporting:
+      cfg.ERROR_REPORTING_DSN === undefined ? null : parseDsn(cfg.ERROR_REPORTING_DSN),
   };
 }
 

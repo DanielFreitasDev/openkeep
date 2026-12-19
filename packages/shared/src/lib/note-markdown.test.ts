@@ -110,3 +110,23 @@ describe('markdownFileName', () => {
     expect(markdownFileName('', '0198abcd-1234')).toBe('note-0198abcd.md');
   });
 });
+
+describe('keep_sharees front matter', () => {
+  it('round-trips the people a note was shared with in Keep', () => {
+    const markdown = noteToMarkdown(textNote, {
+      keepSharees: ['ana@example.com', 'b+c@example.com'],
+    });
+    expect(markdown).toContain('keep_sharees: ["ana@example.com", "b+c@example.com"]');
+    expect(parseMarkdownNote(markdown).meta.keepSharees).toEqual([
+      'ana@example.com',
+      'b+c@example.com',
+    ]);
+  });
+
+  it('writes nothing when there is nobody, and reads a bare list too', () => {
+    expect(noteToMarkdown(textNote, { keepSharees: [] })).not.toContain('keep_sharees');
+    expect(
+      parseMarkdownNote('---\nkeep_sharees: a@example.com, b@example.com\n---\nx').meta.keepSharees,
+    ).toEqual(['a@example.com', 'b@example.com']);
+  });
+});

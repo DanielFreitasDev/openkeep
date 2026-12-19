@@ -57,7 +57,9 @@ export const keyOf = (key: readonly unknown[] | undefined) =>
 /** A protected note as a session that has not unlocked would receive it. */
 export function toStoredNote(note: FullNote): FullNote {
   if (!note.locked) return note;
-  return { ...note, title: '', bodyHtml: '', hasLinks: false, items: [], attachments: [] };
+  // Keep's sharee list is who the owner shared it with: as private as the text.
+  const { keepSharees: _keepSharees, ...rest } = note;
+  return { ...rest, title: '', bodyHtml: '', hasLinks: false, items: [], attachments: [] };
 }
 
 function toStoredQuery(name: SmallQuery, data: unknown): unknown {

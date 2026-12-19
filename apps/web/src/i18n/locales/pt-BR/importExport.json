@@ -12,8 +12,8 @@
   "download": "Baixar zip",
   "working": "Processando…",
   "importDone": "{{imported}} notas importadas ({{skipped}} já existiam).",
-  "importShared_one": "{{count}} nota era compartilhada no Keep — os colaboradores não são importados.",
-  "importShared_other": "{{count}} notas eram compartilhadas no Keep — os colaboradores não são importados.",
+  "importShared_one": "{{count}} nota era compartilhada no Keep. Ninguém foi convidado: guardamos com quem ela era compartilhada e, com os recursos extras do OpenKeep ativados, o diálogo Compartilhar da nota permite compartilhá-la de novo.",
+  "importShared_other": "{{count}} notas eram compartilhadas no Keep. Ninguém foi convidado: guardamos com quem elas eram compartilhadas e, com os recursos extras do OpenKeep ativados, o diálogo Compartilhar de cada nota permite compartilhá-la de novo.",
   "exportDone": "Exportação pronta — {{notes}} notas incluídas.",
   "failed": "Algo deu errado. Tente novamente."
 }

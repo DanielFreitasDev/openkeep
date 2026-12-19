@@ -30,5 +30,19 @@
   "linkExpiresOn": "Expires {{date}}",
   "linkFailed": "Couldn't update the link",
   "linkUnavailable": "This link isn't available",
-  "linkUnavailableHint": "It may have been revoked or expired, or the note was deleted."
+  "linkUnavailableHint": "It may have been revoked or expired, or the note was deleted.",
+  "keepTitle": "Shared in Keep with",
+  "keepHint": "Nothing was sent when this note was imported. Share it here again — one person at a time, or everyone.",
+  "keepShare": "Share",
+  "keepShareWith": "Share with {{email}}",
+  "keepShareAll": "Share with everyone",
+  "keepForget": "Forget {{email}}",
+  "keepForgetAll": "Forget all",
+  "keepAdded": "Added",
+  "keepNoAccount": "No account on this instance",
+  "keepNotAccepting": "Not accepting shared notes",
+  "keepLimit": "Collaborator limit reached",
+  "keepSharingOff": "Sharing is off in your settings",
+  "keepFailed": "Couldn't share",
+  "keepForgetShort": "Forget"
 }
