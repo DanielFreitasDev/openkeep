@@ -30,6 +30,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Tailwind 4's `leading-normal` is 1.5, not CSS `normal`](docs/learning/gotcha-tailwind-leading-normal.md) — use `leading-[normal]` where Keep's line-height reads normal.
 - [Testing the browser extension: permission prompt, menus, headless](docs/learning/gotcha-extension-e2e-prompt-and-headless.md) — the e2e uses a test build with granted hosts and exposed handlers; `channel: 'chromium'` for headless.
 - [A missing translation falls back to English without a sound](docs/learning/gotcha-i18n-silent-english-fallback.md) — the missing-key warning, the parity test and the optional `_many` plural form.
+- [`outline-none` plus `focus-visible:outline-2` draws no ring in Tailwind 4](docs/learning/gotcha-tailwind-outline-none-hides-focus-ring.md) — the style stays `none`; drop `outline-none`.
 
 ## Architecture decisions
 

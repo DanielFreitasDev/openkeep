@@ -58,3 +58,8 @@ export function formatCreatedTooltip(iso: string, lang: string): string {
   const stamp = formatEdited(iso, lang);
   return localeDefFor(lang).created(stamp);
 }
+
+/** A time of day on its own ("6:00 PM", "18:00"), the way the reminder chip writes it. */
+export function formatClockTime(iso: string, lang: string): string {
+  return format(new Date(iso), 'p', { locale: dateFnsLocale(lang) });
+}

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { zId } from './common.js';
 
 export const zReminder = z.object({
   remindAt: z.iso.datetime(),
@@ -34,3 +35,44 @@ export type PushSubscriptionInput = z.infer<typeof zPushSubscription>;
  */
 export const zCalendarFeed = z.object({ url: z.string().nullable() });
 export type CalendarFeed = z.infer<typeof zCalendarFeed>;
+
+/** The widest window the occurrences endpoint will expand (a month grid plus slack). */
+export const MAX_OCCURRENCE_WINDOW_DAYS = 100;
+
+/**
+ * The calendar view's query: a half-open window `[from, to)` of real instants.
+ * The client pads a month grid by the widest UTC offsets, so it never has to
+ * know a zone's rules to ask for the right days.
+ */
+export const zOccurrencesQuery = z
+  .object({ from: z.iso.datetime(), to: z.iso.datetime() })
+  .refine((q) => new Date(q.to) > new Date(q.from), {
+    message: '`to` must be after `from`',
+    path: ['to'],
+  })
+  .refine(
+    (q) =>
+      new Date(q.to).getTime() - new Date(q.from).getTime() <=
+      MAX_OCCURRENCE_WINDOW_DAYS * 24 * 60 * 60 * 1000,
+    { message: `The window may span at most ${MAX_OCCURRENCE_WINDOW_DAYS} days`, path: ['to'] },
+  );
+export type OccurrencesQuery = z.infer<typeof zOccurrencesQuery>;
+
+/** One moment a note's reminder is due. The note itself is read through `/api/notes`. */
+export const zReminderOccurrence = z.object({
+  noteId: zId,
+  at: z.iso.datetime(),
+  /** The reminder is finished (a one-shot that fired, or a rule that ran out). */
+  done: z.boolean(),
+  /** `at` is the snoozed time rather than a scheduled one. */
+  snoozed: z.boolean(),
+  recurring: z.boolean(),
+});
+export type ReminderOccurrence = z.infer<typeof zReminderOccurrence>;
+
+export const zOccurrences = z.object({
+  occurrences: z.array(zReminderOccurrence),
+  /** Some recurring reminder had more occurrences in the window than are listed. */
+  truncated: z.boolean(),
+});
+export type Occurrences = z.infer<typeof zOccurrences>;

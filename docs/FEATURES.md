@@ -63,6 +63,7 @@ Real Keep migrated reminders to Google Tasks (Oct 2025). OpenKeep implements the
 - Reminders view in the sidebar; reminder chip on cards (click to edit/delete).
 - Web Push + in-app notifications; snooze; cross-device dismissal.
 - One reminder per (note, user); per-user on shared notes.
+- **Reminders calendar** *(divergence — Keep has none; needs OpenKeep extras)*: a List / Calendar switch on the Reminders page opens a month grid (the choice is remembered in this browser). Week start, month and day names follow the language; today is marked; previous / next month and Today move around. Each day lists its reminders as time + title, with "+N more" to reveal a crowded day. Recurring reminders appear on every occurrence, a snoozed one at its snoozed time, a finished one struck through. Times are shown in your time zone, whatever zone the reminder was set in. Read-only: an entry opens the note. Keyboard: arrows move between days, Home/End the week, PageUp/PageDown the month, Enter steps into a day's entries. On a phone the cells show dots and the chosen day's list sits under the grid. `GET /api/reminders/occurrences?from&to` serves the same data to tokens.
 
 ## Sharing & collaboration
 

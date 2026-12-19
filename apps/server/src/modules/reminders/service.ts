@@ -1,11 +1,12 @@
-import type { Reminder, SetReminder } from '@openkeep/shared';
-import { and, eq, isNotNull, lte, or, sql } from 'drizzle-orm';
+import type { Occurrences, Reminder, ReminderOccurrence, SetReminder } from '@openkeep/shared';
+import { and, eq, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { noteMembers, notes } from '../../db/schema/notes.js';
 import { reminders } from '../../db/schema/reminders.js';
 import { errors } from '../../lib/errors.js';
 import { isValidRule, nextOccurrence } from '../../lib/recurrence.js';
 import { assertNoteAccess, assertNotTrashed } from '../notes/access.js';
+import { expandReminder } from './occurrences.js';
 
 type ReminderRow = typeof reminders.$inferSelect;
 
@@ -162,4 +163,59 @@ export async function fireDueReminders(db: Db, now = new Date()): Promise<FiredR
     }
     return fired;
   });
+}
+
+/** Per-reminder ceiling: an hourly rule over a 100-day window is 2,400 rows nobody can read. */
+const MAX_OCCURRENCES_PER_REMINDER = 400;
+
+/**
+ * The caller's own reminders on notes they still belong to, expanded into the
+ * moments they are due inside `[from, to)`. Trashed notes and templates have
+ * no place on a calendar; everything else the Reminders list shows is here.
+ * Only ids and times leave: the note's title and body travel through
+ * `/api/notes`, which is where protected notes are blanked.
+ */
+export async function listOccurrences(
+  db: Db,
+  userId: string,
+  from: Date,
+  to: Date,
+): Promise<Occurrences> {
+  const rows = await db
+    .select({
+      noteId: reminders.noteId,
+      remindAt: reminders.remindAt,
+      rrule: reminders.rrule,
+      dtstart: reminders.dtstart,
+      timezone: reminders.timezone,
+      snoozedUntil: reminders.snoozedUntil,
+      done: reminders.done,
+    })
+    .from(reminders)
+    .innerJoin(notes, eq(reminders.noteId, notes.id))
+    .innerJoin(
+      noteMembers,
+      and(eq(noteMembers.noteId, notes.id), eq(noteMembers.userId, reminders.userId)),
+    )
+    .where(
+      and(eq(reminders.userId, userId), isNull(notes.trashedAt), eq(noteMembers.isTemplate, false)),
+    );
+
+  const occurrences: ReminderOccurrence[] = [];
+  let truncated = false;
+  for (const row of rows) {
+    const expanded = expandReminder(row, from, to, MAX_OCCURRENCES_PER_REMINDER);
+    truncated ||= expanded.truncated;
+    for (const o of expanded.occurrences) {
+      occurrences.push({
+        noteId: row.noteId,
+        at: o.at.toISOString(),
+        done: o.done,
+        snoozed: o.snoozed,
+        recurring: row.rrule !== null,
+      });
+    }
+  }
+  occurrences.sort((a, b) => a.at.localeCompare(b.at) || a.noteId.localeCompare(b.noteId));
+  return { occurrences, truncated };
 }

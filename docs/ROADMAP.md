@@ -748,9 +748,31 @@ a conscious divergence from Keep → when delivered, mark 🔀 in PARITY.md.
   It requires owning **all** the notes, including the survivor: merging throws the sources away, and
   throwing away is an owner's business.
 
-- [ ] **Reminders calendar view** *(impact low · effort M)*
+- [x] **Reminders calendar view** *(impact low · effort M)* — done on 2026-12-19
   A monthly alternative to the Reminders list, showing the occurrences (the rrule wrapper already
   expands recurrence). Read-only in v1; clicking opens the note.
+  **Delivered:** a List / Calendar switch on the Reminders page, **only with the OpenKeep extras
+  on** — with them off the page is Keep's list, and a remembered choice is ignored. The month grid
+  (`RemindersCalendar`) takes its week start, month and day names from `Intl`, marks today,
+  navigates by month and by key (one tab stop; arrows, Home/End, PageUp/PageDown, Enter into a
+  day), shows three entries per day plus "+N more" that expands in place, and on a phone swaps the
+  entries for dots with the chosen day's list under the grid. An entry opens `?note=<id>`.
+  **Where the recurrence runs:** the client has neither `rrule` nor each reminder's anchor, so a
+  new read-only `GET /api/reminders/occurrences?from&to` (session or PAT; the caller's own
+  reminders on notes they still belong to; not trashed, not templates) expands them with the
+  existing wrapper in each reminder's zone and answers with ids and instants only — titles come from
+  the notes the page already has, so protected notes stay blank. The window is capped at 100 days
+  and 400 occurrences per reminder (`truncated` says so). The client pads the grid by the extreme
+  UTC offsets (−12/+14) and files each instant under its day in the viewer's zone, so it never
+  needs a zone's rules. Snoozed reminders sit at their snoozed time; done ones are struck through.
+  The list-or-calendar choice is kept in this browser's `localStorage`, not on the account
+  (DECISIONS #43).
+  **A bug found underneath:** `wallToUtc` read a wall time that does not exist (02:30 on a
+  spring-forward night) with the wrong offset — an hour early in New York, and on the previous
+  evening for São Paulo's 2018 midnight gap — which also made the fire job early. Fixed to RFC 5545
+  and pinned by tests.
+  **Not done:** creating or moving a reminder from the calendar (read-only in v1), week and day
+  views, and an MCP tool for the occurrences.
 
 ### 3.3 Sharing, privacy and export
 

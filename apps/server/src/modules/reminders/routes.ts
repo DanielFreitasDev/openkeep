@@ -1,4 +1,12 @@
-import { zId, zPushSubscription, zReminder, zSetReminder, zSnoozeReminder } from '@openkeep/shared';
+import {
+  zId,
+  zOccurrences,
+  zOccurrencesQuery,
+  zPushSubscription,
+  zReminder,
+  zSetReminder,
+  zSnoozeReminder,
+} from '@openkeep/shared';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { App } from '../../app.js';
@@ -91,6 +99,23 @@ export function registerReminderRoutes(app: App, db: Db, config: Config, realtim
       );
       return reply.status(204).send(null);
     },
+  );
+
+  app.get(
+    '/api/reminders/occurrences',
+    {
+      ...auth,
+      schema: {
+        tags: ['reminders'],
+        description:
+          "Every moment the caller's own reminders are due in the half-open window [from, to), " +
+          "recurrence expanded in each reminder's own time zone. Read-only; ids and times only.",
+        querystring: zOccurrencesQuery,
+        response: { 200: zOccurrences },
+      },
+    },
+    async (req) =>
+      svc.listOccurrences(db, req.user.id, new Date(req.query.from), new Date(req.query.to)),
   );
 
   // ---------------------------------------------------------------- push

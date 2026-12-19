@@ -32,7 +32,7 @@ Legend: **K** = believed to be Keep's wording (verify). **F** = free translation
 
 ## reminders
 - **K**: `addReminder` "Recordarme", `editReminder`, `deleteReminder`, `laterToday` "Más tarde hoy", `tomorrow` "Mañana", `nextWeek`, `pickDateTime`, `repeat` "Repetir", recurrence names, `emptyState`, `slot*` (Mañana/Tarde/Noche), `savedHere`, `addDate`, `addTime`.
-- **F**: `slotNight` "Madrugada", `firedToast`, `remindLater`, `repeatInterval`/`repeatUnit`, `previousMonth`/`nextMonth`, `unit*`.
+- **F**: `slotNight` "Madrugada", `firedToast`, `remindLater`, `repeatInterval`/`repeatUnit`, `previousMonth`/`nextMonth`, `unit*`. The calendar view (an OpenKeep extra, `view*` and `calendar*`) is a free translation too.
 
 ## search
 - **K**: `typesSection` "Tipos", `labelsSection`, `peopleSection` "Personas", `colorsSection`, `type_*` (Listas, URL, Imágenes, Audio, Dibujos, Recordatorios), `noResults`.

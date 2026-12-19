@@ -1,4 +1,4 @@
-import type { Reminder, SetReminder } from '@openkeep/shared';
+import type { Occurrences, Reminder, SetReminder } from '@openkeep/shared';
 import { api } from './api.js';
 
 export const setReminderApi = (noteId: string, body: SetReminder) =>
@@ -19,3 +19,8 @@ export const savePushSubscription = (sub: {
   endpoint: string;
   keys: { p256dh: string; auth: string };
 }) => api<undefined>('/api/push/subscriptions', { method: 'POST', body: sub });
+
+export const fetchOccurrences = (from: string, to: string) =>
+  api<Occurrences>(
+    `/api/reminders/occurrences?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+  );
