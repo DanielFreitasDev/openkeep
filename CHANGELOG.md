@@ -1,3 +1,27 @@
+# [1.49.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.48.0...v1.49.0) (2026-12-19)
+
+
+### Bug Fixes
+
+* **web:** call the archive buttons "Arquivar" in Portuguese, as Keep does ([d6b2f6e](https://github.com/DanielFreitasDev/openKeep/commit/d6b2f6e2ca111a56e1cf0cfa86fcfd025c1dc70d))
+* **web:** give the drawer's rail rows a name for screen readers ([74f0aec](https://github.com/DanielFreitasDev/openKeep/commit/74f0aec1898cee9385b3ec21c0cf06714aa4e7fb))
+
+
+### Features
+
+* **web:** lay out narrow windows the way keep.google.com does ([4355e10](https://github.com/DanielFreitasDev/openKeep/commit/4355e10dece51a8420c055d538ae969d0b338873))
+
+
+### Run it
+
+```sh
+docker pull ghcr.io/danielfreitasdev/openkeep:1.49.0
+```
+
+Or download `compose.yml` below (image pinned to `1.49.0`), set the env vars it lists,
+and `docker compose up -d`. Deployment guide:
+[docs/DEPLOYMENT.md](https://github.com/DanielFreitasDev/openkeep/blob/v1.49.0/docs/DEPLOYMENT.md).
+
 # [1.48.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.47.0...v1.48.0) (2026-12-19)
 
 
