@@ -1,3 +1,34 @@
+# [1.55.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.54.0...v1.55.0) (2026-12-19)
+
+
+### Bug Fixes
+
+* **web:** call the formatting bar's normal-text button "Normal" in English ([b0aba4a](https://github.com/DanielFreitasDev/openKeep/commit/b0aba4a80e45022838e062fbdcbf99e25ccc8e1c))
+* **web:** call the formatting bar's normal-text button "Normal" in Portuguese ([a03bc7f](https://github.com/DanielFreitasDev/openKeep/commit/a03bc7fa5e27b2d1febea19121f814347191b55f))
+* **web:** draw the drawer's label rows with Keep's icon ([284d808](https://github.com/DanielFreitasDev/openKeep/commit/284d8089d20cc49781bd2c713facd5c02efc6eec))
+* **web:** keep a card's checkboxes out of the accessibility tree ([bd927d5](https://github.com/DanielFreitasDev/openKeep/commit/bd927d5f7c09656041967577c64f2cc79cddfed0))
+* **web:** leave the drawer and header as Keep does on the search screen ([bb1495e](https://github.com/DanielFreitasDev/openKeep/commit/bb1495e398fcc918b846393f0fee19e81239fa15))
+* **web:** mark search matches in Keep's yellow ([5e74f91](https://github.com/DanielFreitasDev/openKeep/commit/5e74f915270ae5767d28b4c13b1acc46550c2d27)), closes [#fdd663](https://github.com/DanielFreitasDev/openKeep/issues/fdd663)
+* **web:** match the formatting bar's dark surface and "on" disc to Keep's ([99250cf](https://github.com/DanielFreitasDev/openKeep/commit/99250cf6e32eda36f278d04d909c5cb139a098f2)), closes [#202124](https://github.com/DanielFreitasDev/openKeep/issues/202124)
+* **web:** run the search cards from the rail to the edge below 600px ([ace867f](https://github.com/DanielFreitasDev/openKeep/commit/ace867f2310c2316888eaf97273aeae821c2a707))
+* **web:** size and place the shortcuts dialog the way Keep does ([513fbfa](https://github.com/DanielFreitasDev/openKeep/commit/513fbfa205865911dc890253c6fdc461ae0f3a7b))
+
+
+### Features
+
+* **web:** show Keep's search screen ([8090f3a](https://github.com/DanielFreitasDev/openKeep/commit/8090f3a906086e5cb032aa905e7bb6a713950131))
+
+
+### Run it
+
+```sh
+docker pull ghcr.io/danielfreitasdev/openkeep:1.55.0
+```
+
+Or download `compose.yml` below (image pinned to `1.55.0`), set the env vars it lists,
+and `docker compose up -d`. Deployment guide:
+[docs/DEPLOYMENT.md](https://github.com/DanielFreitasDev/openkeep/blob/v1.55.0/docs/DEPLOYMENT.md).
+
 # [1.54.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.53.0...v1.54.0) (2026-12-19)
 
 
