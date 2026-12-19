@@ -1,4 +1,4 @@
 {
   "extends": "@openkeep/config/tsconfig/node.json",
-  "include": ["tests", "playwright.config.ts"]
+  "include": ["tests", "playwright.config.ts", "global-setup.ts"]
 }

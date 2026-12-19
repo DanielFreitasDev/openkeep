@@ -24,6 +24,8 @@ const previewURL = `http://localhost:${process.env.OPENKEEP_PREVIEW_PORT ?? '417
  */
 export default defineConfig({
   testDir: './tests',
+  // Compiles the dev server's modules once before the first test (global-setup.ts).
+  globalSetup: './global-setup.ts',
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
