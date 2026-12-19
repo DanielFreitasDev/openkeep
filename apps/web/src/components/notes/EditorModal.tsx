@@ -87,6 +87,7 @@ import { NoteBacklinks } from './NoteBacklinks.js';
 import { NoteFileChips } from './NoteFileChips.js';
 import { NoteImages } from './NoteImages.js';
 import { NotePicker, pickNoteLink } from './NotePicker.js';
+import { PalettePopover } from './PalettePopover.js';
 import { NoteReminderChip } from './ReminderChip.js';
 import { NoteReminderPicker } from './ReminderPicker.js';
 import { NoteShareDialog } from './ShareDialog.js';
@@ -1265,32 +1266,16 @@ function EditorBody({
                     onClick={() => setShowFormatBar((v) => !v)}
                   />
                 )}
-                <Popover.Root>
-                  <Popover.Trigger
-                    aria-label={t('notes:backgroundOptions')}
-                    data-tooltip={t('notes:backgroundOptions')}
-                    className={`${cardButtonClass} mx-2`}
-                    style={{ width: 34, height: 34 }}
-                  >
-                    <Icon svg={paletteSvg} size={18} />
-                  </Popover.Trigger>
-                  <Popover.Portal>
-                    <Popover.Positioner className="z-50" sideOffset={4}>
-                      <Popover.Popup className="z-50 rounded-lg border border-(--outline-variant) bg-surface shadow-(--elevation-3)">
-                        <ColorPicker
-                          color={note.color}
-                          background={note.background}
-                          onColor={(color) =>
-                            m.patchState.mutate({ id: note.id, patch: { color } })
-                          }
-                          onBackground={(background) =>
-                            m.patchState.mutate({ id: note.id, patch: { background } })
-                          }
-                        />
-                      </Popover.Popup>
-                    </Popover.Positioner>
-                  </Popover.Portal>
-                </Popover.Root>
+                <PalettePopover
+                  color={note.color}
+                  background={note.background}
+                  onColor={(color) => m.patchState.mutate({ id: note.id, patch: { color } })}
+                  onBackground={(background) =>
+                    m.patchState.mutate({ id: note.id, patch: { background } })
+                  }
+                  triggerClassName={`${cardButtonClass} mx-2`}
+                  triggerStyle={{ width: 34, height: 34 }}
+                />
                 <Popover.Root>
                   <Popover.Trigger
                     aria-label={t('reminders:addReminder')}

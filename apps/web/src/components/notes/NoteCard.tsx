@@ -12,7 +12,6 @@ import checkCircleSvg from '../../assets/icons/check-circle.svg?raw';
 import deleteForeverSvg from '../../assets/icons/delete-forever.svg?raw';
 import imageSvg from '../../assets/icons/image.svg?raw';
 import moreSvg from '../../assets/icons/more-vert.svg?raw';
-import paletteSvg from '../../assets/icons/palette.svg?raw';
 import personAddSvg from '../../assets/icons/person-add.svg?raw';
 import pinSvg from '../../assets/icons/pin.svg?raw';
 import pinFilledSvg from '../../assets/icons/pin-filled.svg?raw';
@@ -38,13 +37,13 @@ import { cardButtonClass, IconButton } from '../IconButton.js';
 import { NoteLabelChips } from '../labels/LabelChips.js';
 import { NoteLabelPicker } from '../labels/LabelPicker.js';
 import { keepMenuItemClass, keepMenuPopupClass } from '../menu-styles.js';
-import { ColorPicker } from './ColorPicker.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
 import { LinkPreviewChips } from './LinkPreviewChips.js';
 import { NoteBackgroundArt } from './NoteBackground.js';
 import { NoteBody } from './NoteBody.js';
 import { NoteFileChips } from './NoteFileChips.js';
 import { NoteImages } from './NoteImages.js';
+import { PalettePopover } from './PalettePopover.js';
 import { NoteReminderChip } from './ReminderChip.js';
 import { NoteReminderPicker } from './ReminderPicker.js';
 import { HighlightedText } from './SearchHighlight.js';
@@ -346,30 +345,16 @@ export const NoteCard = memo(function NoteCard({
         ) : (
           <>
             {/* Keep's order: background, remind, collaborator, image, archive, more. */}
-            <Popover.Root>
-              <Popover.Trigger
-                aria-label={t('backgroundOptions')}
-                data-tooltip={t('backgroundOptions')}
-                className={`${cardButtonClass} mx-[3px]`}
-                style={{ width: 34, height: 34 }}
-              >
-                <Icon svg={paletteSvg} size={18} />
-              </Popover.Trigger>
-              <Popover.Portal>
-                <Popover.Positioner className="z-50" sideOffset={4}>
-                  <Popover.Popup className="z-40 rounded-lg border border-(--outline-variant) bg-surface shadow-(--elevation-3)">
-                    <ColorPicker
-                      color={note.color}
-                      background={note.background}
-                      onColor={(color) => m.patchState.mutate({ id: note.id, patch: { color } })}
-                      onBackground={(background) =>
-                        m.patchState.mutate({ id: note.id, patch: { background } })
-                      }
-                    />
-                  </Popover.Popup>
-                </Popover.Positioner>
-              </Popover.Portal>
-            </Popover.Root>
+            <PalettePopover
+              color={note.color}
+              background={note.background}
+              onColor={(color) => m.patchState.mutate({ id: note.id, patch: { color } })}
+              onBackground={(background) =>
+                m.patchState.mutate({ id: note.id, patch: { background } })
+              }
+              triggerClassName={`${cardButtonClass} mx-[3px]`}
+              triggerStyle={{ width: 34, height: 34 }}
+            />
 
             {hidden ? (
               // A locked card keeps what is about the card — its colour and

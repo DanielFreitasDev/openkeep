@@ -93,3 +93,28 @@ export function NoteBackgroundArt({ background }: { background: Bg }) {
     </svg>
   );
 }
+
+/**
+ * The palette's round preview of a background: the same original art, centred
+ * on a tint of its theme so the row reads at a glance, as Keep's thumbnails do.
+ */
+export function NoteBackgroundThumb({ background }: { background: Exclude<Bg, 'none'> }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-full"
+      style={{ backgroundColor: `var(--bg-thumb-${background})` }}
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 64 64"
+        className="h-7 w-7 text-(--bg-thumb-ink)"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {ART[background]}
+      </svg>
+    </span>
+  );
+}

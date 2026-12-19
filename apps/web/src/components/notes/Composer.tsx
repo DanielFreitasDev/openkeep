@@ -23,7 +23,6 @@ import checkboxSvg from '../../assets/icons/check-box.svg?raw';
 import closeSvg from '../../assets/icons/close.svg?raw';
 import imageSvg from '../../assets/icons/image.svg?raw';
 import moreSvg from '../../assets/icons/more-vert.svg?raw';
-import paletteSvg from '../../assets/icons/palette.svg?raw';
 import personAddSvg from '../../assets/icons/person-add.svg?raw';
 import pinSvg from '../../assets/icons/pin.svg?raw';
 import pinFilledSvg from '../../assets/icons/pin-filled.svg?raw';
@@ -50,9 +49,9 @@ import { Icon } from '../Icon.js';
 import { headerButtonClass, IconButton, iconButtonClass } from '../IconButton.js';
 import { LabelChips } from '../labels/LabelChips.js';
 import { LabelPicker } from '../labels/LabelPicker.js';
-import { ColorPicker } from './ColorPicker.js';
 import { FormatBar } from './FormatBar.js';
 import { NotePicker, pickNoteLink } from './NotePicker.js';
+import { PalettePopover } from './PalettePopover.js';
 import { ReminderChip } from './ReminderChip.js';
 import { ReminderPicker } from './ReminderPicker.js';
 import { ShareDialog } from './ShareDialog.js';
@@ -727,31 +726,15 @@ export function Composer() {
                   onClick={() => setShowFormatBar((v) => !v)}
                 />
               )}
-              <Popover.Root>
-                <Popover.Trigger
-                  aria-label={t('backgroundOptions')}
-                  data-tooltip={t('backgroundOptions')}
-                  className={iconButtonClass}
-                  style={{ width: 36, height: 36 }}
-                >
-                  <Icon svg={paletteSvg} size={18} />
-                </Popover.Trigger>
-                <Popover.Portal>
-                  <Popover.Positioner className="z-50" sideOffset={4}>
-                    <Popover.Popup
-                      data-composer-popover
-                      className="z-40 rounded-lg border border-(--outline-variant) bg-surface shadow-(--elevation-3)"
-                    >
-                      <ColorPicker
-                        color={color}
-                        background={background}
-                        onColor={setColor}
-                        onBackground={setBackground}
-                      />
-                    </Popover.Popup>
-                  </Popover.Positioner>
-                </Popover.Portal>
-              </Popover.Root>
+              <PalettePopover
+                color={color}
+                background={background}
+                onColor={setColor}
+                onBackground={setBackground}
+                triggerClassName={iconButtonClass}
+                triggerStyle={{ width: 36, height: 36 }}
+                inComposer
+              />
               <IconButton
                 svg={imageSvg}
                 label={t('addImage')}

@@ -46,7 +46,7 @@ test('folds the filter tiles into the saved query', async ({ page }) => {
   const box = page.getByRole('textbox', { name: 'Search' });
   await box.click();
   await expect(page.getByText('Search operators')).toBeVisible();
-  await page.getByRole('button', { name: 'Coral', exact: true }).click();
+  await page.getByRole('button', { name: 'Red', exact: true }).click();
 
   await page.getByRole('button', { name: 'Save search' }).click();
   // The tile filter arrives as the operator that means the same thing.
@@ -58,7 +58,7 @@ test('folds the filter tiles into the saved query', async ({ page }) => {
   await page.getByRole('link', { name: 'Coral notes' }).click();
   await expect(page).toHaveURL(/q=color%3Acoral/);
   // Restored as the operator chip, since that is what was stored.
-  await expect(page.getByText('Color: Coral')).toBeVisible();
+  await expect(page.getByText('Color: Red')).toBeVisible();
 });
 
 test('survives a reload — the shortcut lives on the account, not the tab', async ({ page }) => {

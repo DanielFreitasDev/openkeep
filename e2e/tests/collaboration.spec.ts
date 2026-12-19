@@ -67,7 +67,7 @@ test('sharing: live content sync between two users; per-user color isolation', a
   await cardRootByTitle(collab, 'Team plan v2')
     .getByRole('button', { name: 'Background options' })
     .click();
-  await collab.getByRole('radio', { name: 'Coral' }).click();
+  await collab.getByRole('radio', { name: 'Red' }).click();
   await collab.keyboard.press('Escape');
 
   const collabCard = cardRootByTitle(collab, 'Team plan v2').locator('> div').first();
@@ -144,7 +144,7 @@ test('view-only: shared content is frozen, own board state is not, promotion unf
   await cardRootByTitle(viewer, 'Read only plan')
     .getByRole('button', { name: 'Background options' })
     .click();
-  await viewer.getByRole('radio', { name: 'Coral' }).click();
+  await viewer.getByRole('radio', { name: 'Red' }).click();
   await viewer.keyboard.press('Escape');
   await expect(cardRootByTitle(viewer, 'Read only plan').locator('> div').first()).toHaveCSS(
     'background-color',

@@ -57,6 +57,25 @@
   --k-menu-text: #3c4043;
   --k-menu-hover: rgba(0, 0, 0, 0.08);
   --k-menu-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 2px 6px 2px rgba(60, 64, 67, 0.15);
+  /* Keep's palette and tooltip (measured on keep.google.com). */
+  --k-palette-selected: #a142f4;
+  --k-palette-hover: rgba(0, 0, 0, 0.87);
+  --k-palette-default-border: #e0e0e0;
+  --k-palette-divider: #dadce0;
+  --k-palette-reset-icon: #202124;
+  --k-palette-no-image-icon: #5f6368;
+  --k-tooltip-bg: rgba(60, 64, 67, 0.9);
+  --k-tooltip-text: #fff;
+  --bg-thumb-ink: rgba(32, 33, 36, 0.62);
+  --bg-thumb-groceries: #e3f0d4;
+  --bg-thumb-food: #fbe0d6;
+  --bg-thumb-music: #dbe6ee;
+  --bg-thumb-recipes: #fcd9c2;
+  --bg-thumb-notes: #fdf0c2;
+  --bg-thumb-places: #dcead0;
+  --bg-thumb-travel: #cfe9f6;
+  --bg-thumb-video: #fde2c3;
+  --bg-thumb-celebration: #fcd2cd;
   --k-composer-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 2px 6px 2px rgba(60, 64, 67, 0.15);
   --k-nav-icon: #5f6368;
   --k-nav-hover: #f1f3f4;
@@ -134,6 +153,24 @@
   --k-menu-text: #e8eaed;
   --k-menu-hover: rgba(255, 255, 255, 0.08);
   --k-menu-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.6), 0 2px 6px 2px rgba(0, 0, 0, 0.3);
+  --k-palette-selected: #a142f4;
+  --k-palette-hover: rgba(255, 255, 255, 0.87);
+  --k-palette-default-border: #5f6368;
+  --k-palette-divider: #5f6368;
+  --k-palette-reset-icon: #e8eaed;
+  --k-palette-no-image-icon: #9aa0a6;
+  --k-tooltip-bg: rgba(60, 64, 67, 0.9);
+  --k-tooltip-text: #fff;
+  --bg-thumb-ink: rgba(232, 234, 237, 0.7);
+  --bg-thumb-groceries: #2f3b2a;
+  --bg-thumb-food: #3f2e2a;
+  --bg-thumb-music: #2b343c;
+  --bg-thumb-recipes: #40301f;
+  --bg-thumb-notes: #3d3622;
+  --bg-thumb-places: #2c3a28;
+  --bg-thumb-travel: #243644;
+  --bg-thumb-video: #40321f;
+  --bg-thumb-celebration: #432a28;
   --k-composer-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.6), 0 2px 6px 2px rgba(0, 0, 0, 0.3);
   --k-nav-icon: #9aa0a6;
   --k-nav-hover: rgba(232, 234, 237, 0.08);
@@ -815,4 +852,41 @@ body::-webkit-scrollbar-thumb:horizontal {
     color: #3c4043;
     font-size: 9pt;
   }
+}
+
+/* Keep's palette (keep.google.com): a 2px ring in the swatch's own colour,
+   darkened under the pointer or keyboard focus and purple once chosen —
+   chosen wins over hover, as in Keep's stylesheet. */
+.k-swatch {
+  border: 2px solid var(--swatch);
+  cursor: pointer;
+}
+.k-swatch:hover,
+.k-swatch:focus-visible {
+  border-color: var(--k-palette-hover);
+  outline: none;
+}
+.k-swatch[aria-checked='true'] {
+  border-color: var(--k-palette-selected);
+}
+.k-bg-option {
+  cursor: pointer;
+  outline: none;
+}
+.k-bg-none {
+  border: 2px solid var(--k-palette-default-border);
+}
+.k-bg-none:hover,
+.k-bg-none:focus-visible {
+  border-color: var(--k-palette-hover);
+}
+.k-bg-none[aria-checked='true'] {
+  border-color: var(--k-palette-selected);
+}
+.k-bg-option:not([aria-checked='true']):hover .k-bg-ring,
+.k-bg-option:not([aria-checked='true']):focus-visible .k-bg-ring {
+  border-color: var(--k-palette-hover);
+}
+.k-bg-option[aria-checked='true'] .k-bg-ring {
+  border-color: var(--k-palette-selected);
 }
