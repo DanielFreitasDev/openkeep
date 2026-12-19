@@ -393,9 +393,31 @@ Items that the catalog itself already lists as roadmap.
   message, item hidden). DECISIONS #51; MATRIX MEDIA-01..05; `ocr.spec.ts`, `media-text.test.ts`,
   `engines.test.ts`.
 
-- [ ] **Automatic "Things" classification** *(impact low · effort M)*
+- [x] **Automatic "Things" classification** *(impact low · effort M)* — done on 2026-12-19
   Keep-style automatic groupings (shopping, travel…) in search. A per-locale keyword heuristic
   already delivers the essentials; an LLM is overkill here.
+  **Delivered:** Keep's seven categories (Books, Food, Movies, Music, Places, Travel, TV; the ids are Keep's,
+  and the tiles come in their alphabetical order) are assigned by a deterministic, multi-label, lexicon-based
+  classifier in `@openkeep/shared` (`lib/things.ts`, data in `lib/things-lexicon.ts`): accent-folded,
+  whole-word matching over title, body, checklist items and any OCR/transcript text, with Portuguese, English and Spanish
+  lexicons (plus language-neutral names: cities, sights, bands, authors, films, series) all applied to every note.
+  A strong term scores 2 and a weak one 1, each distinct term once; a title hit counts half as much again; a category needs
+  2 points (one strong term or two weak ones), rising with the length of the note. It runs **on the client, over the
+  corpus the search already holds**, cached against the note object, so adding, editing or deleting a note moves the
+  tiles on the next render with no job, column or index. The search screen gained the **Things** card (tiles only
+  for categories with a live note, grey tiles with Material icons), `?thing=FOOD` as its own route parameter
+  that combines with text, type, label, colour and person, and Keep's **More/Less** control on every card that
+  holds more than a row (4 tiles, 8 colours). Saved searches do not carry a Things tile (they are query strings).
+  **Measured agreement with Keep** on the 14 notes the orchestrator classified on keep.google.com (pt-BR, 2026-12-19):
+  12 of 14 notes with exactly Keep's label set; of Keep's 17 labels all 17 are found (recall 100%) and 2 more are
+  given (precision 17/19 = 89%): BOOKS on "Livro de receitas da viagem pela Itália" (Keep: PLACES, TRAVEL only) and
+  MOVIES on the week plan that mentions the cinema (Keep: FOOD only). Per category (tp/fp/fn): BOOKS 1/1/0, FOOD 5/0/0,
+  MOVIES 2/1/0, MUSIC 2/0/0, PLACES 3/0/0, TRAVEL 3/0/0, TV 1/0/0. The lists were written knowing these notes
+  (several of their entities are in the lexicon because they are famous, not because they are special), so the figure
+  is an upper bound: on 65 further notes written afterwards in all three languages the first run agreed exactly on 61
+  (94%; the misses were two classic Brazilian novels, a city and a band named like a common word), and after widening
+  the lists for those gaps on 63 (97%, 0 false positives; the two left are pinned as known misses). That set is no
+  longer held out. Not done: any model, title/entity lookup beyond the curated name lists, languages beyond pt/en/es.
 
 - [ ] **Native masonry `display: grid-lanes`** *(impact low · effort S/M)*
   Progressive enhancement once it leaves Safari-only (DECISIONS #6). Keep the JS engine as a

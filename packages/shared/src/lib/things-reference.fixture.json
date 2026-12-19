@@ -1,0 +1,75 @@
+{
+  "source": "Keep (keep.google.com, pt-BR account), observed 2026-12-19 about five minutes after the notes were created. 'keep' is the set of Things categories Keep showed for the note.",
+  "notes": [
+    {
+      "title": "OKP Coisas livros",
+      "text": "Ler: O Senhor dos Anéis, Dom Casmurro e 1984 de George Orwell.",
+      "keep": ["BOOKS", "MOVIES"]
+    },
+    {
+      "title": "OKP Coisas filmes",
+      "text": "Assistir no cinema: Cidade de Deus, O Poderoso Chefão e Matrix.",
+      "keep": ["MOVIES"]
+    },
+    {
+      "title": "OKP Coisas música",
+      "text": "Playlist: Tom Jobim, Elis Regina e o álbum Abbey Road dos Beatles.",
+      "keep": ["MUSIC"]
+    },
+    {
+      "title": "OKP Coisas viagem",
+      "text": "Viagem a Lisboa: passagem aérea, hotel reservado, voo às 10h.",
+      "keep": ["PLACES", "TRAVEL"]
+    },
+    {
+      "title": "OKP Coisas lugares",
+      "text": "Visitar: Museu do Louvre, Torre Eiffel e Parque Ibirapuera.",
+      "keep": ["PLACES", "TRAVEL"]
+    },
+    {
+      "title": "OKP Coisas citação",
+      "text": "\"A vida é o que acontece enquanto você faz outros planos.\" John Lennon",
+      "keep": ["MUSIC"]
+    },
+    {
+      "title": "OKP Coisas séries",
+      "text": "Séries para ver: Breaking Bad, Friends e The Office.",
+      "keep": ["TV"]
+    },
+    {
+      "title": "OKP Coisas receita",
+      "text": "Bolo de cenoura: 3 cenouras, 2 xícaras de farinha, açúcar, forno a 180 graus.",
+      "keep": ["FOOD"]
+    },
+    {
+      "title": "OKP Coisas neutra",
+      "text": "Reunião sobre o relatório trimestral do projeto com a equipe.",
+      "keep": []
+    },
+    {
+      "title": "OKP Coisas ambígua",
+      "text": "Livro de receitas da viagem pela Itália.",
+      "keep": ["PLACES", "TRAVEL"]
+    },
+    {
+      "title": "Feira de sábado",
+      "text": "Café, pão de queijo e maça.",
+      "keep": ["FOOD"]
+    },
+    {
+      "title": "Lista do mercado",
+      "items": ["Feijão", "Ovos", "Arroz"],
+      "keep": ["FOOD"]
+    },
+    {
+      "title": "OKP OCR teste",
+      "text": "OKP teste OCR\nCafé com pão de queijo\nAçúcar, maçã e feijão\nTotal: R$ 42,50",
+      "keep": ["FOOD"]
+    },
+    {
+      "title": "Planejamento da semana",
+      "text": "Segunda: revisar o orçamento da casa e pagar as contas de luz e água antes do vencimento.\nTerça: levar o carro para a revisão às 8h e aproveitar para comprar ração.\nQuarta: reunião às 14h — preparar a apresentação com os números do trimestre.\nQuinta: academia, mercado e ligar para a vovó.\nSexta: cinema com a família; escolher um filme que agrade às crianças.",
+      "keep": ["FOOD"]
+    }
+  ]
+}

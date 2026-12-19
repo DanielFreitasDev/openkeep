@@ -79,7 +79,7 @@ Real Keep migrated reminders to Google Tasks (Oct 2025). OpenKeep implements the
 
 - Full-text over title + body + list items; English + Portuguese stemming-free word-prefix matching, accent-insensitive.
 - **Words inside pictures** (Keep parity): every image is read by the instance's OCR engine in the background after it is uploaded (or imported, or emailed in), and its text joins the note's search — on the server and in the browser — so a note is found by a word only its photo holds. Deleting the picture takes its words out of the search. A recording's transcript (below) is searched the same way.
-- Focusing the search box shows Keep's filter cards, each offering only what the notes carry: **Types** (Reminders, Lists, Images, Drawings, URLs, Audio — a tile only when a note has that kind of content), **Labels** in use, **People**, and **Colors** once any note has one (the default joins them as its own swatch). Keep's **Things** card classifies notes with Google's models and is not reproduced *(deferred — see the roadmap)*. The Files type and the operators card are OpenKeep extras.
+- Focusing the search box shows Keep's filter cards, each offering only what the notes carry: **Types** (Reminders, Lists, Images, Drawings, URLs, Audio — a tile only when a note has that kind of content), **Labels** in use, **People**, and **Colors** once any note has one (the default joins them as its own swatch). Keep's **Things** card (Books, Food, Movies, Music, Places, Travel, TV) groups notes by what they are about: OpenKeep classifies them on the client with per-language keyword lists (Portuguese, English, Spanish) rather than Google's models, so it is approximate, multi-label, and moves as soon as a note is added, edited or deleted. A card with more than a row of tiles has Keep's **More / Less** control. The Files type and the operators card are OpenKeep extras.
 - Search operators typed in the box *(divergence — Keep has none; the help card needs OpenKeep extras)*: `label:`, `color:`, `has:`, `is:pinned|archived`, `before:`/`after:` and `-` to exclude; each one becomes a chip that removes itself from the query.
 - Archived notes included, under the board's "ARCHIVE" caption ("ARQUIVADAS" in Portuguese); trashed excluded. Matched words are marked in Keep's #fdd663 yellow.
 - The drawer keeps the page you searched from lit (Notes on a fresh load), and the view toggle waits until there are results, as on Keep.
@@ -171,7 +171,7 @@ Keep's map, as its `?` / `Ctrl+/` dialog lists it (same layout and wording): `j/
 
 ## Post-1.0 roadmap
 
-"Things" auto-classification · optional LLM "Help me create a list" · native `display: grid-lanes` masonry when cross-browser · full local-first offline.
+optional LLM "Help me create a list" · native `display: grid-lanes` masonry when cross-browser · full local-first offline.
 
 ## Out of scope
 

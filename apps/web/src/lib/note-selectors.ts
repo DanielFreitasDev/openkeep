@@ -5,8 +5,17 @@ import type {
   NoteColor,
   NoteSort,
   SearchType,
+  ThingCategory,
 } from '@openkeep/shared';
-import { comparePositions, NOTE_COLORS, noteLinkHref, parseSearchQuery } from '@openkeep/shared';
+import {
+  classifyThings,
+  comparePositions,
+  htmlToPlainText,
+  NOTE_COLORS,
+  noteLinkHref,
+  parseSearchQuery,
+  THING_CATEGORIES,
+} from '@openkeep/shared';
 
 /**
  * The picture stack a note shows: images and drawings, in order — minus any
@@ -185,6 +194,8 @@ export interface SearchFilters {
   labelIds?: string[] | undefined;
   color?: string | undefined;
   collaboratorId?: string | undefined;
+  /** A "Things" tile: the note must be classified into this category. */
+  thing?: ThingCategory | undefined;
   /**
    * `label:`/`-label:` paths already resolved to ids: **one group per term**,
    * each group being a label and its descendants. Groups are ANDed and ids
@@ -340,8 +351,44 @@ export const KEEP_TYPE_ORDER: readonly SearchType[] = [
   'file',
 ];
 
+/**
+ * The "Things" a note is about (Keep's automatic categories), in Keep's tile
+ * order and often none.
+ *
+ * Classified here, on the client, over the corpus the search already holds:
+ * the lists are small, the work is a few microseconds a note, and doing it
+ * where the corpus lives means an added, edited or deleted note moves the
+ * tiles on the very next render with no job, no column and no stale index.
+ * Notes are immutable in the cache (an edit is a new object), so the answer is
+ * cached against the note and dies with it, like the search words are.
+ *
+ * Text that arrives with a note — the text read from an image, the transcript
+ * of a recording — is read too, from whichever attachment carries it.
+ */
+const thingsCache = new WeakMap<FullNote, readonly ThingCategory[]>();
+
+export function noteThings(n: FullNote): readonly ThingCategory[] {
+  const cached = thingsCache.get(n);
+  if (cached) return cached;
+  const extra: string[] = [];
+  for (const a of n.attachments) {
+    // `text` holds what the media-text job read: an image's words or a
+    // recording's transcript (one field for both).
+    if (a.text) extra.push(a.text);
+  }
+  const things = classifyThings({
+    title: n.title,
+    body: htmlToPlainText(n.bodyHtml),
+    items: n.items.map((i) => i.text),
+    extra,
+  });
+  thingsCache.set(n, things);
+  return things;
+}
+
 export interface SearchFacets {
   types: SearchType[];
+  things: ThingCategory[];
   labelIds: Set<string>;
   colors: NoteColor[];
 }
@@ -355,17 +402,20 @@ export interface SearchFacets {
  */
 export function selectSearchFacets(notes: FullNote[], revealed = false): SearchFacets {
   const types = new Set<SearchType>();
+  const things = new Set<ThingCategory>();
   const labelIds = new Set<string>();
   const colors = new Set<string>();
   for (const n of notes) {
     if (!onBoard(n)) continue;
     if (n.locked && !revealed) continue;
     for (const type of KEEP_TYPE_ORDER) if (hasType(n, type)) types.add(type);
+    for (const thing of noteThings(n)) things.add(thing);
     for (const id of n.labelIds) labelIds.add(id);
     colors.add(n.color);
   }
   return {
     types: KEEP_TYPE_ORDER.filter((type) => types.has(type)),
+    things: THING_CATEGORIES.filter((thing) => things.has(thing)),
     labelIds,
     colors: [...colors].some((c) => c !== 'default')
       ? NOTE_COLORS.filter((c) => colors.has(c))
@@ -398,7 +448,12 @@ export function selectSearch(
 ): SearchResults {
   const query = parseSearchQuery(f.q);
   const hasAny =
-    !query.isEmpty || f.type || (f.labelIds?.length ?? 0) > 0 || f.color || f.collaboratorId;
+    !query.isEmpty ||
+    f.type ||
+    f.thing ||
+    (f.labelIds?.length ?? 0) > 0 ||
+    f.color ||
+    f.collaboratorId;
   if (!hasAny) return { active: [], archived: [] };
 
   const words = queryWords(query.text.join(' '));
@@ -409,6 +464,7 @@ export function selectSearch(
     if (!onBoard(n)) return false;
     if (n.locked && !revealed) return false;
     if (f.type && !hasType(n, f.type)) return false;
+    if (f.thing && !noteThings(n).includes(f.thing)) return false;
     if (f.labelIds && f.labelIds.length > 0 && !carriesAny(n, f.labelIds)) return false;
     if (f.color && n.color !== f.color) return false;
     if (f.collaboratorId && !n.collaborators.some((c) => c.userId === f.collaboratorId))

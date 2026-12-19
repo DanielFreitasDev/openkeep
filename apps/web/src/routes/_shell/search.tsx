@@ -1,4 +1,4 @@
-import type { FullNote, SearchTerm, SearchType } from '@openkeep/shared';
+import type { FullNote, SearchTerm, SearchType, ThingCategory } from '@openkeep/shared';
 import {
   findLabelByPath,
   flattenLabelTree,
@@ -6,10 +6,11 @@ import {
   labelSubtreeIds,
   parseSearchQuery,
   SEARCH_TYPES,
+  THING_CATEGORIES,
 } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { useCallback, useMemo } from 'react';
+import { Children, useCallback, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { NotesGrid } from '../../components/grid/NotesGrid.js';
@@ -35,6 +36,8 @@ const searchParams = z.object({
   /** Free text and operators, exactly as typed (see parseSearchQuery). */
   q: z.string().default(''),
   type: z.enum(SEARCH_TYPES).optional(),
+  // A "Things" tile (Keep's automatic category), combinable with the rest.
+  thing: z.enum(THING_CATEGORIES).optional(),
   label: z.string().optional(),
   color: z.string().optional(),
   // A user id rather than an email: stable, and the chip resolves the name
@@ -103,7 +106,12 @@ function SearchView() {
   );
 
   const hasAny =
-    !query.isEmpty || params.type || params.label || params.color || params.collaborator;
+    !query.isEmpty ||
+    params.type ||
+    params.thing ||
+    params.label ||
+    params.color ||
+    params.collaborator;
 
   const noteSort = settings?.noteSort ?? 'manual';
   const revealed = useRevealed();
@@ -122,6 +130,7 @@ function SearchView() {
       const filters: SearchFilters = {
         q: params.q,
         type: params.type,
+        thing: params.thing,
         labelIds,
         color: params.color,
         collaboratorId: params.collaborator,
@@ -133,6 +142,7 @@ function SearchView() {
     [
       params.q,
       params.type,
+      params.thing,
       labelIds,
       params.color,
       params.collaborator,
@@ -211,6 +221,7 @@ function SearchView() {
       {hasAny &&
         (params.collaborator ||
           params.type ||
+          params.thing ||
           params.label ||
           params.color ||
           operatorTerms.length > 0 ||
@@ -229,6 +240,12 @@ function SearchView() {
               <FilterChip
                 label={t(`type_${params.type}`)}
                 onClear={() => setParam({ type: undefined })}
+              />
+            )}
+            {params.thing && (
+              <FilterChip
+                label={t(`thing_${params.thing}`)}
+                onClear={() => setParam({ thing: undefined })}
               />
             )}
             {params.label && (
@@ -251,15 +268,16 @@ function SearchView() {
               />
             ))}
             {/* Saving a search as a drawer shortcut is an OpenKeep extra. */}
-            {extras && <SaveSearchButton params={params} />}
+            {/* A saved search is a query string, and a Things tile has none. */}
+            {extras && !params.thing && <SaveSearchButton params={params} />}
           </div>
         )}
 
       {!hasAny ? (
         // Keep's search screen: one card per kind of filter, each offering
-        // only what the notes carry (no lists, no "Lists" tile). Keep's
-        // "Things" card classifies notes with Google's models and is not
-        // reproduced (ROADMAP); the operators card is an OpenKeep extra.
+        // only what the notes carry (no lists, no "Lists" tile). "Things" is
+        // classified on the client (lib/note-selectors `noteThings`); the
+        // operators card is an OpenKeep extra.
         <div
           // Cards 80px in from either side, at most 640px wide; below 600px
           // they run from the rail to the window's edge.
@@ -295,6 +313,19 @@ function SearchView() {
               ))}
             </FilterCard>
           )}
+          {facets && facets.things.length > 0 && (
+            <FilterCard title={t('thingsSection')}>
+              {facets.things.map((thing) => (
+                <SearchTile
+                  key={thing}
+                  tone="plain"
+                  label={t(`thing_${thing}`)}
+                  icon={THING_ICONS[thing]}
+                  onClick={() => setParam({ thing })}
+                />
+              ))}
+            </FilterCard>
+          )}
           {people && people.length > 0 && (
             <FilterCard title={t('peopleSection')}>
               {people.map((p) => (
@@ -324,7 +355,7 @@ function SearchView() {
             </FilterCard>
           )}
           {facets && facets.colors.length > 0 && (
-            <FilterCard title={t('colorsSection')}>
+            <FilterCard title={t('colorsSection')} perRow={8}>
               {facets.colors.map((c) => (
                 <button
                   key={c}
@@ -411,6 +442,42 @@ const TYPE_ICONS: Record<SearchType, TileIcon> = {
   },
 };
 
+/**
+ * The "Things" tiles' icons: Material Icons, filled, the set Keep draws from
+ * (book, restaurant, movie, music_note, place, flight, tv). Keep's own
+ * glyphs for these were not read off its page (only the labels' were).
+ */
+const THING_ICONS: Record<ThingCategory, TileIcon> = {
+  BOOKS: {
+    viewBox: '0 0 24 24',
+    d: 'M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z',
+  },
+  FOOD: {
+    viewBox: '0 0 24 24',
+    d: 'M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z',
+  },
+  MOVIES: {
+    viewBox: '0 0 24 24',
+    d: 'M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z',
+  },
+  MUSIC: {
+    viewBox: '0 0 24 24',
+    d: 'M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z',
+  },
+  PLACES: {
+    viewBox: '0 0 24 24',
+    d: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z',
+  },
+  TRAVEL: {
+    viewBox: '0 0 24 24',
+    d: 'M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z',
+  },
+  TV: {
+    viewBox: '0 0 24 24',
+    d: 'M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z',
+  },
+};
+
 /** The icon as an image with a size of its own, as Keep's tiles carry it. */
 function tileIconUrl(icon: TileIcon): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="${icon.viewBox}"><path d="${icon.d}"/></svg>`;
@@ -426,17 +493,56 @@ const LABEL_ICON: TileIcon = {
 /**
  * Keep's filter card: square, on the light elevation, a 40px title in Roboto
  * 15 medium, then the tiles flush with its edges.
+ *
+ * It shows one row of tiles. A card with more than a row carries "More" at the
+ * right of its header, which reveals the rest and turns into "Less"; the hidden
+ * tiles are not rendered at all, so neither the keyboard nor a screen reader
+ * walks through what the page is not showing. `perRow` is how many tiles the
+ * row holds: four squares, or eight colour discs.
  */
-function FilterCard({ title, children }: { title: string; children: React.ReactNode }) {
+function FilterCard({
+  title,
+  perRow = 4,
+  children,
+}: {
+  title: string;
+  perRow?: number;
+  children: React.ReactNode;
+}) {
+  const { t } = useTranslation('search');
+  const [expanded, setExpanded] = useState(false);
+  const bodyId = useId();
+  const titleId = useId();
+  const items = Children.toArray(children);
+  const overflows = items.length > perRow;
   return (
     <section
       aria-label={title}
       className="my-4 flow-root bg-(--k-search-card-bg) shadow-(--k-search-card-shadow)"
     >
-      <h2 className="h-10 p-2.5 font-medium font-sans text-(--k-search-card-title) text-[15px] leading-[normal]">
-        {title}
-      </h2>
-      <div className="-m-0.5 flex flex-wrap">{children}</div>
+      <div className="flex items-start justify-between">
+        <h2
+          id={titleId}
+          className="h-10 p-2.5 font-medium font-sans text-(--k-search-card-title) text-[15px] leading-[normal]"
+        >
+          {title}
+        </h2>
+        {overflows && (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-controls={bodyId}
+            aria-describedby={titleId}
+            onClick={() => setExpanded((open) => !open)}
+            className="h-10 px-4 font-medium font-sans text-(--k-search-focus) text-[13px] leading-[normal] outline-none hover:underline focus-visible:outline-2 focus-visible:outline-(--k-search-focus) focus-visible:-outline-offset-2"
+          >
+            {expanded ? t('less') : t('more')}
+          </button>
+        )}
+      </div>
+      <div id={bodyId} className="-m-0.5 flex flex-wrap">
+        {overflows && !expanded ? items.slice(0, perRow) : items}
+      </div>
     </section>
   );
 }

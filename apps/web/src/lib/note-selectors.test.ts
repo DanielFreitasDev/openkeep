@@ -2,6 +2,7 @@ import type { FullNote } from '@openkeep/shared';
 import { describe, expect, it } from 'vitest';
 import {
   mergeNote,
+  noteThings,
   removeNote,
   selectArchived,
   selectBacklinks,
@@ -10,6 +11,7 @@ import {
   selectHasTemplates,
   selectLinkTargets,
   selectMain,
+  selectSearch,
   selectSearchFacets,
   selectTemplates,
   selectTrashed,
@@ -286,5 +288,101 @@ describe('search facets', () => {
   it('counts a protected note once it is revealed', () => {
     const facets = selectSearchFacets([note({ locked: true, color: 'storm' })], true);
     expect(facets.colors).toEqual(['storm']);
+  });
+});
+
+describe('Things', () => {
+  const trip = note({ title: 'Viagem a Lisboa', bodyHtml: '<p>passagem aérea e hotel</p>' });
+  const market = note({
+    type: 'list',
+    title: 'Lista do mercado',
+    items: [
+      { id: 'i1', text: 'Feijão', checked: false, indent: 0, position: 'a0' },
+      { id: 'i2', text: 'Ovos', checked: false, indent: 0, position: 'a1' },
+    ] as FullNote['items'],
+  });
+  const plain = note({ title: 'Reunião', bodyHtml: '<p>relatório do projeto</p>' });
+
+  it('classifies title, body html and checklist items', () => {
+    expect(noteThings(trip)).toEqual(['PLACES', 'TRAVEL']);
+    expect(noteThings(market)).toEqual(['FOOD']);
+    expect(noteThings(plain)).toEqual([]);
+  });
+
+  it('reads the text carried by an attachment (OCR, transcript) when there is one', () => {
+    const photo = note({
+      title: 'Foto',
+      attachments: [
+        { id: 'a1', kind: 'image', text: 'Café com pão de queijo', textStatus: 'done' },
+      ] as unknown as FullNote['attachments'],
+    });
+    const memo = note({
+      attachments: [
+        { id: 'a2', kind: 'audio', text: 'filme novo no cinema', textStatus: 'done' },
+      ] as unknown as FullNote['attachments'],
+    });
+    expect(noteThings(photo)).toEqual(['FOOD']);
+    expect(noteThings(memo)).toEqual(['MOVIES']);
+  });
+
+  it('follows an edit: the edited note is a new object and is read again', () => {
+    expect(noteThings(plain)).toEqual([]);
+    const edited = { ...plain, bodyHtml: '<p>comprar pizza</p>' };
+    expect(noteThings(edited)).toEqual(['FOOD']);
+    expect(selectSearchFacets([edited, trip]).things).toEqual(['FOOD', 'PLACES', 'TRAVEL']);
+  });
+
+  it('offers a tile for each category with at least one live note, in Keep’s order', () => {
+    const trashed = note({
+      title: 'Playlist de música',
+      trashedAt: '2026-07-02T00:00:00.000Z',
+    });
+    const locked = note({ locked: true, title: 'Filme' });
+    const facets = selectSearchFacets([trip, market, plain, trashed, locked]);
+    expect(facets.things).toEqual(['FOOD', 'PLACES', 'TRAVEL']);
+    // A protected note says nothing while it is hidden, and counts once revealed.
+    expect(selectSearchFacets([note({ locked: true, title: 'Filme' })], true).things).toEqual([
+      'MOVIES',
+    ]);
+    expect(selectSearchFacets([plain]).things).toEqual([]);
+  });
+
+  it('a deleted note takes its tile with it', () => {
+    expect(selectSearchFacets([trip, market]).things).toContain('TRAVEL');
+    expect(selectSearchFacets([market]).things).not.toContain('TRAVEL');
+  });
+
+  it('filters the board to a category, alone or with the other filters', () => {
+    const salad = note({
+      title: 'Salada de frutas',
+      bodyHtml: '<p>banana e morango</p>',
+      color: 'mint',
+    });
+    const archivedPizza = note({ title: 'Pizza', archived: true });
+    const all = [trip, market, plain, salad, archivedPizza];
+    const ids = (r: ReturnType<typeof selectSearch>) => [
+      ...r.active.map((n) => n.title),
+      ...r.archived.map((n) => n.title),
+    ];
+
+    expect(ids(selectSearch(all, { q: '', thing: 'TRAVEL' })).sort()).toEqual(['Viagem a Lisboa']);
+    expect(ids(selectSearch(all, { q: '', thing: 'FOOD' })).sort()).toEqual([
+      'Lista do mercado',
+      'Pizza',
+      'Salada de frutas',
+    ]);
+    // Combined with text, colour and type.
+    expect(ids(selectSearch(all, { q: 'salada', thing: 'FOOD' }))).toEqual(['Salada de frutas']);
+    expect(ids(selectSearch(all, { q: 'lisboa', thing: 'FOOD' }))).toEqual([]);
+    expect(ids(selectSearch(all, { q: '', thing: 'FOOD', color: 'mint' }))).toEqual([
+      'Salada de frutas',
+    ]);
+    expect(ids(selectSearch(all, { q: '', thing: 'FOOD', type: 'list' }))).toEqual([
+      'Lista do mercado',
+    ]);
+    // A category on its own is a search: nothing typed does not mean nothing shown.
+    expect(selectSearch(all, { q: '', thing: 'MUSIC' })).toEqual({ active: [], archived: [] });
+    // Operators in the box still apply.
+    expect(ids(selectSearch(all, { q: 'is:archived', thing: 'FOOD' }))).toEqual(['Pizza']);
   });
 });

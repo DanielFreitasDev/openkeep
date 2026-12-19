@@ -987,13 +987,63 @@
         }
       ]
     },
+    "SRCH-06": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "SRCH-06",
+          "section": "Keyboard shortcuts",
+          "line": 198
+        }
+      ]
+    },
+    "SRCH-07": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "SRCH-07",
+          "section": "Keyboard shortcuts",
+          "line": 199
+        }
+      ]
+    },
+    "SRCH-08": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "SRCH-08",
+          "section": "Keyboard shortcuts",
+          "line": 200
+        }
+      ]
+    },
+    "SRCH-09": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "SRCH-09",
+          "section": "Keyboard shortcuts",
+          "line": 201
+        }
+      ]
+    },
+    "SRCH-10": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "SRCH-10",
+          "section": "Keyboard shortcuts",
+          "line": 202
+        }
+      ]
+    },
     "CARD-07": {
       "ambiguous": false,
       "uids": [
         {
           "uid": "CARD-07",
           "section": "Keyboard shortcuts",
-          "line": 198
+          "line": 203
         }
       ]
     },
@@ -1003,7 +1053,7 @@
         {
           "uid": "EDIT-08",
           "section": "Keyboard shortcuts",
-          "line": 199
+          "line": 204
         }
       ]
     },
@@ -1013,7 +1063,7 @@
         {
           "uid": "MENU-01",
           "section": "Keyboard shortcuts",
-          "line": 200
+          "line": 205
         }
       ]
     },
@@ -1023,7 +1073,7 @@
         {
           "uid": "MENU-02",
           "section": "Keyboard shortcuts",
-          "line": 201
+          "line": 206
         }
       ]
     },
@@ -1033,7 +1083,7 @@
         {
           "uid": "EN-01",
           "section": "English wording",
-          "line": 212
+          "line": 217
         }
       ]
     },
@@ -1043,7 +1093,7 @@
         {
           "uid": "EN-02",
           "section": "English wording",
-          "line": 213
+          "line": 218
         }
       ]
     },
@@ -1053,7 +1103,7 @@
         {
           "uid": "EN-03",
           "section": "English wording",
-          "line": 214
+          "line": 219
         }
       ]
     },
@@ -1063,7 +1113,7 @@
         {
           "uid": "EN-04",
           "section": "English wording",
-          "line": 215
+          "line": 220
         }
       ]
     },
@@ -1073,7 +1123,7 @@
         {
           "uid": "EN-05",
           "section": "English wording",
-          "line": 216
+          "line": 221
         }
       ]
     },
@@ -1083,7 +1133,7 @@
         {
           "uid": "EN-06",
           "section": "English wording",
-          "line": 217
+          "line": 222
         }
       ]
     },
@@ -1093,7 +1143,7 @@
         {
           "uid": "EN-07",
           "section": "English wording",
-          "line": 218
+          "line": 223
         }
       ]
     },
@@ -1103,7 +1153,7 @@
         {
           "uid": "EN-08",
           "section": "English wording",
-          "line": 219
+          "line": 224
         }
       ]
     },
@@ -1113,7 +1163,7 @@
         {
           "uid": "EN-09",
           "section": "English wording",
-          "line": 220
+          "line": 225
         }
       ]
     },
@@ -1123,7 +1173,7 @@
         {
           "uid": "EN-10",
           "section": "English wording",
-          "line": 221
+          "line": 226
         }
       ]
     },
@@ -1133,7 +1183,7 @@
         {
           "uid": "EN-11",
           "section": "English wording",
-          "line": 222
+          "line": 227
         }
       ]
     },
@@ -1143,7 +1193,7 @@
         {
           "uid": "EN-12",
           "section": "English wording",
-          "line": 223
+          "line": 228
         }
       ]
     },
@@ -1153,7 +1203,7 @@
         {
           "uid": "BUG-01",
           "section": "Bugs found and fixed along the way",
-          "line": 229
+          "line": 234
         }
       ]
     },
@@ -1163,7 +1213,7 @@
         {
           "uid": "BUG-02",
           "section": "Bugs found and fixed along the way",
-          "line": 230
+          "line": 235
         }
       ]
     },
@@ -1173,7 +1223,7 @@
         {
           "uid": "BUG-03",
           "section": "Bugs found and fixed along the way",
-          "line": 231
+          "line": 236
         }
       ]
     },
@@ -1183,7 +1233,7 @@
         {
           "uid": "BUG-04",
           "section": "Bugs found and fixed along the way",
-          "line": 232
+          "line": 237
         }
       ]
     },
@@ -1193,7 +1243,7 @@
         {
           "uid": "EXT-01",
           "section": "OpenKeep extras gating",
-          "line": 238
+          "line": 243
         }
       ]
     },
@@ -1203,7 +1253,7 @@
         {
           "uid": "EXT-02",
           "section": "OpenKeep extras gating",
-          "line": 239
+          "line": 244
         }
       ]
     },
@@ -1213,7 +1263,7 @@
         {
           "uid": "EXT-03",
           "section": "OpenKeep extras gating",
-          "line": 240
+          "line": 245
         }
       ]
     },
@@ -1223,7 +1273,7 @@
         {
           "uid": "EXT-04",
           "section": "OpenKeep extras gating",
-          "line": 241
+          "line": 246
         }
       ]
     },
@@ -1233,7 +1283,7 @@
         {
           "uid": "EXT-05",
           "section": "OpenKeep extras gating",
-          "line": 242
+          "line": 247
         }
       ]
     },
@@ -1243,7 +1293,7 @@
         {
           "uid": "EXT-06",
           "section": "OpenKeep extras gating",
-          "line": 243
+          "line": 248
         }
       ]
     },
@@ -1253,7 +1303,7 @@
         {
           "uid": "EXT-07",
           "section": "OpenKeep extras gating",
-          "line": 244
+          "line": 249
         }
       ]
     },
@@ -1263,7 +1313,7 @@
         {
           "uid": "EXT-09",
           "section": "OpenKeep extras gating",
-          "line": 245
+          "line": 250
         }
       ]
     },
@@ -1273,7 +1323,7 @@
         {
           "uid": "EXT-10",
           "section": "OpenKeep extras gating",
-          "line": 246
+          "line": 251
         }
       ]
     },
@@ -1283,7 +1333,7 @@
         {
           "uid": "EXT-11",
           "section": "OpenKeep extras gating",
-          "line": 247
+          "line": 252
         }
       ]
     },
@@ -1293,7 +1343,7 @@
         {
           "uid": "EXT-08",
           "section": "OpenKeep extras gating",
-          "line": 248
+          "line": 253
         }
       ]
     },
@@ -1303,7 +1353,7 @@
         {
           "uid": "REM-01",
           "section": "Reminders and sharing",
-          "line": 254
+          "line": 259
         }
       ]
     },
@@ -1313,7 +1363,7 @@
         {
           "uid": "SHARE-01",
           "section": "Reminders and sharing",
-          "line": 255
+          "line": 260
         }
       ]
     },
@@ -1323,7 +1373,7 @@
         {
           "uid": "PROMO-01",
           "section": "Onboarding and notices",
-          "line": 261
+          "line": 266
         }
       ]
     },
@@ -1333,7 +1383,7 @@
         {
           "uid": "PROMO-02",
           "section": "Onboarding and notices",
-          "line": 262
+          "line": 267
         }
       ]
     },
@@ -1343,7 +1393,7 @@
         {
           "uid": "MEDIA-01",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 270
+          "line": 275
         }
       ]
     },
@@ -1353,7 +1403,7 @@
         {
           "uid": "MEDIA-02",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 271
+          "line": 276
         }
       ]
     },
@@ -1363,7 +1413,7 @@
         {
           "uid": "MEDIA-03",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 272
+          "line": 277
         }
       ]
     },
@@ -1373,7 +1423,7 @@
         {
           "uid": "MEDIA-04",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 273
+          "line": 278
         }
       ]
     },
@@ -1383,7 +1433,7 @@
         {
           "uid": "MEDIA-05",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 274
+          "line": 279
         }
       ]
     },
@@ -1393,7 +1443,7 @@
         {
           "uid": "MEDIA-06",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 275
+          "line": 280
         }
       ]
     },
@@ -1403,7 +1453,7 @@
         {
           "uid": "EXTRA-01",
           "section": "OpenKeep extras switch",
-          "line": 281
+          "line": 286
         }
       ]
     },
@@ -1413,7 +1463,7 @@
         {
           "uid": "EXTRA-02",
           "section": "OpenKeep extras switch",
-          "line": 282
+          "line": 287
         }
       ]
     }

@@ -3,6 +3,7 @@
   "labelsSection": "Marcadores",
   "peopleSection": "Pessoas",
   "colorsSection": "Cores",
+  "thingsSection": "Coisas",
   "operatorsSection": "Operadores de busca",
   "type_list": "Listas",
   "type_url": "URLs",
@@ -31,5 +32,14 @@
   "saveSearchName": "Dê um nome a esta busca",
   "removeSavedSearch": "Busca salva",
   "savedSearchesFull": "Você atingiu o limite de buscas salvas.",
-  "noResults": "Nenhum resultado encontrado."
+  "noResults": "Nenhum resultado encontrado.",
+  "thing_BOOKS": "Livros",
+  "thing_FOOD": "Comida",
+  "thing_MOVIES": "Filmes",
+  "thing_MUSIC": "Música",
+  "thing_PLACES": "Lugares",
+  "thing_TRAVEL": "Viagem",
+  "thing_TV": "TV",
+  "more": "Mais",
+  "less": "Menos"
 }

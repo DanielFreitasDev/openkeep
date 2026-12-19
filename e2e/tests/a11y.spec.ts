@@ -115,6 +115,39 @@ test('axe: grid, editor, search, settings and trash pass in light and dark', asy
   }
 });
 
+test('axe: the search screen’s Things card passes expanded, in light and dark', async ({
+  context,
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await signUpFreshUser(context);
+  await page.goto('/');
+  for (const note of [
+    { title: 'Pizza night', body: 'recipe: flour and cheese' },
+    { title: 'Movie night', body: 'the new film at the cinema' },
+    { title: 'Concert playlist', body: 'guitar songs' },
+    { title: 'Museum visit', body: 'the museum and the beach' },
+    { title: 'Trip plan', body: 'flight and hotel' },
+  ]) {
+    await composeNote(page, note);
+  }
+
+  for (const theme of ['light', 'dark'] as const) {
+    if (theme === 'dark') {
+      await page.getByRole('button', { name: 'Settings' }).click();
+      await page.getByRole('menuitem', { name: 'Enable dark theme' }).click();
+    }
+    await page.getByRole('textbox', { name: 'Search' }).click();
+    const things = page.getByRole('region', { name: 'Things' });
+    await expect(things.getByRole('button', { name: 'More' })).toBeVisible();
+    await expectNoSeriousViolations(page, `things collapsed ${theme}`);
+    await things.getByRole('button', { name: 'More' }).click();
+    await expect(things.getByRole('button', { name: 'Less' })).toBeVisible();
+    await expectNoSeriousViolations(page, `things expanded ${theme}`);
+    await page.getByRole('button', { name: 'Clear search' }).click();
+  }
+});
+
 test('axe: the Email to note dialog passes in light and dark', async ({ context, page }) => {
   await signUpFreshUser(context);
   await enableExtras(context);

@@ -73,6 +73,19 @@ const KEEP: Record<string, [en: string | null, pt: string]> = {
     'Person or email to share with',
     'Pessoa ou e-mail para compartilhamento',
   ],
+  // Read off Keep's search screen (pt-BR account, 2026-12-19). The English
+  // names are Keep's ids in plain words and have not been read off an English
+  // account (MATRIX, SRCH-06).
+  'search:thingsSection': [null, 'Coisas'],
+  'search:thing_BOOKS': [null, 'Livros'],
+  'search:thing_FOOD': [null, 'Comida'],
+  'search:thing_MOVIES': [null, 'Filmes'],
+  'search:thing_MUSIC': [null, 'Música'],
+  'search:thing_PLACES': [null, 'Lugares'],
+  'search:thing_TRAVEL': [null, 'Viagem'],
+  'search:thing_TV': [null, 'TV'],
+  'search:more': [null, 'Mais'],
+  'search:less': [null, 'Menos'],
   'trash:emptyTrashAction': ['Empty Trash', 'Esvaziar lixeira'],
   'trash:bannerWeek': [null, 'As notas na lixeira são excluídas após sete dias.'],
   'notes:emptyStateArchive': [null, 'Suas notas arquivadas são exibidas aqui'],

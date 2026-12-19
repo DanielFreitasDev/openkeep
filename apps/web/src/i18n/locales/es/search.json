@@ -3,6 +3,7 @@
   "labelsSection": "Etiquetas",
   "peopleSection": "Personas",
   "colorsSection": "Colores",
+  "thingsSection": "Cosas",
   "operatorsSection": "Operadores de búsqueda",
   "type_list": "Listas",
   "type_url": "URL",
@@ -31,5 +32,14 @@
   "saveSearchName": "Ponle un nombre a esta búsqueda",
   "removeSavedSearch": "Búsqueda guardada",
   "savedSearchesFull": "Has alcanzado el límite de búsquedas guardadas.",
-  "noResults": "No hay resultados que coincidan."
+  "noResults": "No hay resultados que coincidan.",
+  "thing_BOOKS": "Libros",
+  "thing_FOOD": "Comida",
+  "thing_MOVIES": "Películas",
+  "thing_MUSIC": "Música",
+  "thing_PLACES": "Lugares",
+  "thing_TRAVEL": "Viajes",
+  "thing_TV": "TV",
+  "more": "Más",
+  "less": "Menos"
 }

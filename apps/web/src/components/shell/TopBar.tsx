@@ -49,6 +49,7 @@ export function TopBar() {
   const urlSearch = useSearch({ strict: false }) as {
     q?: string;
     type?: string;
+    thing?: string;
     label?: string;
     color?: string;
     collaborator?: string;
@@ -59,6 +60,7 @@ export function TopBar() {
     onSearchRoute &&
     !urlSearch.q?.trim() &&
     !urlSearch.type &&
+    !urlSearch.thing &&
     !urlSearch.label &&
     !urlSearch.color &&
     !urlSearch.collaborator;
