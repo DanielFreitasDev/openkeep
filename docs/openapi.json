@@ -10087,6 +10087,220 @@
           }
         }
       }
+    },
+    "/api/integrations/google": {
+      "get": {
+        "tags": [
+          "integrations"
+        ],
+        "description": "This account's Google connection: whether the instance offers it, whether a grant is held (or must be renewed), which integrations it covers, and the Tasks sync switch.",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "disconnected",
+                        "connected",
+                        "reconnect"
+                      ]
+                    },
+                    "docs": {
+                      "type": "boolean"
+                    },
+                    "tasks": {
+                      "type": "boolean"
+                    },
+                    "tasksSync": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "available",
+                    "status",
+                    "docs",
+                    "tasks",
+                    "tasksSync"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/integrations/google/disconnect": {
+      "post": {
+        "tags": [
+          "integrations"
+        ],
+        "description": "Revokes the Google grant at Google, forgets its tokens and switches the Tasks sync off. A Google sign-in stays linked.",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "disconnected",
+                        "connected",
+                        "reconnect"
+                      ]
+                    },
+                    "docs": {
+                      "type": "boolean"
+                    },
+                    "tasks": {
+                      "type": "boolean"
+                    },
+                    "tasksSync": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "available",
+                    "status",
+                    "docs",
+                    "tasks",
+                    "tasksSync"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/integrations/google/tasks-sync": {
+      "put": {
+        "tags": [
+          "integrations"
+        ],
+        "description": "Keeps reminders in Google Tasks (on) or stops (off). Turning it on needs the Tasks grant (409 google_not_connected otherwise) and syncs every pending reminder.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "disconnected",
+                        "connected",
+                        "reconnect"
+                      ]
+                    },
+                    "docs": {
+                      "type": "boolean"
+                    },
+                    "tasks": {
+                      "type": "boolean"
+                    },
+                    "tasksSync": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "available",
+                    "status",
+                    "docs",
+                    "tasks",
+                    "tasksSync"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notes/{id}/google-docs": {
+      "post": {
+        "tags": [
+          "integrations"
+        ],
+        "description": "Copy to Google Docs: creates a Google Doc from the note (pictures, title as a heading, body; labels stay behind) in the caller's Drive. 409 google_not_connected means the Drive grant is missing or was revoked; 502 google_unavailable, that Google could not do it now.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "documentId": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    }
+                  },
+                  "required": [
+                    "documentId",
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "tags": [

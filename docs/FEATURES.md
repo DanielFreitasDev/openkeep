@@ -65,6 +65,8 @@ Real Keep migrated reminders to Google Tasks (Oct 2025). OpenKeep implements the
 - One reminder per (note, user); per-user on shared notes.
 - **Reminders calendar** *(divergence — Keep has none; needs OpenKeep extras)*: a List / Calendar switch on the Reminders page opens a month grid (the choice is remembered in this browser). Week start, month and day names follow the language; today is marked; previous / next month and Today move around. Each day lists its reminders as time + title, with "+N more" to reveal a crowded day. Recurring reminders appear on every occurrence, a snoozed one at its snoozed time, a finished one struck through. Times are shown in your time zone, whatever zone the reminder was set in. Read-only: an entry opens the note. Keyboard: arrows move between days, Home/End the week, PageUp/PageDown the month, Enter steps into a day's entries. On a phone the cells show dots and the chosen day's list sits under the grid. `GET /api/reminders/occurrences?from&to` serves the same data to tokens.
 
+- **Reminders in Google Tasks** *(Keep's behavior, opt-in; only on an instance with a Google client)*: account menu → Google → "Save reminders in Google Tasks". Each reminder then also becomes a task in the person's "My Tasks" list, titled like Keep's ("<title> - <text>"), due on the reminder's day, with a link back to the note; changing, snoozing or deleting the reminder updates or deletes the task, and the reminder menu says "Reminders are saved in Google Tasks". One-way: OpenKeep's reminder still fires the notification, and Google Tasks stores only the date, so the time stays in OpenKeep. A protected note's task says "Protected note" and nothing else.
+
 ## Sharing & collaboration
 
 - Invite by email (registered instance users only; Keep-style "person not found" otherwise).
@@ -165,6 +167,12 @@ Keep's map, as its `?` / `Ctrl+/` dialog lists it (same layout and wording): `j/
 - **Allowed senders**: only email whose `From` is on the account's list (its own address to begin with, up to 10) is kept; everything else is refused. `From` can be forged, so the address is a secret and an operator can require a trusted relay's `dmarc=pass`.
 - A retried delivery never makes a second note (Message-ID, per account).
 
+## Google integrations *(only on an instance with a Google client)*
+
+- **Copy to Google Docs**, in the note editor's and the card's More menu, where Keep has it: "Copying to Google Docs", then "Copied to Google Docs" with "Open Doc". The Doc is named after the note and holds its pictures, an empty line, the title as a bold heading, then the body (a checklist as ☐/☑ lines, done items struck through); labels stay behind. The first use asks Google for access to the files OpenKeep creates (`drive.file`, never the rest of Drive) and finishes the copy on the way back.
+- **Reminders in Google Tasks** (see Reminders).
+- Account menu → **Google**: the connection's state, the Tasks switch, "Connect again" when Google stopped accepting the grant, and "Disconnect Google", which revokes OpenKeep's access at Google. Each permission is asked for the first time the feature that needs it is used. Connecting uses the Google account with the same email as the OpenKeep account.
+
 ## Production readiness
 
 - Docker Compose (app + Postgres 18), migrations on boot, seed script, `/api/healthz` + `/api/readyz`, structured logs, rate limiting, security headers/CSP, OpenAPI docs, backup guidance.
@@ -175,4 +183,4 @@ optional LLM "Help me create a list" · native `display: grid-lanes` masonry whe
 
 ## Out of scope
 
-Google integrations (Docs/Calendar/side panel/Assistant), Family groups, location reminders (discontinued in Keep itself), native mobile apps, Keep enterprise API compatibility.
+Google Calendar, the Google apps side panel and Assistant, Family groups, location reminders (discontinued in Keep itself), native mobile apps, Keep enterprise API compatibility.

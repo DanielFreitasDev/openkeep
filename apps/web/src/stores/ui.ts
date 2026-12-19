@@ -11,6 +11,7 @@ export type ActiveDialog =
   | 'security'
   | 'webhooks'
   | 'email-to-note'
+  | 'google'
   | 'admin'
   | null;
 

@@ -6,6 +6,8 @@ import { createDb } from './db/client.js';
 import { runMigrations } from './db/migrate.js';
 import { startJobs } from './jobs/index.js';
 import { createStorage } from './lib/storage.js';
+import { googleConfigured } from './modules/google/connection.js';
+import type { EnqueueGoogleTasksSync } from './modules/google/tasks.js';
 import type { SmtpReceiver } from './modules/inbound-email/smtp.js';
 import { startSmtpReceiver } from './modules/inbound-email/smtp.js';
 import { createMediaEngines, NO_ENGINES } from './modules/media-text/engines.js';
@@ -35,6 +37,7 @@ const mediaText: MediaText = {
   engines: NO_ENGINES,
   enqueue: (id) => enqueueMediaText(id),
 };
+let enqueueGoogleTasksSync: EnqueueGoogleTasksSync = async () => {};
 const realtime = new Realtime();
 const app = await buildApp(config, {
   db,
@@ -46,6 +49,7 @@ const app = await buildApp(config, {
   enqueueJob: (queue, jobId) => enqueueJob(queue, jobId),
   enqueueWebhook: (job) => enqueueWebhook(job),
   mediaText,
+  enqueueGoogleTasksSync: (job) => enqueueGoogleTasksSync(job),
 });
 
 let boss: PgBoss | undefined;
@@ -86,6 +90,11 @@ try {
   if (mediaEngines.ocr || mediaEngines.transcriber) {
     enqueueMediaText = async (attachmentId) => {
       await boss?.send('media-text', { attachmentId }, { singletonKey: attachmentId });
+    };
+  }
+  if (googleConfigured(config)) {
+    enqueueGoogleTasksSync = async (job) => {
+      await boss?.send('google-tasks-sync', job, { singletonKey: `${job.userId}:${job.noteId}` });
     };
   }
   if (config.inbound?.smtp) {

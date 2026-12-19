@@ -51,6 +51,7 @@ import { useAutosave } from '../../hooks/use-autosave.js';
 import { useNoteFromTemplate } from '../../hooks/use-create-note.js';
 import { useExtras } from '../../hooks/use-extras.js';
 import { useFieldHistory } from '../../hooks/use-field-history.js';
+import { useCopyToGoogleDocs, useGoogleIntegration } from '../../hooks/use-google.js';
 import { useHideCheckboxes } from '../../hooks/use-hide-checkboxes.js';
 import { useKeyScope } from '../../hooks/use-key-scope.js';
 import { useKeepCompact } from '../../hooks/use-layout.js';
@@ -331,6 +332,8 @@ function EditorBody({
   const viewOnly = isViewer(note);
   const canEdit = canEditContent(note);
   const extras = useExtras();
+  const google = useGoogleIntegration();
+  const copyToGoogleDocs = useCopyToGoogleDocs();
   const compact = useKeepCompact();
   // Below 600px Keep packs the bottom bar (40px apart instead of 50) and
   // draws the pin 5px nearer the edge, so "Close" still fits.
@@ -1572,6 +1575,17 @@ function EditorBody({
                             onClick={() => void grabImageText()}
                           >
                             {t('grabImageText')}
+                          </Menu.Item>
+                        )}
+                        {google.available && (
+                          <Menu.Item
+                            className={keepMenuItemClass}
+                            onClick={() => {
+                              autosave.flush();
+                              void copyToGoogleDocs(note.id);
+                            }}
+                          >
+                            {t('copyToGoogleDocs')}
                           </Menu.Item>
                         )}
                         <Menu.Item

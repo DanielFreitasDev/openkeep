@@ -78,6 +78,13 @@ export const userSettings = pgTable(
      * empty means nobody is accepted.
      */
     inboundEmailSenders: text().array().notNull().default(sql`'{}'::text[]`),
+    /**
+     * Keep this account's reminders as tasks in Google Tasks (Keep's own
+     * behaviour). Off by default, and only turned on through
+     * /api/integrations/google/tasks-sync, which checks the grant first — so
+     * it is not part of the PATCH-able settings DTO.
+     */
+    googleTasksSync: boolean().notNull().default(false),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()
       .defaultNow()

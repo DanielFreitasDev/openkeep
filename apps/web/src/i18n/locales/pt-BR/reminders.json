@@ -63,5 +63,6 @@
   "calendarProtected": "Nota protegida",
   "calendarError": "Não foi possível carregar o calendário.",
   "calendarRetry": "Tentar novamente",
-  "calendarTruncated": "Alguns lembretes recorrentes mostram só as primeiras ocorrências deste mês."
+  "calendarTruncated": "Alguns lembretes recorrentes mostram só as primeiras ocorrências deste mês.",
+  "savedInGoogleTasks": "Os lembretes ficam salvos no Google Tarefas"
 }

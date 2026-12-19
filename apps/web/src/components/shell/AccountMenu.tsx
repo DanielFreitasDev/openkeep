@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useExtras } from '../../hooks/use-extras.js';
+import { useGoogleIntegration } from '../../hooks/use-google.js';
 import { adminMeQuery } from '../../lib/admin-api.js';
 import { authClient } from '../../lib/auth-client.js';
 import { emailToNoteQuery } from '../../lib/email-to-note-api.js';
@@ -30,6 +31,8 @@ export function AccountMenu() {
   // An OpenKeep extra, and one only an operator can make real: the entry
   // exists once extras are on AND this instance has a receiver configured.
   const { data: emailToNote } = useQuery({ ...emailToNoteQuery, enabled: extras });
+  // Only on an instance with a Google client: elsewhere there is nothing to connect.
+  const { available: google } = useGoogleIntegration();
 
   const user = session?.user;
   const initial = (user?.name || user?.email || '?').charAt(0).toUpperCase();
@@ -104,6 +107,11 @@ export function AccountMenu() {
                 onClick={() => setActiveDialog('email-to-note')}
               >
                 {t('emailToNote')}
+              </Menu.Item>
+            )}
+            {google && (
+              <Menu.Item className={keepMenuItemClass} onClick={() => setActiveDialog('google')}>
+                {t('google')}
               </Menu.Item>
             )}
             {adminMe?.admin && (

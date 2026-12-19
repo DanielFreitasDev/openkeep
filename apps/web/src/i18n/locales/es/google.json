@@ -1,0 +1,20 @@
+{
+  "title": "Google",
+  "hint": "Copia notas en Documentos de Google y guarda tus recordatorios en Google Tasks. OpenKeep pide a Google cada permiso la primera vez que usas la función que lo necesita, y solo ese.",
+  "statusConnected": "Conectado a la cuenta de Google {{email}}.",
+  "statusReconnect": "Google ya no acepta el acceso de OpenKeep. Vuelve a conectarte para seguir usando Documentos de Google y Google Tasks.",
+  "statusDisconnected": "Sin conectar. Se te pedirá la conexión la primera vez que copies una nota en Documentos de Google o actives Google Tasks.",
+  "reconnect": "Volver a conectar",
+  "docsTitle": "Documentos de Google",
+  "docsAllowed": "\"Copiar en Documentos de Google\", en el menú de la nota, crea un documento en tu Google Drive.",
+  "docsNotYet": "\"Copiar en Documentos de Google\", en el menú de la nota, pide acceso a los documentos que crea la primera vez que lo usas.",
+  "tasksTitle": "Google Tasks",
+  "tasksSync": "Guardar recordatorios en Google Tasks",
+  "tasksHint": "Cada recordatorio que creas también se convierte en una tarea de \"Mis tareas\", con un enlace a la nota. Google Tasks solo guarda el día; la hora se queda en OpenKeep, que es quien te avisa.",
+  "disconnect": "Desconectar Google",
+  "disconnectHint": "OpenKeep pierde el acceso a tu cuenta de Google. Los documentos y las tareas ya creados se quedan en Google.",
+  "disconnected": "Google desconectado",
+  "wrongAccount": "Elige la cuenta de Google que usa {{email}}, el correo de tu cuenta de OpenKeep.",
+  "connectCancelled": "No se ha conectado Google.",
+  "connectFailed": "No se ha podido conectar con Google. Inténtalo de nuevo más tarde."
+}

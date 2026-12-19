@@ -1367,13 +1367,63 @@
         }
       ]
     },
+    "GOOG-01": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "GOOG-01",
+          "section": "Google integrations",
+          "line": 268
+        }
+      ]
+    },
+    "GOOG-02": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "GOOG-02",
+          "section": "Google integrations",
+          "line": 269
+        }
+      ]
+    },
+    "GOOG-03": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "GOOG-03",
+          "section": "Google integrations",
+          "line": 270
+        }
+      ]
+    },
+    "GOOG-04": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "GOOG-04",
+          "section": "Google integrations",
+          "line": 271
+        }
+      ]
+    },
+    "GOOG-05": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "GOOG-05",
+          "section": "Google integrations",
+          "line": 272
+        }
+      ]
+    },
     "PROMO-01": {
       "ambiguous": false,
       "uids": [
         {
           "uid": "PROMO-01",
           "section": "Onboarding and notices",
-          "line": 266
+          "line": 278
         }
       ]
     },
@@ -1383,7 +1433,7 @@
         {
           "uid": "PROMO-02",
           "section": "Onboarding and notices",
-          "line": 267
+          "line": 279
         }
       ]
     },
@@ -1393,7 +1443,7 @@
         {
           "uid": "MEDIA-01",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 275
+          "line": 287
         }
       ]
     },
@@ -1403,7 +1453,7 @@
         {
           "uid": "MEDIA-02",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 276
+          "line": 288
         }
       ]
     },
@@ -1413,7 +1463,7 @@
         {
           "uid": "MEDIA-03",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 277
+          "line": 289
         }
       ]
     },
@@ -1423,7 +1473,7 @@
         {
           "uid": "MEDIA-04",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 278
+          "line": 290
         }
       ]
     },
@@ -1433,7 +1483,7 @@
         {
           "uid": "MEDIA-05",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 279
+          "line": 291
         }
       ]
     },
@@ -1443,7 +1493,7 @@
         {
           "uid": "MEDIA-06",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 280
+          "line": 292
         }
       ]
     },
@@ -1453,7 +1503,7 @@
         {
           "uid": "EXTRA-01",
           "section": "OpenKeep extras switch",
-          "line": 286
+          "line": 298
         }
       ]
     },
@@ -1463,7 +1513,7 @@
         {
           "uid": "EXTRA-02",
           "section": "OpenKeep extras switch",
-          "line": 287
+          "line": 299
         }
       ]
     }
@@ -1527,6 +1577,7 @@
     "outgoing-webhooks": "RD41",
     "icalendar-ics-feed-of-reminders": "RD42",
     "create-a-note-by-email": "R16",
+    "google-integrations-copy-to-google-docs-and-reminders-in-google-tasks": "RD47",
     "admin-panel-routes": "RD43",
     "generic-oidc-sso-authentik-keycloak-pocket-id": "R17",
     "passkeys-2fa": "R18",

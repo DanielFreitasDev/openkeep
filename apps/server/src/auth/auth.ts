@@ -243,6 +243,11 @@ export function createAuth(config: Config, db: Db) {
       ...(oidc ? [oidcPlugin(oidc)] : []),
     ],
     account: {
+      // Google's tokens now carry Drive and Tasks access (the integrations),
+      // so every provider token is encrypted at rest with the auth secret.
+      // Rows written before this read as they are (Better Auth tells the two
+      // apart) and are encrypted on their next write.
+      encryptOAuthTokens: true,
       accountLinking: {
         // OpenKeep never verifies an email itself, so Better Auth's default
         // (link only into a locally verified account) would make the

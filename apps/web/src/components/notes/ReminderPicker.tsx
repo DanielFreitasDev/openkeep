@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import arrowBackSvg from '../../assets/icons/arrow-back.svg?raw';
 import dropSvg from '../../assets/icons/arrow-drop-down.svg?raw';
 import clockSvg from '../../assets/icons/clock.svg?raw';
+import { useGoogleIntegration } from '../../hooks/use-google.js';
 import { requestPushPermission } from '../../hooks/use-push.js';
 import { useReminderMutations } from '../../hooks/use-reminder-mutations.js';
 import { settingsQuery } from '../../lib/queries.js';
@@ -125,6 +126,8 @@ function ReminderMenu({
 }) {
   const { t, i18n } = useTranslation('reminders');
   const { data: settings } = useQuery(settingsQuery);
+  // Keep's own line when reminders also go to Google Tasks.
+  const { integration: google } = useGoogleIntegration();
   const now = new Date();
   const morning = settings?.reminderMorning ?? '08:00';
   const afternoon = settings?.reminderAfternoon ?? '13:00';
@@ -145,7 +148,7 @@ function ReminderMenu({
         {t('remindLater')}
       </div>
       <div className="px-[15px] pb-[15px] text-(--k-reminder-title) text-[13px] leading-[15px]">
-        {t('savedHere')}
+        {google?.tasksSync ? t('savedInGoogleTasks') : t('savedHere')}
       </div>
       {laterToday && (
         <MenuRow

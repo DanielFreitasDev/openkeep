@@ -48,6 +48,17 @@ const EnvSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
+  /**
+   * Test seam, never for a real deploy: send every server-side call to Google
+   * (token exchange, Drive, Tasks, revocation) to a fake Google at this origin.
+   * The e2e suite and the integration tests set it; production refuses to boot
+   * with it.
+   */
+  GOOGLE_TEST_ORIGIN: z
+    .url()
+    .refine((v) => /^https?:\/\//.test(v), 'GOOGLE_TEST_ORIGIN must start with http:// or https://')
+    .transform((v) => v.replace(/\/+$/, ''))
+    .optional(),
   GITHUB_CLIENT_ID: z.string().optional(),
   GITHUB_CLIENT_SECRET: z.string().optional(),
   /**
@@ -334,6 +345,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const cfg = parsed.data;
   if ((cfg.GOOGLE_CLIENT_ID === undefined) !== (cfg.GOOGLE_CLIENT_SECRET === undefined)) {
     throw new Error('GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together');
+  }
+  if (cfg.GOOGLE_TEST_ORIGIN !== undefined && cfg.NODE_ENV === 'production') {
+    throw new Error('GOOGLE_TEST_ORIGIN is a test seam and cannot be set in production');
   }
   if ((cfg.GITHUB_CLIENT_ID === undefined) !== (cfg.GITHUB_CLIENT_SECRET === undefined)) {
     throw new Error('GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET must be set together');

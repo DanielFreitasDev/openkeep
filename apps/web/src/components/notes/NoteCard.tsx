@@ -20,6 +20,7 @@ import unarchiveSvg from '../../assets/icons/unarchive.svg?raw';
 import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js';
 import { useNoteFromTemplate } from '../../hooks/use-create-note.js';
 import { useExtras } from '../../hooks/use-extras.js';
+import { useCopyToGoogleDocs, useGoogleIntegration } from '../../hooks/use-google.js';
 import { useHideCheckboxes } from '../../hooks/use-hide-checkboxes.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
 import { usePrintNote } from '../../hooks/use-print-note.js';
@@ -106,6 +107,8 @@ export const NoteCard = memo(function NoteCard({
   const protection = useProtectionMutations();
   const isOpenInEditor = useUiStore((s) => s.openEditorNoteId === note.id);
   const extras = useExtras();
+  const google = useGoogleIntegration();
+  const copyToGoogleDocs = useCopyToGoogleDocs();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showLabelPicker, setShowLabelPicker] = useState(false);
@@ -541,6 +544,14 @@ export const NoteCard = memo(function NoteCard({
                           {note.type === 'list'
                             ? t('editor:hideCheckboxes')
                             : t('editor:showCheckboxes')}
+                        </Menu.Item>
+                      )}
+                      {google.available && (
+                        <Menu.Item
+                          className={keepMenuItemClass}
+                          onClick={() => void copyToGoogleDocs(note.id)}
+                        >
+                          {t('editor:copyToGoogleDocs')}
                         </Menu.Item>
                       )}
                       <Menu.Item

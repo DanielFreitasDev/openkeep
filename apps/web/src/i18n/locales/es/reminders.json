@@ -69,5 +69,6 @@
   "calendarProtected": "Nota protegida",
   "calendarError": "No se pudo cargar el calendario.",
   "calendarRetry": "Reintentar",
-  "calendarTruncated": "Algunos recordatorios repetidos solo muestran sus primeras repeticiones este mes."
+  "calendarTruncated": "Algunos recordatorios repetidos solo muestran sus primeras repeticiones este mes.",
+  "savedInGoogleTasks": "Los recordatorios se guardan en Google Tasks"
 }

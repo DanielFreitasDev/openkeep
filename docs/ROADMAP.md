@@ -1098,6 +1098,20 @@ a conscious divergence from Keep → when delivered, mark 🔀 in PARITY.md.
   event and the webhooks are the ordinary ones. Not done: SPF/DKIM verification in-process, per-account rate
   limits, non-image attachments, reply-by-email.
 
+- [x] **Google integrations: Copy to Google Docs and reminders in Google Tasks** *(impact medium · effort M)* — done on 2026-12-19
+  Keep web's two Google hooks, for instances whose operator configured a Google client (reverses the §4 entry for
+  these two; Calendar, Assistant and the side panel stay out).
+  **Delivered:** the grant is Better Auth's `linkSocial` with incremental scopes (`drive.file` on the first copy,
+  `tasks` when the sync is switched on), offline access, tokens encrypted in the `account` row; OpenKeep refreshes
+  and revokes them itself so "revoked" reads "Connect again" and an outage reads "try later". "Copy to Google Docs"
+  sits in the editor's and the card's More menu where Keep has it, with Keep's two snackbars and "Open Doc"; the Doc
+  (Drive HTML import) holds the pictures, an empty line, the bold title heading and the body, checklists as ☐/☑.
+  "Save reminders in Google Tasks" (account menu → Google, off by default) mirrors each reminder as a task titled
+  "<title> - <text>" with a link back, through an idempotent, retried pg-boss reconciliation; the reminder menu
+  then shows Keep's line. Tested against a fake Google (OAuth, Drive, Tasks) in the integration tests and e2e
+  (DECISIONS #54). Not done: the Tasks time of day (not in the public API), two-way sync, a multi-note copy from the
+  selection bar, updating a task when only the note's text changes.
+
 ### 3.5 Self-hosting and administration
 
 - [x] **Admin panel/routes** *(impact high · effort M/L)* — done on 2026-08-01

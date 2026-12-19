@@ -64,7 +64,7 @@ Set `APP_URL` to the exact public origin — cookies are `Secure` when it is htt
 
 | Variable | Enables |
 |---|---|
-| `GOOGLE_CLIENT_ID/SECRET`, `GITHUB_CLIENT_ID/SECRET` | OAuth sign-in buttons |
+| `GOOGLE_CLIENT_ID/SECRET`, `GITHUB_CLIENT_ID/SECRET` | OAuth sign-in buttons. A Google client also turns on the Google integrations — Copy to Google Docs and reminders in Google Tasks (see "Google sign-in and integrations") |
 | `OIDC_ISSUER` or `OIDC_DISCOVERY_URL`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_SCOPES`, `OIDC_BUTTON_LABEL`, `OIDC_ACCOUNT_LINKING` | Single sign-on with your own OpenID Connect provider (see below) |
 | `DISABLE_PASSWORD_SIGNUP` | `true` closes the email/password sign-up form; accounts then come only through a provider |
 | `SMTP_URL`, `SMTP_FROM` | Password-reset emails |
@@ -79,6 +79,28 @@ Set `APP_URL` to the exact public origin — cookies are `Secure` when it is htt
 | `OCR_ENGINE`, `OCR_LANGUAGES`, `OCR_TESSERACT_PATH`, `OCR_TESSDATA_DIR`, `OCR_TIMEOUT_SECONDS` | Reading the text in pictures: "Grab image text" and search inside images (see "Reading pictures and recordings"). **On in the Docker image**; off elsewhere until `OCR_ENGINE=tesseract`. |
 | `TRANSCRIBE_URL`, `TRANSCRIBE_API_KEY`, `TRANSCRIBE_MODEL`, `TRANSCRIBE_LANGUAGE`, `TRANSCRIBE_TIMEOUT_SECONDS` | Transcribing recordings with a server you run or choose (see below). Off unless `TRANSCRIBE_URL` is set. |
 | `INBOUND_EMAIL_DOMAIN`, `INBOUND_SMTP_ENABLED`, `INBOUND_SMTP_HOST`, `INBOUND_SMTP_PORT`, `INBOUND_SMTP_TLS_KEY_FILE`, `INBOUND_SMTP_TLS_CERT_FILE`, `INBOUND_EMAIL_HTTP_SECRET`, `INBOUND_EMAIL_MAX_SIZE_MB`, `INBOUND_EMAIL_TRUSTED_RELAY` | Create a note by email (see "Receiving email" below). Off unless a domain **and** an adapter are set. |
+
+## Google sign-in and integrations
+
+One Google OAuth client serves both "Continue with Google" and the integrations (Copy to Google Docs, reminders in Google Tasks). In the [Google Cloud console](https://console.cloud.google.com/):
+
+1. **APIs & Services → Library**: enable the **Google Drive API** and the **Google Tasks API**. (Docs are created through Drive's import, so the Google Docs API is not needed.)
+2. **OAuth consent screen** (Google Auth Platform → Branding / Audience / Data access): app name and support email; add the scopes `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`, `https://www.googleapis.com/auth/drive.file` and `https://www.googleapis.com/auth/tasks`. While the app is in **Testing**, only the listed test users can connect and Google ends their refresh tokens after 7 days (people then see "Connect again"); **publish** it for longer-lived grants. `drive.file` is non-sensitive; `tasks` is sensitive, so an app published for more than a hundred people outside your Workspace needs Google's verification — a personal or family instance stays under that.
+3. **Credentials → Create OAuth client ID → Web application**:
+   - Authorized JavaScript origin: your `APP_URL` (e.g. `https://keep.example.com`).
+   - Authorized redirect URI: `https://keep.example.com/api/auth/callback/google` — the only one; the integrations reuse it.
+4. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` and restart.
+
+How the integrations behave:
+
+- **Nothing is asked up front.** Signing in with Google asks for the basic profile only. The first "Copy to Google Docs" asks for `drive.file` (only the files OpenKeep creates, never the rest of Drive); turning on "Save reminders in Google Tasks" (account menu → Google) asks for `tasks`. The person returns to where they were and the action finishes.
+- **The Google account must use the same email as the OpenKeep account** (Better Auth's linking rule; a password account gets Google linked as a sign-in method too). A different Google account is refused with an explanation.
+- **Tokens stay on the server**, in Better Auth's `account` row, encrypted with `BETTER_AUTH_SECRET` (rotating that secret means people connect again). Notes go only to the Google account of the person who asked.
+- **Disconnect** (account menu → Google) revokes OpenKeep's grant at Google and stops the Tasks sync; Docs and tasks already created stay in Google. A grant revoked from the Google side shows "Connect again".
+- **Google Tasks keeps only the due date**; the reminder's time, its recurrence and the notification stay in OpenKeep. The sync is one-way, and runs in the background (retried with backoff when Google is down), so a reminder never fails because of Google.
+- Upgrading an instance that already had Google sign-in: enable the two APIs and add the two scopes to the consent screen; the client and redirect URI stay as they are.
+
+`GOOGLE_TEST_ORIGIN` exists only for the test suites (it points every Google call at a fake Google) and is refused in production.
 
 ## Single sign-on (OpenID Connect)
 

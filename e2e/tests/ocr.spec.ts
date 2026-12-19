@@ -58,13 +58,15 @@ test("Keep's More menu offers Grab image text only for a note with a picture, in
 
   await attachImage(page, 'ocr-pt.png');
   menu = await openMore(page);
-  // Keep's items in Keep's order; "Copy to Google Docs" has no place here.
+  // Keep's items in Keep's order. The e2e instance has a (fake) Google client,
+  // so "Copy to Google Docs" sits where Keep has it, after Grab image text.
   await expect(menu.getByRole('menuitem')).toHaveText([
     'Add label',
     'Add drawing',
     'Make a copy',
     'Show checkboxes',
     'Grab image text',
+    'Copy to Google Docs',
     'Version history',
     'Delete note',
   ]);

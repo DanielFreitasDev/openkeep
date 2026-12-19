@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { GOOGLE_ENV } from './tests/google-env.js';
 import { EMAIL_ENV } from './tests/inbound-email-env.js';
 import {
   MEDIA_ENV,
@@ -86,8 +87,9 @@ export default defineConfig({
       url: `http://localhost:${apiPort}/api/healthz`,
       // The note-by-email receiver is instance configuration: its HTTP adapter
       // (no port to fight over) lets email-to-note.spec.ts deliver a message.
-      // So are the media engines: Tesseract for OCR, the stub for transcripts.
-      env: { PORT: apiPort, ...EMAIL_ENV, ...MEDIA_ENV },
+      // So are the media engines (Tesseract for OCR, the stub for transcripts)
+      // and Google, a fake (google-env.ts) that google.spec.ts starts itself.
+      env: { PORT: apiPort, ...EMAIL_ENV, ...MEDIA_ENV, ...GOOGLE_ENV },
       reuseExistingServer: !process.env.CI,
       cwd: '..',
       timeout: 60_000,

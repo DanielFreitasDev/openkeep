@@ -419,11 +419,17 @@ test("the editor's More menu is the card's: Keep's items, extras only with the s
   page,
 }) => {
   await composeNote(page, { title: 'Menu note', body: 'text' });
+  // Keep's "Copy to Google Docs" is there when the instance has a Google
+  // client (the e2e API has a fake one, google-env.ts).
+  const meta = (await (await context.request.get('/api/meta')).json()) as {
+    oauth: { google: boolean };
+  };
   const keepItems = [
     'Add label',
     'Add drawing',
     'Make a copy',
     'Show checkboxes',
+    ...(meta.oauth.google ? ['Copy to Google Docs'] : []),
     'Version history',
     'Delete note',
   ];

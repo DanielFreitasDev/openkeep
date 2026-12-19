@@ -90,5 +90,10 @@
   "newTextAddedToEnd": "Novo texto adicionado ao final",
   "noImageText": "Nenhum texto encontrado na imagem",
   "grabImageTextFailed": "Não foi possível capturar o texto da imagem",
-  "tipUndoRedo": "Você pode desfazer e refazer as alterações com Ctrl + Z e Ctrl + Y."
+  "tipUndoRedo": "Você pode desfazer e refazer as alterações com Ctrl + Z e Ctrl + Y.",
+  "copyToGoogleDocs": "Copiar para o Google Docs",
+  "copyingToGoogleDocs": "Copiando para o Google Docs",
+  "copiedToGoogleDocs": "Copiada para o Google Docs",
+  "openDoc": "Abrir documento",
+  "copyToGoogleDocsFailed": "Não foi possível copiar para o Google Docs. Tente novamente mais tarde."
 }

@@ -80,6 +80,17 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...valid, GOOGLE_CLIENT_ID: 'id-only' })).toThrow(/together/);
   });
 
+  it('takes a fake Google origin outside production, without its trailing slash', () => {
+    const cfg = loadConfig({ ...valid, GOOGLE_TEST_ORIGIN: 'http://127.0.0.1:4555/' });
+    expect(cfg.GOOGLE_TEST_ORIGIN).toBe('http://127.0.0.1:4555');
+  });
+
+  it('refuses the fake Google origin in production', () => {
+    expect(() =>
+      loadConfig({ ...valid, NODE_ENV: 'production', GOOGLE_TEST_ORIGIN: 'http://127.0.0.1:4555' }),
+    ).toThrow(/GOOGLE_TEST_ORIGIN/);
+  });
+
   it('treats empty-string env vars as unset', () => {
     const cfg = loadConfig({
       ...valid,

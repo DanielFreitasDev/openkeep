@@ -90,5 +90,10 @@
   "newTextAddedToEnd": "New text added to the end",
   "noImageText": "No text found in the image",
   "grabImageTextFailed": "Couldn't grab the image text",
-  "tipUndoRedo": "You can undo and redo changes with Ctrl + Z and Ctrl + Y."
+  "tipUndoRedo": "You can undo and redo changes with Ctrl + Z and Ctrl + Y.",
+  "copyToGoogleDocs": "Copy to Google Docs",
+  "copyingToGoogleDocs": "Copying to Google Docs",
+  "copiedToGoogleDocs": "Copied to Google Docs",
+  "openDoc": "Open Doc",
+  "copyToGoogleDocsFailed": "Couldn't copy to Google Docs. Try again later."
 }

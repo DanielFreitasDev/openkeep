@@ -1,0 +1,20 @@
+{
+  "title": "Google",
+  "hint": "Copie notas para o Google Docs e mantenha seus lembretes no Google Tarefas. O OpenKeep pede cada permissão ao Google na primeira vez que você usa o recurso que precisa dela, e só essa.",
+  "statusConnected": "Conectado à Conta do Google {{email}}.",
+  "statusReconnect": "O Google não aceita mais o acesso do OpenKeep. Conecte de novo para continuar usando o Google Docs e o Google Tarefas.",
+  "statusDisconnected": "Não conectado. A conexão será pedida na primeira vez que você copiar uma nota para o Google Docs ou ativar o Google Tarefas.",
+  "reconnect": "Conectar de novo",
+  "docsTitle": "Google Docs",
+  "docsAllowed": "\"Copiar para o Google Docs\", no menu da nota, cria um documento no seu Google Drive.",
+  "docsNotYet": "\"Copiar para o Google Docs\", no menu da nota, pede acesso aos documentos que cria na primeira vez que você usa.",
+  "tasksTitle": "Google Tarefas",
+  "tasksSync": "Salvar lembretes no Google Tarefas",
+  "tasksHint": "Cada lembrete que você cria também vira uma tarefa em \"Minhas tarefas\", com um link para a nota. O Google Tarefas guarda só o dia; o horário fica no OpenKeep, que é quem avisa você.",
+  "disconnect": "Desconectar o Google",
+  "disconnectHint": "O OpenKeep perde o acesso à sua Conta do Google. Os documentos e as tarefas já criados continuam no Google.",
+  "disconnected": "Google desconectado",
+  "wrongAccount": "Escolha a Conta do Google que usa {{email}}, o e-mail da sua conta do OpenKeep.",
+  "connectCancelled": "O Google não foi conectado.",
+  "connectFailed": "Não foi possível conectar ao Google. Tente novamente mais tarde."
+}

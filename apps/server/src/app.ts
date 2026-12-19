@@ -19,6 +19,9 @@ import { getInstanceSettings } from './modules/admin/service.js';
 import { registerApiTokenRoutes } from './modules/api-tokens/routes.js';
 import { registerAttachmentRoutes } from './modules/attachments/routes.js';
 import { registerCalendarRoutes } from './modules/calendar/routes.js';
+import { routeGoogleTo } from './modules/google/http.js';
+import { registerGoogleRoutes } from './modules/google/routes.js';
+import type { EnqueueGoogleTasksSync } from './modules/google/tasks.js';
 import { registerImportExportRoutes } from './modules/import-export/routes.js';
 import { registerInboundEmailRoutes } from './modules/inbound-email/routes.js';
 import { registerItemRoutes } from './modules/items/routes.js';
@@ -58,6 +61,8 @@ export interface AppDeps {
   enqueueJob?: (queue: 'import-takeout' | 'export-user-data', jobId: string) => Promise<void>;
   /** Enqueue one webhook delivery (pg-boss in prod; direct in tests). */
   enqueueWebhook?: EnqueueWebhook;
+  /** Enqueue one Google Tasks reconciliation (pg-boss in prod; direct in tests). */
+  enqueueGoogleTasksSync?: EnqueueGoogleTasksSync;
   /** In-process realtime registry (created here when absent). */
   realtime?: Realtime;
   /**
@@ -75,6 +80,9 @@ export async function buildApp(config: Config, deps: AppDeps) {
     trustProxy: true,
     bodyLimit: 1024 * 1024,
   }).withTypeProvider<ZodTypeProvider>();
+
+  // Test seam only (loadConfig refuses it in production): Google is a fake.
+  if (config.GOOGLE_TEST_ORIGIN) routeGoogleTo(config.GOOGLE_TEST_ORIGIN);
 
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
@@ -173,11 +181,13 @@ export async function buildApp(config: Config, deps: AppDeps) {
   await registerAttachmentRoutes(app, deps.db, deps.storage, realtime, config, mediaText);
   registerMediaTextRoutes(app, deps.db, deps.storage, realtime, mediaText);
   registerLinkPreviewRoutes(app, deps.db, deps.enqueueLinkPreview ?? (async () => {}));
-  registerReminderRoutes(app, deps.db, config, realtime);
+  const enqueueGoogleTasksSync = deps.enqueueGoogleTasksSync ?? (async () => {});
+  registerReminderRoutes(app, deps.db, config, realtime, enqueueGoogleTasksSync);
   registerCalendarRoutes(app, deps.db, config);
   registerSharingRoutes(app, deps.db, realtime, config, deps.storage);
   registerImportExportRoutes(app, deps.db, deps.storage, deps.enqueueJob ?? (async () => {}));
   registerInboundEmailRoutes(app, deps.db, config, deps.storage, realtime);
+  registerGoogleRoutes(app, deps.db, config, deps.storage, enqueueGoogleTasksSync);
   registerMcp(app, config, deps.db);
 
   // Production: serve the built SPA same-origin with the strict CSP.

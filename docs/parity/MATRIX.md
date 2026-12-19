@@ -20,12 +20,12 @@ brackets, of pixels off by more than 40/255), same data in both apps.
 
 | Count | Total | Detail |
 |---|---|---|
-| Matrix rows | 122 | matrix-visual-functional: 118, matrix-visual: 4 |
-| Visual parity | 122 | validated 106, partial 0, pending 6, divergent 5, blocked 0, not stated 5 |
-| Functional parity | 122 | validated 102, partial 4, pending 2, divergent 3, blocked 0, not stated 11 |
-| Texts (wording rows) |  12 | fixed 11, deliberate 1, pinned by a test file 11 |
-| Tests |  36 | distinct test files cited; 71 records cite one, 30 only a manual proof, 29 only a generic claim, 19 none |
-| Roadmap |  71 | done 58, open 13 |
+| Matrix rows | 127 | matrix-visual-functional: 123, matrix-visual: 4 |
+| Visual parity | 127 | validated 111, partial 0, pending 6, divergent 5, blocked 0, not stated 5 |
+| Functional parity | 127 | validated 105, partial 6, pending 2, divergent 3, blocked 0, not stated 11 |
+| Texts (wording rows) |  12 | fixed 12, deliberate 0, pinned by a test file 12 |
+| Tests |  40 | distinct test files cited; 77 records cite one, 30 only a manual proof, 29 only a generic claim, 18 none |
+| Roadmap |  72 | done 59, open 13 |
 
 <!-- parity:summary:end -->
 
@@ -235,7 +235,7 @@ already shared, 50 English twins matched; the rest are fixed and pinned in
 | EN-07 | Creation tooltip | Created yesterday, 7:11 PM / Criação: ontem, 19:11 | Created Jul 1, 2026 / Criada em … | fixed |
 | EN-08 | Search controls (pt-BR) | Pesquisa (placeholder Pesquisar) | Pesquisar | fixed |
 | EN-09 | Trash action (pt-BR) | Esvaziar lixeira | Esvaziar Lixeira | fixed |
-| EN-10 | Google-only | "Copy to Google Docs", "Google apps", Tasks lines | Not offered | deliberate |
+| EN-10 | Google-only | "Copy to Google Docs" / "Copiar para o Google Docs", "Copying to Google Docs", "Copied to Google Docs", "Open Doc"; the Tasks line "Os lembretes ficam salvos no Google Tarefas"; "Google apps" | Not offered; on an instance with a Google client the Docs strings and the Tasks line now ship (pt-BR verbatim; the English is provisional and **unverified** on keep.google.com); "Google apps" (the side panel) stays out | fixed |
 | EN-11 | Dark-theme card | "Dark theme is here" · "Enjoy a more comfortable reading experience. Toggle it on or off in Settings." · "Turn it on" / pt-BR unchanged | "Dark theme is available" · "Get a much better reading experience. Turn it on or off in Settings." · "Turn on" (a translation) | fixed |
 | EN-12 | List indent tip | "To indent, drag the items on your list or use the shortcut CTRL + ]." / pt-BR unchanged | "To indent, drag your list items or use the CTRL + ] shortcut." (a translation) | fixed |
 
@@ -268,15 +268,27 @@ already shared, 50 English twins matched; the rest are fixed and pinned in
 
 | ID | Screen | Precondition | Action | Expected (Keep) | Current (OpenKeep) | Evidence | Difference | Priority | Files | Test | Visual | Functional |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| REM-01 | Reminder menu | Card hovered | Click "Criar lembrete" | Square 302px box (1px `rgba(0,0,0,.2)`, menu shadow) at the button's corner: "Lembrar depois", a line on where reminders live, 35px Roboto 13 rows 5px apart (later today while ahead, tomorrow, next Monday) with the time right, "Escolher data e hora" behind a 15px clock; the pick view swaps in three underlined 250px fields (calendar; Manhã/Tarde/Final de tarde/Noite/Personalizado; repeat) and "Salvar" | Same; OpenKeep says reminders are kept in OpenKeep (Keep: Google Tasks); Keep's "O dia todo" is not offered | observed | Menu box exact, title 0.00%, rows 0.29%; pick box 300×239, footer 0.10% | P2 | `notes/ReminderPicker.tsx` | e2e | validated (integration line differs) | validated |
+| REM-01 | Reminder menu | Card hovered | Click "Criar lembrete" | Square 302px box (1px `rgba(0,0,0,.2)`, menu shadow) at the button's corner: "Lembrar depois", a line on where reminders live, 35px Roboto 13 rows 5px apart (later today while ahead, tomorrow, next Monday) with the time right, "Escolher data e hora" behind a 15px clock; the pick view swaps in three underlined 250px fields (calendar; Manhã/Tarde/Final de tarde/Noite/Personalizado; repeat) and "Salvar" | Same; OpenKeep says reminders are kept in OpenKeep (Keep: Google Tasks), and Keep's own line "Os lembretes ficam salvos no Google Tarefas" once the person turns on the Google Tasks sync (GOOG-03); Keep's "O dia todo" is not offered | observed | Menu box exact, title 0.00%, rows 0.29%; pick box 300×239, footer 0.10% | P2 | `notes/ReminderPicker.tsx` | e2e | validated (integration line differs) | validated |
 | SHARE-01 | Collaborator dialog | Note open | Click "Colaborador" | Takes the editor's place at its top: 600px, radius 8, "Colaboradores" (Roboto 18 w500) over a 15% rule; owner row (40px avatar in a 2px ring, bold name, "(Proprietário)", address `#5f6368`); add row with a 40px outlined ring and "Pessoa ou e-mail para compartilhamento"; 56px footer at 7% black with Cancelar / Salvar; Enter lines people up, Save sends, Cancel returns to the note | Same; with extras, the immediate dialog with roles and a public link | observed | Box identical (420,210,600×257); title, footer 0.00%, add row 0.24%, dark 0.00–0.22% | P1 | `notes/ShareDialog.tsx`, `notes/EditorModal.tsx` | `collaboration.spec.ts` | validated | validated |
+
+## Google integrations
+
+Offered only when the instance has a Google client (`GOOGLE_CLIENT_ID`); otherwise nothing below renders. Keep is a Google app and needs no connection; OpenKeep asks for each Google scope the first time its feature is used.
+
+| ID | Screen | Precondition | Action | Expected (Keep) | Current (OpenKeep) | Evidence | Difference | Priority | Files | Test | Visual | Functional |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| GOOG-01 | Editor, card | Note open (or card hovered) | More | "Copiar para o Google Docs" after "Mostrar caixas de seleção" (and "Capturar texto da imagem" with an image), before "Histórico de versões" | Same position in both menus; English "Copy to Google Docs" unverified | observed | integration (shown only with a Google client) | P2 | `notes/EditorModal.tsx`, `notes/NoteCard.tsx` | `google.spec.ts` | validated | validated |
+| GOOG-02 | Editor | Google connected | Click "Copiar para o Google Docs" | Snackbar "Copiando para o Google Docs" for 1–2 s, then "Copiada para o Google Docs" with "Abrir documento" and ×; no tab opens; the editor stays open. The Doc is named after the title and holds the images, an empty line, the title as a bold heading (in the outline), then the body | Same flow and Doc structure (HTML converted by Drive; checklists as ☐/☑ lines, done ones struck; labels left out). Not connected: Google's consent screen for `drive.file`, then the copy finishes on return. Failure: "Couldn't copy to Google Docs. Try again later." English wording unverified | observed | the first copy needs a consent round trip (integration) | P2 | `hooks/use-google.ts`, `server/modules/google/docs.ts` | `google.spec.ts`, `google.test.ts`, `docs.test.ts` | validated (snackbar) | partial (Doc structure checked against the fake Drive; real Drive pending) |
+| GOOG-03 | Reminder menu, Google Tasks | Tasks sync on | Set "Amanhã" on "OKP lembrete Tarefas" / "teste sintético de lembrete" | Line "Os lembretes ficam salvos no Google Tarefas"; task "OKP lembrete Tarefas - teste sintético de lembrete" in "Minhas tarefas", due "Amanhã, 08:00", Keep link chip | Same line and task title, link to the note in the task's notes; due date only (the public Tasks API drops the time), the time stays in OpenKeep, which still notifies; one-way (completing the task in Google does not finish the reminder) | observed | integration; time-of-day and the link chip are not available to the public API | P2 | `notes/ReminderPicker.tsx`, `server/modules/google/tasks.ts` | `google.spec.ts`, `google.test.ts`, `tasks.test.ts` | validated | partial (fake Tasks API; real Tasks pending) |
+| GOOG-04 | Account menu → Google | Instance with a Google client | Open | (Keep: none — the Google account is Keep's own) | Connection state, "Save reminders in Google Tasks", "Connect again" after Google revoked the grant, "Disconnect Google" (revokes at Google) | inferred | OpenKeep-only surface (integration) | P3 | `shell/GoogleDialog.tsx` | `google.spec.ts` | validated (integration) | validated |
+| GOOG-05 | Everywhere | No Google client | — | — | No Docs item, no Google entry, OpenKeep's own reminder line; the integration status is never fetched | inferred | none | P2 | `hooks/use-google.ts` | `google.spec.ts` | validated | validated |
 
 ## Onboarding and notices
 
 | ID | Screen | Precondition | Action | Expected (Keep) | Current (OpenKeep) | Evidence | Difference | Priority | Files | Test | Visual | Functional |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | PROMO-01 | Notes | Dark theme never enabled | Load | "O tema escuro está disponível" card (Entendi / Ativar) at the head of the grid: 32px under the composer (20 below 600px), two columns wide, 24px above the sections; Google Sans 16/24 medium title, Roboto 14/20 #3c4043 words, 64px picture | Same; turning dark on anywhere retires it; the picture is OpenKeep's own; two of today's 16px-gutter columns (496px) where the old capture shows 488 (an 8px gutter Keep no longer uses); English wording read off Keep on a new English account (2026-12-19): "Dark theme is here", "Enjoy a more comfortable reading experience. Toggle it on or off in Settings.", "Got it", "Turn it on" | observed | title, words, buttons and corner 0.00%; top, caption and first card on Keep's pixels at 1280 and 480 | P3 | `notes/DarkThemePromo.tsx`, `routes/_shell/index.tsx`, `grid/NotesGrid.tsx` | `tips.spec.ts`, `a11y.spec.ts` | validated (artwork declared) | validated |
-| PROMO-02 | Editor | First note opened | Open | "Novidade! Os lembretes agora estão no Google Tarefas" banner | Not applicable | observed | integration (Google Tasks) | P3 | — | — | validated (integration) | validated (integration) |
+| PROMO-02 | Editor | First note opened | Open | "Novidade! Os lembretes agora estão no Google Tarefas" banner | Not shown: the Google Tasks sync is opt-in (account menu → Google, GOOG-03), so there is no migration to announce | observed | integration (Google Tasks, opt-in) | P3 | — | — | validated (integration) | validated (integration) |
 
 ## Pictures and recordings (OCR, transcription)
 

@@ -1,0 +1,20 @@
+{
+  "title": "Google",
+  "hint": "Copy notes to Google Docs and keep your reminders in Google Tasks. OpenKeep asks Google for each permission the first time you use the feature that needs it, and only for that.",
+  "statusConnected": "Connected to the Google account {{email}}.",
+  "statusReconnect": "Google no longer accepts OpenKeep's access. Connect again to keep using Google Docs and Google Tasks.",
+  "statusDisconnected": "Not connected. You'll be asked to connect the first time you copy a note to Google Docs or turn on Google Tasks.",
+  "reconnect": "Connect again",
+  "docsTitle": "Google Docs",
+  "docsAllowed": "\"Copy to Google Docs\" in a note's menu creates a Doc in your Google Drive.",
+  "docsNotYet": "\"Copy to Google Docs\" in a note's menu asks for access to the Docs it creates the first time you use it.",
+  "tasksTitle": "Google Tasks",
+  "tasksSync": "Save reminders in Google Tasks",
+  "tasksHint": "Each reminder you set also becomes a task in \"My Tasks\", with a link back to the note. Google Tasks keeps only the day; the time stays in OpenKeep, which is what notifies you.",
+  "disconnect": "Disconnect Google",
+  "disconnectHint": "OpenKeep loses its access to your Google account. Docs and tasks already created stay in Google.",
+  "disconnected": "Google disconnected",
+  "wrongAccount": "Choose the Google account that uses {{email}}, the email of your OpenKeep account.",
+  "connectCancelled": "Google wasn't connected.",
+  "connectFailed": "Couldn't connect to Google. Try again later."
+}

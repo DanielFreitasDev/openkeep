@@ -55,6 +55,15 @@ function inOrder<T>(noteId: string, run: () => Promise<T>): Promise<T> {
   return result;
 }
 
+/**
+ * Resolves once every write already queued for this note has settled — what a
+ * server-side read of the note (Copy to Google Docs) waits for, so it copies
+ * what the person just typed rather than the save before it.
+ */
+export function noteWritesSettled(noteId: string): Promise<void> {
+  return (noteWriteChain.get(noteId) ?? Promise.resolve()).then(() => undefined);
+}
+
 /** Re-fires a keyed mutation (defaults supply the lifecycle); errors re-toast. */
 function refire(queryClient: QueryClient, mutationKey: readonly string[], variables: unknown) {
   const observer = new MutationObserver<unknown, Error, unknown>(queryClient, {

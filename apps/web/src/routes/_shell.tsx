@@ -12,6 +12,7 @@ import { SnackbarHost } from '../components/SnackbarHost.js';
 import { AdminDialog } from '../components/shell/AdminDialog.js';
 import { ApiTokensDialog } from '../components/shell/ApiTokensDialog.js';
 import { EmailToNoteDialog } from '../components/shell/EmailToNoteDialog.js';
+import { GoogleDialog } from '../components/shell/GoogleDialog.js';
 import { ImportExportDialog } from '../components/shell/ImportExportDialog.js';
 import { OfflineBanner } from '../components/shell/OfflineBanner.js';
 import { SecurityDialog } from '../components/shell/SecurityDialog.js';
@@ -24,6 +25,7 @@ import { WebhooksDialog } from '../components/shell/WebhooksDialog.js';
 import { useAppKeys } from '../hooks/use-app-keys.jsx';
 import { useComposeShortcut } from '../hooks/use-compose-shortcut.js';
 import { useDraftRestore } from '../hooks/use-draft-restore.js';
+import { useGoogleReturn } from '../hooks/use-google.js';
 import { useGridAutoScroll } from '../hooks/use-grid-auto-scroll.js';
 import { useKeepCompact } from '../hooks/use-layout.js';
 import { useMarqueeSelection } from '../hooks/use-marquee-selection.js';
@@ -96,6 +98,7 @@ function ShellLayout() {
   useDraftRestore();
   useComposeShortcut();
   useRevealExpiry();
+  useGoogleReturn();
   return (
     <div className="min-h-full">
       <TopBar />
@@ -122,6 +125,7 @@ function ShellLayout() {
       <SecurityDialog />
       <WebhooksDialog />
       <EmailToNoteDialog />
+      <GoogleDialog />
       <AdminDialog />
       <SelectionBar />
       <SnackbarHost />

@@ -9,6 +9,8 @@ import { trackJob } from '../lib/metrics.js';
 import type { Storage } from '../lib/storage.js';
 import type { QuotaOpts } from '../modules/attachments/service.js';
 import { runScheduledBackup } from '../modules/backup/service.js';
+import { googleConfigured } from '../modules/google/connection.js';
+import { syncReminderTask } from '../modules/google/tasks.js';
 import {
   cleanupExpiredExports,
   cleanupStaleImports,
@@ -207,6 +209,27 @@ export async function startJobs(
       }),
     );
   });
+
+  // Google Tasks mirror of reminders. `stately` with a per-(user, note)
+  // singleton key: at most one waiting and one running job per reminder, so a
+  // burst of edits collapses into one reconciliation and two never race to
+  // create the same task. Retries cover Google being briefly down.
+  if (googleConfigured(config)) {
+    await boss.createQueue('google-tasks-sync', {
+      policy: 'stately',
+      retryLimit: 5,
+      retryDelay: 30,
+      retryBackoff: true,
+      retryDelayMax: 3600,
+      expireInSeconds: 120,
+    });
+    await boss.work<{ userId: string; noteId: string }>('google-tasks-sync', async ([job]) => {
+      if (!job) return;
+      await work('google-tasks-sync', () =>
+        syncReminderTask({ db, config }, job.data.userId, job.data.noteId),
+      );
+    });
+  }
 
   await boss.createQueue('link-preview-fetch');
   await boss.work<{ url: string; requestedBy?: string }>('link-preview-fetch', async ([job]) => {
