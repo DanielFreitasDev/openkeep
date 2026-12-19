@@ -23,6 +23,7 @@ function TrashView() {
   const { data: settings } = useQuery(settingsQuery);
   // The instance decides how long the Trash holds; the banner must not promise 7.
   const { data: meta } = useQuery(metaQuery);
+  const retention = meta?.trashRetentionDays ?? LIMITS.trashRetentionDays;
   const m = useNoteMutations();
   const [confirmEmpty, setConfirmEmpty] = useState(false);
   usePublishViewOrder(useMemo(() => (trashed ?? []).map((n) => n.id), [trashed]));
@@ -33,7 +34,11 @@ function TrashView() {
     <div className="px-3 py-4 md:px-0">
       <div className="mx-auto mb-4 flex max-w-[960px] items-center justify-center gap-4">
         <p className="text-on-surface text-sm italic">
-          {t('banner', { count: meta?.trashRetentionDays ?? LIMITS.trashRetentionDays })}
+          {
+            // Keep's own week reads "sete dias" in Portuguese; any other
+            // retention an instance sets is counted.
+            retention === 7 ? t('bannerWeek') : t('banner', { count: retention })
+          }
         </p>
         {!isEmpty && (
           <button

@@ -7,7 +7,8 @@ import { resources } from './index.js';
  * accessible names apart from the visible ones; these are the strings that
  * had drifted, pinned so they do not drift again.
  */
-const KEEP: Record<string, [en: string, pt: string]> = {
+/** `null` where only the Portuguese was read off Keep. */
+const KEEP: Record<string, [en: string | null, pt: string]> = {
   'notes:color_coral': ['Coral', 'Vermelho'],
   'notes:color_peach': ['Peach', 'Laranja'],
   'notes:color_sand': ['Sand', 'Amarelo'],
@@ -50,6 +51,10 @@ const KEEP: Record<string, [en: string, pt: string]> = {
     'Pessoa ou e-mail para compartilhamento',
   ],
   'trash:emptyTrashAction': ['Empty Trash', 'Esvaziar lixeira'],
+  'trash:bannerWeek': [null, 'As notas na lixeira são excluídas após sete dias.'],
+  'notes:emptyStateArchive': [null, 'Suas notas arquivadas são exibidas aqui'],
+  'labels:emptyLabelView': [null, 'Não há notas com este marcador ainda'],
+  'reminders:emptyState': [null, 'As notas com lembretes próximos são exibidas aqui'],
 };
 
 function lookup(lang: 'en' | 'pt-BR', id: string): unknown {
@@ -61,7 +66,7 @@ function lookup(lang: 'en' | 'pt-BR', id: string): unknown {
 describe('Keep wording', () => {
   for (const [id, [en, pt]] of Object.entries(KEEP)) {
     it(`${id} reads as Keep's`, () => {
-      expect(lookup('en', id)).toBe(en);
+      if (en !== null) expect(lookup('en', id)).toBe(en);
       expect(lookup('pt-BR', id)).toBe(pt);
     });
   }

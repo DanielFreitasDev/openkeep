@@ -20,7 +20,7 @@
   "addLabel": "Adicionar marcador",
   "changeLabels": "Alterar marcadores",
   "removeLabel": "Remover marcador {{name}}",
-  "emptyLabelView": "Ainda não há notas com este marcador",
+  "emptyLabelView": "Não há notas com este marcador ainda",
   "createLabelAction": "Criar marcador",
   "deleteLabelConfirm": "Excluiremos esse marcador e o removeremos de todas as suas notas. Suas notas não serão excluídas."
 }

@@ -1,6 +1,7 @@
 {
   "banner_one": "Notes in Trash are deleted after {{count}} day.",
   "banner_other": "Notes in Trash are deleted after {{count}} days.",
+  "bannerWeek": "Notes in Trash are deleted after 7 days.",
   "emptyTrashAction": "Empty Trash",
   "noteInTrash": "Note in Trash",
   "restore": "Restore",

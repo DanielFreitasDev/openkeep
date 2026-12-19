@@ -26,7 +26,7 @@
   "unitMonths_other": "meses",
   "unitYears_one": "ano",
   "unitYears_other": "anos",
-  "emptyState": "Notas com lembretes futuros aparecem aqui",
+  "emptyState": "As notas com lembretes próximos são exibidas aqui",
   "firedToast": "Lembrete: {{title}}",
   "untitled": "Nota sem título",
   "open": "Abrir",

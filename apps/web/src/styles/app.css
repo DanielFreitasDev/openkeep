@@ -75,6 +75,8 @@
   --k-wordmark: #1f1f1f;
   --k-menu-bg: #fff;
   --k-dialog-bg: #fff;
+  /* Keep's empty-state glyph: black at 10% (white at 10% in the dark). */
+  --k-empty-icon: rgba(0, 0, 0, 0.1);
   /* Keep's Collaborators dialog. */
   --k-collab-rule: rgba(0, 0, 0, 0.15);
   --k-collab-name: #202124;
@@ -233,6 +235,7 @@
   /* Keep's dark menus share the page's #202124; its dialogs sit a step lighter. */
   --k-menu-bg: #202124;
   --k-dialog-bg: #313235;
+  --k-empty-icon: rgba(255, 255, 255, 0.1);
   --k-collab-rule: rgba(255, 255, 255, 0.15);
   --k-collab-name: #e8eaed;
   --k-collab-email: #9aa0a6;

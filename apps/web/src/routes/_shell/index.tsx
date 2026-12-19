@@ -42,7 +42,7 @@ function NotesView() {
       </div>
       <MobileFab />
       {isEmpty ? (
-        <EmptyView svg={lightbulbSvg} text={t('emptyStateNotes')} />
+        <EmptyView svg={lightbulbSvg} text={t('emptyStateNotes')} afterComposer />
       ) : (
         // Keep's rhythm under the composer: 32px down to "PINNED" (16 when
         // there is no caption), and 72px from the pinned cards to "OTHERS";
