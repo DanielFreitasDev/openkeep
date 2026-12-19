@@ -239,6 +239,15 @@ word counts, public links) turn the extras switch on first.
   running; that gate was stopped and rerun clean before any push. The stale
   CSS it caused is recorded in `gotcha-vite-stale-tailwind-css.md`.
 
+## Batch 10 — formatting bar and version history (2026-12-19)
+
+- **Version history** is Keep's dialog: the current note first ("Versão
+  atual"), absolute stamps, authors and a Download on each, "Dispensar".
+  Every text box lands on Keep's pixel. Restore became an extra. The probe
+  masks authors (the account's name); one raw capture that showed it was
+  deleted at once, and older outline dumps were scrubbed of the same name.
+- **CI.** Seventh push: CI, release and deploy followed below.
+
 ## Next
 
 1. One-time tips (ONB-02, PROMO-01).
