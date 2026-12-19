@@ -59,7 +59,8 @@ export function Sidebar() {
   const extras = useExtras();
   const { data: settings } = useQuery(settingsQuery);
   const { data: hasTemplates } = useQuery({ ...notesQuery, select: selectHasTemplates });
-  const savedSearches = settings?.savedSearches ?? [];
+  // Saved searches are an OpenKeep extra; Keep's drawer has no such shortcuts.
+  const savedSearches = extras ? (settings?.savedSearches ?? []) : [];
   const [hovered, setHovered] = useState(false);
   const collapsedLabels = useUiStore((s) => s.collapsedLabels);
   const toggleLabelCollapsed = useUiStore((s) => s.toggleLabelCollapsed);

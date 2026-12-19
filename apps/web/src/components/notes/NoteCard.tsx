@@ -266,7 +266,7 @@ export const NoteCard = memo(function NoteCard({
             openEditor();
             return;
           }
-          const dir = ARROWS[e.key];
+          const dir = extras ? ARROWS[e.key] : undefined;
           if (dir) {
             e.preventDefault();
             const next = nextInDirection(noteCardRects(), note.id, dir);

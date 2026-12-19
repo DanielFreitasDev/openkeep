@@ -6,6 +6,7 @@ import {
 import type { FullNote } from '@openkeep/shared';
 import { positionBetween } from '@openkeep/shared';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useExtras } from '../../hooks/use-extras.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
 import { useUiStore } from '../../stores/ui.js';
 import { NoteCard } from '../notes/NoteCard.js';
@@ -445,6 +446,7 @@ export function NotesGrid({ notes, viewMode, dndSection, label }: NotesGridProps
    * grid — hundreds of cards used to be hundreds of stops — and the arrows
    * below take over from there.
    */
+  const extras = useExtras();
   const rovingId =
     focusedNoteId !== null && notes.some((n) => n.id === focusedNoteId)
       ? focusedNoteId
@@ -475,7 +477,9 @@ export function NotesGrid({ notes, viewMode, dndSection, label }: NotesGridProps
         {visibleNotes.map((note) => {
           const rect = dragLayout?.rects.get(note.id) ?? layout.rects.get(note.id);
           const measured = heightsRef.current.has(note.id);
-          const roving = note.id === rovingId;
+          // Keep puts every card in the Tab order; one roving stop steered by
+          // the arrows is an OpenKeep extra.
+          const roving = !extras || note.id === rovingId;
           return (
             <div
               key={note.id}

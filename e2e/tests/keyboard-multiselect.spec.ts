@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { cardByTitle, cardRootByTitle, composeNote, signUpFreshUser } from './helpers.js';
+import {
+  cardByTitle,
+  cardRootByTitle,
+  composeNote,
+  enableExtras,
+  signUpFreshUser,
+} from './helpers.js';
 
 test.beforeEach(async ({ context, page }) => {
   await signUpFreshUser(context);
@@ -51,7 +57,23 @@ test('keyboard-only journey: ? help, j/k focus, Enter open, Ctrl+Enter close, e 
   await expect(page).toHaveURL(/\/search/);
 });
 
-test('roving tab stop: one stop per grid, arrows move it', async ({ page }) => {
+test('Keep default: every card is a tab stop, and the arrows stay put', async ({ page }) => {
+  await composeNote(page, { title: 'Stop one', body: '1' });
+  await composeNote(page, { title: 'Stop two', body: '2' });
+  const stops = page.locator('[data-note-id] [role="button"][tabindex="0"]');
+  await expect(stops).toHaveCount(2);
+
+  await cardByTitle(page, 'Stop two').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(cardByTitle(page, 'Stop two')).toBeFocused();
+});
+
+test('roving tab stop (OpenKeep extra): one stop per grid, arrows move it', async ({
+  context,
+  page,
+}) => {
+  await enableExtras(context);
+  await page.reload();
   await composeNote(page, { title: 'Rove one', body: '1' });
   await composeNote(page, { title: 'Rove two', body: '2' });
   await composeNote(page, { title: 'Rove three', body: '3' });

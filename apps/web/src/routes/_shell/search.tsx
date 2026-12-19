@@ -27,6 +27,7 @@ import { Icon } from '../../components/Icon.js';
 import { SearchHighlightProvider } from '../../components/notes/SearchHighlight.js';
 import { SaveSearchButton } from '../../components/shell/SaveSearchButton.js';
 import { usePublishViewOrder } from '../../hooks/use-app-keys.jsx';
+import { useExtras } from '../../hooks/use-extras.js';
 import { useRevealed } from '../../hooks/use-protection.js';
 import { formatSearchDay } from '../../lib/dates.js';
 import { labelsQuery } from '../../lib/labels-api.js';
@@ -72,6 +73,7 @@ const OPERATOR_HELP = [
 function SearchView() {
   const { t, i18n } = useTranslation('search');
   const params = Route.useSearch();
+  const extras = useExtras();
   const navigate = useNavigate({ from: Route.fullPath });
   const { data: labels } = useQuery(labelsQuery);
   const { data: settings } = useQuery(settingsQuery);
@@ -233,7 +235,8 @@ function SearchView() {
               onClear={() => dropTerm(term)}
             />
           ))}
-          <SaveSearchButton params={params} />
+          {/* Saving a search as a drawer shortcut is an OpenKeep extra. */}
+          {extras && <SaveSearchButton params={params} />}
         </div>
       )}
 
