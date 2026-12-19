@@ -33,6 +33,7 @@ const KEEP: Record<string, [en: string | null, pt: string]> = {
     '2 de 2: plano de fundo: 10 opções. Selecione para adicionar um plano de fundo à nota.',
   ],
   'notes:archivedSection': ['Archive', 'Arquivadas'],
+  'editor:formatNormal': [null, 'Normal'],
   'editor:versionHistory': ['Version history', 'Histórico de versões'],
   'editor:versionHistoryHint': [
     'Download a previous version of your note in text format.',
