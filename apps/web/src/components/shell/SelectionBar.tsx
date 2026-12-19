@@ -12,6 +12,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCollaboratorMutations } from '../../hooks/use-collaborator-mutations.js';
+import { useExtras } from '../../hooks/use-extras.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
 import { useReminderMutations } from '../../hooks/use-reminder-mutations.js';
 import { notesQuery } from '../../lib/notes-api.js';
@@ -60,6 +61,7 @@ export function SelectionBar() {
   const viewOrder = useUiStore((s) => s.viewNoteIds);
   const m = useNoteMutations();
   const collaboratorM = useCollaboratorMutations();
+  const extras = useExtras();
   // Panels the overflow menu opens, anchored under it (a menu item cannot own
   // a popover of its own).
   const [panel, setPanel] = useState<'labels' | 'reminder' | null>(null);
@@ -197,7 +199,9 @@ export function SelectionBar() {
                 <Menu.Item className={menuItemClass} onClick={() => setPanel('labels')}>
                   {t('labels:changeLabels')}
                 </Menu.Item>
-                {owned.length > 0 && (
+                {/* Sharing several notes at once and merging them are OpenKeep
+                    extras: Keep's selection menu has neither. */}
+                {extras && owned.length > 0 && (
                   <Menu.Item className={menuItemClass} onClick={() => setShowShare(true)}>
                     {t('sharing:collaborator')}
                   </Menu.Item>
@@ -205,7 +209,7 @@ export function SelectionBar() {
                 <Menu.Item className={menuItemClass} onClick={bulk.copy}>
                   {t('makeACopy')}
                 </Menu.Item>
-                {mergeable.length > 1 && (
+                {extras && mergeable.length > 1 && (
                   <Menu.Item className={menuItemClass} onClick={bulk.merge}>
                     {t('mergeNotes')}
                   </Menu.Item>

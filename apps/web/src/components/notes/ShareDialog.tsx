@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCollaboratorMutations } from '../../hooks/use-collaborator-mutations.js';
+import { useExtras } from '../../hooks/use-extras.js';
 import { sessionQuery } from '../../lib/queries.js';
 import { Select } from '../Select.js';
 import { PublicLinkSection } from './PublicLinkSection.js';
@@ -44,6 +45,7 @@ export function ShareDialog({
   onRole,
 }: ShareDialogProps) {
   const { t } = useTranslation('sharing');
+  const extras = useExtras();
   const { data: session } = useQuery(sessionQuery);
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<InviteRole>('collaborator');
@@ -76,8 +78,10 @@ export function ShareDialog({
                     {c.role === 'owner' ? t('ownerBadge') : c.email}
                   </span>
                 </span>
+                {/* Permission levels are an OpenKeep extra: Keep's collaborators
+                    can all edit. A view-only member still says so. */}
                 {c.role !== 'owner' &&
-                  (isOwner && onRole ? (
+                  (extras && isOwner && onRole ? (
                     <Select
                       value={c.role as InviteRole}
                       options={roleOptions}
@@ -85,9 +89,9 @@ export function ShareDialog({
                       className="flex-none"
                       onChange={(next) => onRole(c.userId, next)}
                     />
-                  ) : (
+                  ) : extras || c.role === 'viewer' ? (
                     <span className="text-on-surface-variant text-xs">{t(`role_${c.role}`)}</span>
-                  ))}
+                  ) : null)}
                 {c.role !== 'owner' && (isOwner || c.userId === myId) && (
                   <button
                     type="button"
@@ -119,13 +123,15 @@ export function ShareDialog({
                   aria-label={t('emailPlaceholder')}
                   className="h-10 w-full border-(--outline-variant) border-b bg-transparent text-on-surface text-sm outline-none focus:border-(--primary)"
                 />
-                <Select
-                  value={role}
-                  options={roleOptions}
-                  label={t('permission')}
-                  className="flex-none"
-                  onChange={setRole}
-                />
+                {extras && (
+                  <Select
+                    value={role}
+                    options={roleOptions}
+                    label={t('permission')}
+                    className="flex-none"
+                    onChange={setRole}
+                  />
+                )}
                 <button
                   type="submit"
                   disabled={inviting || email.trim() === ''}
@@ -136,7 +142,8 @@ export function ShareDialog({
               </form>
             )}
 
-            {isOwner && noteId && <PublicLinkSection noteId={noteId} />}
+            {/* A public link is an OpenKeep extra; Keep shares with accounts only. */}
+            {extras && isOwner && noteId && <PublicLinkSection noteId={noteId} />}
           </div>
 
           <div className="flex justify-end px-4 pb-4">

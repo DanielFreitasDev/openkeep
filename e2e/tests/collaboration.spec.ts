@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
-import { cardByTitle, cardRootByTitle, composeNote, signUpFreshUser } from './helpers.js';
+import {
+  cardByTitle,
+  cardRootByTitle,
+  composeNote,
+  enableExtras,
+  signUpFreshUser,
+} from './helpers.js';
 
 /** Two-browser-context collaboration: WS propagation + per-user isolation. */
 test('sharing: live content sync between two users; per-user color isolation', async ({
@@ -98,6 +104,8 @@ test('view-only: shared content is frozen, own board state is not, promotion unf
   const viewer: Page = await viewerCtx.newPage();
 
   await signUpFreshUser(ownerCtx, 'Owner');
+  // Permission levels are an OpenKeep extra (Keep's collaborators can all edit).
+  await enableExtras(ownerCtx);
   const viewerEmail = `e2e-viewer-${randomUUID().slice(0, 10)}@example.com`;
   await viewerCtx.request.post('/api/auth/sign-up/email', {
     data: { email: viewerEmail, password: 'password-123', name: 'Viewer' },

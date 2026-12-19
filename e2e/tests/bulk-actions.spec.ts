@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
-import { cardByTitle, cardRootByTitle, composeNote, signUpFreshUser } from './helpers.js';
+import {
+  cardByTitle,
+  cardRootByTitle,
+  composeNote,
+  enableExtras,
+  signUpFreshUser,
+} from './helpers.js';
 
 /** Tick a card's hover checkmark. */
 async function select(page: Page, title: string) {
@@ -146,6 +152,8 @@ test('bulk collaborator: one invite shares every selected note', async ({ browse
   const collab = await collabCtx.newPage();
 
   await signUpFreshUser(ownerCtx, 'Owner');
+  // Sharing several notes at once is an OpenKeep extra.
+  await enableExtras(ownerCtx);
   const collabEmail = `e2e-bulk-${randomUUID().slice(0, 10)}@example.com`;
   await collabCtx.request.post('/api/auth/sign-up/email', {
     data: { email: collabEmail, password: 'password-123', name: 'Collab' },
@@ -187,6 +195,8 @@ test('merge: the first note on the board survives, the others go to the trash', 
   page,
 }) => {
   await signUpFreshUser(context);
+  // Merging notes is an OpenKeep extra.
+  await enableExtras(context);
   await page.goto('/');
   await expect(page.getByLabel('Take a note…')).toBeVisible();
 
