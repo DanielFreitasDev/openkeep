@@ -66,6 +66,7 @@
   --k-snackbar-bg: #323232;
   --k-snackbar-text: #fff;
   --k-snackbar-action: #ffbb00;
+  --k-select-mark-selected: #6f6f6f;
   /* Keep's checklist (editor and composer). */
   --k-list-row-focus: rgba(0, 0, 0, 0.15);
   --k-list-rule: rgba(0, 0, 0, 0.1);
@@ -176,6 +177,7 @@
   --k-snackbar-bg: #323232;
   --k-snackbar-text: #fff;
   --k-snackbar-action: #ffbb00;
+  --k-select-mark-selected: #9aa0a6;
   --k-list-row-focus: rgba(255, 255, 255, 0.15);
   --k-list-rule: rgba(255, 255, 255, 0.1);
   --k-list-done-text: #9aa0a6;

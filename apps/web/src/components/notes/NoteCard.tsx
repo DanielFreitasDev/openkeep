@@ -181,21 +181,39 @@ export const NoteCard = memo(function NoteCard({
       data-selected={isSelected || undefined}
       data-editor-open={isOpenInEditor || undefined}
       className={`group relative flex flex-col rounded-lg border transition-[box-shadow] duration-[218ms] ease-in hover:shadow-(--elevation-2) max-md:select-none max-md:rounded-xl ${
-        isSelected ? 'ring-2 ring-(--on-surface)' : isFocused ? 'ring-2 ring-(--primary)' : ''
+        // Keep marks a selected card with a 2px dark edge inside its own box:
+        // the border turns dark and an outline doubles it from within.
+        isSelected
+          ? 'outline-1 outline-(--on-surface) -outline-offset-2'
+          : isFocused
+            ? 'ring-2 ring-(--primary)'
+            : ''
       }`}
       style={{
         background: `var(--note-${note.color})`,
-        borderColor: isDefaultColor ? 'var(--outline)' : 'transparent',
+        borderColor: isSelected
+          ? 'var(--on-surface)'
+          : isDefaultColor
+            ? 'var(--outline)'
+            : 'transparent',
       }}
     >
       {!trashed && (
-        // Keep's select mark: a 20px white disc 7px outside the corner, the
-        // 24px check-circle glyph filling it, shown on hover.
+        // Keep's select mark: a 20px disc 7px outside the card's outer corner
+        // (8px from the padding box this is positioned in), the 24px
+        // check-circle glyph filling it, shown on hover. The disc wears the
+        // note's colour, and turns #6f6f6f once the note is selected (so the
+        // check reads grey).
         <button
           type="button"
           aria-label={isSelected ? t('deselectNote') : t('selectNote')}
           data-tooltip={isSelected ? t('deselectNote') : t('selectNote')}
-          className={`absolute -top-[7px] -left-[7px] z-20 flex h-5 w-5 items-center justify-center rounded-full bg-surface text-(--k-glyph) outline-none transition-opacity duration-[218ms] focus-visible:opacity-100 max-md:hidden ${
+          style={{
+            backgroundColor: isSelected
+              ? 'var(--k-select-mark-selected)'
+              : `var(--note-${note.color})`,
+          }}
+          className={`absolute -top-[8px] -left-[8px] z-20 flex h-5 w-5 items-center justify-center overflow-hidden rounded-full text-(--k-glyph) outline-none transition-[opacity,background-color] duration-[218ms] ease-linear focus-visible:opacity-100 max-md:hidden ${
             isSelected || selectionActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
           }`}
           onClick={(e) => {
@@ -211,7 +229,12 @@ export const NoteCard = memo(function NoteCard({
       {!trashed && (
         // The pin sits 6px down and 8px in, inside Keep's top toolbar, which
         // fades to 54% on hover (so the glyph reads at 38%).
-        <div className="absolute top-1.5 right-2 z-10 opacity-0 transition-opacity duration-[218ms] ease-in focus-within:opacity-100 group-hover:opacity-54 max-md:hidden">
+        <div
+          className={`absolute top-[5px] right-[7px] z-10 transition-opacity duration-[218ms] ease-in focus-within:opacity-100 max-md:hidden ${
+            // A selected card keeps its pin in view, a shade stronger than on hover.
+            isSelected ? 'opacity-71' : 'opacity-0 group-hover:opacity-54'
+          }`}
+        >
           <IconButton
             svg={note.pinned ? pinFilledSvg : pinSvg}
             label={note.pinned ? t('unpinNote') : t('pinNote')}
