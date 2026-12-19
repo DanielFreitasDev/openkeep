@@ -26,11 +26,13 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Restart Vite when a new CSS variable will not apply in dev](docs/learning/gotcha-vite-stale-tailwind-css.md) — the JS-wrapped app.css can go stale under HMR churn; never edit web files during an e2e run.
 - [Repeated local e2e runs trip the export rate limit](docs/learning/gotcha-e2e-export-rate-limit.md) — five exports a day per IP, in the API's memory; a 429 makes the export test time out, so restart the API.
 - [Chrome keeps subpixel text in a popup only over an opaque background of its own](docs/learning/gotcha-chrome-subpixel-text-layers.md) — modal backdrops, shadows, round clips and half pixels turn Keep-matching text greyscale.
+- [Tailwind 4's `leading-normal` is 1.5, not CSS `normal`](docs/learning/gotcha-tailwind-leading-normal.md) — use `leading-[normal]` where Keep's line-height reads normal.
 
 ## Architecture decisions
 
 - [Client-side limits on every database pool](docs/learning/decision-database-client-limits.md) — connect, read and keepalive limits via `poolConfig()`; no `statement_timeout`, for poolers.
 - [Native US English is the repository standard](docs/learning/decision-us-english-standard.md) — the guides were adapted; Portuguese only in translations and fixtures.
+- [A note card's checkboxes are a pointer shortcut](docs/learning/decision-card-checkboxes-pointer-only.md) — the card is one button; nested boxes fail axe, so the keyboard ticks items in the open note.
 
 ## Approaches that did NOT work
 
