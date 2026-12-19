@@ -1,3 +1,27 @@
+# [1.52.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.51.0...v1.52.0) (2026-12-19)
+
+
+### Bug Fixes
+
+* **web:** call the label page's archived section "Archive" in English ([d7e26d8](https://github.com/DanielFreitasDev/openKeep/commit/d7e26d89dc2203b6e2bd9e8c4f688cba29c00207))
+
+
+### Features
+
+* **web:** float the formatting bar over the note, as Keep does ([e6aacb9](https://github.com/DanielFreitasDev/openKeep/commit/e6aacb90f2111f08237aff1fb4323ee80c38a696))
+* **web:** use Keep's keyboard shortcuts and show them the way Keep does ([0e36aba](https://github.com/DanielFreitasDev/openKeep/commit/0e36abafd7d6d1c722c75bae9de7579d5eb9e89c))
+
+
+### Run it
+
+```sh
+docker pull ghcr.io/danielfreitasdev/openkeep:1.52.0
+```
+
+Or download `compose.yml` below (image pinned to `1.52.0`), set the env vars it lists,
+and `docker compose up -d`. Deployment guide:
+[docs/DEPLOYMENT.md](https://github.com/DanielFreitasDev/openkeep/blob/v1.52.0/docs/DEPLOYMENT.md).
+
 # [1.51.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.50.0...v1.51.0) (2026-12-19)
 
 
