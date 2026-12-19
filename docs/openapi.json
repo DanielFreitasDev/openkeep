@@ -382,6 +382,9 @@
                           "undo-redo"
                         ]
                       }
+                    },
+                    "aiEnabled": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -397,7 +400,8 @@
                     "noteSort",
                     "savedSearches",
                     "openkeepExtras",
-                    "dismissedTips"
+                    "dismissedTips",
+                    "aiEnabled"
                   ],
                   "additionalProperties": false
                 }
@@ -507,6 +511,9 @@
                         "undo-redo"
                       ]
                     }
+                  },
+                  "aiEnabled": {
+                    "type": "boolean"
                   }
                 }
               }
@@ -612,6 +619,9 @@
                           "undo-redo"
                         ]
                       }
+                    },
+                    "aiEnabled": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -627,7 +637,8 @@
                     "noteSort",
                     "savedSearches",
                     "openkeepExtras",
-                    "dismissedTips"
+                    "dismissedTips",
+                    "aiEnabled"
                   ],
                   "additionalProperties": false
                 }
@@ -6853,6 +6864,19 @@
             "in": "query",
             "name": "collaborator",
             "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "in": "query",
+            "name": "semantic",
+            "required": false,
+            "description": "Also find notes by meaning (an OpenKeep AI extra): the free text is embedded and notes similar to it are fused with the word matches by reciprocal rank. Needs an embedding model on the instance and AI features turned on for the account."
           }
         ],
         "responses": {
@@ -7196,6 +7220,214 @@
                       "createdAt",
                       "updatedAt",
                       "headline"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ai/status": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "chat": {
+                      "type": "boolean"
+                    },
+                    "embeddings": {
+                      "type": "boolean"
+                    },
+                    "hosts": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "chat",
+                    "embeddings",
+                    "hosts"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notes/{id}/ai": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "summarize",
+                      "title"
+                    ]
+                  }
+                },
+                "required": [
+                  "action"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ai/list": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "prompt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "prompt"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string",
+                      "maxLength": 999
+                    },
+                    "items": {
+                      "maxItems": 50,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 1000
+                      }
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notes/{id}/label-suggestions": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "labelId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "score": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "labelId",
+                      "score"
                     ],
                     "additionalProperties": false
                   }
@@ -10319,6 +10551,10 @@
     {
       "name": "meta",
       "description": "Instance metadata & health"
+    },
+    {
+      "name": "ai",
+      "description": "Optional AI features (instance provider, per-account opt-in)"
     }
   ]
 }

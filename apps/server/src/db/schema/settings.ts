@@ -53,6 +53,12 @@ export const userSettings = pgTable(
      */
     dismissedTips: text().array().notNull().default(sql`'{}'::text[]`),
     /**
+     * The account agreed to send note text to the instance's AI provider
+     * (semantic search, label suggestions, summaries, drafted lists). Off by
+     * default, and nothing of this account's leaves the server while it is.
+     */
+    aiEnabled: boolean().notNull().default(false),
+    /**
      * scrypt hash of the optional PIN that unlocks protected notes, as a
      * shortcut for retyping the account password. Null = no PIN. Never part of
      * the settings DTO — setting or clearing it goes through /api/protection,

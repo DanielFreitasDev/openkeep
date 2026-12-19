@@ -23,6 +23,7 @@ import printSvg from '@material-symbols/svg-700/outlined/print.svg?raw';
 import searchSvg from '@material-symbols/svg-700/outlined/search.svg?raw';
 import shareSvg from '@material-symbols/svg-700/outlined/share.svg?raw';
 import {
+  type AiNoteAction,
   FILE_ACCEPT,
   type FullNote,
   htmlToPlainText,
@@ -36,6 +37,7 @@ import { type MouseEvent, useEffect, useLayoutEffect, useMemo, useRef, useState 
 import { useTranslation } from 'react-i18next';
 import addAlertSvg from '../../assets/icons/add-alert.svg?raw';
 import archiveSvg from '../../assets/icons/archive.svg?raw';
+import autoAwesomeSvg from '../../assets/icons/auto-awesome.svg?raw';
 import imageSvg from '../../assets/icons/image.svg?raw';
 import moreSvg from '../../assets/icons/more-vert.svg?raw';
 import paletteSvg from '../../assets/icons/palette.svg?raw';
@@ -45,6 +47,7 @@ import pinFilledSvg from '../../assets/icons/pin-filled.svg?raw';
 import redoSvg from '../../assets/icons/redo.svg?raw';
 import formatSvg from '../../assets/icons/text-format.svg?raw';
 import undoSvg from '../../assets/icons/undo.svg?raw';
+import { useAi } from '../../hooks/use-ai.js';
 import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js';
 import { audioRecordingSupported, useAudioRecorder } from '../../hooks/use-audio-recorder.js';
 import { useAutosave } from '../../hooks/use-autosave.js';
@@ -65,7 +68,7 @@ import { takeEditorOrigin } from '../../lib/editor-origin.js';
 import type { FieldSnapshot, HistoryItem } from '../../lib/field-history.js';
 import { applyFind, findInText, findMatchCount } from '../../lib/find-in-note.js';
 import { isKeepCompact, isPhoneLayout } from '../../lib/layout.js';
-import { noteMutationKeys } from '../../lib/note-mutation-defaults.js';
+import { noteMutationKeys, noteWritesSettled } from '../../lib/note-mutation-defaults.js';
 import { canEditContent, isViewer } from '../../lib/note-permissions.js';
 import { removeNote } from '../../lib/note-selectors.js';
 import { deleteNoteForever, notesQuery, trashNote } from '../../lib/notes-api.js';
@@ -84,7 +87,9 @@ import { Icon } from '../Icon.js';
 import { cardButtonClass, IconButton } from '../IconButton.js';
 import { NoteLabelChips } from '../labels/LabelChips.js';
 import { NoteLabelPicker } from '../labels/LabelPicker.js';
+import { LabelSuggestions } from '../labels/LabelSuggestions.js';
 import { keepMenuItemClass, keepMenuPopupClass } from '../menu-styles.js';
+import { AiReviewDialog } from './AiReviewDialog.js';
 import { AudioRecorderBar } from './AudioRecorderBar.js';
 import type { ChecklistHandle } from './ChecklistEditor.js';
 import { ChecklistEditor } from './ChecklistEditor.js';
@@ -334,6 +339,7 @@ function EditorBody({
   const extras = useExtras();
   const google = useGoogleIntegration();
   const copyToGoogleDocs = useCopyToGoogleDocs();
+  const ai = useAi();
   const compact = useKeepCompact();
   // Below 600px Keep packs the bottom bar (40px apart instead of 50) and
   // draws the pin 5px nearer the edge, so "Close" still fits.
@@ -415,6 +421,8 @@ function EditorBody({
   const [showFormatBar, setShowFormatBar] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
+  /** The AI action under review (summary or title), while its dialog is open. */
+  const [aiAction, setAiAction] = useState<AiNoteAction | null>(null);
   const [labelPicker, setLabelPicker] = useState<{ open: boolean; seed: string }>({
     open: false,
     seed: '',
@@ -854,6 +862,53 @@ function EditorBody({
   const counted = isList ? note.items.map((i) => i.text).join('\n') : (bodyText ?? '');
   const trimmed = counted.trim();
   const words = trimmed === '' ? 0 : trimmed.split(/\s+/).length;
+
+  // ------------------------------------------------------------------- AI
+  /**
+   * Summaries and titles are offered for notes long enough to need one, and
+   * only to someone who can write the answer in. The note's pending edits are
+   * saved first, so the provider reads what is on the screen.
+   */
+  const aiOffered = ai.chat && canEdit && !trashed && !note.locked;
+  const longEnough =
+    (titleRef.current?.value ?? note.title).length + trimmed.length >= LIMITS.aiAssistMinChars;
+  const openAi = (action: AiNoteAction) => {
+    autosave.flush();
+    setAiAction(action);
+  };
+  /**
+   * The title goes in as if typed: one undo step, saved by the autosave's own
+   * debounce. Not flushed at once — the dirty flag is what keeps the remote
+   * merge below from writing the server's older value back over it.
+   */
+  const applyAiTitle = (text: string) => {
+    const el = titleRef.current;
+    if (!el) return;
+    el.value = text;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+    autosave.markDirty('title', text);
+    lastSurfaceRef.current = 'fields';
+    history.record({ title: text, items: readFields().items }, `ai-title-${Date.now()}`);
+  };
+  /**
+   * The summary goes on top of the body as plain paragraphs, through TipTap:
+   * its undo takes it back out, and the autosave writes it like typing would
+   * (debounced, for the same reason as the title).
+   */
+  const applyAiSummary = (text: string) => {
+    if (!editor || isList) return;
+    const paragraphs = text
+      .split(/\n{2,}/)
+      .map((p) => p.trim())
+      .filter((p) => p !== '')
+      .map((p) => ({ type: 'paragraph', content: [{ type: 'text', text: p }] }));
+    editor
+      .chain()
+      .focus('start')
+      .insertContentAt(0, [...paragraphs, { type: 'paragraph' }])
+      .run();
+  };
 
   // ------------------------------------------------------------------- find
   /**
@@ -1353,6 +1408,7 @@ function EditorBody({
           <NoteBacklinks note={note} onOpen={openNote} />
           <NoteReminderChip note={note} />
           <NoteLabelChips note={note} removable />
+          <LabelSuggestions note={note} text={`${note.title}\n${trimmed}`} />
 
           <div className="flex h-[35px] items-start justify-end gap-2 px-[10px] py-[5px] text-right max-md:hidden">
             {extras && <BodyCounts words={words} chars={counted.length} lang={lang} />}
@@ -1594,6 +1650,19 @@ function EditorBody({
                         >
                           {t('versionHistory')}
                         </Menu.Item>
+                        {aiOffered && longEnough && !isList && (
+                          <Menu.Item
+                            className={keepMenuItemClass}
+                            onClick={() => openAi('summarize')}
+                          >
+                            {t('ai:summarize')}
+                          </Menu.Item>
+                        )}
+                        {aiOffered && longEnough && (
+                          <Menu.Item className={keepMenuItemClass} onClick={() => openAi('title')}>
+                            {t('ai:suggestTitle')}
+                          </Menu.Item>
+                        )}
                         {extras && (
                           <>
                             <Menu.Item className={keepMenuItemClass} onClick={toggleTemplate}>
@@ -1949,6 +2018,26 @@ function EditorBody({
                 setShowVersions(true);
               }}
             />
+            {aiOffered && longEnough && !isList && (
+              <SheetItem
+                svg={autoAwesomeSvg}
+                label={t('ai:summarize')}
+                onClick={() => {
+                  setSheet(null);
+                  openAi('summarize');
+                }}
+              />
+            )}
+            {aiOffered && longEnough && (
+              <SheetItem
+                svg={autoAwesomeSvg}
+                label={t('ai:suggestTitle')}
+                onClick={() => {
+                  setSheet(null);
+                  openAi('title');
+                }}
+              />
+            )}
             <SheetItem
               svg={downloadSvg}
               label={t('downloadMarkdown')}
@@ -2000,6 +2089,16 @@ function EditorBody({
           </BottomSheet>
 
           {hideCheckboxes.dialog}
+          {aiAction && (
+            <AiReviewDialog
+              noteId={note.id}
+              action={aiAction}
+              host={ai.hosts.join(', ')}
+              before={() => noteWritesSettled(note.id)}
+              onApply={aiAction === 'title' ? applyAiTitle : applyAiSummary}
+              onClose={() => setAiAction(null)}
+            />
+          )}
           <ConfirmDialog
             open={confirmDelete}
             onOpenChange={setConfirmDelete}

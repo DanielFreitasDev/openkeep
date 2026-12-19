@@ -16,6 +16,13 @@ import { createMetrics } from './lib/metrics.js';
 import type { Storage } from './lib/storage.js';
 import { registerAdminRoutes } from './modules/admin/routes.js';
 import { getInstanceSettings } from './modules/admin/service.js';
+import {
+  dropOwnerEmbeddings,
+  type EnqueueAiIndex,
+  noteIdToReindex,
+} from './modules/ai/indexing.js';
+import { registerAiRoutes } from './modules/ai/routes.js';
+import { AiService } from './modules/ai/service.js';
 import { registerApiTokenRoutes } from './modules/api-tokens/routes.js';
 import { registerAttachmentRoutes } from './modules/attachments/routes.js';
 import { registerCalendarRoutes } from './modules/calendar/routes.js';
@@ -70,6 +77,10 @@ export interface AppDeps {
    * prod). Absent means this instance reads no media.
    */
   mediaText?: MediaText;
+  /** The AI gateway; built from `config.ai` when absent (tests inject a fake provider). */
+  ai?: AiService;
+  /** Enqueue a (re-)embedding of one note or a sweep (pg-boss in prod; direct in tests). */
+  enqueueAiIndex?: EnqueueAiIndex;
 }
 
 export type App = Awaited<ReturnType<typeof buildApp>>;
@@ -106,8 +117,10 @@ export async function buildApp(config: Config, deps: AppDeps) {
   await app.register(rateLimit, { global: false });
   const realtime = deps.realtime ?? new Realtime();
   const mediaText: MediaText = deps.mediaText ?? { engines: NO_ENGINES, enqueue: async () => {} };
+  const ai = deps.ai ?? (config.ai ? AiService.fromConfig(config.ai, app.log) : undefined);
   app.decorate('realtime', realtime);
   app.decorate('metrics', metrics);
+  app.decorate('ai', ai);
   if (metrics) registerMetrics(app, config, metrics, () => realtime.connectionCount());
   await registerWs(app, config, deps.auth, realtime);
   await registerSwagger(app, config.isDev);
@@ -166,9 +179,33 @@ export async function buildApp(config: Config, deps: AppDeps) {
   // reader of every realtime event.
   const webhooks = new WebhookDispatcher(deps.db, deps.enqueueWebhook ?? (async () => {}), app.log);
   await webhooks.refresh();
-  realtime.onPublish = webhooks.publish;
+  // The embedding indexer is the third reader: a published content change is
+  // a note whose words may have moved. Only with an embedding model at all.
+  const enqueueAiIndex = deps.enqueueAiIndex ?? (async () => {});
+  const indexer = ai?.hasEmbeddings
+    ? (event: Parameters<NonNullable<Realtime['onPublish']>>[1]) => {
+        const noteId = noteIdToReindex(event);
+        if (noteId) {
+          enqueueAiIndex({ kind: 'note', noteId }).catch((err) =>
+            app.log.warn({ err, noteId }, 'could not enqueue an embedding'),
+          );
+        }
+      }
+    : undefined;
+  realtime.onPublish = indexer
+    ? (userIds, event) => {
+        webhooks.publish(userIds, event);
+        indexer(event);
+      }
+    : webhooks.publish;
 
-  registerSettingsRoutes(app, deps.db, realtime, config);
+  registerSettingsRoutes(app, deps.db, realtime, config, {
+    onAiChange: async (userId, enabled) => {
+      // Opting out takes the derived vectors with it; opting in indexes what is there.
+      if (!enabled) await dropOwnerEmbeddings(deps.db, userId);
+      else if (ai?.hasEmbeddings) await enqueueAiIndex({ kind: 'sweep' });
+    },
+  });
   registerApiTokenRoutes(app, deps.db);
   registerOAuthRoutes(app, deps.db);
   registerWebhookRoutes(app, deps.db, config, webhooks);
@@ -177,7 +214,8 @@ export async function buildApp(config: Config, deps: AppDeps) {
   registerNotesRoutes(app, deps.db, realtime, config, deps.storage);
   registerItemRoutes(app, deps.db, realtime);
   registerLabelRoutes(app, deps.db, realtime);
-  registerSearchRoutes(app, deps.db);
+  registerSearchRoutes(app, deps.db, ai);
+  registerAiRoutes(app, deps.db, ai);
   await registerAttachmentRoutes(app, deps.db, deps.storage, realtime, config, mediaText);
   registerMediaTextRoutes(app, deps.db, deps.storage, realtime, mediaText);
   registerLinkPreviewRoutes(app, deps.db, deps.enqueueLinkPreview ?? (async () => {}));

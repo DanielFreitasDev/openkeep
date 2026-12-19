@@ -56,12 +56,16 @@ function inOrder<T>(noteId: string, run: () => Promise<T>): Promise<T> {
 }
 
 /**
- * Resolves once every write already queued for this note has settled — what a
- * server-side read of the note (Copy to Google Docs) waits for, so it copies
- * what the person just typed rather than the save before it.
+ * Resolves once the writes already made to this note have reached the server
+ * (or failed) — what a server-side read of the note (Copy to Google Docs, an AI
+ * summary or title) waits for, so it works on what the person just typed rather
+ * than the save before it. A macrotask first: React Query starts a mutation's
+ * function a few microtasks after `mutate`, and the chain only knows it from
+ * then on.
  */
-export function noteWritesSettled(noteId: string): Promise<void> {
-  return (noteWriteChain.get(noteId) ?? Promise.resolve()).then(() => undefined);
+export async function noteWritesSettled(noteId: string): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await (noteWriteChain.get(noteId) ?? Promise.resolve());
 }
 
 /** Re-fires a keyed mutation (defaults supply the lifecycle); errors re-toast. */

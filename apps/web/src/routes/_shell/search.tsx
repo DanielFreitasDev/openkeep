@@ -10,20 +10,23 @@ import {
 } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { Children, useCallback, useId, useMemo, useState } from 'react';
+import { Children, useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { NotesGrid } from '../../components/grid/NotesGrid.js';
 import { SearchHighlightProvider } from '../../components/notes/SearchHighlight.js';
 import { SaveSearchButton } from '../../components/shell/SaveSearchButton.js';
+import { useAi } from '../../hooks/use-ai.js';
 import { usePublishViewOrder } from '../../hooks/use-app-keys.jsx';
 import { useExtras } from '../../hooks/use-extras.js';
 import { useKeepCompact } from '../../hooks/use-layout.js';
 import { useRevealed } from '../../hooks/use-protection.js';
+import { semanticSearch } from '../../lib/ai-api.js';
 import { formatSearchDay } from '../../lib/dates.js';
 import { labelsQuery } from '../../lib/labels-api.js';
 import type { SearchFilters } from '../../lib/note-selectors.js';
 import {
+  noteThings,
   queryWords,
   selectPeople,
   selectSearch,
@@ -155,6 +158,53 @@ function SearchView() {
 
   const { data: results } = useQuery({ ...notesQuery, select });
 
+  /**
+   * Searching by meaning (an OpenKeep AI extra): with AI on, the free text
+   * also goes to the server's hybrid search, which fuses the word matches
+   * with the notes closest in meaning. Its order wins once it answers; the
+   * cards themselves still come from the corpus, so they stay live. Until it
+   * answers — or if the provider fails — the word matches above are shown.
+   */
+  const ai = useAi();
+  // Compared as a string: the search params object need not keep its identity.
+  const paramsKey = JSON.stringify(params);
+  const settledKey = useSettled(paramsKey, 600);
+  const settledParams = useMemo(
+    () => JSON.parse(settledKey) as z.infer<typeof searchParams>,
+    [settledKey],
+  );
+  const settledNow = settledKey === paramsKey;
+  const semanticOn = ai.embeddings && query.text.join(' ').trim() !== '';
+  const semantic = useQuery({
+    queryKey: ['semantic-search', settledKey],
+    queryFn: ({ signal }) =>
+      semanticSearch(
+        {
+          q: settledParams.q,
+          type: settledParams.type,
+          label: settledParams.label,
+          color: settledParams.color,
+          collaborator: settledParams.collaborator,
+        },
+        signal,
+      ),
+    enabled: semanticOn && settledNow,
+    staleTime: 30_000,
+    retry: false,
+  });
+  const { data: corpus } = useQuery(notesQuery);
+  const fused = useMemo(() => {
+    if (!semanticOn || !semantic.data || !settledNow) return null;
+    const byId = new Map((corpus ?? []).map((n) => [n.id, n]));
+    // "Things" are classified here, not on the server, so the tile filters
+    // the fused list the same way it filters the word matches.
+    const thing = settledParams.thing;
+    const notes = semantic.data
+      .map((n) => byId.get(n.id) ?? n)
+      .filter((n) => n.trashedAt === null && (!thing || noteThings(n).includes(thing)));
+    return { active: notes.filter((n) => !n.archived), archived: notes.filter((n) => n.archived) };
+  }, [semanticOn, semantic.data, corpus, settledNow, settledParams.thing]);
+
   const selectPeopleForMe = useCallback((notes: FullNote[]) => selectPeople(notes, myId), [myId]);
   const { data: people } = useQuery({ ...notesQuery, select: selectPeopleForMe });
   const selectFacets = useCallback(
@@ -209,8 +259,9 @@ function SearchView() {
   };
 
   const viewMode = settings?.viewMode ?? 'grid';
-  const active = results?.active ?? [];
-  const archived = results?.archived ?? [];
+  const shown = fused ?? results;
+  const active = shown?.active ?? [];
+  const archived = shown?.archived ?? [];
   usePublishViewOrder(useMemo(() => [...active, ...archived].map((n) => n.id), [active, archived]));
   const nothing = hasAny && active.length === 0 && archived.length === 0;
 
@@ -381,6 +432,14 @@ function SearchView() {
         </p>
       ) : (
         <SearchHighlightProvider words={highlightWords}>
+          {semanticOn && (fused || semantic.isError) && (
+            <p
+              className="mx-auto mb-4 max-w-[600px] px-4 text-center text-on-surface-variant text-xs"
+              data-testid="semantic-caption"
+            >
+              {t(fused ? 'ai:searchingByMeaning' : 'ai:meaningUnavailable')}
+            </p>
+          )}
           {/* The matches from the board, then the archived ones under the
               board's own caption and rhythm, as on Keep. */}
           <div className="mx-auto flex max-w-full flex-col">
@@ -651,4 +710,14 @@ function FilterChip({
       </button>
     </span>
   );
+}
+
+/** The value once it has stopped changing for `ms` — the box is typed into a letter at a time. */
+function useSettled<T>(value: T, ms: number): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), ms);
+    return () => clearTimeout(timer);
+  }, [value, ms]);
+  return settled;
 }

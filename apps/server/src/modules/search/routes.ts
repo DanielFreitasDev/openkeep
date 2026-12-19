@@ -12,12 +12,17 @@ import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import type { App } from '../../app.js';
 import type { Db } from '../../db/client.js';
+import { noteEmbeddings } from '../../db/schema/ai.js';
 import { attachments } from '../../db/schema/attachments.js';
 import { labels, noteLabels } from '../../db/schema/labels.js';
 import { noteItems, noteMembers, notes } from '../../db/schema/notes.js';
 import { reminders } from '../../db/schema/reminders.js';
 import { requestIsRevealed } from '../../lib/note-protection.js';
 import { buildPrefixTsquery } from '../../lib/tsquery.js';
+import { clientGone, requireAi } from '../ai/routes.js';
+import { rankBySimilarity } from '../ai/semantic.js';
+import type { AiService } from '../ai/service.js';
+import { reciprocalRankFusion } from '../ai/vectors.js';
 import { assembleFullNotes } from '../notes/service.js';
 
 const zSearchQuery = z.object({
@@ -36,14 +41,25 @@ const zSearchQuery = z.object({
   color: z.string().max(30).optional(),
   /** User id of a collaborator the note is shared with (the "People" filter). */
   collaborator: z.string().max(64).optional(),
+  semantic: z
+    .enum(['true', 'false'])
+    .optional()
+    .describe(
+      'Also find notes by meaning (an OpenKeep AI extra): the free text is embedded and ' +
+        'notes similar to it are fused with the word matches by reciprocal rank. Needs an ' +
+        'embedding model on the instance and AI features turned on for the account.',
+    ),
 });
+
+/** Notes the meaning half may contribute to one search, before fusion. */
+const SEMANTIC_CANDIDATES_MAX = 50;
 
 /**
  * Server-side FTS escape hatch (the primary v1 search UX is client-side over
  * the corpus). Archived included, trashed and templates excluded, ranked,
  * limit 100.
  */
-export function registerSearchRoutes(app: App, db: Db): void {
+export function registerSearchRoutes(app: App, db: Db, ai?: AiService): void {
   app.get(
     '/api/search',
     {
@@ -55,7 +71,7 @@ export function registerSearchRoutes(app: App, db: Db): void {
         response: { 200: z.array(zFullNote.extend({ headline: z.string().nullable() })) },
       },
     },
-    async (req) => {
+    async (req, reply) => {
       const { q, type, label, color, collaborator } = req.query;
       const userId = req.user.id;
 
@@ -63,6 +79,12 @@ export function registerSearchRoutes(app: App, db: Db): void {
       // one query language, parsed by the same code the browser runs, so an
       // agent and a person typing the same string get the same notes.
       const query = parseSearchQuery(q);
+      const freeText = query.text.join(' ').trim();
+      // Asked for meaning: the gate (configured, opted in) answers before any work.
+      const meaning =
+        req.query.semantic === 'true' && freeText !== ''
+          ? await requireAi(db, ai, userId, 'embeddings')
+          : undefined;
 
       // Templates are excluded like the trash is: they are starting shapes
       // kept out of the board, not notes one expects to find by searching.
@@ -95,7 +117,9 @@ export function registerSearchRoutes(app: App, db: Db): void {
           ))`;
 
       const tsq = buildPrefixTsquery(query.text.join(' '));
-      if (tsq) conditions.push(textMatches(tsq));
+      // Every filter but the words themselves: the meaning half of a hybrid
+      // search draws from the same notes, minus the literal-match requirement.
+      const wordMatch = tsq ? textMatches(tsq) : undefined;
 
       const excludedTsq = buildPrefixTsquery(query.exclude.join(' '), '|');
       if (excludedTsq) conditions.push(sql`NOT ${textMatches(excludedTsq)}`);
@@ -205,6 +229,9 @@ export function registerSearchRoutes(app: App, db: Db): void {
         );
       }
 
+      const filters = [...conditions];
+      if (wordMatch) conditions.push(wordMatch);
+
       const base = db
         .select({
           member: noteMembers,
@@ -227,8 +254,43 @@ export function registerSearchRoutes(app: App, db: Db): void {
           )
         : await base.orderBy(sql`${notes.updatedAt} DESC`);
 
-      const headlines = new Map(rows.map((r) => [r.note.id, r.headline]));
-      const assembled = await assembleFullNotes(db, userId, rows);
+      let ranked = rows;
+      if (meaning) {
+        const service = meaning;
+        const model = service.config.embeddings?.model ?? '';
+        const vector = await service.embedQuery(userId, freeText, clientGone(reply));
+        const candidates = await db
+          .select({ noteId: notes.id, embedding: noteEmbeddings.embedding })
+          .from(noteMembers)
+          .innerJoin(notes, eq(notes.id, noteMembers.noteId))
+          .innerJoin(
+            noteEmbeddings,
+            and(eq(noteEmbeddings.noteId, notes.id), eq(noteEmbeddings.model, model)),
+          )
+          .where(and(...filters));
+        const byMeaning = rankBySimilarity(
+          candidates,
+          vector,
+          service.config.semanticMinScore,
+          SEMANTIC_CANDIDATES_MAX,
+        ).map((c) => c.noteId);
+        const fused = reciprocalRankFusion([rows.map((r) => r.note.id), byMeaning]).slice(0, 100);
+        const have = new Set(rows.map((r) => r.note.id));
+        const missing = fused.filter((id) => !have.has(id));
+        const extra =
+          missing.length === 0
+            ? []
+            : await db
+                .select({ member: noteMembers, note: notes, headline: sql<string | null>`NULL` })
+                .from(noteMembers)
+                .innerJoin(notes, eq(notes.id, noteMembers.noteId))
+                .where(and(eq(noteMembers.userId, userId), inArray(notes.id, missing)));
+        const byId = new Map([...rows, ...extra].map((r) => [r.note.id, r]));
+        ranked = fused.flatMap((id) => byId.get(id) ?? []);
+      }
+
+      const headlines = new Map(ranked.map((r) => [r.note.id, r.headline]));
+      const assembled = await assembleFullNotes(db, userId, ranked);
       return assembled.map((n) => ({ ...n, headline: headlines.get(n.id) ?? null }));
     },
   );

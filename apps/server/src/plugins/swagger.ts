@@ -17,6 +17,7 @@ export async function registerSwagger(app: FastifyInstance, withUi: boolean): Pr
         { name: 'settings', description: 'User settings' },
         { name: 'tokens', description: 'Personal access tokens (MCP/API)' },
         { name: 'meta', description: 'Instance metadata & health' },
+        { name: 'ai', description: 'Optional AI features (instance provider, per-account opt-in)' },
       ],
     },
     transform: jsonSchemaTransform,

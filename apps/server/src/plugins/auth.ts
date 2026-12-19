@@ -24,6 +24,8 @@ declare module 'fastify' {
     realtime: import('../realtime/registry.js').Realtime;
     /** Undefined unless METRICS_ENABLED — the jobs runner shares this one. */
     metrics: import('../lib/metrics.js').Metrics | undefined;
+    /** Undefined unless an AI model is configured — the jobs runner shares this one. */
+    ai: import('../modules/ai/service.js').AiService | undefined;
   }
 }
 

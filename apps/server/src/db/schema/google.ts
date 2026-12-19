@@ -9,7 +9,7 @@ import { notes } from './notes.js';
  * it made instead of adding another: the id is what makes the sync idempotent.
  *
  * No tokens live here. The Google grant is Better Auth's `account` row for the
- * `google` provider, with its tokens encrypted at rest (DECISIONS #NN).
+ * `google` provider, with its tokens encrypted at rest (DECISIONS #54).
  */
 export const googleTaskLinks = pgTable(
   'google_task_links',

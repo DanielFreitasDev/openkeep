@@ -11,6 +11,7 @@ import { patchSettings, settingsQuery } from '../../lib/queries.js';
 import { isDarkEffective, useUiStore } from '../../stores/ui.js';
 import { Icon } from '../Icon.js';
 import { Select } from '../Select.js';
+import { AiSection } from './AiSection.js';
 import { CalendarFeedSection } from './CalendarFeedSection.js';
 import { DeleteAllNotesSection } from './DeleteAllNotesSection.js';
 import { NoteProtectionSection } from './NoteProtectionSection.js';
@@ -31,8 +32,9 @@ interface Draft {
  * Keep's Settings dialog, measured on keep.google.com: 300px, "Notes and
  * lists" and "Sharing" with Google Sans 12 rows and Material boxes, nothing
  * applied until "Save". OpenKeep's own sections (a theme that follows the
- * system, reminder times, protected notes, the calendar feed, storage and the
- * danger zone) appear under them with OpenKeep extras on.
+ * system, reminder times, protected notes, the AI opt-in when the instance has
+ * a provider, the calendar feed, storage and the danger zone) appear under
+ * them with OpenKeep extras on.
  */
 export function SettingsDialog() {
   const { t } = useTranslation('settings');
@@ -196,6 +198,7 @@ export function SettingsDialog() {
           {extras && (
             <>
               <NoteProtectionSection />
+              <AiSection />
               <CalendarFeedSection />
               <StorageSection />
               <DeleteAllNotesSection />

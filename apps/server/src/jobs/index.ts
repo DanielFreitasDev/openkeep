@@ -7,6 +7,8 @@ import { userJobs } from '../db/schema/jobs.js';
 import type { Metrics } from '../lib/metrics.js';
 import { trackJob } from '../lib/metrics.js';
 import type { Storage } from '../lib/storage.js';
+import { indexNote, sweepIndex } from '../modules/ai/indexing.js';
+import type { AiService } from '../modules/ai/service.js';
 import type { QuotaOpts } from '../modules/attachments/service.js';
 import { runScheduledBackup } from '../modules/backup/service.js';
 import { googleConfigured } from '../modules/google/connection.js';
@@ -138,6 +140,9 @@ export async function webhookDeliverJob(
   if (!outcome.ok) throw new Error(outcome.error ?? 'webhook delivery failed');
 }
 
+export const AI_INDEX_NOTE_QUEUE = 'ai-index-note';
+export const AI_INDEX_SWEEP_QUEUE = 'ai-index-sweep';
+
 /**
  * pg-boss over the shared pg Pool. In-process workers; idempotent schedules.
  */
@@ -150,6 +155,7 @@ export async function startJobs(
   realtime?: Realtime,
   metrics?: Metrics,
   engines?: MediaEngines,
+  ai?: AiService,
 ): Promise<PgBoss> {
   /** Every worker body runs through here, so a queue is never counted twice. */
   const work = <T>(queue: string, body: () => Promise<T>) => trackJob(metrics, queue, body);
@@ -229,6 +235,34 @@ export async function startJobs(
         syncReminderTask({ db, config }, job.data.userId, job.data.noteId),
       );
     });
+  }
+
+  if (ai?.hasEmbeddings) {
+    // `stately` + the note id as singletonKey: one queued and one running job
+    // per note. The edits of a burst land on the job already waiting out its
+    // delay, so a minute of typing costs one embedding, not one per keystroke.
+    await boss.createQueue(AI_INDEX_NOTE_QUEUE, {
+      policy: 'stately',
+      retryLimit: 3,
+      retryDelay: 30,
+      retryBackoff: true,
+      expireInSeconds: Math.ceil(ai.config.timeoutMs / 1000) + 30,
+    });
+    await boss.work<{ noteId: string }>(AI_INDEX_NOTE_QUEUE, async ([job]) => {
+      if (!job) return;
+      await work(AI_INDEX_NOTE_QUEUE, () => indexNote(db, ai, job.data.noteId));
+    });
+
+    // The catch-all: notes no event announced (imports, a model change, a
+    // missed job) and an account that just opted in. Batches of 200 a run.
+    await boss.createQueue(AI_INDEX_SWEEP_QUEUE, { policy: 'stately', expireInSeconds: 3600 });
+    await boss.schedule(AI_INDEX_SWEEP_QUEUE, '*/10 * * * *');
+    await boss.work(AI_INDEX_SWEEP_QUEUE, async () =>
+      work(AI_INDEX_SWEEP_QUEUE, async () => {
+        const counts = await sweepIndex(db, ai, { limit: 200 });
+        if (counts.indexed + counts.removed > 0) log.info(counts, 'embedding sweep');
+      }),
+    );
   }
 
   await boss.createQueue('link-preview-fetch');

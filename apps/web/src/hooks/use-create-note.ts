@@ -9,6 +9,8 @@ interface CreateOpts {
   files?: File[];
   title?: string;
   bodyHtml?: string;
+  /** Checklist rows, for a list born with content ("Help me create a list" on the phone). */
+  items?: string[];
   /** Route to land on; defaults to the current one. The share target leaves `/share`. */
   to?: string;
   replace?: boolean;
@@ -64,13 +66,18 @@ export function useCreateAndOpenNote() {
       const files = opts?.files ?? [];
       const title = opts?.title ?? '';
       const bodyHtml = opts?.bodyHtml ?? '';
+      const items = (opts?.items ?? []).map((text) => ({
+        text,
+        checked: false,
+        indent: 0 as const,
+      }));
       const created = m.create
         .mutateAsync({
           id,
           type,
           title,
           bodyHtml,
-          items: [],
+          items,
           pinned: false,
           color: 'default',
           background: 'none',
@@ -92,7 +99,7 @@ export function useCreateAndOpenNote() {
       // A note born with content is intentional — never mark it `new` (which
       // discards it on close), or the empty-note check could race a
       // still-uploading attachment or throw away what was shared in.
-      const bornEmpty = files.length === 0 && title === '' && bodyHtml === '';
+      const bornEmpty = files.length === 0 && title === '' && bodyHtml === '' && items.length === 0;
       void navigate({
         to: opts?.to ?? '.',
         search: (old: Record<string, unknown>) => ({

@@ -86,6 +86,7 @@ Real Keep migrated reminders to Google Tasks (Oct 2025). OpenKeep implements the
 - Archived notes included, under the board's "ARCHIVE" caption ("ARQUIVADAS" in Portuguese); trashed excluded. Matched words are marked in Keep's #fdd663 yellow.
 - The drawer keeps the page you searched from lit (Notes on a fresh load), and the view toggle waits until there are results, as on Keep.
 - Live filtering as you type; "No matching results." empty state; `/` focuses search.
+- **Search by meaning** *(divergence: OpenKeep AI extra — see "Built-in AI" below)*: with AI on, the free text also runs through the server's hybrid search, which fuses the word matches with the notes closest in meaning (reciprocal rank fusion), so "bathroom renovation" finds "Reforma do banheiro: azulejos, encanador" without a word in common. A line over the results says so; if the provider is down, the word matches stay and the line says that instead.
 
 ## Images & attachments
 
@@ -128,6 +129,7 @@ Keep's map, as its `?` / `Ctrl+/` dialog lists it (same layout and wording): `j/
 - Add new items to the bottom · Move checked items to bottom of list · Display rich link previews · Enable dark theme · Reminder default times (morning/afternoon/evening) · Enable sharing.
 - Protected notes: set / change / remove the unlock PIN (the account password authorizes it) and "Lock now" to close the reveal window early.
 - Theme is per device, with "follow system" *(small enhancement)*.
+- AI features *(OpenKeep extra, only on an instance with an AI provider)*: the per-account opt-in, off by default, which names the provider host before anything is sent.
 
 ## UI chrome
 
@@ -173,13 +175,24 @@ Keep's map, as its `?` / `Ctrl+/` dialog lists it (same layout and wording): `j/
 - **Reminders in Google Tasks** (see Reminders).
 - Account menu → **Google**: the connection's state, the Tasks switch, "Connect again" when Google stopped accepting the grant, and "Disconnect Google", which revokes OpenKeep's access at Google. Each permission is asked for the first time the feature that needs it is used. Connecting uses the Google account with the same email as the OpenKeep account.
 
+## Built-in AI *(divergence: OpenKeep extras — off unless the instance configures a provider, the account turns on OpenKeep extras, and it opts in)*
+
+Keep's Gemini features belong to its Android app and to Workspace accounts; a regular account on keep.google.com has none of this, so with extras off OpenKeep shows none of it either and makes no AI request at all. The instance brings its own provider: any OpenAI-compatible endpoint (Ollama, OpenAI, vLLM, LM Studio, …) for embeddings and chat, or Anthropic's Messages API for chat ([DEPLOYMENT.md](DEPLOYMENT.md#ai-features)).
+
+- **Opt-in** in Settings → AI features: off by default, names the provider host(s), applies at once; turning it off deletes the account's stored note vectors. Protected notes are never sent, whoever protected them.
+- **Search by meaning** (see Search): one embedding per note — title, body, list items and the words read from its pictures and recordings — refreshed by a debounced background job after edits and by a 10-minute sweep, deleted with the note; a shared note is found by every member who opted in, provided its owner did; nobody else's notes ever take part.
+- **Label suggestions**: an open note with no label shows up to three of the account's own labels as chips ("Suggested labels"), from the labelled notes nearest in meaning — tap to file, ✕ to dismiss; a note closed from the composer gets its best match as an "Add label …?" snackbar. Nothing is suggested below a similarity threshold.
+- **Summarize note / Suggest a title**: in the note's More menu for notes of 200+ characters, for anyone who can edit; a review dialog shows the result (Cancel aborts the request), and applying it is an ordinary edit — the editor's undo takes it back, version history and collaborators see it like typing.
+- **Help me create a list**: a button in the composer turns a sentence ("packing for a weekend at the beach") into a draft checklist — title and items — that is edited like any list, kept by closing the composer or thrown away with Discard.
+- Failures are said plainly (provider down, too slow, too many requests: 20 a minute per account by default); every call has a deadline, retries with backoff, and can be cancelled.
+
 ## Production readiness
 
 - Docker Compose (app + Postgres 18), migrations on boot, seed script, `/api/healthz` + `/api/readyz`, structured logs, rate limiting, security headers/CSP, OpenAPI docs, backup guidance.
 
 ## Post-1.0 roadmap
 
-optional LLM "Help me create a list" · native `display: grid-lanes` masonry when cross-browser · full local-first offline.
+Native `display: grid-lanes` masonry when cross-browser · full local-first offline.
 
 ## Out of scope
 

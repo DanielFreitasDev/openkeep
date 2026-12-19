@@ -9,12 +9,16 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import autoAwesomeSvg from '../../assets/icons/auto-awesome.svg?raw';
+import { useAi } from '../../hooks/use-ai.js';
 import { audioRecordingSupported } from '../../hooks/use-audio-recorder.js';
 import { useCreateAndOpenNote } from '../../hooks/use-create-note.js';
 import { useMountTransition } from '../../hooks/use-mount-transition.js';
 import { selectHasTemplates } from '../../lib/note-selectors.js';
 import { notesQuery } from '../../lib/notes-api.js';
+import { BottomSheet } from '../BottomSheet.js';
 import { Icon } from '../Icon.js';
+import { AiListForm } from '../notes/AiListForm.js';
 import { TemplatePickerDialog } from '../notes/TemplatePickerDialog.js';
 
 /** Longest collapse: the last action's stagger delay plus its own exit. */
@@ -33,6 +37,8 @@ export function MobileFab({ labelId }: { labelId?: string }) {
   const createNote = useCreateAndOpenNote();
   const imageInputRef = useRef<HTMLInputElement | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
+  const [aiList, setAiList] = useState(false);
+  const ai = useAi();
   const { data: hasTemplates } = useQuery({ ...notesQuery, select: selectHasTemplates });
 
   useEffect(() => {
@@ -96,6 +102,20 @@ export function MobileFab({ labelId }: { labelId?: string }) {
           },
         ]
       : []),
+    // "Help me create a list" (an OpenKeep AI extra): the draft opens as a new
+    // list note — edited there, or deleted from its menu to discard it.
+    ...(ai.chat
+      ? [
+          {
+            svg: autoAwesomeSvg,
+            label: t('ai:helpMeCreateList'),
+            onClick: () => {
+              setOpen(false);
+              setAiList(true);
+            },
+          },
+        ]
+      : []),
     { svg: checkboxSvg, label: t('createList'), onClick: () => createAndOpen('list') },
     { svg: textSvg, label: t('createText'), onClick: () => createAndOpen('text') },
   ];
@@ -148,6 +168,17 @@ export function MobileFab({ labelId }: { labelId?: string }) {
         </button>
       </div>
       <TemplatePickerDialog open={showTemplates} onOpenChange={setShowTemplates} />
+      <BottomSheet open={aiList} onOpenChange={setAiList} label={t('ai:helpMeCreateList')}>
+        {aiList && (
+          <AiListForm
+            onCancel={() => setAiList(false)}
+            onDrafted={(result) => {
+              setAiList(false);
+              createNote('list', { labelId, title: result.title, items: result.items });
+            }}
+          />
+        )}
+      </BottomSheet>
       <input
         ref={imageInputRef}
         type="file"

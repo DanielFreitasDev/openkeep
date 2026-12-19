@@ -57,8 +57,8 @@ Legend: **K** = believed to be Keep's wording (verify). **F** = free translation
 ## drawing
 - **K**: `drawing` "Dibujo", `pen` "Bolígrafo", `marker` "Rotulador", `highlighter` "Resaltador", `eraser` "Borrador", `lasso` "Seleccionar", `color`, `size`; the rest **F**.
 
-## oauth, apiTokens, webhooks, admin, importExport
-- **F**: all. OpenKeep-only surfaces; no Keep counterpart (`importExport` has none either, Keep uses Google Takeout).
+## oauth, apiTokens, webhooks, admin, importExport, ai
+- **F**: all. OpenKeep-only surfaces; no Keep counterpart (`importExport` has none either, Keep uses Google Takeout; `ai` is OpenKeep's own opt-in AI, not Keep's Gemini).
 
 ## Plural forms
 Spanish needs `_one`, `_many` and `_other` (CLDR: `many` covers exact millions, "1 000 000 de notas"). The `_many` strings add the "de" Spanish grammar requires there; they are unverified by a native reader.

@@ -11,6 +11,8 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [A drag preview must show only drops the order can deliver](docs/learning/bug-drag-preview-must-match-drop.md) — reuse `dropSlot`; index math must lift the dragged row out first.
 - [The editor's hidden body must not write while the note is a list](docs/learning/bug-hidden-editor-wrote-list-body.md) — TipTap behind a checklist saved `<p></p>` over the body.
 - [Keep the editor's dialog `trap-focus`, or Base UI restores the page lock](docs/learning/bug-scroll-lock-base-ui-restore.md) — Base UI's own lock saved ours and left the board unable to scroll.
+- [A Postgres timestamp read into a JS Date loses its microseconds](docs/learning/bug-timestamp-microseconds-through-js-date.md) — compare copied stamps at millisecond precision, or the embedding sweep never ends.
+- [Do not flush the autosave right after a programmatic edit](docs/learning/bug-editor-flush-reverts-programmatic-insert.md) — the remote merge wrote the old body back over an applied AI summary.
 - [A wall time that does not exist must be read with the offset before the gap](docs/learning/bug-wall-time-in-dst-gap.md) — `wallToUtc` put DST-gap times an hour early (and on the wrong day in São Paulo); RFC 5545 rule now pinned by tests.
 
 - [Drizzle's pooled transaction recycled broken connections and leaked slots](docs/learning/bug-drizzle-transaction-keeps-broken-connection.md) — patched `drizzle-orm`; `BEGIN` in the `try`, release with the error, an `error` listener on the checked-out client.
@@ -35,6 +37,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [The snackbar is silent while the editor dialog is open](docs/learning/gotcha-snackbar-silent-under-modal.md) — the modal hides it from assistive tech; announce in the dialog's live region too.
 - [Better Auth's Google provider hardcodes Google; tests reroute fetch to a fake](docs/learning/gotcha-google-endpoints-and-fake.md) — `GOOGLE_TEST_ORIGIN` + `apps/server/test/fake-google.ts`; the e2e API needs `GOOGLE_ENV`.
 - [A Playwright file filter is matched against the absolute path](docs/learning/gotcha-playwright-filter-matches-path.md) — `playwright test google` ran every spec in `openkeep-wt/google`; filter on `google\.spec`.
+- [Local AI models: reasoning tokens, slow first calls, per-model thresholds](docs/learning/gotcha-local-reasoning-models-and-embedding-thresholds.md) — qwen3 always thinks; measure similarity floors per embedding model.
 - [Testing the browser extension: permission prompt, menus, headless](docs/learning/gotcha-extension-e2e-prompt-and-headless.md) — the e2e uses a test build with granted hosts and exposed handlers; `channel: 'chromium'` for headless.
 - [A missing translation falls back to English without a sound](docs/learning/gotcha-i18n-silent-english-fallback.md) — the missing-key warning, the parity test and the optional `_many` plural form.
 - [`outline-none` plus `focus-visible:outline-2` draws no ring in Tailwind 4](docs/learning/gotcha-tailwind-outline-none-hides-focus-ring.md) — the style stays `none`; drop `outline-none`.

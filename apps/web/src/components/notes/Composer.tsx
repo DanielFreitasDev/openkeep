@@ -7,9 +7,15 @@ import type { DragLocationHistory } from '@atlaskit/pragmatic-drag-and-drop/type
 import { Menu } from '@base-ui/react/menu';
 import { Popover } from '@base-ui/react/popover';
 import noteStackSvg from '@material-symbols/svg-700/outlined/note_stack.svg?raw';
-import type { Collaborator, NoteBackground, NoteColor, SetReminder } from '@openkeep/shared';
-import { LIMITS } from '@openkeep/shared';
-import { useQuery } from '@tanstack/react-query';
+import type {
+  AiListResult,
+  Collaborator,
+  NoteBackground,
+  NoteColor,
+  SetReminder,
+} from '@openkeep/shared';
+import { htmlToPlainText, LIMITS } from '@openkeep/shared';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -17,6 +23,7 @@ import { useTranslation } from 'react-i18next';
 import addSvg from '../../assets/icons/add.svg?raw';
 import addAlertSvg from '../../assets/icons/add-alert.svg?raw';
 import archiveSvg from '../../assets/icons/archive.svg?raw';
+import autoAwesomeSvg from '../../assets/icons/auto-awesome.svg?raw';
 import brushSvg from '../../assets/icons/brush.svg?raw';
 import checkboxSvg from '../../assets/icons/check-box.svg?raw';
 import uncheckedSvg from '../../assets/icons/check-box-blank.svg?raw';
@@ -30,6 +37,7 @@ import pinFilledSvg from '../../assets/icons/pin-filled.svg?raw';
 import redoSvg from '../../assets/icons/redo.svg?raw';
 import formatSvg from '../../assets/icons/text-format.svg?raw';
 import undoSvg from '../../assets/icons/undo.svg?raw';
+import { useAi } from '../../hooks/use-ai.js';
 import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js';
 import { useCollaboratorMutations } from '../../hooks/use-collaborator-mutations.js';
 import { useExtras } from '../../hooks/use-extras.js';
@@ -39,9 +47,11 @@ import { useKeepCompact } from '../../hooks/use-layout.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
 import { useReminderMutations } from '../../hooks/use-reminder-mutations.js';
 import { useReorderFlip } from '../../hooks/use-reorder-flip.js';
+import { labelSuggestions } from '../../lib/ai-api.js';
 import type { DraftInvite } from '../../lib/drafts.js';
 import { clearComposerDraft, saveComposerDraft } from '../../lib/drafts.js';
 import { liftedRowPreview } from '../../lib/drag-preview.js';
+import { labelsQuery } from '../../lib/labels-api.js';
 import { selectHasTemplates } from '../../lib/note-selectors.js';
 import { notesQuery } from '../../lib/notes-api.js';
 import { sessionQuery, settingsQuery } from '../../lib/queries.js';
@@ -52,11 +62,14 @@ import {
   noteExtensions,
   returnCaretOnCancel,
 } from '../../lib/tiptap.js';
+import { useSnackbarStore } from '../../stores/snackbar.js';
 import { Icon } from '../Icon.js';
 import { cardButtonClass, headerButtonClass, IconButton } from '../IconButton.js';
 import { LabelChips } from '../labels/LabelChips.js';
 import { LabelPicker } from '../labels/LabelPicker.js';
+import { SUGGEST_MIN_CHARS } from '../labels/LabelSuggestions.js';
 import { keepMenuDisabledClass, keepMenuItemClass, keepMenuPopupClass } from '../menu-styles.js';
+import { AiListForm } from './AiListForm.js';
 import { FormatBar } from './FormatBar.js';
 import { ListIndentTip } from './ListIndentTip.js';
 import { NotePicker, pickNoteLink } from './NotePicker.js';
@@ -136,8 +149,18 @@ export function Composer({
   const [notePicker, setNotePicker] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
   const extras = useExtras();
+  const ai = useAi();
+  const queryClient = useQueryClient();
+  const showSnack = useSnackbarStore((s) => s.show);
   const compact = useKeepCompact();
   const { data: hasTemplates } = useQuery({ ...notesQuery, select: selectHasTemplates });
+
+  /**
+   * "Help me create a list" (an OpenKeep AI extra): `asking` while the request
+   * box is up, `drafted` once the answer became an ordinary list draft — which
+   * is then edited, kept by closing, or thrown away with "Discard".
+   */
+  const [aiList, setAiList] = useState<null | 'asking' | 'drafted'>(null);
 
   // While composing, block grid/base shortcuts entirely (same as the editor
   // modal) — an open composer is an editing surface, not the board.
@@ -323,6 +346,7 @@ export function Composer({
   ]);
 
   const reset = () => {
+    setAiList(null);
     setExpanded(false);
     setMode('text');
     setTitle('');
@@ -420,6 +444,49 @@ export function Composer({
     for (const inv of draft.invites)
       collaboratorM.invite.mutate({ noteId: id, email: inv.email, role: inv.role });
     if (archive) m.archiveWithUndo(note);
+    else suggestLabel(id, draft);
+  };
+
+  /**
+   * A new note closed without a label: offer the account's best-fitting label
+   * as a snackbar ("Add label …?" / Add). The editor shows up to three as
+   * chips; here the composer is already gone, so the one best guess is enough.
+   */
+  const suggestLabel = (
+    id: string,
+    draft: { title: string; bodyHtml: string; items: { text: string }[]; labelIds: string[] },
+  ) => {
+    const text = [draft.title, htmlToPlainText(draft.bodyHtml), ...draft.items.map((i) => i.text)]
+      .join(' ')
+      .trim();
+    const labels = queryClient.getQueryData(labelsQuery.queryKey) ?? [];
+    if (!ai.embeddings || draft.labelIds.length > 0 || labels.length === 0) return;
+    if (text.length < SUGGEST_MIN_CHARS) return;
+    labelSuggestions(id).then(
+      ([best]) => {
+        const label = best && labels.find((l) => l.id === best.labelId);
+        if (!label) return;
+        showSnack({
+          message: t('ai:addLabelQuestion', { name: label.name }),
+          actionLabel: t('ai:add'),
+          onAction: () => labelM.setNoteLabel.mutate({ noteId: id, labelId: label.id, on: true }),
+        });
+      },
+      () => undefined,
+    );
+  };
+
+  const startAiList = () => {
+    setAiList('asking');
+    setExpanded(true);
+  };
+
+  /** The draft becomes an ordinary list in the composer, to edit, keep or discard. */
+  const applyAiList = (result: AiListResult) => {
+    setMode('list');
+    setTitle(result.title);
+    setListRows(result.items.map((text) => ({ key: crypto.randomUUID(), text })));
+    setAiList('drafted');
   };
 
   const startList = () => {
@@ -687,6 +754,15 @@ export function Composer({
                   onClick={() => setShowTemplates(true)}
                 />
               )}
+              {ai.chat && (
+                <IconButton
+                  svg={autoAwesomeSvg}
+                  label={t('ai:helpMeCreateList')}
+                  bare
+                  className={headerButtonClass}
+                  onClick={startAiList}
+                />
+              )}
             </div>
             <input
               ref={newNoteImageRef}
@@ -699,8 +775,28 @@ export function Composer({
               }}
             />
           </div>
+        ) : aiList === 'asking' ? (
+          <AiListForm onDrafted={applyAiList} onCancel={() => reset()} />
         ) : (
           <div className="flex flex-col">
+            {aiList === 'drafted' && (
+              <div className="flex items-center justify-between gap-2 border-(--outline-variant) border-b px-4 py-1.5 text-on-surface-variant text-xs">
+                <span className="flex items-center gap-1.5">
+                  <Icon svg={autoAwesomeSvg} size={14} />
+                  {t('ai:draftedList')}
+                </span>
+                <button
+                  type="button"
+                  className="rounded px-2 py-1 font-medium text-primary text-sm outline-none hover:bg-(--surface-hover) focus-visible:bg-(--surface-hover)"
+                  onClick={() => {
+                    reset();
+                    clearComposerDraft();
+                  }}
+                >
+                  {t('ai:discard')}
+                </button>
+              </div>
+            )}
             {images.length > 0 && (
               <div className="overflow-hidden rounded-t-lg">
                 {images.map((img) => (

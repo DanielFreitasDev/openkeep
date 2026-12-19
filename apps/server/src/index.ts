@@ -4,8 +4,9 @@ import { createAuth } from './auth/auth.js';
 import { loadConfig, loadDotenv } from './config.js';
 import { createDb } from './db/client.js';
 import { runMigrations } from './db/migrate.js';
-import { startJobs } from './jobs/index.js';
+import { AI_INDEX_NOTE_QUEUE, AI_INDEX_SWEEP_QUEUE, startJobs } from './jobs/index.js';
 import { createStorage } from './lib/storage.js';
+import type { EnqueueAiIndex } from './modules/ai/indexing.js';
 import { googleConfigured } from './modules/google/connection.js';
 import type { EnqueueGoogleTasksSync } from './modules/google/tasks.js';
 import type { SmtpReceiver } from './modules/inbound-email/smtp.js';
@@ -38,6 +39,7 @@ const mediaText: MediaText = {
   enqueue: (id) => enqueueMediaText(id),
 };
 let enqueueGoogleTasksSync: EnqueueGoogleTasksSync = async () => {};
+let enqueueAiIndex: EnqueueAiIndex = async () => {};
 const realtime = new Realtime();
 const app = await buildApp(config, {
   db,
@@ -50,6 +52,7 @@ const app = await buildApp(config, {
   enqueueWebhook: (job) => enqueueWebhook(job),
   mediaText,
   enqueueGoogleTasksSync: (job) => enqueueGoogleTasksSync(job),
+  enqueueAiIndex: (job) => enqueueAiIndex(job),
 });
 
 let boss: PgBoss | undefined;
@@ -72,7 +75,17 @@ try {
   mediaText.engines = await createMediaEngines(config, app.log);
   const mediaEngines = mediaText.engines;
   await app.listen({ port: config.PORT, host: config.HOST });
-  boss = await startJobs(config, pool, db, app.log, storage, realtime, app.metrics, mediaEngines);
+  boss = await startJobs(
+    config,
+    pool,
+    db,
+    app.log,
+    storage,
+    realtime,
+    app.metrics,
+    mediaEngines,
+    app.ai,
+  );
   enqueueLinkPreview = async (url, requestedBy) => {
     const { urlHashOf, normalizeUrl } = await import('./modules/link-preview/service.js');
     await boss?.send(
@@ -102,6 +115,23 @@ try {
       { db, storage, realtime, config, log: app.log },
       config.inbound.smtp,
     );
+  }
+  if (app.ai?.hasEmbeddings) {
+    const delay = app.ai.config.indexDelaySeconds;
+    enqueueAiIndex = async (job) => {
+      if (job.kind === 'sweep') await boss?.send(AI_INDEX_SWEEP_QUEUE, {});
+      else {
+        await boss?.send(
+          AI_INDEX_NOTE_QUEUE,
+          { noteId: job.noteId },
+          { singletonKey: job.noteId, startAfter: delay },
+        );
+      }
+    };
+  }
+  if (app.ai) {
+    const { chat, embeddings, hosts } = app.ai.status();
+    app.log.info({ chat, embeddings, hosts }, 'AI provider configured');
   }
   app.log.info(`OpenKeep API ready on :${config.PORT} (${config.NODE_ENV})`);
 } catch (err) {

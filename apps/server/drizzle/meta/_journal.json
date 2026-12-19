@@ -218,6 +218,13 @@
       "when": 1797691512233,
       "tag": "0030_google-integrations",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797693075692,
+      "tag": "0031_ai-foundation",
+      "breakpoints": true
     }
   ]
 }

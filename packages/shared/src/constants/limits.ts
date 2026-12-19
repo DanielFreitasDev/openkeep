@@ -72,4 +72,13 @@ export const LIMITS = {
   versionsPerNoteMax: 50,
   /** Undo snackbar visibility, in ms. */
   undoWindowMs: 8_000,
+  /** "Help me create a list": the request typed into the composer. */
+  aiPromptMax: 500,
+  /** Items a drafted list may hold — a list to read, not the 1,000-item ceiling. */
+  aiListItemsMax: 50,
+  /**
+   * Characters of text before a note counts as long enough to summarize or
+   * title: below it the person can read the note faster than review a draft.
+   */
+  aiAssistMinChars: 200,
 } as const;

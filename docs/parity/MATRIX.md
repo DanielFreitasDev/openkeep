@@ -25,7 +25,7 @@ brackets, of pixels off by more than 40/255), same data in both apps.
 | Functional parity | 127 | validated 105, partial 6, pending 2, divergent 3, blocked 0, not stated 11 |
 | Texts (wording rows) |  12 | fixed 12, deliberate 0, pinned by a test file 12 |
 | Tests |  40 | distinct test files cited; 77 records cite one, 30 only a manual proof, 29 only a generic claim, 18 none |
-| Roadmap |  72 | done 59, open 13 |
+| Roadmap |  72 | done 63, open 9 |
 
 <!-- parity:summary:end -->
 

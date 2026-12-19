@@ -66,6 +66,10 @@ export const ERROR_CODES = [
   'media_text_unavailable',
   'media_text_failed',
   'rate_limited',
+  'ai_not_configured',
+  'ai_not_enabled',
+  'ai_unavailable',
+  'ai_timeout',
   'internal_error',
 ] as const;
 

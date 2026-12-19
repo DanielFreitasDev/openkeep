@@ -16,6 +16,24 @@ import {
 const apiPort = process.env.OPENKEEP_API_PORT ?? '3000';
 const webURL = `http://localhost:${process.env.OPENKEEP_WEB_PORT ?? '5173'}`;
 const previewURL = `http://localhost:${process.env.OPENKEEP_PREVIEW_PORT ?? '4173'}`;
+/** The stand-in AI provider (`stub-ai.mjs`) the API server is pointed at. */
+const aiStubPort = process.env.OPENKEEP_AI_STUB_PORT ?? '3999';
+
+/**
+ * The AI provider the API server runs against: the stub, with thresholds and
+ * a re-index delay sized for it. AI surfaces exist only for accounts that turn
+ * extras and the AI opt-in on, so every other spec sees the app unchanged. A
+ * server reused locally must be started with the same variables for ai.spec.
+ */
+const AI_STUB_ENV = {
+  AI_BASE_URL: `http://127.0.0.1:${aiStubPort}/v1`,
+  AI_CHAT_MODEL: 'stub-chat',
+  AI_EMBEDDING_MODEL: 'stub-embed',
+  AI_SEMANTIC_MIN_SCORE: '0.5',
+  AI_LABEL_MIN_SCORE: '0.6',
+  AI_INDEX_DELAY_SECONDS: '1',
+  AI_RATE_LIMIT_PER_MINUTE: '200',
+};
 
 /**
  * Runs against the dev stack: Postgres (compose), API :3000, Vite :5173.
@@ -85,13 +103,23 @@ export default defineConfig({
       timeout: 30_000,
     },
     {
+      // The AI provider the API is pointed at (AI_STUB_ENV above).
+      command: 'node e2e/stub-ai.mjs',
+      url: `http://127.0.0.1:${aiStubPort}/healthz`,
+      env: { OPENKEEP_AI_STUB_PORT: aiStubPort },
+      reuseExistingServer: !process.env.CI,
+      cwd: '..',
+      timeout: 10_000,
+    },
+    {
       command: 'pnpm --filter @openkeep/server dev',
       url: `http://localhost:${apiPort}/api/healthz`,
       // The note-by-email receiver is instance configuration: its HTTP adapter
       // (no port to fight over) lets email-to-note.spec.ts deliver a message.
-      // So are the media engines (Tesseract for OCR, the stub for transcripts)
-      // and Google, a fake (google-env.ts) that google.spec.ts starts itself.
-      env: { PORT: apiPort, ...EMAIL_ENV, ...MEDIA_ENV, ...GOOGLE_ENV },
+      // So are the media engines (Tesseract for OCR, the stub for transcripts),
+      // Google, a fake (google-env.ts) that google.spec.ts starts itself, and
+      // the AI provider, the stub above.
+      env: { PORT: apiPort, ...EMAIL_ENV, ...MEDIA_ENV, ...GOOGLE_ENV, ...AI_STUB_ENV },
       reuseExistingServer: !process.env.CI,
       cwd: '..',
       timeout: 60_000,

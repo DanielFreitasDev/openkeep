@@ -79,6 +79,7 @@ Set `APP_URL` to the exact public origin — cookies are `Secure` when it is htt
 | `OCR_ENGINE`, `OCR_LANGUAGES`, `OCR_TESSERACT_PATH`, `OCR_TESSDATA_DIR`, `OCR_TIMEOUT_SECONDS` | Reading the text in pictures: "Grab image text" and search inside images (see "Reading pictures and recordings"). **On in the Docker image**; off elsewhere until `OCR_ENGINE=tesseract`. |
 | `TRANSCRIBE_URL`, `TRANSCRIBE_API_KEY`, `TRANSCRIBE_MODEL`, `TRANSCRIBE_LANGUAGE`, `TRANSCRIBE_TIMEOUT_SECONDS` | Transcribing recordings with a server you run or choose (see below). Off unless `TRANSCRIBE_URL` is set. |
 | `INBOUND_EMAIL_DOMAIN`, `INBOUND_SMTP_ENABLED`, `INBOUND_SMTP_HOST`, `INBOUND_SMTP_PORT`, `INBOUND_SMTP_TLS_KEY_FILE`, `INBOUND_SMTP_TLS_CERT_FILE`, `INBOUND_EMAIL_HTTP_SECRET`, `INBOUND_EMAIL_MAX_SIZE_MB`, `INBOUND_EMAIL_TRUSTED_RELAY` | Create a note by email (see "Receiving email" below). Off unless a domain **and** an adapter are set. |
+| `AI_BASE_URL`, `AI_CHAT_MODEL`, `AI_EMBEDDING_MODEL`, … | Optional AI features — search by meaning, label suggestions, summaries, "Help me create a list" — against your own provider (see "AI features"). Unset = none. |
 
 ## Google sign-in and integrations
 
@@ -128,6 +129,73 @@ Both are on for every account, with nothing to configure; each person turns them
 - **Losing the authenticator app** is what the ten backup codes are for. An administrator who must let someone back in without them can delete that user's row in the `two_factor` table and set `"user".two_factor_enabled` to `false`; there is no panel switch for it, on purpose.
 
 Second-factor codes are guessed against the 10/min/IP limit on `/api/auth`, five tries per sign-in, and an account lockout of 15 minutes after ten wrong codes in a row. Signing in with Google, GitHub, the OIDC provider or a passkey does not ask for the code: a passkey is already two factors in one, and an identity provider enforces its own.
+
+## AI features
+
+OpenKeep can use an AI provider you choose for four optional features: **search by meaning**, **label suggestions**, **Summarize note / Suggest a title**, and **Help me create a list** ("Built-in AI" in [FEATURES.md](FEATURES.md)). Nothing is configured by default, and with nothing configured there is no AI surface and no AI request. Configuring a provider changes nothing for anyone either: each account must turn on OpenKeep extras **and** tick Settings → AI features, which names the provider's host before it can be ticked.
+
+| Variable | Meaning |
+|---|---|
+| `AI_BASE_URL` | An **OpenAI-compatible** endpoint, including the `/v1`: `http://ollama:11434/v1`, `https://api.openai.com/v1`, a vLLM or LM Studio server, … Serves the embedding model, and the chat model unless `AI_CHAT_PROVIDER=anthropic`. |
+| `AI_API_KEY` | Bearer key for `AI_BASE_URL` (OpenAI and hosted servers; Ollama needs none). |
+| `AI_EMBEDDING_MODEL` | Turns on search by meaning and label suggestions (`embeddinggemma`, `nomic-embed-text`, `text-embedding-3-small`, …). |
+| `AI_CHAT_MODEL` | Turns on summaries, titles and drafted lists (`qwen3:4b`, `gpt-4.1-mini`, `claude-sonnet-5-5`, …). |
+| `AI_CHAT_PROVIDER` | `openai` (default: OpenAI-compatible chat on `AI_BASE_URL`) or `anthropic` (Anthropic's Messages API, with `ANTHROPIC_API_KEY`; `ANTHROPIC_BASE_URL` overrides its address). Embeddings always use `AI_BASE_URL`. |
+| `AI_EMBEDDING_QUERY_PREFIX`, `AI_EMBEDDING_DOCUMENT_PREFIX` | Text some embedding models want in front of a query and a document. `embeddinggemma`: `task: search result \| query: ` and `title: none \| text: `; `nomic-embed-text`: `search_query: ` and `search_document: `. Changing the document prefix needs a reindex (below). |
+| `AI_TIMEOUT_SECONDS` | Deadline for one provider call, retries included (default `90`). A local model on a CPU may need more; a reasoning model thinks before it answers. |
+| `AI_RATE_LIMIT_PER_MINUTE` | Interactive AI requests per account per minute (default `20`): summaries, lists, searches by meaning, suggestions. Background indexing is paced by its queue instead. |
+| `AI_SEMANTIC_MIN_SCORE` | Cosine similarity a note needs to be found by meaning (default `0.25`, tuned on `embeddinggemma`). Models differ — `nomic-embed-text`, for one, scores unrelated text much higher and needs a higher floor; try a few searches on your own notes. Too low and every search returns the board; too high and nothing is found by meaning. |
+| `AI_LABEL_MIN_SCORE` | Similarity a label needs before it is suggested (default `0.45`). A wrong chip costs attention, so it sits higher. |
+| `AI_INDEX_DELAY_SECONDS` | Quiet period after an edit before the note is re-embedded (default `30`): a burst of typing costs one embedding call. |
+
+The configuration is checked at boot: a model without an endpoint, a key without a URL, or `anthropic` without its key stops the server with a message saying which. The provider itself is not contacted at boot — a provider that is down only makes the AI features answer "isn't answering right now", and everything else keeps working.
+
+**Examples** (in the `.env` next to `compose.yml`; the compose files pass these through):
+
+```sh
+# Ollama on the Docker host, everything local (pull the models first:
+#   ollama pull embeddinggemma && ollama pull qwen3:4b)
+AI_BASE_URL=http://host.docker.internal:11434/v1   # add extra_hosts: ["host.docker.internal:host-gateway"] on Linux
+AI_EMBEDDING_MODEL=embeddinggemma
+AI_EMBEDDING_QUERY_PREFIX="task: search result | query: "
+AI_EMBEDDING_DOCUMENT_PREFIX="title: none | text: "
+AI_CHAT_MODEL=qwen3:4b
+AI_TIMEOUT_SECONDS=180
+
+# OpenAI
+AI_BASE_URL=https://api.openai.com/v1
+AI_API_KEY=sk-…
+AI_EMBEDDING_MODEL=text-embedding-3-small
+AI_CHAT_MODEL=gpt-4.1-mini
+
+# Claude for chat, Ollama for embeddings
+AI_CHAT_PROVIDER=anthropic
+ANTHROPIC_API_KEY=sk-ant-…
+AI_CHAT_MODEL=claude-sonnet-5-5
+AI_BASE_URL=http://host.docker.internal:11434/v1
+AI_EMBEDDING_MODEL=embeddinggemma
+```
+
+The server reaches the provider from inside the container: `localhost` there is the container itself, so point at the host (`host.docker.internal`), at a service on the same compose network (`http://ollama:11434/v1`), or at a public URL. The server logs `AI provider configured` with the hosts at boot, and one line per provider call (host, path, status, duration — never the text).
+
+**What is sent, and when.** Only for accounts that opted in, and never a protected note (one any member has protected), whoever's request it is:
+
+- *Embeddings*: the title, body and list items of each note **the account owns**, plus the words read from its pictures and recordings when OCR or transcription is on (capped at 6,000 characters in all), after an edit and by a sweep every 10 minutes that also catches imports and model changes. A shared note is embedded when its owner opted in, and then found by every member who opted in. Unchanged text is never re-sent (a content hash is kept), and the search query itself is embedded per search.
+- *Chat*: only the one note being summarized or titled (capped at 12,000 characters), or the sentence typed into "Help me create a list".
+- Nothing else — no telemetry, no account data, no other notes. Turning the opt-in off deletes the vectors of the account's notes at once; deleting a note deletes its vector.
+
+**Storage.** Vectors live in Postgres in a plain `bytea` column (`note_embeddings`), not in a pgvector column: the stock `postgres:18` image has no such extension and migrations run at every boot, so a hard dependency would break installs. Similarity is computed by the server over the requester's own notes, which is fast at personal scale (thousands of notes); an instance with far larger accounts could move to pgvector later without changing the API.
+
+**Reindexing.** The sweep keeps the vectors current by itself; to do it now — after changing `AI_EMBEDDING_MODEL` or a prefix, or to backfill a large import — run:
+
+```sh
+docker compose exec app node dist/ai-reindex.js            # everything stale or missing
+docker compose exec app node dist/ai-reindex.js --force    # drop every vector and embed again
+docker compose exec app node dist/ai-reindex.js --user you@example.com
+# from a checkout: pnpm --filter @openkeep/server ai:reindex [--force] [--user …]
+```
+
+**Cost and latency.** Every call has the `AI_TIMEOUT_SECONDS` deadline and up to two retries with backoff on 429/5xx (honouring `Retry-After` while it fits the deadline); a refused key or an unknown model is not retried and is logged as a configuration problem. Closing the review dialog cancels the request upstream. Per-account rate limiting caps the interactive cost; embedding calls happen once per note change. A paid provider bills you, not OpenKeep: start with the cheapest models listed above.
 
 ## MCP / AI clients
 

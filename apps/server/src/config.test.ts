@@ -251,6 +251,86 @@ describe('loadConfig — attachment storage', () => {
       /needs STORAGE_DRIVER=s3/,
     );
   });
+
+  describe('AI provider', () => {
+    it('leaves AI off when no model is named', () => {
+      expect(loadConfig({ ...valid }).ai).toBeNull();
+    });
+
+    it('resolves an OpenAI-compatible endpoint for chat and embeddings', () => {
+      const cfg = loadConfig({
+        ...valid,
+        AI_BASE_URL: 'http://127.0.0.1:11434/v1/',
+        AI_CHAT_MODEL: 'qwen3:4b',
+        AI_EMBEDDING_MODEL: 'embeddinggemma',
+        AI_EMBEDDING_QUERY_PREFIX: 'task: search result | query: ',
+      }).ai;
+      expect(cfg?.chat).toEqual({
+        provider: 'openai',
+        baseUrl: 'http://127.0.0.1:11434/v1',
+        apiKey: undefined,
+        model: 'qwen3:4b',
+      });
+      expect(cfg?.embeddings).toMatchObject({
+        baseUrl: 'http://127.0.0.1:11434/v1',
+        model: 'embeddinggemma',
+        queryPrefix: 'task: search result | query: ',
+        documentPrefix: '',
+      });
+      expect(cfg?.timeoutMs).toBe(90_000);
+      expect(cfg?.ratePerMinute).toBe(20);
+    });
+
+    it('takes embeddings alone, with chat off', () => {
+      const cfg = loadConfig({
+        ...valid,
+        AI_BASE_URL: 'https://api.openai.com/v1',
+        AI_API_KEY: 'sk-x',
+        AI_EMBEDDING_MODEL: 'text-embedding-3-small',
+      }).ai;
+      expect(cfg?.chat).toBeNull();
+      expect(cfg?.embeddings?.apiKey).toBe('sk-x');
+    });
+
+    it('sends chat to Anthropic while embeddings stay OpenAI-compatible', () => {
+      const cfg = loadConfig({
+        ...valid,
+        AI_CHAT_PROVIDER: 'anthropic',
+        ANTHROPIC_API_KEY: 'ak',
+        AI_CHAT_MODEL: 'claude-sonnet-5-5',
+        AI_BASE_URL: 'http://ollama:11434/v1',
+        AI_EMBEDDING_MODEL: 'embeddinggemma',
+      }).ai;
+      expect(cfg?.chat).toEqual({
+        provider: 'anthropic',
+        baseUrl: 'https://api.anthropic.com',
+        apiKey: 'ak',
+        model: 'claude-sonnet-5-5',
+      });
+      expect(cfg?.embeddings?.baseUrl).toBe('http://ollama:11434/v1');
+    });
+
+    it.each([
+      [{ AI_CHAT_MODEL: 'm' }, /AI_CHAT_MODEL needs AI_BASE_URL/],
+      [{ AI_EMBEDDING_MODEL: 'm' }, /AI_EMBEDDING_MODEL needs AI_BASE_URL/],
+      [{ AI_API_KEY: 'k' }, /AI_API_KEY needs AI_BASE_URL/],
+      [{ AI_BASE_URL: 'http://x/v1' }, /no AI_CHAT_MODEL or AI_EMBEDDING_MODEL/],
+      [{ AI_BASE_URL: 'ftp://x/v1', AI_CHAT_MODEL: 'm' }, /AI_BASE_URL must start with http/],
+      [{ AI_CHAT_PROVIDER: 'anthropic', AI_CHAT_MODEL: 'm' }, /needs ANTHROPIC_API_KEY/],
+      [{ AI_CHAT_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'k' }, /needs AI_CHAT_MODEL/],
+      [{ AI_CHAT_PROVIDER: 'gemini' }, /AI_CHAT_PROVIDER/],
+      [
+        { AI_BASE_URL: 'http://x/v1', AI_CHAT_MODEL: 'm', AI_TIMEOUT_SECONDS: '0' },
+        /AI_TIMEOUT_SECONDS/,
+      ],
+      [
+        { AI_BASE_URL: 'http://x/v1', AI_EMBEDDING_MODEL: 'm', AI_SEMANTIC_MIN_SCORE: '2' },
+        /AI_SEMANTIC_MIN_SCORE/,
+      ],
+    ])('refuses %o at boot', (env, message) => {
+      expect(() => loadConfig({ ...valid, ...env })).toThrow(message);
+    });
+  });
 });
 
 describe('loadConfig — single sign-on', () => {

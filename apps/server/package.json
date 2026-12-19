@@ -15,6 +15,7 @@
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx src/db/seed.ts",
     "storage:migrate": "tsx src/cli/storage-migrate.ts",
+    "ai:reindex": "tsx src/cli/ai-reindex.ts",
     "gen:vapid": "tsx scripts/gen-vapid.ts"
   },
   "dependencies": {

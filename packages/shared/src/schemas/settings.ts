@@ -52,6 +52,11 @@ export const zUserSettings = z.object({
   openkeepExtras: z.boolean(),
   /** The one-time tips already dismissed on this account (the whole list on write). */
   dismissedTips: z.array(zTipId).max(TIP_IDS.length),
+  /**
+   * The account agreed to send note text to the instance's AI provider. Off by
+   * default; nothing reaches a provider for this account while it is off.
+   */
+  aiEnabled: z.boolean(),
 });
 
 export const zUserSettingsPatch = zUserSettings.partial();

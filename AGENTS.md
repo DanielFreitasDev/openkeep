@@ -19,7 +19,7 @@ Run from the repository root. Prerequisites: [mise](https://mise.jdx.dev) (Node 
 - `pnpm check` — Biome + typecheck in every workspace. `pnpm lint:fix` fixes style.
 - `pnpm test` — unit + integration tests. Integration tests need a running Docker daemon (a throwaway Testcontainers Postgres), not the dev database.
 - One test file or pattern: `pnpm --filter @openkeep/server test client.test` (same form for web, mcp and shared). Do **not** put `--` before the pattern: pnpm forwards it and Vitest then runs the whole suite.
-- `pnpm test:e2e` — Playwright. Needs the dev database up and migrated (`pnpm db:up && pnpm db:migrate`) and Chromium installed (`pnpm --filter @openkeep/e2e exec playwright install chromium`). It **writes to the dev database** and needs ports 3000, 5173 and 4173 free.
+- `pnpm test:e2e` — Playwright. Needs the dev database up and migrated (`pnpm db:up && pnpm db:migrate`) and Chromium installed (`pnpm --filter @openkeep/e2e exec playwright install chromium`). It **writes to the dev database** and needs ports 3000, 5173, 4173 and 3999 (the stub AI provider, `e2e/stub-ai.mjs`) free.
 - `pnpm db:up` / `pnpm db:migrate` / `pnpm db:seed` — dev database lifecycle.
 - `pnpm build` — production build of every workspace.
 - `pnpm --filter @openkeep/e2e exec playwright test extension --project=extension` — the extension's e2e: a persistent Chromium context with the unpacked test build (needs the API and web dev servers, like the rest of e2e).

@@ -90,6 +90,7 @@ describe('auth & settings', () => {
       savedSearches: [],
       openkeepExtras: false,
       dismissedTips: [],
+      aiEnabled: false,
     });
   });
 

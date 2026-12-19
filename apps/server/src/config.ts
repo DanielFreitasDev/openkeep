@@ -217,7 +217,123 @@ const EnvSchema = z.object({
     .optional(),
   /** Seconds one recording may take; a CPU-only whisper needs minutes for a long one. */
   TRANSCRIBE_TIMEOUT_SECONDS: z.coerce.number().int().min(10).max(3600).default(300),
+  /**
+   * AI features (all optional, each account opts in). An OpenAI-compatible
+   * endpoint — Ollama's `/v1`, OpenAI, vLLM, LM Studio, … — serves the
+   * embedding model and, by default, the chat model too. Nothing is
+   * configured, and no AI surface exists, until a model is named.
+   */
+  AI_BASE_URL: z
+    .url()
+    .refine((v) => /^https?:\/\//.test(v), 'AI_BASE_URL must start with http:// or https://')
+    .optional(),
+  AI_API_KEY: z.string().min(1).optional(),
+  AI_CHAT_MODEL: z.string().min(1).optional(),
+  AI_EMBEDDING_MODEL: z.string().min(1).optional(),
+  /** `anthropic` sends chat to the Messages API instead; embeddings stay on AI_BASE_URL. */
+  AI_CHAT_PROVIDER: z.enum(['openai', 'anthropic']).default('openai'),
+  ANTHROPIC_API_KEY: z.string().min(1).optional(),
+  ANTHROPIC_BASE_URL: z
+    .url()
+    .refine((v) => /^https?:\/\//.test(v), 'ANTHROPIC_BASE_URL must start with http:// or https://')
+    .default('https://api.anthropic.com'),
+  /** One provider call, retries included. Local models on a CPU need the headroom. */
+  AI_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(600).default(90),
+  /** Interactive AI requests per account per minute (summaries, lists, searches by meaning). */
+  AI_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(1000).default(20),
+  /**
+   * Some embedding models want the task spelled out in the text itself
+   * (nomic-embed-text: `search_query: ` / `search_document: `). Sent verbatim.
+   */
+  AI_EMBEDDING_QUERY_PREFIX: z.string().max(200).optional(),
+  AI_EMBEDDING_DOCUMENT_PREFIX: z.string().max(200).optional(),
+  /** Cosine similarity a note needs to be found by meaning. Model-dependent. */
+  AI_SEMANTIC_MIN_SCORE: z.coerce.number().min(0).max(1).default(0.25),
+  /** Similarity a label needs before it is suggested; higher, because a wrong chip is noise. */
+  AI_LABEL_MIN_SCORE: z.coerce.number().min(0).max(1).default(0.45),
+  /** Quiet period after an edit before the note is re-embedded (one call per burst of typing). */
+  AI_INDEX_DELAY_SECONDS: z.coerce.number().int().min(0).max(3600).default(30),
 });
+
+/** Where one kind of AI call goes; null in `AiConfig` when the instance has none. */
+export interface AiEndpoint {
+  /** No trailing slash: `https://api.openai.com/v1`, `http://ollama:11434/v1`. */
+  baseUrl: string;
+  apiKey: string | undefined;
+  model: string;
+}
+
+/** The AI provider, resolved and validated; null when no model is configured at all. */
+export interface AiConfig {
+  chat: (AiEndpoint & { provider: 'openai' | 'anthropic' }) | null;
+  embeddings: (AiEndpoint & { queryPrefix: string; documentPrefix: string }) | null;
+  timeoutMs: number;
+  ratePerMinute: number;
+  semanticMinScore: number;
+  labelMinScore: number;
+  indexDelaySeconds: number;
+}
+
+/** Resolve the AI_* variables; throws on a combination that cannot work. */
+function resolveAiConfig(cfg: z.infer<typeof EnvSchema>): AiConfig | null {
+  const baseUrl = cfg.AI_BASE_URL?.replace(/\/+$/, '');
+  const anthropic = cfg.AI_CHAT_PROVIDER === 'anthropic';
+  if (cfg.AI_API_KEY !== undefined && baseUrl === undefined) {
+    throw new Error('AI_API_KEY needs AI_BASE_URL');
+  }
+  if (cfg.AI_EMBEDDING_MODEL !== undefined && baseUrl === undefined) {
+    throw new Error('AI_EMBEDDING_MODEL needs AI_BASE_URL (an OpenAI-compatible endpoint)');
+  }
+  if (anthropic && cfg.AI_CHAT_MODEL === undefined) {
+    throw new Error('AI_CHAT_PROVIDER=anthropic needs AI_CHAT_MODEL');
+  }
+  if (anthropic && cfg.ANTHROPIC_API_KEY === undefined) {
+    throw new Error('AI_CHAT_PROVIDER=anthropic needs ANTHROPIC_API_KEY');
+  }
+  if (!anthropic && cfg.AI_CHAT_MODEL !== undefined && baseUrl === undefined) {
+    throw new Error('AI_CHAT_MODEL needs AI_BASE_URL (or AI_CHAT_PROVIDER=anthropic)');
+  }
+  const baseUsed = cfg.AI_EMBEDDING_MODEL !== undefined || (!anthropic && cfg.AI_CHAT_MODEL);
+  if (baseUrl !== undefined && !baseUsed) {
+    throw new Error('AI_BASE_URL is set but no AI_CHAT_MODEL or AI_EMBEDDING_MODEL uses it');
+  }
+  if (cfg.AI_CHAT_MODEL === undefined && cfg.AI_EMBEDDING_MODEL === undefined) return null;
+
+  let chat: AiConfig['chat'] = null;
+  if (cfg.AI_CHAT_MODEL !== undefined) {
+    chat = anthropic
+      ? {
+          provider: 'anthropic',
+          baseUrl: cfg.ANTHROPIC_BASE_URL.replace(/\/+$/, ''),
+          apiKey: cfg.ANTHROPIC_API_KEY,
+          model: cfg.AI_CHAT_MODEL,
+        }
+      : {
+          provider: 'openai',
+          baseUrl: baseUrl as string,
+          apiKey: cfg.AI_API_KEY,
+          model: cfg.AI_CHAT_MODEL,
+        };
+  }
+  return {
+    chat,
+    embeddings:
+      cfg.AI_EMBEDDING_MODEL === undefined
+        ? null
+        : {
+            baseUrl: baseUrl as string,
+            apiKey: cfg.AI_API_KEY,
+            model: cfg.AI_EMBEDDING_MODEL,
+            queryPrefix: cfg.AI_EMBEDDING_QUERY_PREFIX ?? '',
+            documentPrefix: cfg.AI_EMBEDDING_DOCUMENT_PREFIX ?? '',
+          },
+    timeoutMs: cfg.AI_TIMEOUT_SECONDS * 1000,
+    ratePerMinute: cfg.AI_RATE_LIMIT_PER_MINUTE,
+    semanticMinScore: cfg.AI_SEMANTIC_MIN_SCORE,
+    labelMinScore: cfg.AI_LABEL_MIN_SCORE,
+    indexDelaySeconds: cfg.AI_INDEX_DELAY_SECONDS,
+  };
+}
 
 /** The S3 connection, resolved and validated; null when no S3_BUCKET is configured. */
 export interface S3Config {
@@ -264,6 +380,8 @@ export type Config = z.infer<typeof EnvSchema> & {
   inbound: InboundEmailConfig | null;
   /** The OIDC provider, resolved from the OIDC_* variables; null when not configured. */
   oidc: OidcConfig | null;
+  /** The AI provider, or null when this instance has none (no AI surface at all). */
+  ai: AiConfig | null;
 };
 
 export interface OidcConfig {
@@ -379,10 +497,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
           keyPrefix: normalizeKeyPrefix(cfg.S3_KEY_PREFIX),
         };
   const inbound = resolveInbound(cfg);
+  const ai = resolveAiConfig(cfg);
   return {
     ...cfg,
     s3,
     inbound,
+    ai,
     isProd: cfg.NODE_ENV === 'production',
     isDev: cfg.NODE_ENV === 'development',
     isTest: cfg.NODE_ENV === 'test',

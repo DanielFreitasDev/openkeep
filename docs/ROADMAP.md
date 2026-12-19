@@ -1296,21 +1296,57 @@ traffic going through the normal REST (the same path as MCP, DECISIONS #20).
   real whisper.cpp server on espeak-ng pt-BR speech; e2e uses a switchable stub. DECISIONS #52;
   MATRIX MEDIA-06; `transcription.spec.ts`.
 
-- [ ] **Label suggestion** *(impact medium · effort S/M)*
+- [x] **Label suggestion** *(impact medium · effort S/M)* — done on 2026-12-19
   When saving a note with no label, suggest 1–3 existing labels ("accept" chip). Start with
   heuristics/embeddings before an LLM.
+  **Delivered:** embeddings, no LLM. `GET /api/notes/:id/label-suggestions` scores each of the
+  requester's labels by the mean similarity of its three nearest labelled notes and returns at most three
+  above `AI_LABEL_MIN_SCORE` (0.45, tuned on `embeddinggemma`: a related label scored 0.47–0.53, unrelated
+  ones 0.29–0.37). Only the requester's own labels and own board take part — a collaborator's label on a
+  shared note never leaks into my chips, which the integration test pins. The open note shows them as
+  "Suggested labels" chips (tap to file, ✕ to dismiss for the session), asked for after a save and three
+  quiet seconds; a note closed from the composer gets its single best match as an "Add label …?"
+  snackbar, since the composer is gone by then. The note's own vector is refreshed first, which sends
+  nothing when its words have not changed.
 
-- [ ] **Semantic search** *(impact medium · effort M/L)*
+- [x] **Semantic search** *(impact medium · effort M/L)* — done on 2026-12-19
   `pgvector` + per-note embeddings (a job on save), combined with FTS (RRF). Makes "that note
   about the bathroom renovation" findable without the exact word. PG 18 + extension — check
   availability in the Docker image.
+  **Delivered:** without pgvector — the check answered no: the stock `postgres:18` image lacks it and
+  migrations run at boot on every install, so vectors sit in a `bytea` column (`note_embeddings`, with
+  model, dimension and content hash) and the server computes cosine over the requester's own candidate
+  notes, then fuses that ranking with FTS by reciprocal rank (`/api/search?semantic=true`). The indexer
+  listens on the realtime stream, so every route that publishes a content change re-embeds the note
+  through a debounced `stately` pg-boss job; a 10-minute sweep catches imports, model changes and new
+  opt-ins, and `ai:reindex` runs it to the end. Measured against local Ollama (`embeddinggemma`):
+  "bathroom renovation" finds "Reforma do banheiro" (Portuguese, no shared word), "vacation abroad"
+  finds "Trip to Lisbon", "gardening" finds "Plant care", "xylophone concert" finds nothing. A shared
+  note is found by every member who opted in when its owner did; other accounts never appear;
+  protected notes are never sent. OCR and transcript text join through `extraTextSources`.
 
-- [ ] **Summarize / generate title** *(impact low · effort S/M)*
+- [x] **Summarize / generate title** *(impact low · effort S/M)* — done on 2026-12-19
   A button in the note menu for long notes; writes to the body/title via a normal PATCH (undoable).
+  **Delivered:** "Summarize note" (text notes) and "Suggest a title" in the editor's More menu and the
+  phone sheet, from 200 characters, for anyone who can edit. `POST /api/notes/:id/ai` only proposes; a
+  review dialog shows the text (Cancel aborts the request upstream, "Try again" re-asks), and applying
+  goes through the editor — the title as a field-history step, the summary as TipTap paragraphs on top
+  of the body — so the editor's undo reverts it and the normal autosave PATCH, version history and
+  realtime carry it. Applying deliberately waits for the autosave debounce: flushing at once let the
+  remote merge write the server's older body back over the new paragraphs. Hidden when no chat model
+  is configured; provider failures read "The AI provider isn't answering". With `qwen3:4b` on Ollama a
+  title took ~37 s on a cold model and a summary ~5 s warm.
 
-- [ ] **"Help me create a list"** *(impact low · effort S/M)*
+- [x] **"Help me create a list"** *(impact low · effort S/M)* — done on 2026-12-19
   Parity with Gemini in Keep for Android: prompt → a ready checklist in the composer. Already listed in
   FEATURES.md as optional.
+  **Delivered:** as an OpenKeep extra, not as parity: Gemini's list help belongs to Keep for Android and
+  Workspace, and keep.google.com offers a regular account nothing of the kind, so it appears only with
+  extras and the AI opt-in on. A sparkle button on the composer's collapsed bar opens "What's the list
+  for?"; `POST /api/ai/list` returns a title and up to 50 items (JSON asked for, a bulleted answer
+  accepted too, since small local models ignore formats), which become an ordinary list draft — edit
+  it, close to keep it (a normal note create), or Discard. The request travels alone: no note is read.
+  `qwen3:4b` drafted a 14-item mountain camping list in 18 s and a Portuguese barbecue list in 25 s.
 
 ---
 

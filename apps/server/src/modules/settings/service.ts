@@ -26,6 +26,7 @@ function toDto(row: SettingsRow): UserSettings {
     dismissedTips: row.dismissedTips.filter((id): id is TipId =>
       (TIP_IDS as readonly string[]).includes(id),
     ),
+    aiEnabled: row.aiEnabled,
   };
 }
 

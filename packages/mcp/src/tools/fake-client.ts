@@ -62,6 +62,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   savedSearches: [],
   openkeepExtras: false,
   dismissedTips: [],
+  aiEnabled: false,
 };
 
 /**
