@@ -375,7 +375,7 @@ test("by default the editor is Keep's: no markdown, Keep's formatting bar, the b
 
   // Keep's seven buttons; the markdown vocabulary waits behind OpenKeep extras.
   await dialog.getByRole('button', { name: 'Formatting options' }).click();
-  for (const name of ['Heading 1', 'Heading 2', 'Normal text', 'Bold', 'Italic', 'Underline']) {
+  for (const name of ['Heading 1', 'Heading 2', 'Normal', 'Bold', 'Italic', 'Underline']) {
     await expect(dialog.getByRole('button', { name, exact: true })).toBeVisible();
   }
   await expect(dialog.getByRole('button', { name: 'Clear formatting' })).toBeVisible();
