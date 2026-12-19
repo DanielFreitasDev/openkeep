@@ -742,11 +742,8 @@ export function Composer() {
                   <Icon svg={addAlertSvg} size={18} />
                 </Popover.Trigger>
                 <Popover.Portal>
-                  <Popover.Positioner className="z-50" sideOffset={4}>
-                    <Popover.Popup
-                      data-composer-popover
-                      className="rounded-lg border border-(--outline-variant) bg-surface shadow-(--elevation-3)"
-                    >
+                  <Popover.Positioner className="z-50" sideOffset={0} align="start">
+                    <Popover.Popup data-composer-popover className="outline-none">
                       <ComposerReminderPop reminder={reminder} onChange={setReminder} />
                     </Popover.Popup>
                   </Popover.Positioner>

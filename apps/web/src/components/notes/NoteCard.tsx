@@ -403,8 +403,8 @@ export const NoteCard = memo(function NoteCard({
                     <Icon svg={addAlertSvg} size={18} />
                   </Popover.Trigger>
                   <Popover.Portal>
-                    <Popover.Positioner className="z-50" sideOffset={4}>
-                      <Popover.Popup className="rounded-lg border border-(--outline-variant) bg-surface shadow-(--elevation-3)">
+                    <Popover.Positioner className="z-50" sideOffset={0} align="start">
+                      <Popover.Popup className="outline-none">
                         <ReminderPickerPop note={note} />
                       </Popover.Popup>
                     </Popover.Positioner>

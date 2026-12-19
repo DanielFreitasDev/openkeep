@@ -88,7 +88,7 @@ test('bulk reminder: one preset sets both notes, one delete clears both', async 
   await select(page, 'Remind one');
   await select(page, 'Remind two');
   await bar(page).getByRole('button', { name: 'Remind me' }).click();
-  await page.getByRole('button', { name: 'Tomorrow' }).click();
+  await page.getByRole('menuitem', { name: 'Tomorrow' }).click();
 
   const chipOne = cardRootByTitle(page, 'Remind one').getByRole('button', {
     name: 'Edit reminder',
@@ -101,7 +101,7 @@ test('bulk reminder: one preset sets both notes, one delete clears both', async 
 
   // The picker offers "Delete reminder" because the selection already has one.
   await bar(page).getByRole('button', { name: 'Remind me' }).click();
-  await page.getByRole('button', { name: 'Delete reminder' }).click();
+  await page.getByRole('menuitem', { name: 'Delete reminder' }).click();
   await expect(chipOne).toHaveCount(0);
   await expect(chipTwo).toHaveCount(0);
 });
@@ -138,7 +138,7 @@ test.describe('phone-sized', () => {
 
     await bar(page).getByRole('button', { name: 'More', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Remind me' }).click();
-    await page.getByRole('button', { name: 'Tomorrow' }).click();
+    await page.getByRole('menuitem', { name: 'Tomorrow' }).click();
     await expect(
       cardRootByTitle(page, 'Phone note').getByRole('button', { name: 'Edit reminder' }),
     ).toBeVisible();

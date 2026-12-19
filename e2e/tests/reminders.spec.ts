@@ -20,7 +20,7 @@ test('set preset reminder → chip appears; reminders view lists it; delete clea
 
   await cardRootByTitle(page, 'Call mom').hover();
   await cardRootByTitle(page, 'Call mom').getByRole('button', { name: 'Remind me' }).click();
-  await page.getByRole('button', { name: 'Tomorrow' }).click();
+  await page.getByRole('menuitem', { name: 'Tomorrow' }).click();
 
   const chip = cardRootByTitle(page, 'Call mom').getByRole('button', { name: 'Edit reminder' });
   await expect(chip).toBeVisible();
@@ -32,7 +32,7 @@ test('set preset reminder → chip appears; reminders view lists it; delete clea
   // Edit → delete via the chip.
   await cardRootByTitle(page, 'Call mom').hover();
   await chip.click();
-  await page.getByRole('button', { name: 'Delete reminder' }).click();
+  await page.getByRole('menuitem', { name: 'Delete reminder' }).click();
   await expect(chip).toHaveCount(0);
   await expect(page.getByText('Notes with upcoming reminders appear here')).toBeVisible();
 });
@@ -43,16 +43,21 @@ test('custom date & time with recurrence shows recurring chip in editor', async 
 
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Remind me' }).click();
-  await page.getByRole('button', { name: 'Pick date & time' }).click();
+  await page.getByRole('menuitem', { name: 'Pick date & time' }).click();
 
-  const dt = page.getByLabel('Date and time');
+  // Keep's three fields: the day from the calendar, a custom time, a weekly repeat.
   const future = new Date(Date.now() + 48 * 3600 * 1000);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  await dt.fill(
-    `${future.getFullYear()}-${pad(future.getMonth() + 1)}-${pad(future.getDate())}T09:30`,
-  );
-  await page.getByRole('combobox', { name: 'Repeat' }).click();
-  await page.getByRole('option', { name: 'Weekly' }).click();
+  const longDate = new Intl.DateTimeFormat('en-US', { dateStyle: 'long' }).format(future);
+  await page.getByRole('button', { name: 'Date options' }).click();
+  if ((await page.getByRole('button', { name: longDate }).count()) === 0) {
+    await page.getByRole('button', { name: 'Next month' }).click();
+  }
+  await page.getByRole('button', { name: longDate }).click();
+  await page.getByRole('button', { name: 'Time options' }).click();
+  await page.getByRole('menuitem', { name: 'Custom' }).click();
+  await page.getByLabel('Add a time').fill('09:30');
+  await page.getByRole('button', { name: 'Repeat options' }).click();
+  await page.getByRole('menuitem', { name: 'Weekly' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
 
   await expect(dialog.getByRole('button', { name: 'Edit reminder' })).toBeVisible();
@@ -74,7 +79,7 @@ test('calendar feed: create the link, it serves the reminder, revoking kills it'
   await composeNote(page, { title: 'Dentist', body: 'bring the card' });
   await cardRootByTitle(page, 'Dentist').hover();
   await cardRootByTitle(page, 'Dentist').getByRole('button', { name: 'Remind me' }).click();
-  await page.getByRole('button', { name: 'Tomorrow' }).click();
+  await page.getByRole('menuitem', { name: 'Tomorrow' }).click();
   await expect(
     cardRootByTitle(page, 'Dentist').getByRole('button', { name: 'Edit reminder' }),
   ).toBeVisible();

@@ -178,8 +178,8 @@ export function SelectionBar() {
             <Icon svg={addAlertSvg} size={24} />
           </Popover.Trigger>
           <Popover.Portal>
-            <Popover.Positioner className="z-50" sideOffset={4} align="end">
-              <Popover.Popup className="rounded-lg border border-(--outline-variant) bg-surface shadow-(--elevation-3)">
+            <Popover.Positioner className="z-50" sideOffset={0} align="end">
+              <Popover.Popup className="outline-none">
                 <BulkReminderPicker picked={picked} />
               </Popover.Popup>
             </Popover.Positioner>
@@ -249,7 +249,13 @@ export function SelectionBar() {
           />
           <Popover.Portal>
             <Popover.Positioner className="z-50" sideOffset={2} align="end">
-              <Popover.Popup className="rounded-lg border border-(--outline-variant) bg-surface shadow-(--elevation-3)">
+              <Popover.Popup
+                className={
+                  panel === 'labels'
+                    ? 'rounded-lg border border-(--outline-variant) bg-surface shadow-(--elevation-3)'
+                    : 'outline-none'
+                }
+              >
                 {panel === 'labels' ? (
                   <BulkLabelPicker notes={picked} />
                 ) : (

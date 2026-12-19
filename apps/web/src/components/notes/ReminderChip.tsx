@@ -44,10 +44,8 @@ export function ReminderChip({
           <span className="truncate">{formatReminderTime(effective, i18n.language)}</span>
         </Popover.Trigger>
         <Popover.Portal>
-          <Popover.Positioner className="z-50" sideOffset={4}>
-            <Popover.Popup className="rounded-lg border border-(--outline-variant) bg-surface shadow-(--elevation-3)">
-              {picker(() => setOpen(false))}
-            </Popover.Popup>
+          <Popover.Positioner className="z-50" sideOffset={0} align="start">
+            <Popover.Popup className="outline-none">{picker(() => setOpen(false))}</Popover.Popup>
           </Popover.Positioner>
         </Popover.Portal>
       </Popover.Root>

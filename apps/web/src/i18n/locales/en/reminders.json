@@ -29,5 +29,19 @@
   "emptyState": "Notes with upcoming reminders appear here",
   "firedToast": "Reminder: {{title}}",
   "untitled": "Untitled note",
-  "open": "Open"
+  "open": "Open",
+  "remindLater": "Remind me later",
+  "savedHere": "Reminders are saved in OpenKeep",
+  "addDate": "Add a date",
+  "addTime": "Add a time",
+  "dateOptions": "Date options",
+  "timeOptions": "Time options",
+  "repeatOptions": "Repeat options",
+  "slotMorning": "Morning",
+  "slotAfternoon": "Afternoon",
+  "slotEvening": "Evening",
+  "slotNight": "Night",
+  "slotCustom": "Custom",
+  "previousMonth": "Previous month",
+  "nextMonth": "Next month"
 }
