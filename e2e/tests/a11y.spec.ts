@@ -103,7 +103,7 @@ test('the collapsed rail keeps a name on every row', async ({ context, page }) =
   await expect(page.getByLabel('Take a note…')).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Main menu' });
   await page.getByRole('button', { name: 'Main menu' }).click();
-  await expect.poll(async () => (await nav.boundingBox())?.width).toBe(72);
+  await expect.poll(async () => (await nav.boundingBox())?.width).toBe(80);
   // Discs with no text would be links and buttons with no name at all.
   await expect(nav.getByRole('link', { name: 'Reminders' })).toBeAttached();
   await expect(nav.getByRole('link', { name: 'Trash' })).toBeAttached();

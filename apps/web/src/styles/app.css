@@ -148,7 +148,8 @@
   --gutter: 16px;
   --topbar-h: 64px;
   --sidebar-w: 280px;
-  --rail-w: 72px;
+  /* Keep's drawer collapses to an 80px rail, its discs 12px in. */
+  --rail-w: 80px;
 
   /* Material 3 motion easings — the curves the Keep Android app moves on.
      Surfaces enter on "decelerate" (fast start, soft landing) and leave on
@@ -169,12 +170,10 @@
   }
 }
 
-/* Keep web below 600px (without the phone layer): a 56px header and an 80px
-   rail the page starts after. */
+/* Keep web below 600px (without the phone layer): a 56px header. */
 @media (max-width: 599.98px) {
   :root:not([data-mobile-layer]) {
     --topbar-h: 56px;
-    --rail-w: 80px;
   }
 }
 

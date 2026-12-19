@@ -6,7 +6,7 @@ import settingsSvg from '@material-symbols/svg-700/outlined/settings.svg?raw';
 import { flattenLabelTree } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import archiveSvg from '../../assets/icons/archive-nav.svg?raw';
 import notificationsSvg from '../../assets/icons/bell.svg?raw';
@@ -67,6 +67,10 @@ export function Sidebar() {
   // Saved searches are an OpenKeep extra; Keep's drawer has no such shortcuts.
   const savedSearches = extras ? (settings?.savedSearches ?? []) : [];
   const [hovered, setHovered] = useState(false);
+  // Keep waits 350ms on the rail before sliding the drawer out, so a pointer
+  // passing by on its way elsewhere leaves it alone; leaving closes at once.
+  const hoverTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
   const collapsedLabels = useUiStore((s) => s.collapsedLabels);
   const toggleLabelCollapsed = useUiStore((s) => s.toggleLabelCollapsed);
 
@@ -92,6 +96,9 @@ export function Sidebar() {
   const { mounted: drawerMounted, entered: drawerEntered } = useMountTransition(drawerOpen, 210);
   const expanded = open || compactOpen || hovered || drawerMounted;
   const overlay = !open && (hovered || compactOpen);
+  // On the rail each disc explains itself in a tooltip; Keep suspends them
+  // while the drawer is open for good (the names are on show).
+  const railTips = !open && !compactOpen && !drawerMounted;
   const closeDrawer = () => setDrawerOpen(false);
 
   // The mobile drawer is a modal surface: Esc dismisses it like the scrim tap.
@@ -146,8 +153,14 @@ export function Sidebar() {
       )}
       <nav
         aria-label={t('mainMenu')}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
+        onMouseEnter={() => {
+          window.clearTimeout(hoverTimer.current);
+          hoverTimer.current = window.setTimeout(() => setHovered(true), 350);
+        }}
+        onMouseLeave={() => {
+          window.clearTimeout(hoverTimer.current);
+          setHovered(false);
+        }}
         data-entered={drawerEntered || undefined}
         className={`fixed top-0 bottom-0 left-0 z-40 flex flex-col overflow-y-auto overflow-x-hidden bg-surface pt-2 transition-[width,box-shadow] duration-150 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none max-md:rounded-r-2xl max-md:pt-[calc(0.5rem+env(safe-area-inset-top))] max-md:pb-[env(safe-area-inset-bottom)] max-md:pl-[env(safe-area-inset-left)] md:top-(--topbar-h) md:z-20 ${
           drawerMounted ? 'drawer-panel w-(--sidebar-w) shadow-(--elevation-3)' : 'max-md:hidden'
@@ -166,6 +179,7 @@ export function Sidebar() {
             to={item.to}
             activeOptions={{ exact: item.to === '/' }}
             className={itemClass(expanded)}
+            data-tooltip={railTips ? t(item.labelKey) : undefined}
             onClick={closeDrawer}
             activeProps={{
               className: 'bg-accent-container hover:bg-accent-container',
@@ -189,6 +203,7 @@ export function Sidebar() {
               to="/label/$"
               params={{ _splat: path }}
               className={itemClass(expanded)}
+              data-tooltip={railTips ? label.name : undefined}
               // The whole subtree lives under the parent's URL, so a parent
               // would light up while a child is open. Only the exact path is
               // "the page you are on".
@@ -250,6 +265,7 @@ export function Sidebar() {
           // `w-full` only while expanded: on the rail it would beat the item's
           // own `w-12` and push the icon off the column the links sit on.
           className={`${expanded ? 'max-md:w-[calc(100%-1.5rem)] md:w-full' : ''} ${itemClass(expanded)}`}
+          data-tooltip={railTips ? t('editLabels') : undefined}
         >
           {navIcon(editSvg)}
           {navText(t('editLabels'))}
@@ -270,6 +286,7 @@ export function Sidebar() {
             // by their search, so path-only matching would light them all up.
             activeOptions={{ includeSearch: true }}
             className={itemClass(expanded)}
+            data-tooltip={railTips ? search.name : undefined}
             onClick={closeDrawer}
             activeProps={{
               className: 'bg-accent-container hover:bg-accent-container',
@@ -287,6 +304,7 @@ export function Sidebar() {
             to={item.to}
             activeOptions={{ exact: item.to === '/' }}
             className={itemClass(expanded)}
+            data-tooltip={railTips ? t(item.labelKey) : undefined}
             onClick={closeDrawer}
             activeProps={{
               className: 'bg-accent-container hover:bg-accent-container',

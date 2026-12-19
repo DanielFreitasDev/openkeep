@@ -103,7 +103,7 @@ export function TooltipHost() {
   }, []);
 
   // Measure the popup, then place it below the anchor (above when it would
-  // overflow), clamped to the viewport.
+  // overflow), kept inside the viewport.
   useLayoutEffect(() => {
     const popup = popupRef.current;
     if (!anchor || !popup) return;
@@ -111,8 +111,10 @@ export function TooltipHost() {
     const r = anchor.rect;
     let top = r.bottom + GAP;
     if (top + p.height > window.innerHeight - 4) top = Math.max(4, r.top - p.height - GAP);
+    // Keep lets a tooltip touch the left edge (a rail disc's does) and keeps
+    // 4px off the right one.
     const left = Math.max(
-      4,
+      0,
       Math.min(r.left + r.width / 2 - p.width / 2, window.innerWidth - p.width - 4),
     );
     // Whole pixels, as Keep lands them: a fractional left blurs the text.
