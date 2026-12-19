@@ -1,3 +1,30 @@
+# [1.54.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.53.0...v1.54.0) (2026-12-19)
+
+
+### Bug Fixes
+
+* **web:** draw the version history exactly as Keep does ([a9d91a8](https://github.com/DanielFreitasDev/openKeep/commit/a9d91a809d5814e35c6467b5952b7c2e6effb99d)), closes [#202124](https://github.com/DanielFreitasDev/openKeep/issues/202124)
+* **web:** give the editor's More menu Keep's items, order and surface ([95f202f](https://github.com/DanielFreitasDev/openKeep/commit/95f202fb4baade83da7740196c89cf023ba51bac))
+* **web:** leave the page scrolling and clickable under an open menu ([e910aa4](https://github.com/DanielFreitasDev/openKeep/commit/e910aa48c905387f0d5b6fc51d861fbc138e7d7d))
+* **web:** round the card menu's corners, as Keep's are ([2e4a116](https://github.com/DanielFreitasDev/openKeep/commit/2e4a11656b0011c9a30cfbb53d74b932606ae1fc))
+* **web:** use Keep's English wording in the version history ([ea35452](https://github.com/DanielFreitasDev/openKeep/commit/ea35452b700b3c21c04e0ea921bb8357021752d9))
+
+
+### Features
+
+* **web:** give the composer's More menu Keep's items ([982f75b](https://github.com/DanielFreitasDev/openKeep/commit/982f75b795ca2d4881bbe459c71302ebb179d375))
+
+
+### Run it
+
+```sh
+docker pull ghcr.io/danielfreitasdev/openkeep:1.54.0
+```
+
+Or download `compose.yml` below (image pinned to `1.54.0`), set the env vars it lists,
+and `docker compose up -d`. Deployment guide:
+[docs/DEPLOYMENT.md](https://github.com/DanielFreitasDev/openkeep/blob/v1.54.0/docs/DEPLOYMENT.md).
+
 # [1.53.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.52.0...v1.53.0) (2026-12-19)
 
 
