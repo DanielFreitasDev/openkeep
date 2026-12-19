@@ -148,12 +148,30 @@ brackets, of pixels off by more than 40/255), same data in both apps.
 | DARK-03 | Menus and dialogs | Menus on `#202124`; dialogs and snackbar on `#313235`; snackbar action `#8ab4f8` | Same; settings 1.1%, labels 1.95%, reminder 2.8% (integration line), palette swatches identical (thumbnails are OpenKeep's art) | validated |
 | DARK-04 | Selection bar | `#8ab4f8` actions | Same; 0.00% | validated |
 
+## Narrow windows
+
+Measured with fresh loads, the page scrolled to the top and overlay scrollbars
+(`Emulation.setScrollbarsHidden`), so window and page widths agree.
+
+| ID | Screen | Precondition | Action | Expected (Keep) | Current (OpenKeep) | Evidence | Difference | Priority | Files | Test | Visual | Functional |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| NARROW-01 | Header below 600px | Window < 600px | Load | 56px bar, insets 4/4/4/8, menu at 8, logo gives way (ellipsis), no view toggle; search folded into its icon | Same | observed | Header 0.00% at 480 (menu, actions, hairline) | P1 | `shell/TopBar.tsx` | `narrow.spec.ts` | validated | validated |
+| NARROW-02 | Drawer below 600px | Window < 600px | Load; main menu; move around; main menu | 80px rail whatever the drawer was left at (discs 8px in); the menu opens the 280px drawer over the page with a 16px drop shadow, it stays open across navigation and outside clicks, the menu closes it | Same | observed | Opened drawer 0.16%, edge 0.00% | P1 | `shell/Sidebar.tsx`, `stores/ui.ts` | `narrow.spec.ts` | validated | validated |
+| NARROW-03 | Board below 600px | Window < 600px | Load | Composer and one column from 88px to 8px off the edge, 8px between cards; captions on the cards' edge, 12px under the composer, 16px over the cards, 56px between sections | Same | observed | Composer 0.00%; cards identical with antialiasing smoothed out (Keep's note text renders greyscale here, OpenKeep's subpixel) | P1 | `grid/masonry.ts`, `grid/NotesGrid.tsx`, `notes/Composer.tsx`, `routes/_shell/index.tsx` | `narrow.spec.ts`, `masonry.test.ts` | validated (AA) | validated |
+| NARROW-04 | Search in a narrow header | Header < 796px | Search icon; again; type; back | The icon leads to the search page; there it opens the field over the menu and logo (raised, back arrow, clear), focused; typing searches; the back arrow folds it again and stays | Same; the field stays light in the dark theme, as Keep's | observed | 0.00% light, 0.00% >40 dark | P1 | `shell/TopBar.tsx` | `narrow.spec.ts` | validated | validated |
+| NARROW-05 | Header 600–1023px | Window < 1024px | Load | 10px after the field, none before the account group; 30px and 5px from 1024px | Same | observed | Control positions identical at 480/700/1000/1440 | P2 | `shell/TopBar.tsx` | — | validated | — |
+| NARROW-06 | Composer 600px+ | Narrow page | Load | 16px of page either side until it reaches 600px | Same | observed | 0.00% at 700 | P2 | `notes/Composer.tsx` | — | validated | — |
+| NARROW-07 | Editor below 632px | Narrow window | Open a note | 600px or the page less 32px; below 600px edge to edge, 27.5% down the free height without the 16px frame, bar buttons 40px apart, pin 15px in | Same | observed | Box identical at 480/620/1440; bar and title 0.00% >40 | P1 | `notes/EditorModal.tsx` | — | validated | — |
+| NARROW-08 | Below 440px | Window < 440px | Load | Keep fixes a 440px page and scrolls sideways | OpenKeep keeps reflowing (WCAG 1.4.10) | observed | Deliberate | P2 | — | — | deviation | deviation |
+
 ## Bugs found and fixed along the way
 
 | ID | Bug | Cause | Fix | Test |
 |---|---|---|---|---|
 | BUG-01 | Board could not scroll after closing a note (v1.46.0–v1.47.0) | Editor dialog lost `modal="trap-focus"`; Base UI's lock saved and restored the editor's `overflow: hidden` | `trap-focus` back, layout-effect lock that restores exactly what it set | `notes-core.spec.ts` "closing a note gives the page its scroll back" |
 | BUG-02 | Main-menu icon one shade too light | Generic icon-button colour overrode `--k-icon` | Bare button | pixel diff |
+| BUG-03 | Rail rows had no accessible name (links and "Edit labels" button) | The collapsed drawer dropped each row's text | Text kept as `sr-only` on the rail | `a11y.spec.ts` "the collapsed rail keeps a name on every row" |
+| BUG-04 | pt-BR editor and composer archive buttons read "Arquivo" (the page) | Used the drawer's noun key | Keep's verb, "Arquivar" | `locale.spec.ts` |
 
 ## OpenKeep extras gating
 
@@ -168,6 +186,7 @@ brackets, of pixels off by more than 40/255), same data in both apps.
 | EXT-07 | Labels | A to Z, plain | Tree, colours, emoji, manual order | `labels-search` |
 | EXT-09 | Board keyboard | Every card a tab stop | Roving stop + arrows | `keyboard-multiselect` |
 | EXT-10 | Saved searches | None | Save search + drawer shortcuts | `saved-searches` |
+| EXT-11 | Phone layout below 768px (search pill, 2-up grid, FAB, full-screen editor, bottom sheets, long-press) | Keep web's own narrow layout (NARROW-01..07) | On | `mobile.spec.ts` (with extras), `narrow.spec.ts` (default) |
 | EXT-08 | Earlier batches | Sort menu, templates, protect, .md, print, file attachments, recording, word counts, list-item selection, list → bullets, composer archive | On | various |
 
 ## Reminders and sharing

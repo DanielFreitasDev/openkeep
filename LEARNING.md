@@ -22,6 +22,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Imports keep their timestamps; sharp must tolerate phone JPEGs](docs/learning/gotcha-import-timestamps-and-sharp-failon.md) — `touchNote: false` and `failOn: 'none'`.
 - [Measure images on the stored bytes, after rotation](docs/learning/gotcha-image-size-after-exif-rotation.md) — EXIF-rotated photos and animated GIFs report a size nobody sees.
 - [Upgrading the pinned dependencies has three traps](docs/learning/gotcha-dependency-upgrade-2026-12.md) — dedupe ProseMirror after TipTap, zod 4.6 date-times need seconds, better-auth 1.7 moved `mcp`.
+- [Measure Keep's layout scrolled to the top, with scrollbars hidden](docs/learning/gotcha-measuring-keep-layout.md) — restored scroll offsets and window-sized boxes skew side-by-side numbers.
 
 ## Architecture decisions
 

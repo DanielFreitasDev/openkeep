@@ -161,13 +161,30 @@ word counts, public links) turn the extras switch on first.
 - **CI.** Second push: CI green; the release job hit a 300s network timeout
   on the runner and passed on rerun (v1.47.0); deploy succeeded.
 
+## Batch 6 — narrow windows (2026-12-19)
+
+- **Keep web's own narrow layout is the default.** Keep never switches to
+  an app layout: below 600px the header tightens to 56px, the drawer stays on
+  an 80px rail that the menu opens over the page, one column runs the page's
+  width and the editor opens edge to edge; below a 796px header the search
+  field folds into an icon. The Android-style layout (DECISIONS #23) moved
+  behind OpenKeep extras (DECISIONS #41), with the last choice remembered so a
+  reload does not flash the other layout.
+- **Measuring.** Two traps skewed the first numbers: a reload restores the
+  previous scroll offset (the composer looked 16–24px higher), and with a
+  desktop scrollbar Keep sizes from the window, scrollbar included. The tools
+  now scroll to the top and hide scrollbars
+  (`docs/learning/gotcha-measuring-keep-layout.md`).
+- **Found along the way.** The rail's rows had no accessible name, and the
+  pt-BR archive buttons read "Arquivo" (the page) instead of "Arquivar"; both
+  fixed with tests.
+- **CI.** Third push: CI, release v1.48.0 and deploy green; the scroll fix
+  from batch 5 is live.
+
 ## Next
 
-1. Narrow widths (Keep's squeezed desktop layout) with the Android layer
-   behind the switch; collaborator dialog (SHARE-01); one-time tips (ONB-02,
-   PROMO-01); English wording.
+1. Collaborator dialog (SHARE-01); one-time tips (ONB-02, PROMO-01); English
+   wording.
 2. Gate the remaining OpenKeep-only features behind the extras switch.
-3. Narrow widths: Keep web shows its desktop layout squeezed (rail sidebar,
-   full-width single column, horizontal overflow at 390px) — replace the
-   Android-style default and keep that layer behind the switch.
-4. Dark theme, list view, English, and the remaining screens.
+3. List view, the remaining screens (archive, trash, search, reminders,
+   drawing, image viewer, shortcuts, history) and the widths 1280/1920.
