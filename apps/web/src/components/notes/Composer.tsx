@@ -628,12 +628,15 @@ export function Composer({
           // down, and three 48px actions hung from the top edge, 6px apart and
           // 12px off the right.
           <div className="relative h-[44px]">
-            {/* The hint is a layer over the field, as in Keep: drawn as plain
-                text it gets the same greyscale antialiasing (a native
-                placeholder renders with colour fringes). */}
+            {/* The hint is a layer over the field, as in Keep. Keep draws it
+                subpixel-antialiased, and Chrome only does that for text on an
+                opaque background of its own: under the bar's shadow the bar's
+                background does not count, so the layer repeats it
+                (docs/learning/gotcha-chrome-subpixel-text-layers.md). */}
             <div
               aria-hidden
               className="pointer-events-none absolute top-0 left-0 px-4 pt-3 font-display text-(--k-composer-hint) text-base leading-[22.08px]"
+              style={{ background: `var(--note-${color})` }}
             >
               {t('takeANote')}
             </div>
