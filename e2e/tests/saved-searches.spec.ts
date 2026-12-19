@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { cardByTitle, composeNote, enableExtras, signUpFreshUser } from './helpers.js';
+import {
+  cardByTitle,
+  cardRootByTitle,
+  composeNote,
+  enableExtras,
+  signUpFreshUser,
+} from './helpers.js';
 
 test.beforeEach(async ({ context, page }) => {
   await signUpFreshUser(context);
@@ -45,6 +51,15 @@ test('saves the search on screen, reopens it from the sidebar, and removes it', 
 });
 
 test('folds the filter tiles into the saved query', async ({ page }) => {
+  // Keep offers a colour tile only once a note wears that colour.
+  await composeNote(page, { title: 'Coral one', body: 'paint' });
+  await cardRootByTitle(page, 'Coral one').hover();
+  await cardRootByTitle(page, 'Coral one')
+    .getByRole('button', { name: 'Background options' })
+    .click();
+  await page.getByRole('radio', { name: 'Coral' }).click();
+  await page.keyboard.press('Escape');
+
   const box = page.getByRole('textbox', { name: 'Search' });
   await box.click();
   await expect(page.getByText('Search operators')).toBeVisible();

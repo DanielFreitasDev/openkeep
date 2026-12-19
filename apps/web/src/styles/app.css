@@ -75,6 +75,19 @@
   --k-wordmark: #1f1f1f;
   --k-menu-bg: #fff;
   --k-dialog-bg: #fff;
+  /* Keep's search screen: filter cards and their tiles. */
+  --k-search-card-bg: #fff;
+  --k-search-card-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 1px 3px 1px rgba(60, 64, 67, 0.15);
+  --k-search-card-title: #202124;
+  --k-search-type-bg: #1a73e8;
+  --k-search-type-fg: #fff;
+  --k-search-tile-bg: #f5f5f5;
+  --k-search-tile-fg: #202124;
+  --k-search-label-icon: rgba(0, 0, 0, 0.54);
+  --k-search-swatch-border: rgba(0, 0, 0, 0.42);
+  --k-search-swatch-hover: rgba(0, 0, 0, 0.87);
+  --k-search-focus: #1a73e8;
+  --k-search-none: #202124;
   /* Keep's version history. */
   --k-history-bg: #fff;
   --k-history-text: #202124;
@@ -257,6 +270,18 @@
   /* Keep's dark menus share the page's #202124; its dialogs sit a step lighter. */
   --k-menu-bg: #202124;
   --k-dialog-bg: #313235;
+  --k-search-card-bg: #28292c;
+  --k-search-card-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.6), 0 1px 3px 1px rgba(0, 0, 0, 0.3);
+  --k-search-card-title: #e8eaed;
+  --k-search-type-bg: #8ab4f8;
+  --k-search-type-fg: #202124;
+  --k-search-tile-bg: #3c4043;
+  --k-search-tile-fg: #e8eaed;
+  --k-search-label-icon: rgba(255, 255, 255, 0.54);
+  --k-search-swatch-border: rgba(255, 255, 255, 0.46);
+  --k-search-swatch-hover: rgba(255, 255, 255, 0.87);
+  --k-search-focus: #8ab4f8;
+  --k-search-none: #e8eaed;
   --k-history-bg: #202124;
   --k-history-text: #e8eaed;
   /* Keep's rule is a hairline SVG stroke; this is the colour it lands as. */

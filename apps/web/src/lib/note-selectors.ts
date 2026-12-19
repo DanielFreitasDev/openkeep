@@ -1,5 +1,12 @@
-import type { Attachment, Collaborator, FullNote, NoteSort, SearchType } from '@openkeep/shared';
-import { comparePositions, noteLinkHref, parseSearchQuery } from '@openkeep/shared';
+import type {
+  Attachment,
+  Collaborator,
+  FullNote,
+  NoteColor,
+  NoteSort,
+  SearchType,
+} from '@openkeep/shared';
+import { comparePositions, NOTE_COLORS, noteLinkHref, parseSearchQuery } from '@openkeep/shared';
 
 /**
  * The picture stack a note shows: images and drawings, in order — minus any
@@ -313,6 +320,54 @@ function hasType(n: FullNote, type: SearchType): boolean {
     default:
       return n.attachments.some((a) => a.kind === type);
   }
+}
+
+/**
+ * The order of Keep's "Types" tiles. Only "Lists" has been seen on
+ * keep.google.com (an account with list notes and nothing else); the rest
+ * follow its Android app. Files are OpenKeep's own.
+ */
+export const KEEP_TYPE_ORDER: readonly SearchType[] = [
+  'reminder',
+  'list',
+  'image',
+  'drawing',
+  'url',
+  'audio',
+  'file',
+];
+
+export interface SearchFacets {
+  types: SearchType[];
+  labelIds: Set<string>;
+  colors: NoteColor[];
+}
+
+/**
+ * What Keep's search screen offers before anything is typed: only the types,
+ * labels and colours the notes actually carry. Colours appear once any note
+ * has one, and then the default joins them as its own swatch (all-default
+ * notes give no colour card at all). Trashed notes, and protected ones while
+ * they are hidden, say nothing.
+ */
+export function selectSearchFacets(notes: FullNote[], revealed = false): SearchFacets {
+  const types = new Set<SearchType>();
+  const labelIds = new Set<string>();
+  const colors = new Set<string>();
+  for (const n of notes) {
+    if (!onBoard(n)) continue;
+    if (n.locked && !revealed) continue;
+    for (const type of KEEP_TYPE_ORDER) if (hasType(n, type)) types.add(type);
+    for (const id of n.labelIds) labelIds.add(id);
+    colors.add(n.color);
+  }
+  return {
+    types: KEEP_TYPE_ORDER.filter((type) => types.has(type)),
+    labelIds,
+    colors: [...colors].some((c) => c !== 'default')
+      ? NOTE_COLORS.filter((c) => colors.has(c))
+      : [],
+  };
 }
 
 /**

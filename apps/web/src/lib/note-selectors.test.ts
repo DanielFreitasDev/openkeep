@@ -10,6 +10,7 @@ import {
   selectHasTemplates,
   selectLinkTargets,
   selectMain,
+  selectSearchFacets,
   selectTemplates,
   selectTrashed,
   upsertNote,
@@ -260,5 +261,30 @@ describe('note links', () => {
       target.id,
     );
     expect(found.map((n) => n.id)).toEqual([source.id]);
+  });
+});
+
+describe('search facets', () => {
+  it("offers only what the notes carry, as Keep's search screen does", () => {
+    const facets = selectSearchFacets([
+      note({ type: 'list', labelIds: ['l1'], color: 'mint' }),
+      note({ hasLinks: true }),
+      note({ archived: true, reminder: { kind: 'time' } as unknown as FullNote['reminder'] }),
+      note({ trashedAt: '2026-07-02T00:00:00.000Z', color: 'coral', labelIds: ['l2'] }),
+      note({ isTemplate: true, color: 'sand' }),
+      note({ locked: true, color: 'storm', labelIds: ['l3'] }),
+    ]);
+    expect(facets.types).toEqual(['reminder', 'list', 'url']);
+    expect([...facets.labelIds]).toEqual(['l1']);
+    expect(facets.colors).toEqual(['default', 'mint']);
+  });
+
+  it('offers no colours while every note wears the default', () => {
+    expect(selectSearchFacets([note({}), note({ type: 'list' })]).colors).toEqual([]);
+  });
+
+  it('counts a protected note once it is revealed', () => {
+    const facets = selectSearchFacets([note({ locked: true, color: 'storm' })], true);
+    expect(facets.colors).toEqual(['storm']);
   });
 });

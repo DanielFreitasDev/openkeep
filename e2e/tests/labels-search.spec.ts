@@ -89,11 +89,13 @@ test('search: live text, color filter, archive grouping, no-results', async ({ p
     .getByRole('button', { name: 'Archive', exact: true })
     .click();
 
-  // Focus search → tiles view.
+  // Focus search → Keep's filter cards, offering only what the notes carry:
+  // a coral note among default ones, and no lists, links or pictures.
   await page.getByRole('textbox', { name: 'Search' }).click();
   await expect(page).toHaveURL(/\/search/);
-  await expect(page.getByText('Types')).toBeVisible();
-  await expect(page.getByText('Colors')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Colors' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Types' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Sand', exact: true })).toHaveCount(0);
 
   // Live text search with accent-insensitive match + ARCHIVE grouping.
   await page.getByRole('textbox', { name: 'Search' }).fill('banâna');
@@ -140,7 +142,10 @@ test('search marks the matched words on the result cards', async ({ page }) => {
   await expect(cardRootByTitle(page, 'Banana bread').locator('mark.search-match')).toHaveCount(0);
 });
 
-test('search operators filter the corpus and become removable chips', async ({ page }) => {
+test('search operators filter the corpus and become removable chips', async ({ context, page }) => {
+  // The operators work for everyone; their help on the idle screen is an extra.
+  await enableExtras(context);
+  await page.reload();
   await page.getByRole('button', { name: 'Edit labels' }).click();
   await page.getByRole('textbox', { name: 'Create new label' }).fill('Work');
   await page.getByRole('textbox', { name: 'Create new label' }).press('Enter');

@@ -1,18 +1,9 @@
-import attachFileSvg from '@material-symbols/svg-700/outlined/attach_file.svg?raw';
-import brushSvg from '@material-symbols/svg-700/outlined/brush.svg?raw';
-import checkboxSvg from '@material-symbols/svg-700/outlined/check_box.svg?raw';
-import imageSvg from '@material-symbols/svg-700/outlined/image.svg?raw';
-import linkSvg from '@material-symbols/svg-700/outlined/link.svg?raw';
-import audioSvg from '@material-symbols/svg-700/outlined/mic.svg?raw';
-import notificationsSvg from '@material-symbols/svg-700/outlined/notifications.svg?raw';
-import searchSvg from '@material-symbols/svg-700/outlined/search.svg?raw';
-import type { FullNote, SearchTerm } from '@openkeep/shared';
+import type { FullNote, SearchTerm, SearchType } from '@openkeep/shared';
 import {
   findLabelByPath,
   flattenLabelTree,
   formatSearchTerms,
   labelSubtreeIds,
-  NOTE_COLORS,
   parseSearchQuery,
   SEARCH_TYPES,
 } from '@openkeep/shared';
@@ -21,18 +12,22 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
-import { EmptyView } from '../../components/EmptyView.js';
 import { NotesGrid } from '../../components/grid/NotesGrid.js';
-import { Icon } from '../../components/Icon.js';
 import { SearchHighlightProvider } from '../../components/notes/SearchHighlight.js';
 import { SaveSearchButton } from '../../components/shell/SaveSearchButton.js';
 import { usePublishViewOrder } from '../../hooks/use-app-keys.jsx';
 import { useExtras } from '../../hooks/use-extras.js';
+import { useKeepCompact } from '../../hooks/use-layout.js';
 import { useRevealed } from '../../hooks/use-protection.js';
 import { formatSearchDay } from '../../lib/dates.js';
 import { labelsQuery } from '../../lib/labels-api.js';
 import type { SearchFilters } from '../../lib/note-selectors.js';
-import { queryWords, selectPeople, selectSearch } from '../../lib/note-selectors.js';
+import {
+  queryWords,
+  selectPeople,
+  selectSearch,
+  selectSearchFacets,
+} from '../../lib/note-selectors.js';
 import { notesQuery } from '../../lib/notes-api.js';
 import { sessionQuery, settingsQuery } from '../../lib/queries.js';
 
@@ -74,6 +69,7 @@ function SearchView() {
   const { t, i18n } = useTranslation('search');
   const params = Route.useSearch();
   const extras = useExtras();
+  const compact = useKeepCompact();
   const navigate = useNavigate({ from: Route.fullPath });
   const { data: labels } = useQuery(labelsQuery);
   const { data: settings } = useQuery(settingsQuery);
@@ -151,6 +147,18 @@ function SearchView() {
 
   const selectPeopleForMe = useCallback((notes: FullNote[]) => selectPeople(notes, myId), [myId]);
   const { data: people } = useQuery({ ...notesQuery, select: selectPeopleForMe });
+  const selectFacets = useCallback(
+    (notes: FullNote[]) => selectSearchFacets(notes, revealed),
+    [revealed],
+  );
+  const { data: facets } = useQuery({ ...notesQuery, select: selectFacets });
+  const labelsInUse = useMemo(
+    () =>
+      labels && facets
+        ? flattenLabelTree(labels).filter(({ label }) => facets.labelIds.has(label.id))
+        : [],
+    [labels, facets],
+  );
   const activePerson = params.collaborator
     ? people?.find((p) => p.userId === params.collaborator)
     : undefined;
@@ -197,155 +205,159 @@ function SearchView() {
   const nothing = hasAny && active.length === 0 && archived.length === 0;
 
   return (
-    <div className="px-3 py-4 md:px-0 md:py-6">
-      {/* Active filter chips, and the shortcut this whole screen can become */}
-      {hasAny && (
-        <div className="mx-auto mb-6 flex max-w-[960px] flex-wrap items-center gap-2">
-          {params.collaborator && (
-            <FilterChip
-              // A person can leave the last shared note while their filter is
-              // still on: fall back to the raw id rather than an empty chip.
-              label={activePerson ? activePerson.name || activePerson.email : params.collaborator}
-              avatar={activePerson ? activePerson.name || activePerson.email : '?'}
-              onClear={() => setParam({ collaborator: undefined })}
-            />
-          )}
-          {params.type && (
-            <FilterChip
-              label={t(`type_${params.type}`)}
-              onClear={() => setParam({ type: undefined })}
-            />
-          )}
-          {params.label && (
-            <FilterChip label={params.label} onClear={() => setParam({ label: undefined })} />
-          )}
-          {params.color && (
-            <FilterChip
-              label={t(`notes:color_${params.color}`)}
-              swatch={params.color}
-              onClear={() => setParam({ color: undefined })}
-            />
-          )}
-          {operatorTerms.map((term) => (
-            <FilterChip
-              // Two identical tokens are two chips, so position is the identity.
-              key={term.index}
-              label={operatorChipLabel(term)}
-              swatch={term.kind === 'color' && !term.negated ? term.value : undefined}
-              onClear={() => dropTerm(term)}
-            />
-          ))}
-          {/* Saving a search as a drawer shortcut is an OpenKeep extra. */}
-          {extras && <SaveSearchButton params={params} />}
-        </div>
-      )}
+    <div className="px-3 pt-4 pb-6 md:px-0">
+      {/* Active filter chips, and the shortcut this whole screen can become.
+          Plain words need no chip: Keep shows them only in the box. */}
+      {hasAny &&
+        (params.collaborator ||
+          params.type ||
+          params.label ||
+          params.color ||
+          operatorTerms.length > 0 ||
+          extras) && (
+          <div className="mx-auto mb-6 flex max-w-[960px] flex-wrap items-center gap-2">
+            {params.collaborator && (
+              <FilterChip
+                // A person can leave the last shared note while their filter is
+                // still on: fall back to the raw id rather than an empty chip.
+                label={activePerson ? activePerson.name || activePerson.email : params.collaborator}
+                avatar={activePerson ? activePerson.name || activePerson.email : '?'}
+                onClear={() => setParam({ collaborator: undefined })}
+              />
+            )}
+            {params.type && (
+              <FilterChip
+                label={t(`type_${params.type}`)}
+                onClear={() => setParam({ type: undefined })}
+              />
+            )}
+            {params.label && (
+              <FilterChip label={params.label} onClear={() => setParam({ label: undefined })} />
+            )}
+            {params.color && (
+              <FilterChip
+                label={t(`notes:color_${params.color}`)}
+                swatch={params.color}
+                onClear={() => setParam({ color: undefined })}
+              />
+            )}
+            {operatorTerms.map((term) => (
+              <FilterChip
+                // Two identical tokens are two chips, so position is the identity.
+                key={term.index}
+                label={operatorChipLabel(term)}
+                swatch={term.kind === 'color' && !term.negated ? term.value : undefined}
+                onClear={() => dropTerm(term)}
+              />
+            ))}
+            {/* Saving a search as a drawer shortcut is an OpenKeep extra. */}
+            {extras && <SaveSearchButton params={params} />}
+          </div>
+        )}
 
       {!hasAny ? (
-        <div className="search-panel mx-auto flex max-w-[760px] flex-col gap-8">
-          <TileSection title={t('typesSection')}>
-            <TypeTile
-              svg={checkboxSvg}
-              label={t('type_list')}
-              onClick={() => setParam({ type: 'list' })}
-            />
-            <TypeTile
-              svg={linkSvg}
-              label={t('type_url')}
-              onClick={() => setParam({ type: 'url' })}
-            />
-            <TypeTile
-              svg={imageSvg}
-              label={t('type_image')}
-              onClick={() => setParam({ type: 'image' })}
-            />
-            <TypeTile
-              svg={audioSvg}
-              label={t('type_audio')}
-              onClick={() => setParam({ type: 'audio' })}
-            />
-            <TypeTile
-              svg={brushSvg}
-              label={t('type_drawing')}
-              onClick={() => setParam({ type: 'drawing' })}
-            />
-            <TypeTile
-              svg={attachFileSvg}
-              label={t('type_file')}
-              onClick={() => setParam({ type: 'file' })}
-            />
-            <TypeTile
-              svg={notificationsSvg}
-              label={t('type_reminder')}
-              onClick={() => setParam({ type: 'reminder' })}
-            />
-          </TileSection>
-          {labels && labels.length > 0 && (
-            <TileSection title={t('labelsSection')}>
+        // Keep's search screen: one card per kind of filter, each offering
+        // only what the notes carry (no lists, no "Lists" tile). Keep's
+        // "Things" card classifies notes with Google's models and is not
+        // reproduced (ROADMAP); the operators card is an OpenKeep extra.
+        <div className="search-panel mx-auto w-full max-w-[800px] px-0 md:px-20">
+          {facets && facets.types.filter((type) => extras || type !== 'file').length > 0 && (
+            <FilterCard title={t('typesSection')}>
+              {facets.types
+                .filter((type) => extras || type !== 'file')
+                .map((type) => (
+                  <SearchTile
+                    key={type}
+                    tone="type"
+                    label={t(`type_${type}`)}
+                    icon={TYPE_ICONS[type]}
+                    onClick={() => setParam({ type })}
+                  />
+                ))}
+            </FilterCard>
+          )}
+          {labelsInUse.length > 0 && (
+            <FilterCard title={t('labelsSection')}>
               {/* The tile carries the full path: that is the identifier, and
                   two sub-labels can share a leaf name. */}
-              {flattenLabelTree(labels).map(({ label, path }) => (
-                <button
+              {labelsInUse.map(({ label, path }) => (
+                <SearchTile
                   key={label.id}
-                  type="button"
-                  className="rounded-full bg-surface-container px-4 py-2 font-medium text-on-surface text-sm hover:shadow-(--elevation-2)"
+                  tone="plain"
+                  label={path}
+                  icon={LABEL_ICON}
                   onClick={() => setParam({ label: path })}
-                >
-                  {path}
-                </button>
+                />
               ))}
-            </TileSection>
+            </FilterCard>
           )}
           {people && people.length > 0 && (
-            <TileSection title={t('peopleSection')}>
+            <FilterCard title={t('peopleSection')}>
               {people.map((p) => (
-                <PersonTile
+                <SearchTile
                   key={p.userId}
-                  name={p.name || p.email}
-                  email={p.email}
+                  tone="plain"
+                  label={p.name || p.email}
+                  tooltip={`${p.name || p.email} <${p.email}>`}
+                  avatar={p.name || p.email}
                   onClick={() => setParam({ collaborator: p.userId })}
                 />
               ))}
-            </TileSection>
+            </FilterCard>
           )}
-          <TileSection title={t('operatorsSection')}>
-            <dl className="w-full text-sm">
-              {OPERATOR_HELP.map(({ syntax, key }) => (
-                <div key={key} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-1">
-                  <dt className="rounded bg-surface-container px-1.5 py-0.5 font-mono text-on-surface text-xs">
-                    {syntax}
-                  </dt>
-                  <dd className="text-on-surface-variant">{t(key)}</dd>
-                </div>
+          {extras && (
+            <FilterCard title={t('operatorsSection')}>
+              <dl className="w-full px-2.5 pb-2.5 text-sm">
+                {OPERATOR_HELP.map(({ syntax, key }) => (
+                  <div key={key} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-1">
+                    <dt className="rounded bg-surface-container px-1.5 py-0.5 font-mono text-on-surface text-xs">
+                      {syntax}
+                    </dt>
+                    <dd className="text-on-surface-variant">{t(key)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </FilterCard>
+          )}
+          {facets && facets.colors.length > 0 && (
+            <FilterCard title={t('colorsSection')}>
+              {facets.colors.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-label={t(`notes:color_${c}`)}
+                  data-tooltip={t(`notes:color_${c}`)}
+                  className="group relative aspect-square w-1/8 outline-none"
+                  onClick={() => setParam({ color: c })}
+                >
+                  <span
+                    className="absolute inset-[18.75%] rounded-full border border-(--k-search-swatch-border) group-hover:border-(--k-search-swatch-hover) group-focus-visible:border-(--k-search-swatch-hover)"
+                    style={{ background: `var(--note-${c})` }}
+                  />
+                </button>
               ))}
-            </dl>
-          </TileSection>
-          <TileSection title={t('colorsSection')}>
-            {NOTE_COLORS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                aria-label={t(`notes:color_${c}`)}
-                data-tooltip={t(`notes:color_${c}`)}
-                className="h-9 w-9 rounded-full border border-(--outline) transition-transform hover:scale-110"
-                style={{ background: `var(--note-${c})` }}
-                onClick={() => setParam({ color: c })}
-              />
-            ))}
-          </TileSection>
+            </FilterCard>
+          )}
         </div>
       ) : nothing ? (
-        <EmptyView svg={searchSvg} text={t('noResults')} />
+        // Keep says it in one line of body text, 40px under the header.
+        <p className="pt-7 text-center font-sans text-(--k-search-none) text-sm">
+          {t('noResults')}
+        </p>
       ) : (
         <SearchHighlightProvider words={highlightWords}>
-          <div className="mx-auto flex max-w-full flex-col gap-4">
-            <NotesGrid notes={active} viewMode={viewMode} />
+          {/* The matches from the board, then the archived ones under the
+              board's own caption and rhythm, as on Keep. */}
+          <div className="mx-auto flex max-w-full flex-col">
+            {active.length > 0 && <NotesGrid notes={active} viewMode={viewMode} />}
             {archived.length > 0 && (
-              <>
-                <h2 className="mx-auto w-full px-1 font-medium text-[0.6875rem] text-on-surface-variant uppercase tracking-wider">
-                  {t('archiveSection')}
-                </h2>
-                <NotesGrid notes={archived} viewMode={viewMode} />
-              </>
+              <div className={active.length > 0 ? (compact ? 'mt-14' : 'mt-[72px]') : ''}>
+                <NotesGrid
+                  notes={archived}
+                  viewMode={viewMode}
+                  label={t('notes:archivedSection')}
+                />
+              </div>
             )}
           </div>
         </SearchHighlightProvider>
@@ -354,48 +366,134 @@ function SearchView() {
   );
 }
 
-function TileSection({ title, children }: { title: string; children: React.ReactNode }) {
+/** An icon drawn into a tile: Keep's are Material Icons, filled. */
+interface TileIcon {
+  viewBox: string;
+  d: string;
+}
+
+/**
+ * Keep's type icons. "Lists" is read off keep.google.com; the others are the
+ * same Material Icons set, as on Keep's Android search screen.
+ */
+const TYPE_ICONS: Record<SearchType, TileIcon> = {
+  list: {
+    viewBox: '0 0 48 48',
+    d: 'M6 26h4v-4H6zm0 8h4v-4H6zm0-16h4v-4H6zm8 8h28v-4H14zm0 8h28v-4H14zm0-20v4h28v-4z',
+  },
+  reminder: {
+    viewBox: '0 0 24 24',
+    d: 'M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z',
+  },
+  image: {
+    viewBox: '0 0 24 24',
+    d: 'M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z',
+  },
+  drawing: {
+    viewBox: '0 0 24 24',
+    d: 'M7 14c-1.66 0-3 1.34-3 3 0 1.31-1.16 2-2 2 .92 1.22 2.49 2 4 2 2.21 0 4-1.79 4-4 0-1.66-1.34-3-3-3zm13.71-9.37-1.34-1.34a.996.996 0 0 0-1.41 0L9 12.25 11.75 15l8.96-8.96a.996.996 0 0 0 0-1.41z',
+  },
+  url: {
+    viewBox: '0 0 24 24',
+    d: 'M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z',
+  },
+  audio: {
+    viewBox: '0 0 24 24',
+    d: 'M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z',
+  },
+  file: {
+    viewBox: '0 0 24 24',
+    d: 'M16.5 6v11.5c0 2.21-1.79 4-4 4s-4-1.79-4-4V5c0-1.38 1.12-2.5 2.5-2.5s2.5 1.12 2.5 2.5v10.5c0 .55-.45 1-1 1s-1-.45-1-1V6H10v9.5c0 1.38 1.12 2.5 2.5 2.5s2.5-1.12 2.5-2.5V5c0-2.21-1.79-4-4-4S7 2.79 7 5v12.5c0 3.04 2.46 5.5 5.5 5.5s5.5-2.46 5.5-5.5V6h-1.5z',
+  },
+};
+
+/** The icon as an image with a size of its own, as Keep's tiles carry it. */
+function tileIconUrl(icon: TileIcon): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="${icon.viewBox}"><path d="${icon.d}"/></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+/** Keep's label tile icon, read off keep.google.com. */
+const LABEL_ICON: TileIcon = {
+  viewBox: '0 0 48 48',
+  d: 'M35.27 11.69A4.01 4.01 0 0 0 32 10l-22 .02c-2.21 0-4 1.77-4 3.98v20c0 2.21 1.79 3.98 4 3.98L32 38c1.35 0 2.54-.67 3.27-1.69L44 24z',
+};
+
+/**
+ * Keep's filter card: square, on the light elevation, a 40px title in Roboto
+ * 15 medium, then the tiles flush with its edges.
+ */
+function FilterCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section>
-      <h2 className="mb-3 font-medium text-[0.6875rem] text-on-surface-variant uppercase tracking-wider">
+    <section
+      aria-label={title}
+      className="my-4 flow-root bg-(--k-search-card-bg) shadow-(--k-search-card-shadow)"
+    >
+      <h2 className="h-10 p-2.5 font-medium font-sans text-(--k-search-card-title) text-[15px] leading-[normal]">
         {title}
       </h2>
-      <div className="flex flex-wrap gap-3">{children}</div>
+      <div className="-m-0.5 flex flex-wrap">{children}</div>
     </section>
   );
 }
 
-function TypeTile({ svg, label, onClick }: { svg: string; label: string; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex h-24 w-28 flex-col items-center justify-center gap-2 rounded-lg bg-surface-container text-on-surface transition-shadow hover:shadow-(--elevation-2)"
-    >
-      <Icon svg={svg} size={28} className="text-primary" />
-      <span className="font-medium text-xs">{label}</span>
-    </button>
-  );
-}
-
-function PersonTile({
-  name,
-  email,
+/**
+ * Keep's square tile, four to a card and 2px apart: the icon a quarter of its
+ * width, centred; the caption in Roboto 13 from 80% down.
+ */
+function SearchTile({
+  tone,
+  label,
+  icon,
+  avatar,
+  tooltip,
   onClick,
 }: {
-  name: string;
-  email: string;
+  tone: 'type' | 'plain';
+  label: string;
+  icon?: TileIcon;
+  avatar?: string;
+  tooltip?: string;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      data-tooltip={`${name} <${email}>`}
-      className="flex h-24 w-28 flex-col items-center justify-center gap-2 rounded-lg bg-surface-container text-on-surface transition-shadow hover:shadow-(--elevation-2)"
+      data-tooltip={tooltip}
+      className="group w-1/4 border-2 border-(--k-search-card-bg) outline-none"
     >
-      <Initial name={name} className="h-8 w-8 text-sm" />
-      <span className="max-w-full truncate px-2 font-medium text-xs">{name}</span>
+      <span
+        className={`relative block aspect-square group-focus-visible:outline-2 group-focus-visible:outline-(--k-search-focus) group-focus-visible:-outline-offset-2 ${
+          tone === 'type'
+            ? 'bg-(--k-search-type-bg) text-(--k-search-type-fg)'
+            : 'bg-(--k-search-tile-bg) text-(--k-search-tile-fg)'
+        }`}
+      >
+        {icon && (
+          // Keep paints the icon as an image, a quarter of the tile wide and
+          // centred; a mask of the same picture keeps the theme's colour.
+          <span
+            aria-hidden="true"
+            className={`absolute inset-0 bg-current ${tone === 'plain' ? 'text-(--k-search-label-icon)' : ''}`}
+            style={{
+              maskImage: `url("${tileIconUrl(icon)}")`,
+              maskPosition: '50% 50%',
+              maskSize: '25% auto',
+              maskRepeat: 'no-repeat',
+            }}
+          />
+        )}
+        {avatar && (
+          <Initial
+            name={avatar}
+            className="-translate-x-1/2 -translate-y-1/2 absolute top-1/2 left-1/2 h-1/4 w-1/4 text-lg"
+          />
+        )}
+        <span className="absolute inset-x-0 top-[80%] h-7 truncate px-[5px] text-center font-sans text-[13px] leading-[normal]">
+          {label}
+        </span>
+      </span>
     </button>
   );
 }
