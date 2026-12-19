@@ -3,6 +3,14 @@ import path from 'node:path';
 import { LIMITS } from '@openkeep/shared';
 import { z } from 'zod';
 
+/** `true` and nothing else turns a flag on, like the other boolean switches here. */
+const flag = z
+  .string()
+  .optional()
+  .transform((v) => v === 'true');
+
+const HOSTNAME_RE = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/i;
+
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
@@ -92,6 +100,40 @@ const EnvSchema = z.object({
     .string()
     .optional()
     .transform((v) => v === 'true'),
+  /**
+   * Create a note by email (docs/DEPLOYMENT.md). Receiving mail is instance
+   * configuration and off by default: nothing listens and no route accepts
+   * a message until a domain is named AND at least one adapter is switched on.
+   * The domain is what `notes+<token>@<domain>` addresses are issued under.
+   */
+  INBOUND_EMAIL_DOMAIN: z
+    .string()
+    .regex(HOSTNAME_RE, 'INBOUND_EMAIL_DOMAIN must be a bare hostname such as notes.example.com')
+    .optional(),
+  /** Adapter 1: the built-in SMTP listener. */
+  INBOUND_SMTP_ENABLED: flag,
+  INBOUND_SMTP_HOST: z.string().default('0.0.0.0'),
+  /** 2525 rather than 25: binding below 1024 needs privileges the container lacks. */
+  INBOUND_SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(2525),
+  /** Optional STARTTLS certificate; both or neither. Without one TLS is not offered. */
+  INBOUND_SMTP_TLS_KEY_FILE: z.string().optional(),
+  INBOUND_SMTP_TLS_CERT_FILE: z.string().optional(),
+  /**
+   * Adapter 2: `POST /api/inbound/email` takes a raw RFC 822 message from a
+   * relay or mail provider, authenticated with this shared secret.
+   */
+  INBOUND_EMAIL_HTTP_SECRET: z
+    .string()
+    .min(32, 'INBOUND_EMAIL_HTTP_SECRET must be at least 32 characters')
+    .optional(),
+  /** Largest message either adapter accepts, in megabytes (base64 inflates attachments by a third). */
+  INBOUND_EMAIL_MAX_SIZE_MB: z.coerce.number().int().min(1).max(100).default(15),
+  /**
+   * The authserv-id of a relay in front of this instance that stamps
+   * `Authentication-Results`. When set, only mail that relay vouched for with
+   * `dmarc=pass` is accepted; unset, the From header is taken at face value.
+   */
+  INBOUND_EMAIL_TRUSTED_RELAY: z.string().min(1).optional(),
 });
 
 /** The S3 connection, resolved and validated; null when no S3_BUCKET is configured. */
@@ -114,6 +156,15 @@ export function normalizeKeyPrefix(raw: string | undefined): string {
   return segments.length === 0 ? '' : `${segments.join('/')}/`;
 }
 
+/** Resolved receiver settings; absent when the feature is off on this instance. */
+export interface InboundEmailConfig {
+  domain: string;
+  maxSizeBytes: number;
+  smtp: { host: string; port: number; tlsKeyFile?: string; tlsCertFile?: string } | null;
+  httpSecret: string | null;
+  trustedRelay: string | null;
+}
+
 export type Config = z.infer<typeof EnvSchema> & {
   /** The bucket connection, whenever S3_BUCKET is set (needed by `storage:migrate` too). */
   s3: S3Config | null;
@@ -126,6 +177,8 @@ export type Config = z.infer<typeof EnvSchema> & {
   adminEmails: string[];
   /** USER_STORAGE_QUOTA_MB in bytes, or null when this instance has no cap. */
   storageQuotaBytes: number | null;
+  /** The note-by-email receiver, or null when no adapter is switched on. */
+  inbound: InboundEmailConfig | null;
 };
 
 /** Load `.env` from cwd or repo root without overriding real env vars. */
@@ -185,9 +238,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
           forcePathStyle: cfg.S3_FORCE_PATH_STYLE ?? cfg.S3_ENDPOINT !== undefined,
           keyPrefix: normalizeKeyPrefix(cfg.S3_KEY_PREFIX),
         };
+  const inbound = resolveInbound(cfg);
   return {
     ...cfg,
     s3,
+    inbound,
     isProd: cfg.NODE_ENV === 'production',
     isDev: cfg.NODE_ENV === 'development',
     isTest: cfg.NODE_ENV === 'test',
@@ -199,5 +254,43 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       .filter((e) => e.length > 0),
     storageQuotaBytes:
       cfg.USER_STORAGE_QUOTA_MB === undefined ? null : cfg.USER_STORAGE_QUOTA_MB * 1024 * 1024,
+  };
+}
+
+function resolveInbound(cfg: z.infer<typeof EnvSchema>): InboundEmailConfig | null {
+  const smtpOn = cfg.INBOUND_SMTP_ENABLED;
+  const httpOn = cfg.INBOUND_EMAIL_HTTP_SECRET !== undefined;
+  if (
+    (cfg.INBOUND_SMTP_TLS_KEY_FILE === undefined) !==
+    (cfg.INBOUND_SMTP_TLS_CERT_FILE === undefined)
+  ) {
+    throw new Error(
+      'INBOUND_SMTP_TLS_KEY_FILE and INBOUND_SMTP_TLS_CERT_FILE must be set together',
+    );
+  }
+  if (!smtpOn && !httpOn) return null;
+  if (cfg.INBOUND_EMAIL_DOMAIN === undefined) {
+    throw new Error(
+      'INBOUND_EMAIL_DOMAIN is required when INBOUND_SMTP_ENABLED or INBOUND_EMAIL_HTTP_SECRET is set',
+    );
+  }
+  return {
+    domain: cfg.INBOUND_EMAIL_DOMAIN.toLowerCase(),
+    maxSizeBytes: cfg.INBOUND_EMAIL_MAX_SIZE_MB * 1024 * 1024,
+    smtp: smtpOn
+      ? {
+          host: cfg.INBOUND_SMTP_HOST,
+          port: cfg.INBOUND_SMTP_PORT,
+          ...(cfg.INBOUND_SMTP_TLS_KEY_FILE !== undefined &&
+          cfg.INBOUND_SMTP_TLS_CERT_FILE !== undefined
+            ? {
+                tlsKeyFile: cfg.INBOUND_SMTP_TLS_KEY_FILE,
+                tlsCertFile: cfg.INBOUND_SMTP_TLS_CERT_FILE,
+              }
+            : {}),
+        }
+      : null,
+    httpSecret: cfg.INBOUND_EMAIL_HTTP_SECRET ?? null,
+    trustedRelay: cfg.INBOUND_EMAIL_TRUSTED_RELAY ?? null,
   };
 }

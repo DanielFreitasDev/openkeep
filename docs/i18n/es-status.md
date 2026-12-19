@@ -68,3 +68,6 @@ Spanish needs `_one`, `_many` and `_other` (CLDR: `many` covers exact millions, 
 
 ## Server-side text and the service worker
 The server does not localize: the reset-password email, the calendar feed (calendar name, event summaries) and API error messages are English for every user, Portuguese included. Push notifications carry the note title; the fixed words around it ("Reminder", "OpenKeep reminder") are hard-coded English in `apps/web/src/sw.ts`, outside i18next. Localizing any of these needs a per-user language the server does not store yet, so it is left as a follow-up.
+
+## emailToNote
+- **F**: all strings (an OpenKeep extra Keep does not have), plus `shell:emailToNote`.

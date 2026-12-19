@@ -9,6 +9,7 @@ export type ActiveDialog =
   | 'import-export'
   | 'api-tokens'
   | 'webhooks'
+  | 'email-to-note'
   | 'admin'
   | null;
 

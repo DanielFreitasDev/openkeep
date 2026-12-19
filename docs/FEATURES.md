@@ -153,6 +153,13 @@ Keep's map, as its `?` / `Ctrl+/` dialog lists it (same layout and wording): `j/
 - **Browser extension** (`apps/extension`, [EXTENSION.md](EXTENSION.md)): a Manifest V3 clipper for Chromium browsers (and a Firefox build) that saves the page you are on, or the selected text, as a note — title, source link, quote, your own text and an existing label — from the toolbar popup, a context-menu item or `Alt+Shift+K`, then links to the note in your instance. Authenticates with a personal access token, reaches only the one origin you grant, and has no telemetry.
 - **Outgoing webhooks** *(divergence)*, in Settings → Webhooks: up to 5 endpoints per account, each subscribed to any of seven note-level events, delivered as a signed POST (`X-OpenKeep-Signature`, HMAC-SHA256 over timestamp + body) carrying the note itself. Queued with exponential backoff, testable from the dialog, and session-only to manage — this is the hook for n8n, Zapier and Home Assistant.
 
+## Create a note by email *(divergence — an OpenKeep extra; Keep has none)*
+
+- Account menu → **Email to note** (with OpenKeep extras on, and only on an instance whose operator set up a receiver — [DEPLOYMENT.md](DEPLOYMENT.md#receiving-email-create-a-note-by-email)): turn on a secret address `notes+<token>@<domain>`, copy it (masked until shown), generate a new one (the old stops working at once) or turn it off.
+- The subject becomes the title; the `text/plain` body (or, failing that, the sanitized HTML) becomes the text; attached photos become note images within the account's storage quota. The note arrives live on open boards and fires the `note.created` webhook like any other.
+- **Allowed senders**: only email whose `From` is on the account's list (its own address to begin with, up to 10) is kept; everything else is refused. `From` can be forged, so the address is a secret and an operator can require a trusted relay's `dmarc=pass`.
+- A retried delivery never makes a second note (Message-ID, per account).
+
 ## Production readiness
 
 - Docker Compose (app + Postgres 18), migrations on boot, seed script, `/api/healthz` + `/api/readyz`, structured logs, rate limiting, security headers/CSP, OpenAPI docs, backup guidance.

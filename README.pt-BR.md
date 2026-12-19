@@ -106,6 +106,7 @@ Instale como app (PWA). Em janelas estreitas, ele mantém o layout web do própr
 **🔌 Integrações**
 - Um servidor MCP para assistentes de IA e webhooks de saída assinados
 - Uma extensão de navegador que salva como nota a página ou o trecho que você está lendo
+- Criar uma nota por e-mail por meio de um endereço secreto, quando o operador liga o receptor
 - Importação do Google Takeout e de Markdown; exportação em JSON
 
 </td>

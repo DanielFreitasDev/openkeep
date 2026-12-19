@@ -1,6 +1,12 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { cardByTitle, cardRootByTitle, composeNote, signUpFreshUser } from './helpers.js';
+import {
+  cardByTitle,
+  cardRootByTitle,
+  composeNote,
+  enableExtras,
+  signUpFreshUser,
+} from './helpers.js';
 
 /**
  * Axe reads computed colors, so a surface caught mid-fade reports a blended
@@ -106,6 +112,29 @@ test('axe: grid, editor, search, settings and trash pass in light and dark', asy
     await expect(page.getByText(/Notes in Trash are deleted/)).toBeVisible();
     await expectNoSeriousViolations(page, `trash ${theme}`);
     await page.getByRole('link', { name: 'Notes', exact: true }).click();
+  }
+});
+
+test('axe: the Email to note dialog passes in light and dark', async ({ context, page }) => {
+  await signUpFreshUser(context);
+  await enableExtras(context);
+  await page.goto('/');
+  await expect(page.getByLabel('Take a note…')).toBeVisible();
+
+  for (const theme of ['light', 'dark'] as const) {
+    if (theme === 'dark') {
+      await page.getByRole('button', { name: 'Settings' }).click();
+      await page.getByRole('menuitem', { name: 'Enable dark theme' }).click();
+    }
+    await page.getByRole('button', { name: 'OpenKeep account' }).click();
+    await page.getByRole('menuitem', { name: 'Email to note' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Email to note' });
+    if (theme === 'light') await dialog.getByRole('button', { name: 'Create address' }).click();
+    await expect(dialog.getByLabel('Note address')).toBeVisible();
+    await expect(dialog.getByTestId('email-sender')).toHaveCount(1);
+    await expectNoSeriousViolations(page, `email to note ${theme}`);
+    await dialog.getByRole('button', { name: 'Done' }).click();
+    await expect(dialog).toHaveCount(0);
   }
 });
 

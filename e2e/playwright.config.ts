@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { EMAIL_ENV } from './tests/inbound-email-env.js';
 
 /**
  * The stack's ports. Defaults match `pnpm dev`; OPENKEEP_API_PORT,
@@ -66,7 +67,9 @@ export default defineConfig({
     {
       command: 'pnpm --filter @openkeep/server dev',
       url: `http://localhost:${apiPort}/api/healthz`,
-      env: { PORT: apiPort },
+      // The note-by-email receiver is instance configuration: its HTTP adapter
+      // (no port to fight over) lets email-to-note.spec.ts deliver a message.
+      env: { PORT: apiPort, ...EMAIL_ENV },
       reuseExistingServer: !process.env.CI,
       cwd: '..',
       timeout: 60_000,

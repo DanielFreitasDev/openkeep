@@ -52,6 +52,7 @@ export const ERROR_CODES = [
   'collaborator_limit_reached',
   'token_limit_reached',
   'webhook_limit_reached',
+  'email_to_note_unavailable',
   'sharing_disabled',
   'sharing_disabled_for_target',
   'collaborator_not_registered',

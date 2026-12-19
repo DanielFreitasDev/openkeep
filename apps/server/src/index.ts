@@ -6,6 +6,8 @@ import { createDb } from './db/client.js';
 import { runMigrations } from './db/migrate.js';
 import { startJobs } from './jobs/index.js';
 import { createStorage } from './lib/storage.js';
+import type { SmtpReceiver } from './modules/inbound-email/smtp.js';
+import { startSmtpReceiver } from './modules/inbound-email/smtp.js';
 import type { EnqueueWebhook } from './modules/webhooks/dispatcher.js';
 import { Realtime } from './realtime/registry.js';
 
@@ -37,11 +39,13 @@ const app = await buildApp(config, {
 });
 
 let boss: PgBoss | undefined;
+let smtpReceiver: SmtpReceiver | undefined;
 let shuttingDown = false;
 const shutdown = async (signal: string) => {
   if (shuttingDown) return;
   shuttingDown = true;
   app.log.info({ signal }, 'shutting down');
+  await smtpReceiver?.close();
   await boss?.stop({ graceful: false });
   await app.close();
   await pool.end();
@@ -67,6 +71,12 @@ try {
   enqueueWebhook = async (job) => {
     await boss?.send('webhook-deliver', job);
   };
+  if (config.inbound?.smtp) {
+    smtpReceiver = await startSmtpReceiver(
+      { db, storage, realtime, config, log: app.log },
+      config.inbound.smtp,
+    );
+  }
   app.log.info(`OpenKeep API ready on :${config.PORT} (${config.NODE_ENV})`);
 } catch (err) {
   app.log.error(err);

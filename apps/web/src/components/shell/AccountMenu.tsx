@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useExtras } from '../../hooks/use-extras.js';
 import { adminMeQuery } from '../../lib/admin-api.js';
 import { authClient } from '../../lib/auth-client.js';
+import { emailToNoteQuery } from '../../lib/email-to-note-api.js';
 import { patchSettings, sessionQuery, settingsQuery } from '../../lib/queries.js';
 import { useUiStore } from '../../stores/ui.js';
 import { keepMenuItemClass, keepMenuPopupClass } from '../menu-styles.js';
@@ -26,6 +27,9 @@ export function AccountMenu() {
   // Like labels and saved searches: the entry exists only for whoever it is
   // for — an instance with no ADMIN_EMAILS shows no sign of a panel.
   const { data: adminMe } = useQuery(adminMeQuery);
+  // An OpenKeep extra, and one only an operator can make real: the entry
+  // exists once extras are on AND this instance has a receiver configured.
+  const { data: emailToNote } = useQuery({ ...emailToNoteQuery, enabled: extras });
 
   const user = session?.user;
   const initial = (user?.name || user?.email || '?').charAt(0).toUpperCase();
@@ -91,6 +95,14 @@ export function AccountMenu() {
             <Menu.Item className={keepMenuItemClass} onClick={() => setActiveDialog('webhooks')}>
               {t('webhooks')}
             </Menu.Item>
+            {extras && emailToNote?.available && (
+              <Menu.Item
+                className={keepMenuItemClass}
+                onClick={() => setActiveDialog('email-to-note')}
+              >
+                {t('emailToNote')}
+              </Menu.Item>
+            )}
             {adminMe?.admin && (
               <Menu.Item className={keepMenuItemClass} onClick={() => setActiveDialog('admin')}>
                 {t('administration')}

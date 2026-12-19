@@ -74,6 +74,7 @@ Set `APP_URL` to the exact public origin — cookies are `Secure` when it is htt
 | `BACKUP_CRON`, `BACKUP_DIR`, `BACKUP_KEEP`, `BACKUP_TARGET` | Scheduled per-account export archives (see below). Unset `BACKUP_CRON` = no backup job. `BACKUP_TARGET=bucket` writes them to the S3 bucket. |
 | `STORAGE_DRIVER`, `S3_*` | Keep attachments in an S3-compatible bucket instead of on the volume (see "Attachment storage on S3 / MinIO"). Default `disk`. |
 | `WEBHOOK_ALLOW_PRIVATE_TARGETS` | Lets outgoing webhooks reach private/LAN addresses (see below). Off by default. |
+| `INBOUND_EMAIL_DOMAIN`, `INBOUND_SMTP_ENABLED`, `INBOUND_SMTP_HOST`, `INBOUND_SMTP_PORT`, `INBOUND_SMTP_TLS_KEY_FILE`, `INBOUND_SMTP_TLS_CERT_FILE`, `INBOUND_EMAIL_HTTP_SECRET`, `INBOUND_EMAIL_MAX_SIZE_MB`, `INBOUND_EMAIL_TRUSTED_RELAY` | Create a note by email (see "Receiving email" below). Off unless a domain **and** an adapter are set. |
 
 ## MCP / AI clients
 
@@ -88,6 +89,61 @@ The MCP endpoint ships in the same container — nothing extra to deploy or conf
 - **Logs**: structured JSON on stdout (pino). Note content never appears above debug level.
 - **Calendar feeds** (per user, opt-in): Settings → Calendar feed mints `/api/calendar/<token>.ics`. The route has no session — the token in the path is the credential, stored in plaintext so the URL keeps working in the calendar app it was pasted into. It exposes reminder titles and note body snippets to whoever holds the link; rotating or turning it off revokes every subscription at once.
 - **Metrics** (opt-in): `METRICS_ENABLED=true` serves the Prometheus text format at `GET /metrics` — HTTP requests and latency by route *template*, pg-boss runs and duration by queue, open WebSocket connections, plus the standard `process_*`/`nodejs_*` gauges. Left off, the route does not exist (404). It carries no note content, but it does describe the instance: set `METRICS_TOKEN` (≥16 chars) to require `Authorization: Bearer <token>`, or keep the path off your public listener. The endpoint sits at the root, not under `/api` — no session, no PAT, not in the OpenAPI spec.
+
+## Receiving email (create a note by email)
+
+An account with **OpenKeep extras** on can turn on a secret address, `notes+<token>@<your domain>`, in the account menu → **Email to note**. Mail sent to it becomes a note: the subject is the title, the text is the body, attached photos become note images. The receiver is instance configuration and **off by default**: nothing listens and nothing answers until you set `INBOUND_EMAIL_DOMAIN` and at least one adapter. Without it the account-menu entry does not appear.
+
+Two adapters feed the same ingestion service; use one or both.
+
+| | Built-in SMTP listener | HTTP adapter |
+|---|---|---|
+| Switch | `INBOUND_SMTP_ENABLED=true` | `INBOUND_EMAIL_HTTP_SECRET=<32+ chars>` |
+| For | Your MX points straight at this host | A mail provider, a Cloudflare Email Worker, Postfix or any relay that forwards mail |
+| Port | `INBOUND_SMTP_HOST`:`INBOUND_SMTP_PORT` (default `0.0.0.0:2525`) | the normal HTTP port, `POST /api/inbound/email` |
+
+### DNS and ports
+
+1. Pick a mail domain (a subdomain such as `notes.example.com` keeps it away from your real mailboxes) and set `INBOUND_EMAIL_DOMAIN` to it.
+2. Publish an **MX record** for it pointing at a host name that resolves to the machine receiving mail, e.g. `notes.example.com. MX 10 mail.example.com.` plus an `A`/`AAAA` record for `mail.example.com`.
+3. Mail servers deliver to **port 25**, and nothing else. The container listens on 2525 because binding below 1024 needs privileges it does not have, so map it: `ports: ['25:2525']` in Compose (or `iptables`/`nftables` redirect 25→2525 for the native install). Check that your provider allows inbound port 25 — many residential and some cloud networks block it; the HTTP adapter behind a relay is the way around that.
+4. **Reverse proxies do not carry this traffic.** Caddy, nginx (HTTP) and Traefik's web entrypoints speak HTTP; SMTP needs its own TCP listener. Either publish the SMTP port directly, or use a TCP/stream proxy (nginx `stream`, HAProxy `mode tcp`, Traefik TCP routers) — and then the listener sees the proxy as the client, so per-client information in the logs is the proxy's.
+
+### The HTTP adapter
+
+For a relay or provider that cannot speak SMTP to this host (or that you would rather not expose port 25 for), have it `POST` the **raw message** to `https://keep.example.com/api/inbound/email`:
+
+```
+POST /api/inbound/email
+Authorization: Bearer <INBOUND_EMAIL_HTTP_SECRET>
+Content-Type: message/rfc822
+X-Envelope-To: notes+<token>@notes.example.com
+
+<the RFC 822 message, headers and body, exactly as received>
+```
+
+`X-Envelope-To` (repeatable or comma-separated) names the recipient; without it the `Delivered-To`, `X-Original-To`, `To` and `Cc` headers are searched. The secret is checked **before** the body is read. Answers: `201 {status:"created", noteIds}`; `200 {status:"duplicate"}` for a Message-ID already handled (a retry is always safe); `403` sender not allowed or not authenticated, `404` unknown/switched-off address (or an instance with no secret configured), `413` too large or storage quota full, `422` nothing to keep, `400` unparseable, `415` wrong content type, and `503` for a failure that can heal — a relay should retry the `503` (and `429`) and treat the other `4xx` as final. Rate limited to 300 requests/minute per client IP.
+
+### What gets saved
+
+- **Title** ← `Subject`. **Body** ← the `text/plain` part when there is one (signatures after a `-- ` line are dropped; quoted replies are kept), otherwise the HTML part run through the note sanitizer (the same allowlist as the editor: no scripts, styles, images or tracking; links limited to `http`, `https` and `mailto`). A body longer than a note may hold is truncated rather than refused.
+- **Images**: `jpeg`, `png`, `gif` and `webp` attachments become note images (the usual re-encode and thumbnail), up to 25 per note and **within the account's storage quota** — an image that cannot be decoded is skipped and the note is still created. Images embedded in HTML mail (`cid:` logos, signature banners) and every other attachment type are left out.
+- A message with no subject, no text and no image is refused. If the account's quota cannot take the photos, the **whole message is refused** (`552`) so the sender hears about it instead of losing them silently.
+- The note is created through the normal path: owner membership, a realtime `note.added` event (it appears on open boards without a reload) and the `note.created` webhook.
+- **Duplicates**: the `Message-ID` (hashed, per account) is claimed in the same transaction as the note, so a retried delivery — even two racing ones — never makes a second note, and one retried *after you deleted the note* does not bring it back. A message without a `Message-ID` is keyed on its bytes. Records are forgotten after 30 days by the daily cleanup job.
+
+### Who may write: the allowed senders
+
+Each account keeps a list of allowed `From` addresses, seeded with its own email the first time the address is turned on, editable in the dialog (up to 10). A message is accepted only if **every** address in its `From` header is on the list; an unknown or switched-off address is refused with `550` at `RCPT TO`, before any data is sent. Refusals are logged with the reason, the adapter and the size — never the subject, sender or body.
+
+**`From` can be forged.** Anyone who knows the secret address can claim any sender, and the SMTP envelope sender is no better. What stops that is (1) the address being secret and rotatable (130 bits of entropy, rotate it from the dialog if it leaks) and (2) a trusted upstream. If you receive through a relay that checks SPF/DKIM/DMARC and stamps an `Authentication-Results` header, set `INBOUND_EMAIL_TRUSTED_RELAY` to that relay's authserv-id: from then on only messages whose **topmost** `Authentication-Results` header carries that id and `dmarc=pass` are accepted (SPF or DKIM passing for an unrelated domain proves nothing about `From`, so only DMARC counts). Only set it when the relay is the sole way mail reaches OpenKeep — a listener open to the internet would let senders write that header themselves. The built-in SMTP listener performs **no** SPF/DKIM/DMARC checks of its own.
+
+### Security notes
+
+- The SMTP listener is not a relay and cannot become one: `AUTH` is disabled and every `RCPT TO` other than a live `notes+<token>@<domain>` is refused. Limits: `INBOUND_EMAIL_MAX_SIZE_MB` (default 15; base64 makes an attachment a third bigger on the wire), 5 recipients per message, 50 simultaneous connections, a 60 s idle timeout.
+- **STARTTLS is only offered with your own certificate** (`INBOUND_SMTP_TLS_KEY_FILE` + `INBOUND_SMTP_TLS_CERT_FILE`, both or neither, PEM, a certificate for the MX host name). The SMTP library ships a built-in certificate whose private key is public; OpenKeep never uses it. Without files, mail arrives in clear text, which is what unencrypted-tolerant MX delivery does anyway; most senders upgrade opportunistically when STARTTLS is advertised.
+- The address is stored in clear text in `user_settings` (it has to stay copyable) and never appears in the settings document or the logs. Management routes are session-only, so a personal access token or the MCP server cannot read or rotate it.
+- A leaked address plus a guessed allowed sender can add notes to that account until rotated. The note limits, the sanitizer and the storage quota still apply; there is no per-account rate limit, so firewall the SMTP port to your relay when you have one.
 
 ## Administration
 

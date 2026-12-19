@@ -20,6 +20,7 @@ import { registerApiTokenRoutes } from './modules/api-tokens/routes.js';
 import { registerAttachmentRoutes } from './modules/attachments/routes.js';
 import { registerCalendarRoutes } from './modules/calendar/routes.js';
 import { registerImportExportRoutes } from './modules/import-export/routes.js';
+import { registerInboundEmailRoutes } from './modules/inbound-email/routes.js';
 import { registerItemRoutes } from './modules/items/routes.js';
 import { registerLabelRoutes } from './modules/labels/routes.js';
 import { registerLinkPreviewRoutes } from './modules/link-preview/routes.js';
@@ -160,6 +161,7 @@ export async function buildApp(config: Config, deps: AppDeps) {
   registerCalendarRoutes(app, deps.db, config);
   registerSharingRoutes(app, deps.db, realtime, config, deps.storage);
   registerImportExportRoutes(app, deps.db, deps.storage, deps.enqueueJob ?? (async () => {}));
+  registerInboundEmailRoutes(app, deps.db, config, deps.storage, realtime);
   registerMcp(app, config, deps.auth, deps.db);
 
   // Production: serve the built SPA same-origin with the strict CSP.

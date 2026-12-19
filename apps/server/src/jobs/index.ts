@@ -16,6 +16,7 @@ import {
   runExport,
   runTakeoutImport,
 } from '../modules/import-export/service.js';
+import { pruneInboundMessages } from '../modules/inbound-email/service.js';
 import { fetchLinkPreview } from '../modules/link-preview/fetcher.js';
 import {
   normalizeUrl,
@@ -264,9 +265,13 @@ export async function startJobs(
         const staleImports = await cleanupStaleImports(db, storage);
         const previewsRemoved = await pruneExpiredPreviews(db);
         const orphansRemoved = await reconcileStorage(db, storage);
-        if (exportsRemoved + staleImports + previewsRemoved + orphansRemoved > 0) {
+        const emailsForgotten = await pruneInboundMessages(db, new Date());
+        if (
+          exportsRemoved + staleImports + previewsRemoved + orphansRemoved + emailsForgotten >
+          0
+        ) {
           log.info(
-            { exportsRemoved, staleImports, previewsRemoved, orphansRemoved },
+            { exportsRemoved, staleImports, previewsRemoved, orphansRemoved, emailsForgotten },
             'storage cleanup',
           );
         }

@@ -1035,9 +1035,27 @@ a conscious divergence from Keep → when delivered, mark 🔀 in PARITY.md.
   `REFRESH-INTERVAL:PT1H`. The serializer is pure and tested separately, including the 75-**octet**
   *folding* that can't cut a multibyte character in the middle (an emoji in a note title).
 
-- [ ] **Create a note by email** *(impact low · effort L)*
+- [x] **Create a note by email** *(impact low · effort L)* — done on 2026-12-19
   A secret address that becomes a note. Requires receiving email (an inbound webhook from a provider or your
   own SMTP) — high complexity for self-hosting; leave it for last or as an optional plugin.
+  **Delivered:** both ways in the item, behind one service. A built-in SMTP listener (`smtp-server`,
+  `INBOUND_SMTP_ENABLED`) for an MX pointed at the host, and `POST /api/inbound/email` (raw `message/rfc822`,
+  bearer secret checked before the body is read) for relays and providers, so an instance that cannot open
+  port 25 still receives mail. Off by default, needs `INBOUND_EMAIL_DOMAIN`; the per-account surface (account
+  menu → Email to note) is an OpenKeep extra and only appears when the instance has a receiver. The address
+  is `notes+<token>@<domain>` with a lowercase base32 token (a mixed-case secret does not survive a mail
+  server that normalizes the local part), shown masked, copyable, rotatable and switchable off; unknown or
+  retired tokens are refused at `RCPT TO` with a 550. **From is a claim**, so the controls are the secret, a
+  per-account allowed-senders list (the account's own email to start with) and — only when a relay in front
+  stamps it — `INBOUND_EMAIL_TRUSTED_RELAY`, which demands that relay's topmost `dmarc=pass`. The built-in
+  listener does no SPF/DKIM/DMARC of its own and the docs say so. Content: subject → title; `text/plain`
+  preferred (after the `-- ` signature), else HTML through the existing sanitizer; jpeg/png/gif/webp
+  attachments (not `cid:` decoration) become note images under the account quota, and a message whose photos
+  do not fit is bounced whole rather than half-kept. **Idempotency is a row**: `inbound_messages` claims
+  sha256(Message-ID) in the same transaction as the note, so two racing retries make one note and a retry after
+  deletion does not bring it back. The note goes through `createNote`, so the owner row, the `note.added`
+  event and the webhooks are the ordinary ones. Not done: SPF/DKIM verification in-process, per-account rate
+  limits, non-image attachments, reply-by-email.
 
 ### 3.5 Self-hosting and administration
 

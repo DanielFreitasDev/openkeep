@@ -103,6 +103,7 @@ Install it as an app (PWA). A narrow window keeps Keep's own web layout; turn on
 **🔌 Integrations**
 - An MCP server for AI assistants, plus signed outgoing webhooks
 - A browser extension that saves the page or selection you are reading as a note
+- Create a note by email through a secret address, once the operator turns the receiver on
 - Google Takeout and Markdown import; JSON export
 
 </td>

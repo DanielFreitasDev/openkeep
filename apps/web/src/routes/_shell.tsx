@@ -11,6 +11,7 @@ import { UnlockDialog } from '../components/notes/UnlockDialog.js';
 import { SnackbarHost } from '../components/SnackbarHost.js';
 import { AdminDialog } from '../components/shell/AdminDialog.js';
 import { ApiTokensDialog } from '../components/shell/ApiTokensDialog.js';
+import { EmailToNoteDialog } from '../components/shell/EmailToNoteDialog.js';
 import { ImportExportDialog } from '../components/shell/ImportExportDialog.js';
 import { OfflineBanner } from '../components/shell/OfflineBanner.js';
 import { SelectionBar } from '../components/shell/SelectionBar.js';
@@ -118,6 +119,7 @@ function ShellLayout() {
       <ImportExportDialog />
       <ApiTokensDialog />
       <WebhooksDialog />
+      <EmailToNoteDialog />
       <AdminDialog />
       <SelectionBar />
       <SnackbarHost />

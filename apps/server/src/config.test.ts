@@ -90,6 +90,83 @@ describe('loadConfig', () => {
     expect(cfg.GOOGLE_CLIENT_ID).toBeUndefined();
     expect(cfg.SMTP_URL).toBeUndefined();
   });
+
+  describe('note by email', () => {
+    const smtp = {
+      ...valid,
+      INBOUND_EMAIL_DOMAIN: 'Notes.Example.com',
+      INBOUND_SMTP_ENABLED: 'true',
+    };
+
+    it('is off unless an adapter is switched on', () => {
+      expect(loadConfig({ ...valid }).inbound).toBeNull();
+      expect(
+        loadConfig({ ...valid, INBOUND_EMAIL_DOMAIN: 'notes.example.com' }).inbound,
+      ).toBeNull();
+    });
+
+    it('resolves the SMTP adapter with defaults and a lowercased domain', () => {
+      expect(loadConfig(smtp).inbound).toEqual({
+        domain: 'notes.example.com',
+        maxSizeBytes: 15 * 1024 * 1024,
+        smtp: { host: '0.0.0.0', port: 2525 },
+        httpSecret: null,
+        trustedRelay: null,
+      });
+    });
+
+    it('resolves the HTTP adapter alone, and both together', () => {
+      const secret = 's'.repeat(32);
+      const http = loadConfig({
+        ...valid,
+        INBOUND_EMAIL_DOMAIN: 'notes.example.com',
+        INBOUND_EMAIL_HTTP_SECRET: secret,
+        INBOUND_EMAIL_TRUSTED_RELAY: 'mx.relay.test',
+        INBOUND_EMAIL_MAX_SIZE_MB: '2',
+      }).inbound;
+      expect(http).toMatchObject({
+        smtp: null,
+        httpSecret: secret,
+        trustedRelay: 'mx.relay.test',
+        maxSizeBytes: 2 * 1024 * 1024,
+      });
+      expect(loadConfig({ ...smtp, INBOUND_EMAIL_HTTP_SECRET: secret }).inbound).toMatchObject({
+        smtp: { port: 2525 },
+        httpSecret: secret,
+      });
+    });
+
+    it('carries the STARTTLS files through, and wants both or neither', () => {
+      expect(
+        loadConfig({
+          ...smtp,
+          INBOUND_SMTP_TLS_KEY_FILE: '/tls/key.pem',
+          INBOUND_SMTP_TLS_CERT_FILE: '/tls/cert.pem',
+        }).inbound?.smtp,
+      ).toMatchObject({ tlsKeyFile: '/tls/key.pem', tlsCertFile: '/tls/cert.pem' });
+      expect(() => loadConfig({ ...smtp, INBOUND_SMTP_TLS_KEY_FILE: '/tls/key.pem' })).toThrow(
+        /TLS_KEY_FILE and INBOUND_SMTP_TLS_CERT_FILE/,
+      );
+    });
+
+    it('refuses an enabled receiver with no domain, a bad domain, a short secret or a wild size', () => {
+      expect(() => loadConfig({ ...valid, INBOUND_SMTP_ENABLED: 'true' })).toThrow(
+        /INBOUND_EMAIL_DOMAIN is required/,
+      );
+      expect(() => loadConfig({ ...smtp, INBOUND_EMAIL_DOMAIN: 'user@example.com' })).toThrow(
+        /INBOUND_EMAIL_DOMAIN/,
+      );
+      expect(() => loadConfig({ ...smtp, INBOUND_EMAIL_HTTP_SECRET: 'too-short' })).toThrow(
+        /INBOUND_EMAIL_HTTP_SECRET/,
+      );
+      expect(() => loadConfig({ ...smtp, INBOUND_EMAIL_MAX_SIZE_MB: '0' })).toThrow(
+        /INBOUND_EMAIL_MAX_SIZE_MB/,
+      );
+      expect(() => loadConfig({ ...smtp, INBOUND_SMTP_PORT: '70000' })).toThrow(
+        /INBOUND_SMTP_PORT/,
+      );
+    });
+  });
 });
 
 describe('loadConfig — attachment storage', () => {

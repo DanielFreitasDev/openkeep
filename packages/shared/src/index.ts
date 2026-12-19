@@ -19,6 +19,7 @@ export * from './schemas/admin.js';
 export * from './schemas/api-tokens.js';
 export * from './schemas/attachments.js';
 export * from './schemas/common.js';
+export * from './schemas/inbound-email.js';
 export * from './schemas/items.js';
 export * from './schemas/labels.js';
 export * from './schemas/notes.js';

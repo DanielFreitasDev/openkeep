@@ -65,6 +65,19 @@ export const userSettings = pgTable(
      * secret has no business in a body the client can PATCH.
      */
     calendarToken: text().unique(),
+    /**
+     * Secret in this account's note-by-email address (`notes+<token>@domain`).
+     * Null = the address is off; rotating it retires the old one at once. Like
+     * the calendar token it is stored in the clear because the address has to
+     * stay copyable, and it never travels in the settings DTO.
+     */
+    inboundEmailToken: text().unique(),
+    /**
+     * Lowercased From addresses allowed to create notes through that address.
+     * Seeded with the account's own email when the address is first turned on;
+     * empty means nobody is accepted.
+     */
+    inboundEmailSenders: text().array().notNull().default(sql`'{}'::text[]`),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()
       .defaultNow()

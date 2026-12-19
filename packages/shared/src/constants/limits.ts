@@ -19,6 +19,8 @@ export const LIMITS = {
    * to all of them, and a self-hosted box is the one paying for the sockets.
    */
   webhooksPerUserMax: 5,
+  /** Addresses one account may allow to write to its note-by-email address. */
+  inboundSendersPerUserMax: 10,
   /** Saved searches per account — sidebar shortcuts, so a list that still reads. */
   savedSearchesPerUserMax: 20,
   savedSearchNameMax: 60,

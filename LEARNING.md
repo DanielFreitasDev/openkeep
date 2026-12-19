@@ -29,6 +29,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Restart Vite when a new CSS variable will not apply in dev](docs/learning/gotcha-vite-stale-tailwind-css.md) — the JS-wrapped app.css can go stale under HMR churn; never edit web files during an e2e run.
 - [Repeated local e2e runs trip the export rate limit](docs/learning/gotcha-e2e-export-rate-limit.md) — five exports a day per IP, in the API's memory; a 429 makes the export test time out, so restart the API.
 - [Chrome keeps subpixel text in a popup only over an opaque background of its own](docs/learning/gotcha-chrome-subpixel-text-layers.md) — modal backdrops, shadows, round clips and half pixels turn Keep-matching text greyscale.
+- [Adding smtp-server and mailparser has three traps](docs/learning/gotcha-inbound-email-dependencies.md) — pnpm whitelists brand-new releases past the age gate, the default STARTTLS certificate's key is public, and both ship their own types.
 - [Tailwind 4's `leading-normal` is 1.5, not CSS `normal`](docs/learning/gotcha-tailwind-leading-normal.md) — use `leading-[normal]` where Keep's line-height reads normal.
 - [Testing the browser extension: permission prompt, menus, headless](docs/learning/gotcha-extension-e2e-prompt-and-headless.md) — the e2e uses a test build with granted hosts and exposed handlers; `channel: 'chromium'` for headless.
 - [A missing translation falls back to English without a sound](docs/learning/gotcha-i18n-silent-english-fallback.md) — the missing-key warning, the parity test and the optional `_many` plural form.
