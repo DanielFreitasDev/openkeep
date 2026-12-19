@@ -81,6 +81,7 @@ import { Icon } from '../Icon.js';
 import { cardButtonClass, IconButton } from '../IconButton.js';
 import { NoteLabelChips } from '../labels/LabelChips.js';
 import { NoteLabelPicker } from '../labels/LabelPicker.js';
+import { keepMenuItemClass, keepMenuPopupClass } from '../menu-styles.js';
 import { AudioRecorderBar } from './AudioRecorderBar.js';
 import type { ChecklistHandle } from './ChecklistEditor.js';
 import { ChecklistEditor } from './ChecklistEditor.js';
@@ -100,9 +101,6 @@ import { NoteReminderChip } from './ReminderChip.js';
 import { NoteReminderPicker } from './ReminderPicker.js';
 import { NoteShareDialog } from './ShareDialog.js';
 import { VersionHistoryDialog } from './VersionHistoryDialog.js';
-
-const menuItemClass =
-  'flex cursor-default select-none items-center px-4 py-2 text-sm text-on-surface outline-none data-[highlighted]:bg-(--surface-hover)';
 
 /** Stands in for "there is no committed value to compare against". */
 const UNTRACKED = Symbol('untracked');
@@ -1431,22 +1429,29 @@ function EditorBody({
                     <Icon svg={moreSvg} size={18} />
                   </Menu.Trigger>
                   <Menu.Portal>
-                    <Menu.Positioner className="z-50" sideOffset={2}>
-                      <Menu.Popup className="z-50 min-w-44 rounded-lg border border-(--outline-variant) bg-surface py-1.5 shadow-(--elevation-3)">
+                    {/* Keep's editor "More" is the card's: Keep's items in Keep's
+                        order, then OpenKeep's extras, and "Delete note" last,
+                        under a rule. */}
+                    <Menu.Positioner className="z-50" sideOffset={0} align="start">
+                      <Menu.Popup className={keepMenuPopupClass}>
+                        <Menu.Item
+                          className={keepMenuItemClass}
+                          onClick={() => setLabelPicker({ open: true, seed: '' })}
+                        >
+                          {note.labelIds.length > 0
+                            ? t('labels:changeLabels')
+                            : t('labels:addLabel')}
+                        </Menu.Item>
                         {canEdit && (
                           <Menu.Item
-                            className={menuItemClass}
-                            onClick={() => {
-                              autosave.flush();
-                              m.trashWithUndo(note);
-                              onClose();
-                            }}
+                            className={keepMenuItemClass}
+                            onClick={() => openDrawing('new')}
                           >
-                            {t('notes:deleteNote')}
+                            {t('addDrawing')}
                           </Menu.Item>
                         )}
                         <Menu.Item
-                          className={menuItemClass}
+                          className={keepMenuItemClass}
                           onClick={() => {
                             autosave.flush();
                             if (note.isTemplate) noteFromTemplate(note.id);
@@ -1455,54 +1460,25 @@ function EditorBody({
                         >
                           {note.isTemplate ? t('notes:useTemplate') : t('notes:makeACopy')}
                         </Menu.Item>
-                        <Menu.Item className={menuItemClass} onClick={toggleTemplate}>
-                          {note.isTemplate
-                            ? t('notes:removeFromTemplates')
-                            : t('notes:saveAsTemplate')}
-                        </Menu.Item>
-                        <Menu.Item
-                          className={menuItemClass}
-                          onClick={() => setLabelPicker({ open: true, seed: '' })}
-                        >
-                          {note.labelIds.length > 0
-                            ? t('labels:changeLabels')
-                            : t('labels:addLabel')}
-                        </Menu.Item>
-                        {canEdit && (
-                          <Menu.Item className={menuItemClass} onClick={() => openDrawing('new')}>
-                            {t('addDrawing')}
-                          </Menu.Item>
+                        {canEdit && isList && note.items.some((i) => i.checked) && (
+                          <>
+                            <Menu.Item
+                              className={keepMenuItemClass}
+                              onClick={() => checklistRef.current?.uncheckAll()}
+                            >
+                              {t('uncheckAllItems')}
+                            </Menu.Item>
+                            <Menu.Item
+                              className={keepMenuItemClass}
+                              onClick={() => checklistRef.current?.deleteChecked()}
+                            >
+                              {t('deleteCheckedItems')}
+                            </Menu.Item>
+                          </>
                         )}
-                        <Menu.Item className={menuItemClass} onClick={openFind}>
-                          {t('findInNote')}
-                        </Menu.Item>
-                        <Menu.Item className={menuItemClass} onClick={toggleProtection}>
-                          {note.locked ? t('notes:removeProtection') : t('notes:protectNote')}
-                        </Menu.Item>
-                        <Menu.Item className={menuItemClass} onClick={() => setShowVersions(true)}>
-                          {t('versionHistory')}
-                        </Menu.Item>
-                        <Menu.Item
-                          className={menuItemClass}
-                          onClick={() => {
-                            autosave.flush();
-                            downloadNoteMarkdown(currentNote());
-                          }}
-                        >
-                          {t('downloadMarkdown')}
-                        </Menu.Item>
-                        <Menu.Item
-                          className={menuItemClass}
-                          onClick={() => {
-                            autosave.flush();
-                            printNote(currentNote());
-                          }}
-                        >
-                          {t('print')}
-                        </Menu.Item>
                         {canEdit && (
                           <Menu.Item
-                            className={menuItemClass}
+                            className={keepMenuItemClass}
                             onClick={() =>
                               isList
                                 ? hideCheckboxes.request()
@@ -1512,21 +1488,56 @@ function EditorBody({
                             {isList ? t('hideCheckboxes') : t('showCheckboxes')}
                           </Menu.Item>
                         )}
-                        {canEdit && isList && note.items.some((i) => i.checked) && (
+                        <Menu.Item
+                          className={keepMenuItemClass}
+                          onClick={() => setShowVersions(true)}
+                        >
+                          {t('versionHistory')}
+                        </Menu.Item>
+                        {extras && (
                           <>
-                            <Menu.Item
-                              className={menuItemClass}
-                              onClick={() => checklistRef.current?.uncheckAll()}
-                            >
-                              {t('uncheckAllItems')}
+                            <Menu.Item className={keepMenuItemClass} onClick={toggleTemplate}>
+                              {note.isTemplate
+                                ? t('notes:removeFromTemplates')
+                                : t('notes:saveAsTemplate')}
+                            </Menu.Item>
+                            <Menu.Item className={keepMenuItemClass} onClick={openFind}>
+                              {t('findInNote')}
+                            </Menu.Item>
+                            <Menu.Item className={keepMenuItemClass} onClick={toggleProtection}>
+                              {note.locked ? t('notes:removeProtection') : t('notes:protectNote')}
                             </Menu.Item>
                             <Menu.Item
-                              className={menuItemClass}
-                              onClick={() => checklistRef.current?.deleteChecked()}
+                              className={keepMenuItemClass}
+                              onClick={() => {
+                                autosave.flush();
+                                downloadNoteMarkdown(currentNote());
+                              }}
                             >
-                              {t('deleteCheckedItems')}
+                              {t('downloadMarkdown')}
+                            </Menu.Item>
+                            <Menu.Item
+                              className={keepMenuItemClass}
+                              onClick={() => {
+                                autosave.flush();
+                                printNote(currentNote());
+                              }}
+                            >
+                              {t('print')}
                             </Menu.Item>
                           </>
+                        )}
+                        {canEdit && (
+                          <Menu.Item
+                            className={`${keepMenuItemClass} relative mt-1 before:absolute before:-top-0.5 before:right-3 before:left-3 before:h-px before:bg-(--outline-variant)`}
+                            onClick={() => {
+                              autosave.flush();
+                              m.trashWithUndo(note);
+                              onClose();
+                            }}
+                          >
+                            {t('notes:deleteNote')}
+                          </Menu.Item>
                         )}
                       </Menu.Popup>
                     </Menu.Positioner>

@@ -413,3 +413,46 @@ test('closing a note gives the page its scroll back', async ({ page }) => {
   await page.mouse.wheel(0, 400);
   await expect.poll(() => page.evaluate('window.scrollY')).toBeGreaterThan(0);
 });
+
+test("the editor's More menu is the card's: Keep's items, extras only with the switch", async ({
+  context,
+  page,
+}) => {
+  await composeNote(page, { title: 'Menu note', body: 'text' });
+  const keepItems = [
+    'Add label',
+    'Add drawing',
+    'Make a copy',
+    'Show checkboxes',
+    'Version history',
+    'Delete note',
+  ];
+  const extraItems = [
+    'Save as template',
+    'Find in note',
+    'Protect note',
+    'Download as .md',
+    'Print',
+  ];
+  const openEditorMenu = async () => {
+    await cardByTitle(page, 'Menu note').click();
+    await page.getByRole('dialog').getByRole('button', { name: 'More', exact: true }).click();
+    return page.getByRole('menu');
+  };
+
+  let menu = await openEditorMenu();
+  await expect(menu.getByRole('menuitem')).toHaveText(keepItems);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await enableExtras(context);
+  await page.reload();
+  menu = await openEditorMenu();
+  await expect(menu.getByRole('menuitem')).toHaveText([
+    ...keepItems.slice(0, -1),
+    ...extraItems,
+    'Delete note',
+  ]);
+  await page.keyboard.press('Escape');
+});
