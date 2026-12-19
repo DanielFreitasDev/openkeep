@@ -10,6 +10,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Unstable refs and draggable cards swallow clicks](docs/learning/bug-unstable-ref-and-drag-eat-clicks.md) — inline ref callbacks caused a render loop that detached buttons mid-click.
 - [A drag preview must show only drops the order can deliver](docs/learning/bug-drag-preview-must-match-drop.md) — reuse `dropSlot`; index math must lift the dragged row out first.
 - [The editor's hidden body must not write while the note is a list](docs/learning/bug-hidden-editor-wrote-list-body.md) — TipTap behind a checklist saved `<p></p>` over the body.
+- [Keep the editor's dialog `trap-focus`, or Base UI restores the page lock](docs/learning/bug-scroll-lock-base-ui-restore.md) — Base UI's own lock saved ours and left the board unable to scroll.
 
 ## Environment, dependency and library gotchas
 
