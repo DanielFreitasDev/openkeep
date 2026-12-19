@@ -339,3 +339,35 @@ test('delete all notes: the typed word is the confirmation', async ({ page }) =>
   await page.getByRole('link', { name: 'Trash' }).click();
   await expect(page.locator('[data-note-id]')).toHaveCount(0);
 });
+
+test("by default the editor is Keep's: no markdown, Keep's formatting bar, the browser's Ctrl+F", async ({
+  page,
+}) => {
+  await composeNote(page, { title: 'Plain Keep', body: 'start' });
+  await cardByTitle(page, 'Plain Keep').click();
+  const dialog = page.getByRole('dialog');
+  const body = dialog.locator('.note-editor .tiptap');
+  await body.click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('# not a heading **nor bold**');
+  await expect(body.locator('h1')).toHaveCount(0);
+  await expect(body.locator('strong')).toHaveCount(0);
+  await expect(body).toContainText('# not a heading **nor bold**');
+
+  // Keep's seven buttons; the markdown vocabulary waits behind OpenKeep extras.
+  await dialog.getByRole('button', { name: 'Formatting options' }).click();
+  for (const name of ['Heading 1', 'Heading 2', 'Normal text', 'Bold', 'Italic', 'Underline']) {
+    await expect(dialog.getByRole('button', { name, exact: true })).toBeVisible();
+  }
+  await expect(dialog.getByRole('button', { name: 'Clear formatting' })).toBeVisible();
+  for (const name of ['Heading 3', 'Strikethrough', 'Bulleted list', 'Insert table']) {
+    await expect(dialog.getByRole('button', { name, exact: true })).toHaveCount(0);
+  }
+
+  // Ctrl+F is left to the browser: no find bar over the note.
+  await body.click();
+  await page.keyboard.press('Control+f');
+  await expect(dialog.locator('[data-find-input]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+});

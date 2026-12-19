@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { cardByTitle, composeNote, signUpFreshUser } from './helpers.js';
+import { cardByTitle, composeNote, enableExtras, signUpFreshUser } from './helpers.js';
 
 /**
  * Linking one note to another: `[[` in the body, and the backlink panel that
@@ -15,6 +15,8 @@ import { cardByTitle, composeNote, signUpFreshUser } from './helpers.js';
 
 test.beforeEach(async ({ context, page }) => {
   await signUpFreshUser(context);
+  // Linking notes with [[ is an OpenKeep extra.
+  await enableExtras(context);
   await page.goto('/');
   await expect(page.getByLabel('Take a note…')).toBeVisible();
 });

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { cardByTitle, composeNote, signUpFreshUser } from './helpers.js';
+import { cardByTitle, composeNote, enableExtras, signUpFreshUser } from './helpers.js';
 
 /**
  * Find in note (Ctrl+F) — the search Keep has spent 13 years without.
@@ -12,6 +12,8 @@ import { cardByTitle, composeNote, signUpFreshUser } from './helpers.js';
 
 test.beforeEach(async ({ context, page }) => {
   await signUpFreshUser(context);
+  // Find in the note (Ctrl+F) is an OpenKeep extra.
+  await enableExtras(context);
   await page.goto('/');
   await expect(page.getByLabel('Take a note…')).toBeVisible();
 });

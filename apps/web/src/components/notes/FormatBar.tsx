@@ -10,6 +10,7 @@ import tableSvg from '@material-symbols/svg-700/outlined/table.svg?raw';
 import { type Editor, useEditorState } from '@tiptap/react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useExtras } from '../../hooks/use-extras.js';
 import { applyLink } from '../../lib/tiptap.js';
 import { Icon } from '../Icon.js';
 
@@ -20,6 +21,9 @@ import { Icon } from '../Icon.js';
  */
 export function FormatBar({ editor }: { editor: Editor }) {
   const { t } = useTranslation('editor');
+  // Keep's bar is H1, H2, Normal, bold, italic, underline and clear; the rest
+  // is the markdown vocabulary, an OpenKeep extra.
+  const extras = useExtras();
   const [linkOpen, setLinkOpen] = useState(false);
 
   return (
@@ -40,13 +44,15 @@ export function FormatBar({ editor }: { editor: Editor }) {
         >
           H2
         </FormatButton>
-        <FormatButton
-          label={t('formatH3')}
-          active={editor.isActive('heading', { level: 3 })}
-          onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-        >
-          H3
-        </FormatButton>
+        {extras && (
+          <FormatButton
+            label={t('formatH3')}
+            active={editor.isActive('heading', { level: 3 })}
+            onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
+          >
+            H3
+          </FormatButton>
+        )}
         <FormatButton
           label={t('formatNormal')}
           active={editor.isActive('paragraph')}
@@ -76,65 +82,71 @@ export function FormatBar({ editor }: { editor: Editor }) {
         >
           <u>U</u>
         </FormatButton>
-        <FormatButton
-          label={t('formatStrike')}
-          active={editor.isActive('strike')}
-          onClick={() => editor.chain().focus().toggleStrike().run()}
-        >
-          <s>S</s>
-        </FormatButton>
-        <Divider />
-        <FormatButton
-          label={t('formatBulletList')}
-          active={editor.isActive('bulletList')}
-          onClick={() => editor.chain().focus().toggleBulletList().run()}
-        >
-          <Icon svg={bulletListSvg} size={18} />
-        </FormatButton>
-        <FormatButton
-          label={t('formatOrderedList')}
-          active={editor.isActive('orderedList')}
-          onClick={() => editor.chain().focus().toggleOrderedList().run()}
-        >
-          <Icon svg={orderedListSvg} size={18} />
-        </FormatButton>
-        <FormatButton
-          label={t('formatQuote')}
-          active={editor.isActive('blockquote')}
-          onClick={() => editor.chain().focus().toggleBlockquote().run()}
-        >
-          <Icon svg={quoteSvg} size={18} />
-        </FormatButton>
-        <Divider />
-        <FormatButton
-          label={t('formatCode')}
-          active={editor.isActive('code')}
-          onClick={() => editor.chain().focus().toggleCode().run()}
-        >
-          <Icon svg={codeSvg} size={18} />
-        </FormatButton>
-        <FormatButton
-          label={t('formatCodeBlock')}
-          active={editor.isActive('codeBlock')}
-          onClick={() => editor.chain().focus().toggleCodeBlock().run()}
-        >
-          <Icon svg={codeBlockSvg} size={18} />
-        </FormatButton>
-        <FormatButton
-          label={t('formatLink')}
-          active={editor.isActive('link')}
-          onClick={() => setLinkOpen((open) => !open)}
-        >
-          <Icon svg={linkSvg} size={18} />
-        </FormatButton>
-        <FormatButton
-          label={t('formatRule')}
-          active={false}
-          onClick={() => editor.chain().focus().setHorizontalRule().run()}
-        >
-          <Icon svg={ruleSvg} size={18} />
-        </FormatButton>
-        <TableControl editor={editor} />
+        {extras && (
+          <FormatButton
+            label={t('formatStrike')}
+            active={editor.isActive('strike')}
+            onClick={() => editor.chain().focus().toggleStrike().run()}
+          >
+            <s>S</s>
+          </FormatButton>
+        )}
+        {extras && (
+          <>
+            <Divider />
+            <FormatButton
+              label={t('formatBulletList')}
+              active={editor.isActive('bulletList')}
+              onClick={() => editor.chain().focus().toggleBulletList().run()}
+            >
+              <Icon svg={bulletListSvg} size={18} />
+            </FormatButton>
+            <FormatButton
+              label={t('formatOrderedList')}
+              active={editor.isActive('orderedList')}
+              onClick={() => editor.chain().focus().toggleOrderedList().run()}
+            >
+              <Icon svg={orderedListSvg} size={18} />
+            </FormatButton>
+            <FormatButton
+              label={t('formatQuote')}
+              active={editor.isActive('blockquote')}
+              onClick={() => editor.chain().focus().toggleBlockquote().run()}
+            >
+              <Icon svg={quoteSvg} size={18} />
+            </FormatButton>
+            <Divider />
+            <FormatButton
+              label={t('formatCode')}
+              active={editor.isActive('code')}
+              onClick={() => editor.chain().focus().toggleCode().run()}
+            >
+              <Icon svg={codeSvg} size={18} />
+            </FormatButton>
+            <FormatButton
+              label={t('formatCodeBlock')}
+              active={editor.isActive('codeBlock')}
+              onClick={() => editor.chain().focus().toggleCodeBlock().run()}
+            >
+              <Icon svg={codeBlockSvg} size={18} />
+            </FormatButton>
+            <FormatButton
+              label={t('formatLink')}
+              active={editor.isActive('link')}
+              onClick={() => setLinkOpen((open) => !open)}
+            >
+              <Icon svg={linkSvg} size={18} />
+            </FormatButton>
+            <FormatButton
+              label={t('formatRule')}
+              active={false}
+              onClick={() => editor.chain().focus().setHorizontalRule().run()}
+            >
+              <Icon svg={ruleSvg} size={18} />
+            </FormatButton>
+            <TableControl editor={editor} />
+          </>
+        )}
         <Divider />
         <FormatButton
           label={t('formatClear')}

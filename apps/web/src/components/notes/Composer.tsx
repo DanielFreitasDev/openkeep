@@ -44,7 +44,12 @@ import { selectHasTemplates } from '../../lib/note-selectors.js';
 import { notesQuery } from '../../lib/notes-api.js';
 import { sessionQuery, settingsQuery } from '../../lib/queries.js';
 import { dropSlot, moveToSlot } from '../../lib/reorder.js';
-import { NOTE_INPUT_RULES, noteExtensions, returnCaretOnCancel } from '../../lib/tiptap.js';
+import {
+  KEEP_INPUT_RULES,
+  NOTE_INPUT_RULES,
+  noteExtensions,
+  returnCaretOnCancel,
+} from '../../lib/tiptap.js';
 import { useSnackbarStore } from '../../stores/snackbar.js';
 import { Icon } from '../Icon.js';
 import { cardButtonClass, headerButtonClass, IconButton } from '../IconButton.js';
@@ -216,28 +221,32 @@ export function Composer() {
   const savingRef = useRef(false);
   const [draftTick, setDraftTick] = useState(0);
 
-  const editor = useEditor({
-    // Keep's `#` quick-labeling lives in the shared extension, which also
-    // knows when `#` is markdown heading syntax instead.
-    // `[[` links out of a note that does not exist yet, which is fine: the
-    // link points at its target, and nothing points back until this one lands.
-    extensions: noteExtensions(
-      t('takeANote'),
-      (seed) => setLabelPicker({ open: true, seed }),
-      () => setNotePicker(true),
-    ),
-    // The markdown extension owns pasted plain text end to end; StarterKit's
-    // own paste rules are looser (they italicize `2 * 3 * 4`) and would fire
-    // on the text this one deliberately leaves alone.
-    enableInputRules: NOTE_INPUT_RULES,
-    enablePasteRules: false,
-    editorProps: {
-      // ProseMirror's contenteditable has no implicit role; name it so the
-      // expanded body stays the same "Take a note…" control as the collapsed row.
-      attributes: { role: 'textbox', 'aria-multiline': 'true', 'aria-label': t('takeANote') },
+  const editor = useEditor(
+    {
+      // Keep's `#` quick-labeling lives in the shared extension, which also
+      // knows when `#` is markdown heading syntax instead.
+      // `[[` links out of a note that does not exist yet, which is fine: the
+      // link points at its target, and nothing points back until this one lands.
+      extensions: noteExtensions(
+        t('takeANote'),
+        (seed) => setLabelPicker({ open: true, seed }),
+        () => setNotePicker(true),
+        { markdownPaste: extras },
+      ),
+      // The markdown extension owns pasted plain text end to end; StarterKit's
+      // own paste rules are looser (they italicize `2 * 3 * 4`) and would fire
+      // on the text this one deliberately leaves alone.
+      enableInputRules: extras ? NOTE_INPUT_RULES : KEEP_INPUT_RULES,
+      enablePasteRules: false,
+      editorProps: {
+        // ProseMirror's contenteditable has no implicit role; name it so the
+        // expanded body stays the same "Take a note…" control as the collapsed row.
+        attributes: { role: 'textbox', 'aria-multiline': 'true', 'aria-label': t('takeANote') },
+      },
+      onUpdate: () => setDraftTick((n) => n + 1),
     },
-    onUpdate: () => setDraftTick((n) => n + 1),
-  });
+    [extras],
+  );
 
   // Mirror the in-progress draft (trailing 300 ms). Cleared on create ack,
   // explicit discard or empty-note discard — never by reset(), which runs

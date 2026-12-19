@@ -65,7 +65,12 @@ import { canEditContent, isViewer } from '../../lib/note-permissions.js';
 import { removeNote } from '../../lib/note-selectors.js';
 import { deleteNoteForever, notesQuery, trashNote } from '../../lib/notes-api.js';
 import { settingsQuery } from '../../lib/queries.js';
-import { NOTE_INPUT_RULES, noteExtensions, returnCaretOnCancel } from '../../lib/tiptap.js';
+import {
+  KEEP_INPUT_RULES,
+  NOTE_INPUT_RULES,
+  noteExtensions,
+  returnCaretOnCancel,
+} from '../../lib/tiptap.js';
 import { useSnackbarStore } from '../../stores/snackbar.js';
 import { useUiStore } from '../../stores/ui.js';
 import { BottomSheet, SheetItem } from '../BottomSheet.js';
@@ -318,6 +323,7 @@ function EditorBody({
   // pin, color, labels and reminder, so the chrome around it stays live.
   const viewOnly = isViewer(note);
   const canEdit = canEditContent(note);
+  const extras = useExtras();
   const isList = note.type === 'list';
   const navigate = useNavigate();
   const noteFromTemplate = useNoteFromTemplate();
@@ -332,13 +338,15 @@ function EditorBody({
   // note that is not a list there is no handle to ask, and they do nothing.
   const editorBindings = useMemo(
     () => ({
-      'mod+f': () => openFindRef.current(),
+      // Find in the note is an OpenKeep extra; without it Ctrl+F stays the
+      // browser's, as in Keep.
+      ...(extras ? { 'mod+f': () => openFindRef.current() } : {}),
       n: () => checklistRef.current?.selectItem(1),
       p: () => checklistRef.current?.selectItem(-1),
       'shift+n': () => checklistRef.current?.moveItem(1),
       'shift+p': () => checklistRef.current?.moveItem(-1),
     }),
-    [],
+    [extras],
   );
   useKeyScope('editor', editorBindings);
 
@@ -382,7 +390,6 @@ function EditorBody({
   };
 
   const { data: settings } = useQuery(settingsQuery);
-  const extras = useExtras();
   const queryClient = useQueryClient();
   const show = useSnackbarStore((s) => s.show);
   const [showFormatBar, setShowFormatBar] = useState(false);
@@ -627,35 +634,39 @@ function EditorBody({
   /** Read by TipTap's callbacks, which outlive the render that created them. */
   const isListRef = useRef(isList);
   isListRef.current = isList;
-  const editor = useEditor({
-    // Keep's `#` quick-labeling lives in the shared extension, which also
-    // knows when `#` is markdown heading syntax instead.
-    extensions: noteExtensions(
-      t('notePlaceholder'),
-      (seed) => setLabelPicker({ open: true, seed }),
-      () => setNotePicker(true),
-    ),
-    content: note.bodyHtml,
-    editable: canEdit,
-    // The markdown extension owns pasted plain text end to end; StarterKit's
-    // own paste rules are looser (they italicize `2 * 3 * 4`) and would fire
-    // on the text this one deliberately leaves alone.
-    enableInputRules: NOTE_INPUT_RULES,
-    enablePasteRules: false,
-    onUpdate: ({ editor: ed }) => {
-      // A checklist keeps its words in its items: the TipTap instance behind
-      // it is empty and must never write the body, or opening a list could
-      // save "<p></p>" over the text a later conversion back depends on.
-      if (isListRef.current) return;
-      bodyTouchedRef.current = true;
-      bodyEmptyRef.current = ed.isEmpty;
-      lastSurfaceRef.current = 'body';
-      autosave.markDirty('bodyHtml', ed.getHTML());
+  const editor = useEditor(
+    {
+      // Keep's `#` quick-labeling lives in the shared extension, which also
+      // knows when `#` is markdown heading syntax instead.
+      extensions: noteExtensions(
+        t('notePlaceholder'),
+        (seed) => setLabelPicker({ open: true, seed }),
+        () => setNotePicker(true),
+        { markdownPaste: extras },
+      ),
+      content: note.bodyHtml,
+      editable: canEdit,
+      // The markdown extension owns pasted plain text end to end; StarterKit's
+      // own paste rules are looser (they italicize `2 * 3 * 4`) and would fire
+      // on the text this one deliberately leaves alone.
+      enableInputRules: extras ? NOTE_INPUT_RULES : KEEP_INPUT_RULES,
+      enablePasteRules: false,
+      onUpdate: ({ editor: ed }) => {
+        // A checklist keeps its words in its items: the TipTap instance behind
+        // it is empty and must never write the body, or opening a list could
+        // save "<p></p>" over the text a later conversion back depends on.
+        if (isListRef.current) return;
+        bodyTouchedRef.current = true;
+        bodyEmptyRef.current = ed.isEmpty;
+        lastSurfaceRef.current = 'body';
+        autosave.markDirty('bodyHtml', ed.getHTML());
+      },
+      // Leaving a field commits it: the debounce is there to batch keystrokes,
+      // not to keep an edit the user has visibly walked away from in limbo.
+      onBlur: () => autosave.flush(),
     },
-    // Leaving a field commits it: the debounce is there to batch keystrokes,
-    // not to keep an edit the user has visibly walked away from in limbo.
-    onBlur: () => autosave.flush(),
-  });
+    [extras],
+  );
 
   // The permission can change under an open editor (the owner flips it from
   // another device), and `editable` was read when the instance was created.

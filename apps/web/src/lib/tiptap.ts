@@ -175,6 +175,12 @@ const MarkdownGestures = Extension.create({
  * extensions off this list (a rule that matches first wins, so adding stricter
  * rules alongside them would change nothing).
  */
+/**
+ * The input rules Keep itself has: only `#label` quick-labeling. Markdown as
+ * you type, `[[` note links and the mark gestures are OpenKeep extras.
+ */
+export const KEEP_INPUT_RULES = ['quickLabel'];
+
 export const NOTE_INPUT_RULES = [
   'heading',
   'blockquote',
@@ -265,6 +271,8 @@ export function noteExtensions(
   placeholder: string,
   onQuickLabel?: (seed: string) => void,
   onNoteLink?: () => void,
+  /** OpenKeep extras: pasting markdown as rich text (Keep pastes it as plain text). */
+  { markdownPaste = true }: { markdownPaste?: boolean } = {},
 ) {
   return [
     StarterKit.configure({
@@ -292,7 +300,7 @@ export function noteExtensions(
     QuickLabel.configure({ onQuickLabel }),
     NoteLinkGesture.configure({ onNoteLink }),
     MarkdownGestures,
-    MarkdownPaste,
+    ...(markdownPaste ? [MarkdownPaste] : []),
     // Idle until the editor's find bar hands it a query (the composer never
     // does), and decoration-only either way.
     FindInNote,
