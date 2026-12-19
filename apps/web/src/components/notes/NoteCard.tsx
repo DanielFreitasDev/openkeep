@@ -473,7 +473,7 @@ export const NoteCard = memo(function NoteCard({
                 </Menu.Trigger>
                 <Menu.Portal>
                   <Menu.Positioner className="z-50" sideOffset={0} align="start">
-                    <Menu.Popup className={`${keepMenuPopupClass} rounded-none`}>
+                    <Menu.Popup className={keepMenuPopupClass}>
                       <Menu.Item
                         className={keepMenuItemClass}
                         onClick={() => setShowLabelPicker(true)}
