@@ -314,3 +314,62 @@ describe('OIDC provider that cannot be reached', () => {
     expect(Date.now() - startedAt).toBeLessThan(15_000);
   });
 });
+
+describe('OIDC and ADMIN_EMAILS', () => {
+  let idp: TestIdp;
+  let t: TestApp;
+
+  beforeAll(async () => {
+    idp = await startTestIdp(CALLBACK);
+    idp.accounts.set('boss', { email: 'boss@example.com', emailVerified: true, name: 'Boss' });
+    idp.accounts.set('fake', { email: 'ops@example.com', emailVerified: false, name: 'Ops?' });
+    idp.accounts.set('late', { email: 'late@example.com', emailVerified: true, name: 'Late' });
+    idp.accounts.set('lateFake', {
+      email: 'late-ops@example.com',
+      emailVerified: false,
+      name: 'Late ops?',
+    });
+    t = await createTestApp(
+      oidcEnv(idp, {
+        ADMIN_EMAILS: 'boss@example.com,ops@example.com,late@example.com,late-ops@example.com',
+      }),
+    );
+  });
+  afterAll(async () => {
+    await t.close();
+    await idp.close();
+  });
+
+  const adminMe = async (cookie: string) =>
+    (await t.app.inject({ method: 'GET', url: '/api/admin/me', headers: { cookie } })).json();
+
+  it('makes an admin of a listed address the provider vouches for', async () => {
+    idp.next = { accountId: 'boss' };
+    const { cookie } = await ssoSignIn(t);
+    expect(await adminMe(cookie ?? '')).toEqual({ admin: true });
+  });
+
+  it('does not when the provider leaves the address unverified', async () => {
+    idp.next = { accountId: 'fake' };
+    const { cookie } = await ssoSignIn(t);
+    expect(cookie).toBeTruthy();
+    expect(await adminMe(cookie ?? '')).toEqual({ admin: false });
+  });
+
+  it('lets only a vouched-for admin address through a closed instance', async () => {
+    await setInstanceSettings(t.db, { signupEnabled: false });
+    try {
+      idp.next = { accountId: 'lateFake' };
+      const refused = await ssoSignIn(t);
+      expect(refused.cookie).toBeNull();
+      expect(new URL(refused.location, APP).searchParams.get('error')).toBe('SIGNUP_DISABLED');
+
+      // The owner who closed the door first still gets in through the provider.
+      idp.next = { accountId: 'late' };
+      const owner = await ssoSignIn(t);
+      expect(await adminMe(owner.cookie ?? '')).toEqual({ admin: true });
+    } finally {
+      await setInstanceSettings(t.db, { signupEnabled: true });
+    }
+  });
+});

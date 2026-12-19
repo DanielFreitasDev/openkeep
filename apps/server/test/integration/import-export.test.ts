@@ -466,6 +466,30 @@ describe('takeout import & export', () => {
   });
 });
 
+/** Every entry of a finished export zip, by name. */
+async function readZipEntries(zipPath: string): Promise<Map<string, Buffer>> {
+  return new Promise((resolve, reject) => {
+    const found = new Map<string, Buffer>();
+    yauzl.open(zipPath, { lazyEntries: true }, (err, zip) => {
+      if (err || !zip) return reject(err);
+      zip.on('entry', (entry) => {
+        if (entry.fileName.endsWith('/')) return zip.readEntry();
+        zip.openReadStream(entry, (streamErr, stream) => {
+          if (streamErr || !stream) return reject(streamErr);
+          const chunks: Buffer[] = [];
+          stream.on('data', (c: Buffer) => chunks.push(c));
+          stream.on('end', () => {
+            found.set(entry.fileName, Buffer.concat(chunks));
+            zip.readEntry();
+          });
+        });
+      });
+      zip.on('end', () => resolve(found));
+      zip.readEntry();
+    });
+  });
+}
+
 /** Multipart body with one part per `.md` file, like the browser sends. */
 function markdownMultipart(files: { name: string; text: string }[]) {
   const boundary = `----okmd${Math.random().toString(36).slice(2)}`;
@@ -509,6 +533,16 @@ describe('markdown import & export', () => {
     (
       await t.app.inject({ method: 'GET', url: '/api/notes', headers: { cookie } })
     ).json() as FullNote[];
+
+  /** Runs an export for the account and reads the finished zip. */
+  const exportEntries = async () => {
+    const start = await t.app.inject({ method: 'POST', url: '/api/export', headers: { cookie } });
+    expect(start.statusCode).toBe(202);
+    const { jobId } = start.json();
+    await runExport(t.db, t.storage, jobId);
+    const [job] = await t.db.select().from(userJobs).where(eq(userJobs.id, jobId));
+    return readZipEntries(t.storage.scratchPath(job!.fileKey!));
+  };
 
   it('imports .md files: heading title, formatting, front matter, task lists', async () => {
     const result = await importMarkdown([
@@ -651,6 +685,195 @@ describe('markdown import & export', () => {
     expect(rich?.[1]).toContain('labels: [');
     expect(rich?.[1]).toContain('# From heading');
     expect(rich?.[1]).toContain('some **bold** and `code`');
+    expect(rich?.[1]).toMatch(/^created: \d{4}-\d{2}-\d{2}T[\d:.]+Z$/m);
+    expect(rich?.[1]).toMatch(/^updated: \d{4}-\d{2}-\d{2}T[\d:.]+Z$/m);
+  });
+
+  it('reads created/updated from the front matter into the note dates', async () => {
+    expect(
+      await importMarkdown([
+        {
+          name: 'dated.md',
+          text: '---\ncreated: 2024-01-02T03:04:05Z\nupdated: 2024-02-03T04:05:06Z\n---\n\n# Dated import\n\nbody\n',
+        },
+      ]),
+    ).toEqual({ imported: 1, skipped: 0 });
+
+    const note = (await notesOf()).find((n) => n.title === 'Dated import');
+    expect(note).toBeDefined();
+    expect(new Date(note!.createdAt).toISOString()).toBe('2024-01-02T03:04:05.000Z');
+    expect(new Date(note!.updatedAt).toISOString()).toBe('2024-02-03T04:05:06.000Z');
+  });
+
+  it('answers the documented limits: a file past 2 MB, and a batch past 100 files', async () => {
+    const post = (files: { name: string; text: string }[]) => {
+      const { payload, headers } = markdownMultipart(files);
+      return t.app.inject({
+        method: 'POST',
+        url: '/api/import/markdown',
+        headers: { ...headers, cookie },
+        payload,
+      });
+    };
+    const big = `# Too big\n\n${'x'.repeat(2 * 1024 * 1024 + 1024)}\n`;
+
+    // Only an oversized file: nothing to import, and the message says why.
+    const alone = await post([{ name: 'big.md', text: big }]);
+    expect(alone.statusCode).toBe(400);
+    expect(alone.json().detail).toContain('at most 2 MB');
+
+    // Next to a normal file, the big one is skipped and the rest still lands.
+    const mixed = await post([
+      { name: 'big.md', text: big },
+      { name: 'small-limit.md', text: '# Small beside big\n\nbody\n' },
+    ]);
+    expect(mixed.statusCode).toBe(200);
+    expect(mixed.json()).toEqual({ imported: 1, skipped: 0 });
+    const titles = (await notesOf()).map((n) => n.title);
+    expect(titles).toContain('Small beside big');
+    expect(titles).not.toContain('Too big');
+
+    // 101 files: the multipart parser refuses the whole batch (413) rather
+    // than silently dropping the last one, and nothing from it is imported.
+    const many = await post(
+      Array.from({ length: 101 }, (_, i) => ({
+        name: `bulk-${i}.md`,
+        text: `# Bulk ${i}\n\nbody ${i}\n`,
+      })),
+    );
+    expect(many.statusCode).toBe(413);
+    expect(many.json().code).toBe('payload_too_large');
+    expect((await notesOf()).some((n) => n.title.startsWith('Bulk '))).toBe(false);
+
+    // Exactly 100 is the largest batch that goes through.
+    const hundred = await post(
+      Array.from({ length: 100 }, (_, i) => ({
+        name: `edge-${i}.md`,
+        text: `# Edge ${i}\n\nbody ${i}\n`,
+      })),
+    );
+    expect(hundred.statusCode).toBe(200);
+    expect(hundred.json()).toEqual({ imported: 100, skipped: 0 });
+  });
+
+  it('skips every note when an intact vault zip is imported a second time', async () => {
+    const zipPath = path.join(
+      t.storage.scratchPath(''),
+      `vault2-${randomBytes(4).toString('hex')}.zip`,
+    );
+    const out = fs.createWriteStream(zipPath);
+    const archive = new ZipArchive({ zlib: { level: 1 } });
+    archive.pipe(out);
+    archive.append('# Vault one\n\nfirst\n', { name: 'vault/one.md' });
+    archive.append('# Vault two\n\nsecond\n', { name: 'vault/sub/two.md' });
+    archive.append('# Hidden again\n\nno\n', { name: 'vault/.obsidian/x.md' });
+    await archive.finalize();
+    await once(out, 'close');
+    const zipBuffer = await fsp.readFile(zipPath);
+    await fsp.rm(zipPath, { force: true });
+
+    const summaryOfRun = async () => {
+      const key = t.storage.newKey('zip');
+      await t.storage.write('exports', key, zipBuffer);
+      const session = await t.app.inject({
+        method: 'GET',
+        url: '/api/auth/get-session',
+        headers: { cookie },
+      });
+      const job = await createJob(t.db, session.json().user.id, 'import', key);
+      await runTakeoutImport(t.db, t.storage, job.id, NO_QUOTA);
+      const res = await t.app.inject({
+        method: 'GET',
+        url: `/api/jobs/${job.id}`,
+        headers: { cookie },
+      });
+      return JSON.parse(res.json().summary);
+    };
+
+    expect(await summaryOfRun()).toEqual({ imported: 2, skipped: 0, shared: 0 });
+    expect(await summaryOfRun()).toEqual({ imported: 0, skipped: 2, shared: 0 });
+    expect((await notesOf()).filter((n) => n.title.startsWith('Vault ')).length).toBe(3);
+  });
+
+  it('writes created/updated and the full label path into the markdown copy', async () => {
+    const work = (
+      await t.app.inject({
+        method: 'POST',
+        url: '/api/labels',
+        headers: { cookie },
+        payload: { name: 'Studio' },
+      })
+    ).json() as Label;
+    expect(work.id).toBeDefined();
+    const clients = (
+      await t.app.inject({
+        method: 'POST',
+        url: '/api/labels',
+        headers: { cookie },
+        payload: { name: 'Clients', parentId: work.id },
+      })
+    ).json() as Label;
+    const created = await t.app.inject({
+      method: 'POST',
+      url: '/api/notes',
+      headers: { cookie },
+      payload: { title: 'Nested export', bodyHtml: '<p>filed</p>' },
+    });
+    expect(created.statusCode).toBe(201);
+    const put = await t.app.inject({
+      method: 'PUT',
+      url: `/api/notes/${(created.json() as FullNote).id}/labels/${clients.id}`,
+      headers: { cookie },
+    });
+    expect(put.statusCode).toBe(204);
+    const note = (await notesOf()).find((n) => n.title === 'Nested export')!;
+
+    const entries = await exportEntries();
+    const entry = [...entries].find(([name]) => name.includes('Nested export'));
+    expect(entry).toBeDefined();
+    const text = entry![1].toString('utf8');
+    expect(text).toContain('labels: [Studio/Clients]');
+    expect(text).toContain(`created: ${note.createdAt}`);
+    expect(text).toContain(`updated: ${note.updatedAt}`);
+    expect(text).toMatch(/^created: \d{4}-\d{2}-\d{2}T/m);
+  });
+
+  it('carries an attached PDF into the export zip under its own bytes', async () => {
+    const created = await t.app.inject({
+      method: 'POST',
+      url: '/api/notes',
+      headers: { cookie },
+      payload: { title: 'With a PDF', bodyHtml: '<p>see file</p>' },
+    });
+    const noteId = (created.json() as FullNote).id;
+    const pdf = Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.from('export me '.repeat(8))]);
+    const boundary = `----okpdf${Math.random().toString(36).slice(2)}`;
+    const upload = await t.app.inject({
+      method: 'POST',
+      url: `/api/notes/${noteId}/files`,
+      headers: {
+        cookie,
+        'content-type': `multipart/form-data; boundary=${boundary}`,
+      },
+      payload: Buffer.concat([
+        Buffer.from(
+          `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="plan.pdf"\r\nContent-Type: application/pdf\r\n\r\n`,
+        ),
+        pdf,
+        Buffer.from(`\r\n--${boundary}--\r\n`),
+      ]),
+    });
+    expect(upload.statusCode).toBe(201);
+
+    const entries = await exportEntries();
+    const stored = [...entries].find(([name]) => name.startsWith(`attachments/${noteId}/`));
+    expect(stored).toBeDefined();
+    expect(stored![1].equals(pdf)).toBe(true);
+
+    const manifest = JSON.parse(entries.get('notes.json')!.toString('utf8')) as FullNote[];
+    const exported = manifest.find((n) => n.id === noteId);
+    expect(exported?.attachments).toHaveLength(1);
+    expect(exported?.attachments[0]).toMatchObject({ kind: 'file', filename: 'plan.pdf' });
   });
 });
 

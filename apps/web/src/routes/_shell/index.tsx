@@ -11,6 +11,7 @@ import { DarkThemePromo } from '../../components/notes/DarkThemePromo.js';
 import { MobileFab } from '../../components/shell/MobileFab.js';
 import { usePublishViewOrder } from '../../hooks/use-app-keys.jsx';
 import { useKeepCompact } from '../../hooks/use-layout.js';
+import { useNoteSort } from '../../hooks/use-note-sort.js';
 import { useTip } from '../../hooks/use-tip.js';
 import { selectMain } from '../../lib/note-selectors.js';
 import { notesQuery } from '../../lib/notes-api.js';
@@ -26,7 +27,7 @@ function NotesView() {
   const { data: settings } = useQuery(settingsQuery);
   const compact = useKeepCompact();
   const viewMode = settings?.viewMode ?? 'grid';
-  const noteSort = settings?.noteSort ?? 'manual';
+  const noteSort = useNoteSort();
 
   // Stable identity, or react-query re-sorts the corpus on every render.
   const select = useCallback((notes: FullNote[]) => selectMain(notes, noteSort), [noteSort]);

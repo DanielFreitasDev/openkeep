@@ -9,11 +9,12 @@ const external = Object.keys(pkg.dependencies).filter((d) => !d.startsWith('@ope
 
 await build({
   // The CLIs are extra entries so an installed image can run `node dist/storage-migrate.js`
-  // and `node dist/ai-reindex.js`.
+  // `node dist/ai-reindex.js` and `node dist/admin-verify-email.js`.
   entryPoints: {
     index: 'src/index.ts',
     'storage-migrate': 'src/cli/storage-migrate.ts',
     'ai-reindex': 'src/cli/ai-reindex.ts',
+    'admin-verify-email': 'src/cli/admin-verify-email.ts',
   },
   outdir: 'dist',
   bundle: true,

@@ -80,11 +80,7 @@ export async function unlockNotes(
 ): Promise<Date> {
   const throttled = isThrottled(sessionId);
   if (throttled !== null) {
-    throw errors.conflict(
-      'rate_limited',
-      'Too many attempts',
-      `Wait ${throttled} seconds before trying again.`,
-    );
+    throw errors.tooManyAttempts(throttled, `Wait ${throttled} seconds before trying again.`);
   }
 
   let ok = false;

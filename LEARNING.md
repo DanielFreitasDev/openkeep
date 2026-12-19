@@ -18,6 +18,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Drizzle's pooled transaction recycled broken connections and leaked slots](docs/learning/bug-drizzle-transaction-keeps-broken-connection.md) — patched `drizzle-orm`; `BEGIN` in the `try`, release with the error, an `error` listener on the checked-out client.
 - [A view that closes on a missing note must wait for the server](docs/learning/bug-deep-link-closed-on-local-copy.md) — the device's copy can predate a note made elsewhere; use `useNotesCorpus().settled`, not `isSuccess`.
 - [A search box fed straight from the address drops fast keystrokes](docs/learning/bug-search-box-drops-keystrokes.md) — keep a local draft; ignore late echoes of what was typed.
+- [The body's last Ctrl+Z also undid a title edit](docs/learning/bug-body-undo-took-a-field-step.md) — the dialog's keydown runs after ProseMirror's; check `defaultPrevented` first.
 
 ## Environment, dependency and library gotchas
 
@@ -35,6 +36,8 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Chrome keeps subpixel text in a popup only over an opaque background of its own](docs/learning/gotcha-chrome-subpixel-text-layers.md) — modal backdrops, shadows, round clips and half pixels turn Keep-matching text greyscale.
 - [Adding smtp-server and mailparser has three traps](docs/learning/gotcha-inbound-email-dependencies.md) — pnpm whitelists brand-new releases past the age gate, the default STARTTLS certificate's key is public, and both ship their own types.
 - [Tailwind 4's `leading-normal` is 1.5, not CSS `normal`](docs/learning/gotcha-tailwind-leading-normal.md) — use `leading-[normal]` where Keep's line-height reads normal.
+- [A value returned from a Vitest hook is called as its teardown](docs/learning/gotcha-vitest-beforeeach-return-is-teardown.md) — `beforeEach(() => mock.mockReset())` calls the mock after each test; use a block body.
+- [Renaming a roadmap item changes its parity uid unless pinned](docs/learning/gotcha-parity-roadmap-rename.md) — add the new slug to `overlay.json` `roadmapUids`.
 - [OCR language order and speech-model size decide accuracy](docs/learning/gotcha-media-engine-accuracy.md) — the first Tesseract pack is primary (`por` first keeps `ã`/`ç`); test whisper with `small` and a language.
 - [The snackbar is silent while the editor dialog is open](docs/learning/gotcha-snackbar-silent-under-modal.md) — the modal hides it from assistive tech; announce in the dialog's live region too.
 - [Better Auth's Google provider hardcodes Google; tests reroute fetch to a fake](docs/learning/gotcha-google-endpoints-and-fake.md) — `GOOGLE_TEST_ORIGIN` + `apps/server/test/fake-google.ts`; the e2e API needs `GOOGLE_ENV`.
@@ -63,6 +66,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Native US English is the repository standard](docs/learning/decision-us-english-standard.md) — the guides were adapted; Portuguese only in translations and fixtures.
 - [A note card is a stretched open control with sibling controls](docs/learning/decision-card-open-control-siblings.md) — no control inside another; content lets the pointer through, controls take it back.
 - [The address bar is Keep's; the router keeps its path routes](docs/learning/decision-keep-address-bar.md) — a history layer maps `/#NOTE/<id>`, `#archive`, `#search/text%253D…` to the router's routes; the view under a note rides in `history.state`.
+- [An admin address counts only once it is proven](docs/learning/decision-admin-needs-proven-address.md) — `ADMIN_EMAILS` + (`email_verified` or created before the upgrade cutoff); `admin:verify-email` for password accounts.
 
 ## Approaches that did NOT work
 

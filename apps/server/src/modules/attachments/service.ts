@@ -552,11 +552,14 @@ export async function updateDrawing(
   if (att.kind !== 'drawing') throw errors.notFound();
   const { note } = await assertNoteAccess(db, userId, att.noteId, 'editor');
   assertNotTrashed(note);
+  const { stored, thumb, width, height, mime, ext } = await processDrawingImage(data);
   // A replacement pays only for what it adds: the row it overwrites is already
   // in the sum, so re-saving a drawing that got simpler never trips the cap.
-  await assertStorageQuota(db, quota, note.ownerId, data.length - att.size);
+  // Measured on the bytes that will be stored (the unit of the ledger), not on
+  // the PNG as it arrived — a bulky upload that re-encodes small adds little —
+  // and before anything is written, so a refusal leaves no orphan files.
+  await assertStorageQuota(db, quota, note.ownerId, stored.length - att.size);
 
-  const { stored, thumb, width, height, mime, ext } = await processDrawingImage(data);
   const storageKey = storage.newKey(ext);
   const thumbKey = storage.newKey('webp');
   await storage.write('attachments', storageKey, stored);
@@ -827,6 +830,8 @@ export async function copyAttachments(
   fromNoteId: string,
   toNoteId: string,
   quota: QuotaOpts,
+  /** `skip` (Make a copy): a row whose bytes are gone is left out. `fail` (merge): it aborts. */
+  { missing = 'skip' }: { missing?: 'skip' | 'fail' } = {},
 ): Promise<void> {
   const rows = await db
     .select()
@@ -849,7 +854,10 @@ export async function copyAttachments(
     const newKey = storage.newKey(row.storageKey.split('.').pop() ?? 'bin');
     // The object is duplicated by the backend (a file copy, or S3 CopyObject), never read
     // into this process; a row whose bytes are already gone is skipped, as before.
-    if (!(await storage.copy('attachments', row.storageKey, newKey))) continue;
+    if (!(await storage.copy('attachments', row.storageKey, newKey))) {
+      if (missing === 'fail') throw errors.attachmentUnavailable();
+      continue;
+    }
     let newThumb: string | null = null;
     if (row.thumbKey) {
       const thumbKey = storage.newKey('webp');

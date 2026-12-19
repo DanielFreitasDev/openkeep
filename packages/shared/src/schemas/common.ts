@@ -62,6 +62,7 @@ export const ERROR_CODES = [
   'note_read_only',
   'payload_too_large',
   'storage_quota_exceeded',
+  'attachment_unavailable',
   'unsupported_media_type',
   'media_text_unavailable',
   'media_text_failed',

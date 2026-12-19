@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { cardByTitle, composeNote, signUpFreshUser } from './helpers.js';
+import { cardByTitle, composeNote, openNoteCard, signUpFreshUser } from './helpers.js';
 
 /** Compose a list note with the given rows through the "New list" composer. */
 async function composeList(page: Page, title: string, items: string[]) {
@@ -131,4 +131,39 @@ test('session undo walks back over item text and a check, and stops at the top',
   await redo.click();
   await expect(rows.first()).toHaveValue('Dishes and pans');
   await page.keyboard.press('Escape');
+});
+
+test('undo goes to the surface it belongs to: the keystroke where you type, the bar to the last edit', async ({
+  page,
+}) => {
+  await composeNote(page, { title: 'Plan', body: 'start' });
+  await openNoteCard(page, 'Plan');
+  const dialog = page.getByRole('dialog');
+  const title = dialog.getByLabel('Title', { exact: true });
+  const body = dialog.locator('.tiptap');
+  const undo = dialog.getByRole('button', { name: 'Undo', exact: true });
+
+  await body.click();
+  await body.press('End');
+  await body.pressSequentially(' body-edit');
+  await title.click();
+  await title.press('End');
+  await title.pressSequentially(' title-edit');
+
+  // Ctrl+Z in the body takes back the body's own typing, not the later title edit.
+  await body.click();
+  await expect(title).toHaveValue('Plan title-edit');
+  await body.press('Control+z');
+  await expect(body).not.toContainText('body-edit');
+  await expect(title).toHaveValue('Plan title-edit');
+  await body.press('Control+y');
+  await expect(body).toContainText('body-edit');
+
+  // The bar follows the last edited surface: the body, just redone…
+  await undo.click();
+  await expect(body).not.toContainText('body-edit');
+  await expect(title).toHaveValue('Plan title-edit');
+  // …and once the body has nothing left to take back, it falls back to the fields.
+  await undo.click();
+  await expect(title).toHaveValue('Plan');
 });

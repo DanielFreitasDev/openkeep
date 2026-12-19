@@ -390,16 +390,20 @@ export async function listNotes(
 
 // ---------------------------------------------------------------- helpers
 
-function deriveContent(bodyHtmlRaw: string): {
+function deriveContent(
+  bodyHtmlRaw: string,
+  // What a body over the limit becomes: a 400 for text somebody typed, but a
+  // merge overflows through no fault of the request, so it passes its own 409.
+  tooLong: (length: number) => Error = () =>
+    errors.badRequest(`Note text cannot exceed ${LIMITS.noteBodyTextMax} characters`),
+): {
   bodyHtml: string;
   bodyText: string;
   hasLinks: boolean;
 } {
   const bodyHtml = sanitizeNoteHtml(bodyHtmlRaw);
   const bodyText = htmlToPlainText(bodyHtml);
-  if (bodyText.length > LIMITS.noteBodyTextMax) {
-    throw errors.badRequest(`Note text cannot exceed ${LIMITS.noteBodyTextMax} characters`);
-  }
+  if (bodyText.length > LIMITS.noteBodyTextMax) throw tooLong(bodyText.length);
   return { bodyHtml, bodyText, hasLinks: detectLinks(bodyText) };
 }
 
@@ -776,42 +780,66 @@ export interface DeleteAllResult {
  * undo. It does NOT touch other people's data: notes I own are destroyed, and
  * notes merely SHARED with me are left (my membership row goes, the note does
  * not), which empties my board without deleting from under a collaborator.
- * Labels survive: they are not notes, and re-typing 50 of them is its own
- * punishment.
+ * My labels go too, and so do my reminders on the notes I leave — a reminder
+ * is per-user data, and one left behind would keep firing and keep publishing
+ * the owner's words in my calendar feed (the same cleanup "leave" does).
+ * One transaction: a failure part-way must not leave the notes gone and the
+ * memberships, reminders or labels behind.
  */
 export async function deleteAllNotes(
   db: Db,
   userId: string,
   storage?: Storage,
 ): Promise<DeleteAllResult> {
-  const ownedIds = (
-    await db.select({ id: notes.id }).from(notes).where(eq(notes.ownerId, userId))
-  ).map((r) => r.id);
-  // Files are unlinked only after the rows are gone, so a failure mid-way
-  // leaves rows pointing at files rather than rows pointing at nothing.
-  const keys = ownedIds.length > 0 ? await attachmentKeysForNotes(db, ownedIds) : [];
+  const { keys, result } = await db.transaction(async (tx) => {
+    const ownedIds = (
+      await tx.select({ id: notes.id }).from(notes).where(eq(notes.ownerId, userId))
+    ).map((r) => r.id);
+    // Files are unlinked only after the rows are gone, so a failure mid-way
+    // leaves rows pointing at files rather than rows pointing at nothing.
+    const keys =
+      ownedIds.length > 0 ? await attachmentKeysForNotes(tx as unknown as Db, ownedIds) : [];
 
-  const deleted =
-    ownedIds.length === 0
-      ? []
-      : await db.delete(notes).where(inArray(notes.id, ownedIds)).returning({ id: notes.id });
+    const deleted =
+      ownedIds.length === 0
+        ? []
+        : await tx.delete(notes).where(inArray(notes.id, ownedIds)).returning({ id: notes.id });
 
-  const left = await db
-    .delete(noteMembers)
-    .where(and(eq(noteMembers.userId, userId), ne(noteMembers.role, 'owner')))
-    .returning({ noteId: noteMembers.noteId });
+    const left = await tx
+      .delete(noteMembers)
+      .where(and(eq(noteMembers.userId, userId), ne(noteMembers.role, 'owner')))
+      .returning({ noteId: noteMembers.noteId });
+    // Reminders have no foreign key to the membership, so the ones I kept on
+    // notes I just left go by hand (mine on my own notes cascaded with them).
+    if (left.length > 0) {
+      await tx.delete(remindersTable).where(
+        and(
+          eq(remindersTable.userId, userId),
+          inArray(
+            remindersTable.noteId,
+            left.map((r) => r.noteId),
+          ),
+        ),
+      );
+    }
 
-  // The labels go with the notes: they are mine alone, and an account emptied
-  // on purpose should not keep a sidebar full of names that organize nothing.
-  // `note_labels` rows are already gone with the notes, and cascade takes any
-  // that hung on notes I merely left.
-  const droppedLabels = await db
-    .delete(labelsTable)
-    .where(eq(labelsTable.userId, userId))
-    .returning({ id: labelsTable.id });
+    // The labels go with the notes: they are mine alone, and an account emptied
+    // on purpose should not keep a sidebar full of names that organize nothing.
+    // `note_labels` rows are already gone with the notes, and cascade takes any
+    // that hung on notes I merely left.
+    const droppedLabels = await tx
+      .delete(labelsTable)
+      .where(eq(labelsTable.userId, userId))
+      .returning({ id: labelsTable.id });
+
+    return {
+      keys,
+      result: { deleted: deleted.length, left: left.length, labels: droppedLabels.length },
+    };
+  });
 
   if (storage && keys.length > 0) await unlinkAttachmentFiles(storage, keys);
-  return { deleted: deleted.length, left: left.length, labels: droppedLabels.length };
+  return result;
 }
 
 export async function copyNote(
@@ -908,7 +936,7 @@ export async function mergeNotes(
   userId: string,
   noteIds: string[],
   quota: QuotaOpts,
-  storage?: Storage,
+  storage: Storage,
 ): Promise<FullNote> {
   const ids = [...new Set(noteIds)];
   if (ids.length < 2) throw errors.badRequest('Merging needs at least two distinct notes');
@@ -993,14 +1021,13 @@ export async function mergeNotes(
         .map((b) => b.trim())
         .filter((b) => b !== '')
         .join('\n\n');
-      const derived = deriveContent(renderMarkdown(markdown));
-      if (derived.bodyText.length > LIMITS.noteBodyTextMax) {
-        throw errors.conflict(
+      const derived = deriveContent(renderMarkdown(markdown), (length) =>
+        errors.conflict(
           'conflict',
           'Merged note too long',
-          `The merged note would be ${derived.bodyText.length} characters; the limit is ${LIMITS.noteBodyTextMax}.`,
-        );
-      }
+          `The merged note would be ${length} characters; the limit is ${LIMITS.noteBodyTextMax}.`,
+        ),
+      );
       await tx
         .update(notes)
         .set({ ...derived, lastEditedBy: userId })
@@ -1009,21 +1036,32 @@ export async function mergeNotes(
 
     // Attachments follow their note, so the merge copies the files rather than
     // re-pointing rows: the source stays intact in the trash and restores whole.
-    if (storage) {
-      const [{ count: attCount } = { count: 0 }] = await tx
-        .select({ count: sql<number>`count(*)::int` })
-        .from(attachmentsTable)
-        .where(inArray(attachmentsTable.noteId, ids));
-      if (attCount > LIMITS.attachmentsPerNoteMax) {
-        throw errors.conflict(
-          'attachment_limit_reached',
-          'Attachment limit reached',
-          `A merged note cannot exceed ${LIMITS.attachmentsPerNoteMax} attachments.`,
-        );
-      }
-      for (const source of sources) {
-        await copyAttachments(tx as unknown as Db, storage, source.id, targetId, quota);
-      }
+    // A merge never drops one: every source file is checked before anything is
+    // copied, and a file that cannot be copied fails the whole merge — the
+    // transaction leaves every note as it was.
+    const [{ count: attCount } = { count: 0 }] = await tx
+      .select({ count: sql<number>`count(*)::int` })
+      .from(attachmentsTable)
+      .where(inArray(attachmentsTable.noteId, ids));
+    if (attCount > LIMITS.attachmentsPerNoteMax) {
+      throw errors.conflict(
+        'attachment_limit_reached',
+        'Attachment limit reached',
+        `A merged note cannot exceed ${LIMITS.attachmentsPerNoteMax} attachments.`,
+      );
+    }
+    const sourceFiles = await tx
+      .select({ storageKey: attachmentsTable.storageKey })
+      .from(attachmentsTable)
+      .where(inArray(attachmentsTable.noteId, sourceIds));
+    for (const file of sourceFiles) {
+      if (!(await storage.exists('attachments', file.storageKey)))
+        throw errors.attachmentUnavailable();
+    }
+    for (const source of sources) {
+      await copyAttachments(tx as unknown as Db, storage, source.id, targetId, quota, {
+        missing: 'fail',
+      });
     }
 
     // Labels are per-user, so the union is simply mine from every source.

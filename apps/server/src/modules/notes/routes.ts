@@ -32,7 +32,8 @@ export function registerNotesRoutes(
   db: Db,
   realtime: Realtime,
   config: Config,
-  storage?: Storage,
+  // Required: a merge copies attachment files, and without the storage it would drop them.
+  storage: Storage,
 ): void {
   // Copies and merges duplicate attachment bytes, so they answer to the same
   // per-account ceiling the upload routes do (DECISIONS #33).

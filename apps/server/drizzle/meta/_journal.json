@@ -232,6 +232,13 @@
       "when": 1797705553463,
       "tag": "0032_keep-sharees-error-reports",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797709576334,
+      "tag": "0033_admin-proof-cutoff",
+      "breakpoints": true
     }
   ]
 }

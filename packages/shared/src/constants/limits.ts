@@ -21,6 +21,8 @@ export const LIMITS = {
   webhooksPerUserMax: 5,
   /** Addresses one account may allow to write to its note-by-email address. */
   inboundSendersPerUserMax: 10,
+  /** Loose `.md` files in one markdown import (the route, the dialog and MCP). */
+  markdownFilesPerImportMax: 100,
   /** Saved searches per account — sidebar shortcuts, so a list that still reads. */
   savedSearchesPerUserMax: 20,
   savedSearchNameMax: 60,

@@ -4,6 +4,7 @@ import {
   cardRootByTitle,
   composeNote,
   enableExtras,
+  openNoteCard,
   signUpFreshUser,
 } from './helpers.js';
 
@@ -252,4 +253,36 @@ test('drag-reorder persists across reload', async ({ page }) => {
   await page.reload();
   await expect(cardByTitle(page, 'Alpha')).toBeVisible();
   expect(await order()).toEqual(['Alpha', 'Beta']);
+});
+
+test('a mouse click does not move the roving stop or leave a focus ring; the keyboard does', async ({
+  context,
+  page,
+}) => {
+  await enableExtras(context);
+  await page.reload();
+  await composeNote(page, { title: 'Click one', body: '1' });
+  await composeNote(page, { title: 'Click two', body: '2' });
+  const stops = page.locator('[data-note-id] [data-card-open][tabindex="0"]');
+  await expect(stops).toHaveAttribute('aria-label', 'Click two');
+
+  // Open and close the older note with the mouse.
+  await openNoteCard(page, 'Click one');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // The stop stayed where it was, and the clicked card wears no ring.
+  await expect(stops).toHaveCount(1);
+  await expect(stops).toHaveAttribute('aria-label', 'Click two');
+  await expect(cardByTitle(page, 'Click one')).not.toHaveCSS('box-shadow', /rgb/);
+
+  // Keyboard focus does adopt the stop, and shows it.
+  await page.evaluate('document.activeElement && document.activeElement.blur()');
+  await page.keyboard.press('j');
+  await page.keyboard.press('j');
+  await expect(cardByTitle(page, 'Click one')).toBeFocused();
+  await expect(stops).toHaveAttribute('aria-label', 'Click one');
+  await expect(cardByTitle(page, 'Click one')).toHaveCSS('box-shadow', /rgb/);
 });

@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import type { Attachment, FullNote } from '@openkeep/shared';
+import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { API_CSP } from '../../src/plugins/security.js';
 import { SPA_CSP } from '../../src/plugins/static.js';
@@ -53,6 +55,24 @@ describe('production SPA serving', () => {
     expect(csp).toContain("img-src 'self' data: blob:");
   });
 
+  it('marks a public share page noindex, and only that page', async () => {
+    const share = await t.app.inject({ method: 'GET', url: '/s/some-token' });
+    expect(share.statusCode).toBe(200);
+    expect(share.headers['x-robots-tag']).toBe('noindex, nofollow');
+    const board = await t.app.inject({ method: 'GET', url: '/archive' });
+    expect(board.headers['x-robots-tag']).toBeUndefined();
+  });
+
+  it('answers /metrics with a 404 while metrics are off, not with the SPA', async () => {
+    for (const url of ['/metrics', '/metrics?x=1']) {
+      const res = await t.app.inject({ method: 'GET', url });
+      expect(res.statusCode).toBe(404);
+      expect(res.headers['content-type']).toContain('application/problem+json');
+    }
+    // A client-side route still falls back to the app.
+    expect((await t.app.inject({ method: 'GET', url: '/metrics-board' })).statusCode).toBe(200);
+  });
+
   it('serves hashed assets as immutable', async () => {
     const res = await t.app.inject({ method: 'GET', url: '/assets/app-abc123.js' });
     expect(res.statusCode).toBe(200);
@@ -83,6 +103,67 @@ describe('production SPA serving', () => {
 
     const problem = await t.app.inject({ method: 'GET', url: '/api/definitely-not-a-route' });
     expect(problem.headers['content-security-policy']).toBe(API_CSP);
+  });
+
+  // The policy is for JSON payloads only: a download keeps the headers it sets
+  // for itself (nosniff, disposition), and an image or recording served under
+  // `default-src 'none'` would be a bad citizen of its own tab.
+  it('does not put the API CSP on attachment downloads', async () => {
+    const cookie = await t.signUp('csp-files@example.com', 'Files');
+    const note = (
+      await t.app.inject({
+        method: 'POST',
+        url: '/api/notes',
+        headers: { cookie },
+        payload: { title: 'Downloads' },
+      })
+    ).json() as FullNote;
+
+    const multipart = (body: Buffer, filename: string, type: string) => {
+      const boundary = `----okboundary${Math.random().toString(36).slice(2)}`;
+      return {
+        payload: Buffer.concat([
+          Buffer.from(
+            `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${filename}"\r\nContent-Type: ${type}\r\n\r\n`,
+          ),
+          body,
+          Buffer.from(`\r\n--${boundary}--\r\n`),
+        ]),
+        headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
+      };
+    };
+    const png = await sharp({
+      create: { width: 32, height: 32, channels: 3, background: { r: 1, g: 2, b: 3 } },
+    })
+      .png()
+      .toBuffer();
+    const uploads: [string, Buffer, string, string][] = [
+      ['attachments', png, 'pic.png', 'image/png'],
+      ['files', Buffer.from('plain text file'), 'notes.txt', 'text/plain'],
+    ];
+    for (const [route, body, filename, type] of uploads) {
+      const { payload, headers } = multipart(body, filename, type);
+      const up = await t.app.inject({
+        method: 'POST',
+        url: `/api/notes/${note.id}/${route}`,
+        headers: { ...headers, cookie },
+        payload,
+      });
+      expect(up.statusCode).toBe(201);
+      const att = up.json() as Attachment;
+
+      for (const variant of att.hasThumb ? ['file', 'thumb'] : ['file']) {
+        const res = await t.app.inject({
+          method: 'GET',
+          url: `/api/attachments/${att.id}/${variant}`,
+          headers: { cookie },
+        });
+        expect(res.statusCode).toBe(200);
+        expect(res.headers['content-type']).not.toMatch(/json/);
+        expect(res.headers['content-security-policy']).toBeUndefined();
+        expect(res.headers['x-content-type-options']).toBe('nosniff');
+      }
+    }
   });
 
   it('leaves the SPA CSP alone', async () => {

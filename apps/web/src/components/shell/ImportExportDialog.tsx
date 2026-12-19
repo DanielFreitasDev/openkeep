@@ -1,4 +1,5 @@
 import { Dialog } from '@base-ui/react/dialog';
+import { LIMITS } from '@openkeep/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -108,8 +109,17 @@ export function ImportExportDialog() {
       void queryClient.invalidateQueries({ queryKey: notesQuery.queryKey });
       void queryClient.invalidateQueries({ queryKey: labelsQuery.queryKey });
     },
-    onError: (err) =>
-      setError(err instanceof ApiError ? (err.problem.detail ?? err.problem.title) : t('failed')),
+    onError: (err) => {
+      if (
+        err instanceof ApiError &&
+        err.status === 413 &&
+        err.problem.code !== 'storage_quota_exceeded'
+      ) {
+        setError(t('markdownTooMany', { count: LIMITS.markdownFilesPerImportMax }));
+        return;
+      }
+      setError(err instanceof ApiError ? (err.problem.detail ?? err.problem.title) : t('failed'));
+    },
   });
 
   const startExport = useMutation({
@@ -197,6 +207,13 @@ export function ImportExportDialog() {
               onChange={(e) => {
                 const files = [...(e.target.files ?? [])];
                 e.target.value = '';
+                // Said before the upload, in the reader's language: the server
+                // would refuse the whole batch with a bare 413.
+                if (files.length > LIMITS.markdownFilesPerImportMax) {
+                  importMarkdown.reset();
+                  setError(t('markdownTooMany', { count: LIMITS.markdownFilesPerImportMax }));
+                  return;
+                }
                 if (files.length > 0) importMarkdown.mutate(files);
               }}
             />

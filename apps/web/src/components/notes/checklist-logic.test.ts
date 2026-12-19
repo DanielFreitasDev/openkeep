@@ -5,6 +5,7 @@ import {
   canIndent,
   DRAG_INDENT_PX,
   displayGroups,
+  indentAfterDrop,
   indentFromDragX,
   moveWithinGroup,
   nextSelectedKey,
@@ -155,5 +156,58 @@ describe('item move (Shift+N / Shift+P)', () => {
     expect(moveWithinGroup(rows, unchecked, rows[1]!.key, 1)).toBeNull();
     // And the lone checked row moves nowhere inside its own group.
     expect(moveWithinGroup(rows, checked, rows[2]!.key, -1)).toBeNull();
+  });
+});
+
+describe('the indent a dropped row lands with', () => {
+  /** Three rows, the middle one indented — the shape the audit's e2e builds. */
+  const list = () => {
+    const rows = [
+      row({ key: 'a', position: 'a1' }),
+      row({ key: 'b', position: 'a2', indent: 1 }),
+      row({ key: 'c', position: 'a3' }),
+    ];
+    return rows;
+  };
+
+  it('puts an indented row dragged to the top at indent 0', () => {
+    const rows = list();
+    const top = positionAtIndex(rows, 'b', 0);
+    expect(top < 'a1').toBe(true);
+    // A plain reorder: no sideways travel at all.
+    expect(indentAfterDrop(rows, 'b', top, 0)).toBe(0);
+    // Sideways noise below the threshold is no different.
+    expect(indentAfterDrop(rows, 'b', top, DRAG_INDENT_PX - 1)).toBe(0);
+    // Even a drag further right cannot indent the first item.
+    expect(indentAfterDrop(rows, 'b', top, DRAG_INDENT_PX * 3)).toBe(0);
+  });
+
+  it('puts a row dragged right AND to the top at indent 0', () => {
+    const rows = list();
+    const top = positionAtIndex(rows, 'c', 0);
+    expect(indentAfterDrop(rows, 'c', top, DRAG_INDENT_PX * 2)).toBe(0);
+  });
+
+  it('keeps the indent of an indented row that stays below the first item', () => {
+    const rows = list();
+    const after = positionAtIndex(rows, 'b', 2);
+    expect(indentAfterDrop(rows, 'b', after, 0)).toBe(1);
+    // Not moved at all, not pushed sideways: nothing changes.
+    expect(indentAfterDrop(rows, 'b', undefined, 0)).toBe(1);
+  });
+
+  it('indents a row that lands below the first item, and un-indents on a left drag', () => {
+    const rows = list();
+    expect(indentAfterDrop(rows, 'c', undefined, DRAG_INDENT_PX)).toBe(1);
+    expect(indentAfterDrop(rows, 'b', undefined, -DRAG_INDENT_PX)).toBe(0);
+  });
+
+  it('judges the first item by where it lands, not where it started', () => {
+    const rows = list();
+    // The first row dragged right while staying first: still never indented.
+    expect(indentAfterDrop(rows, 'a', undefined, DRAG_INDENT_PX * 2)).toBe(0);
+    // The first row dragged down under another: it may indent there.
+    const below = positionAtIndex(rows, 'a', 1);
+    expect(indentAfterDrop(rows, 'a', below, DRAG_INDENT_PX * 2)).toBe(1);
   });
 });

@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { EmptyView } from '../../components/EmptyView.js';
 import { NotesGrid } from '../../components/grid/NotesGrid.js';
 import { usePublishViewOrder } from '../../hooks/use-app-keys.jsx';
+import { useNoteSort } from '../../hooks/use-note-sort.js';
 import { selectArchived } from '../../lib/note-selectors.js';
 import { notesQuery } from '../../lib/notes-api.js';
 import { settingsQuery } from '../../lib/queries.js';
@@ -18,7 +19,7 @@ export const Route = createFileRoute('/_shell/archive')({
 function ArchiveView() {
   const { t } = useTranslation('notes');
   const { data: settings } = useQuery(settingsQuery);
-  const noteSort = settings?.noteSort ?? 'manual';
+  const noteSort = useNoteSort();
   const select = useCallback((notes: FullNote[]) => selectArchived(notes, noteSort), [noteSort]);
   const { data: archived, isSuccess } = useQuery({ ...notesQuery, select });
   usePublishViewOrder(useMemo(() => (archived ?? []).map((n) => n.id), [archived]));

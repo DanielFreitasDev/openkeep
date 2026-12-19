@@ -230,3 +230,48 @@ test('merge: the first note on the board survives, the others go to the trash', 
   await page.getByRole('link', { name: 'Trash' }).click();
   await expect(cardByTitle(page, 'Older note')).toBeVisible();
 });
+
+test('bulk collaborator shares only the notes I own, and hides when I own none', async ({
+  browser,
+  context,
+  page,
+}) => {
+  const myEmail = await signUpFreshUser(context, 'Me');
+  await enableExtras(context);
+  const friendCtx = await browser.newContext({ locale: 'en-US' });
+  try {
+    await signUpFreshUser(friendCtx, 'Friend');
+    const theirs = await friendCtx.request.post('/api/notes', {
+      data: { title: 'Their note', bodyHtml: '<p>x</p>' },
+    });
+    const { id } = (await theirs.json()) as { id: string };
+    const invite = await friendCtx.request.post(`/api/notes/${id}/collaborators`, {
+      data: { email: myEmail },
+    });
+    expect(invite.ok()).toBeTruthy();
+  } finally {
+    await friendCtx.close();
+  }
+
+  await page.goto('/');
+  await expect(page.getByLabel('Take a note…')).toBeVisible();
+  await composeNote(page, { title: 'My note', body: 'mine' });
+  await expect(cardByTitle(page, 'Their note')).toBeVisible();
+
+  // Mixed: the dialog counts only the note I own.
+  await select(page, 'My note');
+  await select(page, 'Their note');
+  await bar(page).getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Collaborator' }).click();
+  await expect(page.getByText('Sharing 1 selected note')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('Sharing 1 selected note')).toHaveCount(0);
+
+  // Only somebody else's note selected: nothing of mine to share.
+  if (await page.getByText('2 selected').isVisible()) await page.keyboard.press('Escape');
+  await expect(page.getByText(/selected$/)).toHaveCount(0);
+  await select(page, 'Their note');
+  await bar(page).getByRole('button', { name: 'More', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: 'Make a copy' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Collaborator' })).toHaveCount(0);
+});

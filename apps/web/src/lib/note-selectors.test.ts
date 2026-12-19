@@ -1,4 +1,4 @@
-import type { FullNote } from '@openkeep/shared';
+import type { Attachment, FullNote } from '@openkeep/shared';
 import { describe, expect, it } from 'vitest';
 import {
   mergeNote,
@@ -9,6 +9,7 @@ import {
   selectBulkLabels,
   selectByLabels,
   selectHasTemplates,
+  selectImageStack,
   selectLinkTargets,
   selectMain,
   selectSearch,
@@ -384,5 +385,67 @@ describe('Things', () => {
     expect(selectSearch(all, { q: '', thing: 'MUSIC' })).toEqual({ active: [], archived: [] });
     // Operators in the box still apply.
     expect(ids(selectSearch(all, { q: 'is:archived', thing: 'FOOD' }))).toEqual(['Pizza']);
+  });
+});
+
+describe('selectImageStack', () => {
+  const attachment = (id: string, over: Partial<Attachment> = {}): Attachment => ({
+    id,
+    kind: 'image',
+    mime: 'image/png',
+    width: 10,
+    height: 10,
+    filename: null,
+    hasThumb: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    photoAttachmentId: null,
+    text: null,
+    textStatus: null,
+    ...over,
+  });
+  const ids = (list: Attachment[]) => list.map((a) => a.id);
+
+  it('hides the photo a drawing was drawn over, and keeps the drawing', () => {
+    const stack = selectImageStack([
+      attachment('photo'),
+      attachment('drawing', { kind: 'drawing', photoAttachmentId: 'photo' }),
+      attachment('other'),
+    ]);
+    expect(ids(stack)).toEqual(['drawing', 'other']);
+  });
+
+  it('brings the photo back once the drawing is gone', () => {
+    const photo = attachment('photo');
+    const drawing = attachment('drawing', { kind: 'drawing', photoAttachmentId: 'photo' });
+    expect(ids(selectImageStack([photo, drawing]))).toEqual(['drawing']);
+    expect(ids(selectImageStack([photo]))).toEqual(['photo']);
+  });
+
+  it('only hides the photo its own drawing points at', () => {
+    const stack = selectImageStack([
+      attachment('a'),
+      attachment('b'),
+      attachment('drawing', { kind: 'drawing', photoAttachmentId: 'b' }),
+    ]);
+    expect(ids(stack)).toEqual(['a', 'drawing']);
+  });
+
+  it('keeps a drawing with no background, in order', () => {
+    const stack = selectImageStack([
+      attachment('d1', { kind: 'drawing' }),
+      attachment('i1'),
+      attachment('d2', { kind: 'drawing' }),
+    ]);
+    expect(ids(stack)).toEqual(['d1', 'i1', 'd2']);
+  });
+
+  it('leaves audio and files out of the stack', () => {
+    const stack = selectImageStack([
+      attachment('voice', { kind: 'audio', mime: 'audio/webm' }),
+      attachment('doc', { kind: 'file', mime: 'application/pdf', filename: 'a.pdf' }),
+      attachment('photo'),
+    ]);
+    expect(ids(stack)).toEqual(['photo']);
   });
 });

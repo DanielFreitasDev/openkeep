@@ -1,5 +1,9 @@
-import type { FullNote } from '@openkeep/shared';
+import type { Attachment, FullNote } from '@openkeep/shared';
+import { LIMITS } from '@openkeep/shared';
+import { eq } from 'drizzle-orm';
+import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { attachments } from '../../src/db/schema/attachments.js';
 import type { TestApp } from './harness.js';
 import { createTestApp } from './harness.js';
 
@@ -169,5 +173,221 @@ describe('merging notes', () => {
     await t.app.inject({ method: 'POST', url: `/api/notes/${b.id}/trash`, headers: { cookie } });
 
     expect((await merge([a.id, b.id])).statusCode).toBe(409);
+  });
+
+  const attachmentsOf = (noteId: string) =>
+    t.db.select().from(attachments).where(eq(attachments.noteId, noteId));
+
+  /** Does the backend still hold these bytes? Streams are closed so the test leaks nothing. */
+  const stored = async (kind: 'attachments' | 'thumbs', key: string | null) => {
+    if (!key) return false;
+    const object = await t.storage.open(kind, key);
+    object?.stream.destroy();
+    return object !== null;
+  };
+
+  /**
+   * Rows enough for the count the limit checks read. With `bytes`, each row
+   * gets a one-byte file too — a merge copies a source's files and refuses
+   * to drop one, so a source must have them.
+   */
+  const addBareAttachments = async (noteId: string, count: number, bytes = false) => {
+    const rows = Array.from({ length: count }, (_, i) => ({
+      noteId,
+      kind: 'image',
+      storageKey: `bare-${noteId}-${i}.png`,
+      mime: 'image/png',
+      size: 1,
+    }));
+    await t.db.insert(attachments).values(rows);
+    if (bytes) {
+      for (const row of rows)
+        await t.storage.write('attachments', row.storageKey, Buffer.from([0]));
+    }
+  };
+
+  it('copies a source’s image onto the survivor and leaves the source its own', async () => {
+    const png = await sharp({
+      create: { width: 40, height: 30, channels: 3, background: { r: 200, g: 10, b: 10 } },
+    })
+      .png()
+      .toBuffer();
+    const boundary = '----okmergeboundary';
+    const upload = async (noteId: string) => {
+      const res = await t.app.inject({
+        method: 'POST',
+        url: `/api/notes/${noteId}/attachments`,
+        headers: { cookie, 'content-type': `multipart/form-data; boundary=${boundary}` },
+        payload: Buffer.concat([
+          Buffer.from(
+            `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="p.png"\r\nContent-Type: image/png\r\n\r\n`,
+          ),
+          png,
+          Buffer.from(`\r\n--${boundary}--\r\n`),
+        ]),
+      });
+      expect(res.statusCode).toBe(201);
+      return res.json() as Attachment;
+    };
+
+    const survivor = await create({ title: 'Album' });
+    const source = await create({ title: 'Holiday photo' });
+    const sourceAtt = await upload(source.id);
+    const [sourceRow] = await attachmentsOf(source.id);
+
+    const res = await merge([survivor.id, source.id]);
+    expect(res.statusCode).toBe(200);
+    const merged = res.json() as FullNote;
+
+    // The survivor holds its OWN copy: a new id, new keys, and bytes that exist.
+    expect(merged.attachments).toHaveLength(1);
+    expect(merged.attachments[0]!.id).not.toBe(sourceAtt.id);
+    expect(merged.attachments[0]!.kind).toBe('image');
+    const [copyRow] = await attachmentsOf(survivor.id);
+    expect(copyRow!.storageKey).not.toBe(sourceRow!.storageKey);
+    expect(copyRow!.thumbKey).not.toBe(sourceRow!.thumbKey);
+    expect(await stored('attachments', copyRow!.storageKey)).toBe(true);
+    expect(await stored('thumbs', copyRow!.thumbKey)).toBe(true);
+
+    // The source went to the trash with its attachment, row and bytes, untouched…
+    const [stillSourceRow] = await attachmentsOf(source.id);
+    expect(stillSourceRow!.id).toBe(sourceAtt.id);
+    expect(stillSourceRow!.storageKey).toBe(sourceRow!.storageKey);
+    expect(await stored('attachments', sourceRow!.storageKey)).toBe(true);
+
+    // …so restoring it brings the note back whole.
+    const restored = await t.app.inject({
+      method: 'POST',
+      url: `/api/notes/${source.id}/restore`,
+      headers: { cookie },
+    });
+    expect(restored.statusCode).toBe(200);
+    const back = await get(source.id);
+    expect(back.trashedAt).toBeNull();
+    expect(back.attachments.map((a) => a.id)).toEqual([sourceAtt.id]);
+  });
+
+  it('fails, moving nothing, when an attachment cannot be copied', async () => {
+    const png = await sharp({
+      create: { width: 20, height: 20, channels: 3, background: { r: 10, g: 200, b: 10 } },
+    })
+      .png()
+      .toBuffer();
+    const boundary = '----okmergemissing';
+    const survivor = await create({ title: 'Keeps its shape', bodyHtml: '<p>before</p>' });
+    const source = await create({ title: 'Lost its file' });
+    const up = await t.app.inject({
+      method: 'POST',
+      url: `/api/notes/${source.id}/attachments`,
+      headers: { cookie, 'content-type': `multipart/form-data; boundary=${boundary}` },
+      payload: Buffer.concat([
+        Buffer.from(
+          `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="g.png"\r\nContent-Type: image/png\r\n\r\n`,
+        ),
+        png,
+        Buffer.from(`\r\n--${boundary}--\r\n`),
+      ]),
+    });
+    expect(up.statusCode).toBe(201);
+    const [row] = await attachmentsOf(source.id);
+    // The bytes vanish from storage (a disk restored without them, say).
+    await t.storage.remove('attachments', row!.storageKey);
+
+    const res = await merge([survivor.id, source.id]);
+    expect(res.statusCode).toBe(409);
+    expect(res.json().code).toBe('attachment_unavailable');
+
+    // Nothing moved: the source is not trashed and keeps its row, the survivor is as it was.
+    const after = await get(source.id);
+    expect(after.trashedAt).toBeNull();
+    expect(after.attachments).toHaveLength(1);
+    const kept = await get(survivor.id);
+    expect(kept.bodyHtml).toBe('<p>before</p>');
+    expect(kept.attachments).toHaveLength(0);
+  });
+
+  it('refuses a merge that would pass the attachment limit, and moves nothing', async () => {
+    const survivor = await create({ title: 'Heavy survivor' });
+    const source = await create({ title: 'Heavy source' });
+    await addBareAttachments(survivor.id, LIMITS.attachmentsPerNoteMax - 5);
+    await addBareAttachments(source.id, 6);
+
+    const res = await merge([survivor.id, source.id]);
+    expect(res.statusCode).toBe(409);
+    expect(res.json().code).toBe('attachment_limit_reached');
+
+    // Rolled back as one: the source is not in the trash and nothing was copied.
+    expect((await get(source.id)).trashedAt).toBeNull();
+    expect(await attachmentsOf(survivor.id)).toHaveLength(LIMITS.attachmentsPerNoteMax - 5);
+    expect(await attachmentsOf(source.id)).toHaveLength(6);
+  });
+
+  it('allows a merge that lands exactly on the attachment limit', async () => {
+    const survivor = await create({ title: 'Full survivor' });
+    const source = await create({ title: 'Full source' });
+    await addBareAttachments(survivor.id, LIMITS.attachmentsPerNoteMax - 5);
+    await addBareAttachments(source.id, 5, true);
+
+    const res = await merge([survivor.id, source.id]);
+    expect(res.statusCode).toBe(200);
+    expect((res.json() as FullNote).attachments).toHaveLength(LIMITS.attachmentsPerNoteMax);
+    expect((await get(source.id)).trashedAt).not.toBeNull();
+  });
+
+  it('refuses a merged list past the item limit, and moves nothing', async () => {
+    const items = (n: number, prefix: string) =>
+      Array.from({ length: n }, (_, i) => ({ text: `${prefix} ${i}` }));
+    const survivor = await create({
+      type: 'list',
+      items: items(LIMITS.itemsPerNoteMax - 399, 'a'),
+    });
+    const source = await create({ type: 'list', items: items(400, 'b') });
+
+    const res = await merge([survivor.id, source.id]);
+    expect(res.statusCode).toBe(409);
+    expect(res.json().code).toBe('item_limit_reached');
+    expect((await get(source.id)).trashedAt).toBeNull();
+    expect((await get(survivor.id)).items).toHaveLength(LIMITS.itemsPerNoteMax - 399);
+
+    // One item fewer fits exactly.
+    const fits = await create({ type: 'list', items: items(399, 'c') });
+    const ok = await merge([survivor.id, fits.id]);
+    expect(ok.statusCode).toBe(200);
+    expect((ok.json() as FullNote).items).toHaveLength(LIMITS.itemsPerNoteMax);
+  });
+
+  it('refuses a merged text note past the body limit, and moves nothing', async () => {
+    const half = Math.ceil(LIMITS.noteBodyTextMax / 2) + 100;
+    const survivor = await create({ title: 'Long one', bodyHtml: `<p>${'a'.repeat(half)}</p>` });
+    const source = await create({ bodyHtml: `<p>${'b'.repeat(half)}</p>` });
+
+    const res = await merge([survivor.id, source.id]);
+    expect(res.statusCode).toBe(409);
+    expect(res.json().detail).toContain(String(LIMITS.noteBodyTextMax));
+    expect((await get(source.id)).trashedAt).toBeNull();
+    expect((await get(survivor.id)).bodyHtml).not.toContain('b');
+  });
+
+  it('unpins the sources, so the trash does not hold pinned notes', async () => {
+    const survivor = await create({ title: 'Survivor' });
+    const a = await create({ title: 'Pinned a' });
+    const b = await create({ title: 'Pinned b' });
+    for (const id of [a.id, b.id]) {
+      const pin = await t.app.inject({
+        method: 'PATCH',
+        url: `/api/notes/${id}/state`,
+        headers: { cookie },
+        payload: { pinned: true },
+      });
+      expect(pin.statusCode).toBe(200);
+      expect((await get(id)).pinned).toBe(true);
+    }
+
+    expect((await merge([survivor.id, a.id, b.id])).statusCode).toBe(200);
+    for (const id of [a.id, b.id]) {
+      const source = await get(id);
+      expect(source.trashedAt).not.toBeNull();
+      expect(source.pinned).toBe(false);
+    }
   });
 });

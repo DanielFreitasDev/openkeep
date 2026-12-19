@@ -58,3 +58,29 @@ test('sorts the grid by title, creation and edit date, and comes back to manual 
   await chooseSort(page, 'Manual');
   await expect.poll(() => gridOrder(page)).toEqual(manual);
 });
+
+test('with the extras off, a sort chosen earlier is kept but never applied', async ({
+  context,
+  page,
+}) => {
+  await signUpFreshUser(context);
+  // Chosen while the extras were on, then the extras went off: Keep's order
+  // must come back, since the menu that could undo it is gone with them.
+  const saved = await context.request.patch('/api/settings', { data: { noteSort: 'title' } });
+  expect(saved.ok()).toBeTruthy();
+  await page.goto('/');
+  await expect(page.getByLabel('Take a note…')).toBeVisible();
+
+  await composeNote(page, { title: 'Charlie', body: 'first written' });
+  await composeNote(page, { title: 'alpha', body: 'second written' });
+  await composeNote(page, { title: 'Bravo', body: 'third written' });
+
+  await page.reload();
+  await expect.poll(() => gridOrder(page)).toEqual(['Bravo', 'alpha', 'Charlie']);
+  await expect(page.getByRole('button', { name: 'Sort notes' })).toHaveCount(0);
+
+  // The preference itself is untouched, ready for when the extras return.
+  await enableExtras(context);
+  await page.reload();
+  await expect.poll(() => gridOrder(page)).toEqual(['alpha', 'Bravo', 'Charlie']);
+});

@@ -384,3 +384,54 @@ describe('sharing & realtime', () => {
     collabWs.close();
   });
 });
+
+describe('realtime after "Delete all notes"', () => {
+  it('empties my other tabs and tells each collaborator what happened to their note', async () => {
+    const t = await createTestApp();
+    try {
+      await t.app.listen({ port: 0, host: '127.0.0.1' });
+      const base = `http://127.0.0.1:${(t.app.server.address() as AddressInfo).port}`;
+      const me = await t.signUp('purger@example.com', 'Purger');
+      const friend = await t.signUp('purge-friend@example.com', 'Friend');
+      const post = (cookie: string, url: string, payload: object) =>
+        t.app.inject({ method: 'POST', url, headers: { cookie }, payload });
+
+      const mine = (await post(me, '/api/notes', { title: 'Mine, shared' })).json() as FullNote;
+      expect(
+        (
+          await post(me, `/api/notes/${mine.id}/collaborators`, {
+            email: 'purge-friend@example.com',
+          })
+        ).statusCode,
+      ).toBe(201);
+      const theirs = (await post(friend, '/api/notes', { title: 'Theirs' })).json() as FullNote;
+      const invite = await post(friend, `/api/notes/${theirs.id}/collaborators`, {
+        email: 'purger@example.com',
+      });
+      expect(invite.statusCode).toBe(201);
+      const myId = (invite.json() as { userId: string }).userId;
+
+      const myOtherTab = await connectWs(base, me);
+      const friendTab = await connectWs(base, friend);
+      try {
+        const res = await post(me, '/api/notes/delete-all', { confirm: 'delete-all-notes' });
+        expect(res.json()).toMatchObject({ deleted: 1, left: 1 });
+
+        const purged = await myOtherTab.waitFor('notes.purged');
+        expect(purged.payload).toMatchObject({ deleted: 1 });
+
+        const removed = await friendTab.waitFor('note.removed');
+        expect(removed.payload).toEqual({ id: mine.id, reason: 'deleted' });
+        const left = await friendTab.waitFor('collaborator.removed');
+        expect(left.payload).toEqual({ noteId: theirs.id, userId: myId });
+        // The friend learns nothing about my purge itself.
+        expect(friendTab.events.some((e) => e.type === 'notes.purged')).toBe(false);
+      } finally {
+        myOtherTab.close();
+        friendTab.close();
+      }
+    } finally {
+      await t.close();
+    }
+  });
+});

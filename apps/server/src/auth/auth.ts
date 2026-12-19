@@ -28,7 +28,7 @@ import {
   oauthResource,
 } from '../db/schema/oauth.js';
 import { userSettings } from '../db/schema/settings.js';
-import { getInstanceSettings, isAdmin } from '../modules/admin/service.js';
+import { getInstanceSettings, isAdminAddress } from '../modules/admin/service.js';
 
 /** Access tokens live an hour; a refresh token carries the grant for a week. */
 const OAUTH_ACCESS_TOKEN_TTL_SECONDS = 3600;
@@ -312,12 +312,15 @@ export function createAuth(config: Config, db: Db) {
            * `disableSignUp` is decided at boot; this switch is flipped from the
            * admin panel at runtime, so the row is read per attempt.
            *
-           * An address in ADMIN_EMAILS is always let through: the owner has to
-           * be able to create their own account on an instance they already
-           * closed, and they are the deploy's authority anyway.
+           * An address in ADMIN_EMAILS is let through only when the provider
+           * signing it in vouches for it (`email_verified`): the owner can still
+           * create their account through Google, GitHub or OIDC on an instance
+           * they already closed, but typing an admin address into the form
+           * proves nothing, so on a closed instance it is turned away like any
+           * other — otherwise a stranger could take the address and the account.
            */
           before: async (u) => {
-            if (isAdmin(config, u.email)) return;
+            if (u.emailVerified === true && isAdminAddress(config, u.email)) return;
             const { signupEnabled } = await getInstanceSettings(db);
             if (!signupEnabled) {
               throw new APIError('FORBIDDEN', {

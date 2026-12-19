@@ -5,15 +5,17 @@ The v1.0 scope: full parity with the Google Keep **web** app as researched in Ju
 ## Notes
 
 - Text notes with rich formatting. v1.0 shipped exactly Keep web's May-2025 set (**H1, H2, normal**, **bold**, *italic*, underline, clear formatting); post-1.0 it widened to what markdown expresses *(divergence)*: H1–H6, ~~strikethrough~~, `inline code`, code blocks, quotes, dividers, bullet/numbered lists, links and tables. Body only; the title is plain text.
-- Simple tables *(divergence)*: the formatting bar inserts a 3×3 with a header row and, once the caret is in it, offers the row/column edits; typed or pasted GFM (`| a | b |` over `| --- |`) becomes the same grid. Simple is the contract, not a stage — no merged cells, no column widths, no alignment, because a `|---|` row cannot carry them and every table has to survive the trip to `.md` and back. See DECISIONS #37.
+- Simple tables *(divergence)*: the formatting bar inserts a 3×3 with a header row and, once the caret is in it, offers the row/column edits; pasted (or imported) GFM (`| a | b |` over `| --- |`) becomes the same grid; typing the pipes line by line stays text. Simple is the contract, not a stage — no merged cells, no column widths, no alignment, because a `|---|` row cannot carry them and every table has to survive the trip to `.md` and back. See DECISIONS #37.
 - Markdown is the note's second language *(divergence)*: the syntax formats as you type it, pasted markdown converts, a note downloads as `.md`, and `.md` files (or a zipped vault) import back — see [ROADMAP.md](ROADMAP.md) §3.1 and DECISIONS #26.
-- Autosave (debounced; flush on close/navigation — per-field blur flush *deferred in v1.0*). No explicit save button.
+- Autosave (debounced; flush on close/navigation and when the title or body loses focus). No explicit save button.
 - Limits: body 19,999 characters, title ~999 characters.
 - "Empty note discarded" when a composer/editor closes with no content.
 - Edited timestamp in editor footer, with created-date tooltip on hover.
 - Session-scoped Undo/Redo inside the editor (cleared when the editor closes), over the body, the title and the list items — Ctrl+Z / Ctrl+Y or the toolbar buttons. Typing coalesces per field; adding, splitting, checking, indenting, reordering or deleting a row is one step each, and undoing a deleted row puts it back on the server.
 - Version history: markdown snapshots per editing session, dated list, download as `.md`; in-place restore keeps the formatting (small enhancement over Keep).
 - "Make a copy": copies content, color, labels, images; does **not** copy reminders, collaborators, or pin state.
+- **Note links** *(divergence — OpenKeep extra)*: typing `[[` in the body opens a note picker and inserts a link to the chosen note, which opens in the same tab; the target shows a "Mentioned in N notes" panel listing the notes that link to it.
+- **Word and character count** *(divergence — OpenKeep extra)*: the editor footer (the "More" sheet on phones) shows the body's words and characters; from 90% of the 19,999-character limit it turns into "used / 19,999" in red.
 
 ## Checklists
 
@@ -30,11 +32,13 @@ The v1.0 scope: full parity with the Google Keep **web** app as researched in Ju
 
 - **Pin**: PINNED / OTHERS uppercase section headers; pinned notes never mix with others.
 - **Archive**: hides from main view; searchable; keeps labels and reminders; `e` shortcut.
-- **Trash**: 7-day retention banner, read-only notes while trashed, Restore / Delete forever / Empty trash; only the owner deletes for everyone.
+- **Trash**: 7-day retention banner (the retention is the instance's `TRASH_RETENTION_DAYS`, 7 by default, and the banner states whatever it is), read-only notes while trashed, Restore / Delete forever / Empty trash; only the owner deletes for everyone.
 - **Templates** *(divergence — Keep has none)*: "Save as template" in the note and card menus moves a note onto a Templates shelf, out of the board, the archive, search, reminders and the `[[` picker; the same menu item moves it back, and the trash still outranks the shelf. "Use template" makes an ordinary copy and opens it — from the composer, the mobile FAB or the template itself. The sidebar row and both entry points appear only once a template exists.
-- **Protected notes** *(divergence — Keep has none)*: "Protect note" in the note and card menus hides a note's title, body, checklist and images and takes it out of search, leaving a "Protected note" card that still pins, colours and drags. The words come back for 15 minutes once the session confirms the account password — or an optional 4-to-8-digit PIN set in Settings. Per-user like pin and colour, so protecting a shared note protects only my copy; the note's public link goes dark while it is on. **Hidden, not encrypted**: the server still reads the content, and so does the account's own export. Invisible to API tokens and therefore to the MCP server, which cannot be asked to retype a password.
+- **Protected notes** *(divergence — Keep has none)*: "Protect note" in the note and card menus hides a note's title, body, checklist and images and takes it out of search, leaving a "Protected note" card that still pins, colours and drags. Its reminder still fires and still reaches the calendar feed and Google Tasks, titled "Protected note" with none of its words. The words come back for 15 minutes once the session confirms the account password — or an optional 4-to-8-digit PIN set in Settings. Per-user like pin and colour, so protecting a shared note protects only my copy; the note's public link goes dark while it is on. **Hidden, not encrypted**: the server still reads the content, and so does the account's own export. Invisible to API tokens and therefore to the MCP server, which cannot be asked to retype a password.
 - Manual drag reorder within sections — per-user, synced across devices (`Shift+J/K` keyboard equivalent).
 - Grid ↔ list view toggle (`Ctrl+G`), persisted per user.
+- **Sort notes** *(divergence — OpenKeep extra)*: manual (default), date edited, date created or title, from the top bar of Notes, Archive, a label and search; roams with the account. No sort rewrites the manual order, so drag works only in manual and switching back restores it. With the extras off the menu is gone and the manual order applies.
+- **Delete all notes** *(divergence — OpenKeep extra)*: Settings → Danger zone, confirmed by typing a word. Notes I own go for good with their files, notes shared with me are left (with my reminders on them), and my labels go too.
 - **Colors**: 12 swatches — Default, Coral, Peach, Sand, Mint, Sage, Fog, Storm, Dusk, Blossom, Clay, Chalk — with distinct light and dark palettes (see `packages/shared/src/constants/colors.ts`).
 - **Backgrounds**: 9 illustrations (Groceries, Food, Music, Recipes, Notes, Places, Travel, Video, Celebration) — original artwork *(divergence: artwork is ours, themes match)*.
 - Color/background are **per-user** on shared notes.
@@ -71,7 +75,7 @@ Real Keep migrated reminders to Google Tasks (Oct 2025). OpenKeep implements the
 
 - Invite by email (registered instance users only; Keep-style "person not found" otherwise).
 - Two permission levels 🔀 (Keep has only the first): **Can edit** and **Can view**. View-only freezes the shared content — title, body, checklist items, attachments, note type, version restore — while the viewer keeps their own pin, colour, labels, reminder and board order. The owner changes the level of an existing member at any time and it takes effect live.
-- Collaborators can manage the collaborator list; owner delete removes the note for all; a collaborator can leave.
+- Only the owner invites, removes or changes a collaborator's permission; owner delete removes the note for all; a collaborator can leave.
 - **Public read-only link** 🔀 (Keep has none): the owner mints one address per note — optionally expiring in 7 or 30 days — and anyone holding it opens `/s/<token>` with no account at all. The page carries only shared content (title, body or checklist, images, drawings, audio); labels, reminders, pin and every member's identity stay behind. Re-issuing replaces the address, revoking deletes it, and a trashed note goes dark until it is restored.
 - **Per-user state on shared notes**: pin, archive, color/background, labels, reminders, manual order. Content (title/body/items/images) is shared.
 - Near-real-time propagation (~1s) via WebSocket.
@@ -83,6 +87,7 @@ Real Keep migrated reminders to Google Tasks (Oct 2025). OpenKeep implements the
 - **Words inside pictures** (Keep parity): every image is read by the instance's OCR engine in the background after it is uploaded (or imported, or emailed in), and its text joins the note's search — on the server and in the browser — so a note is found by a word only its photo holds. Deleting the picture takes its words out of the search. A recording's transcript (below) is searched the same way.
 - Focusing the search box shows Keep's filter cards, each offering only what the notes carry: **Types** (Reminders, Lists, Images, Drawings, URLs, Audio — a tile only when a note has that kind of content), **Labels** in use, **People**, and **Colors** once any note has one (the default joins them as its own swatch). Keep's **Things** card (Books, Food, Movies, Music, Places, Travel, TV) groups notes by what they are about: OpenKeep classifies them on the client with per-language keyword lists (Portuguese, English, Spanish) rather than Google's models, so it is approximate, multi-label, and moves as soon as a note is added, edited or deleted. A card with more than a row of tiles has Keep's **More / Less** control. The Files type and the operators card are OpenKeep extras.
 - Search operators typed in the box *(divergence — Keep has none; the help card needs OpenKeep extras)*: `label:`, `color:`, `has:`, `is:pinned|archived`, `before:`/`after:` and `-` to exclude; each one becomes a chip that removes itself from the query.
+- **Saved searches** *(divergence — OpenKeep extra)*: "Save search" turns the search on screen (query, filter tiles and the People filter) into a sidebar shortcut; the same button removes it. Up to 20, synced across devices.
 - Archived notes included, under the board's "ARCHIVE" caption ("ARQUIVADAS" in Portuguese); trashed excluded. Matched words are marked in Keep's #fdd663 yellow.
 - The drawer keeps the page you searched from lit (Notes on a fresh load), and the view toggle waits until there are results, as on Keep.
 - Live filtering as you type; "No matching results." empty state; `/` focuses search.
@@ -118,6 +123,7 @@ Real Keep migrated reminders to Google Tasks (Oct 2025). OpenKeep implements the
 - Checkmark appears top-left of cards on hover; marquee (rubber-band) selection with the mouse (either button, add-only — a plain background click clears); `Ctrl+A` selects all in view; `x` toggles the focused card.
 - Selection top bar: "N selected" + Pin, Remind, Color, Archive, More (Delete, Change labels, Collaborator, Make a copy). Esc exits. A label only some of the selection carries shows an indeterminate box; clicking it applies the label to all. Below `md` the Remind icon moves into the More menu (six 48px targets do not fit a 360px phone).
 - Bulk Collaborator invites one person to every selected note I own — Keep has no bulk form of it.
+- **Merge** *(divergence — OpenKeep extra)*: with two or more of my own notes selected, "Merge notes" folds them into the first one on the board (text, list items, labels, attachments copied); the others go to the trash, and the version history keeps the survivor's previous content. An attachment that cannot be copied fails the whole merge, leaving every note as it was.
 
 ## Keyboard shortcuts
 
@@ -140,6 +146,7 @@ Keep's map, as its `?` / `Ctrl+/` dialog lists it (same layout and wording): `j/
 - Editor modal over dimmed backdrop; undo snackbars bottom-left (archive/trash/color/etc. with Undo).
 - Dark theme with the distinct muted note-color palette; responsive the way Keep web is (below 600px a 56px header, the drawer pinned to its rail, one column the page's width and the editor edge to edge; below a 796px header the search field folds into an icon). A phone layout of its own (search pill, create FAB, full-screen editor, bottom sheets, long-press selection) *(divergence — an OpenKeep extra)*.
 - Roboto; Material Symbols icons.
+- Installable app (PWA) *(divergence — Keep web has neither)*: the installed app offers **New note / New list / New drawing** shortcuts on its icon, and on Android it is a **share target** — text, a link or an image shared from another app becomes a new note (through the sign-in first when needed).
 
 ## Offline *(divergence — Keep web has no offline mode)*
 

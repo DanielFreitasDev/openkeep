@@ -52,7 +52,7 @@ export const downloadExport = defineTool({
 });
 
 /** Mirrors the caps POST /api/import/markdown enforces per request. */
-const MARKDOWN_FILES_MAX = 100;
+const MARKDOWN_FILES_MAX = LIMITS.markdownFilesPerImportMax;
 const MARKDOWN_EXTENSIONS = /\.(md|markdown|txt)$/i;
 
 export const importMarkdown = defineTool({

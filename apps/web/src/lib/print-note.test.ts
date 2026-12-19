@@ -174,3 +174,60 @@ describe('printImage', () => {
     expect(document.title).toBe('OpenKeep');
   });
 });
+
+describe('waiting for pictures before printing (RD38)', () => {
+  /** Pictures that have not arrived yet, as a slow attachment looks to the page. */
+  function stillLoading() {
+    vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(false);
+  }
+  const sheetImages = () => [
+    ...(document.getElementById(PRINT_ROOT_ID)?.querySelectorAll('img') ?? []),
+  ];
+  /** Let every settled promise run, without letting any time pass. */
+  const flush = () => new Promise<void>((resolve) => queueMicrotask(resolve));
+
+  it('prints once every picture has loaded, not before', async () => {
+    stillLoading();
+    const print = stubPrint();
+    const done = printNote(data({ imageUrls: ['/a.png', '/b.png'] }));
+    await flush();
+    const [first, second] = sheetImages();
+    expect(sheetImages()).toHaveLength(2);
+    expect(print).not.toHaveBeenCalled();
+
+    first?.dispatchEvent(new Event('load'));
+    await flush();
+    expect(print).not.toHaveBeenCalled();
+
+    second?.dispatchEvent(new Event('load'));
+    await done;
+    expect(print).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not wait on a picture that failed to load', async () => {
+    stillLoading();
+    const print = stubPrint();
+    const done = printImage('/broken.png', 'Broken');
+    await flush();
+    expect(print).not.toHaveBeenCalled();
+    sheetImages()[0]?.dispatchEvent(new Event('error'));
+    await done;
+    expect(print).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives up on a picture that never answers after three seconds', async () => {
+    vi.useFakeTimers();
+    try {
+      stillLoading();
+      const print = stubPrint();
+      const done = printImage('/hanging.png', 'Hanging');
+      await vi.advanceTimersByTimeAsync(2999);
+      expect(print).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      await done;
+      expect(print).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

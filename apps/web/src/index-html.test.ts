@@ -16,3 +16,14 @@ describe('index.html', () => {
     expect(html).toContain('<script src="/theme-init.js"></script>');
   });
 });
+
+describe('robots.txt', () => {
+  // Public share links are secret URLs, not published pages (RD34).
+  const robots = readFileSync(path.resolve(import.meta.dirname, '../public/robots.txt'), 'utf8');
+
+  it('keeps crawlers out of share pages and the API', () => {
+    expect(robots).toMatch(/^User-agent: \*$/m);
+    expect(robots).toMatch(/^Disallow: \/s\/$/m);
+    expect(robots).toMatch(/^Disallow: \/api\/$/m);
+  });
+});

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { Editor } from '@tiptap/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { NOTE_INPUT_RULES, noteExtensions } from './tiptap.js';
+import { NOTE_INPUT_RULES, noteExtensions, typedLinkHref } from './tiptap.js';
 
 /**
  * Input rules are the whole point of "the note understands markdown as you
@@ -109,5 +109,53 @@ describe('typing markdown', () => {
     const html = ed.getHTML();
     expect(html).not.toContain('<em>');
     expect(html).not.toContain('<strong>');
+  });
+});
+
+describe('typing a markdown link', () => {
+  it('turns [text](url) into a link on the closing parenthesis', () => {
+    const ed = makeEditor();
+    type(ed, 'see [OpenKeep](https://example.com/a?b=1) now');
+    const html = ed.getHTML();
+    expect(html).toMatch(/<a [^>]*href="https:\/\/example\.com\/a\?b=1"[^>]*>OpenKeep<\/a>/);
+    // The mark ends with the link: the words after it are plain text.
+    expect(html).toMatch(/<\/a> now<\/p>/);
+  });
+
+  it('takes mailto and a note link, and leaves any other scheme as typed', () => {
+    const ed = makeEditor();
+    type(ed, '[mail](mailto:a@b.c)');
+    expect(ed.getHTML()).toContain('href="mailto:a@b.c"');
+
+    ed.commands.setContent('');
+    type(ed, '[bad](javascript:alert(1))');
+    expect(ed.getHTML()).not.toContain('<a');
+
+    ed.commands.setContent('');
+    type(ed, '[rel](/etc/passwd)');
+    expect(ed.getHTML()).not.toContain('<a');
+    expect(ed.getHTML()).toContain('[rel](/etc/passwd)');
+  });
+
+  it('agrees with the paste parser on what a link may point at', () => {
+    expect(typedLinkHref('https://x.y')).toBe('https://x.y');
+    expect(typedLinkHref('?note=01a28ee6-9c2e-74ec-a41f-6f32e7dba628')).toBe(
+      '?note=01a28ee6-9c2e-74ec-a41f-6f32e7dba628',
+    );
+    expect(typedLinkHref('ftp://x.y')).toBeNull();
+    expect(typedLinkHref('data:text/html,x')).toBeNull();
+    expect(typedLinkHref('')).toBeNull();
+  });
+
+  it("is an OpenKeep extra: Keep's own rules leave the brackets alone", () => {
+    editor = new Editor({
+      extensions: noteExtensions('Note'),
+      enableInputRules: ['quickLabel'],
+      enablePasteRules: false,
+      content: '',
+    });
+    editor.commands.focus('end');
+    type(editor, '[OpenKeep](https://example.com)');
+    expect(editor.getHTML()).not.toContain('<a');
   });
 });

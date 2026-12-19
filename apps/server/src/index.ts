@@ -7,6 +7,7 @@ import { runMigrations } from './db/migrate.js';
 import { AI_INDEX_NOTE_QUEUE, AI_INDEX_SWEEP_QUEUE, startJobs } from './jobs/index.js';
 import { installCrashReporting } from './lib/error-reporting.js';
 import { createStorage } from './lib/storage.js';
+import { unverifiedAdminAccounts } from './modules/admin/service.js';
 import type { EnqueueAiIndex } from './modules/ai/indexing.js';
 import { googleConfigured } from './modules/google/connection.js';
 import type { EnqueueGoogleTasksSync } from './modules/google/tasks.js';
@@ -135,6 +136,14 @@ try {
   if (app.ai) {
     const { chat, embeddings, hosts } = app.ai.status();
     app.log.info({ chat, embeddings, hosts }, 'AI provider configured');
+  }
+  // An ADMIN_EMAILS account counts only once its address is proven; say so
+  // where the operator looks, instead of leaving a panel that never appears.
+  for (const email of await unverifiedAdminAccounts(db, config)) {
+    app.log.warn(
+      { email },
+      'ADMIN_EMAILS account has an unverified address and no admin panel; run admin:verify-email (see DEPLOYMENT.md)',
+    );
   }
   app.log.info(`OpenKeep API ready on :${config.PORT} (${config.NODE_ENV})`);
 } catch (err) {

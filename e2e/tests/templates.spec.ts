@@ -96,3 +96,20 @@ test('the shelf stays out of search', async ({ page }) => {
   await box.fill('sonnenblume');
   await expect(cardByTitle(page, 'Sonnenblume')).toHaveCount(0);
 });
+
+test('saving as a template can be undone from the snackbar, and the composer waits for a first template', async ({
+  page,
+}) => {
+  await composeNote(page, { title: 'Checklist base', body: 'steps' });
+  // Nothing on the shelf: the composer has no template button yet.
+  await expect(page.getByRole('button', { name: 'New from template' })).toHaveCount(0);
+
+  await saveAsTemplate(page, 'Checklist base');
+  await expect(cardByTitle(page, 'Checklist base')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'New from template' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(cardByTitle(page, 'Checklist base')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Templates' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'New from template' })).toHaveCount(0);
+});

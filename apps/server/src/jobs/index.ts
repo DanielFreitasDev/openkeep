@@ -173,7 +173,6 @@ export async function startJobs(
   ai?: AiService,
   reporter?: ErrorReporter,
 ): Promise<PgBoss> {
-  const work = jobRunner(metrics, reporter);
   const boss = new PgBoss({
     db: {
       executeSql: (text, values) =>
@@ -183,6 +182,31 @@ export async function startJobs(
   boss.on('error', (err) => log.error({ err }, 'pg-boss error'));
 
   await boss.start();
+  await registerJobs(boss, config, db, log, storage, realtime, metrics, engines, ai, reporter);
+  return boss;
+}
+
+/** The part of pg-boss the registration uses — what a test fakes to read the wiring. */
+export type JobBoss = Pick<PgBoss, 'createQueue' | 'schedule' | 'work' | 'send'>;
+
+/**
+ * Every queue, schedule and worker, separate from starting pg-boss so the
+ * wiring (which queues exist under which config, their retry options, what a
+ * worker passes on) can be asserted without a database.
+ */
+export async function registerJobs(
+  boss: JobBoss,
+  config: Config,
+  db: Db,
+  log: FastifyBaseLogger,
+  storage?: Storage,
+  realtime?: Realtime,
+  metrics?: Metrics,
+  engines?: MediaEngines,
+  ai?: AiService,
+  reporter?: ErrorReporter,
+): Promise<void> {
+  const work = jobRunner(metrics, reporter);
 
   await boss.createQueue('purge-trash');
   await boss.schedule('purge-trash', '0 * * * *');
@@ -227,6 +251,10 @@ export async function startJobs(
     await work('webhook-deliver', () =>
       webhookDeliverJob(db, job.data, {
         allowPrivateTargets: config.WEBHOOK_ALLOW_PRIVATE_TARGETS,
+      }).catch((err: unknown) => {
+        // Rethrown for pg-boss's retry; logged so a failing endpoint is visible.
+        log.warn({ err, webhookId: job.data.webhookId }, 'webhook delivery failed; will retry');
+        throw err;
       }),
     );
   });
@@ -389,6 +417,4 @@ export async function startJobs(
       }),
     );
   }
-
-  return boss;
 }

@@ -4,6 +4,7 @@ import type { FullNote, Webhook, WebhookPayload, WebhookTestResult } from '@open
 import { WEBHOOK_HEADERS } from '@openkeep/shared';
 import { eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { user as usersTable } from '../../src/db/schema/auth.js';
 import { webhooks as webhooksTable } from '../../src/db/schema/webhooks.js';
 import { webhookDeliverJob } from '../../src/jobs/index.js';
 import { verifySignature } from '../../src/modules/webhooks/delivery.js';
@@ -263,6 +264,120 @@ describe('outgoing webhooks', () => {
     expect(row?.lastStatus).toBe(500);
   });
 
+  it('delivers note.deleted with note: null once the note is gone for good', async () => {
+    await createWebhook(['note.deleted'], receiver.url, { 'x-forwarded-for': '203.0.113.21' });
+    const note = await createNote('Doomed');
+    const trash = await t.app.inject({
+      method: 'POST',
+      url: `/api/notes/${note.id}/trash`,
+      headers: { cookie },
+    });
+    expect(trash.statusCode).toBe(200);
+    // Trashing is not deleting: nothing is subscribed to it, and nothing arrives.
+    await new Promise((r) => setTimeout(r, 150));
+    expect(receiver.received).toHaveLength(0);
+
+    const del = await t.app.inject({
+      method: 'DELETE',
+      url: `/api/notes/${note.id}`,
+      headers: { cookie },
+    });
+    expect(del.statusCode).toBe(204);
+    await waitFor(() => receiver.received.length === 1);
+
+    const delivery = receiver.received[0]!;
+    expect(delivery.payload.event).toBe('note.deleted');
+    expect(delivery.payload.noteId).toBe(note.id);
+    // The subject no longer exists: the delivery says so instead of vanishing.
+    expect(delivery.payload.note).toBeNull();
+  });
+
+  it('delivers reminder.fired when a reminder fires', async () => {
+    await createWebhook(['reminder.fired'], receiver.url, { 'x-forwarded-for': '203.0.113.22' });
+    const note = await createNote('Call the dentist');
+    const [owner] = await t.db
+      .select({ id: usersTable.id })
+      .from(usersTable)
+      .where(eq(usersTable.email, 'hooks@example.com'));
+    // What the minute-by-minute job publishes after `fireDueReminders`.
+    t.app.realtime.publishToUsers([owner!.id], {
+      type: 'reminder.fired',
+      payload: { noteId: note.id, title: note.title, remindAt: new Date().toISOString() },
+    });
+    await waitFor(() => receiver.received.length === 1);
+
+    const delivery = receiver.received[0]!;
+    expect(delivery.headers[WEBHOOK_HEADERS.event]).toBe('reminder.fired');
+    expect(delivery.payload.event).toBe('reminder.fired');
+    expect(delivery.payload.noteId).toBe(note.id);
+    expect(delivery.payload.note?.title).toBe('Call the dentist');
+  });
+
+  // The queue's retry/backoff only works if the job FAILS on a refusal: a job
+  // that swallowed a 500 would count the delivery as done.
+  it('makes the delivery job throw on a non-2xx answer, and records the status', async () => {
+    const hook = await createWebhook(['note.created'], receiver.url, {
+      'x-forwarded-for': '203.0.113.23',
+    });
+    const note = await createNote('Retry me');
+    await waitFor(() => receiver.received.length === 1);
+    receiver.received.length = 0;
+    receiver.respondWith(500);
+
+    const job = {
+      webhookId: hook.id,
+      userId: (
+        await t.db
+          .select({ id: usersTable.id })
+          .from(usersTable)
+          .where(eq(usersTable.email, 'hooks@example.com'))
+      )[0]!.id,
+      event: 'note.created' as const,
+      noteId: note.id,
+      occurredAt: new Date().toISOString(),
+      deliveryId: '00000000-0000-4000-8000-000000000001',
+    };
+    await expect(webhookDeliverJob(t.db, job, { allowPrivateTargets: true })).rejects.toThrow(
+      'endpoint answered 500',
+    );
+    expect(receiver.received).toHaveLength(1);
+    const [row] = await t.db.select().from(webhooksTable).where(eq(webhooksTable.id, hook.id));
+    expect(row?.lastStatus).toBe(500);
+    expect(row?.lastError).toContain('500');
+
+    // And a recovered endpoint lets the same job finish quietly.
+    receiver.respondWith(200);
+    await expect(
+      webhookDeliverJob(t.db, job, { allowPrivateTargets: true }),
+    ).resolves.toBeUndefined();
+  });
+
+  it('does not follow a redirect, even to a perfectly good address', async () => {
+    const target = await startReceiver();
+    const redirector = http.createServer((_req, res) => {
+      res.writeHead(302, { location: `${target.url}/landed` }).end();
+    });
+    await new Promise<void>((resolve) => redirector.listen(0, '127.0.0.1', resolve));
+    try {
+      const url = `http://127.0.0.1:${(redirector.address() as AddressInfo).port}/hook`;
+      const ip = { 'x-forwarded-for': '203.0.113.24' };
+      const hook = await createWebhook(['note.created'], url, ip);
+      const res = await t.app.inject({
+        method: 'POST',
+        url: `/api/webhooks/${hook.id}/test`,
+        headers: { cookie, ...ip },
+      });
+      const result = res.json() as WebhookTestResult;
+      expect(result).toMatchObject({ ok: false, status: 302 });
+      await new Promise((r) => setTimeout(r, 150));
+      expect(target.received).toHaveLength(0);
+    } finally {
+      redirector.closeAllConnections();
+      await new Promise((r) => redirector.close(r));
+      await target.close();
+    }
+  });
+
   it('rotates the secret without touching the URL or the subscriptions', async () => {
     const hook = await createWebhook(['note.created']);
     const res = await t.app.inject({
@@ -378,6 +493,29 @@ describe('outgoing webhooks without the private-target opt-in', () => {
     expect(result.ok).toBe(false);
     expect(result.status).toBeNull();
     expect(result.error).toContain('forbidden address');
+    expect(receiver.received).toHaveLength(0);
+  });
+
+  it('refuses a hostname that resolves to loopback, not just a literal address', async () => {
+    const port = new URL(receiver.url).port;
+    const created = await t.app.inject({
+      method: 'POST',
+      url: '/api/webhooks',
+      headers: { cookie },
+      payload: { url: `http://localhost:${port}/hook`, events: ['note.created'] },
+    });
+    expect(created.statusCode).toBe(201);
+
+    const test = await t.app.inject({
+      method: 'POST',
+      url: `/api/webhooks/${(created.json() as Webhook).id}/test`,
+      headers: { cookie },
+    });
+    const result = test.json() as WebhookTestResult;
+    expect(result.ok).toBe(false);
+    expect(result.status).toBeNull();
+    // Not "forbidden address": the name looked harmless until it was resolved.
+    expect(result.error).toContain('forbidden resolution');
     expect(receiver.received).toHaveLength(0);
   });
 });

@@ -1,8 +1,9 @@
 import type { Collaborator, FullNote, WsEnvelope } from '@openkeep/shared';
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
+import { labelsQuery } from './labels-api.js';
 import { notesQuery } from './notes-api.js';
-import { sessionQuery } from './queries.js';
+import { sessionQuery, settingsQuery } from './queries.js';
 import { applyWsEvent } from './realtime-apply.js';
 
 const ME = 'user-me';
@@ -81,5 +82,38 @@ describe('collaborator.role_changed', () => {
     const qc = client();
     qc.setQueryData(notesQuery.queryKey, []);
     expect(applyWsEvent(qc, roleChanged(ME, 'viewer'))).toBe(false);
+  });
+});
+
+describe('account-wide events from another tab', () => {
+  it('settings.updated merges a saved search into the cached settings', () => {
+    const qc = client();
+    qc.setQueryData(settingsQuery.queryKey, {
+      viewMode: 'grid',
+      noteSort: 'manual',
+      savedSearches: [],
+    } as never);
+    const saved = [{ name: 'milk', q: 'milk' }];
+    applyWsEvent(qc, {
+      type: 'settings.updated',
+      ts: '2026-07-31T00:00:00.000Z',
+      payload: { savedSearches: saved },
+    } as WsEnvelope);
+    expect(qc.getQueryData(settingsQuery.queryKey)).toMatchObject({
+      viewMode: 'grid',
+      savedSearches: saved,
+    });
+  });
+
+  it('notes.purged empties the board and the labels at once', () => {
+    const qc = client();
+    qc.setQueryData(labelsQuery.queryKey, [{ id: 'l1', name: 'work' }] as never);
+    applyWsEvent(qc, {
+      type: 'notes.purged',
+      ts: '2026-07-31T00:00:00.000Z',
+      payload: { deleted: 1, labels: 1 },
+    } as WsEnvelope);
+    expect(qc.getQueryData(notesQuery.queryKey)).toEqual([]);
+    expect(qc.getQueryData(labelsQuery.queryKey)).toEqual([]);
   });
 });

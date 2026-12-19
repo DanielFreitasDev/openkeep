@@ -1,6 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { cardByTitle, cardRootByTitle, enableExtras, signUpFreshUser } from './helpers.js';
+import {
+  cardByTitle,
+  cardRootByTitle,
+  enableExtras,
+  openNoteCard,
+  signUpFreshUser,
+} from './helpers.js';
 
 /**
  * Markdown: the note understands it as typed, pasted, exported and imported.
@@ -148,6 +154,81 @@ test('typing the extended syntax builds blocks', async ({ page }) => {
   await page.keyboard.press('Escape');
 });
 
+test('a typed [text](url) becomes a link, and the bar builds every block', async ({ page }) => {
+  await page.getByLabel('Take a note…').click();
+  await body(page).click();
+  await page.keyboard.type('see [the docs](https://example.com/guide) now');
+  await expect(body(page).locator('a[href="https://example.com/guide"]')).toHaveText('the docs');
+  // A scheme the sanitizer would drop is left as the words that were typed.
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('[bad](javascript:alert)');
+  await expect(body(page).locator('a')).toHaveCount(1);
+
+  const bar = async (name: string) => {
+    if (!(await page.getByRole('button', { name, exact: true }).isVisible())) {
+      await page.getByLabel('Formatting options').click();
+    }
+    await page.getByRole('button', { name, exact: true }).click();
+  };
+
+  await page.keyboard.press('Enter');
+  await bar('Heading 3');
+  // The block exists before the first keystroke goes in.
+  await expect(body(page).locator('h3')).toHaveCount(1);
+  await page.keyboard.type('Third level');
+  await expect(body(page).locator('h3')).toHaveText('Third level');
+  await page.keyboard.press('Enter');
+
+  // A mark goes on a selection.
+  await page.keyboard.type('struck');
+  for (let i = 0; i < 'struck'.length; i++) await page.keyboard.press('Shift+ArrowLeft');
+  await bar('Strikethrough');
+  await expect(body(page).locator('s')).toHaveText('struck');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+
+  await bar('Bulleted list');
+  await expect(body(page).locator('ul li')).toHaveCount(1);
+  await page.keyboard.type('bullet');
+  await expect(body(page).locator('ul li')).toHaveText('bullet');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+
+  await bar('Quote');
+  await expect(body(page).locator('blockquote')).toHaveCount(1);
+  await page.keyboard.type('quoted');
+  await expect(body(page).locator('blockquote')).toContainText('quoted');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+
+  await bar('Divider');
+  await expect(body(page).locator('hr')).toHaveCount(1);
+
+  // The link field puts a scheme on a bare address.
+  await page.keyboard.type('linked');
+  for (let i = 0; i < 'linked'.length; i++) await page.keyboard.press('Shift+ArrowLeft');
+  await bar('Link');
+  await page.getByRole('textbox', { name: 'Link' }).fill('example.org/page');
+  await page.keyboard.press('Enter');
+  await expect(body(page).locator('a[href="https://example.org/page"]')).toHaveText('linked');
+
+  await page.getByLabel('Title', { exact: true }).fill('Bar blocks');
+  await page.locator('main').getByRole('button', { name: 'Close' }).click();
+
+  // All of it survives the sanitizer.
+  await openNoteCard(page, 'Bar blocks');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('a[href="https://example.com/guide"]')).toHaveText('the docs');
+  await expect(dialog.locator('a[href="https://example.org/page"]')).toHaveText('linked');
+  await expect(dialog.locator('h3')).toHaveText('Third level');
+  await expect(dialog.locator('s')).toHaveText('struck');
+  await expect(dialog.locator('ul li')).toHaveText('bullet');
+  await expect(dialog.locator('blockquote')).toContainText('quoted');
+  await expect(dialog.locator('hr')).toHaveCount(1);
+  await expect(dialog.getByText('[bad](javascript:alert)')).toBeVisible();
+  await page.keyboard.press('Escape');
+});
+
 test('a table goes in from the bar and survives the round trip', async ({ page }) => {
   await page.getByLabel('Take a note…').click();
   await body(page).click();
@@ -222,6 +303,35 @@ test('a note downloads as .md and comes back as a note', async ({ page }) => {
   await expect(page.getByText('Imported 1 notes (0 already existed).')).toBeVisible();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(cardByTitle(page, 'Round trip')).toHaveCount(2);
+});
+
+test('a card downloads as .md from its own menu, even offline', async ({ context, page }) => {
+  await page.getByLabel('Take a note…').click();
+  await body(page).click();
+  await page.keyboard.type('- [ ] eggs');
+  await page.getByLabel('Title', { exact: true }).fill('From the card');
+  await page.locator('main').getByRole('button', { name: 'Close' }).click();
+  await expect(cardByTitle(page, 'From the card')).toBeVisible();
+
+  // Built in the browser from the cached note: no request is needed.
+  await context.setOffline(true);
+  try {
+    const card = page.locator('[data-note-id]').filter({ has: cardByTitle(page, 'From the card') });
+    await card.hover();
+    await card.getByRole('button', { name: 'More', exact: true }).click();
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('menuitem', { name: 'Download as .md' }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/\.md$/);
+    const chunks: Buffer[] = [];
+    for await (const chunk of await download.createReadStream()) chunks.push(chunk as Buffer);
+    const markdown = Buffer.concat(chunks).toString('utf8');
+    expect(markdown).toContain('# From the card');
+    expect(markdown).toContain('eggs');
+  } finally {
+    await context.setOffline(false);
+  }
 });
 
 test('pasting plain text stays plain', async ({ page }) => {

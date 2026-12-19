@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { EmptyView } from '../../components/EmptyView.js';
 import { NotesGrid } from '../../components/grid/NotesGrid.js';
 import { usePublishViewOrder } from '../../hooks/use-app-keys.jsx';
+import { useNoteSort } from '../../hooks/use-note-sort.js';
 import { selectTemplates } from '../../lib/note-selectors.js';
 import { notesQuery } from '../../lib/notes-api.js';
 import { settingsQuery } from '../../lib/queries.js';
@@ -26,7 +27,7 @@ export const Route = createFileRoute('/_shell/templates')({
 function TemplatesView() {
   const { t } = useTranslation('notes');
   const { data: settings } = useQuery(settingsQuery);
-  const noteSort = settings?.noteSort ?? 'manual';
+  const noteSort = useNoteSort();
   const select = useCallback((notes: FullNote[]) => selectTemplates(notes, noteSort), [noteSort]);
   const { data: templates, isSuccess } = useQuery({ ...notesQuery, select });
   usePublishViewOrder(useMemo(() => (templates ?? []).map((n) => n.id), [templates]));

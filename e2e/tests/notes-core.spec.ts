@@ -4,6 +4,7 @@ import {
   cardRootByTitle,
   composeNote,
   enableExtras,
+  openNoteCard,
   signUpFreshUser,
 } from './helpers.js';
 
@@ -150,6 +151,50 @@ test('editor autosave survives reload', async ({ page }) => {
   await expect(page.getByRole('dialog').locator('.tiptap')).toContainText('plus autosaved text');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('leaving the title or the body saves at once, without waiting for the debounce', async ({
+  page,
+}) => {
+  await composeNote(page, { title: 'Blur me', body: 'start' });
+  await openNoteCard(page, 'Blur me');
+  const dialog = page.getByRole('dialog');
+  const title = dialog.getByRole('textbox', { name: 'Title' });
+  await expect(title).toHaveValue('Blur me');
+
+  // Frozen timers: the 500ms autosave debounce can never fire, so whatever
+  // PATCH arrives is the blur's own flush.
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now() + 60_000));
+
+  await title.click();
+  await title.press('End');
+  await title.pressSequentially(' twice');
+  const titleSaved = page.waitForRequest(
+    (r) => r.method() === 'PATCH' && /\/api\/notes\/[^/]+$/.test(new URL(r.url()).pathname),
+  );
+  const body = dialog.locator('.tiptap');
+  await body.click();
+  expect((await titleSaved).postDataJSON()).toMatchObject({ title: 'Blur me twice' });
+
+  await body.press('End');
+  await body.pressSequentially(' and end');
+  const bodySaved = page.waitForRequest(
+    (r) => r.method() === 'PATCH' && /\/api\/notes\/[^/]+$/.test(new URL(r.url()).pathname),
+  );
+  await title.click();
+  expect((await bodySaved).postDataJSON().bodyHtml).toContain('start and end');
+});
+
+test('the trash banner states the retention the instance runs with', async ({ page }) => {
+  // TRASH_RETENTION_DAYS reaches the page through /api/meta; any other value
+  // than Keep's week is counted.
+  await page.route('**/api/meta', async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, json: { ...(await res.json()), trashRetentionDays: 30 } });
+  });
+  await page.goto('/trash');
+  await expect(page.getByText('Notes in Trash are deleted after 30 days.')).toBeVisible();
 });
 
 test("version history: Keep's list to download; restoring is an OpenKeep extra", async ({

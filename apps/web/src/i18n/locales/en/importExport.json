@@ -15,5 +15,6 @@
   "importShared_one": "{{count}} note was shared in Keep. Nobody was invited: we kept who it was shared with, and with OpenKeep extras on its Share dialog lets you share it again.",
   "importShared_other": "{{count}} notes were shared in Keep. Nobody was invited: we kept who they were shared with, and with OpenKeep extras on each note's Share dialog lets you share it again.",
   "exportDone": "Export ready — {{notes}} notes included.",
-  "failed": "Something went wrong. Try again."
+  "failed": "Something went wrong. Try again.",
+  "markdownTooMany": "Import up to {{count}} files at a time. For more, zip them and use the field above."
 }

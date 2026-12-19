@@ -31,6 +31,18 @@ describe('loadConfig', () => {
     );
   });
 
+  // Ten years is the ceiling: past it a typo (an extra zero) keeps deleted
+  // notes on disk for what is effectively forever.
+  it('caps the trash retention at 3650 days', () => {
+    expect(loadConfig({ ...valid, TRASH_RETENTION_DAYS: '3650' }).TRASH_RETENTION_DAYS).toBe(3650);
+    expect(() => loadConfig({ ...valid, TRASH_RETENTION_DAYS: '3651' })).toThrow(
+      /TRASH_RETENTION_DAYS/,
+    );
+    expect(() => loadConfig({ ...valid, TRASH_RETENTION_DAYS: '-7' })).toThrow(
+      /TRASH_RETENTION_DAYS/,
+    );
+  });
+
   it('leaves the scheduled backup off unless a cron is given', () => {
     const off = loadConfig({ ...valid });
     expect(off.BACKUP_CRON).toBeUndefined();

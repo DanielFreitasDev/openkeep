@@ -1,4 +1,9 @@
-import { markdownToHtml, noteLinkHref } from '@openkeep/shared';
+import {
+  markdownToHtml,
+  NOTE_LINK_SCHEMES,
+  noteLinkHref,
+  parseNoteLinkHref,
+} from '@openkeep/shared';
 import { TableCell, TableHeader, TableKit } from '@tiptap/extension-table';
 import { Placeholder } from '@tiptap/extensions';
 import { Plugin } from '@tiptap/pm/state';
@@ -124,8 +129,22 @@ const NoteLinkGesture = Extension.create<{ onNoteLink?: () => void }>({
  * The fence rule is new rather than widened: StarterKit turns ``` into a code
  * block only once a space or a language follows, and a note is not a code
  * editor — three backticks mean "code block" the moment they are typed.
+ *
+ * So is the link rule: `[text](url)` becomes a link on its closing `)`, the
+ * same as pasting it. The scheme is held to what the paste parser and the
+ * sanitizer accept (http, https, mailto, or a note's own `?note=` link);
+ * anything else stays the text that was typed.
  */
 const START = '(?:(?<=^)|(?<=\\s)|(?<=%leaf%))';
+
+/** The href a typed `[text](url)` may carry — the paste parser's rule. */
+export function typedLinkHref(raw: string): string | null {
+  const url = raw.trim();
+  if (url === '' || /[\s<>]/.test(url)) return null;
+  const scheme = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(url)?.[1]?.toLowerCase();
+  if (scheme === undefined) return parseNoteLinkHref(url) === null ? null : url;
+  return (NOTE_LINK_SCHEMES as readonly string[]).includes(scheme) ? url : null;
+}
 
 const MarkdownGestures = Extension.create({
   name: 'markdownGestures',
@@ -164,6 +183,24 @@ const MarkdownGestures = Extension.create({
     const codeBlock = schema.nodes.codeBlock;
     if (codeBlock) {
       rules.push(textblockTypeInputRule({ find: /^(?:```|~~~)$/, type: codeBlock }));
+    }
+
+    const link = schema.marks.link;
+    if (link) {
+      rules.push(
+        new InputRule({
+          // Not after a `[` or `!`: `[[` is the note-link gesture and `![` an image.
+          find: /(?<![[!])\[([^[\]]+)\]\(([^()\s]+)\)$/,
+          handler: ({ state, range, match }) => {
+            const label = match[1];
+            const href = typedLinkHref(match[2] ?? '');
+            if (!label || href === null) return null;
+            state.tr
+              .replaceWith(range.from, range.to, schema.text(label, [link.create({ href })]))
+              .removeStoredMark(link);
+          },
+        }),
+      );
     }
     return rules;
   },

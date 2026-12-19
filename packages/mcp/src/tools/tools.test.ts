@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { SearchQuery } from '../client/types.js';
 import { resolveLabels } from '../render.js';
 import { getAttachment, uploadAudio, uploadFile, uploadImage } from './attachments.js';
 import { getCalendarFeed, revokeCalendarFeed, rotateCalendarFeed } from './calendar.js';
@@ -25,6 +26,7 @@ import {
   updateNote,
 } from './notes.js';
 import { setReminder } from './reminders.js';
+import { searchNotes } from './search.js';
 import { getStorageUsage } from './settings.js';
 import { createShareLink, getShareLink, revokeShareLink } from './share-links.js';
 import { AudioOutput, FileOutput, ImageOutput } from './types.js';
@@ -671,5 +673,57 @@ describe('markdown import', () => {
   it('needs something to import', async () => {
     const client = new FakeOpenKeepClient();
     await expect(importMarkdown.handler(client, {}, caps)).rejects.toThrow('files');
+  });
+});
+
+describe('search_notes', () => {
+  it('hands the collaborator, with the other filters, to the client search', async () => {
+    const client = new FakeOpenKeepClient();
+    const seen: SearchQuery[] = [];
+    const search = client.search.bind(client);
+    client.search = async (query) => {
+      seen.push(query);
+      return search(query);
+    };
+    const shared = client.seedNote({ title: 'Shared plan' });
+    const alone = client.seedNote({ title: 'Solo plan' });
+    const friend = await client.addCollaborator(shared.id, 'friend@example.com');
+    expect(alone.collaborators).toHaveLength(1);
+
+    const found = (await searchNotes.handler(
+      client,
+      {
+        q: 'plan',
+        type: 'list',
+        label: 'Work/Clients',
+        color: 'coral',
+        collaborator: friend.userId,
+      },
+      caps,
+    )) as { count: number };
+    expect(seen).toEqual([
+      {
+        q: 'plan',
+        type: 'list',
+        label: 'Work/Clients',
+        color: 'coral',
+        collaborator: friend.userId,
+      },
+    ]);
+    // Nothing is both a checklist and coral here — the point is the argument.
+    expect(found.count).toBe(0);
+
+    const onlyShared = (await searchNotes.handler(
+      client,
+      { collaborator: friend.userId },
+      caps,
+    )) as { count: number; notes: { id: string }[] };
+    expect(seen.at(-1)?.collaborator).toBe(friend.userId);
+    expect(onlyShared.notes.map((n) => n.id)).toEqual([shared.id]);
+
+    // Without the argument the client gets none, and everyone comes back.
+    const everyone = (await searchNotes.handler(client, { q: 'plan' }, caps)) as { count: number };
+    expect(seen.at(-1)?.collaborator).toBeUndefined();
+    expect(everyone.count).toBe(2);
   });
 });

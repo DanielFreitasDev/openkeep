@@ -1,4 +1,7 @@
+import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import WebSocket from 'ws';
+import { API_CSP } from '../../src/plugins/security.js';
 import type { TestApp } from './harness.js';
 import { createTestApp } from './harness.js';
 
@@ -47,6 +50,18 @@ describe('metrics endpoint', () => {
       expect(res.body).toContain('openkeep_job_runs_total');
     });
 
+    // The text exposition is not JSON, so the API's `default-src 'none'` policy
+    // (which belongs to JSON payloads) must not ride along.
+    it('does not wear the JSON API CSP', async () => {
+      const res = await t.app.inject({ method: 'GET', url: '/metrics' });
+      expect(res.headers['content-type']).toContain('text/plain');
+      expect(res.headers['content-security-policy']).not.toBe(API_CSP);
+      expect(res.headers['content-security-policy']).toBeUndefined();
+      // Control: the JSON healthcheck on the same app does carry it.
+      const json = await t.app.inject({ method: 'GET', url: '/api/healthz' });
+      expect(json.headers['content-security-policy']).toBe(API_CSP);
+    });
+
     // A scanner walking random URLs must not be able to mint a label per path.
     it('labels unmatched requests as one series', async () => {
       await t.app.inject({ method: 'GET', url: '/api/nope-1' });
@@ -87,6 +102,56 @@ describe('metrics endpoint', () => {
       });
       expect(res.statusCode).toBe(200);
       expect(res.body).toContain('openkeep_http_requests_total');
+    });
+  });
+
+  describe('with a real WebSocket open', () => {
+    let t: TestApp;
+    let baseUrl: string;
+    let cookie: string;
+    beforeAll(async () => {
+      t = await createTestApp({ METRICS_ENABLED: 'true' });
+      await t.app.listen({ port: 0, host: '127.0.0.1' });
+      baseUrl = `http://127.0.0.1:${(t.app.server.address() as AddressInfo).port}`;
+      cookie = await t.signUp('metrics-ws@example.com', 'Metrics WS');
+    });
+    afterAll(async () => {
+      await t.close();
+    });
+
+    const gauge = async () => {
+      const res = await t.app.inject({ method: 'GET', url: '/metrics' });
+      const match = /^openkeep_ws_connections (\d+)$/m.exec(res.body);
+      if (!match) throw new Error('openkeep_ws_connections missing from the scrape');
+      return Number(match[1]);
+    };
+
+    const until = async (check: () => Promise<boolean>, timeoutMs = 5000) => {
+      const deadline = Date.now() + timeoutMs;
+      while (!(await check())) {
+        if (Date.now() > deadline) throw new Error('timed out');
+        await new Promise((r) => setTimeout(r, 25));
+      }
+    };
+
+    it('counts the open socket at scrape time and drops it when it closes', async () => {
+      expect(await gauge()).toBe(0);
+
+      const socket = new WebSocket(`${baseUrl.replace('http', 'ws')}/api/ws`, {
+        headers: { cookie },
+      });
+      await new Promise<void>((resolve, reject) => {
+        socket.once('open', resolve);
+        socket.once('error', reject);
+      });
+      await until(async () => (await gauge()) === 1);
+      expect(await gauge()).toBe(1);
+
+      const closed = new Promise<void>((resolve) => socket.once('close', () => resolve()));
+      socket.close();
+      await closed;
+      await until(async () => (await gauge()) === 0);
+      expect(await gauge()).toBe(0);
     });
   });
 });

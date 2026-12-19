@@ -20,6 +20,7 @@ import { useAi } from '../../hooks/use-ai.js';
 import { usePublishViewOrder } from '../../hooks/use-app-keys.jsx';
 import { useExtras } from '../../hooks/use-extras.js';
 import { useKeepCompact } from '../../hooks/use-layout.js';
+import { useNoteSort } from '../../hooks/use-note-sort.js';
 import { useRevealed } from '../../hooks/use-protection.js';
 import { semanticSearch } from '../../lib/ai-api.js';
 import { formatSearchDay } from '../../lib/dates.js';
@@ -116,7 +117,7 @@ function SearchView() {
     params.color ||
     params.collaborator;
 
-  const noteSort = settings?.noteSort ?? 'manual';
+  const noteSort = useNoteSort();
   const revealed = useRevealed();
 
   /**

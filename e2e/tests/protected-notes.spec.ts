@@ -131,3 +131,28 @@ test('a PIN unlocks in place of the password, and Lock now closes the curtain ag
   await expect(cardByTitle(page, 'Diary')).toHaveCount(0);
   await expect(protectedCard(page)).toBeVisible();
 });
+
+test('after five wrong tries the prompt says how long to wait', async ({ page }) => {
+  await composeNote(page, { title: 'Vault', body: 'secret words' });
+  await protectFromCard(page, 'Vault');
+  await protectedCard(page).click();
+  const prompt = page.getByRole('dialog');
+  const field = prompt.getByLabel('Password', { exact: true });
+
+  for (let i = 1; i <= 5; i++) {
+    const answered = page.waitForResponse((r) => r.url().endsWith('/api/protection/unlock'));
+    await field.fill(`wrong-${i}`);
+    await prompt.getByRole('button', { name: 'Unlock' }).click();
+    expect((await answered).status()).toBe(401);
+  }
+
+  // The throttle is a 429 now; the dialog still says it in words.
+  const throttled = page.waitForResponse((r) => r.url().endsWith('/api/protection/unlock'));
+  await field.fill(PASSWORD);
+  await prompt.getByRole('button', { name: 'Unlock' }).click();
+  const res = await throttled;
+  expect(res.status()).toBe(429);
+  expect(Number(res.headers()['retry-after'])).toBeGreaterThan(0);
+  await expect(prompt.getByRole('alert')).toHaveText(/^Wait \d+ seconds before trying again\.$/);
+  await expect(page.locator('body')).not.toContainText('secret words');
+});

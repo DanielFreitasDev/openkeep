@@ -24,7 +24,8 @@ import * as svc from './service.js';
  */
 export function registerAdminRoutes(app: App, db: Db, config: Config, storage: Storage): void {
   const requireAdmin = async (req: FastifyRequest) => {
-    if (!svc.isAdmin(config, req.user.email)) throw errors.forbidden('Not an instance admin');
+    if (!(await svc.isAdminUser(db, config, req.user.id)))
+      throw errors.forbidden('Not an instance admin');
   };
   const auth = { preHandler: [app.requireAuth, rejectPatAuth] };
   const adminOnly = { preHandler: [app.requireAuth, rejectPatAuth, requireAdmin] };
@@ -32,7 +33,7 @@ export function registerAdminRoutes(app: App, db: Db, config: Config, storage: S
   app.get(
     '/api/admin/me',
     { ...auth, schema: { tags: ['admin'], response: { 200: zAdminMe } } },
-    async (req) => ({ admin: svc.isAdmin(config, req.user.email) }),
+    async (req) => ({ admin: await svc.isAdminUser(db, config, req.user.id) }),
   );
 
   app.get(

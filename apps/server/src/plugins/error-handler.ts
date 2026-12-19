@@ -34,6 +34,9 @@ export function registerErrorHandler(app: FastifyInstance, opts: ErrorHandlerOpt
     const requestId = req.id;
 
     if (err instanceof AppError) {
+      if (err.retryAfterSeconds !== undefined) {
+        void reply.header('retry-after', String(err.retryAfterSeconds));
+      }
       return send(reply, {
         type: `${PROBLEM_TYPE_BASE}/${err.code}`,
         title: err.title,
@@ -110,7 +113,7 @@ export function registerErrorHandler(app: FastifyInstance, opts: ErrorHandlerOpt
   });
 
   app.setNotFoundHandler((req, reply) => {
-    if (opts.spaFallback && req.method === 'GET' && !req.url.startsWith('/api/')) {
+    if (opts.spaFallback && req.method === 'GET' && !isServerPath(req.url)) {
       return opts.spaFallback(req, reply);
     }
     return send(reply, {
@@ -121,4 +124,14 @@ export function registerErrorHandler(app: FastifyInstance, opts: ErrorHandlerOpt
       requestId: req.id,
     });
   });
+}
+
+/**
+ * Paths that belong to the server even when nothing is registered at them:
+ * the API, and `/metrics`, which is simply absent while METRICS_ENABLED is off.
+ * A scraper must then get a 404, not the SPA's index.html with a 200.
+ */
+function isServerPath(url: string): boolean {
+  const pathname = url.split('?', 1)[0] ?? '';
+  return pathname.startsWith('/api/') || pathname === '/metrics' || pathname === '/metrics/';
 }

@@ -16,5 +16,6 @@
   "importShared_many": "{{count}} de notas estaban compartidas en Keep. No se invitó a nadie: guardamos con quién se compartían y, con los extras de OpenKeep activados, el diálogo Compartir de cada nota permite volver a compartirla.",
   "importShared_other": "{{count}} notas estaban compartidas en Keep. No se invitó a nadie: guardamos con quién se compartían y, con los extras de OpenKeep activados, el diálogo Compartir de cada nota permite volver a compartirla.",
   "exportDone": "Exportación lista: {{notes}} notas incluidas.",
-  "failed": "Se ha producido un error. Inténtalo de nuevo."
+  "failed": "Se ha producido un error. Inténtalo de nuevo.",
+  "markdownTooMany": "Importa hasta {{count}} archivos a la vez. Para más, comprímelos en un zip y usa el campo de arriba."
 }

@@ -63,6 +63,7 @@ import { useNotesCorpus } from '../../hooks/use-notes-corpus.js';
 import { usePrintNote } from '../../hooks/use-print-note.js';
 import { useProtectionMutations, useRevealed } from '../../hooks/use-protection.js';
 import { grabImageTextApi } from '../../lib/attachments-api.js';
+import { countBody, countedText, isNearBodyLimit } from '../../lib/body-count.js';
 import { formatCreatedTooltip, formatEdited } from '../../lib/dates.js';
 import { downloadNoteMarkdown } from '../../lib/download-markdown.js';
 import { takeEditorOrigin } from '../../lib/editor-origin.js';
@@ -171,7 +172,7 @@ function htmlToShareText(html: string): string {
 function BodyCounts({ words, chars, lang }: { words: number; chars: number; lang: string }) {
   const { t } = useTranslation('editor');
   const max = LIMITS.noteBodyTextMax;
-  const nearLimit = chars >= max * 0.9;
+  const nearLimit = isNearBodyLimit(chars);
   return (
     <span
       className={`text-xs ${nearLimit ? 'text-red-600 dark:text-red-400' : 'text-on-surface-variant'}`}
@@ -867,9 +868,9 @@ function EditorBody({
     editor,
     selector: ({ editor: ed }) => (ed ? htmlToPlainText(ed.getHTML()) : ''),
   });
-  const counted = isList ? note.items.map((i) => i.text).join('\n') : (bodyText ?? '');
+  const counted = countedText(isList, note.items, bodyText);
   const trimmed = counted.trim();
-  const words = trimmed === '' ? 0 : trimmed.split(/\s+/).length;
+  const { words } = countBody(counted);
 
   // ------------------------------------------------------------------- AI
   /**
@@ -1253,7 +1254,11 @@ function EditorBody({
               const inBody = editor?.view.dom.contains(e.target as Node) === true;
               // Typed inside the body: ProseMirror's keymap already has the
               // keystroke — until its own history runs out, at which point the
-              // fields keep the shortcut alive instead of it going dead.
+              // fields keep the shortcut alive instead of it going dead. Its
+              // handler runs before this one, so a keystroke it took is marked
+              // handled: asking `can().undo()` now would ask about the NEXT
+              // step, and the body's last undo would take a field step with it.
+              if (inBody && e.defaultPrevented) return;
               if (inBody && (dir === 'undo' ? editor?.can().undo() : editor?.can().redo())) return;
               // The title's native undo would fight this one, and the item
               // textareas are controlled, so theirs does nothing at all.

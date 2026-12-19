@@ -1,5 +1,7 @@
 import type { FullNote } from '@openkeep/shared';
+import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { noteMembers } from '../../src/db/schema/notes.js';
 import type { TestApp } from './harness.js';
 import { createTestApp } from './harness.js';
 
@@ -122,8 +124,16 @@ describe('calendar feed', () => {
   });
 
   it('rejects a malformed token the same way as an unknown one', async () => {
-    const bad = await t.app.inject({ method: 'GET', url: '/api/calendar/not a token.ics' });
-    expect(bad.statusCode).toBeGreaterThanOrEqual(400);
+    // A token of the wrong shape never reaches the lookup: the path schema
+    // refuses it as a 400, while a well-formed unknown one is the 404 below.
+    // Neither says whether the token ever existed.
+    for (const shape of ['not a token', 'short', `${'A'.repeat(65)}`, 'bad!chars-in-token-0123']) {
+      const bad = await t.app.inject({
+        method: 'GET',
+        url: `/api/calendar/${encodeURIComponent(shape)}.ics`,
+      });
+      expect(bad.statusCode, shape).toBe(400);
+    }
     const unknown = await t.app.inject({
       method: 'GET',
       url: '/api/calendar/AAAAAAAAAAAAAAAAAAAAAAAA.ics',
@@ -131,8 +141,273 @@ describe('calendar feed', () => {
     expect(unknown.statusCode).toBe(404);
   });
 
+  const freshFeed = async (as: string = cookie) => {
+    const created = await t.app.inject({
+      method: 'POST',
+      url: '/api/calendar/token',
+      headers: { cookie: as },
+    });
+    const url = (created.json() as { url: string }).url;
+    const feed = await t.app.inject({ method: 'GET', url: new URL(url).pathname });
+    expect(feed.statusCode).toBe(200);
+    return feed.body;
+  };
+
+  it("keeps a protected note's words out of the feed, but not its time", async () => {
+    const soon = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+    const note = await noteWithReminder('Bank PIN 4321', { remindAt: soon });
+    const lock = await t.app.inject({
+      method: 'POST',
+      url: `/api/notes/${note.id}/lock`,
+      headers: { cookie },
+    });
+    expect(lock.statusCode).toBe(200);
+
+    const body = await freshFeed();
+    // The event is still there, under the neutral title Google Tasks gets,
+    // with no description: a calendar app has no way to reveal anything.
+    expect(body).toContain(`?note=${note.id}`);
+    expect(body).toContain('SUMMARY:Protected note');
+    expect(body).not.toContain('Bank PIN 4321');
+    expect(body).not.toContain('4321');
+  });
+
+  it("shows only the holder's reminders, and none on a trashed note", async () => {
+    const otherCookie = await t.signUp('calendar-other@example.com', 'Other');
+    const soon = new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString();
+    const theirs = await t.app.inject({
+      method: 'POST',
+      url: '/api/notes',
+      headers: { cookie: otherCookie },
+      payload: { title: 'Somebody else entirely' },
+    });
+    const theirNote = theirs.json() as FullNote;
+    await t.app.inject({
+      method: 'PUT',
+      url: `/api/notes/${theirNote.id}/reminder`,
+      headers: { cookie: otherCookie },
+      payload: { timezone: 'UTC', remindAt: soon },
+    });
+    const trashed = await noteWithReminder('Binned errand', { remindAt: soon });
+    await t.app.inject({
+      method: 'POST',
+      url: `/api/notes/${trashed.id}/trash`,
+      headers: { cookie },
+    });
+
+    const body = await freshFeed();
+    expect(body).not.toContain('Somebody else entirely');
+    expect(body).not.toContain('Binned errand');
+    expect(await freshFeed(otherCookie)).toContain('SUMMARY:Somebody else entirely');
+  });
+
+  it('leaves out a reminder on a note the holder no longer belongs to', async () => {
+    const ownerCookie = await t.signUp('calendar-owner@example.com', 'Owner');
+    const shared = await t.app.inject({
+      method: 'POST',
+      url: '/api/notes',
+      headers: { cookie: ownerCookie },
+      payload: { title: 'Their shared plan', bodyHtml: '<p>secret agenda</p>' },
+    });
+    const note = shared.json() as FullNote;
+    const invite = await t.app.inject({
+      method: 'POST',
+      url: `/api/notes/${note.id}/collaborators`,
+      headers: { cookie: ownerCookie },
+      payload: { email: 'calendar@example.com' },
+    });
+    expect(invite.statusCode).toBeLessThan(300);
+    const myId = (invite.json() as { userId: string }).userId;
+    const soon = new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString();
+    expect(
+      (
+        await t.app.inject({
+          method: 'PUT',
+          url: `/api/notes/${note.id}/reminder`,
+          headers: { cookie },
+          payload: { timezone: 'UTC', remindAt: soon },
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(await freshFeed()).toContain('SUMMARY:Their shared plan');
+
+    // Whatever removed the membership, a reminder row left behind must not
+    // keep publishing the owner's words in this account's calendar.
+    await t.db
+      .delete(noteMembers)
+      .where(and(eq(noteMembers.noteId, note.id), eq(noteMembers.userId, myId)));
+    const body = await freshFeed();
+    expect(body).not.toContain('Their shared plan');
+    expect(body).not.toContain('secret agenda');
+  });
+
   it('needs a session to manage the token', async () => {
     const res = await t.app.inject({ method: 'GET', url: '/api/calendar/token' });
     expect(res.statusCode).toBe(401);
+  });
+
+  describe('the window and the shape of what it projects', () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const stamp = (d: Date) =>
+      d
+        .toISOString()
+        .replace(/[-:]/g, '')
+        .replace(/\.\d{3}/, '');
+    let own: string;
+
+    beforeAll(async () => {
+      own = await t.signUp('calendar-window@example.com', 'Window');
+    });
+
+    const remind = async (
+      title: string,
+      reminder: { remindAt: string; rrule?: string },
+    ): Promise<FullNote> => {
+      const created = await t.app.inject({
+        method: 'POST',
+        url: '/api/notes',
+        headers: { cookie: own },
+        payload: { title },
+      });
+      const note = created.json() as FullNote;
+      const res = await t.app.inject({
+        method: 'PUT',
+        url: `/api/notes/${note.id}/reminder`,
+        headers: { cookie: own },
+        payload: { timezone: 'UTC', ...reminder },
+      });
+      expect(res.statusCode, res.body).toBe(200);
+      return note;
+    };
+
+    it('reaches 30 days back and 365 days ahead, and no further', async () => {
+      const now = Date.now();
+      await remind('Edge past, in', { remindAt: new Date(now - 25 * DAY).toISOString() });
+      await remind('Edge past, out', { remindAt: new Date(now - 60 * DAY).toISOString() });
+      await remind('Edge future, in', { remindAt: new Date(now + 300 * DAY).toISOString() });
+      await remind('Edge future, out', { remindAt: new Date(now + 400 * DAY).toISOString() });
+
+      const body = await freshFeed(own);
+      expect(body).toContain('SUMMARY:Edge past\\, in');
+      expect(body).toContain('SUMMARY:Edge future\\, in');
+      expect(body).not.toContain('Edge past\\, out');
+      expect(body).not.toContain('Edge future\\, out');
+    });
+
+    it('shows a snoozed reminder where it will actually fire', async () => {
+      const now = Date.now();
+      const originalAt = new Date(now + 3 * 60 * 60 * 1000);
+      const snoozedTo = new Date(now + 26 * 60 * 60 * 1000);
+      const note = await remind('Snoozed one', { remindAt: originalAt.toISOString() });
+      const snooze = await t.app.inject({
+        method: 'POST',
+        url: `/api/notes/${note.id}/reminder/snooze`,
+        headers: { cookie: own },
+        payload: { until: snoozedTo.toISOString() },
+      });
+      expect(snooze.statusCode, snooze.body).toBe(200);
+
+      const body = await freshFeed(own);
+      const block = body.split('BEGIN:VEVENT').find((b) => b.includes('SUMMARY:Snoozed one'));
+      expect(block).toBeDefined();
+      expect(block).toContain(`DTSTART:${stamp(snoozedTo)}`);
+      expect(block).not.toContain(stamp(originalAt));
+    });
+
+    it('expands a recurrence into plain events and stops at 366 per rule', async () => {
+      const start = new Date(Date.now() - 20 * DAY);
+      await remind('Every day', { remindAt: start.toISOString(), rrule: 'FREQ=DAILY' });
+
+      const body = await freshFeed(own);
+      expect(body).not.toContain('RRULE:');
+      const mine = body.split('BEGIN:VEVENT').filter((b) => b.includes('SUMMARY:Every day'));
+      // 20 days back + 365 ahead is ~386 daily slots; the ceiling is 366.
+      expect(mine).toHaveLength(366);
+    });
+
+    it('skips a rule the expander refuses instead of failing the whole feed', async () => {
+      const note = await remind('Broken rule', {
+        remindAt: new Date(Date.now() + DAY).toISOString(),
+        rrule: 'FREQ=DAILY;COUNT=3',
+      });
+      // A rule that was valid when stored and no longer parses (hand edit).
+      await t.db.execute(
+        sql`update reminders set rrule = 'FREQ=NOPE;;' where note_id = ${note.id}`,
+      );
+      const body = await freshFeed(own);
+      expect(body).toContain('BEGIN:VCALENDAR');
+      expect(body).not.toContain('SUMMARY:Broken rule');
+      expect(body).toContain('SUMMARY:Every day');
+    });
+  });
+
+  describe('the feed token stays out of settings', () => {
+    it('never shows up in GET /api/settings, and PATCH cannot set it', async () => {
+      const mine = await t.signUp('calendar-settings@example.com', 'Settings');
+      const created = await t.app.inject({
+        method: 'POST',
+        url: '/api/calendar/token',
+        headers: { cookie: mine },
+      });
+      const url = (created.json() as { url: string }).url;
+      const token = /\/api\/calendar\/([A-Za-z0-9_-]+)\.ics$/.exec(url)?.[1] ?? '';
+      expect(token).not.toBe('');
+
+      const get = await t.app.inject({
+        method: 'GET',
+        url: '/api/settings',
+        headers: { cookie: mine },
+      });
+      expect(get.statusCode).toBe(200);
+      expect(get.body).not.toContain(token);
+      expect(get.body.toLowerCase()).not.toContain('calendartoken');
+      expect(Object.keys(get.json())).not.toContain('calendarToken');
+
+      // Asking to overwrite it is either refused or ignored — never obeyed.
+      const patch = await t.app.inject({
+        method: 'PATCH',
+        url: '/api/settings',
+        headers: { cookie: mine },
+        payload: { calendarToken: 'AAAAAAAAAAAAAAAAAAAAAAAA' },
+      });
+      expect(patch.body).not.toContain(token);
+      expect(patch.body).not.toContain('AAAAAAAAAAAAAAAAAAAAAAAA');
+      const still = await t.app.inject({ method: 'GET', url: new URL(url).pathname });
+      expect(still.statusCode).toBe(200);
+      const planted = await t.app.inject({
+        method: 'GET',
+        url: '/api/calendar/AAAAAAAAAAAAAAAAAAAAAAAA.ics',
+      });
+      expect(planted.statusCode).toBe(404);
+    });
+  });
+});
+
+describe('calendar feed rate limit', () => {
+  let t: TestApp;
+
+  beforeAll(async () => {
+    t = await createTestApp();
+  });
+  afterAll(async () => {
+    await t.close();
+  });
+
+  it('allows 30 lookups a minute per client, then answers 429', async () => {
+    const ip = { 'x-forwarded-for': '203.0.113.50' };
+    const url = '/api/calendar/AAAAAAAAAAAAAAAAAAAAAAAA.ics';
+    for (let i = 0; i < 30; i++) {
+      const ok = await t.app.inject({ method: 'GET', url, headers: ip });
+      expect(ok.statusCode).toBe(404);
+    }
+    const limited = await t.app.inject({ method: 'GET', url, headers: ip });
+    expect(limited.statusCode).toBe(429);
+    // Another client is not punished for it.
+    const other = await t.app.inject({
+      method: 'GET',
+      url,
+      headers: { 'x-forwarded-for': '203.0.113.51' },
+    });
+    expect(other.statusCode).toBe(404);
   });
 });

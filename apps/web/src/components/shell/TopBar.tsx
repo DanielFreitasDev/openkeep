@@ -314,7 +314,7 @@ export function TopBar() {
               >
                 {t('searchYourNotes')}
               </button>
-              {sortable && <SortMenu size={44} iconSize={22} />}
+              {extras && sortable && <SortMenu size={44} iconSize={22} />}
               {viewToggleButton(44, 22)}
               <div className="ml-1">
                 <AccountMenu />

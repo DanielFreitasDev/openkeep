@@ -11,7 +11,7 @@ import * as svc from './service.js';
 
 /** Loose `.md` uploads: generous per file, bounded per request. */
 const MARKDOWN_FILE_MAX_BYTES = 2 * 1024 * 1024;
-const MARKDOWN_FILES_MAX = 100;
+const MARKDOWN_FILES_MAX = LIMITS.markdownFilesPerImportMax;
 
 const zJob = z.object({
   id: zId,
@@ -105,7 +105,11 @@ export function registerImportExportRoutes(
       // the job machinery (and its polling UI) would only add latency here.
       const files: { fileName: string; text: string }[] = [];
       let oversized = false;
+      // `throwFileSizeLimit: false` hands an over-limit part back truncated
+      // instead of aborting the whole request, so one huge file cannot sink a
+      // batch of good ones: it is skipped below and reported.
       const parts = req.files({
+        throwFileSizeLimit: false,
         limits: { fileSize: MARKDOWN_FILE_MAX_BYTES, files: MARKDOWN_FILES_MAX },
       });
       for await (const part of parts) {

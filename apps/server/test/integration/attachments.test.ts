@@ -2,6 +2,7 @@ import type { Attachment, FullNote } from '@openkeep/shared';
 import { LIMITS } from '@openkeep/shared';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { attachments } from '../../src/db/schema/attachments.js';
 import { getOrQueue, storeFetched } from '../../src/modules/link-preview/service.js';
 import type { TestApp } from './harness.js';
 import { createTestApp } from './harness.js';
@@ -359,6 +360,60 @@ describe('attachments', () => {
     });
     expect(res.statusCode).toBe(403);
     expect(res.json().code).toBe('note_read_only');
+  });
+
+  it('refuses the 26th attachment on a note, whatever the kind', async () => {
+    const created = await t.app.inject({
+      method: 'POST',
+      url: '/api/notes',
+      headers: { cookie },
+      payload: { title: 'Full of files' },
+    });
+    const fullId = (created.json() as FullNote).id;
+    const attach = (buf: Buffer, name: string) => {
+      const { payload, headers } = multipartBody(buf, name, 'application/octet-stream');
+      return t.app.inject({
+        method: 'POST',
+        url: `/api/notes/${fullId}/files`,
+        headers: { ...headers, cookie },
+        payload,
+      });
+    };
+
+    // The upload route allows 30 requests a minute, so most of the 25 are
+    // seeded as rows; the last one goes through the route, right at the cap.
+    const seeded = LIMITS.attachmentsPerNoteMax - 1;
+    await t.db.insert(attachments).values(
+      Array.from({ length: seeded }, (_, i) => ({
+        noteId: fullId,
+        kind: 'file',
+        storageKey: `seed-${i}.pdf`,
+        mime: 'application/pdf',
+        size: PDF_BYTES.length,
+        filename: `doc-${i}.pdf`,
+      })),
+    );
+    const last = await attach(PDF_BYTES, `doc-${seeded}.pdf`);
+    expect(last.statusCode).toBe(201);
+
+    const over = await attach(PDF_BYTES, 'one-too-many.pdf');
+    expect(over.statusCode).toBe(400);
+    expect(over.json().code).toBe('attachment_limit_reached');
+
+    // The cap counts every kind: an image is turned away too.
+    const { payload, headers } = multipartBody(await makePng(), 'x.png', 'image/png');
+    const image = await t.app.inject({
+      method: 'POST',
+      url: `/api/notes/${fullId}/attachments`,
+      headers: { ...headers, cookie },
+      payload,
+    });
+    expect(image.statusCode).toBe(400);
+    expect(image.json().code).toBe('attachment_limit_reached');
+
+    const list = await t.app.inject({ method: 'GET', url: '/api/notes', headers: { cookie } });
+    const note = (list.json() as FullNote[]).find((n) => n.id === fullId);
+    expect(note?.attachments).toHaveLength(LIMITS.attachmentsPerNoteMax);
   });
 
   it('search has:file matches the note that got the document', async () => {

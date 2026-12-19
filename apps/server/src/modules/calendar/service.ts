@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
-import { notes } from '../../db/schema/notes.js';
+import { noteMembers, notes } from '../../db/schema/notes.js';
 import { reminders } from '../../db/schema/reminders.js';
 import { userSettings } from '../../db/schema/settings.js';
 import { occurrencesBetween } from '../../lib/recurrence.js';
@@ -17,6 +17,13 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const DURATION_MINUTES = 30;
 const SUMMARY_MAX = 120;
 const DESCRIPTION_MAX = 500;
+/**
+ * What a protected note's event says. The feed is read by calendar apps with
+ * no session and no way to reveal, so a protected note shows the same neutral
+ * title Google Tasks gets and no description — its time still lands in the
+ * calendar, its words never do.
+ */
+export const PROTECTED_SUMMARY = 'Protected note';
 
 /**
  * The URL is the credential, so it is stored as-is: the point of a feed is
@@ -90,9 +97,16 @@ export async function buildCalendarFeed(
       updatedAt: reminders.updatedAt,
       title: notes.title,
       bodyText: notes.bodyText,
+      locked: noteMembers.locked,
     })
     .from(reminders)
     .innerJoin(notes, eq(reminders.noteId, notes.id))
+    // Through the holder's own membership: it carries the lock, and a
+    // reminder left on a note the holder no longer belongs to stays out.
+    .innerJoin(
+      noteMembers,
+      and(eq(noteMembers.noteId, reminders.noteId), eq(noteMembers.userId, reminders.userId)),
+    )
     .where(and(eq(reminders.userId, userId), isNull(notes.trashedAt)));
 
   const from = new Date(now.getTime() - PAST_DAYS * DAY_MS);
@@ -100,11 +114,10 @@ export async function buildCalendarFeed(
   const events: IcsEvent[] = [];
 
   for (const row of rows) {
-    const summary = (row.title.trim() || firstLine(row.bodyText) || 'Reminder').slice(
-      0,
-      SUMMARY_MAX,
-    );
-    const description = row.bodyText.trim().slice(0, DESCRIPTION_MAX);
+    const summary = row.locked
+      ? PROTECTED_SUMMARY
+      : (row.title.trim() || firstLine(row.bodyText) || 'Reminder').slice(0, SUMMARY_MAX);
+    const description = row.locked ? '' : row.bodyText.trim().slice(0, DESCRIPTION_MAX);
     const base = {
       durationMinutes: DURATION_MINUTES,
       summary,

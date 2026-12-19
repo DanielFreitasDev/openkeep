@@ -16,6 +16,15 @@ export const instanceSettings = pgTable(
     id: text().primaryKey().default('singleton'),
     /** Off closes public sign-up (email and OAuth alike) to new users. */
     signupEnabled: boolean().notNull().default(true),
+    /**
+     * When the "an admin address must be proven" rule arrived (DECISIONS #68),
+     * written once by its migration. An ADMIN_EMAILS account created before it
+     * keeps the panel without proof — on an upgraded instance that is the real
+     * admin, who registered before anyone could squat the address; on a fresh
+     * install it predates every account, so nobody is grandfathered. Null (the
+     * row deleted by hand) grandfathers nobody either.
+     */
+    adminProofCutoff: timestamp({ withTimezone: true }),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()
       .defaultNow()

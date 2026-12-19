@@ -1,7 +1,7 @@
 import type { FullNote } from '@openkeep/shared';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { noteMembers, notes } from '../../src/db/schema/notes.js';
+import { noteMembers, notes, noteVersions } from '../../src/db/schema/notes.js';
 import { purgeExpiredTrash } from '../../src/modules/notes/service.js';
 import type { TestApp } from './harness.js';
 import { createTestApp } from './harness.js';
@@ -504,6 +504,96 @@ describe('notes core', () => {
       });
       expect(download.body).toContain('milk');
       expect(download.body).not.toContain('bread');
+    });
+
+    describe('markdown storage', () => {
+      const versionsOf = async (id: string) => {
+        const res = await t.app.inject({
+          method: 'GET',
+          url: `/api/notes/${id}/versions`,
+          headers: { cookie },
+        });
+        return res.json() as { id: string }[];
+      };
+
+      it('keeps formatting through snapshot, download and restore', async () => {
+        const n = await create({
+          title: 'Formatted',
+          bodyHtml:
+            '<h2>Plan</h2><p><strong>bold</strong> and <em>it</em></p><ul><li>a</li><li>b</li></ul>',
+        });
+        await t.db
+          .update(notes)
+          .set({ updatedAt: new Date(Date.now() - 11 * 60 * 1000) })
+          .where(eq(notes.id, n.id));
+        const edit = await t.app.inject({
+          method: 'PATCH',
+          url: `/api/notes/${n.id}`,
+          headers: { cookie },
+          payload: { title: 'Flattened', bodyHtml: '<p>plain now</p>' },
+        });
+        expect(edit.statusCode).toBe(200);
+
+        const metas = await versionsOf(n.id);
+        expect(metas).toHaveLength(1);
+
+        const download = await t.app.inject({
+          method: 'GET',
+          url: `/api/notes/${n.id}/versions/${metas[0]!.id}/download`,
+          headers: { cookie },
+        });
+        expect(download.statusCode).toBe(200);
+        expect(download.headers['content-type']).toContain('text/markdown');
+        expect(download.headers['content-disposition']).toMatch(/^attachment; filename=".+\.md"$/);
+        expect(download.body).toContain('# Formatted');
+        expect(download.body).toContain('## Plan');
+        expect(download.body).toContain('**bold**');
+        expect(download.body).toMatch(/^- a$/m);
+        expect(download.body).toMatch(/^- b$/m);
+
+        const restore = await t.app.inject({
+          method: 'POST',
+          url: `/api/notes/${n.id}/versions/${metas[0]!.id}/restore`,
+          headers: { cookie },
+        });
+        expect(restore.statusCode).toBe(200);
+        const restored = restore.json() as FullNote;
+        expect(restored.title).toBe('Formatted');
+        expect(restored.bodyHtml).toContain('<strong>bold</strong>');
+        expect(restored.bodyHtml).toContain('<em>it</em>');
+        expect(restored.bodyHtml).toContain('<h2>Plan</h2>');
+        expect(restored.bodyHtml).toContain('<ul>');
+        expect(restored.bodyHtml).toContain('<li>a</li>');
+      });
+
+      it('restores a legacy plain-text version row without losing a character', async () => {
+        const n = await create({ title: 'Legacy', bodyHtml: '<p>now</p>' });
+        const legacy = 'first line\nsecond line #1 costs 5*3 and a_b_c';
+        const [row] = await t.db
+          .insert(noteVersions)
+          .values({ noteId: n.id, title: 'Old title', bodyText: legacy })
+          .returning();
+
+        const download = await t.app.inject({
+          method: 'GET',
+          url: `/api/notes/${n.id}/versions/${row!.id}/download`,
+          headers: { cookie },
+        });
+        expect(download.statusCode).toBe(200);
+        expect(download.body).toContain(legacy);
+
+        const restore = await t.app.inject({
+          method: 'POST',
+          url: `/api/notes/${n.id}/versions/${row!.id}/restore`,
+          headers: { cookie },
+        });
+        expect(restore.statusCode).toBe(200);
+        const restored = restore.json() as FullNote;
+        expect(restored.title).toBe('Old title');
+        for (const piece of ['first line', 'second line', '#1', '5*3', 'a_b_c']) {
+          expect(restored.bodyHtml).toContain(piece);
+        }
+      });
     });
   });
 });

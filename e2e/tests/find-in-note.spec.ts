@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { cardByTitle, composeNote, enableExtras, signUpFreshUser } from './helpers.js';
+import {
+  cardByTitle,
+  composeNote,
+  enableExtras,
+  openNoteCard,
+  signUpFreshUser,
+} from './helpers.js';
 
 /**
  * Find in note (Ctrl+F) — the search Keep has spent 13 years without.
@@ -105,4 +111,27 @@ test('find reaches list items, including completed ones', async ({ page }) => {
   await find.press('Escape');
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
+});
+
+test('the arrows walk the matches too, and bring a match far down the note into view', async ({
+  page,
+}) => {
+  const filler = Array.from({ length: 150 }, (_, i) => `line ${i} of filler`).join('\n');
+  await composeNote(page, { title: 'Long read', body: `needle first\n${filler}\nneedle last` });
+  await openNoteCard(page, 'Long read');
+  const dialog = page.getByRole('dialog');
+  await page.keyboard.press('Control+f');
+  const find = dialog.getByRole('textbox', { name: 'Find in note' });
+  await find.fill('needle');
+  await expect(dialog.getByText('1/2', { exact: true })).toBeVisible();
+
+  await dialog.getByRole('button', { name: 'Next match' }).click();
+  await expect(dialog.getByText('2/2', { exact: true })).toBeVisible();
+  // The current match is scrolled to, at the bottom of a long note.
+  await expect(dialog.locator('.find-match-current')).toBeInViewport();
+  await dialog.getByRole('button', { name: 'Next match' }).click();
+  await expect(dialog.getByText('1/2', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Previous match' }).click();
+  await expect(dialog.getByText('2/2', { exact: true })).toBeVisible();
+  await expect(dialog.locator('.find-match-current')).toBeInViewport();
 });

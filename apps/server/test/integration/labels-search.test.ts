@@ -1,5 +1,8 @@
 import type { FullNote, Label } from '@openkeep/shared';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { labels } from '../../src/db/schema/labels.js';
+import { notes } from '../../src/db/schema/notes.js';
 import type { TestApp } from './harness.js';
 import { createTestApp } from './harness.js';
 
@@ -159,6 +162,37 @@ describe('labels', () => {
     } finally {
       await fresh.close();
     }
+  });
+
+  it('refuses an emoji past 16 characters, in the API and in the database', async () => {
+    const label = (await createLabel('Emoji limit')) as Label;
+    const patch = (emoji: string | null) =>
+      t.app.inject({
+        method: 'PATCH',
+        url: `/api/labels/${label.id}`,
+        headers: { cookie },
+        payload: { emoji },
+      });
+
+    const longest = '⭐'.repeat(16);
+    const ok = await patch(longest);
+    expect(ok.statusCode).toBe(200);
+    expect((ok.json() as Label).emoji).toBe(longest);
+
+    const tooLong = await patch('⭐'.repeat(17));
+    expect(tooLong.statusCode).toBe(400);
+    // The rejected write left the stored value alone.
+    const list = (
+      await t.app.inject({ method: 'GET', url: '/api/labels', headers: { cookie } })
+    ).json() as Label[];
+    expect(list.find((l) => l.id === label.id)?.emoji).toBe(longest);
+
+    // The CHECK constraint is the backstop for anything that skips the API.
+    const direct = t.db
+      .update(labels)
+      .set({ emoji: '⭐'.repeat(17) })
+      .where(eq(labels.id, label.id));
+    await expect(direct).rejects.toThrow();
   });
 
   it('rejects duplicates case-insensitively', async () => {
@@ -723,5 +757,132 @@ describe('search (FTS)', () => {
     } finally {
       await fresh.close();
     }
+  });
+});
+
+describe('search operators on the server', () => {
+  let t: TestApp;
+  let cookie: string;
+
+  beforeAll(async () => {
+    t = await createTestApp();
+    cookie = await t.signUp('operators@example.com', 'Operators');
+  });
+  afterAll(async () => {
+    await t.close();
+  });
+
+  const post = async (url: string, payload: Record<string, unknown>) => {
+    const res = await t.app.inject({ method: 'POST', url, headers: { cookie }, payload });
+    expect(res.statusCode).toBe(201);
+    return res.json();
+  };
+  const makeNote = async (payload: Record<string, unknown>) =>
+    (await post('/api/notes', payload)) as FullNote;
+  const makeLabel = async (name: string) => (await post('/api/labels', { name })) as Label;
+  const attach = async (noteId: string, labelId: string) => {
+    const res = await t.app.inject({
+      method: 'PUT',
+      url: `/api/notes/${noteId}/labels/${labelId}`,
+      headers: { cookie },
+    });
+    expect(res.statusCode).toBe(204);
+  };
+  const colorize = async (noteId: string, color: string) => {
+    const res = await t.app.inject({
+      method: 'PATCH',
+      url: `/api/notes/${noteId}/state`,
+      headers: { cookie },
+      payload: { color },
+    });
+    expect(res.statusCode).toBe(200);
+  };
+  const find = async (q: string) => {
+    const res = await t.app.inject({
+      method: 'GET',
+      url: `/api/search?q=${encodeURIComponent(q)}`,
+      headers: { cookie },
+    });
+    expect(res.statusCode).toBe(200);
+    return (res.json() as FullNote[]).map((n) => n.title).sort();
+  };
+
+  it('ANDs repeated label: terms and ORs repeated color: terms', async () => {
+    const a = await makeLabel('opsa');
+    const b = await makeLabel('opsb');
+    const both = await makeNote({ title: 'Has both' });
+    const onlyA = await makeNote({ title: 'Has only a' });
+    const onlyB = await makeNote({ title: 'Has only b' });
+    await attach(both.id, a.id);
+    await attach(both.id, b.id);
+    await attach(onlyA.id, a.id);
+    await attach(onlyB.id, b.id);
+
+    expect(await find('label:opsa label:opsb')).toEqual(['Has both']);
+    expect(await find('label:opsa')).toEqual(['Has both', 'Has only a']);
+    expect(await find('label:opsa -label:opsb')).toEqual(['Has only a']);
+
+    await colorize(both.id, 'coral');
+    await colorize(onlyA.id, 'sand');
+    await colorize(onlyB.id, 'mint');
+    // A note has one color, so two colors can only mean "either".
+    expect(await find('color:coral color:sand')).toEqual(['Has both', 'Has only a']);
+    expect(await find('color:coral')).toEqual(['Has both']);
+    expect(await find('color:coral color:sand -color:sand')).toEqual(['Has both']);
+  });
+
+  it('compares after:/before: with the edited day in UTC, at the midnight boundary', async () => {
+    const late = await makeNote({ title: 'Edited late', bodyHtml: '<p>datemark</p>' });
+    const early = await makeNote({ title: 'Edited early', bodyHtml: '<p>datemark</p>' });
+    await t.db
+      .update(notes)
+      .set({ updatedAt: new Date('2025-03-10T23:30:00Z') })
+      .where(eq(notes.id, late.id));
+    await t.db
+      .update(notes)
+      .set({ updatedAt: new Date('2025-03-11T00:30:00Z') })
+      .where(eq(notes.id, early.id));
+
+    // after: is inclusive of its own day, before: is exclusive.
+    expect(await find('datemark after:2025-03-11')).toEqual(['Edited early']);
+    expect(await find('datemark before:2025-03-11')).toEqual(['Edited late']);
+    expect(await find('datemark after:2025-03-10')).toEqual(['Edited early', 'Edited late']);
+    expect(await find('datemark before:2025-03-12')).toEqual(['Edited early', 'Edited late']);
+    expect(await find('datemark after:2025-03-10 before:2025-03-11')).toEqual(['Edited late']);
+    expect(await find('datemark after:2025-03-12')).toEqual([]);
+    expect(await find('datemark before:2025-03-10')).toEqual([]);
+  });
+
+  it('excludes several words at once, and words found only in a checklist item', async () => {
+    await makeNote({ title: 'Pie', bodyHtml: '<p>dessert apple</p>' });
+    await makeNote({ title: 'Split', bodyHtml: '<p>dessert banana</p>' });
+    await makeNote({ title: 'Tart', bodyHtml: '<p>dessert cherry</p>' });
+    await makeNote({
+      title: 'Shopping',
+      type: 'list',
+      items: [{ text: 'dessert' }, { text: 'durian' }],
+    });
+
+    expect(await find('dessert')).toEqual(['Pie', 'Shopping', 'Split', 'Tart']);
+    expect(await find('dessert -apple')).toEqual(['Shopping', 'Split', 'Tart']);
+    expect(await find('dessert -apple -banana')).toEqual(['Shopping', 'Tart']);
+    expect(await find('dessert -apple -banana -cherry')).toEqual(['Shopping']);
+    // `durian` appears only as an item of Shopping, never in a body or title.
+    expect(await find('dessert -durian')).toEqual(['Pie', 'Split', 'Tart']);
+    expect(await find('dessert -apple -durian')).toEqual(['Split', 'Tart']);
+  });
+
+  it('answers a label that does not exist with nothing, and its negation with everything', async () => {
+    await makeNote({ title: 'Typo target', bodyHtml: '<p>typomark</p>' });
+    const everything = await find('typomark');
+    expect(everything).toEqual(['Typo target']);
+
+    expect(await find('label:typo')).toEqual([]);
+    expect(await find('typomark label:typo')).toEqual([]);
+    expect(await find('typomark -label:typo')).toEqual(['Typo target']);
+    // Without any text the negation still returns every note on the board.
+    const all = await find('-label:typo');
+    expect(all).toContain('Typo target');
+    expect(all.length).toBeGreaterThan(1);
   });
 });

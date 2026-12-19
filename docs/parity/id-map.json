@@ -1719,7 +1719,7 @@
     "versions-store-markdown-not-plain-text": "RD07",
     "session-undo-redo-for-the-title-and-list-items": "RD08",
     "offline-media": "R02",
-    "grid-virtualization-above-400-cards-section": "RD09",
+    "grid-virtualization-from-60-cards-section": "RD09",
     "websocket-heartbeat-on-the-client": "RD10",
     "roving-tabindex-in-the-grid": "RD11",
     "ws-auth-during-the-handshake": "RD12",

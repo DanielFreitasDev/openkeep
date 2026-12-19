@@ -10,6 +10,8 @@ export class AppError extends Error {
   readonly title: string;
   readonly detail: string | undefined;
   readonly fieldErrors: { path: string; message: string }[] | undefined;
+  /** Sent as `Retry-After` (seconds) by the error handler. */
+  retryAfterSeconds: number | undefined;
 
   constructor(
     status: number,
@@ -36,6 +38,20 @@ export const errors = {
   notFound: (detail?: string) => new AppError(404, 'not_found', 'Not Found', detail),
   conflict: (code: ErrorCode, title: string, detail?: string) =>
     new AppError(409, code, title, detail),
+  /** An attachment's file is missing from storage, so an operation that must copy it cannot. */
+  attachmentUnavailable: () =>
+    new AppError(
+      409,
+      'attachment_unavailable',
+      'Attachment unavailable',
+      'An attachment could not be copied, so nothing was changed.',
+    ),
+  /** 429 with `Retry-After`, the same answer the per-IP rate limiter gives. */
+  tooManyAttempts: (retryAfterSeconds: number, detail: string) => {
+    const err = new AppError(429, 'rate_limited', 'Too many attempts', detail);
+    err.retryAfterSeconds = retryAfterSeconds;
+    return err;
+  },
   noteTrashed: () =>
     new AppError(409, 'note_trashed', 'Note is in the trash', 'Restore the note to edit it.'),
   /**

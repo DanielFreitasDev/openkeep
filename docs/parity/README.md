@@ -30,7 +30,8 @@ Scripts live in `scripts/parity/`; tests in `scripts/parity/tests/`.
 - Roadmap uids: the 25 open boxes are `R01`–`R25` in file order (the order
   tracked externally); the 46 ticked ones are `RD01`–`RD46`. A uid never changes
   when a box is ticked: `id-map.json` (`roadmapSlugs`) remembers it by title.
-  New boxes get the next free number.
+  New boxes get the next free number. Renaming a title is a new slug: pin it to
+  its old uid in `overlay.json` → `roadmapUids` (`{"<new-slug>": "RD09"}`).
 - `id-map.json` → `legacy["COMP-02"]` lists every record that used that ID, with
   its section and `ambiguous: true` when there is more than one.
 

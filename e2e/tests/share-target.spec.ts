@@ -73,8 +73,10 @@ async function share(
   })()`);
 }
 
+let email = '';
+
 test.beforeEach(async ({ context, page }) => {
-  await signUpFreshUser(context);
+  email = await signUpFreshUser(context);
   await bootControlled(page);
 });
 
@@ -137,4 +139,36 @@ test('the built manifest declares the share target', async ({ request }) => {
   expect(manifest.share_target?.action).toBe('/share');
   expect(manifest.share_target?.method).toBe('POST');
   expect(manifest.share_target?.enctype).toBe('multipart/form-data');
+});
+
+test('a share that arrives signed out goes through the login and comes back with its payload', async ({
+  context,
+  page,
+}) => {
+  // The worker is installed, the session is gone (signed out elsewhere, say).
+  await context.clearCookies();
+  await share(page, { title: 'While signed out', text: 'still here after the login' });
+
+  // The shell's guard sends the person to the login, remembering /share.
+  await page.waitForURL(/\/login\?redirect=/);
+  const redirect = new URL(page.url()).searchParams.get('redirect') ?? '';
+  expect(new URL(redirect, page.url()).pathname).toBe('/share');
+  // Signing in. Not through the form: this project serves the production
+  // build from the preview port, an origin the API's auth does not trust, so
+  // the session is minted the way signUpFreshUser mints one and the browser
+  // follows the login's redirect, which is what the form does on success.
+  const signedIn = await context.request.post('/api/auth/sign-in/email', {
+    data: { email, password: 'password-123' },
+    headers: {
+      'x-forwarded-for': `10.9.${(Math.random() * 255) | 0}.${(Math.random() * 254 + 1) | 0}`,
+    },
+  });
+  expect(signedIn.ok()).toBeTruthy();
+  await page.goto(redirect);
+
+  // Back on /share, the stashed payload becomes the note.
+  await page.waitForURL(/#NOTE\//);
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Title', { exact: true })).toHaveValue('While signed out');
+  await expect(dialog).toContainText('still here after the login');
 });

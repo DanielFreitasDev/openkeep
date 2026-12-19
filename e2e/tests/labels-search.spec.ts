@@ -383,3 +383,39 @@ test("the search screen is Keep's: the drawer stays where you searched from", as
   );
   await expect(notes).not.toHaveAttribute('data-selected', 'true');
 });
+
+test('the People tile filters to the notes shared with that person', async ({
+  browser,
+  context,
+  page,
+}) => {
+  const friendContext = await browser.newContext({ locale: 'en-US' });
+  try {
+    const friendEmail = await signUpFreshUser(friendContext, 'Pat Friend');
+    const create = async (title: string) => {
+      const res = await context.request.post('/api/notes', { data: { title, bodyHtml: '' } });
+      expect(res.ok()).toBeTruthy();
+      return (await res.json()) as { id: string };
+    };
+    const shared = await create('Shared with Pat');
+    await create('Only mine');
+    const invite = await context.request.post(`/api/notes/${shared.id}/collaborators`, {
+      data: { email: friendEmail },
+    });
+    expect(invite.ok()).toBeTruthy();
+
+    await page.goto('/search');
+    const tile = page.getByRole('button', { name: 'Pat Friend', exact: true });
+    await expect(tile).toBeVisible();
+    await tile.click();
+    await expect(page).toHaveURL(/#search\/collaborator%253D/);
+    await expect(cardByTitle(page, 'Shared with Pat')).toBeVisible();
+    await expect(cardByTitle(page, 'Only mine')).toHaveCount(0);
+
+    // The chip clears the filter.
+    await page.getByRole('button', { name: '× Pat Friend' }).click();
+    await expect(page).not.toHaveURL(/collaborator/);
+  } finally {
+    await friendContext.close();
+  }
+});

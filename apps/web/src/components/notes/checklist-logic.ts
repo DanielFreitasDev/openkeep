@@ -41,6 +41,31 @@ export function indentFromDragX(dx: number, current: 0 | 1): 0 | 1 | null {
   return null;
 }
 
+/**
+ * The indent a dropped row ends up with. It is judged against where the row
+ * LANDS, not where it started: dragged right AND to the top of the list it is
+ * now the first item, which Keep never indents — and so is an indented row
+ * that a plain reorder drops at the top, whatever the pointer did sideways.
+ *
+ * `landedPosition` is the row's new position when the drop moved it
+ * (`undefined` when it stayed put).
+ */
+export function indentAfterDrop(
+  rows: ChecklistRow[],
+  key: string,
+  landedPosition: string | undefined,
+  dragX: number,
+): 0 | 1 {
+  const row = rows.find((r) => r.key === key);
+  if (!row) return 0;
+  const landed =
+    landedPosition === undefined
+      ? rows
+      : rows.map((r) => (r.key === key ? { ...r, position: landedPosition } : r));
+  const desired = indentFromDragX(dragX, row.indent) ?? row.indent;
+  return desired === 1 && !canIndent(landed, key) ? 0 : desired;
+}
+
 /** Position for a row inserted after `afterKey` (null = start). */
 export function positionAfterRow(rows: ChecklistRow[], afterKey: string | null): string {
   const ordered = [...rows].sort(byPosition);

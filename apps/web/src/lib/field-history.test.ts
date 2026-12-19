@@ -101,6 +101,20 @@ describe('field history', () => {
     expect(redoStep(h, snap('mine'))?.present.title).toBe('theirs');
   });
 
+  it('undo restores the step before, and pushes what was on screen onto redo', () => {
+    // The mirror of the redo case: a collaborator's retitle lands after the
+    // step, so the redo stack must hold theirs, not the recorded snapshot.
+    let h = createHistory(snap('mine'));
+    h = recordStep(h, snap('mine edited'), null, 1000);
+    const undone = step(undoStep(h, snap('theirs')));
+    expect(undone.present.title).toBe('mine');
+    expect(undone.future.at(-1)?.title).toBe('theirs');
+    expect(undone.past).toHaveLength(0);
+    // Nothing further back: the walk reports it instead of inventing a step.
+    expect(undoStep(undone, snap('mine'))).toBeNull();
+    expect(redoStep(createHistory(snap('x')), snap('x'))).toBeNull();
+  });
+
   it('the ring drops the oldest step past the limit', () => {
     let h = createHistory(snap('0'));
     for (let i = 1; i <= HISTORY_LIMIT + 20; i++)

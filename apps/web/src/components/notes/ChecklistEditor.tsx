@@ -46,6 +46,7 @@ import {
   byPosition,
   canIndent,
   displayGroups,
+  indentAfterDrop,
   indentFromDragX,
   moveWithinGroup,
   nextSelectedKey,
@@ -770,19 +771,13 @@ export function ChecklistEditor({
           patch.position = positionAtIndex(group, key, slot);
         }
 
-        // Horizontal half. The indent is judged against where the row LANDS,
-        // not where it started: dragged right AND to the top of the list it is
-        // now the first item, which Keep never indents.
-        const landed = patch.position
-          ? rowsRef.current.map((r) =>
-              r.key === key ? { ...r, position: patch.position as string } : r,
-            )
-          : rowsRef.current;
-        const desired =
-          indentFromDragX(dragTravelX(source.data, location), row.indent) ?? row.indent;
-        // The clamp also catches a plain reorder that drops an indented row at
-        // the top: first item, indent 0, whatever the pointer did sideways.
-        const nextIndent = desired === 1 && !canIndent(landed, key) ? 0 : desired;
+        // Horizontal half, judged against where the row LANDS (see the helper).
+        const nextIndent = indentAfterDrop(
+          rowsRef.current,
+          key,
+          patch.position,
+          dragTravelX(source.data, location),
+        );
         if (nextIndent !== row.indent) patch.indent = nextIndent;
 
         if (patch.position === undefined && patch.indent === undefined) return;

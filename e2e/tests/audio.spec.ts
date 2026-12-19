@@ -129,6 +129,43 @@ test.describe('recording from the FAB (mobile)', () => {
     await page.reload();
     await expect(page.locator('[data-note-id] audio')).toBeVisible();
   });
+
+  test('the FAB arms the microphone once: the URL drops ?record, and a reload does not record', async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: 'New note' }).click();
+    await page.getByRole('button', { name: 'Recording' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('Recording…')).toBeVisible();
+    await expect(page).not.toHaveURL(/[?&]record/);
+    await expect(page).toHaveURL(/#NOTE\//);
+    await expect(dialog.getByText('0:01')).toBeVisible();
+    const uploaded = page.waitForResponse((r) => r.url().includes('/audio'));
+    await dialog.getByRole('button', { name: 'Stop' }).click();
+    expect((await uploaded).status()).toBe(201);
+
+    await page.reload();
+    await expect(page.getByRole('dialog').locator('audio')).toBeVisible();
+    await expect(page.getByRole('dialog').getByText('Recording…')).toHaveCount(0);
+  });
+
+  test('"Add to note" in an open note offers the recorder', async ({ context, page }) => {
+    const res = await context.request.post('/api/notes', {
+      data: { title: 'Voice memo', bodyHtml: '<p>x</p>' },
+    });
+    expect(res.ok()).toBeTruthy();
+    await page.reload();
+    await openNoteCard(page, 'Voice memo');
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Add to note' }).click();
+    await page.getByRole('button', { name: 'Record audio' }).click();
+    await expect(dialog.getByText('Recording…')).toBeVisible();
+    await expect(dialog.getByText('0:01')).toBeVisible();
+    const uploaded = page.waitForResponse((r) => r.url().includes('/audio'));
+    await dialog.getByRole('button', { name: 'Stop' }).click();
+    expect((await uploaded).status()).toBe(201);
+    await expect(dialog.locator('audio[src*="/api/attachments/"]')).toBeVisible();
+  });
 });
 
 test.describe('microphone refused', () => {

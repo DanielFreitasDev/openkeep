@@ -1,6 +1,11 @@
-import type { FullNote } from '@openkeep/shared';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { REVEAL_TTL_MS } from '../../src/lib/note-protection.js';
+import type { Attachment, FullNote } from '@openkeep/shared';
+import { eq } from 'drizzle-orm';
+import sharp from 'sharp';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import yauzl from 'yauzl';
+import { userJobs } from '../../src/db/schema/jobs.js';
+import { REVEAL_TTL_MS, resetProtectionState } from '../../src/lib/note-protection.js';
+import { runExport } from '../../src/modules/import-export/service.js';
 import type { TestApp } from './harness.js';
 import { createTestApp } from './harness.js';
 
@@ -210,7 +215,7 @@ describe('protected notes', () => {
     expect((await find(note.id))?.title).toBe('Shared plans v2');
   });
 
-  it('darkens the note’s public link and its attachment bytes', async () => {
+  it('darkens the note’s public link', async () => {
     const note = await create({ title: 'Draft post' });
     const link = await req('POST', `/api/notes/${note.id}/share-link`, {});
     expect(link.statusCode).toBe(201);
@@ -226,6 +231,99 @@ describe('protected notes', () => {
     await reveal();
     await req('POST', `/api/notes/${note.id}/unlock`);
     expect(await publicRead()).toBe(200);
+  });
+
+  it('keeps the attachment bytes behind the lock until this session reveals', async () => {
+    const note = await create({ title: 'Scans' });
+    const png = await sharp({
+      create: { width: 32, height: 24, channels: 3, background: { r: 7, g: 7, b: 7 } },
+    })
+      .png()
+      .toBuffer();
+    const boundary = '----okprotectionboundary';
+    const payload = Buffer.concat([
+      Buffer.from(
+        `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="scan.png"\r\nContent-Type: image/png\r\n\r\n`,
+      ),
+      png,
+      Buffer.from(`\r\n--${boundary}--\r\n`),
+    ]);
+    const uploaded = await t.app.inject({
+      method: 'POST',
+      url: `/api/notes/${note.id}/attachments`,
+      headers: { cookie, 'content-type': `multipart/form-data; boundary=${boundary}` },
+      payload,
+    });
+    expect(uploaded.statusCode).toBe(201);
+    const att = uploaded.json() as Attachment;
+    expect(att.hasThumb).toBe(true);
+
+    const bytes = (variant: 'file' | 'thumb') =>
+      req('GET', `/api/attachments/${att.id}/${variant}`);
+    expect((await bytes('file')).statusCode).toBe(200);
+    expect((await bytes('thumb')).statusCode).toBe(200);
+
+    await lock(note.id);
+    // An <img> tag is as good a way to read a note as the list is.
+    for (const variant of ['file', 'thumb'] as const) {
+      const res = await bytes(variant);
+      expect({ variant, status: res.statusCode, code: res.json().code }).toEqual({
+        variant,
+        status: 423,
+        code: 'note_locked',
+      });
+    }
+
+    await reveal();
+    for (const variant of ['file', 'thumb'] as const) {
+      const res = await bytes(variant);
+      expect({ variant, status: res.statusCode }).toEqual({ variant, status: 200 });
+      expect(res.rawPayload.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('puts a protected note in the export zip in the clear, flagged locked', async () => {
+    const note = await create({
+      title: 'Clear title in the backup',
+      bodyHtml: '<p>backup body</p>',
+    });
+    await lock(note.id);
+    // Sanity: this session cannot read it, so the zip is not borrowing a reveal.
+    expect((await find(note.id))?.title).toBe('');
+
+    const start = await req('POST', '/api/export');
+    expect(start.statusCode).toBe(202);
+    const { jobId } = start.json() as { jobId: string };
+    await runExport(t.db, t.storage, jobId);
+    const [job] = await t.db.select().from(userJobs).where(eq(userJobs.id, jobId));
+    expect(job?.status).toBe('done');
+
+    const json = await new Promise<string>((resolve, reject) => {
+      yauzl.open(t.storage.scratchPath(job!.fileKey!), { lazyEntries: true }, (err, zip) => {
+        if (err || !zip) return reject(err);
+        let found = false;
+        zip.on('entry', (entry) => {
+          if (entry.fileName !== 'notes.json') return zip.readEntry();
+          found = true;
+          zip.openReadStream(entry, (streamErr, stream) => {
+            if (streamErr || !stream) return reject(streamErr);
+            const chunks: Buffer[] = [];
+            stream.on('data', (c: Buffer) => chunks.push(c));
+            stream.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+          });
+        });
+        zip.on('end', () => {
+          if (!found) reject(new Error('no notes.json in the export'));
+        });
+        zip.readEntry();
+      });
+    });
+    const exported = (JSON.parse(json) as FullNote[]).find((n) => n.id === note.id);
+    expect(exported).toMatchObject({
+      locked: true,
+      title: 'Clear title in the backup',
+    });
+    expect(exported?.bodyHtml).toContain('backup body');
   });
 
   it('stays hidden from an API token, which cannot retype anything', async () => {
@@ -255,5 +353,151 @@ describe('protected notes', () => {
         })
       ).statusCode,
     ).toBe(403);
+  });
+});
+
+/**
+ * The credential's own defences. They get their own app and a clean slate each
+ * time: the reveal and the failure counters live in process memory, and the
+ * unlock route also has a per-IP budget that the tests above already draw on.
+ */
+describe('protected notes: the reveal window and the guess throttle', () => {
+  let t: TestApp;
+  let cookie: string;
+  let addressSeq = 0;
+  const PASSWORD = 'password-123';
+  const EMAIL = 'lock-window@example.com';
+  /** /api/auth POSTs are limited per client; each sign-in gets its own address. */
+  const nextAddress = () => `10.92.0.${++addressSeq}`;
+
+  beforeAll(async () => {
+    t = await createTestApp();
+    cookie = await t.signUp(EMAIL, 'Windowed', PASSWORD);
+  });
+  afterAll(async () => {
+    await t.close();
+  });
+  beforeEach(() => {
+    resetProtectionState();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const req = (method: 'GET' | 'POST', url: string, payload?: unknown, as: string = cookie) =>
+    t.app.inject({
+      method,
+      url,
+      headers: { cookie: as },
+      ...(payload !== undefined ? { payload: payload as object } : {}),
+    });
+
+  const lockedNote = async (title: string) => {
+    const created = await req('POST', '/api/notes', { title });
+    expect(created.statusCode).toBe(201);
+    const id = (created.json() as FullNote).id;
+    expect((await req('POST', `/api/notes/${id}/lock`)).statusCode).toBe(200);
+    return id;
+  };
+
+  const titleOf = async (id: string, as: string = cookie) => {
+    const res = await req('GET', `/api/notes/${id}`, undefined, as);
+    expect(res.statusCode).toBe(200);
+    return (res.json() as FullNote).title;
+  };
+
+  it('closes the reveal once REVEAL_TTL_MS has passed', async () => {
+    const id = await lockedNote('Expiring reveal');
+    // Only the clock is faked: timers and I/O callbacks keep running.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const start = Date.now();
+
+    const unlocked = await req('POST', '/api/protection/unlock', { password: PASSWORD });
+    expect(unlocked.statusCode).toBe(200);
+    expect(await titleOf(id)).toBe('Expiring reveal');
+
+    // One second before the window ends it is still open…
+    vi.setSystemTime(start + REVEAL_TTL_MS - 1000);
+    expect(await titleOf(id)).toBe('Expiring reveal');
+    expect((await req('GET', '/api/protection')).json().unlockedUntil).not.toBeNull();
+
+    // …and one second after, the curtain is back, with no "lock now" pressed.
+    vi.setSystemTime(start + REVEAL_TTL_MS + 1000);
+    expect(await titleOf(id)).toBe('');
+    expect((await req('GET', '/api/protection')).json().unlockedUntil).toBeNull();
+    const refused = await req('POST', `/api/notes/${id}/copy`);
+    expect(refused.statusCode).toBe(423);
+  });
+
+  it('keeps the reveal to the session that earned it', async () => {
+    const id = await lockedNote('Phone and laptop');
+    const second = await t.app.inject({
+      method: 'POST',
+      url: '/api/auth/sign-in/email',
+      remoteAddress: nextAddress(),
+      payload: { email: EMAIL, password: PASSWORD },
+    });
+    expect(second.statusCode).toBe(200);
+    const laptop = second.cookies.map((c) => `${c.name}=${c.value}`).join('; ');
+    expect(laptop).not.toBe(cookie);
+
+    expect((await req('POST', '/api/protection/unlock', { password: PASSWORD })).statusCode).toBe(
+      200,
+    );
+    expect(await titleOf(id)).toBe('Phone and laptop');
+
+    // Same account, other session: still behind the curtain.
+    expect(await titleOf(id, laptop)).toBe('');
+    expect(
+      (await req('GET', '/api/protection', undefined, laptop)).json().unlockedUntil,
+    ).toBeNull();
+    expect((await req('POST', `/api/notes/${id}/copy`, undefined, laptop)).statusCode).toBe(423);
+
+    // Revealing there does not depend on the first, and locking one leaves the other open.
+    expect(
+      (await req('POST', '/api/protection/unlock', { password: PASSWORD }, laptop)).statusCode,
+    ).toBe(200);
+    expect(await titleOf(id, laptop)).toBe('Phone and laptop');
+    expect((await req('POST', '/api/protection/lock')).statusCode).toBe(204);
+    expect(await titleOf(id)).toBe('');
+    expect(await titleOf(id, laptop)).toBe('Phone and laptop');
+  });
+
+  it('refuses the sixth attempt after five wrong ones, even with the right password', async () => {
+    const id = await lockedNote('Brute force target');
+    for (let i = 1; i <= 5; i++) {
+      const wrong = await req('POST', '/api/protection/unlock', { password: `wrong-${i}` });
+      expect({ attempt: i, status: wrong.statusCode }).toEqual({ attempt: i, status: 401 });
+    }
+
+    const sixth = await req('POST', '/api/protection/unlock', { password: PASSWORD });
+    // A throttle is a 429 with Retry-After, like every other rate limit, and
+    // the detail the unlock dialog shows says how long to wait.
+    expect(sixth.statusCode).toBe(429);
+    expect(sixth.json().code).toBe('rate_limited');
+    const wait = Number(sixth.headers['retry-after']);
+    expect(wait).toBeGreaterThan(0);
+    expect(wait).toBeLessThanOrEqual(5 * 60);
+    expect(sixth.json().detail).toBe(`Wait ${wait} seconds before trying again.`);
+    expect(await titleOf(id)).toBe('');
+    expect((await req('GET', '/api/protection')).json().unlockedUntil).toBeNull();
+  });
+
+  it('lets the right password in again once the failure window has passed', async () => {
+    const id = await lockedNote('Back after the wait');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const start = Date.now();
+    for (let i = 0; i < 5; i++) {
+      await req('POST', '/api/protection/unlock', { password: `nope-${i}` });
+    }
+    expect((await req('POST', '/api/protection/unlock', { password: PASSWORD })).statusCode).toBe(
+      429,
+    );
+
+    vi.setSystemTime(start + 5 * 60 * 1000 + 1000);
+    expect((await req('POST', '/api/protection/unlock', { password: PASSWORD })).statusCode).toBe(
+      200,
+    );
+    expect(await titleOf(id)).toBe('Back after the wait');
   });
 });

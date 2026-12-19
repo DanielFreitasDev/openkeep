@@ -53,6 +53,60 @@ async function rotateBucket(storage: Storage, userId: string, keep: number): Pro
   return removed;
 }
 
+export interface BackupLocation {
+  dir: string;
+  target?: 'dir' | 'bucket';
+}
+
+/**
+ * Delete every scheduled archive of one account. Called when the account is
+ * deleted — "deleted for good" must include the copies this job made — and by
+ * the run itself for any account that no longer exists. As in rotation, only
+ * files this job wrote are touched; the account's folder goes only once empty.
+ */
+export async function removeUserBackups(
+  storage: Storage | undefined,
+  location: BackupLocation,
+  userId: string,
+): Promise<number> {
+  let removed = 0;
+  if (location.target === 'bucket') {
+    if (!storage) return 0;
+    const prefix = `${userId}/`;
+    for await (const obj of storage.list('backups', prefix)) {
+      if (!FILE_RE.test(obj.key.slice(prefix.length))) continue;
+      await storage.remove('backups', obj.key);
+      removed++;
+    }
+    return removed;
+  }
+  const dir = path.join(location.dir, userId);
+  const names = await fsp.readdir(dir).catch(() => [] as string[]);
+  for (const name of names) {
+    if (!FILE_RE.test(name) && !FILE_RE.test(name.replace(/\.part$/, ''))) continue;
+    await fsp.rm(path.join(dir, name), { force: true });
+    removed++;
+  }
+  // Not recursive: whatever else sits there is the operator's.
+  await fsp.rmdir(dir).catch(() => {});
+  return removed;
+}
+
+/** Account folders (or bucket prefixes) the backup area holds. */
+async function backedUpUserIds(storage: Storage, location: BackupLocation): Promise<Set<string>> {
+  const ids = new Set<string>();
+  if (location.target === 'bucket') {
+    for await (const obj of storage.list('backups')) {
+      const slash = obj.key.indexOf('/');
+      if (slash > 0) ids.add(obj.key.slice(0, slash));
+    }
+    return ids;
+  }
+  const entries = await fsp.readdir(location.dir, { withFileTypes: true }).catch(() => []);
+  for (const entry of entries) if (entry.isDirectory()) ids.add(entry.name);
+  return ids;
+}
+
 export interface BackupResult {
   users: number;
   written: number;
@@ -122,6 +176,14 @@ export async function runScheduledBackup(
       continue;
     }
     removed += await rotate(dir, options.keep);
+  }
+
+  // Archives of accounts that are gone (deleted before deletion learned to
+  // take its backups, or whose cleanup failed) would otherwise sit here
+  // forever, past any rotation: this run is the only thing that walks them.
+  const live = new Set(users.map((u) => u.id));
+  for (const id of await backedUpUserIds(storage, options)) {
+    if (!live.has(id)) removed += await removeUserBackups(storage, options, id);
   }
 
   return { users: users.length, written, failed, removed };

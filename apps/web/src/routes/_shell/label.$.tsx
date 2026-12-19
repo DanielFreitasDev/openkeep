@@ -11,6 +11,7 @@ import { Composer } from '../../components/notes/Composer.js';
 import { MobileFab } from '../../components/shell/MobileFab.js';
 import { usePublishViewOrder } from '../../hooks/use-app-keys.jsx';
 import { useKeepCompact } from '../../hooks/use-layout.js';
+import { useNoteSort } from '../../hooks/use-note-sort.js';
 import { labelsQuery } from '../../lib/labels-api.js';
 import { selectByLabels } from '../../lib/note-selectors.js';
 import { notesQuery } from '../../lib/notes-api.js';
@@ -46,7 +47,7 @@ function LabelView() {
 
   // Stable identity: an inline select re-filters the whole corpus on every
   // render instead of only when the label changes.
-  const noteSort = settings?.noteSort ?? 'manual';
+  const noteSort = useNoteSort();
   const select = useCallback(
     (notes: FullNote[]) =>
       labelIds.length > 0 ? selectByLabels(notes, labelIds, noteSort) : EMPTY_SECTIONS,

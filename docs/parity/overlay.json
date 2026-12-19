@@ -12,30 +12,52 @@
       "notes": "Proof attached from MATRIX EXT-09, which cites this spec for the roving stop."
     },
     "RD18": {
-      "tests": [{ "ref": "markdown.spec.ts", "file": "e2e/tests/markdown.spec.ts", "title": null }],
+      "tests": [
+        {
+          "ref": "markdown.spec.ts",
+          "file": "e2e/tests/markdown.spec.ts",
+          "title": null
+        }
+      ],
       "notes": "Proof attached from MATRIX EXT-01, which cites this spec for markdown."
     },
     "RD21": {
       "tests": [
-        { "ref": "find-in-note.spec.ts", "file": "e2e/tests/find-in-note.spec.ts", "title": null }
+        {
+          "ref": "find-in-note.spec.ts",
+          "file": "e2e/tests/find-in-note.spec.ts",
+          "title": null
+        }
       ],
       "notes": "Proof attached from MATRIX EXT-03, which cites this spec for in-note find."
     },
     "RD22": {
       "tests": [
-        { "ref": "note-links.spec.ts", "file": "e2e/tests/note-links.spec.ts", "title": null }
+        {
+          "ref": "note-links.spec.ts",
+          "file": "e2e/tests/note-links.spec.ts",
+          "title": null
+        }
       ],
       "notes": "Proof attached from MATRIX EXT-01, which cites this spec for `[[` links."
     },
     "RD27": {
       "tests": [
-        { "ref": "labels-search.spec.ts", "file": "e2e/tests/labels-search.spec.ts", "title": null }
+        {
+          "ref": "labels-search.spec.ts",
+          "file": "e2e/tests/labels-search.spec.ts",
+          "title": null
+        }
       ],
       "notes": "Proof attached from MATRIX EXT-07, which cites this spec for the label tree."
     },
     "RD28": {
       "tests": [
-        { "ref": "labels-search.spec.ts", "file": "e2e/tests/labels-search.spec.ts", "title": null }
+        {
+          "ref": "labels-search.spec.ts",
+          "file": "e2e/tests/labels-search.spec.ts",
+          "title": null
+        }
       ],
       "notes": "Proof attached from MATRIX EXT-07, which cites this spec for label colours and order."
     },
@@ -51,21 +73,93 @@
     },
     "RD32": {
       "tests": [
-        { "ref": "bulk-actions.spec.ts", "file": "e2e/tests/bulk-actions.spec.ts", "title": null }
+        {
+          "ref": "bulk-actions.spec.ts",
+          "file": "e2e/tests/bulk-actions.spec.ts",
+          "title": null
+        }
       ],
       "notes": "Proof attached from MATRIX EXT-05, which cites this spec for merge."
     },
     "RD33": {
       "tests": [
-        { "ref": "collaboration.spec.ts", "file": "e2e/tests/collaboration.spec.ts", "title": null }
+        {
+          "ref": "collaboration.spec.ts",
+          "file": "e2e/tests/collaboration.spec.ts",
+          "title": null
+        }
       ],
       "notes": "Proof attached from MATRIX EXT-04, which cites this spec for roles."
     },
     "RD34": {
       "tests": [
-        { "ref": "public-link.spec.ts", "file": "e2e/tests/public-link.spec.ts", "title": null }
+        {
+          "ref": "public-link.spec.ts",
+          "file": "e2e/tests/public-link.spec.ts",
+          "title": null
+        }
       ],
       "notes": "Proof attached from MATRIX EXT-04, which cites this spec for the public link."
+    },
+    "RD03": {
+      "tests": [
+        {
+          "ref": "checklists.spec.ts",
+          "file": "e2e/tests/checklists.spec.ts",
+          "title": "n/p select a list item and Shift+N/Shift+P move it"
+        },
+        {
+          "ref": "checklist-logic.test.ts",
+          "file": "apps/web/src/components/notes/checklist-logic.test.ts",
+          "title": null
+        }
+      ],
+      "notes": "The n/p row selection and Shift+N/P move; KEY-02's keep-keys.spec.ts covers Ctrl+O/P only."
+    },
+    "RD30": {
+      "tests": [
+        {
+          "ref": "labels-search.spec.ts",
+          "file": "e2e/tests/labels-search.spec.ts",
+          "title": "search operators filter the corpus and become removable chips"
+        },
+        {
+          "ref": "search-query.test.ts",
+          "file": "packages/shared/src/lib/search-query.test.ts",
+          "title": null
+        },
+        {
+          "ref": "search-selectors.test.ts",
+          "file": "apps/web/src/lib/search-selectors.test.ts",
+          "title": null
+        },
+        {
+          "ref": "labels-search.test.ts",
+          "file": "apps/server/test/integration/labels-search.test.ts",
+          "title": "reads operators out of q, the same language the client parses"
+        }
+      ],
+      "notes": "One parser, asserted in the shared unit suite, the client selectors, /api/search and the UI."
+    },
+    "RD44": {
+      "tests": [
+        {
+          "ref": "config.test.ts",
+          "file": "apps/server/src/config.test.ts",
+          "title": "defaults trash retention to Keep parity and takes a valid override"
+        },
+        {
+          "ref": "notes.test.ts",
+          "file": "apps/server/test/integration/notes.test.ts",
+          "title": "honours a custom retention window"
+        },
+        {
+          "ref": "plurals.test.ts",
+          "file": "apps/web/src/i18n/plurals.test.ts",
+          "title": null
+        }
+      ],
+      "notes": "Config, the purge window and the counted banner strings."
     }
   },
   "overlaps": [
@@ -84,10 +178,26 @@
       "matrix": ["EXT-09", "KBD-01"],
       "basis": "Both rows name the roving stop and arrows."
     },
-    { "roadmap": "RD18", "matrix": ["EXT-01"], "basis": "EXT-01: markdown as you type and paste." },
-    { "roadmap": "RD21", "matrix": ["EXT-03"], "basis": "EXT-03: Ctrl+F find in note." },
-    { "roadmap": "RD22", "matrix": ["EXT-01"], "basis": "EXT-01: `[[` links." },
-    { "roadmap": "RD27", "matrix": ["EXT-07"], "basis": "EXT-07: label tree." },
+    {
+      "roadmap": "RD18",
+      "matrix": ["EXT-01"],
+      "basis": "EXT-01: markdown as you type and paste."
+    },
+    {
+      "roadmap": "RD21",
+      "matrix": ["EXT-03"],
+      "basis": "EXT-03: Ctrl+F find in note."
+    },
+    {
+      "roadmap": "RD22",
+      "matrix": ["EXT-01"],
+      "basis": "EXT-01: `[[` links."
+    },
+    {
+      "roadmap": "RD27",
+      "matrix": ["EXT-07"],
+      "basis": "EXT-07: label tree."
+    },
     {
       "roadmap": "RD28",
       "matrix": ["EXT-07"],
@@ -98,15 +208,34 @@
       "matrix": ["EXTRA-02"],
       "basis": "EXTRA-02: typed search operators still filter."
     },
-    { "roadmap": "RD31", "matrix": ["EXT-10"], "basis": "EXT-10: saved searches." },
-    { "roadmap": "RD32", "matrix": ["EXT-05"], "basis": "EXT-05: merge in the selection menu." },
-    { "roadmap": "RD33", "matrix": ["EXT-04"], "basis": "EXT-04: permission levels." },
-    { "roadmap": "RD34", "matrix": ["EXT-04"], "basis": "EXT-04: public link." },
+    {
+      "roadmap": "RD31",
+      "matrix": ["EXT-10"],
+      "basis": "EXT-10: saved searches."
+    },
+    {
+      "roadmap": "RD32",
+      "matrix": ["EXT-05"],
+      "basis": "EXT-05: merge in the selection menu."
+    },
+    {
+      "roadmap": "RD33",
+      "matrix": ["EXT-04"],
+      "basis": "EXT-04: permission levels."
+    },
+    {
+      "roadmap": "RD34",
+      "matrix": ["EXT-04"],
+      "basis": "EXT-04: public link."
+    },
     {
       "roadmap": "RD44",
       "matrix": ["PAGE-04"],
       "basis": "PAGE-04: other trash retentions are counted."
     }
   ],
-  "removed": []
+  "removed": [],
+  "roadmapUids": {
+    "grid-virtualization-from-60-cards-section": "RD09"
+  }
 }

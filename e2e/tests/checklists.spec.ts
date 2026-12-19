@@ -1,6 +1,12 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { cardByTitle, cardRootByTitle, enableExtras, signUpFreshUser } from './helpers.js';
+import {
+  cardByTitle,
+  cardRootByTitle,
+  enableExtras,
+  openNoteCard,
+  signUpFreshUser,
+} from './helpers.js';
 
 /** The editor morphs open from its card; pixel math has to wait for it to land. */
 async function settledEditor(page: Page) {
@@ -566,4 +572,62 @@ test('settings apply on Save and Cancel throws the changes away, as in Keep', as
   await expect(dialog.getByText('Danger zone')).toHaveCount(0);
   await expect(dialog.getByText('Reminder defaults')).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Cancel' }).click();
+});
+
+test('a Shift+N move is one PATCH and one undo step, and the ? dialog lists the four', async ({
+  context,
+  page,
+}) => {
+  await enableExtras(context);
+  await page.reload();
+  await page.getByRole('button', { name: 'New list' }).click();
+  await page.getByLabel('Title', { exact: true }).fill('Undoable');
+  for (const [i, text] of ['Alpha', 'Bravo', 'Charlie'].entries()) {
+    const row = page.getByRole('textbox', { name: 'List item' }).last();
+    await row.fill(text);
+    if (i < 2) await row.press('Enter');
+  }
+  await page.locator('main').getByRole('button', { name: 'Close' }).click();
+
+  await openNoteCard(page, 'Undoable');
+  const dialog = await settledEditor(page);
+  const items = dialog.getByRole('textbox', { name: 'List item' });
+  await expect(items).toHaveCount(3);
+  await items.nth(0).click();
+  await page.keyboard.press('Escape');
+
+  const patches: unknown[] = [];
+  page.on('request', (r) => {
+    if (r.method() === 'PATCH' && r.url().includes('/items/')) patches.push(r.postDataJSON());
+  });
+  const moved = page.waitForResponse(
+    (r) => r.request().method() === 'PATCH' && r.url().includes('/items/'),
+  );
+  await page.keyboard.press('Shift+N');
+  await moved;
+  await expect(items.nth(0)).toHaveValue('Bravo');
+  await expect(items.nth(1)).toHaveValue('Alpha');
+  // Position and indent travel together, in one request.
+  expect(patches).toHaveLength(1);
+  expect(patches[0]).toHaveProperty('position');
+
+  // The move is a single step back.
+  await dialog.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(items.nth(0)).toHaveValue('Alpha');
+  await expect(items.nth(1)).toHaveValue('Bravo');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Refresh' }).focus();
+  await page.keyboard.press('Shift+Slash');
+  const help = page.getByRole('dialog');
+  for (const row of [
+    'Navigate to next list item',
+    'Navigate to previous list item',
+    'Move list item to next position',
+    'Move list item to previous position',
+  ]) {
+    await expect(help.getByText(row, { exact: true })).toBeVisible();
+  }
 });

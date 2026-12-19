@@ -149,6 +149,9 @@ export async function recordAttempt(db: Db, id: string, outcome: DeliveryOutcome
     .where(eq(webhooks.id, id));
 }
 
+/** Not found / not a member (404), forbidden (403), protected (423). */
+const NO_ACCESS_STATUSES = new Set([403, 404, 423]);
+
 /**
  * Build the body for one delivery.
  *
@@ -164,7 +167,13 @@ export async function buildPayload(
   userId: string,
   input: { deliveryId: string; event: WebhookEvent; noteId: string; occurredAt: string },
 ): Promise<WebhookPayload> {
-  const note = await getNote(db, userId, input.noteId).catch(() => null);
+  // Only "gone, or not this account's to read" is null. Anything else (the
+  // database down, a bug) propagates, so the job fails and pg-boss retries it
+  // rather than recording a delivered event with its note silently missing.
+  const note = await getNote(db, userId, input.noteId).catch((err: unknown) => {
+    if (err instanceof AppError && NO_ACCESS_STATUSES.has(err.status)) return null;
+    throw err;
+  });
   return {
     deliveryId: input.deliveryId,
     event: input.event,

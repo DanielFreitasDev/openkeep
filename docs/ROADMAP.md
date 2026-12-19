@@ -214,7 +214,7 @@ There were 16 in v1.0; the completed ones leave that list and are marked `[x]` h
   entry point the app has, so there was nothing to wire; drawings keep their online path. See
   DECISIONS #63.
 
-- [x] **Grid virtualization above ~400 cards/section** *(impact medium · effort L)* — done on 2026-07-31
+- [x] **Grid virtualization from 60 cards/section** *(impact medium · effort L)* — done on 2026-07-31
   Today every card renders (practical ceiling ~5k notes, see ARCHITECTURE.md). The masonry engine is
   already absolute positioning → a render window by scroll range can be slotted in without changing
   the layout. Watch out for FLIP animations and the scroll anchor.
@@ -227,7 +227,7 @@ There were 16 in v1.0; the completed ones leave that list and are marked `[x]` h
   The server pings every 30s; the client relies on reconnecting on visibility/online. Add a
   client-side timer that closes and reconnects if no message/pong arrives within N seconds.
   **Delivered:** an application-layer heartbeat (`WS_PING`/`WS_PONG` in shared) because the browser
-  never exposes pong frames to JS — the client probes every 25s and closes the socket after 60s of silence,
+  never exposes pong frames to JS — the client probes every 25s and closes the socket after 60s of silence (checked on the 25s tick, so 60–75s),
   falling into the normal backoff. The `visibilitychange` handler also drops a stale socket (the case
   of the laptop waking up, where the timers were frozen).
 
@@ -684,8 +684,8 @@ a conscious divergence from Keep → when delivered, mark 🔀 in PARITY.md.
   and the item in the FAB, by the same rule that already applies to labels and saved searches — someone who never makes a
   template never sees the feature. The picker is a dialog, not a popover, because the two entry points
   (the composer bar on desktop, the FAB sheet on mobile) can't share an anchor.
-  MCP gained `view=templates` in `list_notes` and nothing else: saving as a template is a visual decision,
-  like a label's color.
+  MCP gained `view=templates` in `list_notes` and `is_template` in `set_note_state` (so an agent can file a
+  note on the shelf and take it back); there is no template-specific tool.
 
 - [x] **Attach any file (PDF etc.)** *(impact medium · effort M)* — done on 2026-07-31
   **What:** today only image/audio/drawing; self-hosters ask for PDF, docs, zip.
