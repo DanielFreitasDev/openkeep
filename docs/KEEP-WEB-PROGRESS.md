@@ -302,6 +302,14 @@ word counts, public links) turn the extras switch on first.
     Keep's does (shared with the history dialog).
 - **CI.** Ninth push: CI 50455844010, release v1.54.0, deploy 50456680288,
   all green.
+- **Follow-ups.**
+  - English labels read off Keep: the formatting bar says "Normal"; the
+    composer's menu and "No matching results." already matched.
+  - Below 600px the search cards run from the rail to the edge.
+  - Giving the accessibility test a list exposed an old axe violation: the
+    checkboxes inside a list card were nested in the card's button. They
+    are now a pointer shortcut hidden from assistive tech (CARD-07,
+    deviation); the keyboard ticks items in the open note.
 
 ## Next
 
