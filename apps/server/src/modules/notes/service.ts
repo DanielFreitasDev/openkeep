@@ -11,6 +11,7 @@ import type {
 } from '@openkeep/shared';
 import {
   comparePositions,
+  escapeHtml,
   LIMITS,
   noteToMarkdown,
   positionBefore,
@@ -24,6 +25,7 @@ import { labels as labelsTable, noteLabels } from '../../db/schema/labels.js';
 import type { VersionItem } from '../../db/schema/notes.js';
 import { noteItems, noteMembers, notes, noteVersions } from '../../db/schema/notes.js';
 import { reminders as remindersTable } from '../../db/schema/reminders.js';
+import { userSettings } from '../../db/schema/settings.js';
 import { errors } from '../../lib/errors.js';
 import {
   detectLinks,
@@ -1005,15 +1007,33 @@ export async function convertNote(
         .set({ type: 'list', bodyHtml: '', bodyText: '', hasLinks: false, lastEditedBy: userId })
         .where(eq(notes.id, noteId));
     } else {
-      // Items become a bullet list, which is now something the body can hold —
-      // structure and indent survive the trip. Check state still drops (Keep
-      // parity), and converting back re-reads the bullets as items.
       const items = (await loadItems(tx, [noteId])).get(noteId) ?? [];
-      const markdown = items
-        .filter((i) => i.text !== '')
-        .map((i) => `${i.indent === 1 ? '  ' : ''}- ${i.text}`)
-        .join('\n');
-      const { bodyHtml, bodyText, hasLinks } = deriveContent(renderMarkdown(markdown));
+      const [prefs] = await tx
+        .select({
+          extras: userSettings.openkeepExtras,
+          checkedToBottom: userSettings.moveCheckedToBottom,
+        })
+        .from(userSettings)
+        .where(eq(userSettings.userId, userId));
+      const written = items.filter((i) => i.text !== '');
+      let html: string;
+      if (prefs?.extras) {
+        // OpenKeep extra: items become a bullet list, which the body can hold —
+        // structure and indent survive the trip, and converting back re-reads
+        // the bullets as items.
+        const markdown = written.map((i) => `${i.indent === 1 ? '  ' : ''}- ${i.text}`).join('\n');
+        html = renderMarkdown(markdown);
+      } else {
+        // Keep: one plain line per item, in the order the list shows them —
+        // ticked items last when they sit at the bottom. Check state and
+        // indent drop.
+        const shown =
+          (prefs?.checkedToBottom ?? true)
+            ? [...written.filter((i) => !i.checked), ...written.filter((i) => i.checked)]
+            : written;
+        html = shown.map((i) => `<p>${escapeHtml(i.text)}</p>`).join('');
+      }
+      const { bodyHtml, bodyText, hasLinks } = deriveContent(html);
       await tx.delete(noteItems).where(eq(noteItems.noteId, noteId));
       await tx
         .update(notes)

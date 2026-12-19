@@ -308,41 +308,69 @@ describe('notes core', () => {
       expect(copy.role).toBe('owner');
     });
 
-    it('converts text → list (lines become items) and back (bullets, checks dropped)', async () => {
-      const n = await create({ title: 'Groceries', bodyHtml: '<p>milk</p><p>bread</p><p></p>' });
-
-      const toList = await t.app.inject({
+    const convert = async (id: string, to: 'text' | 'list') => {
+      const res = await t.app.inject({
         method: 'POST',
-        url: `/api/notes/${n.id}/convert`,
+        url: `/api/notes/${id}/convert`,
         headers: { cookie },
-        payload: { to: 'list' },
+        payload: { to },
       });
-      expect(toList.statusCode).toBe(200);
-      const list = toList.json() as FullNote;
+      expect(res.statusCode).toBe(200);
+      return res.json() as FullNote;
+    };
+
+    it('converts text → list (lines become items) and back to plain lines, ticked items last', async () => {
+      const n = await create({
+        title: 'Groceries',
+        bodyHtml: '<p>milk</p><p>bread</p><p>eggs</p><p></p>',
+      });
+
+      const list = await convert(n.id, 'list');
       expect(list.type).toBe('list');
-      expect(list.items.map((i) => i.text)).toEqual(['milk', 'bread']);
+      expect(list.items.map((i) => i.text)).toEqual(['milk', 'bread', 'eggs']);
       expect(list.bodyHtml).toBe('');
 
-      const toText = await t.app.inject({
-        method: 'POST',
-        url: `/api/notes/${n.id}/convert`,
+      const milk = list.items[0]!;
+      const tick = await t.app.inject({
+        method: 'PATCH',
+        url: `/api/notes/${n.id}/items/${milk.id}`,
         headers: { cookie },
-        payload: { to: 'text' },
+        payload: { checked: true },
       });
-      const text = toText.json() as FullNote;
+      expect(tick.statusCode).toBe(200);
+
+      // Keep: no bullets, one line per item in the order the list shows them.
+      const text = await convert(n.id, 'text');
       expect(text.type).toBe('text');
       expect(text.items).toHaveLength(0);
-      // Items come back as a bullet list — structure the body can now hold —
-      // and converting again reads the markers back as items.
-      expect(text.bodyHtml).toBe('<ul><li>milk</li><li>bread</li></ul>');
+      expect(text.bodyHtml).toBe('<p>bread</p><p>eggs</p><p>milk</p>');
 
-      const again = await t.app.inject({
-        method: 'POST',
-        url: `/api/notes/${n.id}/convert`,
+      const again = await convert(n.id, 'list');
+      expect(again.items.map((i) => i.text)).toEqual(['bread', 'eggs', 'milk']);
+    });
+
+    it('with OpenKeep extras on, keeps the items as a bullet list the body can hold', async () => {
+      const prefs = await t.app.inject({
+        method: 'PATCH',
+        url: '/api/settings',
         headers: { cookie },
-        payload: { to: 'list' },
+        payload: { openkeepExtras: true },
       });
-      expect((again.json() as FullNote).items.map((i) => i.text)).toEqual(['milk', 'bread']);
+      expect(prefs.statusCode).toBe(200);
+      const n = await create({ title: 'Groceries', bodyHtml: '<p>milk</p><p>bread</p><p></p>' });
+      await convert(n.id, 'list');
+      const text = await convert(n.id, 'text');
+      // Items come back as a bullet list, and converting again reads the
+      // markers back as items.
+      expect(text.bodyHtml).toBe('<ul><li>milk</li><li>bread</li></ul>');
+      const again = await convert(n.id, 'list');
+      expect(again.items.map((i) => i.text)).toEqual(['milk', 'bread']);
+      await t.app.inject({
+        method: 'PATCH',
+        url: '/api/settings',
+        headers: { cookie },
+        payload: { openkeepExtras: false },
+      });
     });
   });
 
