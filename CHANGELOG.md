@@ -1,3 +1,26 @@
+# [1.47.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.46.0...v1.47.0) (2026-12-19)
+
+
+### Features
+
+* **web:** edit labels the way keep.google.com does ([210cc07](https://github.com/DanielFreitasDev/openKeep/commit/210cc07b9b0a34fd5d76f647c2dce2122c3f9c52))
+* **web:** keep the editor to Keep's own tools unless extras are on ([791b661](https://github.com/DanielFreitasDev/openKeep/commit/791b66156cac31b910012bc49a9f392810c512dc))
+* **web:** lay out checklists the way keep.google.com does ([1d58997](https://github.com/DanielFreitasDev/openKeep/commit/1d58997650d0d6c6755362025b90646da4b46ac7))
+* **web:** leave view-only sharing, public links and merging to extras ([9ed1027](https://github.com/DanielFreitasDev/openKeep/commit/9ed10278cdff2ccb14480351dced248ec5f35e12))
+* **web:** open the composer the way keep.google.com does ([be610f9](https://github.com/DanielFreitasDev/openKeep/commit/be610f9ce319b8cc9deeab65ee74bfe3d838f54b)), closes [#e0e0e0](https://github.com/DanielFreitasDev/openKeep/issues/e0e0e0)
+* **web:** rebuild Settings to keep.google.com's dialog ([f2bf97f](https://github.com/DanielFreitasDev/openKeep/commit/f2bf97fd75822925851df0331927ce9ad15df5cb))
+
+
+### Run it
+
+```sh
+docker pull ghcr.io/danielfreitasdev/openkeep:1.47.0
+```
+
+Or download `compose.yml` below (image pinned to `1.47.0`), set the env vars it lists,
+and `docker compose up -d`. Deployment guide:
+[docs/DEPLOYMENT.md](https://github.com/DanielFreitasDev/openkeep/blob/v1.47.0/docs/DEPLOYMENT.md).
+
 # [1.46.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.45.1...v1.46.0) (2026-12-19)
 
 

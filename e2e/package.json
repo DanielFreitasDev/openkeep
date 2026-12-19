@@ -1,6 +1,6 @@
 {
   "name": "@openkeep/e2e",
-  "version": "1.46.0",
+  "version": "1.47.0",
   "private": true,
   "description": "OpenKeep end-to-end suite (Playwright)",
   "license": "MIT",
