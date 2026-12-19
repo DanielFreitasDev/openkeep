@@ -181,10 +181,28 @@ word counts, public links) turn the extras switch on first.
 - **CI.** Third push: CI, release v1.48.0 and deploy green; the scroll fix
   from batch 5 is live.
 
+## Batch 7 — drawer rail, Collaborators dialog, English wording (2026-12-19)
+
+- **Drawer rail.** Keep folds the drawer to an 80px rail (OpenKeep's was 72,
+  leaving the board 4px left of Keep's) and slides it out only after 350ms
+  on the rail, with a tooltip on each disc. The folded board now matches
+  pixel for pixel.
+- **Collaborators dialog (SHARE-01).** Rebuilt as Keep's: it takes the
+  editor's place, lists people with Keep's avatars and stages everything
+  until Save; Cancel returns to the note. The extras dialog (roles, public
+  link) is unchanged.
+- **English pass.** The account was switched to English and back in its
+  Google Account settings; Keep ignores `?hl=` and `Accept-Language`. 50
+  English twins already matched; ten groups of strings were fixed (colours
+  above all: Coral … Chalk).
+- **Incident.** One English probe left Keep's "Lista do mercado" archived and
+  an empty copy on the board; the original was unarchived and the copy moved
+  to the Trash, and the probes now click only inside the card they located.
+- **CI.** Fourth push: CI, release v1.49.0 and deploy green.
+
 ## Next
 
-1. Collaborator dialog (SHARE-01); one-time tips (ONB-02, PROMO-01); English
-   wording.
+1. One-time tips (ONB-02, PROMO-01).
 2. Gate the remaining OpenKeep-only features behind the extras switch.
 3. List view, the remaining screens (archive, trash, search, reminders,
    drawing, image viewer, shortcuts, history) and the widths 1280/1920.

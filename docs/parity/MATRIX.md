@@ -37,8 +37,8 @@ brackets, of pixels off by more than 40/255), same data in both apps.
 | NAV-01 | Drawer | Expanded | Load | 280px rows of 48px from y=72, 25px pill end, glyph at x=25, label at x=81 Google Sans 14/20 500 ls .25px | Same | observed | none (0.54% → 0.00% with footer fix) | P1 | `shell/Sidebar.tsx` | pixel diff | validated | validated |
 | NAV-02 | Drawer | Expanded | Hover a row | `#f1f3f4` row | Same token | observed | — | P2 | `shell/Sidebar.tsx` | — | pending | validated |
 | NAV-03 | Drawer | — | Current page | `#feefc3` row, glyph `#202124` (others `#5f6368`) | Same | observed | — | P1 | `shell/Sidebar.tsx` | pixel diff | validated | validated |
-| NAV-04 | Drawer | — | Click menu | Collapses to 48px discs at x=12 | Rail of 48px discs | observed | Rail width / content offset not yet compared | P1 | `shell/Sidebar.tsx`, `routes/_shell.tsx` | — | pending | pending |
-| NAV-05 | Drawer | Collapsed | Hover rail | Slides out over the content to 280px | Slides out | observed | Shadow/timing not compared | P2 | `shell/Sidebar.tsx` | — | pending | pending |
+| NAV-04 | Drawer | — | Click menu | Collapses to an 80px rail of 48px discs at x=12; the page starts after 80px | Same (was 72px, board 4px left) | observed | Rail, composer and board identical at 1440 (0.55%, 0.00%, 0.00%) | P1 | `shell/Sidebar.tsx`, `styles/app.css` | `drawer.spec.ts`, `a11y.spec.ts` | validated | validated |
+| NAV-05 | Drawer | Collapsed | Rest on the rail | After 350ms slides out over the page to 280px with a 16px drop shadow; leaving folds it at once; each disc names itself in a tooltip on the rail | Same | observed | Drawer 0.08%, tooltip 0.88% (antialiasing) | P2 | `shell/Sidebar.tsx`, `Tooltip.tsx` | `drawer.spec.ts` | validated | validated |
 | NAV-06 | Drawer | Expanded | Load | "Licenças de código aberto" Roboto 12px `#5f6368`, 12px above the bottom | Same, links to OpenKeep's license | observed | target — brand | P3 | `shell/Sidebar.tsx` | pixel diff | validated | validated |
 | NAV-07 | Drawer | Labels exist | Load | Labels between Reminders and Edit labels, label glyph, alphabetical | Labels in manual order with colour/emoji marks | documented | OpenKeep-only ordering and marks | P1 | `shell/Sidebar.tsx` | — | pending | pending |
 
@@ -164,6 +164,26 @@ Measured with fresh loads, the page scrolled to the top and overlay scrollbars
 | NARROW-07 | Editor below 632px | Narrow window | Open a note | 600px or the page less 32px; below 600px edge to edge, 27.5% down the free height without the 16px frame, bar buttons 40px apart, pin 15px in | Same | observed | Box identical at 480/620/1440; bar and title 0.00% >40 | P1 | `notes/EditorModal.tsx` | — | validated | — |
 | NARROW-08 | Below 440px | Window < 440px | Load | Keep fixes a 440px page and scrolls sideways | OpenKeep keeps reflowing (WCAG 1.4.10) | observed | Deliberate | P2 | — | — | deviation | deviation |
 
+## English wording
+
+The test account was switched to English in its Google Account settings,
+read, and switched back. Of the Keep strings whose Portuguese OpenKeep
+already shared, 50 English twins matched; the rest are fixed and pinned in
+`i18n/keep-wording.test.ts`.
+
+| ID | Where | Keep (en / pt-BR) | Was (OpenKeep en / pt-BR) | Status |
+|---|---|---|---|---|
+| EN-01 | Note colours | Coral, Peach, Sand, Mint, Sage, Fog, Storm, Dusk, Blossom, Clay, Chalk / Vermelho … Cinza | Red, Orange, Yellow … / same | fixed |
+| EN-02 | Palette accessible names | "Background options. Select to change note color or add background." and the two group labels | Close paraphrases | fixed |
+| EN-03 | Back arrows (narrow search field, reminder picker) | Go back / Voltar | Back / Voltar | fixed |
+| EN-04 | Drawer rows' accessible names | "Edit Labels"; Archive / "Arquivadas" (visible "Edit labels", "Arquivo") | Visible text only | fixed |
+| EN-05 | Pinned note's select mark | Select pinned note / Selecionar nota fixada | Select note | fixed |
+| EN-06 | Settings | Notes and Lists; Move checked items to bottom | Notes and lists; … to bottom of list | fixed |
+| EN-07 | Creation tooltip | Created yesterday, 7:11 PM / Criação: ontem, 19:11 | Created Jul 1, 2026 / Criada em … | fixed |
+| EN-08 | Search controls (pt-BR) | Pesquisa (placeholder Pesquisar) | Pesquisar | fixed |
+| EN-09 | Trash action (pt-BR) | Esvaziar lixeira | Esvaziar Lixeira | fixed |
+| EN-10 | Google-only | "Copy to Google Docs", "Google apps", Tasks lines | Not offered | deliberate |
+
 ## Bugs found and fixed along the way
 
 | ID | Bug | Cause | Fix | Test |
@@ -194,7 +214,7 @@ Measured with fresh loads, the page scrolled to the top and overlay scrollbars
 | ID | Screen | Precondition | Action | Expected (Keep) | Current (OpenKeep) | Evidence | Difference | Priority | Files | Test | Visual | Functional |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | REM-01 | Reminder menu | Card hovered | Click "Criar lembrete" | Square 302px box (1px `rgba(0,0,0,.2)`, menu shadow) at the button's corner: "Lembrar depois", a line on where reminders live, 35px Roboto 13 rows 5px apart (later today while ahead, tomorrow, next Monday) with the time right, "Escolher data e hora" behind a 15px clock; the pick view swaps in three underlined 250px fields (calendar; Manhã/Tarde/Final de tarde/Noite/Personalizado; repeat) and "Salvar" | Same; OpenKeep says reminders are kept in OpenKeep (Keep: Google Tasks); Keep's "O dia todo" is not offered | observed | Menu box exact, title 0.00%, rows 0.29%; pick box 300×239, footer 0.10% | P2 | `notes/ReminderPicker.tsx` | e2e | validated (integration line differs) | validated |
-| SHARE-01 | Collaborator dialog | Card hovered | Click "Colaborador" | 600px dialog, radius 8: "Colaboradores" (Roboto 18 w500), owner row (40px avatar, bold name, "(Proprietário)", address in `#5f6368`), add row with a 40px outlined avatar and "Pessoa ou e-mail para compartilhar"; footer `rgba(0,0,0,.07)` with Cancelar / Salvar (Google Sans 14 w500). Cancelar opens the note's editor | Not yet compared | observed | — | P2 | `sharing/*` | — | pending | pending |
+| SHARE-01 | Collaborator dialog | Note open | Click "Colaborador" | Takes the editor's place at its top: 600px, radius 8, "Colaboradores" (Roboto 18 w500) over a 15% rule; owner row (40px avatar in a 2px ring, bold name, "(Proprietário)", address `#5f6368`); add row with a 40px outlined ring and "Pessoa ou e-mail para compartilhamento"; 56px footer at 7% black with Cancelar / Salvar; Enter lines people up, Save sends, Cancel returns to the note | Same; with extras, the immediate dialog with roles and a public link | observed | Box identical (420,210,600×257); title, footer 0.00%, add row 0.24%, dark 0.00–0.22% | P1 | `notes/ShareDialog.tsx`, `notes/EditorModal.tsx` | `collaboration.spec.ts` | validated | validated |
 
 ## Onboarding and notices
 
