@@ -1,0 +1,14 @@
+{
+  "name": "composer-expanded",
+  "description": "The composer after a click on its hint, in English and the dark theme.",
+  "route": "/",
+  "viewport": { "width": 1440, "height": 900 },
+  "locale": "en-US",
+  "theme": "dark",
+  "ready": { "label": "Take a note…" },
+  "steps": [
+    { "action": "click", "target": { "label": "Take a note…" } },
+    { "action": "wait", "target": { "label": "Title" } },
+    { "action": "move", "x": 1200, "y": 700 }
+  ]
+}

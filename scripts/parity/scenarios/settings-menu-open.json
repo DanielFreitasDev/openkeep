@@ -1,0 +1,14 @@
+{
+  "name": "settings-menu-open",
+  "description": "The gear menu open on the board, in pt-BR.",
+  "route": "/",
+  "viewport": { "width": 1440, "height": 900 },
+  "locale": "pt-BR",
+  "theme": "light",
+  "ready": { "label": "Criar uma nota…" },
+  "steps": [
+    { "action": "click", "target": { "role": "button", "name": "Configurações", "exact": true } },
+    { "action": "wait", "target": { "role": "menu" } },
+    { "action": "move", "x": 700, "y": 700 }
+  ]
+}

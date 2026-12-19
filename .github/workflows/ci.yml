@@ -37,6 +37,9 @@ jobs:
       - name: Unit & integration tests
         run: pnpm test
 
+      - name: Parity evidence (verifier tests + inventory check)
+        run: pnpm parity:test && pnpm parity:verify
+
       - name: Build
         run: pnpm build
 

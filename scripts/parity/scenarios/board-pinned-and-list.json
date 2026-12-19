@@ -1,0 +1,29 @@
+{
+  "name": "board-pinned-and-list",
+  "description": "The board with one pinned text note, one list note and one plain note, in pt-BR.",
+  "route": "/",
+  "viewport": { "width": 1440, "height": 900 },
+  "locale": "pt-BR",
+  "theme": "light",
+  "seed": {
+    "notes": [
+      {
+        "type": "text",
+        "title": "Feira de sábado",
+        "bodyHtml": "<p>Levar sacola e trocado.</p>",
+        "pinned": true
+      },
+      {
+        "type": "list",
+        "title": "Compras",
+        "items": [
+          { "text": "Maçã", "checked": false },
+          { "text": "Pão", "checked": false },
+          { "text": "Café", "checked": true }
+        ]
+      },
+      { "type": "text", "title": "", "bodyHtml": "<p>Uma nota só com corpo.</p>" }
+    ]
+  },
+  "ready": { "role": "button", "name": "Feira de sábado" }
+}

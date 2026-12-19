@@ -27,7 +27,12 @@
     "db:up": "docker compose -f docker/compose.dev.yml up -d --wait",
     "db:down": "docker compose -f docker/compose.dev.yml down",
     "db:migrate": "pnpm --filter @openkeep/server db:migrate",
-    "db:seed": "pnpm --filter @openkeep/server db:seed"
+    "db:seed": "pnpm --filter @openkeep/server db:seed",
+    "parity:generate": "node scripts/parity/generate.mjs",
+    "parity:verify": "node scripts/parity/verify.mjs",
+    "parity:test": "node --test \"scripts/parity/tests/*.test.mjs\"",
+    "parity:extract": "node scripts/parity/extract-texts.mjs",
+    "parity:compare": "node scripts/parity/text-compare.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.5",

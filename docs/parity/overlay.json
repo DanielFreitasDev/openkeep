@@ -1,0 +1,112 @@
+{
+  "note": "Maintained fields the generator merges on top of MATRIX.md and ROADMAP.md: patches (per uid), additions (records MATRIX.md cannot hold), removed (records dropped on purpose, with a reason) and overlaps (roadmap items that are also matrix rows). See docs/parity/README.md.",
+  "patches": {
+    "RD11": {
+      "tests": [
+        {
+          "ref": "keyboard-multiselect.spec.ts",
+          "file": "e2e/tests/keyboard-multiselect.spec.ts",
+          "title": null
+        }
+      ],
+      "notes": "Proof attached from MATRIX EXT-09, which cites this spec for the roving stop."
+    },
+    "RD18": {
+      "tests": [{ "ref": "markdown.spec.ts", "file": "e2e/tests/markdown.spec.ts", "title": null }],
+      "notes": "Proof attached from MATRIX EXT-01, which cites this spec for markdown."
+    },
+    "RD21": {
+      "tests": [
+        { "ref": "find-in-note.spec.ts", "file": "e2e/tests/find-in-note.spec.ts", "title": null }
+      ],
+      "notes": "Proof attached from MATRIX EXT-03, which cites this spec for in-note find."
+    },
+    "RD22": {
+      "tests": [
+        { "ref": "note-links.spec.ts", "file": "e2e/tests/note-links.spec.ts", "title": null }
+      ],
+      "notes": "Proof attached from MATRIX EXT-01, which cites this spec for `[[` links."
+    },
+    "RD27": {
+      "tests": [
+        { "ref": "labels-search.spec.ts", "file": "e2e/tests/labels-search.spec.ts", "title": null }
+      ],
+      "notes": "Proof attached from MATRIX EXT-07, which cites this spec for the label tree."
+    },
+    "RD28": {
+      "tests": [
+        { "ref": "labels-search.spec.ts", "file": "e2e/tests/labels-search.spec.ts", "title": null }
+      ],
+      "notes": "Proof attached from MATRIX EXT-07, which cites this spec for label colours and order."
+    },
+    "RD31": {
+      "tests": [
+        {
+          "ref": "saved-searches.spec.ts",
+          "file": "e2e/tests/saved-searches.spec.ts",
+          "title": null
+        }
+      ],
+      "notes": "Proof attached from MATRIX EXT-10, which cites this spec for saved searches."
+    },
+    "RD32": {
+      "tests": [
+        { "ref": "bulk-actions.spec.ts", "file": "e2e/tests/bulk-actions.spec.ts", "title": null }
+      ],
+      "notes": "Proof attached from MATRIX EXT-05, which cites this spec for merge."
+    },
+    "RD33": {
+      "tests": [
+        { "ref": "collaboration.spec.ts", "file": "e2e/tests/collaboration.spec.ts", "title": null }
+      ],
+      "notes": "Proof attached from MATRIX EXT-04, which cites this spec for roles."
+    },
+    "RD34": {
+      "tests": [
+        { "ref": "public-link.spec.ts", "file": "e2e/tests/public-link.spec.ts", "title": null }
+      ],
+      "notes": "Proof attached from MATRIX EXT-04, which cites this spec for the public link."
+    }
+  },
+  "overlaps": [
+    {
+      "roadmap": "R04",
+      "matrix": ["CARD-07"],
+      "basis": "ROADMAP 1.3 and MATRIX CARD-07 both describe the card's nested interactive controls (axe nested-interactive)."
+    },
+    {
+      "roadmap": "RD03",
+      "matrix": ["KEY-02"],
+      "basis": "KEY-02 names the n/p list-item selection as an extra."
+    },
+    {
+      "roadmap": "RD11",
+      "matrix": ["EXT-09", "KBD-01"],
+      "basis": "Both rows name the roving stop and arrows."
+    },
+    { "roadmap": "RD18", "matrix": ["EXT-01"], "basis": "EXT-01: markdown as you type and paste." },
+    { "roadmap": "RD21", "matrix": ["EXT-03"], "basis": "EXT-03: Ctrl+F find in note." },
+    { "roadmap": "RD22", "matrix": ["EXT-01"], "basis": "EXT-01: `[[` links." },
+    { "roadmap": "RD27", "matrix": ["EXT-07"], "basis": "EXT-07: label tree." },
+    {
+      "roadmap": "RD28",
+      "matrix": ["EXT-07"],
+      "basis": "EXT-07: label colours, emoji and manual order."
+    },
+    {
+      "roadmap": "RD30",
+      "matrix": ["EXTRA-02"],
+      "basis": "EXTRA-02: typed search operators still filter."
+    },
+    { "roadmap": "RD31", "matrix": ["EXT-10"], "basis": "EXT-10: saved searches." },
+    { "roadmap": "RD32", "matrix": ["EXT-05"], "basis": "EXT-05: merge in the selection menu." },
+    { "roadmap": "RD33", "matrix": ["EXT-04"], "basis": "EXT-04: permission levels." },
+    { "roadmap": "RD34", "matrix": ["EXT-04"], "basis": "EXT-04: public link." },
+    {
+      "roadmap": "RD44",
+      "matrix": ["PAGE-04"],
+      "basis": "PAGE-04: other trash retentions are counted."
+    }
+  ],
+  "removed": []
+}
