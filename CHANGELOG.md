@@ -1,3 +1,21 @@
+## [1.56.1](https://github.com/DanielFreitasDev/openKeep/compare/v1.56.0...v1.56.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **web:** run Keep's sync sequence on the header's refresh button ([6e10e3a](https://github.com/DanielFreitasDev/openKeep/commit/6e10e3a79a4d40f7e7a2c7a119f810d87c5f0112)), closes [#5f6368](https://github.com/DanielFreitasDev/openKeep/issues/5f6368)
+
+
+### Run it
+
+```sh
+docker pull ghcr.io/danielfreitasdev/openkeep:1.56.1
+```
+
+Or download `compose.yml` below (image pinned to `1.56.1`), set the env vars it lists,
+and `docker compose up -d`. Deployment guide:
+[docs/DEPLOYMENT.md](https://github.com/DanielFreitasDev/openkeep/blob/v1.56.1/docs/DEPLOYMENT.md).
+
 # [1.56.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.55.0...v1.56.0) (2026-12-19)
 
 
