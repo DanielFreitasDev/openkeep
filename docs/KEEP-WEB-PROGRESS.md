@@ -330,7 +330,8 @@ word counts, public links) turn the extras switch on first.
 - **Accessibility**: axe passes over both tips.
 - **Search swatches** lost a hover border OpenKeep had guessed (Keep's
   tiles do not react to the pointer).
-- **CI.** Tenth push (search screen and follow-ups): followed below.
+- **CI.** Tenth push (search screen and follow-ups): CI 50461055046,
+  release v1.55.0, deploy 50461830575, all green.
 
 ## Batch 14 — the header's sync sequence (2026-12-19)
 
@@ -340,12 +341,29 @@ word counts, public links) turn the extras switch on first.
   The ring is Material's paper spinner in CSS, mounted on the click; the
   cloud is Keep's glyph. Frames from the cloud on match Keep's at 0.00%;
   the ring's turn runs about 250ms ahead of Keep's.
-- **CI.** Eleventh push (one-time tips): followed below.
+- **CI.** Eleventh push (one-time tips, migration 0024 applied at boot):
+  CI 50463288706, release v1.56.0, deploy 50464182216, all green. Twelfth
+  push (this batch): CI 50464989113, release v1.56.1, deploy 50465847719,
+  all green.
 
 ## Next
 
-1. Done: one-time tips (ONB-02, PROMO-01), batch 13.
-2. Gate the remaining OpenKeep-only features behind the extras switch (the
-   editor's and the composer's menus are done).
-3. List view, the remaining screens (archive, trash, search, reminders,
-   drawing, image viewer, shortcuts, history) and the widths 1280/1920.
+What is left, and why it is not done yet:
+
+1. **Drawing editor and image viewer**: not compared. Both need notes with a
+   drawing or a picture on the test account, which these batches avoided
+   creating.
+2. **Search cards folding to one row** behind Keep's "More" (the control is
+   in Keep's DOM, hidden while a card holds four tiles or fewer); not seen
+   at work, so not built.
+3. **Things** ("Coisas") on the search screen: Keep classifies notes with
+   Google's models; stays on the roadmap.
+4. **Formatting list items** (COMP-02): Keep formats a list's items; OpenKeep
+   items are plain text, so this is a data-model change.
+5. **Route format** (EDIT-07): Keep's `#NOTE/<id>` against OpenKeep's
+   `?note=<uuid>`; a declared divergence.
+6. **Version history list text**: greyscale where Keep's is subpixel (see
+   the learning note on Chrome's subpixel text).
+7. **English wording** for the one-time tips: translated, not read off Keep.
+8. **OpenKeep extras** (EXTRA-01): the menus, the search screen and the editor
+   are audited; a last pass over the remaining extras is open.
