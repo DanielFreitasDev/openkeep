@@ -15,6 +15,13 @@ interface PalettePopoverProps {
   triggerStyle?: CSSProperties;
   /** Marks the popup as the composer's, so a click in it keeps the composer open. */
   inComposer?: boolean;
+  /** Glyph size: 18 on cards and in the editor, 24 in the selection bar. */
+  iconSize?: number;
+  /**
+   * Where the popup hangs. Cards: its left edge 110px left of the button's.
+   * The selection bar: its right edge at the button's centre.
+   */
+  placement?: 'card' | 'bar';
 }
 
 /**
@@ -30,6 +37,8 @@ export function PalettePopover({
   triggerClassName,
   triggerStyle,
   inComposer,
+  iconSize = 18,
+  placement = 'card',
 }: PalettePopoverProps) {
   const { t } = useTranslation('notes');
   return (
@@ -40,15 +49,15 @@ export function PalettePopover({
         className={triggerClassName}
         style={triggerStyle}
       >
-        <Icon svg={paletteSvg} size={18} />
+        <Icon svg={paletteSvg} size={iconSize} />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner
           className="z-50"
           side="bottom"
-          align="start"
+          align={placement === 'bar' ? 'end' : 'start'}
           sideOffset={-5}
-          alignOffset={-110}
+          alignOffset={placement === 'bar' ? 22 : -110}
           collisionPadding={0}
           collisionAvoidance={{ side: 'shift', align: 'shift' }}
         >

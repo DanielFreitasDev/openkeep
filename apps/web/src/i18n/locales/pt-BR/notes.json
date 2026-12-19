@@ -74,7 +74,8 @@
   "selectNote": "Selecionar nota",
   "deselectNote": "Desmarcar nota",
   "clearSelection": "Limpar seleção",
-  "selectedCount": "{{count}} selecionada(s)",
+  "selectedCount_one": "{{count}} nota selecionada",
+  "selectedCount_other": "{{count}} notas selecionadas",
   "protectNote": "Proteger nota",
   "removeProtection": "Remover proteção",
   "unlockNote": "Destrancar",
@@ -90,5 +91,7 @@
   "unlockUsePin": "Usar o PIN",
   "unlockConfirm": "Destrancar",
   "noteProtected": "Nota protegida",
-  "archiveNote": "Arquivar"
+  "archiveNote": "Arquivar",
+  "bulkPin": "Fixar",
+  "bulkUnpin": "Liberar"
 }

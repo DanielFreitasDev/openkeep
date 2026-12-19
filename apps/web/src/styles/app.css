@@ -62,6 +62,7 @@
   --k-dialog-scrim: rgba(10, 10, 10, 0.45);
   --k-dialog-shadow: 0 1px 3px 0 rgba(60, 64, 67, 0.3), 0 4px 8px 3px rgba(60, 64, 67, 0.15);
   --k-label-field-rule: rgba(0, 0, 0, 0.2);
+  --k-select-bar-icon: #1a73e8;
   /* Keep's checklist (editor and composer). */
   --k-list-row-focus: rgba(0, 0, 0, 0.15);
   --k-list-rule: rgba(0, 0, 0, 0.1);
@@ -168,6 +169,7 @@
   --k-dialog-scrim: rgba(10, 10, 10, 0.45);
   --k-dialog-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.6), 0 4px 8px 3px rgba(0, 0, 0, 0.3);
   --k-label-field-rule: rgba(255, 255, 255, 0.2);
+  --k-select-bar-icon: #8ab4f8;
   --k-list-row-focus: rgba(255, 255, 255, 0.15);
   --k-list-rule: rgba(255, 255, 255, 0.1);
   --k-list-done-text: #9aa0a6;

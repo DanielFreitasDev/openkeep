@@ -14,6 +14,7 @@ import searchSvg from '../../assets/icons/search.svg?raw';
 import viewAgendaSvg from '../../assets/icons/view-agenda.svg?raw';
 import { useExtras } from '../../hooks/use-extras.js';
 import { patchSettings, settingsQuery } from '../../lib/queries.js';
+import { useSelectionStore } from '../../stores/selection.js';
 import { useUiStore } from '../../stores/ui.js';
 import { Icon } from '../Icon.js';
 import { headerButtonClass, IconButton } from '../IconButton.js';
@@ -23,6 +24,7 @@ import { SortMenu } from './SortMenu.js';
 
 export function TopBar() {
   const { t } = useTranslation('shell');
+  const selecting = useSelectionStore((s) => s.selected.size > 0);
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
   const setDrawerOpen = useUiStore((s) => s.setMobileDrawerOpen);
   const queryClient = useQueryClient();
@@ -88,7 +90,14 @@ export function TopBar() {
       {/* Desktop: Keep-web bar. Geometry mirrors keep.google.com box for box:
           an 8px inset row of three groups — menu + logo (232px), the search
           field with the three actions, and the account. */}
-      <header className="fixed inset-x-0 top-0 z-30 hidden h-(--topbar-h) bg-surface shadow-[inset_0_-1px_0_0_var(--outline-variant)] md:block">
+      {/* While notes are selected the selection bar takes the header's place,
+          as in Keep. Leaving the header painted underneath would also force
+          the bar's text off subpixel antialiasing (an overlapped layer). */}
+      <header
+        className={`fixed inset-x-0 top-0 z-30 hidden h-(--topbar-h) bg-surface shadow-[inset_0_-1px_0_0_var(--outline-variant)] ${
+          selecting ? '' : 'md:block'
+        }`}
+      >
         <div className="flex h-full justify-between p-2">
           <div className="flex w-[232px] shrink-0 items-center pr-[25px]">
             <IconButton

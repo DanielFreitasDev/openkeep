@@ -1,16 +1,15 @@
 import { Menu } from '@base-ui/react/menu';
 import { Popover } from '@base-ui/react/popover';
-import addAlertSvg from '@material-symbols/svg-700/outlined/add_alert.svg?raw';
-import archiveSvg from '@material-symbols/svg-700/outlined/archive.svg?raw';
-import closeSvg from '@material-symbols/svg-700/outlined/close.svg?raw';
-import pinSvg from '@material-symbols/svg-700/outlined/keep.svg?raw';
-import moreSvg from '@material-symbols/svg-700/outlined/more_vert.svg?raw';
-import paletteSvg from '@material-symbols/svg-700/outlined/palette.svg?raw';
-import type { FullNote, InviteRole, NoteColor } from '@openkeep/shared';
-import { NOTE_COLORS } from '@openkeep/shared';
+import type { FullNote, InviteRole, NoteBackground, NoteColor } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import addAlertSvg from '../../assets/icons/add-alert.svg?raw';
+import archiveSvg from '../../assets/icons/archive.svg?raw';
+import closeSvg from '../../assets/icons/close.svg?raw';
+import moreSvg from '../../assets/icons/more-vert-24.svg?raw';
+import pinSvg from '../../assets/icons/pin.svg?raw';
+import pinFilledSvg from '../../assets/icons/pin-filled.svg?raw';
 import { useCollaboratorMutations } from '../../hooks/use-collaborator-mutations.js';
 import { useExtras } from '../../hooks/use-extras.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
@@ -19,8 +18,9 @@ import { notesQuery } from '../../lib/notes-api.js';
 import { useSelectionStore } from '../../stores/selection.js';
 import { useUiStore } from '../../stores/ui.js';
 import { Icon } from '../Icon.js';
-import { IconButton, iconButtonClass } from '../IconButton.js';
+import { headerButtonClass } from '../IconButton.js';
 import { BulkLabelPicker } from '../labels/LabelPicker.js';
+import { PalettePopover } from '../notes/PalettePopover.js';
 import { ReminderPicker } from '../notes/ReminderPicker.js';
 import { ShareDialog } from '../notes/ShareDialog.js';
 
@@ -89,6 +89,9 @@ export function SelectionBar() {
     color: (color: NoteColor) => {
       for (const n of picked) m.patchState.mutate({ id: n.id, patch: { color } });
     },
+    background: (background: NoteBackground) => {
+      for (const n of picked) m.patchState.mutate({ id: n.id, patch: { background } });
+    },
     archive: () => {
       for (const n of picked)
         m.patchState.mutate({ id: n.id, patch: { archived: true, pinned: false } });
@@ -115,27 +118,64 @@ export function SelectionBar() {
     },
   };
 
+  const allPinned = picked.every((n) => n.pinned);
+  const first = picked[0];
+  const sharedColor =
+    first && picked.every((n) => n.color === first.color) ? first.color : 'default';
+  const sharedBackground =
+    first && picked.every((n) => n.background === first.background) ? first.background : 'none';
+
+  // Keep's selection bar, measured on keep.google.com: it takes the header's
+  // place, a 60px clear button and "n notas selecionadas" in Google Sans 22,
+  // then 44px actions on a 54px pitch in Keep's blue — pin, palette, remind,
+  // archive, more.
   return (
     <div
       data-testid="selection-bar"
-      className="fixed inset-x-0 top-0 z-40 flex h-(--topbar-h) items-center gap-1 border-b border-(--outline-variant) bg-surface px-2 max-md:pt-[env(safe-area-inset-top)] shadow-(--elevation-2)"
+      className="fixed inset-x-0 top-0 z-40 flex h-(--topbar-h) items-center bg-surface shadow-[inset_0_-1px_0_0_var(--outline-variant)] max-md:pt-[env(safe-area-inset-top)]"
     >
-      <IconButton svg={closeSvg} label={t('clearSelection')} onClick={clear} />
-      <span className="ml-1 font-medium text-lg text-on-surface">
+      <button
+        type="button"
+        aria-label={t('clearSelection')}
+        data-tooltip={t('clearSelection')}
+        className={`${headerButtonClass} ml-[5px] h-[60px] w-[60px] flex-none`}
+        onClick={clear}
+      >
+        <Icon svg={closeSvg} size={24} />
+      </button>
+      <span className="ml-[17px] truncate font-display text-(--k-menu-text) text-[22px] leading-7">
         {t('selectedCount', { count: selected.size })}
       </span>
-      <div className="ml-auto flex items-center gap-1 pr-1">
-        <IconButton svg={pinSvg} label={t('pinNote')} onClick={bulk.pin} />
-        {/* Six 48px targets do not fit a 360px phone: on mobile the reminder
-            lives in the overflow menu instead. */}
+      <div className="ml-auto flex flex-none items-center pr-[12px]">
+        <button
+          type="button"
+          aria-label={allPinned ? t('bulkUnpin') : t('bulkPin')}
+          data-tooltip={allPinned ? t('bulkUnpin') : t('bulkPin')}
+          className={barButtonClass}
+          onClick={bulk.pin}
+        >
+          <Icon svg={allPinned ? pinFilledSvg : pinSvg} size={24} />
+        </button>
+        <PalettePopover
+          color={sharedColor}
+          background={sharedBackground}
+          onColor={bulk.color}
+          onBackground={bulk.background}
+          triggerClassName={barButtonClass}
+          triggerStyle={{ width: 44, height: 44 }}
+          iconSize={24}
+          placement="bar"
+        />
+        {/* Five 44px targets crowd a 360px phone: there the reminder lives in
+            the overflow menu instead. */}
         <Popover.Root>
           <Popover.Trigger
             aria-label={t('reminders:addReminder')}
             data-tooltip={t('reminders:addReminder')}
-            className={`${iconButtonClass} max-md:hidden`}
-            style={{ width: 48, height: 48 }}
+            className={`${barButtonClass} max-md:hidden`}
+            style={{ width: 44, height: 44 }}
           >
-            <Icon svg={addAlertSvg} size={22} />
+            <Icon svg={addAlertSvg} size={24} />
           </Popover.Trigger>
           <Popover.Portal>
             <Popover.Positioner className="z-50" sideOffset={4} align="end">
@@ -145,50 +185,32 @@ export function SelectionBar() {
             </Popover.Positioner>
           </Popover.Portal>
         </Popover.Root>
-        <Popover.Root>
-          <Popover.Trigger
-            aria-label={t('backgroundOptions')}
-            data-tooltip={t('backgroundOptions')}
-            className={iconButtonClass}
-            style={{ width: 48, height: 48 }}
-          >
-            <Icon svg={paletteSvg} size={22} />
-          </Popover.Trigger>
-          <Popover.Portal>
-            <Popover.Positioner className="z-50" sideOffset={4} align="end">
-              <Popover.Popup className="rounded-lg border border-(--outline-variant) bg-surface p-2 shadow-(--elevation-3)">
-                <div className="flex max-w-56 flex-wrap gap-1.5">
-                  {NOTE_COLORS.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      aria-label={t(`color_${c}`)}
-                      data-tooltip={t(`color_${c}`)}
-                      className="h-8 w-8 rounded-full border border-(--outline) transition-transform hover:scale-110"
-                      style={{ background: `var(--note-${c})` }}
-                      onClick={() => bulk.color(c)}
-                    />
-                  ))}
-                </div>
-              </Popover.Popup>
-            </Popover.Positioner>
-          </Popover.Portal>
-        </Popover.Root>
-        <IconButton svg={archiveSvg} label={t('shell:navArchive')} onClick={bulk.archive} />
+        <button
+          type="button"
+          aria-label={t('archiveNote')}
+          data-tooltip={t('archiveNote')}
+          className={barButtonClass}
+          onClick={bulk.archive}
+        >
+          <Icon svg={archiveSvg} size={24} />
+        </button>
         <Menu.Root>
           <Menu.Trigger
             aria-label={t('more')}
             data-tooltip={t('more')}
-            className={iconButtonClass}
-            style={{ width: 48, height: 48 }}
+            className={barButtonClass}
+            style={{ width: 44, height: 44 }}
           >
-            <Icon svg={moreSvg} size={22} />
+            <Icon svg={moreSvg} size={24} />
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Positioner className="z-50" sideOffset={2} align="end">
               <Menu.Popup className="min-w-44 rounded-lg border border-(--outline-variant) bg-surface py-1.5 shadow-(--elevation-3)">
-                <Menu.Item className={menuItemClass} onClick={bulk.trash}>
-                  {t('deleteNote')}
+                <Menu.Item className={menuItemClass} onClick={() => setPanel('labels')}>
+                  {t('labels:addLabel')}
+                </Menu.Item>
+                <Menu.Item className={menuItemClass} onClick={bulk.copy}>
+                  {t('makeACopy')}
                 </Menu.Item>
                 <Menu.Item
                   className={`${menuItemClass} md:hidden`}
@@ -196,8 +218,8 @@ export function SelectionBar() {
                 >
                   {t('reminders:addReminder')}
                 </Menu.Item>
-                <Menu.Item className={menuItemClass} onClick={() => setPanel('labels')}>
-                  {t('labels:changeLabels')}
+                <Menu.Item className={menuItemClass} onClick={bulk.trash}>
+                  {t('deleteNote')}
                 </Menu.Item>
                 {/* Sharing several notes at once and merging them are OpenKeep
                     extras: Keep's selection menu has neither. */}
@@ -206,9 +228,6 @@ export function SelectionBar() {
                     {t('sharing:collaborator')}
                   </Menu.Item>
                 )}
-                <Menu.Item className={menuItemClass} onClick={bulk.copy}>
-                  {t('makeACopy')}
-                </Menu.Item>
                 {extras && mergeable.length > 1 && (
                   <Menu.Item className={menuItemClass} onClick={bulk.merge}>
                     {t('mergeNotes')}
@@ -257,3 +276,6 @@ export function SelectionBar() {
     </div>
   );
 }
+
+const barButtonClass =
+  'mx-[5px] inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-(--k-select-bar-icon) outline-none hover:bg-(--k-hover) focus-visible:bg-(--k-hover) data-[popup-open]:bg-(--k-hover)';

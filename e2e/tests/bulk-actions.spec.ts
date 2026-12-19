@@ -49,7 +49,7 @@ test('bulk labels: mixed selection shows an indeterminate box; one click applies
   await expect(page.getByText('2 selected')).toBeVisible();
 
   await bar(page).getByRole('button', { name: 'More', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Change labels' }).click();
+  await page.getByRole('menuitem', { name: 'Add label' }).click();
   const box = page.getByRole('checkbox', { name: 'Projects' });
   await expect(box).toBeChecked({ indeterminate: true });
 
@@ -62,7 +62,7 @@ test('bulk labels: mixed selection shows an indeterminate box; one click applies
 
   // Reopened, it is now fully checked; unchecking strips both notes.
   await bar(page).getByRole('button', { name: 'More', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Change labels' }).click();
+  await page.getByRole('menuitem', { name: 'Add label' }).click();
   await expect(page.getByRole('checkbox', { name: 'Projects' })).toBeChecked();
   await page.getByRole('checkbox', { name: 'Projects' }).uncheck();
   await page.keyboard.press('Escape');
