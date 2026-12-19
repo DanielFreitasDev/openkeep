@@ -61,6 +61,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   viewMode: 'grid',
   savedSearches: [],
   openkeepExtras: false,
+  dismissedTips: [],
 };
 
 /**

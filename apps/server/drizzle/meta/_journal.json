@@ -169,6 +169,13 @@
       "when": 1797632886616,
       "tag": "0023_openkeep-extras",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797666166850,
+      "tag": "0024_dismissed-tips",
+      "breakpoints": true
     }
   ]
 }

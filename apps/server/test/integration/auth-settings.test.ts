@@ -88,6 +88,7 @@ describe('auth & settings', () => {
       noteSort: 'manual',
       savedSearches: [],
       openkeepExtras: false,
+      dismissedTips: [],
     });
   });
 
@@ -125,6 +126,27 @@ describe('auth & settings', () => {
       sharingEnabled: false,
       noteSort: 'title',
     });
+  });
+
+  it("remembers Keep's one-time tips once dismissed, and only known ones", async () => {
+    const cookie = await t.signUp('tips@example.com', 'Tips');
+    const patch = await t.app.inject({
+      method: 'PATCH',
+      url: '/api/settings',
+      headers: { cookie },
+      payload: { dismissedTips: ['dark-theme-promo'] },
+    });
+    expect(patch.statusCode).toBe(200);
+    const read = await t.app.inject({ method: 'GET', url: '/api/settings', headers: { cookie } });
+    expect(read.json().dismissedTips).toEqual(['dark-theme-promo']);
+
+    const unknown = await t.app.inject({
+      method: 'PATCH',
+      url: '/api/settings',
+      headers: { cookie },
+      payload: { dismissedTips: ['no-such-tip'] },
+    });
+    expect(unknown.statusCode).toBe(400);
   });
 
   it('rejects invalid settings payloads with problem details', async () => {

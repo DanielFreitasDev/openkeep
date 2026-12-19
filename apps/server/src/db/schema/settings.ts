@@ -47,6 +47,12 @@ export const userSettings = pgTable(
      */
     openkeepExtras: boolean().notNull().default(false),
     /**
+     * Keep's one-time tips this account has dismissed (the dark-theme card,
+     * the list-indent band). Ids rather than booleans, so a new tip is a new
+     * id and not a new column.
+     */
+    dismissedTips: text().array().notNull().default(sql`'{}'::text[]`),
+    /**
      * scrypt hash of the optional PIN that unlocks protected notes, as a
      * shortcut for retyping the account password. Null = no PIN. Never part of
      * the settings DTO — setting or clearing it goes through /api/protection,

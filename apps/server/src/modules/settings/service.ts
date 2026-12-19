@@ -1,4 +1,5 @@
-import type { UserSettings, UserSettingsPatch } from '@openkeep/shared';
+import type { TipId, UserSettings, UserSettingsPatch } from '@openkeep/shared';
+import { TIP_IDS } from '@openkeep/shared';
 import { eq } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { userSettings } from '../../db/schema/settings.js';
@@ -20,6 +21,11 @@ function toDto(row: SettingsRow): UserSettings {
     noteSort: row.noteSort as UserSettings['noteSort'],
     savedSearches: row.savedSearches,
     openkeepExtras: row.openkeepExtras,
+    // A tip retired in a later release may still sit in the column: it no
+    // longer means anything to the client, so it is not sent.
+    dismissedTips: row.dismissedTips.filter((id): id is TipId =>
+      (TIP_IDS as readonly string[]).includes(id),
+    ),
   };
 }
 

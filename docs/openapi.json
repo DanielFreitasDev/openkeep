@@ -334,6 +334,17 @@
                     },
                     "openkeepExtras": {
                       "type": "boolean"
+                    },
+                    "dismissedTips": {
+                      "maxItems": 2,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dark-theme-promo",
+                          "list-indent"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -348,7 +359,8 @@
                     "viewMode",
                     "noteSort",
                     "savedSearches",
-                    "openkeepExtras"
+                    "openkeepExtras",
+                    "dismissedTips"
                   ],
                   "additionalProperties": false
                 }
@@ -446,6 +458,17 @@
                   },
                   "openkeepExtras": {
                     "type": "boolean"
+                  },
+                  "dismissedTips": {
+                    "maxItems": 2,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "dark-theme-promo",
+                        "list-indent"
+                      ]
+                    }
                   }
                 }
               }
@@ -539,6 +562,17 @@
                     },
                     "openkeepExtras": {
                       "type": "boolean"
+                    },
+                    "dismissedTips": {
+                      "maxItems": 2,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dark-theme-promo",
+                          "list-indent"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -553,7 +587,8 @@
                     "viewMode",
                     "noteSort",
                     "savedSearches",
-                    "openkeepExtras"
+                    "openkeepExtras",
+                    "dismissedTips"
                   ],
                   "additionalProperties": false
                 }

@@ -26,6 +26,13 @@ export const zViewMode = z.enum(['grid', 'list']);
  */
 export const zNoteSort = z.enum(['manual', 'edited', 'created', 'title']);
 
+/**
+ * Keep's one-time tips, each shown until it is dismissed: the dark-theme card
+ * on the board, and the band in a list note about indenting items.
+ */
+export const TIP_IDS = ['dark-theme-promo', 'list-indent'] as const;
+export const zTipId = z.enum(TIP_IDS);
+
 /** Keep's Settings dialog + reminder defaults + roaming view mode. */
 export const zUserSettings = z.object({
   addItemsToBottom: z.boolean(),
@@ -42,6 +49,8 @@ export const zUserSettings = z.object({
   savedSearches: z.array(zSavedSearch).max(LIMITS.savedSearchesPerUserMax),
   /** OpenKeep-only features in the UI (off = the Keep experience as is). */
   openkeepExtras: z.boolean(),
+  /** The one-time tips already dismissed on this account (the whole list on write). */
+  dismissedTips: z.array(zTipId).max(TIP_IDS.length),
 });
 
 export const zUserSettingsPatch = zUserSettings.partial();
@@ -50,6 +59,7 @@ export type SavedSearch = z.infer<typeof zSavedSearch>;
 export type NoteSort = z.infer<typeof zNoteSort>;
 export type UserSettings = z.infer<typeof zUserSettings>;
 export type UserSettingsPatch = z.infer<typeof zUserSettingsPatch>;
+export type TipId = z.infer<typeof zTipId>;
 
 /** Public instance metadata for the login page, plus instance-wide policy the UI states out loud. */
 export const zInstanceMeta = z.object({
