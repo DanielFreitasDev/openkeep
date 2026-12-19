@@ -3,11 +3,11 @@
   "generator": "scripts/parity/generate.mjs",
   "sources": {
     "docs/parity/MATRIX.md": {
-      "sha256": "53dfcb770dca3e8cb8970a67254d99a1ce773e5db976ca0270a4dd6d91f43a23",
-      "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+      "sha256": "cecde7b918c2355130a8b554885640a5baf0b32431ae130bb5945312b1226fca",
+      "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
     },
     "docs/ROADMAP.md": {
-      "sha256": "eebfa6cb9ee53d89b01a8502438172437fcdc9dce0ab76b51d95d56cb7f4a4ab",
+      "sha256": "d6cd2b3a814fb055b89abb5df6ed09c45251c8c864d26f3f4f07b891abf3e623",
       "revision": "9c903d5226450a61c4d06c32109bd95d8c367bdf"
     },
     "docs/parity/overlay.json": {
@@ -24,7 +24,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Shell",
         "line": 24,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Header",
@@ -80,7 +80,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Shell",
         "line": 25,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Header search",
@@ -136,7 +136,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Shell",
         "line": 26,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Header actions",
@@ -192,7 +192,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Shell",
         "line": 27,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Header actions",
@@ -243,7 +243,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Shell",
         "line": 28,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Header",
@@ -299,7 +299,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Shell",
         "line": 29,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Header",
@@ -350,7 +350,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Shell",
         "line": 30,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Gear menu",
@@ -407,7 +407,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Shell",
         "line": 31,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Header refresh",
@@ -464,7 +464,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Shell",
         "line": 32,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Header",
@@ -520,7 +520,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Shell",
         "line": 33,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Page",
@@ -576,7 +576,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Navigation drawer",
         "line": 39,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Drawer",
@@ -632,7 +632,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Navigation drawer",
         "line": 40,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Drawer",
@@ -688,7 +688,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Navigation drawer",
         "line": 41,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Drawer",
@@ -744,7 +744,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Navigation drawer",
         "line": 42,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Drawer",
@@ -806,7 +806,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Navigation drawer",
         "line": 43,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Drawer",
@@ -863,7 +863,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Navigation drawer",
         "line": 44,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Drawer",
@@ -919,7 +919,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Navigation drawer",
         "line": 45,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Drawer",
@@ -976,7 +976,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Typography",
         "line": 51,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "All chrome",
@@ -1032,7 +1032,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Typography",
         "line": 52,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Note text",
@@ -1088,7 +1088,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Typography",
         "line": 53,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Wordmark",
@@ -1144,7 +1144,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Typography",
         "line": 54,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Captions, footer",
@@ -1200,7 +1200,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer",
         "line": 60,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -1256,7 +1256,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer",
         "line": 61,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -1312,7 +1312,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer",
         "line": 62,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -1363,7 +1363,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer",
         "line": 63,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -1420,7 +1420,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer",
         "line": 64,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -1471,7 +1471,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 70,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -1533,7 +1533,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 71,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -1589,7 +1589,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 72,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -1646,7 +1646,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 73,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -1703,7 +1703,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 74,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -1759,7 +1759,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 75,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card",
@@ -1815,7 +1815,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 76,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card",
@@ -1871,7 +1871,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 77,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card",
@@ -1927,7 +1927,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 78,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card",
@@ -1983,7 +1983,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 79,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card",
@@ -2034,7 +2034,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 80,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card",
@@ -2091,7 +2091,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 81,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card",
@@ -2148,7 +2148,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 82,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card",
@@ -2205,7 +2205,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 83,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card",
@@ -2262,7 +2262,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 84,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card, editor",
@@ -2319,7 +2319,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 85,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card, editor, viewer, public page",
@@ -2391,7 +2391,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Board and cards",
         "line": 86,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Board",
@@ -2448,7 +2448,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "First mandatory scenario",
         "line": 92,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -2504,7 +2504,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "First mandatory scenario",
         "line": 93,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -2564,7 +2564,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "First mandatory scenario",
         "line": 94,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -2620,7 +2620,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Editor",
         "line": 100,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -2676,7 +2676,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Editor",
         "line": 101,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -2732,7 +2732,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Editor",
         "line": 102,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -2788,7 +2788,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Editor",
         "line": 103,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -2844,7 +2844,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Editor",
         "line": 104,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -2895,7 +2895,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Editor",
         "line": 105,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -2946,7 +2946,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Editor",
         "line": 106,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -3003,7 +3003,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Editor",
         "line": 107,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -3065,7 +3065,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Editor",
         "line": 108,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -3122,7 +3122,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Editor",
         "line": 109,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -3179,7 +3179,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Editor",
         "line": 110,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -3236,7 +3236,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "List ↔ text conversion",
         "line": 116,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card / editor",
@@ -3287,7 +3287,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "List ↔ text conversion",
         "line": 117,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card / editor",
@@ -3338,7 +3338,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "List ↔ text conversion",
         "line": 118,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card / editor",
@@ -3389,7 +3389,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "List ↔ text conversion",
         "line": 119,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card / editor",
@@ -3440,7 +3440,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Palette and tooltips",
         "line": 125,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card palette",
@@ -3491,7 +3491,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Palette and tooltips",
         "line": 126,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Palette colours",
@@ -3547,7 +3547,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Palette and tooltips",
         "line": 127,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Palette states",
@@ -3603,7 +3603,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Palette and tooltips",
         "line": 128,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Palette backgrounds",
@@ -3659,7 +3659,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Palette and tooltips",
         "line": 129,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Palette names",
@@ -3710,7 +3710,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Palette and tooltips",
         "line": 130,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Tooltip",
@@ -3761,7 +3761,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer, checklists, settings and labels",
         "line": 136,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Composer, text",
@@ -3812,7 +3812,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer, checklists, settings and labels",
         "line": 137,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Composer toolbar",
@@ -3863,7 +3863,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer, checklists, settings and labels",
         "line": 138,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Composer, list",
@@ -3914,7 +3914,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer, checklists, settings and labels",
         "line": 139,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor checklist",
@@ -3965,7 +3965,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer, checklists, settings and labels",
         "line": 140,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "List editor tip",
@@ -4032,7 +4032,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer, checklists, settings and labels",
         "line": 141,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Settings",
@@ -4040,7 +4040,7 @@
         "precondition": "Gear → Configurações",
         "action": "Open"
       },
-      "expected": "300×389 card at the centre over a `rgba(10,10,10,.6)`×.75 wash; Google Sans 22 title; blue Google Sans 14 heads; Google Sans 12 rows with 18px boxes at 54% (add to bottom, move checked, rich previews, dark theme; enable sharing); Cancelar / Salvar, nothing applied before Salvar",
+      "expected": "300×389 card at the centre over a `rgba(10,10,10,.6)`×.75 wash; Google Sans 22 title; blue Google Sans 14 heads; Google Sans 12 rows with 18px boxes at 54% (add to bottom, move checked, rich previews, dark theme; enable sharing); Cancelar / Salvar, nothing applied before Salvar *Help Center 3187168 says the morning, afternoon and evening default reminder times can be changed, and 6358550 names \"List behavior\", \"Enable sharing\", \"Display rich link previews\" and \"Enable Dark Mode\"; no reminder-time row was seen here.*",
       "current": "Same; OpenKeep sections (system theme, reminder times, protection, calendar, storage, danger zone) only with extras",
       "priority": "P1",
       "evidenceType": "observed",
@@ -4083,7 +4083,7 @@
         "file": "docs/parity/MATRIX.md",
         "section": "Composer, checklists, settings and labels",
         "line": 142,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Edit labels",
@@ -4128,13 +4128,64 @@
       "notes": null
     },
     {
+      "uid": "LAB-02",
+      "legacyId": "LAB-02",
+      "source": {
+        "file": "docs/parity/MATRIX.md",
+        "section": "Composer, checklists, settings and labels",
+        "line": 143,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+      },
+      "kind": "matrix-visual-functional",
+      "screen": "Edit labels, label picker",
+      "scenario": {
+        "precondition": "Account with 50 labels",
+        "action": "Create a 51st label"
+      },
+      "expected": "Help Center: \"You can have up to 50 labels.\" (\"É possível criar até 50 marcadores.\"); a label is added from More → \"Add label\" (\"Adicionar marcador\") or \"Change labels\" (\"Alterar marcadores\"), ticked in \"Label note\" (\"Marcar nota\") and created with \"Create\" (\"Criar\")",
+      "current": "Capped at 50 per account (`labelsPerUserMax`); the cap is in the API and listed in FEATURES and PARITY, but never compared with Keep's behavior at the cap",
+      "priority": "P3",
+      "evidenceType": "documented",
+      "evidenceNote": "— https://support.google.com/keep/answer/6191044 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRaw": "documented — https://support.google.com/keep/answer/6191044 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRefs": [],
+      "difference": {
+        "text": "What Keep shows at the cap (message, disabled \"Create\") was not observed",
+        "kind": "undeclared",
+        "declared": null
+      },
+      "implementation": {
+        "status": "pending",
+        "basis": "visual and functional are not yet validated"
+      },
+      "visual": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "functional": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "files": ["labels/EditLabelsDialog.tsx", "labels/LabelPicker.tsx"],
+      "tests": [],
+      "manualProofs": [],
+      "genericTestClaims": [],
+      "testRaw": "—",
+      "overlaps": [],
+      "notes": null
+    },
+    {
       "uid": "SEL-01",
       "legacyId": "SEL-01",
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Selection, cards, snackbar, header",
-        "line": 148,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 149,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Selection bar",
@@ -4184,8 +4235,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Selection, cards, snackbar, header",
-        "line": 149,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 150,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Selected card",
@@ -4235,8 +4286,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Selection, cards, snackbar, header",
-        "line": 150,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 151,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Snackbar",
@@ -4286,8 +4337,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Selection, cards, snackbar, header",
-        "line": 151,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 152,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Header",
@@ -4342,8 +4393,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Selection, cards, snackbar, header",
-        "line": 152,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 153,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Board keyboard",
@@ -4399,8 +4450,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Dark theme",
-        "line": 158,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 159,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Board",
@@ -4461,8 +4512,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Dark theme",
-        "line": 159,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 160,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -4523,8 +4574,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Dark theme",
-        "line": 160,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 161,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Menus and dialogs",
@@ -4585,8 +4636,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Dark theme",
-        "line": 161,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 162,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Selection bar",
@@ -4647,8 +4698,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Narrow windows",
-        "line": 170,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 171,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Header below 600px",
@@ -4704,8 +4755,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Narrow windows",
-        "line": 171,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 172,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Drawer below 600px",
@@ -4761,8 +4812,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Narrow windows",
-        "line": 172,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 173,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Board below 600px",
@@ -4828,8 +4879,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Narrow windows",
-        "line": 173,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 174,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Search in a narrow header",
@@ -4885,8 +4936,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Narrow windows",
-        "line": 174,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 175,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Header 600–1023px",
@@ -4941,8 +4992,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Narrow windows",
-        "line": 175,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 176,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Composer 600px+",
@@ -4997,8 +5048,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Narrow windows",
-        "line": 176,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 177,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor below 632px",
@@ -5053,8 +5104,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Narrow windows",
-        "line": 177,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 178,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Below 440px",
@@ -5120,8 +5171,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
-        "line": 183,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 184,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -5177,8 +5228,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
-        "line": 184,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 185,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Archive",
@@ -5234,8 +5285,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
-        "line": 185,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 186,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Reminders",
@@ -5296,8 +5347,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
-        "line": 186,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 187,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Label page",
@@ -5358,8 +5409,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
-        "line": 187,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 188,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Trash",
@@ -5410,13 +5461,64 @@
       "notes": null
     },
     {
+      "uid": "PAGE-05",
+      "legacyId": "PAGE-05",
+      "source": {
+        "file": "docs/parity/MATRIX.md",
+        "section": "Pages and views",
+        "line": 189,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+      },
+      "kind": "matrix-visual-functional",
+      "screen": "Address bar",
+      "scenario": {
+        "precondition": "Signed in",
+        "action": "Open the view addresses"
+      },
+      "expected": "Help Center (screen-reader guide): `keep.google.com/#home`, `#reminders`, `#archive`, `#trash` and `#label/<name>` open those views; a search result address can be bookmarked",
+      "current": "Path routes instead of hash ones: `/`, `/reminders`, `/archive`, `/trash`, `/label/<path>`, `/search?…`; no hash aliases; a note opens at `?note=<uuid>` (EDIT-07)",
+      "priority": "P3",
+      "evidenceType": "documented",
+      "evidenceNote": "— https://support.google.com/keep/answer/16914649 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRaw": "documented — https://support.google.com/keep/answer/16914649 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRefs": [],
+      "difference": {
+        "text": "Route format (as EDIT-07); the addresses are documented, not observed",
+        "kind": "undeclared",
+        "declared": null
+      },
+      "implementation": {
+        "status": "pending",
+        "basis": "visual and functional are not yet validated"
+      },
+      "visual": {
+        "status": "na",
+        "qualifier": null,
+        "declared": null,
+        "raw": "—"
+      },
+      "functional": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "files": ["routes/_shell.tsx"],
+      "tests": [],
+      "manualProofs": [],
+      "genericTestClaims": [],
+      "testRaw": "—",
+      "overlaps": [],
+      "notes": null
+    },
+    {
       "uid": "ROUTE-01",
       "legacyId": "ROUTE-01",
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
-        "line": 188,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 190,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Shell",
@@ -5477,8 +5579,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
-        "line": 189,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 191,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Search",
@@ -5539,8 +5641,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
-        "line": 190,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 192,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Shell",
@@ -5596,8 +5698,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
-        "line": 191,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 193,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Shell",
@@ -5653,8 +5755,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
-        "line": 192,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 194,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Shell",
@@ -5710,8 +5812,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 198,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 200,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Shortcuts dialog",
@@ -5772,8 +5874,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 199,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 201,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "List editor",
@@ -5781,7 +5883,7 @@
         "precondition": "Typing in an item",
         "action": "`Ctrl+O` / `Ctrl+P`; with Shift"
       },
-      "expected": "Next / previous item; Shift moves the item (O up, P down)",
+      "expected": "Next / previous item; Shift moves the item (O up, P down) *Help Center 12862970 lists `n`/`p` (next/previous list item) and `Shift+n`/`Shift+p` (move it) under Navigation, not `Ctrl+O`/`Ctrl+P`; this row observed the dialog.*",
       "current": "Same; n/p selection is an extra",
       "priority": "P2",
       "evidenceType": "observed",
@@ -5829,8 +5931,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 200,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 202,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -5838,7 +5940,7 @@
         "precondition": "Note open",
         "action": "`Ctrl+Shift+9`, `Ctrl+\\`, `Alt+F10` / `Ctrl+Alt+T`, `Ctrl+Alt+0/1/2`"
       },
-      "expected": "Toggle note/list; clear formatting; focus the toolbar; text styles",
+      "expected": "Toggle note/list; clear formatting; focus the toolbar; text styles *Help Center 12862970 and 16914649 document `Ctrl+Shift+8` for the checkbox toggle; this row observed `Ctrl+Shift+9` (OpenKeep accepts both).*",
       "current": "Same",
       "priority": "P2",
       "evidenceType": "observed",
@@ -5886,8 +5988,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 201,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 203,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Board",
@@ -5943,8 +6045,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 202,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 204,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Formatting bar",
@@ -6000,8 +6102,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 203,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 205,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Version history",
@@ -6067,8 +6169,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 204,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 206,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Composer \"More\"",
@@ -6124,8 +6226,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 205,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 207,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Version history, menus",
@@ -6180,8 +6282,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 206,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 208,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Search screen",
@@ -6189,7 +6291,7 @@
         "precondition": "Field focused, nothing typed",
         "action": "Look"
       },
-      "expected": "800px column of 640px square cards (white; #28292c dark) on the light elevation, 16px apart: \"Tipos\", \"Marcadores\", \"Coisas\", \"Cores\", each only when the notes carry it; 40px Roboto 15 medium titles; 157px tiles four to a card, 2px apart — types blue #1a73e8 (#8ab4f8 dark) with the icon at a quarter of the width and the caption from 80% down, labels grey #f5f5f5 (#3c4043); colours as 50px circles in eighths, the default among them once any note has a colour; the view toggle hidden",
+      "expected": "800px column of 640px square cards (white; #28292c dark) on the light elevation, 16px apart: \"Tipos\", \"Marcadores\", \"Coisas\", \"Cores\", each only when the notes carry it; 40px Roboto 15 medium titles; 157px tiles four to a card, 2px apart — types blue #1a73e8 (#8ab4f8 dark) with the icon at a quarter of the width and the caption from 80% down, labels grey #f5f5f5 (#3c4043); colours as 50px circles in eighths, the default among them once any note has a colour; the view toggle hidden *Help Center 2888263 lists five filters (\"Types\", \"Labels\", \"Things\", \"People\", \"Colors\" / \"Tipos\", \"Marcadores\", \"Coisas\", \"Pessoas\", \"Cores\"); a \"People\" card was not seen here, so it stays an extra until observed.*",
       "current": "Same, with \"Coisas\" classified on the client (SRCH-06); the People and operators cards and the Files type are extras",
       "priority": "P1",
       "evidenceType": "observed",
@@ -6242,8 +6344,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 207,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 209,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Search results",
@@ -6299,8 +6401,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 208,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 210,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Search, nothing found",
@@ -6356,8 +6458,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 209,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 211,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Drawer on the search screen",
@@ -6413,8 +6515,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 210,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 212,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Formatting bar",
@@ -6470,8 +6572,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 211,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 213,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Shortcuts dialog",
@@ -6526,8 +6628,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 212,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 214,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Search screen, narrow",
@@ -6582,8 +6684,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 213,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 215,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Search screen, Things",
@@ -6649,8 +6751,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 214,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 216,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Things tile order",
@@ -6711,8 +6813,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 215,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 217,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Things classification",
@@ -6773,8 +6875,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 216,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 218,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Tile \"Mais\" / \"Menos\"",
@@ -6835,8 +6937,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 217,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 219,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Category route",
@@ -6892,8 +6994,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 218,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 220,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "List card boxes",
@@ -6954,8 +7056,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 219,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 221,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Every view",
@@ -7016,8 +7118,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 220,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 222,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Label chip (editor)",
@@ -7073,8 +7175,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 221,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 223,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Top bar, selection bar, drawing header",
@@ -7130,8 +7232,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 222,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 224,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Checklist boxes",
@@ -7182,13 +7284,64 @@
       "notes": null
     },
     {
+      "uid": "A11Y-05",
+      "legacyId": "A11Y-05",
+      "source": {
+        "file": "docs/parity/MATRIX.md",
+        "section": "Keyboard shortcuts",
+        "line": 225,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+      },
+      "kind": "matrix-visual-functional",
+      "screen": "Banner, sidebar, main area",
+      "scenario": {
+        "precondition": "Screen reader or keyboard",
+        "action": "Move through the page; create a note; toggle checkboxes"
+      },
+      "expected": "Help Center (screen-reader guide): banner order Main menu, skip-to-main-content link, Search combo box, Search, Refresh, grid/list toggle, Settings, Google apps, Google Account; sidebar tabs Notes, Reminders, labels, Edit labels, Archive, Trash; main area starts at the \"Take a note\" combo box (initial focus), then \"New list\", \"New note with drawing\", \"New note with image\"; Ctrl + Enter saves a note and Escape cancels; the toggle is announced \"Checkboxes shown\" / \"Checkboxes hidden\"",
+      "current": "The card order is measured (CARD-07), headings and rail names too (A11Y-01, BUG-03); the banner and sidebar order, the composer's initial focus and role, and these announcements were not compared with this map",
+      "priority": "P2",
+      "evidenceType": "documented",
+      "evidenceNote": "— https://support.google.com/keep/answer/16914649 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRaw": "documented — https://support.google.com/keep/answer/16914649 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRefs": [],
+      "difference": {
+        "text": "Not measured on keep.google.com",
+        "kind": "undeclared",
+        "declared": null
+      },
+      "implementation": {
+        "status": "pending",
+        "basis": "visual and functional are not yet validated"
+      },
+      "visual": {
+        "status": "na",
+        "qualifier": null,
+        "declared": null,
+        "raw": "—"
+      },
+      "functional": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "files": ["shell/TopBar.tsx", "shell/Sidebar.tsx", "notes/Composer.tsx"],
+      "tests": [],
+      "manualProofs": [],
+      "genericTestClaims": [],
+      "testRaw": "—",
+      "overlaps": [],
+      "notes": null
+    },
+    {
       "uid": "EDIT-08",
       "legacyId": "EDIT-08",
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 223,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 226,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor \"More\"",
@@ -7239,13 +7392,64 @@
       "notes": null
     },
     {
+      "uid": "EDIT-09",
+      "legacyId": "EDIT-09",
+      "source": {
+        "file": "docs/parity/MATRIX.md",
+        "section": "Keyboard shortcuts",
+        "line": 227,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+      },
+      "kind": "matrix-visual-functional",
+      "screen": "Editor",
+      "scenario": {
+        "precondition": "The same note edited on two devices, one of them offline",
+        "action": "Reconnect"
+      },
+      "expected": "Help Center: a \"Fix conflicting edits\" (\"Corrigir edições conflitantes\") notification; click it, choose a version and \"Keep selected\" (\"Manter selecionadas\"), or \"Keep both\" (\"Manter as duas\")",
+      "current": "Not implemented: no conflict dialog. Writes merge field by field, last write wins (DECISIONS #10), and an offline outbox replays in order per note (DECISIONS #22)",
+      "priority": "P2",
+      "evidenceType": "documented",
+      "evidenceNote": "— https://support.google.com/keep/answer/6102239 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRaw": "documented — https://support.google.com/keep/answer/6102239 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRefs": [],
+      "difference": {
+        "text": "Missing: OpenKeep never asks which version to keep; Keep's trigger (offline or low-bandwidth edits) and exact dialog were not observed",
+        "kind": "undeclared",
+        "declared": null
+      },
+      "implementation": {
+        "status": "pending",
+        "basis": "visual and functional are not yet validated"
+      },
+      "visual": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "functional": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "files": [],
+      "tests": [],
+      "manualProofs": [],
+      "genericTestClaims": [],
+      "testRaw": "—",
+      "overlaps": [],
+      "notes": null
+    },
+    {
       "uid": "MENU-01",
       "legacyId": "MENU-01",
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 224,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 228,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Menus",
@@ -7301,8 +7505,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 225,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 229,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Card \"More\"",
@@ -7357,8 +7561,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
-        "line": 236,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 240,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "wording",
       "screen": "Note colours",
@@ -7418,8 +7622,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
-        "line": 237,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 241,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "wording",
       "screen": "Palette accessible names",
@@ -7479,8 +7683,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
-        "line": 238,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 242,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "wording",
       "screen": "Back arrows (narrow search field, reminder picker)",
@@ -7540,8 +7744,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
-        "line": 239,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 243,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "wording",
       "screen": "Drawer rows' accessible names",
@@ -7601,8 +7805,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
-        "line": 240,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 244,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "wording",
       "screen": "Pinned note's select mark",
@@ -7662,8 +7866,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
-        "line": 241,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 245,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "wording",
       "screen": "Settings",
@@ -7723,8 +7927,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
-        "line": 242,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 246,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "wording",
       "screen": "Creation tooltip",
@@ -7784,8 +7988,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
-        "line": 243,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 247,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "wording",
       "screen": "Search controls (pt-BR)",
@@ -7845,8 +8049,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
-        "line": 244,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 248,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "wording",
       "screen": "Trash action (pt-BR)",
@@ -7906,8 +8110,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
-        "line": 245,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 249,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "wording",
       "screen": "Google-only",
@@ -7967,8 +8171,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
-        "line": 246,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 250,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "wording",
       "screen": "Dark-theme card",
@@ -8028,8 +8232,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
-        "line": 247,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 251,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "wording",
       "screen": "List indent tip",
@@ -8089,8 +8293,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Bugs found and fixed along the way",
-        "line": 253,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 257,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "bug",
       "screen": "Board could not scroll after closing a note (v1.46.0–v1.47.0)",
@@ -8146,8 +8350,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Bugs found and fixed along the way",
-        "line": 254,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 258,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "bug",
       "screen": "Main-menu icon one shade too light",
@@ -8202,8 +8406,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Bugs found and fixed along the way",
-        "line": 255,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 259,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "bug",
       "screen": "Rail rows had no accessible name (links and \"Edit labels\" button)",
@@ -8259,8 +8463,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Bugs found and fixed along the way",
-        "line": 256,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 260,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "bug",
       "screen": "pt-BR editor and composer archive buttons read \"Arquivo\" (the page)",
@@ -8316,8 +8520,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
-        "line": 262,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 266,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "extras-gating",
       "screen": "Markdown as you type, markdown paste, `[[` links",
@@ -8384,8 +8588,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
-        "line": 263,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 267,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "extras-gating",
       "screen": "Formatting bar",
@@ -8441,8 +8645,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
-        "line": 264,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 268,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "extras-gating",
       "screen": "Ctrl+F find in note",
@@ -8504,8 +8708,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
-        "line": 265,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 269,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "extras-gating",
       "screen": "Share dialog",
@@ -8566,8 +8770,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
-        "line": 266,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 270,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "extras-gating",
       "screen": "Selection menu",
@@ -8623,8 +8827,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
-        "line": 267,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 271,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "extras-gating",
       "screen": "Settings",
@@ -8680,8 +8884,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
-        "line": 268,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 272,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "extras-gating",
       "screen": "Labels",
@@ -8741,8 +8945,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
-        "line": 269,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 273,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "extras-gating",
       "screen": "Board keyboard",
@@ -8798,8 +9002,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
-        "line": 270,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 274,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "extras-gating",
       "screen": "Saved searches",
@@ -8859,8 +9063,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
-        "line": 271,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 275,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "extras-gating",
       "screen": "Phone layout below 768px (search pill, 2-up grid, FAB, full-screen editor, bottom sheets, long-press)",
@@ -8926,8 +9130,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
-        "line": 272,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 276,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "extras-gating",
       "screen": "Earlier batches",
@@ -8977,8 +9181,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Reminders and sharing",
-        "line": 278,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 282,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Reminder menu",
@@ -8986,7 +9190,7 @@
         "precondition": "Card hovered",
         "action": "Click \"Criar lembrete\""
       },
-      "expected": "Square 302px box (1px `rgba(0,0,0,.2)`, menu shadow) at the button's corner: \"Lembrar depois\", a line on where reminders live, 35px Roboto 13 rows 5px apart (later today while ahead, tomorrow, next Monday) with the time right, \"Escolher data e hora\" behind a 15px clock; the pick view swaps in three underlined 250px fields (calendar; Manhã/Tarde/Final de tarde/Noite/Personalizado; repeat) and \"Salvar\"",
+      "expected": "Square 302px box (1px `rgba(0,0,0,.2)`, menu shadow) at the button's corner: \"Lembrar depois\", a line on where reminders live, 35px Roboto 13 rows 5px apart (later today while ahead, tomorrow, next Monday) with the time right, \"Escolher data e hora\" behind a 15px clock; the pick view swaps in three underlined 250px fields (calendar; Manhã/Tarde/Final de tarde/Noite/Personalizado; repeat) and \"Salvar\" *Help Center 3187168 names the entry \"Remind me\" (\"Lembrar-me\") and the picker \"Pick date & time\" (\"Escolher data e hora\") with time, date and recurrence, then \"Save\" and \"Close\".*",
       "current": "Same; OpenKeep says reminders are kept in OpenKeep (Keep: Google Tasks), and Keep's own line \"Os lembretes ficam salvos no Google Tarefas\" once the person turns on the Google Tasks sync (GOOG-03); Keep's \"O dia todo\" is not offered",
       "priority": "P2",
       "evidenceType": "observed",
@@ -9023,13 +9227,166 @@
       "notes": null
     },
     {
+      "uid": "REM-02",
+      "legacyId": "REM-02",
+      "source": {
+        "file": "docs/parity/MATRIX.md",
+        "section": "Reminders and sharing",
+        "line": 283,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+      },
+      "kind": "matrix-visual-functional",
+      "screen": "Reminder chip",
+      "scenario": {
+        "precondition": "A note with a reminder",
+        "action": "Click the reminder; delete it"
+      },
+      "expected": "Help Center: click \"Reminder time\" (\"Horário do lembrete\") at the bottom of the note to change the date or time; click the reminder, then \"Delete reminder\" (\"Excluir lembrete\"); archiving a note keeps its reminder",
+      "current": "The reminder chip on the card and in the editor opens the picker to edit or delete it (PARITY); archiving keeps the reminder (FEATURES)",
+      "priority": "P2",
+      "evidenceType": "documented",
+      "evidenceNote": "— https://support.google.com/keep/answer/3187168 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRaw": "documented — https://support.google.com/keep/answer/3187168 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRefs": [],
+      "difference": {
+        "text": "Keep's chip and menu labels were not observed (REM-01 measured only the creation menu)",
+        "kind": "undeclared",
+        "declared": null
+      },
+      "implementation": {
+        "status": "pending",
+        "basis": "visual and functional are not yet validated"
+      },
+      "visual": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "functional": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "files": ["notes/ReminderPicker.tsx"],
+      "tests": [],
+      "manualProofs": [],
+      "genericTestClaims": [],
+      "testRaw": "—",
+      "overlaps": [],
+      "notes": null
+    },
+    {
+      "uid": "REM-03",
+      "legacyId": "REM-03",
+      "source": {
+        "file": "docs/parity/MATRIX.md",
+        "section": "Reminders and sharing",
+        "line": 284,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+      },
+      "kind": "matrix-visual-functional",
+      "screen": "Reminders page",
+      "scenario": {
+        "precondition": "Reminders that belong to no note (made in Google Tasks or Assistant)",
+        "action": "Open Reminders"
+      },
+      "expected": "Help Center: a notification at the top with \"Review\" (\"Revisar\"); dismiss it or delete any reminder that is not attached to a note",
+      "current": "Not offered: every OpenKeep reminder belongs to a note, and no other app creates any",
+      "priority": "P3",
+      "evidenceType": "documented",
+      "evidenceNote": "— https://support.google.com/keep/answer/3187168 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRaw": "documented — https://support.google.com/keep/answer/3187168 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRefs": [],
+      "difference": {
+        "text": "integration: unattached reminders come from Google Tasks and Assistant",
+        "kind": "integration",
+        "declared": "integration"
+      },
+      "implementation": {
+        "status": "not-applicable",
+        "basis": "current: not applicable"
+      },
+      "visual": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "functional": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "files": [],
+      "tests": [],
+      "manualProofs": [],
+      "genericTestClaims": [],
+      "testRaw": "—",
+      "overlaps": [],
+      "notes": null
+    },
+    {
+      "uid": "REM-04",
+      "legacyId": "REM-04",
+      "source": {
+        "file": "docs/parity/MATRIX.md",
+        "section": "Reminders and sharing",
+        "line": 285,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+      },
+      "kind": "matrix-visual-functional",
+      "screen": "Reminder notification",
+      "scenario": {
+        "precondition": "A reminder comes due",
+        "action": "Wait"
+      },
+      "expected": "Help Center: the reminder notifies at the set date and time, and again 24 hours later (stated on the computer and Android tabs); Google Tasks, then Google Calendar, win when installed",
+      "current": "Not implemented: one push and one in-app toast at the due time, then snooze; no second notice after 24 hours",
+      "priority": "P3",
+      "evidenceType": "documented",
+      "evidenceNote": "— https://support.google.com/keep/answer/3187168 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRaw": "documented — https://support.google.com/keep/answer/3187168 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRefs": [],
+      "difference": {
+        "text": "Missing: whether keep.google.com's own notifications repeat was not observed",
+        "kind": "undeclared",
+        "declared": null
+      },
+      "implementation": {
+        "status": "pending",
+        "basis": "visual and functional are not yet validated"
+      },
+      "visual": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "functional": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "files": [],
+      "tests": [],
+      "manualProofs": [],
+      "genericTestClaims": [],
+      "testRaw": "—",
+      "overlaps": [],
+      "notes": null
+    },
+    {
       "uid": "SHARE-01",
       "legacyId": "SHARE-01",
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Reminders and sharing",
-        "line": 279,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 286,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Collaborator dialog",
@@ -9080,13 +9437,279 @@
       "notes": null
     },
     {
+      "uid": "SHARE-02",
+      "legacyId": "SHARE-02",
+      "source": {
+        "file": "docs/parity/MATRIX.md",
+        "section": "Reminders and sharing",
+        "line": 287,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+      },
+      "kind": "matrix-visual-functional",
+      "screen": "Shared note",
+      "scenario": {
+        "precondition": "A note shared between two accounts",
+        "action": "A collaborator labels, colours, archives or sets a reminder; the owner or a collaborator deletes"
+      },
+      "expected": "Help Center: anyone you share with \"can label, color, archive, or add reminders without changing the note for others\", so only you see your labels, colours and pins; deleting a shared note you own deletes it for everyone; deleting a note shared with you does not delete the owner's copy",
+      "current": "Same by design: pin, archive, colour, labels, reminder and order are per person (`note_members`); the owner's delete removes the note for all, a collaborator can only leave",
+      "priority": "P2",
+      "evidenceType": "documented",
+      "evidenceNote": "— https://support.google.com/keep/answer/6101196, https://support.google.com/keep/answer/16914649 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRaw": "documented — https://support.google.com/keep/answer/6101196, https://support.google.com/keep/answer/16914649 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRefs": [],
+      "difference": {
+        "text": "Asserted only by OpenKeep's own integration tests; never compared with Keep using two accounts",
+        "kind": "integration",
+        "declared": "integration"
+      },
+      "implementation": {
+        "status": "implemented",
+        "basis": "files listed"
+      },
+      "visual": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "functional": {
+        "status": "partial",
+        "qualifier": "OpenKeep side tested",
+        "declared": null,
+        "raw": "partial (OpenKeep side tested)"
+      },
+      "files": ["modules/sharing/", "modules/notes/service.ts"],
+      "tests": [
+        {
+          "ref": "collaboration.spec.ts",
+          "file": "e2e/tests/collaboration.spec.ts",
+          "title": null
+        },
+        {
+          "ref": "sharing-realtime.test.ts",
+          "file": "apps/server/test/integration/sharing-realtime.test.ts",
+          "title": null
+        }
+      ],
+      "manualProofs": [],
+      "genericTestClaims": [],
+      "testRaw": "`collaboration.spec.ts`, `sharing-realtime.test.ts`",
+      "overlaps": [],
+      "notes": null
+    },
+    {
+      "uid": "SHARE-03",
+      "legacyId": "SHARE-03",
+      "source": {
+        "file": "docs/parity/MATRIX.md",
+        "section": "Reminders and sharing",
+        "line": 288,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+      },
+      "kind": "matrix-visual-functional",
+      "screen": "Collaborator dialog",
+      "scenario": {
+        "precondition": "Typing in the add row",
+        "action": "Enter a Google Group"
+      },
+      "expected": "Help Center: \"Enter a name, email address, or Google Group\" (\"Digite um nome, endereço de e-mail ou Grupo do Google\")",
+      "current": "Not offered: only the email of an account registered on the instance, with no groups, name search or address book",
+      "priority": "P3",
+      "evidenceType": "documented",
+      "evidenceNote": "— https://support.google.com/keep/answer/6101196 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRaw": "documented — https://support.google.com/keep/answer/6101196 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRefs": [],
+      "difference": {
+        "text": "exclusion: groups and name suggestions come from Google Workspace and Contacts, which OpenKeep does not have",
+        "kind": "exclusion",
+        "declared": "exclusion"
+      },
+      "implementation": {
+        "status": "not-applicable",
+        "basis": "current: not applicable"
+      },
+      "visual": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "functional": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "files": [],
+      "tests": [],
+      "manualProofs": [],
+      "genericTestClaims": [],
+      "testRaw": "—",
+      "overlaps": [],
+      "notes": null
+    },
+    {
+      "uid": "SHARE-04",
+      "legacyId": "SHARE-04",
+      "source": {
+        "file": "docs/parity/MATRIX.md",
+        "section": "Reminders and sharing",
+        "line": 289,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+      },
+      "kind": "matrix-visual-functional",
+      "screen": "Collaborator dialog",
+      "scenario": {
+        "precondition": "Someone is invited",
+        "action": "Save the invitation"
+      },
+      "expected": "Help Center (screen-reader guide): \"Collaborators receive a notification email\"",
+      "current": "Not implemented: no email goes out on an invitation; the person finds the note on their board, live, when signed in (the server's mail is used for password reset and inbound notes only)",
+      "priority": "P3",
+      "evidenceType": "documented",
+      "evidenceNote": "— https://support.google.com/keep/answer/16914649 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRaw": "documented — https://support.google.com/keep/answer/16914649 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRefs": [],
+      "difference": {
+        "text": "Missing: Keep's email was not observed",
+        "kind": "undeclared",
+        "declared": null
+      },
+      "implementation": {
+        "status": "pending",
+        "basis": "visual and functional are not yet validated"
+      },
+      "visual": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "functional": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "files": [],
+      "tests": [],
+      "manualProofs": [],
+      "genericTestClaims": [],
+      "testRaw": "—",
+      "overlaps": [],
+      "notes": null
+    },
+    {
+      "uid": "SHARE-05",
+      "legacyId": "SHARE-05",
+      "source": {
+        "file": "docs/parity/MATRIX.md",
+        "section": "Reminders and sharing",
+        "line": 290,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+      },
+      "kind": "matrix-visual-functional",
+      "screen": "Collaborator dialog",
+      "scenario": {
+        "precondition": "A Google family exists",
+        "action": "\"Collaborators\" → \"Family group\" → \"Save\""
+      },
+      "expected": "Help Center: the note is shared with the whole family group, shows a \"Family group\" (\"Grupo familiar\") icon, and any family member can edit or delete it; needs a family created on Google",
+      "current": "Not offered: OpenKeep has no families (FEATURES lists Family groups as out of scope)",
+      "priority": "P3",
+      "evidenceType": "documented",
+      "evidenceNote": "— https://support.google.com/keep/answer/7313121 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRaw": "documented — https://support.google.com/keep/answer/7313121 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRefs": [],
+      "difference": {
+        "text": "exclusion: a Google Family feature",
+        "kind": "exclusion",
+        "declared": "exclusion"
+      },
+      "implementation": {
+        "status": "not-applicable",
+        "basis": "current: not applicable"
+      },
+      "visual": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "functional": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "files": [],
+      "tests": [],
+      "manualProofs": [],
+      "genericTestClaims": [],
+      "testRaw": "—",
+      "overlaps": [],
+      "notes": null
+    },
+    {
+      "uid": "SHARE-06",
+      "legacyId": "SHARE-06",
+      "source": {
+        "file": "docs/parity/MATRIX.md",
+        "section": "Reminders and sharing",
+        "line": 291,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+      },
+      "kind": "matrix-visual-functional",
+      "screen": "Shared note link",
+      "scenario": {
+        "precondition": "Signed in with another account, or the owner stopped sharing",
+        "action": "Open the note"
+      },
+      "expected": "Help Center: a \"Request access\" (\"Solicitar acesso\") alert; click it to ask the owner, or sign in with the account the note was shared with",
+      "current": "Not implemented: no request-access flow exists",
+      "priority": "P3",
+      "evidenceType": "documented",
+      "evidenceNote": "— https://support.google.com/keep/answer/6102239 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRaw": "documented — https://support.google.com/keep/answer/6102239 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRefs": [],
+      "difference": {
+        "text": "Missing: the alert was not observed",
+        "kind": "undeclared",
+        "declared": null
+      },
+      "implementation": {
+        "status": "pending",
+        "basis": "visual and functional are not yet validated"
+      },
+      "visual": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "functional": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "files": [],
+      "tests": [],
+      "manualProofs": [],
+      "genericTestClaims": [],
+      "testRaw": "—",
+      "overlaps": [],
+      "notes": null
+    },
+    {
       "uid": "GOOG-01",
       "legacyId": "GOOG-01",
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Google integrations",
-        "line": 287,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 299,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor, card",
@@ -9094,7 +9717,7 @@
         "precondition": "Note open (or card hovered)",
         "action": "More"
       },
-      "expected": "\"Copiar para o Google Docs\" after \"Mostrar caixas de seleção\" (and \"Capturar texto da imagem\" with an image), before \"Histórico de versões\"",
+      "expected": "\"Copiar para o Google Docs\" after \"Mostrar caixas de seleção\" (and \"Capturar texto da imagem\" with an image), before \"Histórico de versões\" *Help Center 6320648 documents \"Copy to Google Docs\" and \"Open Doc\" in English and \"Copiar para o Documentos Google\" and \"Abrir documento\" in pt-BR (the observed pt-BR menu reads \"Copiar para o Google Docs\").*",
       "current": "Same position in both menus; English \"Copy to Google Docs\" unverified",
       "priority": "P2",
       "evidenceType": "observed",
@@ -9142,8 +9765,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Google integrations",
-        "line": 288,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 300,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -9209,8 +9832,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Google integrations",
-        "line": 289,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 301,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Reminder menu, Google Tasks",
@@ -9276,8 +9899,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Google integrations",
-        "line": 290,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 302,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Account menu → Google",
@@ -9333,8 +9956,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Google integrations",
-        "line": 291,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 303,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Everywhere",
@@ -9385,13 +10008,229 @@
       "notes": null
     },
     {
+      "uid": "GOOG-06",
+      "legacyId": "GOOG-06",
+      "source": {
+        "file": "docs/parity/MATRIX.md",
+        "section": "Google integrations",
+        "line": 304,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+      },
+      "kind": "matrix-visual-functional",
+      "screen": "Google apps side panel",
+      "scenario": {
+        "precondition": "Gmail, Calendar, Drive, Docs or Slides open",
+        "action": "Show side panel → Keep"
+      },
+      "expected": "Help Center: \"Show side panel\" (\"Mostrar painel lateral\") at the bottom right, then \"Keep\" for \"Take a note\" or \"New list\"; \"Close\" and \"Hide side panel\" (\"Ocultar painel lateral\"); in Docs and Slides a note is dragged from the panel into the document",
+      "current": "Not offered: the panel lives inside Google's own apps (EN-10 keeps the \"Google apps\" panel out)",
+      "priority": "P3",
+      "evidenceType": "documented",
+      "evidenceNote": "— https://support.google.com/keep/answer/106237, https://support.google.com/keep/answer/7298487 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRaw": "documented — https://support.google.com/keep/answer/106237, https://support.google.com/keep/answer/7298487 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRefs": [],
+      "difference": {
+        "text": "exclusion: OpenKeep cannot appear inside Google's apps",
+        "kind": "exclusion",
+        "declared": "exclusion"
+      },
+      "implementation": {
+        "status": "not-applicable",
+        "basis": "current: not applicable"
+      },
+      "visual": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "functional": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "files": [],
+      "tests": [],
+      "manualProofs": [],
+      "genericTestClaims": [],
+      "testRaw": "—",
+      "overlaps": [],
+      "notes": null
+    },
+    {
+      "uid": "GOOG-07",
+      "legacyId": "GOOG-07",
+      "source": {
+        "file": "docs/parity/MATRIX.md",
+        "section": "Google integrations",
+        "line": 305,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+      },
+      "kind": "matrix-visual-functional",
+      "screen": "Docs or Slides",
+      "scenario": {
+        "precondition": "Text or an image highlighted",
+        "action": "Right-click → \"Save to Keep\""
+      },
+      "expected": "Help Center: \"Save to Keep\" (\"Salvar no Google Keep\") turns the highlighted text or image into a Keep note",
+      "current": "Not offered; the browser extension saves a selection from any page (CLIP-01)",
+      "priority": "P3",
+      "evidenceType": "documented",
+      "evidenceNote": "— https://support.google.com/keep/answer/7298487 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRaw": "documented — https://support.google.com/keep/answer/7298487 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRefs": [],
+      "difference": {
+        "text": "exclusion: the menu belongs to Google's editors",
+        "kind": "exclusion",
+        "declared": "exclusion"
+      },
+      "implementation": {
+        "status": "not-applicable",
+        "basis": "current: not applicable"
+      },
+      "visual": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "functional": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "files": [],
+      "tests": [],
+      "manualProofs": [],
+      "genericTestClaims": [],
+      "testRaw": "—",
+      "overlaps": [],
+      "notes": null
+    },
+    {
+      "uid": "CLIP-01",
+      "legacyId": "CLIP-01",
+      "source": {
+        "file": "docs/parity/MATRIX.md",
+        "section": "Browser extension",
+        "line": 313,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+      },
+      "kind": "matrix-visual-functional",
+      "screen": "Extension, right-click menu",
+      "scenario": {
+        "precondition": "Text or an image selected on a page",
+        "action": "Right-click"
+      },
+      "expected": "Help Center: \"Save image to Keep\" (\"Salvar imagem no Keep\") or \"Save selection to Keep\" (\"Salvar seleção no Keep\") creates a note",
+      "current": "One item, \"Save selection to OpenKeep\", shown for a text selection only; it keeps the page title, the source link and the selection as a quote. There is no item for an image",
+      "priority": "P3",
+      "evidenceType": "documented",
+      "evidenceNote": "— https://support.google.com/keep/answer/3003125 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRaw": "documented — https://support.google.com/keep/answer/3003125 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRefs": [],
+      "difference": {
+        "text": "Image saving is missing; the product name is OpenKeep's own brand",
+        "kind": "brand",
+        "declared": "brand"
+      },
+      "implementation": {
+        "status": "implemented",
+        "basis": "files listed"
+      },
+      "visual": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "functional": {
+        "status": "partial",
+        "qualifier": "selection only",
+        "declared": null,
+        "raw": "partial (selection only)"
+      },
+      "files": ["apps/extension/src/background.ts"],
+      "tests": [
+        {
+          "ref": "extension.spec.ts",
+          "file": "e2e/tests/extension.spec.ts",
+          "title": null
+        }
+      ],
+      "manualProofs": [],
+      "genericTestClaims": [],
+      "testRaw": "`extension.spec.ts`",
+      "overlaps": [],
+      "notes": null
+    },
+    {
+      "uid": "CLIP-02",
+      "legacyId": "CLIP-02",
+      "source": {
+        "file": "docs/parity/MATRIX.md",
+        "section": "Browser extension",
+        "line": 314,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+      },
+      "kind": "matrix-visual-functional",
+      "screen": "Extension, toolbar icon",
+      "scenario": {
+        "precondition": "Any page",
+        "action": "Click the icon; right-click the icon"
+      },
+      "expected": "Help Center: the Keep icon at the top right of the browser saves the web page; right-click it and \"New blank note\" (\"Nova nota em branco\") starts an empty note; since 5 December 2022 notes made in the extension no longer save by themselves, and notes tied to a URL open on keep.google.com",
+      "current": "The icon opens a popup (page title, link, the selection as a quote you can untick, your own text, one existing label) and \"Open note\"; `Alt+Shift+K` saves the page without opening it; no \"New blank note\" item",
+      "priority": "P3",
+      "evidenceType": "documented",
+      "evidenceNote": "— https://support.google.com/keep/answer/3003125 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRaw": "documented — https://support.google.com/keep/answer/3003125 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRefs": [],
+      "difference": {
+        "text": "The \"New blank note\" item is missing; Keep's popup was not observed (documented only)",
+        "kind": "undeclared",
+        "declared": null
+      },
+      "implementation": {
+        "status": "implemented",
+        "basis": "files listed"
+      },
+      "visual": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "functional": {
+        "status": "partial",
+        "qualifier": "page save only",
+        "declared": null,
+        "raw": "partial (page save only)"
+      },
+      "files": ["apps/extension/src/ui/popup.ts"],
+      "tests": [
+        {
+          "ref": "extension.spec.ts",
+          "file": "e2e/tests/extension.spec.ts",
+          "title": null
+        }
+      ],
+      "manualProofs": [],
+      "genericTestClaims": [],
+      "testRaw": "`extension.spec.ts`",
+      "overlaps": [],
+      "notes": null
+    },
+    {
       "uid": "PROMO-01",
       "legacyId": "PROMO-01",
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Onboarding and notices",
-        "line": 297,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 320,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Notes",
@@ -9452,8 +10291,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Onboarding and notices",
-        "line": 298,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 321,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -9509,8 +10348,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pictures and recordings (OCR, transcription)",
-        "line": 306,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 329,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor \"More\"",
@@ -9566,8 +10405,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pictures and recordings (OCR, transcription)",
-        "line": 307,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 330,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -9628,8 +10467,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pictures and recordings (OCR, transcription)",
-        "line": 308,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 331,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -9685,8 +10524,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pictures and recordings (OCR, transcription)",
-        "line": 309,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 332,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Search",
@@ -9694,7 +10533,7 @@
         "precondition": "Image uploaded, no action taken",
         "action": "Search a word that exists only in the image"
       },
-      "expected": "The note is found about a minute after the upload",
+      "expected": "The note is found about a minute after the upload *Help Center 2888263 says searching words in photos is \"Available in English only\" (\"disponível apenas em inglês\"); this measurement found Portuguese words, so that line is out of date or incomplete.*",
       "current": "Found a few seconds after the upload (a background job reads every image), accent-insensitive, on the server FTS and in the client search; deleting the image removes it; never across accounts",
       "priority": "P2",
       "evidenceType": "observed",
@@ -9747,8 +10586,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pictures and recordings (OCR, transcription)",
-        "line": 310,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 333,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -9804,8 +10643,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pictures and recordings (OCR, transcription)",
-        "line": 311,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 334,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor",
@@ -9866,8 +10705,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pictures and recordings (OCR, transcription)",
-        "line": 312,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 335,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Editor, note with pictures",
@@ -9928,13 +10767,64 @@
       "notes": null
     },
     {
+      "uid": "MEDIA-08",
+      "legacyId": "MEDIA-08",
+      "source": {
+        "file": "docs/parity/MATRIX.md",
+        "section": "Pictures and recordings (OCR, transcription)",
+        "line": 336,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+      },
+      "kind": "matrix-visual-functional",
+      "screen": "Editor, composer",
+      "scenario": {
+        "precondition": "Note with an image",
+        "action": "Remove one image"
+      },
+      "expected": "Help Center: open the note and click \"Remove\" (\"Remover\") at the bottom right corner of the photo; \"Add image\" (\"Adicionar imagem\") again for more photos; no size or count limit is stated",
+      "current": "A remove control on each picture (accessible name \"Remove image\"), in the open note and in the composer draft; one upload is capped at about 10 MB and 25 MP (OpenKeep's own validation)",
+      "priority": "P3",
+      "evidenceType": "documented",
+      "evidenceNote": "— https://support.google.com/keep/answer/6395566 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRaw": "documented — https://support.google.com/keep/answer/6395566 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRefs": [],
+      "difference": {
+        "text": "Keep's on-screen label, position and hover behavior were not observed; the Help Center labels are prose, not verified UI text",
+        "kind": "undeclared",
+        "declared": null
+      },
+      "implementation": {
+        "status": "pending",
+        "basis": "visual and functional are not yet validated"
+      },
+      "visual": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "functional": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "files": ["notes/NoteImages.tsx", "notes/Composer.tsx"],
+      "tests": [],
+      "manualProofs": [],
+      "genericTestClaims": [],
+      "testRaw": "—",
+      "overlaps": [],
+      "notes": null
+    },
+    {
       "uid": "DRAW-01",
       "legacyId": "DRAW-01",
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Drawing editor and picture viewer",
-        "line": 320,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 344,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Drawing editor toolbar and its panels",
@@ -10005,8 +10895,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Drawing editor and picture viewer",
-        "line": 321,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 345,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Drawing editor actions",
@@ -10077,8 +10967,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Drawing editor and picture viewer",
-        "line": 322,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 346,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Photo viewer → drawing editor",
@@ -10139,8 +11029,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Drawing editor and picture viewer",
-        "line": 323,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 347,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Photo viewer",
@@ -10206,13 +11096,189 @@
       "notes": null
     },
     {
+      "uid": "DRAW-04",
+      "legacyId": "DRAW-04",
+      "source": {
+        "file": "docs/parity/MATRIX.md",
+        "section": "Drawings, as the Help Center documents them",
+        "line": 355,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+      },
+      "kind": "matrix-visual-functional",
+      "screen": "Drawing screen",
+      "scenario": {
+        "precondition": "A note with a drawing open",
+        "action": "Look at the tools"
+      },
+      "expected": "Help Center: \"Select\" (\"Selecionar\"), \"Eraser\" (\"Borracha\"), \"Pen\" (\"Caneta\"), \"Marker\" (\"Marcador\"), \"Highlighter\" (\"Realce\") and \"Grid\" (\"Grade\"); pick a tool, then its \"Down arrow\" for colour and size",
+      "current": "Full-screen editor: pen, marker and highlighter (28 colours, 8 sizes), whole-stroke eraser and Clear page, lasso Select, grid paper (squares, dots, rules), undo and redo",
+      "priority": "P2",
+      "evidenceType": "documented",
+      "evidenceNote": "— https://support.google.com/keep/answer/6395656 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRaw": "documented — https://support.google.com/keep/answer/6395656 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRefs": [],
+      "difference": {
+        "text": "Keep's tool names, order and the colour and size counts were not observed",
+        "kind": "undeclared",
+        "declared": null
+      },
+      "implementation": {
+        "status": "pending",
+        "basis": "visual and functional are not yet validated"
+      },
+      "visual": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "functional": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "files": ["drawing/DrawingScreen.tsx"],
+      "tests": [
+        {
+          "ref": "drawing.spec.ts",
+          "file": "e2e/tests/drawing.spec.ts",
+          "title": null
+        }
+      ],
+      "manualProofs": [],
+      "genericTestClaims": [],
+      "testRaw": "`drawing.spec.ts`",
+      "overlaps": [],
+      "notes": null
+    },
+    {
+      "uid": "DRAW-05",
+      "legacyId": "DRAW-05",
+      "source": {
+        "file": "docs/parity/MATRIX.md",
+        "section": "Drawings, as the Help Center documents them",
+        "line": 356,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+      },
+      "kind": "matrix-visual-functional",
+      "screen": "Drawing screen",
+      "scenario": {
+        "precondition": "A new drawing",
+        "action": "Save, leave, reopen, remove"
+      },
+      "expected": "Help Center: \"Back\" (\"Voltar\") saves the drawing and \"Done\" (\"Concluído\") at the bottom right closes the note; clicking the drawing in the note edits it; \"Remove\" (\"Remover\") deletes it; drawing near the bottom of the screen and scrolling up enlarges the area",
+      "current": "The back arrow leaves and saves; a drawing re-opens with its strokes; an untouched one is discarded (\"Empty note discarded\"); New drawing, Export as image and Delete current drawing sit in the menu; the page grows under a pen held at the bottom (up to 8192px)",
+      "priority": "P2",
+      "evidenceType": "documented",
+      "evidenceNote": "— https://support.google.com/keep/answer/6395656 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRaw": "documented — https://support.google.com/keep/answer/6395656 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRefs": [],
+      "difference": {
+        "text": "Where Keep puts Remove, whether it has a menu of its own and how its area grows were not observed",
+        "kind": "undeclared",
+        "declared": null
+      },
+      "implementation": {
+        "status": "pending",
+        "basis": "visual and functional are not yet validated"
+      },
+      "visual": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "functional": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "files": ["drawing/DrawingScreen.tsx"],
+      "tests": [
+        {
+          "ref": "drawing.spec.ts",
+          "file": "e2e/tests/drawing.spec.ts",
+          "title": null
+        },
+        {
+          "ref": "drawings.test.ts",
+          "file": "apps/server/test/integration/drawings.test.ts",
+          "title": null
+        }
+      ],
+      "manualProofs": [],
+      "genericTestClaims": [],
+      "testRaw": "`drawing.spec.ts`, `drawings.test.ts`",
+      "overlaps": [],
+      "notes": null
+    },
+    {
+      "uid": "DRAW-06",
+      "legacyId": "DRAW-06",
+      "source": {
+        "file": "docs/parity/MATRIX.md",
+        "section": "Drawings, as the Help Center documents them",
+        "line": 357,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
+      },
+      "kind": "matrix-visual-functional",
+      "screen": "Editor",
+      "scenario": {
+        "precondition": "A note with an image",
+        "action": "Draw on the image"
+      },
+      "expected": "Help Center: click the image, then \"Pen\" (\"Caneta\") at the top right and draw; the ink is taken off with the arrow next to \"Eraser\" (\"Borracha\")",
+      "current": "\"Draw on image\": the drawing takes the photo's shape, the note shows the annotated version in the photo's place, the original stays attached and the ink stays editable (deleting the drawing brings the photo back)",
+      "priority": "P3",
+      "evidenceType": "documented",
+      "evidenceNote": "— https://support.google.com/keep/answer/6395656 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRaw": "documented — https://support.google.com/keep/answer/6395656 (pt-BR and en, computer tab, read 2026-12-19)",
+      "evidenceRefs": [],
+      "difference": {
+        "text": "The Help Center steps (Pen at the top right, removing ink from the eraser's arrow) were not compared with OpenKeep's flow",
+        "kind": "undeclared",
+        "declared": null
+      },
+      "implementation": {
+        "status": "pending",
+        "basis": "visual and functional are not yet validated"
+      },
+      "visual": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "functional": {
+        "status": "pending",
+        "qualifier": null,
+        "declared": null,
+        "raw": "pending"
+      },
+      "files": ["drawing/DrawingScreen.tsx"],
+      "tests": [
+        {
+          "ref": "drawing.spec.ts",
+          "file": "e2e/tests/drawing.spec.ts",
+          "title": null
+        }
+      ],
+      "manualProofs": [],
+      "genericTestClaims": [],
+      "testRaw": "`drawing.spec.ts`",
+      "overlaps": [],
+      "notes": null
+    },
+    {
       "uid": "EXTRA-01",
       "legacyId": "EXTRA-01",
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras switch",
-        "line": 329,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 363,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "Account menu",
@@ -10273,8 +11339,8 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras switch",
-        "line": 330,
-        "revision": "9e57d64afd4792beed5d44c42fa21da310ba82ec"
+        "line": 364,
+        "revision": "19c401a837e3cdcfef332a658d7890d172bcae45"
       },
       "kind": "matrix-visual-functional",
       "screen": "All",

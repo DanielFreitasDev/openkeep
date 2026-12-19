@@ -215,4 +215,4 @@ Native `display: grid-lanes` masonry when cross-browser (used where supported si
 
 ## Out of scope
 
-Google Calendar, the Google apps side panel and Assistant, Family groups, location reminders (discontinued in Keep itself), native mobile apps, Keep enterprise API compatibility.
+Google Calendar, the Google apps side panel and "Save to Keep" in Docs and Slides, Assistant and Gemini on mobile, Family groups and Google Groups, location reminders (Keep web offers no place option: reminder menu observed 2026-12-19; the Help Center lists only time and recurring reminders), native mobile apps, an end-to-end encrypted vault, math in notes, Keep enterprise API compatibility. Copy to Google Docs and reminders in Google Tasks are *not* here: they ship (see "Google integrations"). Reasons and evidence: [ROADMAP.md](ROADMAP.md) §4; matrix rows REM-03, SHARE-03, SHARE-05, GOOG-06 and GOOG-07.

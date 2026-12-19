@@ -1499,17 +1499,61 @@ traffic going through the normal REST (the same path as MCP, DECISIONS #20).
 
 Recorded so we don't rehash it from scratch. Reopen only with real demand.
 
+**Reassessed on 2026-12-19** against Keep web and against what the project commits to. Two kinds of
+evidence, kept apart: *documented* is the Google Keep Help Center, computer tab, read in pt-BR and en
+(33 articles per language, answers `support.google.com/keep/answer/<id>`); *observed* is keep.google.com
+itself on 2026-12-19: the reminder menu offers only "Later today", "Tomorrow", "Next week" and
+"Pick date & time" and says reminders are saved in Google Tasks; the note's More menu has "Copy to Google Docs";
+there is no vault and no math feature on the web. "Commitment" means a roadmap item, a FEATURES entry or a
+PARITY row that promises it. The Help Center coverage that backs this section is in the MATRIX rows named below.
+
+Each entry keeps the original 2026-07 reasoning, then states its state today.
+
 - **End-to-end encryption (E2EE)** — incompatible with the heart of the product: FTS in
   Postgres, thumbnails, SSRF-safe link previews, ts_headline, server-side MCP. Joplin pays this
   price by giving up server-side search. A realistic path if it ever matters: a separate E2EE "vault"
   for sensitive notes (no search/preview). Item 3.3 "PIN" covers the common use case.
+  **Reassessed 2026-12-19 — still out of scope.** *Keep web:* no vault and no encryption feature (observed;
+  none of the 33 Help Center articles describes one). *Documented:* the Help Center says a Keep note
+  shared in Google Messages is hosted by Google Keep under Google's terms, not covered by the end-to-end
+  encryption of chat messages (article 18080385). *Project:* not a commitment. The shipped answer is "Protect note" (3.3, PARITY): hidden, not
+  encrypted. The reasons above still hold, and there is no Keep behavior to match.
 - **Math functions in notes** (Apple Notes does it) — outside the product's character.
+  **Reassessed 2026-12-19 — still out of scope.** *Keep web:* no math feature (observed; none in the Help
+  Center). *Project:* not a commitment; it came from the research on what Keep lacks and Apple Notes has
+  (see the research sources), not from anything Keep does.
 - **Location-based reminders** — Keep itself discontinued them; FEATURES.md already marks it out of
   scope.
+  **Reassessed 2026-12-19 — still out of scope, and now with evidence.** *Keep web:* the reminder menu has no
+  place option (observed). *Documented:* the reminders article (3187168), computer and Android tabs, lists
+  time and recurring reminders only, and says a reminder can be checked in Google Tasks, Google Calendar and Keep; the one trace of
+  places is "location" among the fields of exported Google Reminders data (9843407), i.e. old data, not a
+  control. "Discontinued" is our reading of that silence: no Help Center page says it. *Project:* not a
+  commitment; FEATURES "Out of scope" says so. Pointers: MATRIX REM-01..04.
 - **Native apps (stores)** — the bet is PWA + a mobile layer (DECISIONS #23). Reevaluate a Capacitor
   wrapper only if the share target (3.4) isn't enough.
+  **Reassessed 2026-12-19 — still out of scope; nothing on the web to match.** *Keep web:* Keep's native apps
+  exist (the Help Center has Android and iPhone/iPad tabs), but what only they offer is not on the web:
+  the Android home-screen widgets (13302793), Keep Notes in Google Messages (18080385, Android only),
+  Gemini lists and titles (15222789, 14626262, Android and Pixel, the list feature ends in January 2027) and
+  voice notes (17499364, Android). *Project:* not a commitment; the PWA, its share target and manifest
+  shortcuts (3.4) and the phone layout (DECISIONS #23, #41, MATRIX EXT-11) stay the answer.
 - **Google integrations (Docs/Calendar/Assistant)** — out of scope by definition.
+  **Reassessed 2026-12-19 — split, and the entry's premise no longer holds.** The "by definition" was reversed for two
+  hooks that Keep web itself has, for instances whose operator configured a Google client: *Copy to Google Docs*
+  (observed in Keep's More menu; documented in 6320648) and *reminders in Google Tasks* (observed: the reminder menu
+  says so; documented in 3187168). Both are **implemented** (3.4, done on 2026-12-19; DECISIONS #54; MATRIX
+  GOOG-01..05). Still **out of scope**, each with its row: Google Calendar (Keep web has no Calendar control
+  of its own; the Help Center only says a reminder can be checked in Calendar, and OpenKeep's Tasks sync
+  already puts the due date in Google Tasks; its own .ics feed is an extra), Assistant and Gemini (documented only on mobile: voice notes,
+  lists, titles), the Google apps side panel and "Save to Keep" in Docs and Slides (documented in 106237 and
+  7298487; GOOG-06, GOOG-07), Family groups and Google Groups (7313121, 6101196; SHARE-05, SHARE-03).
+  *Project:* the two hooks are commitments kept (FEATURES "Google integrations"); nothing else here is.
 - **CORS/cross-origin API** — never (DECISIONS #8); external integrations use a server-to-server PAT.
+  **Reassessed 2026-12-19 — still never.** *Keep web:* nothing to match; the 33 Help Center articles describe no
+  API or cross-origin use. *Project:* a security decision, not a
+  parity one, and not a commitment to revisit: integrations have the PAT, MCP and signed webhooks, and the
+  browser extension works without CORS (Chrome sends `Sec-Fetch-Site: none`, ROADMAP 3.4, DECISIONS #42).
 
 ---
 
