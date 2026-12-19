@@ -120,11 +120,29 @@ word counts, public links) turn the extras switch on first.
   weekday times, clock glyph) and the collaborator dialog. Keep's dialog shows
   the owner's name and address: that row is masked in every capture.
 
+## Batch 4 — composer, checklists, settings, labels and the extras switch (2026-12-18)
+
+- **Composer.** Text and list modes rebuilt to Keep's measurements; the open
+  box's shadow turned out to be two stacked boxes (card shadow + a deeper
+  drop), and the body hint needs its own layer to get Keep's greyscale
+  antialiasing. Title, body and toolbar now match within 0.05%.
+- **Checklists.** Editor and composer rows follow Keep's row box for box;
+  the composer's rows match pixel for pixel. Keep's list editor shows a
+  one-time "Para recuar…" tip (ONB-02, pending a per-account flag).
+- **Settings and Edit labels.** Both rebuilt to Keep's 300px cards with
+  Keep's wording; Settings now applies on Save only.
+- **Extras.** Markdown typing/paste, `[[` links, the widened formatting bar,
+  Ctrl+F, permission levels, public links, bulk sharing/merge, OpenKeep's
+  settings sections and the label tree now wait behind the switch (matrix
+  EXT-01..08), each with an e2e test for Keep's default.
+- **Test data.** A label "okp-teste" now exists in both accounts (Keep's
+  delete is permanent, so it stays). Capture tools mask the account identity;
+  29 earlier evidence files were scrubbed.
+
 ## Next
 
-1. Reminder menu and collaborator dialog (REM-01, SHARE-01); card toolbar
-   pressed states, card select and the snackbars; the composer's expanded
-   state (text and list).
+1. Reminder menu and picker (REM-01), collaborator dialog (SHARE-01), card
+   select and pressed states, snackbars, the one-time tips (ONB-02, PROMO-01).
 2. Gate the remaining OpenKeep-only features behind the extras switch.
 3. Narrow widths: Keep web shows its desktop layout squeezed (rail sidebar,
    full-width single column, horizontal overflow at 390px) — replace the

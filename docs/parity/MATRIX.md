@@ -117,6 +117,31 @@ brackets, of pixels off by more than 40/255), same data in both apps.
 | PAL-05 | Palette names | — | Hover a swatch | pt-BR: Padrão, Vermelho, Laranja, Amarelo, Verde, Verde-azulado, Azul, Azul-escuro, Roxo, Rosa, Marrom, Cinza; backgrounds Padrão, Mercado, Comida, Música, Receitas, Notas, Lugares, Viagem, Vídeo, Comemoração; row labels "1 de 2: cor: 12 opções…" | Same (EN mirrors: Red, Orange, …, Gray) | observed (pt-BR); EN unverified | none in pt-BR | P2 | `locales/*/notes.json` | e2e | validated (pt-BR) | validated |
 | TIP-01 | Tooltip | Pointer on a toolbar button | Hover | Bubble right off the button's foot (gap 0), centred on whole pixels, `rgba(60,64,67,.9)`, no shadow, radius 4, padding 4/8, white Roboto 12/16 w400, 0.3px tracking | Same; 0.56% of pixels above 40 (glyph rendering) | observed | Glyph anti-aliasing | P1 | `Tooltip.tsx` | e2e | validated | validated |
 
+## Composer, checklists, settings and labels
+
+| ID | Screen | Precondition | Action | Expected (Keep) | Current (OpenKeep) | Evidence | Difference | Priority | Files | Test | Visual | Functional |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| COMP-01 | Composer, text | Board | Click "Criar uma nota…" | 600×129, 1px `#e0e0e0` border, the card shadow under a `0 3px 5px rgba(0,0,0,.2)` drop; Google Sans 20/24 title (41px row), 34px pin 5px down 12px in; body hint on its own layer (greyscale AA) | Same | observed | Title 0.05%, body 0.00%, toolbar 0.00% (none above 40) | P1 | `notes/Composer.tsx`, `app.css` | e2e | validated | validated |
+| COMP-02 | Composer toolbar | Expanded | Look | format, palette, remind, collaborator, image, more, undo, redo on a 50px pitch; no archive; "Fechar" 15px off the edge | Same; archive is an extra | observed | Format is disabled in list mode (Keep formats list items) | P1 | `notes/Composer.tsx` | e2e | validated | partial |
+| COMP-03 | Composer, list | Board | Click "Nova lista" | One focused 38px row (rules at 15% black, handle, box, ×) then "+ Item da lista"; 600×175 | Same | observed | Rows 0.00%; Keep's undo is already enabled | P1 | `notes/Composer.tsx` | e2e | validated | partial |
+| LIST-01 | Editor checklist | List note open | Look | 36px rows between 1px rules shown while focused (`rgba(0,0,0,.15)`); 24px handle 54%, 18px box at +24, Google Sans Text 14.67/24 at +53 (500px), 26px delete at the right edge on hover/focus; "+ Item da lista" 38px at 71%; 570px rule, Google Sans 15 "n itens concluídos", ticked rows at 71% | Same | observed | Title 0.01%, header 0.00%, ticked row 0.02%; rows 1.9% from Keep's half-pixel dialog top | P1 | `notes/ChecklistEditor.tsx` | e2e | validated | validated |
+| ONB-02 | List editor tip | First list opened | Look | Blue band under the toolbar: "Para recuar, arraste os itens da sua lista ou use o atalho CTRL + ]." with "Entendi" | Not implemented (needs a per-account flag) | observed | Missing one-time tip | P3 | — | — | pending | pending |
+| SET-01 | Settings | Gear → Configurações | Open | 300×389 card at the centre over a `rgba(10,10,10,.6)`×.75 wash; Google Sans 22 title; blue Google Sans 14 heads; Google Sans 12 rows with 18px boxes at 54% (add to bottom, move checked, rich previews, dark theme; enable sharing); Cancelar / Salvar, nothing applied before Salvar | Same; OpenKeep sections (system theme, reminder times, protection, calendar, storage, danger zone) only with extras | observed | Rows 0.88% (box glyph AA); buttons and wash 0.00% | P1 | `shell/SettingsDialog.tsx` | e2e | validated | validated |
+| LAB-01 | Edit labels | Drawer → Editar marcadores | Open | Square 300px card, Google Sans 16 title, 26px rows on a 45px pitch: ×/+, "Criar novo marcador" (188px), ✓; each label: tag (bin on hover), name, pencil (✓ while renaming); A to Z; delete asks "Excluiremos esse marcador…"; "Concluído" over a `#dadce0` rule | Same; colours, emoji, nesting and manual order only with extras | observed | Title, label row, footer 0.00%; create row half-pixel AA | P1 | `labels/EditLabelsDialog.tsx`, `shell/Sidebar.tsx` | e2e | validated | validated |
+
+## OpenKeep extras gating
+
+| ID | Feature | Default (extras off) | With extras | Test |
+|---|---|---|---|---|
+| EXT-01 | Markdown as you type, markdown paste, `[[` links | Off; `#label` quick-labeling stays (Keep has it) | On | `notes-core.spec.ts` (Keep default), `markdown`, `note-links` |
+| EXT-02 | Formatting bar | Keep's seven buttons | + H3, strike, lists, quote, code, link, rule, table | `notes-core.spec.ts` |
+| EXT-03 | Ctrl+F find in note | The browser's | OpenKeep's find bar | `notes-core.spec.ts`, `find-in-note` |
+| EXT-04 | Share dialog | Collaborators can all edit; no public link | Permission levels, public link | `collaboration`, `public-link` |
+| EXT-05 | Selection menu | Keep's items | + bulk collaborator, merge | `bulk-actions` |
+| EXT-06 | Settings | Keep's sections | + system theme, reminder times, protection, calendar feed, storage, danger zone | `checklists.spec.ts` (Keep default) |
+| EXT-07 | Labels | A to Z, plain | Tree, colours, emoji, manual order | `labels-search` |
+| EXT-08 | Earlier batches | Sort menu, templates, protect, .md, print, file attachments, recording, word counts, list-item selection, list → bullets, composer archive | On | various |
+
 ## Reminders and sharing (measured, not yet rebuilt)
 
 | ID | Screen | Precondition | Action | Expected (Keep) | Current (OpenKeep) | Evidence | Difference | Priority | Files | Test | Visual | Functional |
