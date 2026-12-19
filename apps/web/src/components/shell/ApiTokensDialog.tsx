@@ -2,10 +2,10 @@ import { Dialog } from '@base-ui/react/dialog';
 import type { ApiTokenWithSecret } from '@openkeep/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { enUS, ptBR } from 'date-fns/locale';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTokenMutations } from '../../hooks/use-token-mutations.js';
+import { dateFnsLocale } from '../../lib/dates.js';
 import { oauthConnectionsQuery, revokeConnectionApi } from '../../lib/oauth-api.js';
 import { tokensQuery } from '../../lib/tokens-api.js';
 import { useUiStore } from '../../stores/ui.js';
@@ -33,7 +33,7 @@ export function ApiTokensDialog() {
 
   if (activeDialog !== 'api-tokens') return null;
 
-  const dateLocale = i18n.language.startsWith('pt') ? ptBR : enUS;
+  const dateLocale = dateFnsLocale(i18n.language);
   const stamp = (iso: string) => format(new Date(iso), 'PP', { locale: dateLocale });
 
   const close = () => {

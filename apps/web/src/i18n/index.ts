@@ -1,89 +1,39 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import enAdmin from './locales/en/admin.json';
-import enApiTokens from './locales/en/apiTokens.json';
-import enAuth from './locales/en/auth.json';
-import enCommon from './locales/en/common.json';
-import enDrawing from './locales/en/drawing.json';
-import enEditor from './locales/en/editor.json';
-import enImportExport from './locales/en/importExport.json';
-import enLabels from './locales/en/labels.json';
-import enNotes from './locales/en/notes.json';
-import enOauth from './locales/en/oauth.json';
-import enReminders from './locales/en/reminders.json';
-import enSearch from './locales/en/search.json';
-import enSettings from './locales/en/settings.json';
-import enSharing from './locales/en/sharing.json';
-import enShell from './locales/en/shell.json';
-import enShortcuts from './locales/en/shortcuts.json';
-import enTrash from './locales/en/trash.json';
-import enWebhooks from './locales/en/webhooks.json';
-import ptAdmin from './locales/pt-BR/admin.json';
-import ptApiTokens from './locales/pt-BR/apiTokens.json';
-import ptAuth from './locales/pt-BR/auth.json';
-import ptCommon from './locales/pt-BR/common.json';
-import ptDrawing from './locales/pt-BR/drawing.json';
-import ptEditor from './locales/pt-BR/editor.json';
-import ptImportExport from './locales/pt-BR/importExport.json';
-import ptLabels from './locales/pt-BR/labels.json';
-import ptNotes from './locales/pt-BR/notes.json';
-import ptOauth from './locales/pt-BR/oauth.json';
-import ptReminders from './locales/pt-BR/reminders.json';
-import ptSearch from './locales/pt-BR/search.json';
-import ptSettings from './locales/pt-BR/settings.json';
-import ptSharing from './locales/pt-BR/sharing.json';
-import ptShell from './locales/pt-BR/shell.json';
-import ptShortcuts from './locales/pt-BR/shortcuts.json';
-import ptTrash from './locales/pt-BR/trash.json';
-import ptWebhooks from './locales/pt-BR/webhooks.json';
+import { DEFAULT_LOCALE, findLocale, LOCALES } from './locales.js';
 
-export const resources = {
-  en: {
-    common: enCommon,
-    shell: enShell,
-    auth: enAuth,
-    notes: enNotes,
-    oauth: enOauth,
-    editor: enEditor,
-    drawing: enDrawing,
-    trash: enTrash,
-    settings: enSettings,
-    labels: enLabels,
-    search: enSearch,
-    reminders: enReminders,
-    sharing: enSharing,
-    shortcuts: enShortcuts,
-    importExport: enImportExport,
-    apiTokens: enApiTokens,
-    admin: enAdmin,
-    webhooks: enWebhooks,
-  },
-  'pt-BR': {
-    common: ptCommon,
-    shell: ptShell,
-    auth: ptAuth,
-    notes: ptNotes,
-    oauth: ptOauth,
-    editor: ptEditor,
-    drawing: ptDrawing,
-    trash: ptTrash,
-    settings: ptSettings,
-    labels: ptLabels,
-    search: ptSearch,
-    reminders: ptReminders,
-    sharing: ptSharing,
-    shortcuts: ptShortcuts,
-    importExport: ptImportExport,
-    apiTokens: ptApiTokens,
-    admin: ptAdmin,
-    webhooks: ptWebhooks,
-  },
-} as const;
+/**
+ * Every `locales/<code>/<namespace>.json`, bundled eagerly. A new language
+ * needs no import here: its folder is picked up, and `LOCALES` registers it.
+ */
+const files = import.meta.glob<Record<string, unknown>>('./locales/*/*.json', {
+  eager: true,
+  import: 'default',
+});
 
-export function detectLanguage(): 'en' | 'pt-BR' {
-  if (typeof navigator === 'undefined') return 'en';
-  const lang = navigator.language?.toLowerCase() ?? 'en';
-  return lang.startsWith('pt') ? 'pt-BR' : 'en';
+export const resources: Record<string, Record<string, Record<string, unknown>>> = {};
+for (const [path, strings] of Object.entries(files)) {
+  const [, code, file] = path.match(/^\.\/locales\/([^/]+)\/([^/]+)\.json$/) ?? [];
+  if (!code || !file) continue;
+  // Only registered locales ship; the parity test flags a folder nobody registered.
+  if (!LOCALES.some((l) => l.code === code)) continue;
+  const namespaces = resources[code] ?? {};
+  namespaces[file] = strings;
+  resources[code] = namespaces;
+}
+
+/**
+ * The first of the browser's preferred languages that has a translation
+ * ("es-MX" → es, "pt-PT" → pt-BR); English when none does.
+ */
+export function detectLanguage(): string {
+  if (typeof navigator === 'undefined') return DEFAULT_LOCALE;
+  const preferred = navigator.languages?.length ? navigator.languages : [navigator.language];
+  for (const tag of preferred) {
+    const found = findLocale(tag);
+    if (found) return found.code;
+  }
+  return DEFAULT_LOCALE;
 }
 
 /**
@@ -106,6 +56,10 @@ export function initI18n(lng = detectLanguage()) {
     defaultNS: 'common',
     interpolation: { escapeValue: false },
     returnEmptyString: false,
+    // A key the active language lacks falls back to English silently; the warning is what
+    // lets the Spanish e2e walk (and a developer's console) notice it.
+    saveMissing: true,
+    missingKeyHandler: (_lngs, ns, key) => console.warn(`[i18n] missing key ${ns}:${key}`),
   });
 }
 

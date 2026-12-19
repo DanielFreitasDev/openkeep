@@ -1,0 +1,23 @@
+{
+  "title": "Tokens de API",
+  "hint": "Los tokens de acceso personal permiten que asistentes de IA y otros clientes de API (MCP) accedan a tus notas. Trátalos como contraseñas.",
+  "revealTitle": "Token creado",
+  "revealWarning": "Cópialo ahora: solo se muestra esta vez.",
+  "copy": "Copiar",
+  "copied": "¡Copiado!",
+  "createTitle": "Crear un token",
+  "namePlaceholder": "Nombre (p. ej., Claude Code)",
+  "expiryLabel": "Caducidad",
+  "expiryDays": "{{days}} días",
+  "expiryNever": "Sin caducidad",
+  "createButton": "Crear",
+  "listTitle": "Tus tokens",
+  "empty": "Aún no hay tokens. Crea uno para conectar un asistente de IA.",
+  "created": "Creado el {{date}}",
+  "lastUsed": "Último uso: {{date}}",
+  "neverUsed": "Nunca usado",
+  "expires": "Caduca el {{date}}",
+  "noExpiry": "No caduca",
+  "revoke": "Revocar",
+  "revokeConfirm": "¿Revocar de verdad?"
+}

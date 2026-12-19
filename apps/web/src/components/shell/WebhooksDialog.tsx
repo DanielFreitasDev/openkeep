@@ -3,10 +3,10 @@ import type { Webhook, WebhookEvent, WebhookTestResult } from '@openkeep/shared'
 import { WEBHOOK_EVENTS } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { enUS, ptBR } from 'date-fns/locale';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useWebhookMutations } from '../../hooks/use-webhook-mutations.js';
+import { dateFnsLocale } from '../../lib/dates.js';
 import { webhooksQuery } from '../../lib/webhooks-api.js';
 import { useUiStore } from '../../stores/ui.js';
 
@@ -31,7 +31,7 @@ export function WebhooksDialog() {
 
   if (activeDialog !== 'webhooks') return null;
 
-  const dateLocale = i18n.language.startsWith('pt') ? ptBR : enUS;
+  const dateLocale = dateFnsLocale(i18n.language);
   const stamp = (iso: string) => format(new Date(iso), 'PPp', { locale: dateLocale });
 
   const close = () => {

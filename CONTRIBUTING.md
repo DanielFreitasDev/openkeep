@@ -82,7 +82,19 @@ Subjects appear verbatim in the changelog, so write them for its reader: lowerca
 
 ## Translations
 
-OpenKeep ships English and Brazilian Portuguese. English strings mirror Google Keep's wording; the Portuguese file mirrors the English keys one to one. To propose another language, open an issue first.
+OpenKeep ships English (the base), Brazilian Portuguese (`pt-BR`) and Spanish (`es`). The language is picked from the browser's preferred languages (`es-MX` reads as `es`, `pt-PT` as `pt-BR`), and English is the fallback.
+
+**Files.** `apps/web/src/i18n/locales/<code>/` holds one JSON file per namespace (`common.json`, `notes.json`, …), with the same file names in every language. Adding a language takes two steps: copy the `en` folder to `locales/<code>/` and translate the values, then add one entry to `LOCALES` in `apps/web/src/i18n/locales.ts` (code, native name, the date-fns locale, the word for "yesterday", the creation tooltip and the version-history date pattern). Nothing else needs to change: `index.ts` loads every registered folder.
+
+**The parity test.** `apps/web/src/i18n/parity.test.ts` runs for every registered language and fails when a folder is not registered, a file is missing, a key is missing or extra, a `{{placeholder}}` differs from English, a value is empty, or a plural key lacks a form its language needs. Run it with `pnpm --filter @openkeep/web test parity`. When English gains a key, every other language needs its twin in the same change.
+
+**Plural rules.** Plurals use i18next suffixes chosen by `Intl.PluralRules`: `key_one` and `key_other` always, and `key_few`, `key_two` or `key_zero` where the language needs them (look yours up with `new Intl.PluralRules('<code>').resolvedOptions().pluralCategories`). `key_many` is optional in Spanish and Portuguese, where it only covers exact millions ("1 000 000 **de** notas"); the Spanish files include it. Keep `{{count}}` in every form that shows the number.
+
+**Keep's wording.** Where Google Keep has the same surface, use Keep's own translation, punctuation included (the single "…" character, "Crear una nota…"), not a free one. Strings for features Keep lacks are free translations in natural, neutral language. English strings never change for a translation.
+
+**Verifying against keep.google.com.** Open `https://keep.google.com/?hl=<code>` (for example `?hl=es`) with an account, or set the account language to it if the parameter is ignored, and read the wording off the screen: menus, tooltips (hover), dialogs, empty states and the keyboard-shortcut help. Pin what you verified in `apps/web/src/i18n/keep-wording.test.ts`. Machine-written or unverified strings are listed in `docs/i18n/<code>-status.md` (see `es-status.md`); update it as you verify.
+
+Open an issue before starting a new language so two people do not translate the same one.
 
 ## AI-assisted contributions
 

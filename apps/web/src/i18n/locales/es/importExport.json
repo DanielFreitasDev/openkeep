@@ -1,0 +1,20 @@
+{
+  "title": "Importar / Exportar",
+  "importTitle": "Importar desde un archivo zip",
+  "importHint": "Sube tu zip de Google Takeout (la carpeta de Keep) o un zip de archivos markdown. Al volver a importar se omiten las notas que ya existen.",
+  "chooseZip": "Elegir zip",
+  "markdownImportTitle": "Importar archivos markdown",
+  "markdownImportHint": "Elige uno o varios archivos .md: el primer encabezado # pasa a ser el título y un archivo de elementos - [ ] pasa a ser una lista de verificación. Para una carpeta entera, comprímela en un zip y usa el campo de arriba.",
+  "chooseMarkdown": "Elegir archivos .md",
+  "exportTitle": "Exportar tus datos",
+  "exportHint": "Descarga todas tus notas, etiquetas, ajustes y archivos adjuntos en un zip, además de una copia en markdown/ de cada nota. El enlace caduca a las 24 horas.",
+  "startExport": "Preparar exportación",
+  "download": "Descargar zip",
+  "working": "Procesando…",
+  "importDone": "Se han importado {{imported}} notas ({{skipped}} ya existían).",
+  "importShared_one": "{{count}} nota estaba compartida en Keep: los colaboradores no se importan.",
+  "importShared_many": "{{count}} de notas estaban compartidas en Keep: los colaboradores no se importan.",
+  "importShared_other": "{{count}} notas estaban compartidas en Keep: los colaboradores no se importan.",
+  "exportDone": "Exportación lista: {{notes}} notas incluidas.",
+  "failed": "Se ha producido un error. Inténtalo de nuevo."
+}

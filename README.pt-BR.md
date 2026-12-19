@@ -29,7 +29,7 @@ Notas, listas, marcadores, lembretes, desenhos e compartilhamento em tempo real,
 > O OpenKeep é um projeto independente de código aberto. Ele **não é afiliado, endossado nem patrocinado pelo Google**. "Google Keep" é marca registrada da Google LLC. Toda a arte da interface neste repositório é original.
 
 > [!TIP]
-> Este arquivo é uma tradução. A versão de referência é o [README em inglês](README.md), e toda a documentação do projeto está em inglês. A interface do app vem em inglês e em português do Brasil.
+> Este arquivo é uma tradução. A versão de referência é o [README em inglês](README.md), e toda a documentação do projeto está em inglês. A interface do app vem em inglês, em português do Brasil e em espanhol.
 
 ## ✨ Por que o OpenKeep
 
@@ -100,6 +100,7 @@ Instale como app (PWA). Em janelas estreitas, ele mantém o layout web do própr
 
 **🔍 Busca e agilidade**
 - Busca em todo o texto, sem diferenciar acentos (inglês e português), com filtros e operadores como `label:`, `color:` e `has:`
+- Interface em inglês, português do Brasil e espanhol, escolhida pelo idioma do navegador; para incluir outro idioma basta uma pasta de arquivos JSON (veja [CONTRIBUTING](CONTRIBUTING.md#translations), em inglês)
 - Seleção múltipla com ações em lote e o mapa completo de atalhos do Keep (tecle `?`)
 
 **🔌 Integrações**

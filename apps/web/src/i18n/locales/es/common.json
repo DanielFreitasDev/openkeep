@@ -1,0 +1,20 @@
+{
+  "appName": "OpenKeep",
+  "loading": "Cargando…",
+  "retry": "Reintentar",
+  "cancel": "Cancelar",
+  "save": "Guardar",
+  "done": "Hecho",
+  "close": "Cerrar",
+  "back": "Atrás",
+  "undo": "Deshacer",
+  "delete": "Eliminar",
+  "rename": "Cambiar nombre",
+  "create": "Crear",
+  "error": "Se ha producido un error",
+  "offline": "Sin conexión. Ahora mismo no se pueden guardar los cambios.",
+  "saveFailed": "No se han podido guardar los cambios.",
+  "restoringUnsaved": "Recuperando cambios sin guardar…",
+  "updateAvailable": "Hay una versión nueva disponible",
+  "reload": "Volver a cargar"
+}

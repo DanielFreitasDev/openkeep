@@ -2,7 +2,6 @@ import { Dialog } from '@base-ui/react/dialog';
 import type { AdminUser } from '@openkeep/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { enUS, ptBR } from 'date-fns/locale';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -12,6 +11,7 @@ import {
   patchInstanceApi,
 } from '../../lib/admin-api.js';
 import { formatBytes } from '../../lib/bytes.js';
+import { dateFnsLocale } from '../../lib/dates.js';
 import { metaQuery } from '../../lib/queries.js';
 import { useSnackbarStore } from '../../stores/snackbar.js';
 import { useUiStore } from '../../stores/ui.js';
@@ -66,7 +66,7 @@ export function AdminDialog() {
 
   if (!open) return null;
 
-  const dateLocale = i18n.language.startsWith('pt') ? ptBR : enUS;
+  const dateLocale = dateFnsLocale(i18n.language);
   const bytes = (n: number) => formatBytes(n, i18n.language);
   const totals = overview.data?.totals;
   // Env, not a switch: the panel reports the ceiling the way it reports the

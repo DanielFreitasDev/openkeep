@@ -1,0 +1,25 @@
+{
+  "consentTitle": "¿Conectar {{app}} a OpenKeep?",
+  "consentSubtitle": "{{app}} solicita acceso a tu cuenta de OpenKeep.",
+  "signedInAs": "Sesión iniciada como {{email}}",
+  "grantsTitle": "Si lo permites, podrá:",
+  "grantRead": "Leer todas las notas, etiquetas, recordatorios y archivos adjuntos de tu cuenta",
+  "grantWrite": "Crear, editar, archivar y eliminar notas en tu nombre",
+  "grantSettings": "Leer y cambiar los ajustes de tu cuenta",
+  "protectedNotesSafe": "Las notas protegidas siguen ocultas: desbloquear una requiere tu contraseña o tu PIN, que nunca se piden a una aplicación conectada.",
+  "unverifiedTitle": "OpenKeep no ha verificado esta aplicación",
+  "unverifiedBody": "Lo que aparece a continuación lo ha escrito quien la registró. Continúa solo si has iniciado esto desde una aplicación de confianza.",
+  "redirectHosts": "Te devuelve a",
+  "allow": "Permitir",
+  "deny": "Denegar",
+  "invalidRequest": "Este enlace de autorización no es válido o ha caducado. Vuelve a iniciar la conexión desde la aplicación.",
+  "error": "Se ha producido un error. Vuelve a iniciar la conexión desde la aplicación.",
+
+  "connectionsTitle": "Aplicaciones conectadas",
+  "connectionsDescription": "Aplicaciones a las que has autorizado el acceso a tus notas mediante OAuth. Al revocar una, pierde el acceso de inmediato.",
+  "connectionsEmpty": "No hay aplicaciones conectadas.",
+  "connectedOn": "Conectada el {{date}}",
+  "disconnect": "Desconectar",
+  "disconnectConfirm": "¿Desconectar {{app}}? Perderá el acceso a tus notas de inmediato.",
+  "disconnected": "{{app}} desconectada"
+}

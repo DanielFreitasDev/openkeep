@@ -1,17 +1,17 @@
 import { format, isSameYear, isToday, isYesterday } from 'date-fns';
-import { enUS, ptBR } from 'date-fns/locale';
+import { localeFor as localeDefFor } from '../i18n/locales.js';
 
-function localeFor(lang: string) {
-  return lang.startsWith('pt') ? ptBR : enUS;
+/** The date-fns locale of an i18n language tag. */
+export function dateFnsLocale(lang: string) {
+  return localeDefFor(lang).dateFns;
 }
 
 /** Keep's "Edited" stamp: time when today, "Yesterday, HH:mm", else date. */
 export function formatEdited(iso: string, lang: string): string {
   const date = new Date(iso);
-  const locale = localeFor(lang);
+  const locale = dateFnsLocale(lang);
   if (isToday(date)) return format(date, 'p', { locale });
-  if (isYesterday(date))
-    return `${lang.startsWith('pt') ? 'ontem' : 'yesterday'}, ${format(date, 'p', { locale })}`;
+  if (isYesterday(date)) return `${localeDefFor(lang).yesterday}, ${format(date, 'p', { locale })}`;
   if (isSameYear(date, new Date())) return format(date, 'd MMM', { locale });
   return format(date, 'd MMM yyyy', { locale });
 }
@@ -19,7 +19,7 @@ export function formatEdited(iso: string, lang: string): string {
 /** Reminder chip stamp: "Jul 30, 18:00" (this year) or with year. */
 export function formatReminderTime(iso: string, lang: string): string {
   const date = new Date(iso);
-  const locale = localeFor(lang);
+  const locale = dateFnsLocale(lang);
   if (isToday(date)) return format(date, 'p', { locale });
   if (isSameYear(date, new Date())) return format(date, 'd MMM, p', { locale });
   return format(date, 'd MMM yyyy, p', { locale });
@@ -27,24 +27,21 @@ export function formatReminderTime(iso: string, lang: string): string {
 
 /**
  * Keep's version-history stamp: day, month and time, always absolute —
- * "18 de dez., 20:14"; the year joins once it is not this one.
+ * "18 de dez., 20:14" in pt-BR; the year joins once it is not this one.
  */
 export function formatHistoryStamp(iso: string, lang: string): string {
   const date = new Date(iso);
-  const locale = localeFor(lang);
-  const sameYear = isSameYear(date, new Date());
-  if (lang.startsWith('pt')) {
-    return format(date, sameYear ? "d 'de' MMM'.', HH:mm" : "d 'de' MMM'.' 'de' yyyy, HH:mm", {
-      locale,
-    });
-  }
-  return format(date, sameYear ? 'MMM d, h:mm a' : 'MMM d, yyyy, h:mm a', { locale });
+  const locale = dateFnsLocale(lang);
+  const patterns = localeDefFor(lang).historyStamp;
+  return format(date, isSameYear(date, new Date()) ? patterns.sameYear : patterns.otherYear, {
+    locale,
+  });
 }
 
 /** Version history stamp: full date down to the second, so entries never tie. */
 export function formatVersionStamp(iso: string, lang: string): string {
   const date = new Date(iso);
-  return format(date, 'PPpp', { locale: localeFor(lang) });
+  return format(date, 'PPpp', { locale: dateFnsLocale(lang) });
 }
 
 /**
@@ -52,12 +49,12 @@ export function formatVersionStamp(iso: string, lang: string): string {
  * the chip shows exactly the day that was typed, whatever the offset.
  */
 export function formatSearchDay(day: string, lang: string): string {
-  return format(new Date(`${day}T00:00:00`), 'PP', { locale: localeFor(lang) });
+  return format(new Date(`${day}T00:00:00`), 'PP', { locale: dateFnsLocale(lang) });
 }
 
 export function formatCreatedTooltip(iso: string, lang: string): string {
   // Keep stamps creation the way it stamps edits: "Created yesterday,
   // 7:11 PM", "Criação: ontem, 19:11".
   const stamp = formatEdited(iso, lang);
-  return lang.startsWith('pt') ? `Criação: ${stamp}` : `Created ${stamp}`;
+  return localeDefFor(lang).created(stamp);
 }

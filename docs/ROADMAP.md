@@ -1083,9 +1083,24 @@ a conscious divergence from Keep → when delivered, mark 🔀 in PARITY.md.
   backup. The per-account file restores notes, labels, color, pinned state and dates through `markdown/`,
   but **not** attachments (they are in the zip, the importer doesn't reattach them) nor sharing.
 
-- [ ] **More languages (es, then community)** *(impact medium · effort M)*
+- [x] **More languages (es, then community)** *(impact medium · effort M)* — done on 2026-12-19
   The i18n structure is solid (EN base + complete pt-BR + a parity test). Generalize the parity test
   to N locales and add Spanish; open CONTRIBUTING to translations.
+  **Delivered:** a language is now a folder plus one line. `apps/web/src/i18n/locales.ts` registers each
+  locale (code, native name, date-fns locale, the date words Keep spells out), and `index.ts` loads every
+  `locales/<code>/*.json` with `import.meta.glob`, so no per-file import is left to forget. The parity
+  test runs against every registered language and checks the folder set, the key set, the `{{placeholders}}`,
+  empty values and the plural forms each language's CLDR rules need (`Intl.PluralRules`); `_many`, which
+  Spanish and Portuguese use only for exact millions, is optional, and a test proves a lookup still
+  resolves without it. Spanish (`es`, all 18 namespaces, ~700 keys) is in, with the `_many` forms spelled
+  with the "de" Spanish needs there. Browser detection now walks `navigator.languages` and maps regional
+  tags (`es-MX` → es, `pt-PT` → pt-BR); `<html lang>` and every date helper follow the active locale. A key
+  the active language lacks now logs `[i18n] missing key ns:key`, which is what the Spanish e2e walk (board,
+  composer, editor, labels, settings, search, reminders, archive, trash) fails on.
+  **Honest limits:** nothing in `es` is verified against keep.google.com — `docs/i18n/es-status.md` lists
+  per namespace what is believed to be Keep's wording and what is free translation, for the maintainer to
+  check. There is still no language picker (the language is the browser's), and the server and the
+  service worker's push text are English-only; both are listed there as follow-ups.
 
 - [x] **Per-user quotas** *(impact low · effort M)* — done on 2026-08-01
   For a multi-user instance: a cap on storage/attachments per account (env), a clear error on

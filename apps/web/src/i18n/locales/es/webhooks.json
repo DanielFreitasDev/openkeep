@@ -1,0 +1,33 @@
+{
+  "title": "Webhooks",
+  "hint": "Envía un POST firmado a otra aplicación cuando cambien tus notas (n8n, Home Assistant, Zapier). Cada solicitud incluye una cabecera X-OpenKeep-Signature que tu receptor puede verificar con el secreto de abajo.",
+  "createTitle": "Añadir un endpoint",
+  "urlLabel": "URL del endpoint",
+  "urlPlaceholder": "https://example.com/hooks/openkeep",
+  "createButton": "Añadir",
+  "listTitle": "Tus endpoints",
+  "empty": "Aún no hay endpoints. Añade uno para conectar una automatización.",
+  "enabled": "Activado",
+  "secretHidden": "Secreto de firma oculto",
+  "showSecret": "Mostrar secreto",
+  "hideSecret": "Ocultar secreto",
+  "copySecret": "Copiar secreto",
+  "rotateSecret": "Rotar secreto",
+  "sendTest": "Enviar prueba",
+  "testOk": "Prueba entregada ({{status}})",
+  "testFailed": "La prueba ha fallado: {{error}}",
+  "neverDelivered": "Nunca entregado",
+  "lastOk": "Última entrega: {{date}} ({{status}})",
+  "lastFailed": "Última entrega: {{date}}, fallida: {{error}}",
+  "delete": "Eliminar",
+  "deleteConfirm": "¿Eliminar de verdad?",
+  "events": {
+    "note.created": "Nota creada",
+    "note.updated": "Nota editada",
+    "note.state_changed": "Cambio de fijado, color, etiquetas o recordatorio",
+    "note.trashed": "Nota enviada a la papelera",
+    "note.restored": "Nota restaurada",
+    "note.deleted": "Nota eliminada",
+    "reminder.fired": "Ha sonado un recordatorio"
+  }
+}

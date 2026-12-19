@@ -97,6 +97,7 @@ Install it as an app (PWA). A narrow window keeps Keep's own web layout; turn on
 
 **🔍 Search and speed**
 - Accent-insensitive full-text search (English and Portuguese) with filter tiles and operators such as `label:`, `color:` and `has:`
+- Interface in English, Brazilian Portuguese and Spanish, picked from the browser's language; adding a language is a folder of JSON files (see [CONTRIBUTING](CONTRIBUTING.md#translations))
 - Multi-select with bulk actions and Keep's complete keyboard map (press `?`)
 
 **🔌 Integrations**
