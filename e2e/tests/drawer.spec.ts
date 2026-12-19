@@ -41,3 +41,15 @@ test('rail discs name themselves in a tooltip; the open drawer does not', async 
   await nav.getByRole('link', { name: 'Reminders' }).hover();
   await expect(tooltip).toHaveText('Reminders');
 });
+
+test('the gear menu opens from the left edge of the gear, as in Keep', async ({ page }) => {
+  const gear = page.getByRole('button', { name: 'Settings', exact: true });
+  await gear.click();
+  const menu = page.getByRole('menu');
+  await expect(menu).toBeVisible();
+  const g = await gear.boundingBox();
+  const m = await menu.boundingBox();
+  // At most nudged by the few pixels it would overhang the window; never
+  // flipped to end at the gear's right edge.
+  expect(Math.abs((m?.x ?? 0) - (g?.x ?? 0))).toBeLessThanOrEqual(4);
+});

@@ -32,7 +32,16 @@ export function SettingsMenu() {
         <Icon svg={settingsSvg} size={24} />
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Positioner className="z-50" sideOffset={0} align="start">
+        {/* Keep opens the menu from the gear's left edge; near the window's
+            edge it slides over the few pixels it needs instead of flipping
+            to the other side of the gear. */}
+        <Menu.Positioner
+          className="z-50"
+          sideOffset={0}
+          align="start"
+          collisionPadding={0}
+          collisionAvoidance={{ align: 'shift' }}
+        >
           <Menu.Popup className={keepMenuPopupClass}>
             <Menu.Item className={keepMenuItemClass} onClick={() => setActiveDialog('settings')}>
               {t('settings')}
