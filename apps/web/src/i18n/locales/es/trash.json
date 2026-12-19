@@ -6,7 +6,7 @@
   "emptyTrashAction": "Vaciar papelera",
   "noteInTrash": "Nota en la papelera",
   "restore": "Restaurar",
-  "deleteForever": "Eliminar para siempre",
+  "deleteForever": "Eliminar definitivamente",
   "confirmDeleteForever": "¿Eliminar la nota para siempre? No se puede deshacer.",
   "confirmEmptyTrash": "¿Vaciar la papelera? Todas las notas de la papelera se eliminarán definitivamente.",
   "emptyStateTrash": "No hay notas en la papelera."

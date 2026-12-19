@@ -277,7 +277,7 @@ test('a list card follows Keep’s tab order, and the keyboard ticks items witho
   }
   expect(order).toEqual([
     'button:Select note',
-    'button:Pin note',
+    'button:Pin',
     'checkbox:Beans',
     'checkbox:Eggs',
     'button:1 Completed item',

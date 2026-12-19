@@ -60,7 +60,7 @@ test('session undo brings a deleted list item back, as a row the server keeps', 
   const rows = dialog.getByRole('textbox', { name: 'List item' });
   await expect(rows).toHaveCount(2);
 
-  await dialog.getByRole('button', { name: 'Delete item' }).nth(1).click();
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).nth(1).click();
   await expect(rows).toHaveCount(1);
 
   // Undo recreates the row server-side, so a reload has to still show it.

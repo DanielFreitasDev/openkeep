@@ -80,3 +80,68 @@ test('the indent tip waits for a second row, in the composer and in the note', a
   await expect(dialog.getByText('Only')).toBeVisible();
   await expect(dialog.getByText(INDENT_TIP)).toHaveCount(0);
 });
+
+// Seen on keep.google.com in English (2026-12-19): a one-time band atop an
+// open text note. The trigger is inferred: an unpinned text note on an account
+// with no pinned note (the Portuguese account, which has one, never showed it).
+const PIN_TIP = 'Pin your important notes to the top.';
+
+test("a text note shows Keep's pin tip until it is dismissed", async ({ page }) => {
+  await composeNote(page, { title: 'Plain', body: 'text' });
+  await cardByTitle(page, 'Plain').click();
+  const dialog = page.getByRole('dialog', { name: 'Plain' });
+  const tip = dialog.getByText(PIN_TIP, { exact: true });
+  await expect(tip).toBeVisible();
+  // Atop the note: the band ends above the title (polled: the editor grows out of the card).
+  const title = dialog.getByRole('textbox', { name: 'Title' });
+  await expect
+    .poll(async () => {
+      const [band, field] = [await tip.boundingBox(), await title.boundingBox()];
+      return band && field ? Math.round(field.y - (band.y + band.height)) >= 0 : null;
+    })
+    .toBe(true);
+  await tip.locator('xpath=..').getByRole('button', { name: 'Got it' }).click();
+  await expect(tip).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  // The editor's address goes once its close morph ends; reload after that.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await page.reload();
+  await cardByTitle(page, 'Plain').click();
+  await expect(page.getByRole('dialog', { name: 'Plain' }).getByText('text')).toBeVisible();
+  await expect(page.getByText(PIN_TIP)).toHaveCount(0);
+});
+
+test('the pin tip stays away from an account that already pins a note', async ({ page }) => {
+  await composeNote(page, { title: 'Pinned one', body: 'a' });
+  await composeNote(page, { title: 'Other one', body: 'b' });
+  await cardRootByTitle(page, 'Pinned one').hover();
+  await cardRootByTitle(page, 'Pinned one')
+    .getByRole('button', { name: 'Pin', exact: true })
+    .click();
+  await cardByTitle(page, 'Other one').click();
+  await expect(page.getByRole('dialog', { name: 'Other one' }).getByText('b')).toBeVisible();
+  await expect(page.getByText(PIN_TIP)).toHaveCount(0);
+});
+
+test('a list note never shows the pin tip', async ({ page }) => {
+  await page.getByRole('button', { name: 'New list' }).click();
+  await page.getByLabel('Title', { exact: true }).fill('A list');
+  await page.getByRole('textbox', { name: 'List item' }).last().fill('one');
+  await page.locator('main').getByRole('button', { name: 'Close' }).click();
+  await cardByTitle(page, 'A list').click();
+  await expect(page.getByRole('dialog').getByText('one')).toBeVisible();
+  await expect(page.getByText(PIN_TIP)).toHaveCount(0);
+});
+
+test('with the pin tip up, Escape closes a menu and leaves the note open', async ({ page }) => {
+  await composeNote(page, { title: 'Menu note', body: 'text' });
+  await cardByTitle(page, 'Menu note').click();
+  const dialog = page.getByRole('dialog', { name: 'Menu note' });
+  await expect(dialog.getByText(PIN_TIP, { exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'More', exact: true }).click();
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+});

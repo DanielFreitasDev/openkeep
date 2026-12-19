@@ -999,6 +999,7 @@ export function ChecklistEditor({
     // the hint in Google Sans 15, the whole row at 71%.
     <button
       type="button"
+      aria-label={t('addListItem')}
       className="relative flex h-[38px] w-full flex-none items-start p-[5px] text-left text-on-surface opacity-(--note-fade)"
       onClick={() => {
         const ordered = [...rowsRef.current].sort(byPosition);
@@ -1279,7 +1280,7 @@ function Row({
         html={row.html}
         readOnly={readOnly}
         checked={row.checked}
-        label={t('listItemPlaceholder')}
+        label={t('listItemName')}
         fieldRef={(el) => {
           textRef.current = el;
           if (el) inputRefs.current.set(row.key, el);

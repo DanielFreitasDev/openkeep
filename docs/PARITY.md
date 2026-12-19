@@ -127,6 +127,32 @@ Legend: ✅ verified parity · 🚧 in progress · ⬜ not started · 🔀 delib
 | Single sign-on with your own identity provider | Keep has Google accounts only | ✅ 🔀 any OpenID Connect provider (Authentik, Keycloak, Pocket ID) via `OIDC_*`: "Continue with <label>" on the login page, linking policy `off`/`verified-email`, `DISABLE_PASSWORD_SIGNUP` (DECISIONS, R17 entry) | post-1.0 |
 | Passkeys and 2-Step Verification | In the Google account, not in Keep | ✅ 🔀 account menu → Security: passkeys (add, rename, remove, sign in) and TOTP with backup codes and trusted devices (DECISIONS, R18 entry) | post-1.0 |
 
+## Text parity (December 2026)
+
+Keep's wording is compared literally, in English, Portuguese and Spanish,
+against a reference read off keep.google.com ([parity/keep-strings](parity/keep-strings/README.md)):
+i18n values in `pnpm test`, rendered accessible names in `e2e/tests/keep-strings.spec.ts`.
+Deliberate differences:
+
+| Where | Keep | OpenKeep | Why |
+|---|---|---|---|
+| "+ Item da lista" row (pt-BR) | Accessible name "Adicionar item de lista" | "Item da lista", the visible text | WCAG 2.5.3 (Label in Name): Keep's name does not contain the visible label, so a voice-control user saying what they see misses it. English and Spanish use Keep's names, which do contain it |
+| Offline | Announces "You’re offline. Some functionality may be unavailable." (polite; its visible indicator was not compared) | Keeps its own pill text, now silent, and makes Keep's announcement | The pill is OpenKeep's (offline writes are queued, DECISIONS #63); what a screen reader hears is Keep's. pt-BR and es announcements are unverified |
+| Google apps, logo, "Copy to Google Docs" | Google chrome and brand | Absent or OpenKeep's own | Integration and brand (SHELL-01, SHELL-05, EN-10) |
+
+**Accessibility (roles).** Where Keep's role is questionable ARIA, OpenKeep keeps
+correct semantics; the names match Keep's either way.
+
+| Element | Keep's role | OpenKeep's role | Reasoning (WAI-ARIA 1.2 / APG) |
+|---|---|---|---|
+| Drawer rows (Notes, Reminders, labels, Archive, Trash) | `tab`, with no `tablist` and no `tabpanel` | `link` (`aria-current` on the page) | A `tab` must be owned by a `tablist` and control a `tabpanel`; these rows navigate between pages, which is what a link is. Screen readers would announce "tab 1 of 0" |
+| "Edit labels" in the drawer | `tab` | `button` | It opens a dialog; it selects no panel |
+| Search field | `combobox` | `textbox` (in a `search` landmark) | A combobox must control a popup (`aria-controls`/`aria-expanded`); Keep's field has none, it filters the page |
+| List item | `combobox` named "list item" | `textbox` (a textarea) named "list item" | Same: no popup is controlled. The name is Keep's |
+| Palette swatches | `option` in a `listbox` | `radio` in a `radiogroup` | Choosing a colour is a single exclusive choice that applies at once; radios announce the checked state, and the group labels are Keep's |
+| Search-screen tiles (Types, Things) | `option` in a `listbox` | `button` | Each tile runs a search; nothing stays selected in the list |
+| Keyboard-shortcut keys | Visual only | Visual only, `aria-hidden`; the cell's name is Keep's spoken description ("Press j for previous and k for next") | Same as Keep |
+
 ## Known deferrals in v1.0
 
 Planned (or Keep-parity) items consciously not shipped in v1.0 — tracked here so

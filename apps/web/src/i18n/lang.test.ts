@@ -24,7 +24,7 @@ describe('document language', () => {
   it('starts in Spanish when asked to', async () => {
     await initI18n('es');
     expect(document.documentElement.lang).toBe('es');
-    expect(i18n.t('takeANote', { ns: 'notes' })).toBe('Crear una nota…');
+    expect(i18n.t('takeANote', { ns: 'notes' })).toBe('Añade una nota…');
   });
 
   it('warns about a key the active language lacks, then falls back to English', async () => {

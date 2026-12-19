@@ -384,7 +384,7 @@
                       "type": "boolean"
                     },
                     "dismissedTips": {
-                      "maxItems": 4,
+                      "maxItems": 5,
                       "type": "array",
                       "items": {
                         "type": "string",
@@ -392,7 +392,8 @@
                           "dark-theme-promo",
                           "list-indent",
                           "undo-redo",
-                          "drawing-space"
+                          "drawing-space",
+                          "pin-notes"
                         ]
                       }
                     },
@@ -528,7 +529,7 @@
                     "type": "boolean"
                   },
                   "dismissedTips": {
-                    "maxItems": 4,
+                    "maxItems": 5,
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -536,7 +537,8 @@
                         "dark-theme-promo",
                         "list-indent",
                         "undo-redo",
-                        "drawing-space"
+                        "drawing-space",
+                        "pin-notes"
                       ]
                     }
                   },
@@ -648,7 +650,7 @@
                       "type": "boolean"
                     },
                     "dismissedTips": {
-                      "maxItems": 4,
+                      "maxItems": 5,
                       "type": "array",
                       "items": {
                         "type": "string",
@@ -656,7 +658,8 @@
                           "dark-theme-promo",
                           "list-indent",
                           "undo-redo",
-                          "drawing-space"
+                          "drawing-space",
+                          "pin-notes"
                         ]
                       }
                     },

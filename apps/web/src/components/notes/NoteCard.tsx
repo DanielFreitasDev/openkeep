@@ -95,12 +95,17 @@ export const NoteCard = memo(function NoteCard({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const toggleSelect = useSelectionStore((s) => s.toggle);
   const isSelected = useSelectionStore((s) => s.selected.has(note.id));
-  // Keep tells a pinned note's mark apart ("Select pinned note").
+  // Keep tells a trashed, an archived and a pinned note's mark apart
+  // ("Selecionar nota na lixeira", "Selecionar nota arquivada", "Select pinned note").
   const selectLabel = isSelected
     ? t('deselectNote')
-    : note.pinned
-      ? t('selectPinnedNote')
-      : t('selectNote');
+    : note.trashedAt !== null
+      ? t('selectTrashedNote')
+      : note.archived
+        ? t('selectArchivedNote')
+        : note.pinned
+          ? t('selectPinnedNote')
+          : t('selectNote');
   const selectionActive = useSelectionStore((s) => s.selected.size > 0);
   const isFocused = useUiStore((s) => s.focusedNoteId === note.id);
   const setFocusedNoteId = useUiStore((s) => s.setFocusedNoteId);
@@ -581,7 +586,7 @@ export const NoteCard = memo(function NoteCard({
                       ) : (
                         <Menu.Item
                           className={keepMenuItemClass}
-                          onClick={() => m.copy.mutate(note.id)}
+                          onClick={() => m.copyWithUndo(note.id)}
                         >
                           {t('makeACopy')}
                         </Menu.Item>

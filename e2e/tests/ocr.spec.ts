@@ -32,9 +32,16 @@ async function attachImage(page: Page, name: string) {
 
 const body = (page: Page) => page.getByRole('dialog').locator('.tiptap');
 
+/**
+ * Opens the editor's More menu and waits for it: an assertion that something is
+ * absent from a menu that has not opened yet passes vacuously, and the Escape
+ * meant for the menu then closes the editor instead.
+ */
 async function openMore(page: Page) {
   await page.getByRole('dialog').getByRole('button', { name: 'More', exact: true }).click();
-  return page.getByRole('menu');
+  const menu = page.getByRole('menu');
+  await expect(menu).toBeVisible();
+  return menu;
 }
 
 test.beforeEach(async ({ context, page }) => {
@@ -55,6 +62,8 @@ test("Keep's More menu offers Grab image text only for a note with a picture, in
   let menu = await openMore(page);
   await expect(menu.getByRole('menuitem', { name: 'Grab image text' })).toHaveCount(0);
   await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toBeVisible();
 
   await attachImage(page, 'ocr-pt.png');
   menu = await openMore(page);
@@ -108,7 +117,9 @@ test('grabs the text to the end of the note, announces it, raises the undo tip, 
   await undo.click();
   await expect(paragraphs).toHaveText(['Shopping']);
 
-  await page.getByRole('dialog').getByRole('button', { name: 'Got it' }).click();
+  // This band's own "Got it": a text note of an account with no pinned note
+  // also shows Keep's pin band at the top, with a "Got it" of its own.
+  await tip.locator('..').getByRole('button', { name: 'Got it' }).click();
   await expect(tip).toHaveCount(0);
 
   // Repeating the action inserts the words again (Keep does too), and the

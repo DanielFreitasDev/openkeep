@@ -110,6 +110,7 @@ import { NoteFileChips } from './NoteFileChips.js';
 import { NoteImages } from './NoteImages.js';
 import { NotePicker, pickNoteLink } from './NotePicker.js';
 import { PalettePopover } from './PalettePopover.js';
+import { PinTip } from './PinTip.js';
 import { NoteReminderChip } from './ReminderChip.js';
 import { NoteReminderPicker } from './ReminderPicker.js';
 import { NoteShareDialog } from './ShareDialog.js';
@@ -707,7 +708,12 @@ function EditorBody({
   );
 
   const bodyEmptyRef = useRef(htmlIsBlank(note.bodyHtml));
-  const hideCheckboxes = useHideCheckboxes(note, () => checklistRef.current?.hasChecked() ?? false);
+  // Keep confirms the change aloud: "Checkboxes hidden" (Help Center, screen readers).
+  const hideCheckboxes = useHideCheckboxes(
+    note,
+    () => checklistRef.current?.hasChecked() ?? false,
+    () => announce(t('checkboxesHidden')),
+  );
   /** Whether this session has typed into the body (merges respect the caret until then). */
   const bodyTouchedRef = useRef(false);
   /** Read by TipTap's callbacks, which outlive the render that created them. */
@@ -1268,7 +1274,7 @@ function EditorBody({
     if (!canEdit) return titleRef.current;
     if (isList) {
       const first = popupRef.current?.querySelector<HTMLElement>(
-        `[role="textbox"][aria-label="${CSS.escape(t('listItemPlaceholder'))}"][contenteditable="true"]`,
+        `[role="textbox"][aria-label="${CSS.escape(t('listItemName'))}"][contenteditable="true"]`,
       );
       return first ?? titleRef.current;
     }
@@ -1321,9 +1327,14 @@ function EditorBody({
               (e.key === '8' || e.key === '9' || e.code === 'Digit8' || e.code === 'Digit9') &&
               canEdit
             ) {
-              // Keep toggles note ↔ list with Ctrl+Shift+8 or Ctrl+Shift+9.
+              // Keep toggles note ↔ list with Ctrl+Shift+8 or Ctrl+Shift+9 and
+              // confirms it aloud ("Checkboxes shown" / "Checkboxes hidden").
               e.preventDefault();
-              isList ? hideCheckboxes.request() : m.convert.mutate({ id: note.id, to: 'list' });
+              if (isList) hideCheckboxes.request();
+              else {
+                m.convert.mutate({ id: note.id, to: 'list' });
+                announce(t('checkboxesShown'));
+              }
             } else if ((e.ctrlKey || e.metaKey) && e.key === '\\' && canEdit && editor) {
               // Keep's Ctrl+\: clear the formatting where the caret is.
               e.preventDefault();
@@ -1355,6 +1366,7 @@ function EditorBody({
           }}
         >
           <NoteBackgroundArt background={note.background} />
+          {!isList && canEdit && !trashed && <PinTip note={note} />}
 
           {/* Mobile top bar: back + pin / reminder / archive (Keep-app chrome). */}
           <div className="flex flex-none items-center px-1.5 pt-1.5 pb-0.5 md:hidden">
@@ -1721,7 +1733,7 @@ function EditorBody({
                           onClick={() => {
                             autosave.flush();
                             if (note.isTemplate) noteFromTemplate(note.id);
-                            else m.copy.mutate(note.id);
+                            else m.copyWithUndo(note.id);
                           }}
                         >
                           {note.isTemplate ? t('notes:useTemplate') : t('notes:makeACopy')}
@@ -1745,11 +1757,14 @@ function EditorBody({
                         {canEdit && (
                           <Menu.Item
                             className={keepMenuItemClass}
-                            onClick={() =>
-                              isList
-                                ? hideCheckboxes.request()
-                                : m.convert.mutate({ id: note.id, to: 'list' })
-                            }
+                            onClick={() => {
+                              if (isList) hideCheckboxes.request();
+                              else {
+                                m.convert.mutate({ id: note.id, to: 'list' });
+                                // What Keep says when a note becomes a list.
+                                announce(t('convertedToList'));
+                              }
+                            }}
                           >
                             {isList ? t('hideCheckboxes') : t('showCheckboxes')}
                           </Menu.Item>
@@ -2111,7 +2126,7 @@ function EditorBody({
                 setSheet(null);
                 autosave.flush();
                 if (note.isTemplate) noteFromTemplate(note.id);
-                else m.copy.mutate(note.id);
+                else m.copyWithUndo(note.id);
               }}
             />
             <SheetItem

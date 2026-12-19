@@ -53,7 +53,7 @@ for (const width of [1024, 1366]) {
       // No hover has happened: the select mark, the pin (its glyph at 38%, as
       // on a hover) and the toolbar show.
       expect(await opacityOf(page, 'Tablet note', 'Select note')).toBe(1);
-      expect(await opacityOf(page, 'Tablet note', 'Pin note')).toBe(0.38);
+      expect(await opacityOf(page, 'Tablet note', 'Pin')).toBe(0.38);
       // Keep's toolbar glyphs sit at 71%.
       expect(await opacityOf(page, 'Tablet note', 'Archive')).toBe(0.71);
       expect(await opacityOf(page, 'Tablet note', 'More')).toBe(0.71);
@@ -97,12 +97,12 @@ test.describe('mouse at 1366px', () => {
     await page.mouse.move(5, 5);
     await expect.poll(() => opacityOf(page, 'Mouse note', 'Archive')).toBe(0);
     expect(await opacityOf(page, 'Mouse note', 'Select note')).toBe(0);
-    expect(await opacityOf(page, 'Mouse note', 'Pin note')).toBe(0);
+    expect(await opacityOf(page, 'Mouse note', 'Pin')).toBe(0);
 
     await cardRootByTitle(page, 'Mouse note').hover();
     await expect.poll(() => opacityOf(page, 'Mouse note', 'Archive')).toBe(0.71);
     await expect.poll(() => opacityOf(page, 'Mouse note', 'Select note')).toBe(1);
-    await expect.poll(() => opacityOf(page, 'Mouse note', 'Pin note')).toBe(0.38);
+    await expect.poll(() => opacityOf(page, 'Mouse note', 'Pin')).toBe(0.38);
 
     // Keep's hover shadow is a layer of its own that fades in; the card's own
     // box keeps no shadow, so its edge and paper never change.

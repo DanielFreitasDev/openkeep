@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { z } from 'zod';
 import { DrawingScreen } from '../components/drawing/DrawingScreen.js';
 import { MarqueeOverlay } from '../components/grid/MarqueeOverlay.js';
+import { LiveAnnouncer } from '../components/LiveAnnouncer.js';
 import { EditLabelsDialog } from '../components/labels/EditLabelsDialog.js';
 import { EditorModal } from '../components/notes/EditorModal.js';
 import { PendingShareDialog } from '../components/notes/PendingShareDialog.js';
@@ -147,6 +148,7 @@ function ShellLayout() {
       <AdminDialog />
       <SelectionBar />
       <SnackbarHost />
+      <LiveAnnouncer />
     </div>
   );
 }

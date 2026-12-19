@@ -1,12 +1,29 @@
 import { useRouterState } from '@tanstack/react-router';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { announce } from '../../stores/announcer.js';
 import { viewHeading } from './view-heading.js';
 
-/** The page's one `h1`, visually hidden (see view-heading.ts). */
+/**
+ * The page's one `h1`, visually hidden (see view-heading.ts). Moving to
+ * another drawer view also says so, as Keep does: "Switched to Archive view",
+ * "Alternada para visualização Arquivo" — not on the first page load.
+ */
 export function ViewHeading() {
   const { t } = useTranslation('shell');
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const heading = viewHeading(pathname);
-  if (heading === null) return null;
-  return <h1 className="sr-only">{'label' in heading ? heading.label : t(heading.key)}</h1>;
+  const name = heading === null ? null : 'label' in heading ? heading.label : t(heading.key);
+  const isView = heading !== null && !('key' in heading && heading.key === 'searchPlaceholder');
+  const shown = useRef<string | null>(null);
+
+  useEffect(() => {
+    const previous = shown.current;
+    shown.current = pathname;
+    if (previous === null || previous === pathname || !isView || name === null) return;
+    announce(t('switchedToView', { view: name }));
+  }, [pathname, isView, name, t]);
+
+  if (name === null) return null;
+  return <h1 className="sr-only">{name}</h1>;
 }

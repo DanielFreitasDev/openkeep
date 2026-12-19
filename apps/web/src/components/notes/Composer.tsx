@@ -84,6 +84,7 @@ import {
   noteExtensions,
   returnCaretOnCancel,
 } from '../../lib/tiptap.js';
+import { announce } from '../../stores/announcer.js';
 import { useSnackbarStore } from '../../stores/snackbar.js';
 import { Icon } from '../Icon.js';
 import { cardButtonClass, headerButtonClass, IconButton } from '../IconButton.js';
@@ -737,6 +738,8 @@ export function Composer({
     // to "Take a note…".
     if (!expanded) historyRef.current = createComposerHistory();
     recordSwitch(before, { ...before, mode: 'list', mixed: false, rows });
+    // Keep says so even for a fresh list: "Text note converted to list note".
+    announce(t('editor:convertedToList'));
     // Keep opens a new list with the caret already in its first item.
     focusRowRef.current = { key, start: 0, end: 0 };
     setExpanded(true);
@@ -789,6 +792,7 @@ export function Composer({
       const last = rows[rows.length - 1];
       if (last)
         focusRowRef.current = { key: last.key, start: last.text.length, end: last.text.length };
+      announce(t('editor:convertedToList'));
     } else {
       // A mixed draft's own text stays first; its items follow it.
       const html = (mixed ? before.bodyHtml : '') + itemsToBodyHtml(listRowsRef.current);
@@ -798,6 +802,7 @@ export function Composer({
       setMixed(false);
       editor?.chain().setMeta('addToHistory', false).setContent(html, { emitUpdate: false }).run();
       recordSwitch(before, { mode: 'text', mixed: false, rows: [], bodyHtml: html });
+      announce(t('editor:checkboxesHidden'));
     }
   };
 
@@ -925,6 +930,7 @@ export function Composer({
     // Keep's "+ Item da lista" row, as in the editor.
     <button
       type="button"
+      aria-label={t('editor:addListItem')}
       className="relative flex h-[38px] w-full flex-none items-start p-[5px] text-left text-on-surface opacity-(--note-fade)"
       onClick={() =>
         commitRows(addListRow(addItemsToBottom ? (listRows.at(-1)?.key ?? null) : null), null)
@@ -1569,7 +1575,7 @@ function ComposerListRow({
         html={row.html}
         readOnly={false}
         checked={false}
-        label={t('editor:listItemPlaceholder')}
+        label={t('editor:listItemName')}
         fieldRef={(el) => {
           if (el) inputRefs.current.set(row.key, el);
           else inputRefs.current.delete(row.key);

@@ -51,6 +51,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Playwright route globs match the query string too](docs/learning/gotcha-playwright-route-glob-query.md) — end globs with `*` when a URL can carry `?…`.
 - [Testing the browser extension: permission prompt, menus, headless](docs/learning/gotcha-extension-e2e-prompt-and-headless.md) — the e2e uses a test build with granted hosts and exposed handlers; `channel: 'chromium'` for headless.
 - [A missing translation falls back to English without a sound](docs/learning/gotcha-i18n-silent-english-fallback.md) — the missing-key warning, the parity test and the optional `_many` plural form.
+- [Keep's text hides look-alike characters; Playwright's name match cannot see them](docs/learning/gotcha-literal-text-parity.md) — U+202F before AM/PM, U+00A0, U+2019; read names from Chrome's AX tree and compare with `text-compare.mjs`.
 - [`outline-none` plus `focus-visible:outline-2` draws no ring in Tailwind 4](docs/learning/gotcha-tailwind-outline-none-hides-focus-ring.md) — the style stays `none`; drop `outline-none`.
 - [MinIO no longer publishes images; tests use Chainguard's build](docs/learning/gotcha-minio-images-not-published.md) — `minio/minio` and quay.io no longer pull; `cgr.dev/chainguard/minio:latest` does.
 - [AWS SDK v3 defaults and S3-compatible servers](docs/learning/gotcha-s3-compatible-servers.md) — `WHEN_REQUIRED` checksums, path-style, endpoint validation, the release-age gate.
@@ -65,6 +66,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Error messages quote user content, so scrubbing patterns alone leak it](docs/learning/gotcha-error-report-free-text.md) — empty quoted prose and ORM query echoes before an error report leaves.
 - [A process listener for crashes replaces Node's exit-on-crash default](docs/learning/gotcha-node-crash-listeners.md) — flush briefly and `exit(1)` by hand; install only with reporting on.
 - [Keep's 440px page, scrollbars and the viewport meta in tests](docs/learning/gotcha-narrow-440-viewport-and-scrollbars.md) — a Keep viewport of V is V − 12 headless; the meta already matches Keep's on phones.
+- [Two tip bands can share one editor, each with "Got it"](docs/learning/gotcha-two-tip-bands-share-got-it.md) — scope its button to its band; wait for a menu before asserting what it lacks, or Escape closes the note.
 
 ## Architecture decisions
 

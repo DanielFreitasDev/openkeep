@@ -17,14 +17,22 @@ const buttonClass =
  * conversion keeps everything — it converts straight away.
  *
  * Returns the request function and the dialog to render next to the trigger.
+ * `onConverted` runs once the note has become text (the editor announces it).
  */
-export function useHideCheckboxes(note: FullNote, hasChecked: () => boolean) {
+export function useHideCheckboxes(
+  note: FullNote,
+  hasChecked: () => boolean,
+  onConverted?: () => void,
+) {
   const { t } = useTranslation('editor');
   const m = useNoteMutations();
   const extras = useExtras();
   const [open, setOpen] = useState(false);
 
-  const convert = () => m.convert.mutate({ id: note.id, to: 'text' });
+  const convert = () => {
+    m.convert.mutate({ id: note.id, to: 'text' });
+    onConverted?.();
+  };
   const request = () => {
     if (!extras && hasChecked()) setOpen(true);
     else convert();

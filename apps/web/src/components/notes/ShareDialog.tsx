@@ -170,7 +170,8 @@ function KeepShareDialog({
                     <span className="block truncate text-(--k-collab-name)">
                       <span className="font-bold">{c.name || c.email}</span>
                       {c.role === 'owner' ? (
-                        <span className="ml-[5px]">({t('ownerBadge')})</span>
+                        // Keep writes "(Owner)" in italics.
+                        <span className="ml-[5px] italic">({t('ownerBadge')})</span>
                       ) : c.userId === myId ? (
                         <span className="ml-[5px]">({t('you')})</span>
                       ) : null}

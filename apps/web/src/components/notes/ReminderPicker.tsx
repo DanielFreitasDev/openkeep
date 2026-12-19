@@ -8,6 +8,7 @@ import clockSvg from '../../assets/icons/clock.svg?raw';
 import { useGoogleIntegration } from '../../hooks/use-google.js';
 import { requestPushPermission } from '../../hooks/use-push.js';
 import { useReminderMutations } from '../../hooks/use-reminder-mutations.js';
+import { formatClockTime, formatWeekdayTime } from '../../lib/dates.js';
 import { settingsQuery } from '../../lib/queries.js';
 import { Icon } from '../Icon.js';
 import { Select } from '../Select.js';
@@ -145,13 +146,9 @@ function ReminderMenu({
   const laterToday = [afternoon, evening, '20:00'].map((s) => at(now, s)).find((d) => d > now);
   const tomorrow = at(new Date(now.getTime() + 86_400_000), morning);
   const nextWeek = at(nextMonday(now), morning);
-  const time = (d: Date) =>
-    new Intl.DateTimeFormat(i18n.language, {
-      hour: clockHour(i18n.language),
-      minute: '2-digit',
-    }).format(d);
-  const weekdayTime = (d: Date) =>
-    `${new Intl.DateTimeFormat(i18n.language, { weekday: 'short' }).format(d)}, ${time(d)}`;
+  // Keep: "6:00 PM" (no leading zero, U+202F before PM), "seg., 08:00".
+  const time = (d: Date) => formatClockTime(d.toISOString(), i18n.language);
+  const weekdayTime = (d: Date) => formatWeekdayTime(d.toISOString(), i18n.language);
 
   return (
     <div role="menu" className={`${boxClass} w-[302px] py-[6px]`}>
@@ -217,17 +214,6 @@ function MenuRow({
 }
 
 type Dropdown = 'date' | 'time' | 'repeat' | null;
-
-/**
- * Keep writes "8:00 AM" on a 12-hour clock and "08:00" on a 24-hour one
- * (REM-02; the reminder menu measured in pt-BR): the hour is padded only
- * where there is no AM/PM to read it by.
- */
-function clockHour(lang: string): 'numeric' | '2-digit' {
-  return new Intl.DateTimeFormat(lang, { hour: 'numeric' }).resolvedOptions().hour12
-    ? 'numeric'
-    : '2-digit';
-}
 
 function ReminderPick({
   reminder,
@@ -310,14 +296,7 @@ function ReminderPick({
         <PickField
           label={t('addTime')}
           optionsLabel={t('timeOptions')}
-          value={
-            customTime
-              ? ''
-              : new Intl.DateTimeFormat(i18n.language, {
-                  hour: clockHour(i18n.language),
-                  minute: '2-digit',
-                }).format(at(day, clock))
-          }
+          value={customTime ? '' : formatClockTime(at(day, clock).toISOString(), i18n.language)}
           open={open === 'time'}
           onToggle={() => toggle('time')}
           field={
@@ -336,10 +315,7 @@ function ReminderPick({
             <DropdownRow
               key={s.key}
               label={t(s.key)}
-              value={new Intl.DateTimeFormat(i18n.language, {
-                hour: clockHour(i18n.language),
-                minute: '2-digit',
-              }).format(at(day, s.time))}
+              value={formatClockTime(at(day, s.time).toISOString(), i18n.language)}
               onClick={() => {
                 setClock(s.time);
                 setCustomTime(false);

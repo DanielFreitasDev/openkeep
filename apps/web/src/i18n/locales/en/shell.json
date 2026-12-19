@@ -49,6 +49,7 @@
   "skipToMain": "Skip to main content",
   "editLabelsTip": "Edit Labels",
   "navArchiveTip": "Archive",
+  "switchedToView": "Switched to {{view}} view",
   "searchLabel": "Search",
   "google": "Google",
   "signOutUnsynced": "Some changes haven't been saved yet. Signing out deletes them from this browser."

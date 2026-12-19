@@ -48,20 +48,20 @@ test('the whole UI reads Spanish, with no missing key and no raw key', async ({
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');
 
   // Board and composer.
-  await expect(page.getByLabel('Crear una nota…')).toBeVisible();
+  await expect(page.getByLabel('Añade una nota…')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Recordatorios' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Archivadas' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Papelera' })).toBeVisible();
-  await page.getByLabel('Crear una nota…').click();
+  await page.getByLabel('Añade una nota…').click();
   await expect(page.getByLabel('Título', { exact: true })).toBeVisible();
-  await page.getByLabel('Crear una nota…').press('Escape');
+  await page.getByLabel('Añade una nota…').press('Escape');
   await expectNoRawKeys(page, 'the board');
 
   // A note, its card menu and the editor.
   const card = cardRootByTitle(page, 'Nota de prueba');
   await card.hover();
   await card.getByRole('button', { name: 'Más', exact: true }).click();
-  await expect(page.getByRole('menuitem', { name: 'Eliminar nota' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Eliminar la nota' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: 'Añadir etiqueta' })).toBeVisible();
   await expectNoRawKeys(page, 'the card menu');
   await page.keyboard.press('Escape');
@@ -76,7 +76,7 @@ test('the whole UI reads Spanish, with no missing key and no raw key', async ({
 
   // Labels dialog.
   await page.getByRole('button', { name: 'Editar etiquetas' }).click();
-  const create = page.getByRole('textbox', { name: 'Crear etiqueta nueva' });
+  const create = page.getByRole('textbox', { name: 'Crear etiqueta' });
   await expect(create).toBeVisible();
   await create.fill('Trabajo');
   await create.press('Enter');
@@ -86,7 +86,7 @@ test('the whole UI reads Spanish, with no missing key and no raw key', async ({
 
   // Reminder, then the reminders view.
   await card.hover();
-  await card.getByRole('button', { name: 'Recordarme' }).click();
+  await card.getByRole('button', { name: 'Recordármelo' }).click();
   await expect(page.getByRole('menuitem', { name: 'Mañana' })).toBeVisible();
   await expectNoRawKeys(page, 'the reminder menu');
   await page.getByRole('menuitem', { name: 'Mañana' }).click();
@@ -104,11 +104,11 @@ test('the whole UI reads Spanish, with no missing key and no raw key', async ({
 
   // Search.
   await page.getByRole('link', { name: 'Notas', exact: true }).click();
-  await page.getByPlaceholder('Buscar', { exact: true }).fill('prueba');
+  await page.getByPlaceholder('Busca lo que quieras', { exact: true }).fill('prueba');
   await page.keyboard.press('Enter');
   await expect(cardByTitle(page, 'Nota de prueba')).toBeVisible();
   await expectNoRawKeys(page, 'search');
-  await page.getByPlaceholder('Buscar', { exact: true }).fill('zzzzzz');
+  await page.getByPlaceholder('Busca lo que quieras', { exact: true }).fill('zzzzzz');
   await expect(page.getByText('No hay resultados que coincidan.')).toBeVisible();
 
   // Archive and trash.

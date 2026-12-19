@@ -66,6 +66,17 @@ export function useNoteMutations() {
     onSuccess: (note) => setNotes((old) => upsertNote(old, note)),
   });
 
+  /** "Make a copy" on one note: Keep says "Note created" / "Nota criada.", with Undo. */
+  const copyWithUndo = (id: string) =>
+    copy.mutate(id, {
+      onSuccess: (note) =>
+        show({
+          message: t('noteCreated'),
+          actionLabel: t('common:undo'),
+          onAction: () => trash.mutate(note.id),
+        }),
+    });
+
   /**
    * Merge: the first id survives with its own id, the rest are folded in and
    * trashed server-side — so the cache marks them trashed rather than dropping
@@ -234,6 +245,7 @@ export function useNoteMutations() {
     deleteForever,
     emptyTrash: emptyTrashMut,
     copy,
+    copyWithUndo,
     convert,
     merge,
     mergeWithToast,

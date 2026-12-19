@@ -6,12 +6,17 @@ export function dateFnsLocale(lang: string) {
   return localeDefFor(lang).dateFns;
 }
 
+/** A time of day the way Keep prints it ("10:06\u202fAM", "08:00", "8:00"). */
+function clock(date: Date, lang: string): string {
+  return format(date, localeDefFor(lang).clock, { locale: dateFnsLocale(lang) });
+}
+
 /** Keep's "Edited" stamp: time when today, "Yesterday, HH:mm", else date. */
 export function formatEdited(iso: string, lang: string): string {
   const date = new Date(iso);
   const locale = dateFnsLocale(lang);
-  if (isToday(date)) return format(date, 'p', { locale });
-  if (isYesterday(date)) return `${localeDefFor(lang).yesterday}, ${format(date, 'p', { locale })}`;
+  if (isToday(date)) return clock(date, lang);
+  if (isYesterday(date)) return `${localeDefFor(lang).yesterday}, ${clock(date, lang)}`;
   if (isSameYear(date, new Date())) return format(date, 'd MMM', { locale });
   return format(date, 'd MMM yyyy', { locale });
 }
@@ -23,10 +28,11 @@ export function formatEdited(iso: string, lang: string): string {
 export function formatReminderTime(iso: string, lang: string, tomorrow?: string): string {
   const date = new Date(iso);
   const locale = dateFnsLocale(lang);
-  if (isToday(date)) return format(date, 'p', { locale });
-  if (tomorrow && isTomorrow(date)) return `${tomorrow}, ${format(date, 'p', { locale })}`;
-  if (isSameYear(date, new Date())) return format(date, 'd MMM, p', { locale });
-  return format(date, 'd MMM yyyy, p', { locale });
+  const time = clock(date, lang);
+  if (isToday(date)) return time;
+  if (tomorrow && isTomorrow(date)) return `${tomorrow}, ${time}`;
+  if (isSameYear(date, new Date())) return `${format(date, 'd MMM', { locale })}, ${time}`;
+  return `${format(date, 'd MMM yyyy', { locale })}, ${time}`;
 }
 
 /**
@@ -63,7 +69,14 @@ export function formatCreatedTooltip(iso: string, lang: string): string {
   return localeDefFor(lang).created(stamp);
 }
 
-/** A time of day on its own ("6:00 PM", "18:00"), the way the reminder chip writes it. */
+/** A time of day on its own ("6:00\u202fPM", "18:00"), the way Keep's reminder menu writes it. */
 export function formatClockTime(iso: string, lang: string): string {
-  return format(new Date(iso), 'p', { locale: dateFnsLocale(lang) });
+  return clock(new Date(iso), lang);
+}
+
+/** Keep's reminder-menu weekday and time: "Mon, 8:00\u202fAM", "seg., 08:00". */
+export function formatWeekdayTime(iso: string, lang: string): string {
+  const date = new Date(iso);
+  const weekday = new Intl.DateTimeFormat(lang, { weekday: 'short' }).format(date);
+  return `${weekday}, ${clock(date, lang)}`;
 }

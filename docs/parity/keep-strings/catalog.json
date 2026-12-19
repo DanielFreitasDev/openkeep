@@ -1,0 +1,2958 @@
+{
+  "about": "Keep's strings per surface and state, as read off keep.google.com, and where OpenKeep keeps each one. The per-language files hold the text; this file says where it shows and what OpenKeep renders it from. Compared literally by apps/web/src/i18n/keep-strings.test.ts (i18n values) and e2e/tests/keep-strings.spec.ts (rendered accessible names). See README.md.",
+  "entries": [
+    {
+      "id": "topBar.mainMenu",
+      "surface": "Top bar",
+      "state": "01-board",
+      "selector": "banner >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "shell:mainMenu"
+      }
+    },
+    {
+      "id": "topBar.search",
+      "surface": "Top bar",
+      "state": "01-board",
+      "selector": "banner >> search >> role=combobox",
+      "channel": "name",
+      "openkeep": {
+        "key": "shell:searchLabel"
+      },
+      "keepRole": "combobox",
+      "openkeepRole": "textbox"
+    },
+    {
+      "id": "topBar.search.placeholder",
+      "surface": "Top bar",
+      "state": "01-board",
+      "selector": "banner >> search >> input",
+      "channel": "placeholder",
+      "openkeep": {
+        "key": "shell:searchPlaceholder"
+      }
+    },
+    {
+      "id": "topBar.searchButton",
+      "surface": "Top bar",
+      "state": "01-board",
+      "selector": "banner >> search >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "shell:searchLabel"
+      }
+    },
+    {
+      "id": "topBar.clearSearch",
+      "surface": "Top bar",
+      "state": "01-board",
+      "selector": "banner >> search >> role=button (clear)",
+      "channel": "name",
+      "openkeep": {
+        "key": "shell:clearSearch"
+      }
+    },
+    {
+      "id": "topBar.refresh",
+      "surface": "Top bar",
+      "state": "01-board",
+      "selector": "banner >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "shell:refresh"
+      }
+    },
+    {
+      "id": "topBar.listView",
+      "surface": "Top bar",
+      "state": "01-board",
+      "selector": "banner >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "shell:listView"
+      }
+    },
+    {
+      "id": "topBar.settings",
+      "surface": "Top bar",
+      "state": "01-board",
+      "selector": "banner >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "shell:settingsMenu"
+      }
+    },
+    {
+      "id": "topBar.googleApps",
+      "surface": "Top bar",
+      "state": "01-board",
+      "selector": "banner >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "deviation": "integration",
+        "why": "The Google apps launcher is Google chrome (MATRIX SHELL-05)."
+      }
+    },
+    {
+      "id": "topBar.logo",
+      "surface": "Top bar",
+      "state": "01-board",
+      "selector": "banner >> role=link",
+      "channel": "name",
+      "openkeep": {
+        "deviation": "brand",
+        "why": "OpenKeep shows its own name and logo (SHELL-01, FONT-03)."
+      }
+    },
+    {
+      "id": "drawer.notes",
+      "surface": "Drawer",
+      "state": "01-board",
+      "selector": "role=tab (Keep) / role=link (OpenKeep)",
+      "channel": "name",
+      "openkeep": {
+        "key": "shell:navNotes"
+      },
+      "keepRole": "tab",
+      "openkeepRole": "link"
+    },
+    {
+      "id": "drawer.reminders",
+      "surface": "Drawer",
+      "state": "01-board",
+      "selector": "role=tab / role=link",
+      "channel": "name",
+      "openkeep": {
+        "key": "shell:navReminders"
+      },
+      "keepRole": "tab",
+      "openkeepRole": "link"
+    },
+    {
+      "id": "drawer.editLabels",
+      "surface": "Drawer",
+      "state": "01-board",
+      "selector": "role=tab (Keep) / role=button (OpenKeep)",
+      "channel": "name",
+      "openkeep": {
+        "key": "shell:editLabelsTip"
+      },
+      "keepRole": "tab",
+      "openkeepRole": "button"
+    },
+    {
+      "id": "drawer.editLabels.text",
+      "surface": "Drawer",
+      "state": "01-board",
+      "selector": "drawer row label",
+      "channel": "text",
+      "openkeep": {
+        "key": "shell:editLabels"
+      }
+    },
+    {
+      "id": "drawer.archive",
+      "surface": "Drawer",
+      "state": "01-board",
+      "selector": "role=tab / role=link",
+      "channel": "name",
+      "openkeep": {
+        "key": "shell:navArchiveTip"
+      },
+      "keepRole": "tab",
+      "openkeepRole": "link"
+    },
+    {
+      "id": "drawer.archive.text",
+      "surface": "Drawer",
+      "state": "01-board",
+      "selector": "drawer row label",
+      "channel": "text",
+      "openkeep": {
+        "key": "shell:navArchive"
+      }
+    },
+    {
+      "id": "drawer.trash",
+      "surface": "Drawer",
+      "state": "01-board",
+      "selector": "role=tab / role=link",
+      "channel": "name",
+      "openkeep": {
+        "key": "shell:navTrash"
+      },
+      "keepRole": "tab",
+      "openkeepRole": "link"
+    },
+    {
+      "id": "drawer.licenses",
+      "surface": "Drawer",
+      "state": "01-board",
+      "selector": "role=link",
+      "channel": "name",
+      "openkeep": {
+        "key": "shell:openSourceLicenses"
+      }
+    },
+    {
+      "id": "composer.placeholder",
+      "surface": "Composer",
+      "state": "01-board",
+      "selector": "main >> composer hint",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:takeANote"
+      }
+    },
+    {
+      "id": "composer.newList",
+      "surface": "Composer",
+      "state": "01-board",
+      "selector": "composer >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:newList"
+      }
+    },
+    {
+      "id": "composer.newDrawing",
+      "surface": "Composer",
+      "state": "01-board",
+      "selector": "composer >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:newNoteWithDrawing"
+      }
+    },
+    {
+      "id": "composer.newImage",
+      "surface": "Composer",
+      "state": "01-board",
+      "selector": "composer >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:newNoteWithImage"
+      }
+    },
+    {
+      "id": "composer.title",
+      "surface": "Composer",
+      "state": "03-composer-expanded",
+      "selector": "composer >> role=textbox",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:title"
+      }
+    },
+    {
+      "id": "composer.close",
+      "surface": "Composer",
+      "state": "03-composer-expanded",
+      "selector": "composer >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "common:close"
+      }
+    },
+    {
+      "id": "composer.formatting",
+      "surface": "Composer",
+      "state": "03-composer-expanded",
+      "selector": "composer toolbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:formattingOptions"
+      }
+    },
+    {
+      "id": "composer.undo",
+      "surface": "Composer",
+      "state": "03-composer-expanded",
+      "selector": "composer toolbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:undo"
+      }
+    },
+    {
+      "id": "composer.redo",
+      "surface": "Composer",
+      "state": "03-composer-expanded",
+      "selector": "composer toolbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:redo"
+      }
+    },
+    {
+      "id": "composer.convertedToList",
+      "surface": "Composer",
+      "state": "04-composer-list",
+      "selector": "live region (after \"New list\")",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "editor:convertedToList"
+      }
+    },
+    {
+      "id": "list.item",
+      "surface": "List note",
+      "state": "04-composer-list",
+      "selector": "list row >> role=combobox (Keep) / role=textbox (OpenKeep)",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:listItemName"
+      },
+      "keepRole": "combobox",
+      "openkeepRole": "textbox"
+    },
+    {
+      "id": "list.item.placeholder",
+      "surface": "List note",
+      "state": "04-composer-list",
+      "selector": "list row hint",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:listItemPlaceholder"
+      }
+    },
+    {
+      "id": "list.item.delete",
+      "surface": "List note",
+      "state": "04-composer-list",
+      "selector": "list row >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:deleteItem"
+      }
+    },
+    {
+      "id": "list.addItem",
+      "surface": "List note",
+      "state": "04-composer-list",
+      "selector": "\"+ List item\" row >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:addListItem",
+        "deviationIn": {
+          "pt-BR": {
+            "deviation": "accessibility",
+            "why": "WCAG 2.5.3 Label in Name: the visible label is \"Item da lista\"; Keep names it \"Adicionar item de lista\", which does not contain it. OpenKeep keeps the visible text.",
+            "value": "Item da lista"
+          }
+        }
+      },
+      "note": "pt-BR keeps the visible \"Item da lista\" as the name: Keep's \"Adicionar item de lista\" does not contain the visible label (WCAG 2.5.3 Label in Name)."
+    },
+    {
+      "id": "card.select",
+      "surface": "Note card",
+      "state": "01-board",
+      "selector": "card >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:selectNote"
+      }
+    },
+    {
+      "id": "card.selectPinned",
+      "surface": "Note card",
+      "state": "01-board",
+      "selector": "pinned card >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:selectPinnedNote"
+      }
+    },
+    {
+      "id": "card.selectArchived",
+      "surface": "Note card",
+      "state": "12-archive",
+      "selector": "archived card >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:selectArchivedNote"
+      }
+    },
+    {
+      "id": "card.selectTrashed",
+      "surface": "Note card",
+      "state": "13-trash",
+      "selector": "trashed card >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:selectTrashedNote"
+      },
+      "note": "OpenKeep has no selection in Trash yet: the key is ready, the control is missing (gap, not a wording difference)."
+    },
+    {
+      "id": "card.pin",
+      "surface": "Note card",
+      "state": "01-board",
+      "selector": "card >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:pinNote"
+      }
+    },
+    {
+      "id": "card.unpin",
+      "surface": "Note card",
+      "state": "01-board",
+      "selector": "pinned card >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:unpinNote"
+      }
+    },
+    {
+      "id": "card.background",
+      "surface": "Note card",
+      "state": "01-board",
+      "selector": "card toolbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:backgroundOptions"
+      }
+    },
+    {
+      "id": "card.remind",
+      "surface": "Note card",
+      "state": "01-board",
+      "selector": "card toolbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "reminders:addReminder"
+      }
+    },
+    {
+      "id": "card.collaborator",
+      "surface": "Note card",
+      "state": "01-board",
+      "selector": "card toolbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "sharing:collaborator"
+      }
+    },
+    {
+      "id": "card.addImage",
+      "surface": "Note card",
+      "state": "01-board",
+      "selector": "card toolbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:addImage"
+      }
+    },
+    {
+      "id": "card.archive",
+      "surface": "Note card",
+      "state": "01-board",
+      "selector": "card toolbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:archiveNote"
+      }
+    },
+    {
+      "id": "card.unarchive",
+      "surface": "Note card",
+      "state": "12-archive",
+      "selector": "archived card toolbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:unarchiveNote"
+      }
+    },
+    {
+      "id": "card.more",
+      "surface": "Note card",
+      "state": "01-board",
+      "selector": "card toolbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:more"
+      }
+    },
+    {
+      "id": "card.completed",
+      "surface": "Note card",
+      "state": "01-board",
+      "selector": "list card >> completed-items toggle",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:completedItems",
+        "params": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": "settingsMenu.settings",
+      "surface": "Settings menu",
+      "state": "05-settings-menu",
+      "selector": "role=menuitem",
+      "channel": "name",
+      "openkeep": {
+        "key": "shell:settings"
+      }
+    },
+    {
+      "id": "settingsMenu.darkTheme",
+      "surface": "Settings menu",
+      "state": "05-settings-menu",
+      "selector": "role=menuitem",
+      "channel": "name",
+      "openkeep": {
+        "key": "shell:enableDarkTheme"
+      }
+    },
+    {
+      "id": "settingsMenu.feedback",
+      "surface": "Settings menu",
+      "state": "05-settings-menu",
+      "selector": "role=menuitem",
+      "channel": "name",
+      "openkeep": {
+        "key": "shell:sendFeedback"
+      }
+    },
+    {
+      "id": "settingsMenu.help",
+      "surface": "Settings menu",
+      "state": "05-settings-menu",
+      "selector": "role=menuitem",
+      "channel": "name",
+      "openkeep": {
+        "key": "shell:help"
+      }
+    },
+    {
+      "id": "settingsMenu.appDownloads",
+      "surface": "Settings menu",
+      "state": "05-settings-menu",
+      "selector": "role=menuitem",
+      "channel": "name",
+      "openkeep": {
+        "key": "shell:appDownloads"
+      }
+    },
+    {
+      "id": "settingsMenu.shortcuts",
+      "surface": "Settings menu",
+      "state": "05-settings-menu",
+      "selector": "role=menuitem",
+      "channel": "name",
+      "openkeep": {
+        "key": "shell:keyboardShortcuts"
+      }
+    },
+    {
+      "id": "noteMenu.addLabel",
+      "surface": "Note More menu",
+      "state": "06-card-more-menu",
+      "selector": "role=menuitem",
+      "channel": "name",
+      "openkeep": {
+        "key": "labels:addLabel"
+      }
+    },
+    {
+      "id": "noteMenu.addDrawing",
+      "surface": "Note More menu",
+      "state": "06-card-more-menu",
+      "selector": "role=menuitem",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:addDrawing"
+      }
+    },
+    {
+      "id": "noteMenu.makeACopy",
+      "surface": "Note More menu",
+      "state": "06-card-more-menu",
+      "selector": "role=menuitem",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:makeACopy"
+      }
+    },
+    {
+      "id": "noteMenu.hideCheckboxes",
+      "surface": "Note More menu",
+      "state": "06-card-more-menu",
+      "selector": "role=menuitem (list note)",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:hideCheckboxes"
+      }
+    },
+    {
+      "id": "noteMenu.showCheckboxes",
+      "surface": "Note More menu",
+      "state": "06-card-more-menu",
+      "selector": "role=menuitem (text note)",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:showCheckboxes"
+      }
+    },
+    {
+      "id": "noteMenu.copyToDocs",
+      "surface": "Note More menu",
+      "state": "06-card-more-menu",
+      "selector": "role=menuitem",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:copyToGoogleDocs"
+      }
+    },
+    {
+      "id": "noteMenu.versionHistory",
+      "surface": "Note More menu",
+      "state": "06-card-more-menu",
+      "selector": "role=menuitem",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:versionHistory"
+      }
+    },
+    {
+      "id": "noteMenu.deleteNote",
+      "surface": "Note More menu",
+      "state": "06-card-more-menu",
+      "selector": "role=menuitem",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:deleteNote"
+      }
+    },
+    {
+      "id": "labelPicker.title",
+      "surface": "Label picker",
+      "state": "audit/06b-card-label-picker",
+      "selector": "menu title",
+      "channel": "text",
+      "openkeep": {
+        "key": "labels:labelNote"
+      }
+    },
+    {
+      "id": "labelPicker.filter",
+      "surface": "Label picker",
+      "state": "audit/06b-card-label-picker",
+      "selector": "role=textbox",
+      "channel": "name",
+      "openkeep": {
+        "key": "labels:enterLabelName"
+      }
+    },
+    {
+      "id": "editor.tipIndent",
+      "surface": "Editor",
+      "state": "07-editor-open",
+      "selector": "tip band",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:tipIndent"
+      }
+    },
+    {
+      "id": "editor.tipGotIt",
+      "surface": "Editor",
+      "state": "07-editor-open",
+      "selector": "tip band >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:tipGotIt"
+      }
+    },
+    {
+      "id": "editor.tipPin",
+      "surface": "Editor",
+      "state": "text note editor (keep-richlist/11-as-text.png)",
+      "selector": "tip band atop the note",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:tipPin"
+      }
+    },
+    {
+      "id": "editor.close",
+      "surface": "Editor",
+      "state": "07-editor-open",
+      "selector": "dialog >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "common:close"
+      }
+    },
+    {
+      "id": "formatBar.formatH1",
+      "surface": "Format bar",
+      "state": "audit/07b-editor-format-bar",
+      "selector": "role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:formatH1"
+      }
+    },
+    {
+      "id": "formatBar.formatH2",
+      "surface": "Format bar",
+      "state": "audit/07b-editor-format-bar",
+      "selector": "role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:formatH2"
+      }
+    },
+    {
+      "id": "formatBar.formatNormal",
+      "surface": "Format bar",
+      "state": "audit/07b-editor-format-bar",
+      "selector": "role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:formatNormal"
+      }
+    },
+    {
+      "id": "formatBar.formatBold",
+      "surface": "Format bar",
+      "state": "audit/07b-editor-format-bar",
+      "selector": "role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:formatBold"
+      }
+    },
+    {
+      "id": "formatBar.formatItalic",
+      "surface": "Format bar",
+      "state": "audit/07b-editor-format-bar",
+      "selector": "role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:formatItalic"
+      }
+    },
+    {
+      "id": "formatBar.formatUnderline",
+      "surface": "Format bar",
+      "state": "audit/07b-editor-format-bar",
+      "selector": "role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:formatUnderline"
+      }
+    },
+    {
+      "id": "formatBar.formatClear",
+      "surface": "Format bar",
+      "state": "audit/07b-editor-format-bar",
+      "selector": "role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:formatClear"
+      }
+    },
+    {
+      "id": "palette.label",
+      "surface": "Palette",
+      "state": "09-palette",
+      "selector": "palette container",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:paletteLabel"
+      }
+    },
+    {
+      "id": "palette.colorGroup",
+      "surface": "Palette",
+      "state": "09-palette",
+      "selector": "role=listbox (Keep) / role=radiogroup (OpenKeep)",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:colorGroup"
+      },
+      "keepRole": "listbox",
+      "openkeepRole": "radiogroup"
+    },
+    {
+      "id": "palette.backgroundGroup",
+      "surface": "Palette",
+      "state": "09-palette",
+      "selector": "role=listbox / role=radiogroup",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:backgroundGroup"
+      },
+      "keepRole": "listbox",
+      "openkeepRole": "radiogroup"
+    },
+    {
+      "id": "palette.color.default",
+      "surface": "Palette",
+      "state": "09-palette",
+      "selector": "role=option (Keep) / role=radio (OpenKeep)",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:color_default"
+      },
+      "keepRole": "option",
+      "openkeepRole": "radio"
+    },
+    {
+      "id": "palette.color.coral",
+      "surface": "Palette",
+      "state": "09-palette",
+      "selector": "role=option (Keep) / role=radio (OpenKeep)",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:color_coral"
+      },
+      "keepRole": "option",
+      "openkeepRole": "radio"
+    },
+    {
+      "id": "palette.color.peach",
+      "surface": "Palette",
+      "state": "09-palette",
+      "selector": "role=option (Keep) / role=radio (OpenKeep)",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:color_peach"
+      },
+      "keepRole": "option",
+      "openkeepRole": "radio"
+    },
+    {
+      "id": "palette.color.sand",
+      "surface": "Palette",
+      "state": "09-palette",
+      "selector": "role=option (Keep) / role=radio (OpenKeep)",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:color_sand"
+      },
+      "keepRole": "option",
+      "openkeepRole": "radio"
+    },
+    {
+      "id": "palette.color.mint",
+      "surface": "Palette",
+      "state": "09-palette",
+      "selector": "role=option (Keep) / role=radio (OpenKeep)",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:color_mint"
+      },
+      "keepRole": "option",
+      "openkeepRole": "radio"
+    },
+    {
+      "id": "palette.color.sage",
+      "surface": "Palette",
+      "state": "09-palette",
+      "selector": "role=option (Keep) / role=radio (OpenKeep)",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:color_sage"
+      },
+      "keepRole": "option",
+      "openkeepRole": "radio"
+    },
+    {
+      "id": "palette.color.fog",
+      "surface": "Palette",
+      "state": "09-palette",
+      "selector": "role=option (Keep) / role=radio (OpenKeep)",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:color_fog"
+      },
+      "keepRole": "option",
+      "openkeepRole": "radio"
+    },
+    {
+      "id": "palette.color.storm",
+      "surface": "Palette",
+      "state": "09-palette",
+      "selector": "role=option (Keep) / role=radio (OpenKeep)",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:color_storm"
+      },
+      "keepRole": "option",
+      "openkeepRole": "radio"
+    },
+    {
+      "id": "palette.color.dusk",
+      "surface": "Palette",
+      "state": "09-palette",
+      "selector": "role=option (Keep) / role=radio (OpenKeep)",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:color_dusk"
+      },
+      "keepRole": "option",
+      "openkeepRole": "radio"
+    },
+    {
+      "id": "palette.color.blossom",
+      "surface": "Palette",
+      "state": "09-palette",
+      "selector": "role=option (Keep) / role=radio (OpenKeep)",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:color_blossom"
+      },
+      "keepRole": "option",
+      "openkeepRole": "radio"
+    },
+    {
+      "id": "palette.color.clay",
+      "surface": "Palette",
+      "state": "09-palette",
+      "selector": "role=option (Keep) / role=radio (OpenKeep)",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:color_clay"
+      },
+      "keepRole": "option",
+      "openkeepRole": "radio"
+    },
+    {
+      "id": "palette.color.chalk",
+      "surface": "Palette",
+      "state": "09-palette",
+      "selector": "role=option (Keep) / role=radio (OpenKeep)",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:color_chalk"
+      },
+      "keepRole": "option",
+      "openkeepRole": "radio"
+    },
+    {
+      "id": "palette.background.groceries",
+      "surface": "Palette",
+      "state": "09-palette",
+      "selector": "role=option / role=radio",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:background_groceries"
+      },
+      "keepRole": "option",
+      "openkeepRole": "radio"
+    },
+    {
+      "id": "palette.background.food",
+      "surface": "Palette",
+      "state": "09-palette",
+      "selector": "role=option / role=radio",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:background_food"
+      },
+      "keepRole": "option",
+      "openkeepRole": "radio"
+    },
+    {
+      "id": "palette.background.music",
+      "surface": "Palette",
+      "state": "09-palette",
+      "selector": "role=option / role=radio",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:background_music"
+      },
+      "keepRole": "option",
+      "openkeepRole": "radio"
+    },
+    {
+      "id": "palette.background.recipes",
+      "surface": "Palette",
+      "state": "09-palette",
+      "selector": "role=option / role=radio",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:background_recipes"
+      },
+      "keepRole": "option",
+      "openkeepRole": "radio"
+    },
+    {
+      "id": "palette.background.notes",
+      "surface": "Palette",
+      "state": "09-palette",
+      "selector": "role=option / role=radio",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:background_notes"
+      },
+      "keepRole": "option",
+      "openkeepRole": "radio"
+    },
+    {
+      "id": "palette.background.places",
+      "surface": "Palette",
+      "state": "09-palette",
+      "selector": "role=option / role=radio",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:background_places"
+      },
+      "keepRole": "option",
+      "openkeepRole": "radio"
+    },
+    {
+      "id": "palette.background.travel",
+      "surface": "Palette",
+      "state": "09-palette",
+      "selector": "role=option / role=radio",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:background_travel"
+      },
+      "keepRole": "option",
+      "openkeepRole": "radio"
+    },
+    {
+      "id": "palette.background.video",
+      "surface": "Palette",
+      "state": "09-palette",
+      "selector": "role=option / role=radio",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:background_video"
+      },
+      "keepRole": "option",
+      "openkeepRole": "radio"
+    },
+    {
+      "id": "palette.background.celebration",
+      "surface": "Palette",
+      "state": "09-palette",
+      "selector": "role=option / role=radio",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:background_celebration"
+      },
+      "keepRole": "option",
+      "openkeepRole": "radio"
+    },
+    {
+      "id": "reminderMenu.title",
+      "surface": "Reminder menu",
+      "state": "10-reminder-menu",
+      "selector": "menu heading",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:remindLater"
+      }
+    },
+    {
+      "id": "reminderMenu.savedIn",
+      "surface": "Reminder menu",
+      "state": "10-reminder-menu",
+      "selector": "menu subtitle",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:savedInGoogleTasks"
+      },
+      "note": "Shown with the Google Tasks link on; without it OpenKeep says reminders:savedHere (integration, GOOG-01)."
+    },
+    {
+      "id": "reminderMenu.laterToday",
+      "surface": "Reminder menu",
+      "state": "10-reminder-menu",
+      "selector": "role=menuitem label",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:laterToday"
+      }
+    },
+    {
+      "id": "reminderMenu.tomorrow",
+      "surface": "Reminder menu",
+      "state": "10-reminder-menu",
+      "selector": "role=menuitem label",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:tomorrow"
+      }
+    },
+    {
+      "id": "reminderMenu.nextWeek",
+      "surface": "Reminder menu",
+      "state": "10-reminder-menu",
+      "selector": "role=menuitem label",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:nextWeek"
+      }
+    },
+    {
+      "id": "reminderMenu.pick",
+      "surface": "Reminder menu",
+      "state": "10-reminder-menu",
+      "selector": "role=menuitem",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:pickDateTime"
+      }
+    },
+    {
+      "id": "collaborators.title",
+      "surface": "Collaborators dialog",
+      "state": "audit/10b-collaborator-dialog",
+      "selector": "dialog title",
+      "channel": "text",
+      "openkeep": {
+        "key": "sharing:title"
+      }
+    },
+    {
+      "id": "collaborators.owner",
+      "surface": "Collaborators dialog",
+      "state": "audit/10b-collaborator-dialog",
+      "selector": "owner line",
+      "channel": "text",
+      "openkeep": {
+        "key": "sharing:ownerBadge",
+        "render": "({value})"
+      }
+    },
+    {
+      "id": "collaborators.email",
+      "surface": "Collaborators dialog",
+      "state": "audit/10b-collaborator-dialog",
+      "selector": "role=combobox",
+      "channel": "placeholder",
+      "openkeep": {
+        "key": "sharing:emailPlaceholder"
+      }
+    },
+    {
+      "id": "dialog.cancel",
+      "surface": "Dialogs",
+      "state": "17-settings-dialog",
+      "selector": "role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "common:cancel"
+      }
+    },
+    {
+      "id": "dialog.save",
+      "surface": "Dialogs",
+      "state": "17-settings-dialog",
+      "selector": "role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "common:save"
+      }
+    },
+    {
+      "id": "search.types",
+      "surface": "Search",
+      "state": "11-search-landing",
+      "selector": "filter card title",
+      "channel": "text",
+      "openkeep": {
+        "key": "search:typesSection"
+      }
+    },
+    {
+      "id": "search.things",
+      "surface": "Search",
+      "state": "11-search-landing",
+      "selector": "filter card title",
+      "channel": "text",
+      "openkeep": {
+        "key": "search:thingsSection"
+      }
+    },
+    {
+      "id": "search.typesRegion",
+      "surface": "Search",
+      "state": "11-search-landing",
+      "selector": "role=region",
+      "channel": "name",
+      "openkeep": {
+        "key": "search:filtersRegion",
+        "params": {
+          "section": "@search:typesSection"
+        }
+      }
+    },
+    {
+      "id": "search.thingsRegion",
+      "surface": "Search",
+      "state": "11-search-landing",
+      "selector": "role=region",
+      "channel": "name",
+      "openkeep": {
+        "key": "search:filtersRegion",
+        "params": {
+          "section": "@search:thingsSection"
+        }
+      }
+    },
+    {
+      "id": "search.type.list",
+      "surface": "Search",
+      "state": "11-search-landing",
+      "selector": "role=option (Keep) / role=button (OpenKeep)",
+      "channel": "name",
+      "openkeep": {
+        "key": "search:type_list"
+      },
+      "keepRole": "option",
+      "openkeepRole": "button"
+    },
+    {
+      "id": "search.type.image",
+      "surface": "Search",
+      "state": "11-search-landing",
+      "selector": "role=option (Keep) / role=button (OpenKeep)",
+      "channel": "name",
+      "openkeep": {
+        "key": "search:type_image"
+      },
+      "keepRole": "option",
+      "openkeepRole": "button"
+    },
+    {
+      "id": "search.type.drawing",
+      "surface": "Search",
+      "state": "11-search-landing",
+      "selector": "role=option (Keep) / role=button (OpenKeep)",
+      "channel": "name",
+      "openkeep": {
+        "key": "search:type_drawing"
+      },
+      "keepRole": "option",
+      "openkeepRole": "button"
+    },
+    {
+      "id": "search.type.reminder",
+      "surface": "Search",
+      "state": "11-search-landing",
+      "selector": "role=option (Keep) / role=button (OpenKeep)",
+      "channel": "name",
+      "openkeep": {
+        "key": "search:type_reminder"
+      },
+      "keepRole": "option",
+      "openkeepRole": "button"
+    },
+    {
+      "id": "search.thing.BOOKS",
+      "surface": "Search",
+      "state": "11-search-landing",
+      "selector": "role=option / role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "search:thing_BOOKS"
+      },
+      "keepRole": "option",
+      "openkeepRole": "button"
+    },
+    {
+      "id": "search.thing.FOOD",
+      "surface": "Search",
+      "state": "11-search-landing",
+      "selector": "role=option / role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "search:thing_FOOD"
+      },
+      "keepRole": "option",
+      "openkeepRole": "button"
+    },
+    {
+      "id": "search.thing.MOVIES",
+      "surface": "Search",
+      "state": "11-search-landing",
+      "selector": "role=option / role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "search:thing_MOVIES"
+      },
+      "keepRole": "option",
+      "openkeepRole": "button"
+    },
+    {
+      "id": "search.thing.MUSIC",
+      "surface": "Search",
+      "state": "11-search-landing",
+      "selector": "role=option / role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "search:thing_MUSIC"
+      },
+      "keepRole": "option",
+      "openkeepRole": "button"
+    },
+    {
+      "id": "search.more",
+      "surface": "Search",
+      "state": "11-search-landing",
+      "selector": "filter card >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "search:more"
+      }
+    },
+    {
+      "id": "view.archive.heading",
+      "surface": "Views",
+      "state": "12-archive",
+      "selector": "role=heading level 1",
+      "channel": "name",
+      "openkeep": {
+        "key": "shell:navArchive"
+      },
+      "note": "OpenKeep: a visually hidden h1; Keep shows the name in the top bar (audit finding #1, visual)."
+    },
+    {
+      "id": "view.trash.heading",
+      "surface": "Views",
+      "state": "13-trash",
+      "selector": "role=heading level 1",
+      "channel": "name",
+      "openkeep": {
+        "key": "shell:navTrash"
+      },
+      "note": "OpenKeep: a visually hidden h1; Keep shows the name in the top bar (audit finding #1, visual)."
+    },
+    {
+      "id": "view.reminders.heading",
+      "surface": "Views",
+      "state": "14-reminders",
+      "selector": "role=heading level 1",
+      "channel": "name",
+      "openkeep": {
+        "key": "shell:navReminders"
+      },
+      "note": "OpenKeep: a visually hidden h1; Keep shows the name in the top bar (audit finding #1, visual)."
+    },
+    {
+      "id": "view.notes.switched",
+      "surface": "Views",
+      "state": "15-edit-labels",
+      "selector": "live region (after a drawer click)",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "shell:switchedToView",
+        "params": {
+          "view": "@shell:navNotes"
+        }
+      }
+    },
+    {
+      "id": "view.archive.switched",
+      "surface": "Views",
+      "state": "12-archive",
+      "selector": "live region (after a drawer click)",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "shell:switchedToView",
+        "params": {
+          "view": "@shell:navArchive"
+        }
+      }
+    },
+    {
+      "id": "view.trash.switched",
+      "surface": "Views",
+      "state": "13-trash",
+      "selector": "live region (after a drawer click)",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "shell:switchedToView",
+        "params": {
+          "view": "@shell:navTrash"
+        }
+      }
+    },
+    {
+      "id": "view.reminders.switched",
+      "surface": "Views",
+      "state": "14-reminders",
+      "selector": "live region (after a drawer click)",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "shell:switchedToView",
+        "params": {
+          "view": "@shell:navReminders"
+        }
+      }
+    },
+    {
+      "id": "archive.empty",
+      "surface": "Archive",
+      "state": "12-archive (earlier)",
+      "selector": "empty state",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:emptyStateArchive"
+      }
+    },
+    {
+      "id": "trash.banner",
+      "surface": "Trash",
+      "state": "13-trash",
+      "selector": "banner",
+      "channel": "text",
+      "openkeep": {
+        "key": "trash:bannerWeek"
+      }
+    },
+    {
+      "id": "trash.empty",
+      "surface": "Trash",
+      "state": "13-trash",
+      "selector": "role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "trash:emptyTrashAction"
+      }
+    },
+    {
+      "id": "trash.deleteForever",
+      "surface": "Trash",
+      "state": "13-trash",
+      "selector": "trashed card >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "trash:deleteForever"
+      }
+    },
+    {
+      "id": "trash.restore",
+      "surface": "Trash",
+      "state": "13-trash",
+      "selector": "trashed card >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "trash:restore"
+      }
+    },
+    {
+      "id": "reminders.empty",
+      "surface": "Reminders",
+      "state": "14-reminders",
+      "selector": "empty state",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:emptyState"
+      }
+    },
+    {
+      "id": "labelView.empty",
+      "surface": "Label view",
+      "state": "audit/18-label-view",
+      "selector": "empty state",
+      "channel": "text",
+      "openkeep": {
+        "key": "labels:emptyLabelView"
+      }
+    },
+    {
+      "id": "editLabels.title",
+      "surface": "Edit labels dialog",
+      "state": "15-edit-labels",
+      "selector": "dialog title",
+      "channel": "text",
+      "openkeep": {
+        "key": "labels:editLabelsTitle"
+      }
+    },
+    {
+      "id": "editLabels.cancel",
+      "surface": "Edit labels dialog",
+      "state": "15-edit-labels",
+      "selector": "new-label row >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "common:cancel"
+      }
+    },
+    {
+      "id": "editLabels.create",
+      "surface": "Edit labels dialog",
+      "state": "15-edit-labels",
+      "selector": "role=textbox",
+      "channel": "name",
+      "openkeep": {
+        "key": "labels:createLabel"
+      }
+    },
+    {
+      "id": "editLabels.createAction",
+      "surface": "Edit labels dialog",
+      "state": "15-edit-labels",
+      "selector": "new-label row >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "labels:createLabelAction"
+      }
+    },
+    {
+      "id": "editLabels.delete",
+      "surface": "Edit labels dialog",
+      "state": "15-edit-labels",
+      "selector": "label row >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "labels:deleteLabel"
+      }
+    },
+    {
+      "id": "editLabels.name",
+      "surface": "Edit labels dialog",
+      "state": "15-edit-labels",
+      "selector": "label row >> role=textbox",
+      "channel": "name",
+      "openkeep": {
+        "key": "labels:enterLabelName"
+      }
+    },
+    {
+      "id": "editLabels.rename",
+      "surface": "Edit labels dialog",
+      "state": "15-edit-labels",
+      "selector": "label row >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "labels:renameLabel"
+      }
+    },
+    {
+      "id": "editLabels.done",
+      "surface": "Edit labels dialog",
+      "state": "15-edit-labels",
+      "selector": "role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "common:done"
+      }
+    },
+    {
+      "id": "settings.title",
+      "surface": "Settings dialog",
+      "state": "17-settings-dialog",
+      "selector": "role=dialog",
+      "channel": "name",
+      "openkeep": {
+        "key": "settings:title"
+      }
+    },
+    {
+      "id": "settings.notesAndLists",
+      "surface": "Settings dialog",
+      "state": "17-settings-dialog",
+      "selector": "role=heading",
+      "channel": "name",
+      "openkeep": {
+        "key": "settings:notesAndLists"
+      }
+    },
+    {
+      "id": "settings.addToBottom",
+      "surface": "Settings dialog",
+      "state": "17-settings-dialog",
+      "selector": "role=checkbox",
+      "channel": "name",
+      "openkeep": {
+        "key": "settings:addToBottom"
+      }
+    },
+    {
+      "id": "settings.moveChecked",
+      "surface": "Settings dialog",
+      "state": "17-settings-dialog",
+      "selector": "role=checkbox",
+      "channel": "name",
+      "openkeep": {
+        "key": "settings:moveChecked"
+      }
+    },
+    {
+      "id": "settings.richPreviews",
+      "surface": "Settings dialog",
+      "state": "17-settings-dialog",
+      "selector": "role=checkbox",
+      "channel": "name",
+      "openkeep": {
+        "key": "settings:richPreviews"
+      }
+    },
+    {
+      "id": "settings.darkTheme",
+      "surface": "Settings dialog",
+      "state": "17-settings-dialog",
+      "selector": "role=checkbox",
+      "channel": "name",
+      "openkeep": {
+        "key": "shell:enableDarkTheme"
+      }
+    },
+    {
+      "id": "settings.sharing",
+      "surface": "Settings dialog",
+      "state": "17-settings-dialog",
+      "selector": "role=heading",
+      "channel": "name",
+      "openkeep": {
+        "key": "settings:sharing"
+      }
+    },
+    {
+      "id": "settings.enableSharing",
+      "surface": "Settings dialog",
+      "state": "17-settings-dialog",
+      "selector": "role=checkbox",
+      "channel": "name",
+      "openkeep": {
+        "key": "settings:enableSharing"
+      }
+    },
+    {
+      "id": "promo.title",
+      "surface": "Board",
+      "state": "01-board",
+      "selector": "promo card",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:promoDarkTitle"
+      }
+    },
+    {
+      "id": "promo.body",
+      "surface": "Board",
+      "state": "01-board",
+      "selector": "promo card",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:promoDarkBody"
+      }
+    },
+    {
+      "id": "promo.gotIt",
+      "surface": "Board",
+      "state": "01-board",
+      "selector": "promo card >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:promoGotIt"
+      }
+    },
+    {
+      "id": "promo.turnOn",
+      "surface": "Board",
+      "state": "01-board",
+      "selector": "promo card >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:promoTurnOn"
+      }
+    },
+    {
+      "id": "shortcuts.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=dialog",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:title"
+      }
+    },
+    {
+      "id": "shortcuts.table",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=table",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_table"
+      }
+    },
+    {
+      "id": "shortcuts.group.navigation",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=columnheader",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_group_navigation"
+      }
+    },
+    {
+      "id": "shortcuts.group.application",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=columnheader",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_group_application"
+      }
+    },
+    {
+      "id": "shortcuts.group.actions",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=columnheader",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_group_actions"
+      }
+    },
+    {
+      "id": "shortcuts.group.editor",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=columnheader",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_group_editor"
+      }
+    },
+    {
+      "id": "shortcuts.row01.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_navNote"
+      }
+    },
+    {
+      "id": "shortcuts.row01.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_navNote_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row01.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 0
+      }
+    },
+    {
+      "id": "shortcuts.row02.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_moveNote"
+      }
+    },
+    {
+      "id": "shortcuts.row02.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_moveNote_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row02.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 1
+      }
+    },
+    {
+      "id": "shortcuts.row03.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_navItem"
+      }
+    },
+    {
+      "id": "shortcuts.row03.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_navItem_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row03.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 2
+      }
+    },
+    {
+      "id": "shortcuts.row04.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_moveItem"
+      }
+    },
+    {
+      "id": "shortcuts.row04.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_moveItem_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row04.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 3
+      }
+    },
+    {
+      "id": "shortcuts.row05.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_composeNote"
+      }
+    },
+    {
+      "id": "shortcuts.row05.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_composeNote_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row05.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 4
+      }
+    },
+    {
+      "id": "shortcuts.row06.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_composeList"
+      }
+    },
+    {
+      "id": "shortcuts.row06.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_composeList_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row06.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 5
+      }
+    },
+    {
+      "id": "shortcuts.row07.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_search"
+      }
+    },
+    {
+      "id": "shortcuts.row07.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_search_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row07.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 6
+      }
+    },
+    {
+      "id": "shortcuts.row08.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_selectAll"
+      }
+    },
+    {
+      "id": "shortcuts.row08.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_selectAll_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row08.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 7
+      }
+    },
+    {
+      "id": "shortcuts.row09.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_help"
+      }
+    },
+    {
+      "id": "shortcuts.row09.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_help_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row09.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 8
+      }
+    },
+    {
+      "id": "shortcuts.row10.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_feedback"
+      }
+    },
+    {
+      "id": "shortcuts.row10.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_feedback_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row10.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 9
+      }
+    },
+    {
+      "id": "shortcuts.row11.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_archive"
+      }
+    },
+    {
+      "id": "shortcuts.row11.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_archive_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row11.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 10
+      }
+    },
+    {
+      "id": "shortcuts.row12.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_trash"
+      }
+    },
+    {
+      "id": "shortcuts.row12.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_trash_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row12.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 11
+      }
+    },
+    {
+      "id": "shortcuts.row13.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_pin"
+      }
+    },
+    {
+      "id": "shortcuts.row13.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_pin_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row13.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 12
+      }
+    },
+    {
+      "id": "shortcuts.row14.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_select"
+      }
+    },
+    {
+      "id": "shortcuts.row14.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_select_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row14.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 13
+      }
+    },
+    {
+      "id": "shortcuts.row15.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_toggleView"
+      }
+    },
+    {
+      "id": "shortcuts.row15.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_toggleView_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row15.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 14
+      }
+    },
+    {
+      "id": "shortcuts.row16.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_finish"
+      }
+    },
+    {
+      "id": "shortcuts.row16.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_finishEsc_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row16.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 15
+      }
+    },
+    {
+      "id": "shortcuts.row17.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_finish"
+      }
+    },
+    {
+      "id": "shortcuts.row17.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_finishEnter_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row17.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 16
+      }
+    },
+    {
+      "id": "shortcuts.row18.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_toggleCheckboxes"
+      }
+    },
+    {
+      "id": "shortcuts.row18.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_toggleCheckboxes_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row18.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 17
+      }
+    },
+    {
+      "id": "shortcuts.row19.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_indent"
+      }
+    },
+    {
+      "id": "shortcuts.row19.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_indent_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row19.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 18
+      }
+    },
+    {
+      "id": "shortcuts.row20.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_bold"
+      }
+    },
+    {
+      "id": "shortcuts.row20.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_bold_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row20.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 19
+      }
+    },
+    {
+      "id": "shortcuts.row21.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_italic"
+      }
+    },
+    {
+      "id": "shortcuts.row21.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_italic_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row21.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 20
+      }
+    },
+    {
+      "id": "shortcuts.row22.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_underline"
+      }
+    },
+    {
+      "id": "shortcuts.row22.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_underline_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row22.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 21
+      }
+    },
+    {
+      "id": "shortcuts.row23.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_normalText"
+      }
+    },
+    {
+      "id": "shortcuts.row23.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_normalText_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row23.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 22
+      }
+    },
+    {
+      "id": "shortcuts.row24.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_heading1"
+      }
+    },
+    {
+      "id": "shortcuts.row24.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_heading1_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row24.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 23
+      }
+    },
+    {
+      "id": "shortcuts.row25.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_heading2"
+      }
+    },
+    {
+      "id": "shortcuts.row25.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_heading2_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row25.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 24
+      }
+    },
+    {
+      "id": "shortcuts.row26.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_clearFormatting"
+      }
+    },
+    {
+      "id": "shortcuts.row26.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_clearFormatting_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row26.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 25
+      }
+    },
+    {
+      "id": "shortcuts.row27.title",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> first role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_focusToolbar"
+      }
+    },
+    {
+      "id": "shortcuts.row27.description",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second role=cell",
+      "channel": "name",
+      "openkeep": {
+        "key": "shortcuts:keep_focusToolbar_desc"
+      }
+    },
+    {
+      "id": "shortcuts.row27.keys",
+      "surface": "Keyboard shortcuts dialog",
+      "state": "16-shortcuts",
+      "selector": "role=row >> second cell, visible keys",
+      "channel": "text",
+      "openkeep": {
+        "shortcutRow": 26
+      }
+    },
+    {
+      "id": "editor.checkboxesShown",
+      "surface": "Editor",
+      "state": "Ctrl+Shift+8 in an open note",
+      "selector": "editor live region",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "editor:checkboxesShown"
+      }
+    },
+    {
+      "id": "editor.checkboxesHidden",
+      "surface": "Editor",
+      "state": "Ctrl+Shift+8 in an open list",
+      "selector": "editor live region",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "editor:checkboxesHidden"
+      }
+    },
+    {
+      "id": "editor.versionHistoryHint",
+      "surface": "Version history dialog",
+      "state": "keep-details/details-*.json",
+      "selector": "dialog text / role=button",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:versionHistoryHint"
+      }
+    },
+    {
+      "id": "editor.currentVersion",
+      "surface": "Version history dialog",
+      "state": "keep-details/details-*.json",
+      "selector": "dialog text / role=button",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:currentVersion"
+      }
+    },
+    {
+      "id": "editor.downloadVersion",
+      "surface": "Version history dialog",
+      "state": "keep-details/details-*.json",
+      "selector": "dialog text / role=button",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:downloadVersionText"
+      }
+    },
+    {
+      "id": "editor.dismiss",
+      "surface": "Version history dialog",
+      "state": "keep-details/details-*.json",
+      "selector": "dialog text / role=button",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:dismiss"
+      }
+    },
+    {
+      "id": "shell.goBack",
+      "surface": "Mobile layer",
+      "state": "not in the V6 states",
+      "selector": "dialog text / role=button",
+      "channel": "text",
+      "openkeep": {
+        "key": "shell:goBack"
+      }
+    },
+    {
+      "id": "versionHistory.title",
+      "surface": "Version history dialog",
+      "state": "keep-details/details-*.json",
+      "selector": "dialog title",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:versionHistory"
+      }
+    },
+    {
+      "id": "offline.announcement",
+      "surface": "Offline",
+      "state": "keep-help/conflict.json (browser offline)",
+      "selector": "page live region (polite)",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "common:offlineAnnouncement"
+      }
+    },
+    {
+      "id": "search.archivedSection",
+      "surface": "Search",
+      "state": "search results (earlier)",
+      "selector": "results section heading",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:archivedSection"
+      }
+    },
+    {
+      "id": "search.thing.PLACES",
+      "surface": "Search",
+      "state": "11-search-landing (earlier)",
+      "selector": "role=option / role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "search:thing_PLACES"
+      },
+      "keepRole": "option",
+      "openkeepRole": "button"
+    },
+    {
+      "id": "search.thing.TRAVEL",
+      "surface": "Search",
+      "state": "11-search-landing (earlier)",
+      "selector": "role=option / role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "search:thing_TRAVEL"
+      },
+      "keepRole": "option",
+      "openkeepRole": "button"
+    },
+    {
+      "id": "search.thing.TV",
+      "surface": "Search",
+      "state": "11-search-landing (earlier)",
+      "selector": "role=option / role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "search:thing_TV"
+      },
+      "keepRole": "option",
+      "openkeepRole": "button"
+    },
+    {
+      "id": "search.less",
+      "surface": "Search",
+      "state": "11-search-landing (earlier)",
+      "selector": "filter card >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "search:less"
+      }
+    },
+    {
+      "id": "snackbar.archived",
+      "surface": "Snackbar",
+      "state": "archive a note",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:noteArchived"
+      }
+    },
+    {
+      "id": "snackbar.trashed",
+      "surface": "Snackbar",
+      "state": "delete a note",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:noteTrashed"
+      }
+    },
+    {
+      "id": "snackbar.copied",
+      "surface": "Snackbar",
+      "state": "make a copy",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:noteCreated"
+      }
+    },
+    {
+      "id": "snackbar.undo",
+      "surface": "Snackbar",
+      "state": "archive a note",
+      "selector": "snackbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "common:undo"
+      }
+    },
+    {
+      "id": "snackbar.undone",
+      "surface": "Snackbar",
+      "state": "Undo on the snackbar",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "common:actionUndone"
+      }
+    },
+    {
+      "id": "collaborators.cancel",
+      "surface": "Collaborators dialog",
+      "state": "audit/10b-collaborator-dialog",
+      "selector": "dialog >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "common:cancel"
+      }
+    },
+    {
+      "id": "collaborators.save",
+      "surface": "Collaborators dialog",
+      "state": "audit/10b-collaborator-dialog",
+      "selector": "dialog >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "common:save"
+      }
+    },
+    {
+      "id": "sharedNote.from",
+      "surface": "Shared note",
+      "state": "a note shared with this account (SHARE-02)",
+      "selector": "dialog >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "sharing:sharedFrom"
+      }
+    },
+    {
+      "id": "sharedNote.question.title",
+      "surface": "Shared note",
+      "state": "first open of a shared note (SHARE-02)",
+      "selector": "alertdialog >> heading",
+      "channel": "text",
+      "openkeep": {
+        "key": "sharing:pendingTitle"
+      }
+    },
+    {
+      "id": "sharedNote.question.body",
+      "surface": "Shared note",
+      "state": "first open of a shared note (SHARE-02)",
+      "selector": "alertdialog >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "sharing:pendingBody",
+        "params": {
+          "email": "owner@example.com"
+        }
+      }
+    },
+    {
+      "id": "sharedNote.question.delete",
+      "surface": "Shared note",
+      "state": "first open of a shared note (SHARE-02)",
+      "selector": "alertdialog >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "sharing:pendingDelete"
+      }
+    },
+    {
+      "id": "sharedNote.question.open",
+      "surface": "Shared note",
+      "state": "first open of a shared note (SHARE-02)",
+      "selector": "alertdialog >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "sharing:pendingOpen"
+      }
+    },
+    {
+      "id": "sharedNote.question.cancel",
+      "surface": "Shared note",
+      "state": "first open of a shared note (SHARE-02)",
+      "selector": "alertdialog >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "sharing:pendingCancel"
+      }
+    },
+    {
+      "id": "reminderChip.taskSetFor",
+      "surface": "Reminder chip",
+      "state": "a note with a reminder (REM-02)",
+      "selector": "note >> reminder chip",
+      "channel": "name",
+      "openkeep": {
+        "key": "reminders:taskSetFor",
+        "params": {
+          "when": "Tomorrow, 8:00 AM"
+        }
+      }
+    },
+    {
+      "id": "reminderChip.delete",
+      "surface": "Reminder chip",
+      "state": "a note with a reminder (REM-02)",
+      "selector": "note >> reminder chip >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "reminders:deleteTask"
+      }
+    }
+  ],
+  "dynamic": [
+    {
+      "id": "editor.edited.today",
+      "surface": "Editor",
+      "state": "07-editor-open",
+      "selector": "editor footer",
+      "channel": "text",
+      "key": "editor:edited",
+      "param": "time",
+      "format": "edited",
+      "now": "2026-12-19T12:00:00",
+      "at": "2026-12-19T10:06:00"
+    },
+    {
+      "id": "editor.edited.today.pt",
+      "surface": "Editor",
+      "state": "07-editor-open",
+      "selector": "editor footer",
+      "channel": "text",
+      "key": "editor:edited",
+      "param": "time",
+      "format": "edited",
+      "now": "2026-12-19T12:00:00",
+      "at": "2026-12-19T11:15:00"
+    },
+    {
+      "id": "editor.created.today",
+      "surface": "Editor",
+      "state": "07-editor-open",
+      "selector": "\"Edited\" stamp tooltip",
+      "channel": "name",
+      "format": "created",
+      "now": "2026-12-19T12:00:00",
+      "at": "2026-12-19T10:06:00"
+    },
+    {
+      "id": "editor.created.yesterday",
+      "surface": "Editor",
+      "state": "07-editor-open",
+      "selector": "\"Edited\" stamp tooltip",
+      "channel": "name",
+      "format": "created",
+      "now": "2026-12-19T12:00:00",
+      "at": "2026-12-18T19:11:00"
+    },
+    {
+      "id": "reminderMenu.laterToday.time",
+      "surface": "Reminder menu",
+      "state": "10-reminder-menu",
+      "selector": "role=menuitem time",
+      "channel": "text",
+      "format": "clock",
+      "now": "2026-12-19T12:00:00",
+      "at": "2026-12-19T18:00:00"
+    },
+    {
+      "id": "reminderMenu.tomorrow.time",
+      "surface": "Reminder menu",
+      "state": "10-reminder-menu",
+      "selector": "role=menuitem time",
+      "channel": "text",
+      "format": "clock",
+      "now": "2026-12-19T12:00:00",
+      "at": "2026-12-20T08:00:00"
+    },
+    {
+      "id": "reminderMenu.nextWeek.time",
+      "surface": "Reminder menu",
+      "state": "10-reminder-menu",
+      "selector": "role=menuitem time",
+      "channel": "text",
+      "format": "weekdayTime",
+      "now": "2026-12-19T12:00:00",
+      "at": "2026-12-21T08:00:00"
+    },
+    {
+      "id": "reminderChip.text",
+      "surface": "Note card",
+      "state": "12-archive; keep-help/rem-chip.json (EN)",
+      "selector": "reminder chip",
+      "channel": "text",
+      "format": "reminderStamp",
+      "now": "2026-12-19T12:00:00",
+      "at": "2026-12-20T08:00:00",
+      "pending": "The reminder chip belongs to another work package (REM-02); recorded here, asserted there."
+    },
+    {
+      "id": "reminderChip.name",
+      "surface": "Note card",
+      "state": "12-archive; keep-help/rem-chip.json (EN)",
+      "selector": "reminder chip role=button",
+      "channel": "name",
+      "format": "reminderStamp",
+      "now": "2026-12-19T12:00:00",
+      "at": "2026-12-20T08:00:00",
+      "pending": "The reminder chip belongs to another work package (REM-02); recorded here, asserted there."
+    },
+    {
+      "id": "versionHistory.stamp.today",
+      "surface": "Version history dialog",
+      "state": "keep-details/details-*.json",
+      "selector": "version row stamp",
+      "channel": "text",
+      "format": "history",
+      "now": "2026-12-19T12:00:00",
+      "at": "2026-12-19T10:06:00"
+    },
+    {
+      "id": "versionHistory.stamp.pt",
+      "surface": "Version history dialog",
+      "state": "keep-details/details-*.json",
+      "selector": "version row stamp",
+      "channel": "text",
+      "format": "history",
+      "now": "2026-12-19T12:00:00",
+      "at": "2026-12-18T20:14:00"
+    }
+  ]
+}

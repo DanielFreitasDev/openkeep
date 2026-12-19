@@ -33,7 +33,7 @@
   "untitled": "Untitled note",
   "open": "Open",
   "remindLater": "Remind me later",
-  "savedHere": "Reminders are saved in OpenKeep",
+  "savedHere": "Your reminders are saved in OpenKeep",
   "addDate": "Add a date",
   "addTime": "Add a time",
   "dateOptions": "Date options",
@@ -66,5 +66,5 @@
   "calendarError": "Couldn't load the calendar.",
   "calendarRetry": "Try again",
   "calendarTruncated": "Some repeating reminders show only their first occurrences in this month.",
-  "savedInGoogleTasks": "Reminders are saved in Google Tasks"
+  "savedInGoogleTasks": "Your reminders are saved in Google Tasks"
 }

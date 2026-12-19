@@ -18,6 +18,10 @@ test('offline edit shows the banner, queues and syncs on reconnect', async ({ co
 
   await context.setOffline(true);
   await expect(page.getByText("You are offline. Changes can't be saved right now.")).toBeVisible();
+  // Keep's polite announcement, with its typographic apostrophe (U+2019).
+  await expect(page.getByTestId('live-announcer')).toHaveText(
+    'You\u2019re offline. Some functionality may be unavailable.',
+  );
 
   await cardByTitle(page, 'Offline sync').click();
   const dialog = page.getByRole('dialog');

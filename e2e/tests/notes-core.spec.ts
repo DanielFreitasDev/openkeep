@@ -40,13 +40,17 @@ test('pinning creates PINNED/OTHERS sections and unpin restores', async ({ page 
   await expect(page.getByRole('heading', { name: 'Pinned' })).toHaveCount(0);
 
   await cardRootByTitle(page, 'Goes on top').hover();
-  await cardRootByTitle(page, 'Goes on top').getByRole('button', { name: 'Pin note' }).click();
+  await cardRootByTitle(page, 'Goes on top')
+    .getByRole('button', { name: 'Pin', exact: true })
+    .click();
 
   await expect(page.getByRole('heading', { name: 'Pinned' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Others' })).toBeVisible();
 
   await cardRootByTitle(page, 'Goes on top').hover();
-  await cardRootByTitle(page, 'Goes on top').getByRole('button', { name: 'Unpin note' }).click();
+  await cardRootByTitle(page, 'Goes on top')
+    .getByRole('button', { name: 'Unpin', exact: true })
+    .click();
   await expect(page.getByRole('heading', { name: 'Pinned' })).toHaveCount(0);
 });
 
@@ -55,7 +59,7 @@ test('card buttons survive an imprecise click (press, small move, release)', asy
 
   const card = cardRootByTitle(page, 'Jittery click');
   await card.hover();
-  const pin = card.getByRole('button', { name: 'Pin note' });
+  const pin = card.getByRole('button', { name: 'Pin', exact: true });
   const box = await pin.boundingBox();
   if (!box) throw new Error('pin button not visible');
   const x = box.x + box.width / 2;

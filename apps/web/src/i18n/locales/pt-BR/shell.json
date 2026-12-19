@@ -49,6 +49,7 @@
   "skipToMain": "Pular para o conteúdo principal",
   "editLabelsTip": "Editar marcadores",
   "navArchiveTip": "Arquivadas",
+  "switchedToView": "Alternada para visualização {{view}}",
   "searchLabel": "Pesquisa",
   "google": "Google",
   "signOutUnsynced": "Algumas alterações ainda não foram salvas. Sair as apaga deste navegador."

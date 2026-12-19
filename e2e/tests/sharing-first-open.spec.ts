@@ -163,7 +163,7 @@ test('per person: the collaborator’s colour and pin never reach the owner', as
     cardRootByTitle(owner, 'Mine and yours').locator('[data-note-color]').first(),
   ).toHaveAttribute('data-note-color', 'default');
   await expect(
-    cardRootByTitle(owner, 'Mine and yours').getByRole('button', { name: 'Pin note' }),
+    cardRootByTitle(owner, 'Mine and yours').getByRole('button', { name: 'Pin', exact: true }),
   ).toBeAttached();
   await ownerCtx.close();
   await friendCtx.close();

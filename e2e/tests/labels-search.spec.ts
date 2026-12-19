@@ -50,7 +50,7 @@ test('rename and delete labels update sidebar and chips', async ({ page }) => {
   await createBox.press('Enter');
 
   // Rename inline.
-  const row = page.getByRole('textbox', { name: 'Rename label' });
+  const row = page.getByRole('textbox', { name: 'Enter label name' });
   await row.click();
   await row.fill('New name');
   await row.press('Enter');
@@ -156,7 +156,9 @@ test('search operators filter the corpus and become removable chips', async ({ c
 
   // Pin the first and label it.
   await cardRootByTitle(page, 'Alpha pinned').hover();
-  await cardRootByTitle(page, 'Alpha pinned').getByRole('button', { name: 'Pin note' }).click();
+  await cardRootByTitle(page, 'Alpha pinned')
+    .getByRole('button', { name: 'Pin', exact: true })
+    .click();
   await cardRootByTitle(page, 'Alpha pinned').hover();
   await cardRootByTitle(page, 'Alpha pinned')
     .getByRole('button', { name: 'More', exact: true })

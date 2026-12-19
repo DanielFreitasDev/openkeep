@@ -1,13 +1,13 @@
 {
   "title": "Recordatorio:",
-  "addReminder": "Recordarme",
+  "addReminder": "Recordármelo",
   "deleteReminder": "Eliminar recordatorio",
   "taskSetFor": "Tarea programada para {{when}}",
   "deleteTask": "Eliminar tarea",
   "deleteTaskFor": "Eliminar tarea de {{title}}",
-  "laterToday": "Más tarde hoy",
+  "laterToday": "Hoy más tarde",
   "tomorrow": "Mañana",
-  "nextWeek": "La semana que viene",
+  "nextWeek": "Próxima semana",
   "pickDateTime": "Elegir fecha y hora",
   "dateTime": "Fecha y hora",
   "repeat": "Repetir",
@@ -32,12 +32,12 @@
   "unitYears_one": "año",
   "unitYears_many": "años",
   "unitYears_other": "años",
-  "emptyState": "Las notas con recordatorios próximos aparecen aquí",
+  "emptyState": "Las notas con próximos recordatorios aparecerán aquí",
   "firedToast": "Recordatorio: {{title}}",
   "untitled": "Nota sin título",
   "open": "Abrir",
   "remindLater": "Recordármelo más tarde",
-  "savedHere": "Los recordatorios se guardan en OpenKeep",
+  "savedHere": "Tus recordatorios se guardan en OpenKeep",
   "addDate": "Añadir una fecha",
   "addTime": "Añadir una hora",
   "dateOptions": "Opciones de fecha",
@@ -72,5 +72,5 @@
   "calendarError": "No se pudo cargar el calendario.",
   "calendarRetry": "Reintentar",
   "calendarTruncated": "Algunos recordatorios repetidos solo muestran sus primeras repeticiones este mes.",
-  "savedInGoogleTasks": "Los recordatorios se guardan en Google Tasks"
+  "savedInGoogleTasks": "Tus recordatorios se guardan en Google Tasks"
 }

@@ -150,8 +150,8 @@ test('reminders go to Google Tasks once switched on, and the reminder menu says 
   const card = cardRootByTitle(page, 'OKP lembrete Tarefas');
   await card.hover();
   await card.getByRole('button', { name: 'Remind me' }).click();
-  await expect(page.getByText('Reminders are saved in Google Tasks')).toBeVisible();
-  await expect(page.getByText('Reminders are saved in OpenKeep')).toHaveCount(0);
+  await expect(page.getByText('Your reminders are saved in Google Tasks')).toBeVisible();
+  await expect(page.getByText('Your reminders are saved in OpenKeep')).toHaveCount(0);
   await page.getByRole('menuitem', { name: 'Tomorrow' }).click();
 
   const mine = () => [...fake.tasks.values()].filter((task) => task.sub === `g-${email}`);
@@ -207,7 +207,7 @@ test('an instance without Google shows nothing new', async ({ context, page }) =
 
   await card.hover();
   await card.getByRole('button', { name: 'Remind me' }).click();
-  await expect(page.getByText('Reminders are saved in OpenKeep')).toBeVisible();
+  await expect(page.getByText('Your reminders are saved in OpenKeep')).toBeVisible();
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Account' }).click();

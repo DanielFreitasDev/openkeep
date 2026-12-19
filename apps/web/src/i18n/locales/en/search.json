@@ -4,6 +4,7 @@
   "peopleSection": "People",
   "colorsSection": "Colors",
   "thingsSection": "Things",
+  "filtersRegion": "{{section}} Search Filters",
   "operatorsSection": "Search operators",
   "type_list": "Lists",
   "type_url": "URLs",

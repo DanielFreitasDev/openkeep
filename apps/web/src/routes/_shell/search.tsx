@@ -576,8 +576,9 @@ function FilterCard({
   const items = Children.toArray(children);
   const overflows = items.length > perRow;
   return (
+    // Keep names each card's region "Filtros de pesquisa Tipos" ("Types Search Filters").
     <section
-      aria-label={title}
+      aria-label={t('filtersRegion', { section: title })}
       className="my-4 flow-root bg-(--k-search-card-bg) shadow-(--k-search-card-shadow)"
     >
       <div className="flex items-start justify-between">

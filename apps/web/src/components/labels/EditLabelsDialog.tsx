@@ -204,7 +204,7 @@ function KeepLabelRow({ label }: { label: Label }) {
         value={name}
         maxLength={225}
         placeholder={t('enterLabelName')}
-        aria-label={t('renameLabel')}
+        aria-label={t('enterLabelName')}
         className={`${labelInputClass} ${editing ? 'border-(--k-label-field-rule)' : 'border-transparent'}`}
         onFocus={() => setEditing(true)}
         onBlur={commit}
@@ -442,7 +442,7 @@ function LabelRow({
         type="text"
         value={name}
         maxLength={225}
-        aria-label={t('renameLabel')}
+        aria-label={t('enterLabelName')}
         readOnly={!editing}
         className={`w-full bg-transparent py-1.5 text-on-surface text-sm outline-none ${
           editing ? 'border-(--outline) border-b' : 'border-transparent border-b'
