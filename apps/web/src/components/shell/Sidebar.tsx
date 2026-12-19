@@ -119,7 +119,13 @@ export function Sidebar() {
       <Icon svg={svg} size={24} />
     </span>
   );
-  const navText = (text: string) => <span className="ml-5 truncate">{text}</span>;
+  /**
+   * The row's name: shown while expanded; on the rail it stays for screen
+   * readers, or every disc would be a link with no name.
+   */
+  const navText = (text: string) => (
+    <span className={expanded ? 'ml-5 truncate' : 'sr-only'}>{text}</span>
+  );
 
   return (
     <>
@@ -161,7 +167,7 @@ export function Sidebar() {
             }}
           >
             {navIcon(item.svg)}
-            {expanded && navText(t(item.labelKey))}
+            {navText(t(item.labelKey))}
           </Link>
         ))}
 
@@ -199,7 +205,7 @@ export function Sidebar() {
               ) : (
                 navIcon(labelSvg)
               )}
-              {expanded && navText(label.name)}
+              {navText(label.name)}
             </Link>
             {/* The twisty sits outside the Link: nesting a button inside an
                 anchor is invalid, and collapsing must not navigate. */}
@@ -236,7 +242,7 @@ export function Sidebar() {
           className={`${expanded ? 'max-md:w-[calc(100%-1.5rem)] md:w-full' : ''} ${itemClass(expanded)}`}
         >
           {navIcon(editSvg)}
-          {expanded && navText(t('editLabels'))}
+          {navText(t('editLabels'))}
         </button>
 
         {savedSearches.length > 0 && (
@@ -261,7 +267,7 @@ export function Sidebar() {
             }}
           >
             {navIcon(bookmarkSvg)}
-            {expanded && navText(search.name)}
+            {navText(search.name)}
           </Link>
         ))}
 
@@ -278,7 +284,7 @@ export function Sidebar() {
             }}
           >
             {navIcon(item.svg)}
-            {expanded && navText(t(item.labelKey))}
+            {navText(t(item.labelKey))}
           </Link>
         ))}
 
