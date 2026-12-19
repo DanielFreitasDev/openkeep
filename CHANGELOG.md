@@ -1,3 +1,36 @@
+# [1.46.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.45.1...v1.46.0) (2026-12-19)
+
+
+### Bug Fixes
+
+* database connections give up instead of hanging forever ([10d174f](https://github.com/DanielFreitasDev/openKeep/commit/10d174fb90db26678f2a75b08811241fc5079931))
+* **deps:** patch the high-severity advisories in production dependencies ([c3ac26d](https://github.com/DanielFreitasDev/openKeep/commit/c3ac26d350a90f04d3453c443d0e8de6e49abd93)), closes [hi#severity](https://github.com/hi/issues/severity)
+* enter follows the focused link and presses the focused button ([ba87642](https://github.com/DanielFreitasDev/openKeep/commit/ba8764292b88a5fad8ed17824b7b404be157d3b1))
+* every font loads under the production content security policy ([43d1ede](https://github.com/DanielFreitasDev/openKeep/commit/43d1eded55d3f8c909b4d8039d0725806268b73d))
+* the app works better with a keyboard, a screen reader and a notch ([2836255](https://github.com/DanielFreitasDev/openKeep/commit/2836255ad9fff0520ee3ceafbe3cd29974d91766))
+
+
+### Features
+
+* **api:** store an OpenKeep extras switch per account ([b17dde8](https://github.com/DanielFreitasDev/openKeep/commit/b17dde8129e5ee27890c6e9057641ff35cf28344))
+* **api:** turn a list into plain lines when its checkboxes are hidden ([97da82c](https://github.com/DanielFreitasDev/openKeep/commit/97da82cd1cd52f558ef1149e98cd098a39013205))
+* **web:** ask before hiding the checkboxes of a list with ticked items ([e637141](https://github.com/DanielFreitasDev/openKeep/commit/e63714145ae5768423a932290cd92e3174b2750e))
+* **web:** open and edit notes the way keep.google.com does ([9577cb7](https://github.com/DanielFreitasDev/openKeep/commit/9577cb7a5630d60ef8392c57553eb4381784651d))
+* **web:** rebuild the board to keep.google.com's measurements ([8cccbac](https://github.com/DanielFreitasDev/openKeep/commit/8cccbac5b7cc22031bfbc0274fc64db5093f6cdc))
+* **web:** rebuild the color palette to keep.google.com's ([5460d50](https://github.com/DanielFreitasDev/openKeep/commit/5460d5073e91a9f617c91aaaef421fdc53ccee08)), closes [#dadce0](https://github.com/DanielFreitasDev/openKeep/issues/dadce0) [#a142f4](https://github.com/DanielFreitasDev/openKeep/issues/a142f4)
+* **web:** show tooltips the way keep.google.com does ([73f9c92](https://github.com/DanielFreitasDev/openKeep/commit/73f9c927036326e43ef682920207f0031b3ea37a)), closes [#3c4043](https://github.com/DanielFreitasDev/openKeep/issues/3c4043)
+
+
+### Run it
+
+```sh
+docker pull ghcr.io/danielfreitasdev/openkeep:1.46.0
+```
+
+Or download `compose.yml` below (image pinned to `1.46.0`), set the env vars it lists,
+and `docker compose up -d`. Deployment guide:
+[docs/DEPLOYMENT.md](https://github.com/DanielFreitasDev/openkeep/blob/v1.46.0/docs/DEPLOYMENT.md).
+
 ## [1.45.1](https://github.com/DanielFreitasDev/openKeep/compare/v1.45.0...v1.45.1) (2026-08-07)
 
 
