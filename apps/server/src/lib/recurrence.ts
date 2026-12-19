@@ -21,6 +21,8 @@ interface WallParts {
   s: number;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 const partsCache = new Map<string, Intl.DateTimeFormat>();
 
 function formatterFor(tz: string): Intl.DateTimeFormat {
@@ -54,13 +56,28 @@ export function utcToWall(date: Date, tz: string): WallParts {
   };
 }
 
-/** Interpret wall-clock parts in `tz` as a real UTC instant (two-pass offset). */
+/**
+ * Interpret wall-clock parts in `tz` as a real UTC instant.
+ *
+ * Two edge cases decide which instant a wall time means, and both follow
+ * RFC 5545: a time that happens twice (clocks going back) is the FIRST
+ * occurrence, and a time that never happens (clocks going forward) is read
+ * with the offset in force BEFORE the gap, so 02:30 in a spring-forward gap
+ * lands where 03:30 is on the wall, never an hour early.
+ */
 export function wallToUtc(tz: string, w: WallParts): Date {
   const guess = Date.UTC(w.y, w.mo - 1, w.d, w.h, w.mi, w.s);
-  const offset1 = offsetAt(new Date(guess), tz);
-  const second = guess - offset1;
-  const offset2 = offsetAt(new Date(second), tz);
-  return new Date(guess - offset2);
+  // A zone changes offset at most once in a day, so the offsets a day either
+  // side of the guess bracket every offset the wall time can mean.
+  const before = offsetAt(new Date(guess - DAY_MS), tz);
+  const after = offsetAt(new Date(guess + DAY_MS), tz);
+  const candidates = [...new Set([before, after])]
+    .map((offset) => guess - offset)
+    .filter((utc) => offsetAt(new Date(utc), tz) === guess - utc);
+  // Both offsets valid: the wall time repeats; the earlier instant is the first.
+  if (candidates.length > 0) return new Date(Math.min(...candidates));
+  // None valid: inside a gap.
+  return new Date(guess - before);
 }
 
 function offsetAt(date: Date, tz: string): number {

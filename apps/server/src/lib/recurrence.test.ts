@@ -113,3 +113,31 @@ describe('nextOccurrence', () => {
     expect(isValidRule('INTERVAL=2')).toBe(false);
   });
 });
+
+describe('wallToUtc — the two daylight-saving edge cases (RFC 5545)', () => {
+  const BERLIN = 'Europe/Berlin';
+
+  it('reads a time that never happens with the offset before the gap', () => {
+    // 02:30 on 2026-03-08 in New York does not exist; it is 03:30 EDT, not 01:30 EST.
+    expect(wallToUtc(NY, { y: 2026, mo: 3, d: 8, h: 2, mi: 30, s: 0 }).toISOString()).toBe(
+      '2026-03-08T07:30:00.000Z',
+    );
+    // Same shape east of Greenwich: 02:30 on 2026-03-29 in Berlin is 03:30 CEST.
+    expect(wallToUtc(BERLIN, { y: 2026, mo: 3, d: 29, h: 2, mi: 30, s: 0 }).toISOString()).toBe(
+      '2026-03-29T01:30:00.000Z',
+    );
+    // Sao Paulo's last gap, at midnight: 00:30 on 2018-11-04 stays on that day.
+    expect(wallToUtc(SP, { y: 2018, mo: 11, d: 4, h: 0, mi: 30, s: 0 }).toISOString()).toBe(
+      '2018-11-04T03:30:00.000Z',
+    );
+  });
+
+  it('picks the first of a time that happens twice', () => {
+    expect(wallToUtc(NY, { y: 2026, mo: 11, d: 1, h: 1, mi: 30, s: 0 }).toISOString()).toBe(
+      '2026-11-01T05:30:00.000Z',
+    );
+    expect(wallToUtc(BERLIN, { y: 2026, mo: 10, d: 25, h: 2, mi: 30, s: 0 }).toISOString()).toBe(
+      '2026-10-25T00:30:00.000Z',
+    );
+  });
+});

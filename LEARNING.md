@@ -11,6 +11,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [A drag preview must show only drops the order can deliver](docs/learning/bug-drag-preview-must-match-drop.md) — reuse `dropSlot`; index math must lift the dragged row out first.
 - [The editor's hidden body must not write while the note is a list](docs/learning/bug-hidden-editor-wrote-list-body.md) — TipTap behind a checklist saved `<p></p>` over the body.
 - [Keep the editor's dialog `trap-focus`, or Base UI restores the page lock](docs/learning/bug-scroll-lock-base-ui-restore.md) — Base UI's own lock saved ours and left the board unable to scroll.
+- [A wall time that does not exist must be read with the offset before the gap](docs/learning/bug-wall-time-in-dst-gap.md) — `wallToUtc` put DST-gap times an hour early (and on the wrong day in São Paulo); RFC 5545 rule now pinned by tests.
 
 ## Environment, dependency and library gotchas
 
