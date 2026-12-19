@@ -29,10 +29,11 @@ import { useRevealExpiry } from '../hooks/use-protection.js';
 import { usePushRegistration } from '../hooks/use-push.js';
 import { useRealtime } from '../hooks/use-realtime.js';
 import { useReminderToasts } from '../hooks/use-reminder-toasts.js';
+import { useRetireDarkPromo } from '../hooks/use-tip.js';
 import { useUnsavedGuard } from '../hooks/use-unsaved-guard.js';
 import { setPhoneLayer } from '../lib/layout.js';
 import { sessionQuery, settingsQuery } from '../lib/queries.js';
-import { useUiStore } from '../stores/ui.js';
+import { isDarkEffective, useUiStore } from '../stores/ui.js';
 
 // `?note=<id>` opens the editor modal on ANY shell route (deep-linkable;
 // back button closes it). `new` marks a note just created by the mobile FAB:
@@ -84,6 +85,8 @@ function ShellLayout() {
   const marquee = useMarqueeSelection(mainRef);
   useGridAutoScroll();
   useRealtime();
+  const darkTheme = useUiStore((s) => isDarkEffective(s.theme));
+  useRetireDarkPromo(darkTheme);
   useReminderToasts();
   usePushRegistration();
   useAppKeys();

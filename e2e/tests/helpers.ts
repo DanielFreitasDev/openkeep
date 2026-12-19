@@ -1,12 +1,21 @@
 import { randomUUID } from 'node:crypto';
+import { TIP_IDS } from '@openkeep/shared';
 import type { BrowserContext, Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 
 /**
  * Creates a fresh account through the API. The context's request client
  * shares the cookie jar with the browser, so the session applies immediately.
+ *
+ * Keep's one-time tips (the dark-theme card on the board, the band in a list
+ * note) are dismissed up front so they stay out of what other tests measure;
+ * pass `{ tips: true }` to keep them, as the tips' own tests do.
  */
-export async function signUpFreshUser(context: BrowserContext, name = 'E2E User'): Promise<string> {
+export async function signUpFreshUser(
+  context: BrowserContext,
+  name = 'E2E User',
+  { tips = false }: { tips?: boolean } = {},
+): Promise<string> {
   const email = `e2e-${randomUUID().slice(0, 13)}@example.com`;
   const res = await context.request.post('/api/auth/sign-up/email', {
     data: { email, password: 'password-123', name },
@@ -17,6 +26,12 @@ export async function signUpFreshUser(context: BrowserContext, name = 'E2E User'
     },
   });
   expect(res.ok(), `sign-up failed: ${res.status()}`).toBeTruthy();
+  if (!tips) {
+    const dismissed = await context.request.patch('/api/settings', {
+      data: { dismissedTips: [...TIP_IDS] },
+    });
+    expect(dismissed.ok(), `dismissing tips failed: ${dismissed.status()}`).toBeTruthy();
+  }
   return email;
 }
 

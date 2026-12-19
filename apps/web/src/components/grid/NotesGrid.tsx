@@ -61,6 +61,11 @@ interface NotesGridProps {
    * left edge, wherever the centered grid lands, 8px above the cards.
    */
   label?: string;
+  /**
+   * Something Keep sets above the grid, on its left edge and two columns wide
+   * (one where only one fits): the dark-theme card. 24px above the caption.
+   */
+  lead?: React.ReactNode;
 }
 
 /**
@@ -72,7 +77,7 @@ interface NotesGridProps {
  * see the virtualization notes above. A rect a card has not measured yet is
  * sized by `estimateNoteHeight`.
  */
-export function NotesGrid({ notes, viewMode, dndSection, label }: NotesGridProps) {
+export function NotesGrid({ notes, viewMode, dndSection, label, lead }: NotesGridProps) {
   const m = useNoteMutations();
   const focusedNoteId = useUiStore((s) => s.focusedNoteId);
   const notesRef = useRef(notes);
@@ -456,6 +461,13 @@ export function NotesGrid({ notes, viewMode, dndSection, label }: NotesGridProps
 
   return (
     <div ref={containerRef} className="w-full">
+      {lead && (
+        <div className="mx-auto mb-6" style={{ width: innerW || '100%' }}>
+          <div style={{ width: cols >= 2 ? gridWidth(2, cardW, gutter) : cardW || '100%' }}>
+            {lead}
+          </div>
+        </div>
+      )}
       {label && (
         <h2
           // Keep sets the caption 16px into the cards, and 16px above them;

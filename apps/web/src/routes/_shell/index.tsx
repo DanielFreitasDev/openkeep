@@ -7,12 +7,15 @@ import { useTranslation } from 'react-i18next';
 import { EmptyView } from '../../components/EmptyView.js';
 import { NotesGrid } from '../../components/grid/NotesGrid.js';
 import { Composer } from '../../components/notes/Composer.js';
+import { DarkThemePromo } from '../../components/notes/DarkThemePromo.js';
 import { MobileFab } from '../../components/shell/MobileFab.js';
 import { usePublishViewOrder } from '../../hooks/use-app-keys.jsx';
 import { useKeepCompact } from '../../hooks/use-layout.js';
+import { useTip } from '../../hooks/use-tip.js';
 import { selectMain } from '../../lib/note-selectors.js';
 import { notesQuery } from '../../lib/notes-api.js';
 import { settingsQuery } from '../../lib/queries.js';
+import { isDarkEffective, useUiStore } from '../../stores/ui.js';
 
 export const Route = createFileRoute('/_shell/')({
   component: NotesView,
@@ -34,6 +37,11 @@ function NotesView() {
   const isEmpty = isSuccess && pinned.length === 0 && others.length === 0;
   usePublishViewOrder(useMemo(() => [...pinned, ...others].map((n) => n.id), [pinned, others]));
 
+  // Keep's dark-theme card, for an account that has not turned it on yet.
+  const promo = useTip('dark-theme-promo');
+  const dark = useUiStore((s) => isDarkEffective(s.theme));
+  const promoCard = promo.shown && !dark ? <DarkThemePromo onDismiss={promo.dismiss} /> : undefined;
+
   return (
     <div className="px-3 pt-3 pb-28 md:px-0 md:pt-0 md:pb-4">
       {/* Mobile creates through the FAB instead (Keep-app layout). */}
@@ -48,14 +56,26 @@ function NotesView() {
         // there is no caption), and 72px from the pinned cards to "OTHERS";
         // 12px and 56px below 600px.
         <div
+          // The dark-theme card sits first: 32px under the composer (20 below
+          // 600px), of which the composer's own margin gives 16; then 24px
+          // down to the sections.
           className={`mx-auto flex max-w-full flex-col ${
-            pinned.length > 0 ? (compact ? 'pt-3' : 'pt-8') : 'pt-4'
+            promoCard
+              ? compact
+                ? 'pt-1'
+                : 'pt-4'
+              : pinned.length > 0
+                ? compact
+                  ? 'pt-3'
+                  : 'pt-8'
+                : 'pt-4'
           }`}
         >
           {pinned.length > 0 && (
             <NotesGrid
               notes={pinned}
               viewMode={viewMode}
+              lead={promoCard}
               label={t('pinnedSection')}
               {...(noteSort === 'manual' && { dndSection: 'pinned' as const })}
             />
@@ -68,6 +88,7 @@ function NotesView() {
             <NotesGrid
               notes={others}
               viewMode={viewMode}
+              lead={pinned.length > 0 ? undefined : promoCard}
               {...(pinned.length > 0 && others.length > 0 && { label: t('othersSection') })}
               {...(noteSort === 'manual' && { dndSection: 'others' as const })}
             />

@@ -34,6 +34,13 @@ const KEEP: Record<string, [en: string | null, pt: string]> = {
   ],
   'notes:archivedSection': ['Archive', 'Arquivadas'],
   'editor:formatNormal': ['Normal', 'Normal'],
+  'notes:promoDarkTitle': [null, 'O tema escuro está disponível'],
+  'notes:promoDarkBody': [
+    null,
+    'Tenha uma experiência de leitura muito melhor. Ative ou desative o recurso nas configurações.',
+  ],
+  'notes:promoGotIt': [null, 'Entendi'],
+  'notes:promoTurnOn': [null, 'Ativar'],
   'editor:versionHistory': ['Version history', 'Histórico de versões'],
   'editor:versionHistoryHint': [
     'Download a previous version of your note in text format.',
