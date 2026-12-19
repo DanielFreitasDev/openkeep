@@ -1,6 +1,6 @@
 {
   "name": "@openkeep/shared",
-  "version": "1.52.0",
+  "version": "1.53.0",
   "private": true,
   "description": "Shared Zod schemas, API types and constants for OpenKeep",
   "license": "MIT",

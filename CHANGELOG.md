@@ -1,3 +1,21 @@
+# [1.53.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.52.0...v1.53.0) (2026-12-19)
+
+
+### Features
+
+* **web:** show the version history the way Keep does ([fc30433](https://github.com/DanielFreitasDev/openKeep/commit/fc3043301bc74d42909aa2f51f213551078d9169))
+
+
+### Run it
+
+```sh
+docker pull ghcr.io/danielfreitasdev/openkeep:1.53.0
+```
+
+Or download `compose.yml` below (image pinned to `1.53.0`), set the env vars it lists,
+and `docker compose up -d`. Deployment guide:
+[docs/DEPLOYMENT.md](https://github.com/DanielFreitasDev/openkeep/blob/v1.53.0/docs/DEPLOYMENT.md).
+
 # [1.52.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.51.0...v1.52.0) (2026-12-19)
 
 
