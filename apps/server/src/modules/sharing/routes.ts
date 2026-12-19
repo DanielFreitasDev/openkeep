@@ -241,7 +241,7 @@ export function registerSharingRoutes(
       },
     },
     async (req, reply) => {
-      const { stream, mime, download } = await svc.openPublicAttachment(
+      const { stream, size, mime, download } = await svc.openPublicAttachment(
         db,
         storage,
         req.params.token,
@@ -250,6 +250,7 @@ export function registerSharingRoutes(
       );
       reply
         .header('content-type', mime)
+        .header('content-length', size)
         .header('cache-control', 'private, max-age=31536000, immutable')
         .header('x-content-type-options', 'nosniff')
         .header('x-robots-tag', 'noindex, nofollow');

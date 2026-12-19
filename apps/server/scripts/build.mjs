@@ -8,7 +8,8 @@ const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url),
 const external = Object.keys(pkg.dependencies).filter((d) => !d.startsWith('@openkeep/'));
 
 await build({
-  entryPoints: ['src/index.ts'],
+  // The CLI is a second entry so an installed image can run `node dist/storage-migrate.js`.
+  entryPoints: { index: 'src/index.ts', 'storage-migrate': 'src/cli/storage-migrate.ts' },
   outdir: 'dist',
   bundle: true,
   platform: 'node',

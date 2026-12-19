@@ -71,7 +71,8 @@ Set `APP_URL` to the exact public origin — cookies are `Secure` when it is htt
 | `TRASH_RETENTION_DAYS` | How long trashed notes survive the hourly purge (default `7`, Keep parity). The Trash banner states whatever you set. |
 | `USER_STORAGE_QUOTA_MB` | Attachment megabytes one account may own (see below). Unset = no ceiling. |
 | `METRICS_ENABLED`, `METRICS_TOKEN` | Prometheus metrics at `GET /metrics` (see below) |
-| `BACKUP_CRON`, `BACKUP_DIR`, `BACKUP_KEEP` | Scheduled per-account export archives (see below). Unset `BACKUP_CRON` = no backup job. |
+| `BACKUP_CRON`, `BACKUP_DIR`, `BACKUP_KEEP`, `BACKUP_TARGET` | Scheduled per-account export archives (see below). Unset `BACKUP_CRON` = no backup job. `BACKUP_TARGET=bucket` writes them to the S3 bucket. |
+| `STORAGE_DRIVER`, `S3_*` | Keep attachments in an S3-compatible bucket instead of on the volume (see "Attachment storage on S3 / MinIO"). Default `disk`. |
 | `WEBHOOK_ALLOW_PRIVATE_TARGETS` | Lets outgoing webhooks reach private/LAN addresses (see below). Off by default. |
 
 ## MCP / AI clients
@@ -83,7 +84,7 @@ The MCP endpoint ships in the same container — nothing extra to deploy or conf
 - **Migrations** run automatically at boot (also: `pnpm db:migrate`).
 - **Health**: `GET /api/healthz` (process) and `GET /api/readyz` (DB). The container healthcheck lives in the Docker image (`HEALTHCHECK` → `/api/healthz`), so `docker compose up --wait` and orchestrators gate on it; point external monitoring at `/api/readyz` for DB-aware readiness.
 - **Jobs** (in-process pg-boss): reminder firing (per-minute), trash purge (hourly), storage cleanup (daily), link-preview fetches, imports/exports, and the scheduled backup when `BACKUP_CRON` is set.
-- **Backups**: `pg_dump` the database + snapshot the `openkeep-storage` volume (attachments, pending exports). Restore both, start the app. That pair is the *complete* backup; the scheduled export archives below are a convenience on top of it, not a replacement.
+- **Backups**: `pg_dump` the database + snapshot the `openkeep-storage` volume (attachments, pending exports) — or, with `STORAGE_DRIVER=s3`, back up the bucket (versioning or replication on the bucket side) instead of the attachment folders. Restore both, start the app. That pair is the *complete* backup; the scheduled export archives below are a convenience on top of it, not a replacement.
 - **Logs**: structured JSON on stdout (pino). Note content never appears above debug level.
 - **Calendar feeds** (per user, opt-in): Settings → Calendar feed mints `/api/calendar/<token>.ics`. The route has no session — the token in the path is the credential, stored in plaintext so the URL keeps working in the calendar app it was pasted into. It exposes reminder titles and note body snippets to whoever holds the link; rotating or turning it off revokes every subscription at once.
 - **Metrics** (opt-in): `METRICS_ENABLED=true` serves the Prometheus text format at `GET /metrics` — HTTP requests and latency by route *template*, pg-boss runs and duration by queue, open WebSocket connections, plus the standard `process_*`/`nodejs_*` gauges. Left off, the route does not exist (404). It carries no note content, but it does describe the instance: set `METRICS_TOKEN` (≥16 chars) to require `Authorization: Bearer <token>`, or keep the path off your public listener. The endpoint sits at the root, not under `/api` — no session, no PAT, not in the OpenAPI spec.
@@ -106,6 +107,82 @@ Disk usage is attachment bytes only (what the storage volume holds), not the dat
 The cap is charged to the **owner of the note**, not to whoever is uploading: a collaborator's photo on your note lands on your allowance, the same rule the admin panel already uses to attribute bytes to an account. Every path that writes new bytes answers to it — the four upload routes, re-saving a drawing (which pays only the difference), "Make a copy" and merging notes (duplicated bytes are new bytes). An upload past the line is refused with `413 storage_quota_exceeded` and a message that says to delete attachments or empty the trash; a Takeout/markdown import skips the media it cannot fit and still imports the notes.
 
 Settings shows each person their usage against the ceiling, so the number is visible before it is hit, and the admin panel prints the limit next to the per-account figures. Admins are not exempt. Lowering the value on a live instance does not delete anything: accounts already above it simply cannot add more, and the panel flags them.
+
+## Attachment storage on S3 / MinIO
+
+By default attachments (images, thumbnails, audio, drawings, files) live on the storage volume. Set `STORAGE_DRIVER=s3` to keep them in an S3-compatible bucket instead — AWS S3, MinIO, Garage, Cloudflare R2, Backblaze B2 and the like — which is what you want on ephemeral containers (nothing on the container to lose) or when you would rather back up a bucket than a volume. Nothing else changes: the bucket is **private** and bytes still leave only through the API, after the same authorization as before (note membership, or a share token), so no pre-signed or public bucket URL is ever produced, and the browser caches responses exactly as it did (`private, immutable`, with the `?v=` cache-bust on re-saved drawings).
+
+| Variable | Meaning |
+|---|---|
+| `STORAGE_DRIVER` | `disk` (default) or `s3`. |
+| `S3_BUCKET` | Required for `s3`. The bucket must already exist; the server checks it at boot and **refuses to start** if it is missing or the credentials are wrong. |
+| `S3_ENDPOINT` | Your S3-compatible server, e.g. `http://minio:9000`. Unset = AWS S3 itself. |
+| `S3_REGION` | Default `us-east-1` (MinIO and most compatible servers accept any value). |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Static credentials, set together. Unset = the AWS default chain (instance/task role, `AWS_PROFILE`, …). |
+| `S3_FORCE_PATH_STYLE` | `true` puts the bucket in the path (`http://host/bucket/key`), which MinIO and self-hosted servers need. Defaults to `true` when `S3_ENDPOINT` is set and `false` otherwise. |
+| `S3_KEY_PREFIX` | Optional folder inside the bucket (`openkeep/`), so one bucket can serve several instances. |
+| `BACKUP_TARGET` | `dir` (default) or `bucket`: where the scheduled backup archives go (see below). |
+
+Objects are named `<S3_KEY_PREFIX>attachments/<uuid>.<ext>` and `<S3_KEY_PREFIX>thumbs/<uuid>.webp`, with `backups/<userId>/…` when backups go to the bucket. The credentials need only `s3:ListBucket`, `s3:GetObject`, `s3:PutObject` and `s3:DeleteObject` on that bucket (plus `s3:AbortMultipartUpload` and `s3:ListBucketMultipartUploads` for large files). Requests have connect and idle timeouts (10 s and 60 s) like every other connection the server opens, and an `s3` boot with an unreachable bucket stops with a message naming the bucket and endpoint.
+
+**What stays on the local disk.** `STORAGE_DIR` is still used, as scratch space: the zip of an import is uploaded there and read with random access, and an export zip is built there until it is downloaded (a day at most). These are temporary, so a container that loses them loses nothing durable; an import interrupted by a restart is simply retried by the user.
+
+**Large files.** Downloads are streamed from the bucket to the browser and never held in memory; large writes (copies aside, which the bucket does itself) are multipart streams. The four upload routes still read the uploaded file into memory before storing it, on either driver, because the byte-signature check and the image re-encode need the whole file; they are capped at 10 MB (images), 20 MB (audio) and 25 MB (files).
+
+**Quota, deletion and cleanup** work as before: quota counts the `size` of the attachment rows, deleting an attachment, a note, the trash or an account deletes both of its objects, and the daily `cleanup-storage` job lists the bucket and deletes objects no row references once they are older than 24 hours. A "Make a copy" of a note is a server-side copy inside the bucket.
+
+### Trying it with MinIO
+
+```yaml
+services:
+  minio:
+    image: cgr.dev/chainguard/minio:latest   # see "MinIO images" below
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: openkeep
+      MINIO_ROOT_PASSWORD: change-me-please
+    volumes: [minio-data:/data]
+```
+
+Create the bucket once (`mc mb local/openkeep`, or the MinIO console), then give OpenKeep `STORAGE_DRIVER=s3`, `S3_ENDPOINT=http://minio:9000`, `S3_BUCKET=openkeep` and the two keys. For production create a dedicated access key restricted to the bucket instead of the root user.
+
+**MinIO images.** MinIO stopped publishing its official images (`minio/minio` on Docker Hub and `quay.io/minio/minio` no longer pull), so OpenKeep neither depends on a particular MinIO nor ships one. The tests and the examples here use `cgr.dev/chainguard/minio:latest`, Chainguard's anonymous-pull build of MinIO from the upstream source (verified 2026-12-19: `RELEASE.2026-12-14T00-10-59Z`). Any other S3-compatible server works; `latest` moves, so pin the digest for a real deployment, or build MinIO from source (`go install github.com/minio/minio@latest` in a `golang` container) if you want full control.
+
+### Moving existing attachments between the disk and the bucket
+
+`storage:migrate` copies every attachment and thumbnail from one driver to the other. It never modifies or deletes the source, skips what is already at the destination, and **reads each object back from the destination and compares its SHA-256** before counting it as copied. Both drivers are configured from the environment as usual (`STORAGE_DIR` for the disk, `S3_*` for the bucket); the one you are leaving does not need to be the active one.
+
+```bash
+# Docker image
+docker compose exec openkeep node dist/storage-migrate.js --from disk --to s3 --dry-run
+docker compose exec openkeep node dist/storage-migrate.js --from disk --to s3
+# From a checkout
+pnpm --filter @openkeep/server storage:migrate --from disk --to s3 --dry-run
+```
+
+Flags: `--dry-run` (report only, write nothing), `--verify` (also hash objects that are already at the destination instead of trusting their size) and `--concurrency N` (default 4). Exit code `0` means everything is there, `1` means some objects failed or the run was interrupted (the failures are listed), `2` is a usage error.
+
+**Switching with no gap, in this order:**
+
+1. Set the `S3_*` variables but leave `STORAGE_DRIVER=disk`. Run `storage:migrate --from disk --to s3` while the app keeps serving (new uploads still go to the disk).
+2. Stop the app. Run the same command again: it only copies what arrived since, so it is quick.
+3. Set `STORAGE_DRIVER=s3` and start the app. The disk copy is untouched, so this is also your rollback: set `STORAGE_DRIVER=disk` again.
+4. Once you are satisfied, delete the old `attachments/` and `thumbs/` folders yourself; nothing deletes them for you.
+
+**Recovery.**
+- *The run was interrupted* (crash, ^C, lost connection, `kill -9`): run it again. Writes are atomic on both drivers — an object is complete or absent, never half there — so the next run skips the finished objects and copies the rest. A multipart upload that was cut off is aborted by the client, and any leftover is invisible to S3 reads; add a bucket lifecycle rule that aborts incomplete multipart uploads after a day if you want the space back.
+- *Some objects failed* (listed with the reason): fix the cause (permissions, a full bucket) and run again; only those are retried. An object whose read-back does not match is deleted from the destination and reported, never left behind.
+- *Rolling back after the switch*: if the app already wrote to the bucket, stop it and run `--from s3 --to disk` before setting `STORAGE_DRIVER=disk`, so the newer files come back.
+- *Objects with no row* (orphans of old crashes) are copied too and are removed later by the daily cleanup once they are a day old at the destination.
+- *Lost the bucket* with no bucket-side backup: the database rows survive but their files do not; attachments then answer 404 until restored. Restore the bucket from your backup, or copy the objects back from the disk copy with `--from disk --to s3`.
+
+### Backups to the bucket
+
+`BACKUP_TARGET=bucket` (needs `STORAGE_DRIVER=s3`) writes the scheduled per-account archives to `<prefix>backups/<userId>/openkeep-<UTC timestamp>.zip` instead of `BACKUP_DIR`, with the same keep-the-newest-`BACKUP_KEEP` rotation. Each archive is built on the scratch disk and uploaded as a stream. This is a convenience copy in the same bucket as the attachments, so it does not protect you from losing the bucket: replicate the bucket, or keep `pg_dump` elsewhere.
+
+### Running the S3 tests
+
+The S3 integration tests (`storage-drivers`, `attachments-s3`, `storage-migrate`) start their own MinIO through Testcontainers, so they run in `pnpm test` and in CI with Docker available. Environment overrides: `OPENKEEP_TEST_S3_IMAGE` (another image that speaks MinIO's `server /data`), or `OPENKEEP_TEST_S3_ENDPOINT` with `OPENKEEP_TEST_S3_ACCESS_KEY` / `OPENKEEP_TEST_S3_SECRET_KEY` to use a server that is already running. `OPENKEEP_TEST_STORAGE=s3 pnpm test` runs the **entire** integration suite on the S3 driver (one shared bucket, one folder per test app); the one test that back-dates files on the disk (`reconciles disk vs rows`) is disk-specific and fails there by design.
 
 ## Outgoing webhooks
 
@@ -137,7 +214,7 @@ The secret is shown in the dialog (and rotatable there — rotating invalidates 
 
 `BACKUP_CRON` (five-field cron, e.g. `0 4 * * *`) turns on a pg-boss job that writes **one export archive per account** to `BACKUP_DIR/<userId>/openkeep-<UTC timestamp>.zip` and keeps the newest `BACKUP_KEEP` (default `7`) per account, deleting older ones. Unset, the job is not registered at all. Each archive is byte-for-byte what that user gets from Settings → Export — `notes.json`, `labels.json`, `settings.json`, a `markdown/` copy of every note (front matter included) and `attachments/`. Archives are written to `.part` and renamed on success, so a crash mid-run never leaves a truncated file that looks like a backup, and a failing account does not rotate its good archives away.
 
-Point `BACKUP_DIR` at a mounted volume — inside the container the rootfs is read-only, so it must live under `/data` (or another writable mount) to survive a restart. Nothing prunes by age or disk usage beyond the per-account count: `BACKUP_KEEP` × accounts × archive size is your ceiling.
+With `STORAGE_DRIVER=s3` and `BACKUP_TARGET=bucket` the archives go to the bucket instead (see "Attachment storage on S3 / MinIO"). Otherwise point `BACKUP_DIR` at a mounted volume — inside the container the rootfs is read-only, so it must live under `/data` (or another writable mount) to survive a restart. Nothing prunes by age or disk usage beyond the per-account count: `BACKUP_KEEP` × accounts × archive size is your ceiling.
 
 **Restoring:**
 

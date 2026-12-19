@@ -58,7 +58,7 @@ export function registerImportExportRoutes(
       const file = await req.file({ limits: { fileSize: LIMITS.importZipMaxBytes } });
       if (!file) throw errors.badRequest('Expected a multipart zip file');
       const fileKey = storage.newKey('zip');
-      const zipPath = storage.pathFor('exports', fileKey);
+      const zipPath = storage.scratchPath(fileKey);
       try {
         await pipeline(file.file, fs.createWriteStream(zipPath));
         if (file.file.truncated) {
@@ -170,13 +170,13 @@ export function registerImportExportRoutes(
       if (job.kind !== 'export' || job.status !== 'done' || !job.fileKey) {
         throw errors.notFound('Export is not ready');
       }
-      if (!(await storage.exists('exports', job.fileKey))) {
-        throw errors.notFound('Export has expired');
-      }
+      const zip = await storage.open('exports', job.fileKey);
+      if (!zip) throw errors.notFound('Export has expired');
       return reply
         .header('content-type', 'application/zip')
+        .header('content-length', zip.size)
         .header('content-disposition', 'attachment; filename="openkeep-export.zip"')
-        .send(storage.createReadStream('exports', job.fileKey));
+        .send(zip.stream);
     },
   );
 }

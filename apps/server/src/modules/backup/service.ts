@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { asc } from 'drizzle-orm';
@@ -32,6 +33,26 @@ async function rotate(dir: string, keep: number): Promise<number> {
   return stale.length;
 }
 
+/**
+ * The bucket flavor of `rotate`: the same rule over `backups/<userId>/` objects. A failed
+ * delete is not fatal — the next run rotates again — so it is counted as not removed.
+ */
+async function rotateBucket(storage: Storage, userId: string, keep: number): Promise<number> {
+  const names: string[] = [];
+  for await (const obj of storage.list('backups', `${userId}/`)) {
+    if (FILE_RE.test(obj.key.slice(userId.length + 1))) names.push(obj.key);
+  }
+  names.sort();
+  let removed = 0;
+  for (const key of names.slice(0, Math.max(0, names.length - keep))) {
+    await storage.remove('backups', key).then(
+      () => removed++,
+      () => {},
+    );
+  }
+  return removed;
+}
+
 export interface BackupResult {
   users: number;
   written: number;
@@ -52,7 +73,7 @@ export interface BackupResult {
 export async function runScheduledBackup(
   db: Db,
   storage: Storage,
-  options: { dir: string; keep: number; now?: Date },
+  options: { dir: string; keep: number; target?: 'dir' | 'bucket'; now?: Date },
 ): Promise<BackupResult> {
   const now = options.now ?? new Date();
   const stamp = backupStamp(now);
@@ -62,6 +83,27 @@ export async function runScheduledBackup(
   let failed = 0;
   let removed = 0;
   for (const row of users) {
+    if (options.target === 'bucket') {
+      // Built on the local scratch disk (a zip is written with random access), then
+      // uploaded as a stream, so nothing here holds an archive in memory.
+      const scratch = storage.scratchPath(storage.newKey('zip'));
+      try {
+        await writeExportZip(db, storage, row.id, scratch);
+        await storage.write(
+          'backups',
+          `${row.id}/openkeep-${stamp}.zip`,
+          fs.createReadStream(scratch),
+        );
+        written++;
+      } catch {
+        failed++;
+        continue;
+      } finally {
+        await fsp.rm(scratch, { force: true }).catch(() => {});
+      }
+      removed += await rotateBucket(storage, row.id, options.keep);
+      continue;
+    }
     const dir = path.join(options.dir, row.id);
     const target = path.join(dir, `openkeep-${stamp}.zip`);
     try {

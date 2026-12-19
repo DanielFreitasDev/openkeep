@@ -186,7 +186,7 @@ export async function runTakeoutImport(
   await updateJob(db, jobId, { status: 'running' });
   let zip: ImportZip | null = null;
   try {
-    zip = await openImportZip(storage.pathFor('exports', job.fileKey));
+    zip = await openImportZip(storage.scratchPath(job.fileKey));
     const entries = zip.notes;
     const markdownEntries = zip.markdown;
     const total = entries.length + markdownEntries.length;
@@ -557,7 +557,30 @@ export async function writeExportZip(
   const output = fs.createWriteStream(outPath);
   const archive = new ZipArchive({ zlib: { level: 6 } });
   archive.pipe(output);
+  // A failing entry (an object that errors mid-stream) must fail the export, not crash the
+  // process on an unhandled 'error' event or leave a zip that quietly lacks the file.
+  const archiveFailed = new Promise<never>((_, reject) => {
+    archive.once('error', reject);
+    output.once('error', reject);
+  });
+  archiveFailed.catch(() => {});
+  try {
+    return await buildExportZip(db, storage, userId, archive, output, archiveFailed);
+  } catch (err) {
+    archive.abort();
+    output.destroy();
+    throw err;
+  }
+}
 
+async function buildExportZip(
+  db: Db,
+  storage: Storage,
+  userId: string,
+  archive: ZipArchive,
+  output: fs.WriteStream,
+  archiveFailed: Promise<never>,
+): Promise<{ notes: number; labels: number }> {
   // `reveal`: the archive is a BACKUP, not a view. Redacting protected notes
   // here would hand the user a zip that silently lost their content — and the
   // job runs with no request behind it, so the flag has to be explicit. The
@@ -609,16 +632,27 @@ export async function writeExportZip(
         .from(attachmentsTable)
         .where(eq(attachmentsTable.id, att.id))
         .limit(1);
-      if (row && (await storage.exists('attachments', row.storageKey))) {
-        archive.file(storage.pathFor('attachments', row.storageKey), {
-          name: `attachments/${note.id}/${row.storageKey}`,
-        });
-      }
+      if (!row) continue;
+      const object = await storage.open('attachments', row.storageKey);
+      if (!object) continue;
+      // One object at a time: the zip reads each stream to its end before the next one
+      // is opened, so a large library never holds more than one connection open.
+      const name = `attachments/${note.id}/${row.storageKey}`;
+      const written = new Promise<void>((resolve) => {
+        const onEntry = (entry: { name: string }) => {
+          if (entry.name !== name) return;
+          archive.off('entry', onEntry);
+          resolve();
+        };
+        archive.on('entry', onEntry);
+      });
+      archive.append(object.stream, { name });
+      await Promise.race([written, archiveFailed]);
     }
   }
 
   await archive.finalize();
-  await once(output, 'close');
+  await Promise.race([once(output, 'close'), archiveFailed]);
   return { notes: allNotes.length, labels: allLabels.length };
 }
 
@@ -630,12 +664,7 @@ export async function runExport(db: Db, storage: Storage, jobId: string): Promis
   await updateJob(db, jobId, { status: 'running' });
   try {
     const fileKey = storage.newKey('zip');
-    const summary = await writeExportZip(
-      db,
-      storage,
-      job.userId,
-      storage.pathFor('exports', fileKey),
-    );
+    const summary = await writeExportZip(db, storage, job.userId, storage.scratchPath(fileKey));
     await updateJob(db, jobId, {
       status: 'done',
       fileKey,
@@ -704,8 +733,9 @@ export async function cleanupStaleImports(
 }
 
 /**
- * Disk ↔ rows reconcile: unlink files no row references (crashed uploads,
- * failed unlinks). A 24h mtime grace keeps in-flight writes safe.
+ * Storage ↔ rows reconcile: delete objects no row references (crashed uploads,
+ * failed deletes), on the disk or in the bucket alike. A 24h mtime grace keeps
+ * in-flight writes safe; the listing is paged, so a big bucket is never held whole.
  */
 export async function reconcileStorage(
   db: Db,
@@ -735,7 +765,7 @@ export async function reconcileStorage(
 
   let removed = 0;
   for (const area of ['attachments', 'thumbs', 'exports'] as const) {
-    for (const file of await storage.list(area)) {
+    for await (const file of storage.list(area)) {
       if (!known[area].has(file.key) && now.getTime() - file.mtimeMs > graceMs) {
         await storage.remove(area, file.key);
         removed++;

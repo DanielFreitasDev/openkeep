@@ -241,9 +241,17 @@ export async function startJobs(
           const result = await runScheduledBackup(db, storage, {
             dir: config.backupDirAbs,
             keep: config.BACKUP_KEEP,
+            target: config.BACKUP_TARGET,
           });
           const level = result.failed > 0 ? 'warn' : 'info';
-          log[level]({ ...result, dir: config.backupDirAbs }, 'scheduled backup');
+          log[level](
+            {
+              ...result,
+              target: config.BACKUP_TARGET,
+              ...(config.BACKUP_TARGET === 'dir' ? { dir: config.backupDirAbs } : {}),
+            },
+            'scheduled backup',
+          );
         }),
       );
     }

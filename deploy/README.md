@@ -86,3 +86,26 @@ sudo ./svc.sh install $USER && sudo ./svc.sh start
 > Updating `deploy.sh` or the unit: edit it here, commit, and copy it manually to
 > the machine (`sudo cp`). The workflow does **not** overwrite these root-owned files — it only
 > swaps `dist/`, `drizzle/`, `web-dist/`, and `node_modules/` in `/opt/openkeep`.
+
+## Attachments in an S3 bucket (optional)
+
+By default attachments live in `STORAGE_DIR` (`/var/lib/openkeep`). To keep them in an
+S3-compatible bucket instead, set `STORAGE_DRIVER=s3` and the `S3_*` variables in
+`/etc/openkeep/openkeep.env` (commented template in `openkeep.env.example`; every variable
+is explained in `docs/DEPLOYMENT.md`, "Attachment storage on S3 / MinIO"). The service
+refuses to start if the bucket is missing or the credentials are wrong, so a bad value
+shows up at `systemctl restart`, not at the first upload. `STORAGE_DIR` stays in use for
+the temporary import/export zips, and the unit's `ReadWritePaths` must keep covering it.
+
+Moving the existing files is a one-off command run as the service user, with the same
+environment file the service reads (the deploy swaps `dist/` but leaves the CLI in it):
+
+```bash
+sudo -u openkeep bash -c 'set -a; . /etc/openkeep/openkeep.env; set +a;
+  cd /opt/openkeep && node dist/storage-migrate.js --from disk --to s3 --dry-run'
+# then without --dry-run; run it again after stopping the service, before switching
+```
+
+It never modifies the source, skips what is already in the bucket, verifies every object by
+reading it back, and is safe to re-run after an interruption. The full switch-over order and
+recovery notes are in `docs/DEPLOYMENT.md`.

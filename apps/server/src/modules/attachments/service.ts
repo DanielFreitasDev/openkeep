@@ -628,6 +628,8 @@ export async function importMediaAttachment(
 
 export interface AttachmentFile {
   stream: NodeJS.ReadableStream;
+  /** Bytes in the stream, so the response can say how long it is. */
+  size: number;
   mime: string;
   /**
    * The name a download should carry, set only for `kind='file'`. It doubles as
@@ -677,11 +679,13 @@ export async function streamAttachment(
   variant: 'file' | 'thumb',
 ): Promise<AttachmentFile> {
   const key = variant === 'thumb' ? att.thumbKey : att.storageKey;
-  if (!key || !(await storage.exists(variant === 'thumb' ? 'thumbs' : 'attachments', key))) {
-    throw errors.notFound();
-  }
+  const object = key
+    ? await storage.open(variant === 'thumb' ? 'thumbs' : 'attachments', key)
+    : null;
+  if (!object) throw errors.notFound();
   return {
-    stream: storage.createReadStream(variant === 'thumb' ? 'thumbs' : 'attachments', key),
+    stream: object.stream,
+    size: object.size,
     mime: variant === 'thumb' ? 'image/webp' : att.mime,
     download: variant === 'file' && att.kind === 'file' ? (att.filename ?? 'file') : null,
   };
@@ -780,18 +784,13 @@ export async function copyAttachments(
   const overPhoto: { id: string; data: DrawingData }[] = [];
   for (const row of rows) {
     const newKey = storage.newKey(row.storageKey.split('.').pop() ?? 'bin');
-    const buf = await readAll(storage.createReadStream('attachments', row.storageKey)).catch(
-      () => null,
-    );
-    if (!buf) continue;
-    await storage.write('attachments', newKey, buf);
+    // The object is duplicated by the backend (a file copy, or S3 CopyObject), never read
+    // into this process; a row whose bytes are already gone is skipped, as before.
+    if (!(await storage.copy('attachments', row.storageKey, newKey))) continue;
     let newThumb: string | null = null;
     if (row.thumbKey) {
-      const tb = await readAll(storage.createReadStream('thumbs', row.thumbKey)).catch(() => null);
-      if (tb) {
-        newThumb = storage.newKey('webp');
-        await storage.write('thumbs', newThumb, tb);
-      }
+      const thumbKey = storage.newKey('webp');
+      if (await storage.copy('thumbs', row.thumbKey, thumbKey)) newThumb = thumbKey;
     }
     const [copied] = await db
       .insert(attachments)
@@ -825,13 +824,4 @@ export async function copyAttachments(
       .set({ drawingData: { ...data, photoAttachmentId } })
       .where(eq(attachments.id, id));
   }
-}
-
-function readAll(stream: NodeJS.ReadableStream): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    stream.on('data', (c) => chunks.push(c as Buffer));
-    stream.on('end', () => resolve(Buffer.concat(chunks)));
-    stream.on('error', reject);
-  });
 }

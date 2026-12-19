@@ -7,8 +7,10 @@ import { createAuth } from '../../src/auth/auth.js';
 import type { Config } from '../../src/config.js';
 import type { Db } from '../../src/db/client.js';
 import { createDb } from '../../src/db/client.js';
-import { Storage } from '../../src/lib/storage.js';
+import { createStorage, type Storage } from '../../src/lib/storage.js';
+import { S3Storage } from '../../src/lib/storage-s3.js';
 import { testConfig } from '../helpers.js';
+import { s3Env } from '../s3-server.js';
 import { TEMPLATE_DB } from './global-setup.js';
 
 export interface TestApp {
@@ -32,6 +34,7 @@ export async function createTestApp(
   depsFactory?: DepsFactory,
 ): Promise<TestApp> {
   const adminDbUrl = inject('adminDbUrl');
+  const s3Test = inject('s3Test');
   const dbName = `t_${randomUUID().replaceAll('-', '')}`;
 
   const admin = new pg.Client({ connectionString: adminDbUrl });
@@ -42,10 +45,16 @@ export async function createTestApp(
   const dbUrl = new URL(adminDbUrl);
   dbUrl.pathname = `/${dbName}`;
 
-  const config = testConfig({ DATABASE_URL: dbUrl.toString(), ...envOverrides });
+  const config = testConfig({
+    DATABASE_URL: dbUrl.toString(),
+    STORAGE_DIR: `${process.env.TMPDIR ?? '/tmp'}/openkeep-test-storage-${dbName}`,
+    // OPENKEEP_TEST_STORAGE=s3 puts every app of the run on the bucket, one folder each.
+    ...(s3Test ? s3Env({ ...s3Test, keyPrefix: `${dbName}/` }) : {}),
+    ...envOverrides,
+  });
   const { pool, db } = createDb(config.DATABASE_URL);
   const auth = createAuth(config, db);
-  const storage = new Storage(`${process.env.TMPDIR ?? '/tmp'}/openkeep-test-storage-${dbName}`);
+  const storage = createStorage(config);
   await storage.init();
   const app = await buildApp(config, {
     db,
@@ -78,6 +87,7 @@ export async function createTestApp(
     close: async () => {
       await app.close();
       await pool.end();
+      if (storage instanceof S3Storage) storage.destroy();
     },
   };
 }

@@ -12,6 +12,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [The editor's hidden body must not write while the note is a list](docs/learning/bug-hidden-editor-wrote-list-body.md) — TipTap behind a checklist saved `<p></p>` over the body.
 - [Keep the editor's dialog `trap-focus`, or Base UI restores the page lock](docs/learning/bug-scroll-lock-base-ui-restore.md) — Base UI's own lock saved ours and left the board unable to scroll.
 - [A wall time that does not exist must be read with the offset before the gap](docs/learning/bug-wall-time-in-dst-gap.md) — `wallToUtc` put DST-gap times an hour early (and on the wrong day in São Paulo); RFC 5545 rule now pinned by tests.
+
 - [Drizzle's pooled transaction recycled broken connections and leaked slots](docs/learning/bug-drizzle-transaction-keeps-broken-connection.md) — patched `drizzle-orm`; `BEGIN` in the `try`, release with the error, an `error` listener on the checked-out client.
 
 ## Environment, dependency and library gotchas
@@ -32,10 +33,13 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Testing the browser extension: permission prompt, menus, headless](docs/learning/gotcha-extension-e2e-prompt-and-headless.md) — the e2e uses a test build with granted hosts and exposed handlers; `channel: 'chromium'` for headless.
 - [A missing translation falls back to English without a sound](docs/learning/gotcha-i18n-silent-english-fallback.md) — the missing-key warning, the parity test and the optional `_many` plural form.
 - [`outline-none` plus `focus-visible:outline-2` draws no ring in Tailwind 4](docs/learning/gotcha-tailwind-outline-none-hides-focus-ring.md) — the style stays `none`; drop `outline-none`.
+- [MinIO no longer publishes images; tests use Chainguard's build](docs/learning/gotcha-minio-images-not-published.md) — `minio/minio` and quay.io no longer pull; `cgr.dev/chainguard/minio:latest` does.
+- [AWS SDK v3 defaults and S3-compatible servers](docs/learning/gotcha-s3-compatible-servers.md) — `WHEN_REQUIRED` checksums, path-style, endpoint validation, the release-age gate.
 
 ## Architecture decisions
 
 - [Client-side limits on every database pool](docs/learning/decision-database-client-limits.md) — connect, read and keepalive limits via `poolConfig()`; no `statement_timeout`, for poolers.
+- [Attachments sit behind a `Storage` interface; S3 is a driver](docs/learning/decision-storage-interface-s3.md) — private bucket read only by the API, local scratch zips, atomic writes, verified migration.
 - [Native US English is the repository standard](docs/learning/decision-us-english-standard.md) — the guides were adapted; Portuguese only in translations and fixtures.
 - [A note card's checkboxes are a pointer shortcut](docs/learning/decision-card-checkboxes-pointer-only.md) — the card is one button; nested boxes fail axe, so the keyboard ticks items in the open note.
 

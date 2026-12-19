@@ -1093,10 +1093,29 @@ a conscious divergence from Keep → when delivered, mark 🔀 in PARITY.md.
   `/api/meta` (`zInstanceMeta`) for the plural banner (`banner_one`/`banner_other`) in both
   languages. Documented in DEPLOYMENT.md and `.env.example`.
 
-- [ ] **Attachment storage on S3/MinIO** *(impact medium · effort M/L)*
+- [x] **Attachment storage on S3/MinIO** *(impact medium · effort M/L)* — done on 2026-12-19
   Today attachments live on disk. A storage interface (disk = default, S3 optional via env) for
   those running on ephemeral containers/wanting bucket backups. Watch out for streams on upload/download and
   for the thumb URLs with the `?v=` cache-bust (DECISIONS #24).
+  **Delivered:** `lib/storage.ts` is now an interface (`write`/`open`/`stat`/`copy`/`remove`/`list`) with
+  `DiskStorage` (the default, same paths and behavior, now atomic via `.part` + rename) and `S3Storage` (AWS SDK
+  v3), chosen by `STORAGE_DRIVER=disk|s3` plus `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID` /
+  `S3_SECRET_ACCESS_KEY`, `S3_FORCE_PATH_STYLE` and `S3_KEY_PREFIX`, validated fail-fast in `config.ts` and by a
+  `HeadBucket` at boot. Every consumer goes through it: uploads, thumbnails, the file/thumb/public-share
+  routes (streamed, now with `Content-Length`; cache headers and the `?v=` bust untouched), deletion, trash
+  purge, account deletion, "Make a copy" (a server-side `CopyObject`), the export zip (one object streamed at a
+  time instead of `archive.file(path)`), and the daily orphan reconcile (paged listing). The bucket is private
+  and only the API reads it, so authorization is unchanged (a stranger still gets 404). Quota still counts
+  `attachments.size`. Import/export scratch zips stay on `STORAGE_DIR`; the scheduled backup can target the
+  bucket (`BACKUP_TARGET=bucket`). `pnpm --filter @openkeep/server storage:migrate --from disk --to s3`
+  (`node dist/storage-migrate.js` in the image) copies in either direction, idempotently and resumably, with
+  `--dry-run`, `--verify` and a read-back SHA-256 check of every object; recovery steps are in DEPLOYMENT.md.
+  Tested against a real MinIO (Chainguard's build, since MinIO no longer publishes images) in `pnpm test` and CI:
+  `storage-drivers.test.ts` (the same contract on disk and S3), `attachments-s3.test.ts` (the app on a bucket),
+  `storage-migrate.test.ts` (disk→S3→disk, dry run, interruption, injected failures, the CLI), and the whole
+  integration suite also passes with `OPENKEEP_TEST_STORAGE=s3` (except the one disk-only mtime test).
+  Known limit: the four upload routes still buffer the file (≤25 MB) because the signature check and the
+  re-encode need it; everything else streams. DECISIONS #45.
 
 - [x] **Scheduled automatic backup** *(impact medium · effort S/M)* — done on 2026-07-31
   The full JSON export already exists; schedule it via pg-boss (cron via env) writing the zip to a

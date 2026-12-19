@@ -11,6 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import yauzl from 'yauzl';
 import { userJobs } from '../../src/db/schema/jobs.js';
 import { exportUserDataJob, importTakeoutJob, linkPreviewFetchJob } from '../../src/jobs/index.js';
+import type { DiskStorage } from '../../src/lib/storage-disk.js';
 import {
   cleanupExpiredExports,
   cleanupStaleImports,
@@ -19,6 +20,7 @@ import {
   runExport,
   runTakeoutImport,
 } from '../../src/modules/import-export/service.js';
+import { collect } from '../helpers.js';
 import type { TestApp } from './harness.js';
 import { createTestApp } from './harness.js';
 
@@ -582,7 +584,7 @@ describe('markdown import & export', () => {
 
   it('imports a markdown vault zip through the archive job, skipping tool folders', async () => {
     const zipPath = path.join(
-      t.storage.pathFor('exports', ''),
+      t.storage.scratchPath(''),
       `vault-${randomBytes(4).toString('hex')}.zip`,
     );
     const out = fs.createWriteStream(zipPath);
@@ -625,7 +627,7 @@ describe('markdown import & export', () => {
     const [job] = await t.db.select().from(userJobs).where(eq(userJobs.id, jobId));
     const entries = await new Promise<Map<string, string>>((resolve, reject) => {
       const found = new Map<string, string>();
-      yauzl.open(t.storage.pathFor('exports', job!.fileKey!), { lazyEntries: true }, (err, zip) => {
+      yauzl.open(t.storage.scratchPath(job!.fileKey!), { lazyEntries: true }, (err, zip) => {
         if (err || !zip) return reject(err);
         zip.on('entry', (entry) => {
           if (!entry.fileName.startsWith('markdown/')) return zip.readEntry();
@@ -673,7 +675,7 @@ describe('storage cleanup job', () => {
 
   const backdate = async (area: 'attachments' | 'thumbs' | 'exports', key: string) => {
     const old = new Date(Date.now() - 25 * 3600 * 1000);
-    await fsp.utimes(t.storage.pathFor(area, key), old, old);
+    await fsp.utimes((t.storage as DiskStorage).pathFor(area, key), old, old);
   };
 
   it('removes expired export zips (24h TTL)', async () => {
@@ -740,7 +742,7 @@ describe('storage cleanup job', () => {
     });
     expect(uploaded.statusCode).toBe(201);
 
-    const referenced = (await t.storage.list('attachments')).map((f) => f.key);
+    const referenced = (await collect(t.storage.list('attachments'))).map((f) => f.key);
     expect(referenced.length).toBeGreaterThan(0);
     for (const key of referenced) await backdate('attachments', key);
 

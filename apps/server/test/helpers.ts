@@ -10,3 +10,10 @@ export function testConfig(overrides: Partial<NodeJS.ProcessEnv> = {}): Config {
     ...overrides,
   });
 }
+
+/** Drain an async iterable (a storage listing) into an array. */
+export async function collect<T>(iterable: AsyncIterable<T>): Promise<T[]> {
+  const out: T[] = [];
+  for await (const item of iterable) out.push(item);
+  return out;
+}

@@ -226,7 +226,7 @@ export async function registerAttachmentRoutes(
     '/api/attachments/:id/file',
     { preHandler: [app.requireAuth], schema: { tags: ['attachments'], params: zAttachmentParams } },
     async (req, reply) => {
-      const { stream, mime, download } = await svc.openAttachment(
+      const { stream, size, mime, download } = await svc.openAttachment(
         db,
         storage,
         req.user.id,
@@ -235,6 +235,7 @@ export async function registerAttachmentRoutes(
       );
       reply
         .header('content-type', mime)
+        .header('content-length', size)
         .header('cache-control', 'private, max-age=31536000, immutable')
         .header('x-content-type-options', 'nosniff');
       // A file is downloaded, never rendered on our origin (DECISIONS #31).
@@ -247,7 +248,7 @@ export async function registerAttachmentRoutes(
     '/api/attachments/:id/thumb',
     { preHandler: [app.requireAuth], schema: { tags: ['attachments'], params: zAttachmentParams } },
     async (req, reply) => {
-      const { stream, mime } = await svc.openAttachment(
+      const { stream, size, mime } = await svc.openAttachment(
         db,
         storage,
         req.user.id,
@@ -256,6 +257,7 @@ export async function registerAttachmentRoutes(
       );
       return reply
         .header('content-type', mime)
+        .header('content-length', size)
         .header('cache-control', 'private, max-age=31536000, immutable')
         .header('x-content-type-options', 'nosniff')
         .send(stream);

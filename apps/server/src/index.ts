@@ -5,7 +5,7 @@ import { loadConfig, loadDotenv } from './config.js';
 import { createDb } from './db/client.js';
 import { runMigrations } from './db/migrate.js';
 import { startJobs } from './jobs/index.js';
-import { Storage } from './lib/storage.js';
+import { createStorage } from './lib/storage.js';
 import type { EnqueueWebhook } from './modules/webhooks/dispatcher.js';
 import { Realtime } from './realtime/registry.js';
 
@@ -17,7 +17,7 @@ await runMigrations(config.DATABASE_URL);
 
 const { pool, db } = createDb(config.DATABASE_URL);
 const auth = createAuth(config, db);
-const storage = new Storage(config.storageDirAbs);
+const storage = createStorage(config);
 await storage.init();
 
 let enqueueLinkPreview: (url: string, requestedBy: string) => Promise<void> = async () => {};

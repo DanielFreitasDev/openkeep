@@ -1,12 +1,19 @@
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import pg from 'pg';
 import type { TestProject } from 'vitest/node';
+import type { S3Config } from '../../src/config.js';
 import { runMigrations } from '../../src/db/migrate.js';
+import { startS3Server } from '../s3-server.js';
 
 declare module 'vitest' {
   interface ProvidedContext {
     /** Connection string to the container's admin database. */
     adminDbUrl: string;
+    /**
+     * The shared bucket when the suite runs with OPENKEEP_TEST_STORAGE=s3 (the whole
+     * integration suite on the S3 driver); null on the default disk run.
+     */
+    s3Test: S3Config | null;
   }
 }
 
@@ -32,7 +39,11 @@ export default async function globalSetup(project: TestProject) {
 
   project.provide('adminDbUrl', adminUrl);
 
+  const s3 = process.env.OPENKEEP_TEST_STORAGE === 's3' ? await startS3Server() : null;
+  project.provide('s3Test', s3 ? await s3.newBucket() : null);
+
   return async () => {
+    await s3?.stop();
     await container.stop();
   };
 }

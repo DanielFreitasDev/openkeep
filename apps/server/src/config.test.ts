@@ -91,3 +91,76 @@ describe('loadConfig', () => {
     expect(cfg.SMTP_URL).toBeUndefined();
   });
 });
+
+describe('loadConfig — attachment storage', () => {
+  const s3 = {
+    ...valid,
+    STORAGE_DRIVER: 's3',
+    S3_BUCKET: 'openkeep-files',
+    S3_ENDPOINT: 'http://minio:9000',
+    S3_ACCESS_KEY_ID: 'key',
+    S3_SECRET_ACCESS_KEY: 'secret',
+  };
+
+  it('keeps the disk driver as the default and needs no S3 variable', () => {
+    const cfg = loadConfig({ ...valid });
+    expect(cfg.STORAGE_DRIVER).toBe('disk');
+    expect(cfg.s3).toBeNull();
+    expect(cfg.BACKUP_TARGET).toBe('dir');
+  });
+
+  it('resolves the S3 connection, defaulting to path-style when an endpoint is given', () => {
+    expect(loadConfig(s3).s3).toEqual({
+      endpoint: 'http://minio:9000',
+      region: 'us-east-1',
+      bucket: 'openkeep-files',
+      credentials: { accessKeyId: 'key', secretAccessKey: 'secret' },
+      forcePathStyle: true,
+      keyPrefix: '',
+    });
+    // Plain AWS: no endpoint, virtual-hosted style, credentials from the default chain.
+    const aws = loadConfig({
+      ...valid,
+      STORAGE_DRIVER: 's3',
+      S3_BUCKET: 'b-1',
+      S3_REGION: 'sa-east-1',
+    });
+    expect(aws.s3).toMatchObject({
+      endpoint: undefined,
+      region: 'sa-east-1',
+      credentials: undefined,
+      forcePathStyle: false,
+    });
+    expect(loadConfig({ ...s3, S3_FORCE_PATH_STYLE: 'false' }).s3?.forcePathStyle).toBe(false);
+  });
+
+  it('fails fast on an incomplete or contradictory S3 setup', () => {
+    expect(() => loadConfig({ ...valid, STORAGE_DRIVER: 's3' })).toThrow(/needs S3_BUCKET/);
+    expect(() => loadConfig({ ...s3, S3_SECRET_ACCESS_KEY: undefined })).toThrow(/together/);
+    expect(() => loadConfig({ ...s3, S3_ENDPOINT: 'minio:9000' })).toThrow(/S3_ENDPOINT/);
+    expect(() => loadConfig({ ...s3, S3_BUCKET: 'Not_A_Bucket' })).toThrow(/S3_BUCKET/);
+    expect(() => loadConfig({ ...s3, STORAGE_DRIVER: 'ftp' })).toThrow(/STORAGE_DRIVER/);
+    expect(() => loadConfig({ ...s3, S3_FORCE_PATH_STYLE: 'yes' })).toThrow(/S3_FORCE_PATH_STYLE/);
+  });
+
+  it('keeps the S3 variables usable for the migration tool while the driver is still disk', () => {
+    const cfg = loadConfig({ ...s3, STORAGE_DRIVER: undefined });
+    expect(cfg.STORAGE_DRIVER).toBe('disk');
+    expect(cfg.s3?.bucket).toBe('openkeep-files');
+  });
+
+  it('normalizes the key prefix and refuses one that climbs out', () => {
+    expect(loadConfig({ ...s3, S3_KEY_PREFIX: '/prod//openkeep/' }).s3?.keyPrefix).toBe(
+      'prod/openkeep/',
+    );
+    expect(loadConfig({ ...s3, S3_KEY_PREFIX: '/' }).s3?.keyPrefix).toBe('');
+    expect(() => loadConfig({ ...s3, S3_KEY_PREFIX: 'a/../b' })).toThrow(/S3_KEY_PREFIX/);
+  });
+
+  it('puts backups in the bucket only when attachments are there too', () => {
+    expect(loadConfig({ ...s3, BACKUP_TARGET: 'bucket' }).BACKUP_TARGET).toBe('bucket');
+    expect(() => loadConfig({ ...valid, BACKUP_TARGET: 'bucket' })).toThrow(
+      /needs STORAGE_DRIVER=s3/,
+    );
+  });
+});

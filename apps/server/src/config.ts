@@ -11,6 +11,32 @@ const EnvSchema = z.object({
   BETTER_AUTH_SECRET: z.string().min(32, 'BETTER_AUTH_SECRET must be at least 32 characters'),
   APP_URL: z.url(),
   STORAGE_DIR: z.string().default('./storage'),
+  /**
+   * Where attachment bytes live. `disk` (default) keeps them under STORAGE_DIR; `s3`
+   * keeps them in an S3-compatible bucket (AWS S3, MinIO, Garage, R2, …). The export
+   * and import scratch zips stay on STORAGE_DIR either way.
+   */
+  STORAGE_DRIVER: z.enum(['disk', 's3']).default('disk'),
+  /** Endpoint of an S3-compatible server; unset means AWS S3 itself. */
+  S3_ENDPOINT: z
+    .url()
+    .refine((v) => /^https?:\/\//.test(v), 'S3_ENDPOINT must start with http:// or https://')
+    .optional(),
+  S3_REGION: z.string().min(1).default('us-east-1'),
+  S3_BUCKET: z
+    .string()
+    .regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/, 'S3_BUCKET must be a valid bucket name')
+    .optional(),
+  /** Static credentials; when both are unset the AWS default chain (role, profile, env) applies. */
+  S3_ACCESS_KEY_ID: z.string().min(1).optional(),
+  S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+  /** `bucket` in the path instead of the host. Defaults to on when S3_ENDPOINT is set. */
+  S3_FORCE_PATH_STYLE: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v === 'true')),
+  /** Folder inside the bucket, so one bucket can serve several instances. */
+  S3_KEY_PREFIX: z.string().optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
@@ -39,6 +65,8 @@ const EnvSchema = z.object({
     .regex(/^\S+(\s+\S+){4}$/, 'BACKUP_CRON must be a 5-field cron expression')
     .optional(),
   BACKUP_DIR: z.string().default('./backups'),
+  /** `dir` writes the archives to BACKUP_DIR; `bucket` writes them to the S3 bucket instead. */
+  BACKUP_TARGET: z.enum(['dir', 'bucket']).default('dir'),
   /** Archives kept per account before the oldest is deleted. */
   BACKUP_KEEP: z.coerce.number().int().min(1).max(365).default(7),
   /**
@@ -66,7 +94,29 @@ const EnvSchema = z.object({
     .transform((v) => v === 'true'),
 });
 
+/** The S3 connection, resolved and validated; null when no S3_BUCKET is configured. */
+export interface S3Config {
+  endpoint: string | undefined;
+  region: string;
+  bucket: string;
+  credentials: { accessKeyId: string; secretAccessKey: string } | undefined;
+  forcePathStyle: boolean;
+  /** Empty, or `folder/` with its trailing slash. */
+  keyPrefix: string;
+}
+
+/** `/a//b/` → `a/b/`; rejects dot segments so a prefix can never climb out of its folder. */
+export function normalizeKeyPrefix(raw: string | undefined): string {
+  const segments = (raw ?? '').split('/').filter((seg) => seg !== '');
+  if (segments.some((seg) => seg === '.' || seg === '..')) {
+    throw new Error('S3_KEY_PREFIX must not contain "." or ".." segments');
+  }
+  return segments.length === 0 ? '' : `${segments.join('/')}/`;
+}
+
 export type Config = z.infer<typeof EnvSchema> & {
+  /** The bucket connection, whenever S3_BUCKET is set (needed by `storage:migrate` too). */
+  s3: S3Config | null;
   isProd: boolean;
   isDev: boolean;
   isTest: boolean;
@@ -112,8 +162,32 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if ((cfg.VAPID_PUBLIC_KEY === undefined) !== (cfg.VAPID_PRIVATE_KEY === undefined)) {
     throw new Error('VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY must be set together');
   }
+  if ((cfg.S3_ACCESS_KEY_ID === undefined) !== (cfg.S3_SECRET_ACCESS_KEY === undefined)) {
+    throw new Error('S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY must be set together');
+  }
+  if (cfg.STORAGE_DRIVER === 's3' && cfg.S3_BUCKET === undefined) {
+    throw new Error('STORAGE_DRIVER=s3 needs S3_BUCKET');
+  }
+  if (cfg.BACKUP_TARGET === 'bucket' && cfg.STORAGE_DRIVER !== 's3') {
+    throw new Error('BACKUP_TARGET=bucket needs STORAGE_DRIVER=s3');
+  }
+  const s3: S3Config | null =
+    cfg.S3_BUCKET === undefined
+      ? null
+      : {
+          endpoint: cfg.S3_ENDPOINT,
+          region: cfg.S3_REGION,
+          bucket: cfg.S3_BUCKET,
+          credentials:
+            cfg.S3_ACCESS_KEY_ID !== undefined && cfg.S3_SECRET_ACCESS_KEY !== undefined
+              ? { accessKeyId: cfg.S3_ACCESS_KEY_ID, secretAccessKey: cfg.S3_SECRET_ACCESS_KEY }
+              : undefined,
+          forcePathStyle: cfg.S3_FORCE_PATH_STYLE ?? cfg.S3_ENDPOINT !== undefined,
+          keyPrefix: normalizeKeyPrefix(cfg.S3_KEY_PREFIX),
+        };
   return {
     ...cfg,
+    s3,
     isProd: cfg.NODE_ENV === 'production',
     isDev: cfg.NODE_ENV === 'development',
     isTest: cfg.NODE_ENV === 'test',
