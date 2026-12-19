@@ -20,6 +20,7 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useExtras } from '../../hooks/use-extras.js';
 import { useReorderFlip } from '../../hooks/use-reorder-flip.js';
 import { clearDraftItems, saveNoteDraftItems } from '../../lib/drafts.js';
 import { liftedRowPreview } from '../../lib/drag-preview.js';
@@ -145,6 +146,7 @@ export function ChecklistEditor({
   const { t } = useTranslation('editor');
   const queryClient = useQueryClient();
   const show = useSnackbarStore((s) => s.show);
+  const extras = useExtras();
   const noteId = note.id;
 
   const [rows, setRows] = useState<ChecklistRow[]>(() =>
@@ -831,7 +833,7 @@ export function ChecklistEditor({
           onSplit={splitRow}
           onMergePrev={mergeIntoPrevious}
           onEdit={editSelected}
-          onSelect={selectRow}
+          onSelect={extras ? selectRow : undefined}
           onDeselect={deselect}
         />
       ))}
@@ -875,7 +877,7 @@ export function ChecklistEditor({
                 onSplit={splitRow}
                 onMergePrev={mergeIntoPrevious}
                 onEdit={editSelected}
-                onSelect={selectRow}
+                onSelect={extras ? selectRow : undefined}
                 onDeselect={deselect}
               />
             ))}
@@ -905,7 +907,8 @@ interface RowProps {
   onSplit: (key: string, caret: number) => void;
   onMergePrev: (key: string) => void;
   onEdit: (key: string) => void;
-  onSelect: (key: string) => void;
+  /** Escape steps out of the field onto the item; absent, Escape closes the note. */
+  onSelect?: (key: string) => void;
   onDeselect: (key: string) => void;
 }
 
@@ -1056,6 +1059,9 @@ function Row({
           if (readOnly || row.checked) return;
           const el = e.currentTarget;
           if (e.key === 'Escape') {
+            // Keep closes the note from an item like from anywhere else; the
+            // non-typing item selection (n/p, Shift+N/P) is an OpenKeep extra.
+            if (!onSelect) return;
             // Step out of the field onto the item — the note stays open, and
             // the next Escape (from the item) closes it as usual.
             e.preventDefault();

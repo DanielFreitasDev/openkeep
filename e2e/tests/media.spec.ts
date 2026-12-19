@@ -1,6 +1,12 @@
 import type { Locator } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { cardByTitle, cardRootByTitle, composeNote, signUpFreshUser } from './helpers.js';
+import {
+  cardByTitle,
+  cardRootByTitle,
+  composeNote,
+  enableExtras,
+  signUpFreshUser,
+} from './helpers.js';
 
 // 1x1 red PNG.
 const PNG = Buffer.from(
@@ -165,7 +171,10 @@ test('a picture opens on its own, with the note others an arrow away', async ({ 
   await page.keyboard.press('Escape');
 });
 
-test('editor file attachment becomes a download chip on the card', async ({ page }) => {
+test('editor file attachment becomes a download chip on the card', async ({ context, page }) => {
+  // An OpenKeep extra: Keep has no such control.
+  await enableExtras(context);
+  await page.reload();
   await composeNote(page, { title: 'Contract note', body: 'has a document' });
   await cardByTitle(page, 'Contract note').click();
 
@@ -202,7 +211,10 @@ test('editor file attachment becomes a download chip on the card', async ({ page
   await page.keyboard.press('Escape');
 });
 
-test('an unsupported file is refused with a message, not silently', async ({ page }) => {
+test('an unsupported file is refused with a message, not silently', async ({ context, page }) => {
+  // An OpenKeep extra: Keep has no such control.
+  await enableExtras(context);
+  await page.reload();
   await composeNote(page, { title: 'Refused note', body: 'nothing attached' });
   await cardByTitle(page, 'Refused note').click();
 

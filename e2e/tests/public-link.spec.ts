@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { cardByTitle, cardRootByTitle, composeNote, signUpFreshUser } from './helpers.js';
+import {
+  cardByTitle,
+  cardRootByTitle,
+  composeNote,
+  enableExtras,
+  signUpFreshUser,
+} from './helpers.js';
 
 /**
  * The link is only worth anything to someone with no account, so the reader
@@ -13,6 +19,8 @@ test('public link: a stranger reads the note, revoking closes the door', async (
   const reader = await readerCtx.newPage();
 
   await signUpFreshUser(ownerCtx, 'Link Owner');
+  // Public links and file attachments are OpenKeep extras.
+  await enableExtras(ownerCtx);
   await owner.goto('/');
   await expect(owner.getByLabel('Take a note…')).toBeVisible();
   await composeNote(owner, { title: 'Trip packing', body: 'sunscreen and a hat' });

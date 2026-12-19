@@ -1,7 +1,7 @@
 {
   "titlePlaceholder": "Título",
   "notePlaceholder": "Nota",
-  "edited": "Editada {{time}}",
+  "edited": "Editada: {{time}}",
   "wordCount_one": "{{count}} palavra",
   "wordCount_other": "{{count}} palavras",
   "charCount_one": "{{count}} caractere",

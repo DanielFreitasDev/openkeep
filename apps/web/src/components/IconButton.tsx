@@ -22,7 +22,7 @@ export const headerButtonClass =
  * that firms up over the same grey disc as the header on hover.
  */
 export const cardButtonClass =
-  'inline-flex flex-none items-center justify-center rounded-full border border-transparent text-(--k-glyph) opacity-71 hover:bg-(--k-hover-strong) hover:opacity-87 focus-visible:bg-(--k-hover-strong) focus-visible:opacity-87 focus-visible:outline-none data-[popup-open]:bg-(--k-hover-strong) data-[popup-open]:opacity-87';
+  'inline-flex flex-none items-center justify-center rounded-full border border-transparent text-(--k-glyph) opacity-71 hover:bg-(--k-hover-strong) hover:opacity-87 focus-visible:bg-(--k-hover-strong) focus-visible:opacity-87 focus-visible:outline-none data-[popup-open]:bg-(--k-hover-strong) data-[popup-open]:opacity-87 disabled:pointer-events-none disabled:opacity-25';
 
 interface IconButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   svg: string;

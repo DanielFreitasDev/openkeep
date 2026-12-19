@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { cardByTitle, cardRootByTitle, signUpFreshUser } from './helpers.js';
+import { cardByTitle, cardRootByTitle, enableExtras, signUpFreshUser } from './helpers.js';
 
 /** The editor morphs open from its card; pixel math has to wait for it to land. */
 async function settledEditor(page: Page) {
@@ -260,7 +260,10 @@ test('convert text ↔ list from the card menu', async ({ page }) => {
   await page.keyboard.press('Escape');
 });
 
-test('n/p select a list item and Shift+N/Shift+P move it', async ({ page }) => {
+test('n/p select a list item and Shift+N/Shift+P move it', async ({ context, page }) => {
+  // Stepping out of an item with Escape is an OpenKeep extra; in Keep it closes the note.
+  await enableExtras(context);
+  await page.reload();
   await page.getByRole('button', { name: 'New list' }).click();
   await page.getByLabel('Title', { exact: true }).fill('Keys');
   const alpha = page.getByRole('textbox', { name: 'List item' }).last();

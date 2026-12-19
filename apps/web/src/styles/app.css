@@ -63,6 +63,10 @@
   --k-composer-hint: rgba(0, 0, 0, 0.6);
   --k-divider: rgba(0, 0, 0, 0.1);
   --k-glyph: #000;
+  --k-edited-text: rgba(0, 0, 0, 0.8);
+  --k-close-text: rgba(0, 0, 0, 0.87);
+  --k-close-hover: rgba(95, 99, 104, 0.157);
+  --k-editor-scrim: rgba(32, 33, 36, 0.6);
 
   --card-w: 240px;
   --gutter: 16px;
@@ -136,6 +140,10 @@
   --k-composer-hint: rgba(255, 255, 255, 0.6);
   --k-divider: rgba(255, 255, 255, 0.1);
   --k-glyph: #fff;
+  --k-edited-text: rgba(255, 255, 255, 0.8);
+  --k-close-text: rgba(255, 255, 255, 0.87);
+  --k-close-hover: rgba(232, 234, 237, 0.157);
+  --k-editor-scrim: rgba(0, 0, 0, 0.6);
 }
 
 @theme inline {
@@ -325,7 +333,7 @@ body::-webkit-scrollbar-thumb:horizontal {
 .note-body p,
 .note-editor p {
   margin: 0;
-  min-height: 1.25rem;
+  min-height: 1.5rem;
 }
 
 /* Markdown blocks. Padding is kept tight: a note card is small, and the
@@ -450,17 +458,22 @@ body::-webkit-scrollbar-thumb:horizontal {
 }
 .note-editor .tiptap {
   outline: none;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
+  font-family: var(--font-text);
+  font-size: 14.6667px;
+  line-height: 1.5rem;
   color: var(--on-surface);
-  min-height: 2.5rem;
+  min-height: 1.5rem;
 }
+/* Keep's empty-body hint is set in the chrome face, larger than the text. */
 .note-editor .tiptap p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
-  color: var(--on-surface-variant);
+  color: var(--k-composer-hint);
   float: left;
   height: 0;
   pointer-events: none;
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 22.08px;
 }
 
 /* Search results. The words that matched are marked on the card, in the same
@@ -531,7 +544,7 @@ body::-webkit-scrollbar-thumb:horizontal {
 }
 
 /* Editor open/close morph (Keep web): the scrim fades in and the card that
-   spawned the modal keeps its footprint with its content hidden. */
+   spawned the modal keeps its footprint but is not drawn at all. */
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -541,14 +554,14 @@ body::-webkit-scrollbar-thumb:horizontal {
   }
 }
 .editor-scrim {
-  animation: fade-in 150ms ease-out;
+  animation: fade-in 218ms ease-in;
 }
 @media (prefers-reduced-motion: reduce) {
   .editor-scrim {
     animation: none;
   }
 }
-[data-editor-open] > * {
+[data-editor-open] {
   visibility: hidden;
 }
 

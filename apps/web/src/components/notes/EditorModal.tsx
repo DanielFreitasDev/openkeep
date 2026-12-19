@@ -1,9 +1,7 @@
 import { Dialog } from '@base-ui/react/dialog';
 import { Menu } from '@base-ui/react/menu';
 import { Popover } from '@base-ui/react/popover';
-import addAlertSvg from '@material-symbols/svg-700/outlined/add_alert.svg?raw';
 import addBoxSvg from '@material-symbols/svg-700/outlined/add_box.svg?raw';
-import archiveSvg from '@material-symbols/svg-700/outlined/archive.svg?raw';
 import arrowBackSvg from '@material-symbols/svg-700/outlined/arrow_back.svg?raw';
 import attachFileSvg from '@material-symbols/svg-700/outlined/attach_file.svg?raw';
 import brushSvg from '@material-symbols/svg-700/outlined/brush.svg?raw';
@@ -13,25 +11,16 @@ import contentCopySvg from '@material-symbols/svg-700/outlined/content_copy.svg?
 import deleteSvg from '@material-symbols/svg-700/outlined/delete.svg?raw';
 import deleteSweepSvg from '@material-symbols/svg-700/outlined/delete_sweep.svg?raw';
 import downloadSvg from '@material-symbols/svg-700/outlined/download.svg?raw';
-import formatSvg from '@material-symbols/svg-700/outlined/format_color_text.svg?raw';
 import historySvg from '@material-symbols/svg-700/outlined/history.svg?raw';
-import imageSvg from '@material-symbols/svg-700/outlined/image.svg?raw';
-import pinSvg from '@material-symbols/svg-700/outlined/keep.svg?raw';
-import pinFilledSvg from '@material-symbols/svg-700/outlined/keep-fill.svg?raw';
 import labelSvg from '@material-symbols/svg-700/outlined/label.svg?raw';
 import lockSvg from '@material-symbols/svg-700/outlined/lock.svg?raw';
 import lockOpenSvg from '@material-symbols/svg-700/outlined/lock_open.svg?raw';
 import micSvg from '@material-symbols/svg-700/outlined/mic.svg?raw';
-import moreSvg from '@material-symbols/svg-700/outlined/more_vert.svg?raw';
 import noteStackSvg from '@material-symbols/svg-700/outlined/note_stack.svg?raw';
-import paletteSvg from '@material-symbols/svg-700/outlined/palette.svg?raw';
-import personAddSvg from '@material-symbols/svg-700/outlined/person_add.svg?raw';
 import photoCameraSvg from '@material-symbols/svg-700/outlined/photo_camera.svg?raw';
 import printSvg from '@material-symbols/svg-700/outlined/print.svg?raw';
-import redoSvg from '@material-symbols/svg-700/outlined/redo.svg?raw';
 import searchSvg from '@material-symbols/svg-700/outlined/search.svg?raw';
 import shareSvg from '@material-symbols/svg-700/outlined/share.svg?raw';
-import undoSvg from '@material-symbols/svg-700/outlined/undo.svg?raw';
 import {
   FILE_ACCEPT,
   type FullNote,
@@ -44,10 +33,22 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import { type MouseEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import addAlertSvg from '../../assets/icons/add-alert.svg?raw';
+import archiveSvg from '../../assets/icons/archive.svg?raw';
+import imageSvg from '../../assets/icons/image.svg?raw';
+import moreSvg from '../../assets/icons/more-vert.svg?raw';
+import paletteSvg from '../../assets/icons/palette.svg?raw';
+import personAddSvg from '../../assets/icons/person-add.svg?raw';
+import pinSvg from '../../assets/icons/pin.svg?raw';
+import pinFilledSvg from '../../assets/icons/pin-filled.svg?raw';
+import redoSvg from '../../assets/icons/redo.svg?raw';
+import formatSvg from '../../assets/icons/text-format.svg?raw';
+import undoSvg from '../../assets/icons/undo.svg?raw';
 import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js';
 import { audioRecordingSupported, useAudioRecorder } from '../../hooks/use-audio-recorder.js';
 import { useAutosave } from '../../hooks/use-autosave.js';
 import { useNoteFromTemplate } from '../../hooks/use-create-note.js';
+import { useExtras } from '../../hooks/use-extras.js';
 import { useFieldHistory } from '../../hooks/use-field-history.js';
 import { useKeyScope } from '../../hooks/use-key-scope.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
@@ -68,7 +69,7 @@ import { useSnackbarStore } from '../../stores/snackbar.js';
 import { useUiStore } from '../../stores/ui.js';
 import { BottomSheet, SheetItem } from '../BottomSheet.js';
 import { Icon } from '../Icon.js';
-import { IconButton, iconButtonClass } from '../IconButton.js';
+import { cardButtonClass, IconButton } from '../IconButton.js';
 import { NoteLabelChips } from '../labels/LabelChips.js';
 import { NoteLabelPicker } from '../labels/LabelPicker.js';
 import { AudioRecorderBar } from './AudioRecorderBar.js';
@@ -97,6 +98,20 @@ const menuItemClass =
 const UNTRACKED = Symbol('untracked');
 
 type MobileSheet = 'add' | 'palette' | 'more' | 'reminder' | 'labels' | null;
+
+/**
+ * Keep sets the floating editor 27.5% of the way down the height it leaves
+ * free (its 16px frame included) and eases it there when the note grows or
+ * shrinks; phones use the full-screen sheet instead.
+ */
+function placeEditorDialog(node: HTMLElement) {
+  if (!window.matchMedia('(min-width: 768px)').matches) {
+    node.style.top = '';
+    return;
+  }
+  const free = window.innerHeight - node.offsetHeight - 32;
+  node.style.top = `${Math.max(16, free * 0.275 + 16)}px`;
+}
 
 /**
  * Which container transform the modal opens with, or null when motion is off.
@@ -365,6 +380,7 @@ function EditorBody({
   };
 
   const { data: settings } = useQuery(settingsQuery);
+  const extras = useExtras();
   const queryClient = useQueryClient();
   const show = useSnackbarStore((s) => s.show);
   const [showFormatBar, setShowFormatBar] = useState(false);
@@ -479,10 +495,50 @@ function EditorBody({
   // Base UI mounts the popup a beat after the dialog tree, so the morph runs
   // from the popup's ref callback — the moment the node lands in the DOM.
   const morphedInRef = useRef(false);
+  // Keep hides the page scrollbar while a note is open instead of reserving
+  // its gutter the way Base UI's lock does.
+  useEffect(() => {
+    const body = document.body;
+    const gutter = window.innerWidth - document.documentElement.clientWidth;
+    const previous = { overflow: body.style.overflow, marginRight: body.style.marginRight };
+    body.style.overflow = 'hidden';
+    // Keep pays the scrollbar's width back as a body margin, so the board
+    // stays put while only the fixed header grows into the freed column.
+    if (gutter > 0) body.style.marginRight = `${gutter}px`;
+    return () => {
+      body.style.overflow = previous.overflow;
+      body.style.marginRight = previous.marginRight;
+    };
+  }, []);
+
+  // Re-placed whenever the dialog's height changes (an image arriving, a line
+  // typed). Wired from the ref callback: Base UI mounts the popup after this
+  // component's effects have run, so an effect would find no node to watch.
+  const placementRef = useRef<{ ro: ResizeObserver; onResize: () => void } | null>(null);
+  useEffect(
+    () => () => {
+      const placement = placementRef.current;
+      if (!placement) return;
+      placement.ro.disconnect();
+      window.removeEventListener('resize', placement.onResize);
+    },
+    [],
+  );
+  const watchPlacement = (node: HTMLElement) => {
+    if (placementRef.current || typeof ResizeObserver === 'undefined') return;
+    const onResize = () => placeEditorDialog(node);
+    const ro = new ResizeObserver(onResize);
+    ro.observe(node);
+    window.addEventListener('resize', onResize);
+    placementRef.current = { ro, onResize };
+  };
+
   const attachPopup = (node: HTMLDivElement | null) => {
     popupRef.current = node;
     if (!node || morphedInRef.current) return;
     morphedInRef.current = true;
+    placeEditorDialog(node);
+    watchPlacement(node);
     const from = takeEditorOrigin(note.id);
     const kind = morphKind();
     if (!from || !kind) return;
@@ -503,7 +559,7 @@ function EditorBody({
       ],
       kind === 'mobile'
         ? { duration: 220, easing: 'cubic-bezier(0.05, 0.7, 0.1, 1)' }
-        : { duration: 195, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+        : { duration: 218, easing: 'cubic-bezier(0.25, 0.8, 0.25, 1)' },
     );
   };
 
@@ -519,7 +575,8 @@ function EditorBody({
     const to = popup.getBoundingClientRect();
     popup.style.pointerEvents = 'none';
     backdropRef.current?.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: 160,
+      duration: 218,
+      easing: 'ease-in',
       fill: 'forwards',
     });
     // Mirror of the open morph: the content fades first, so the full-screen
@@ -537,7 +594,7 @@ function EditorBody({
       ],
       kind === 'mobile'
         ? { duration: 180, easing: 'cubic-bezier(0.3, 0, 0.8, 0.15)', fill: 'forwards' }
-        : { duration: 160, easing: 'cubic-bezier(0.3, 0, 1, 1)', fill: 'forwards' },
+        : { duration: 218, easing: 'cubic-bezier(0.25, 0.8, 0.25, 1)', fill: 'forwards' },
     );
     anim.finished.catch(() => undefined).finally(after);
   };
@@ -562,6 +619,11 @@ function EditorBody({
   );
 
   const bodyEmptyRef = useRef(htmlIsBlank(note.bodyHtml));
+  /** Whether this session has typed into the body (merges respect the caret until then). */
+  const bodyTouchedRef = useRef(false);
+  /** Read by TipTap's callbacks, which outlive the render that created them. */
+  const isListRef = useRef(isList);
+  isListRef.current = isList;
   const editor = useEditor({
     // Keep's `#` quick-labeling lives in the shared extension, which also
     // knows when `#` is markdown heading syntax instead.
@@ -578,6 +640,11 @@ function EditorBody({
     enableInputRules: NOTE_INPUT_RULES,
     enablePasteRules: false,
     onUpdate: ({ editor: ed }) => {
+      // A checklist keeps its words in its items: the TipTap instance behind
+      // it is empty and must never write the body, or opening a list could
+      // save "<p></p>" over the text a later conversion back depends on.
+      if (isListRef.current) return;
+      bodyTouchedRef.current = true;
       bodyEmptyRef.current = ed.isEmpty;
       lastSurfaceRef.current = 'body';
       autosave.markDirty('bodyHtml', ed.getHTML());
@@ -590,7 +657,10 @@ function EditorBody({
   // The permission can change under an open editor (the owner flips it from
   // another device), and `editable` was read when the instance was created.
   useEffect(() => {
-    editor?.setEditable(canEdit);
+    // No update event: flipping the mode changes no text, and an update here
+    // would mark the body dirty and save it back unchanged (or, for a list,
+    // empty).
+    editor?.setEditable(canEdit, false);
   }, [editor, canEdit]);
 
   // ------------------------------------------------------ session undo/redo
@@ -760,7 +830,7 @@ function EditorBody({
       note.bodyHtml !== '' &&
       !autosave.isDirty('bodyHtml')
     ) {
-      editor.commands.setContent(note.bodyHtml);
+      editor.commands.setContent(note.bodyHtml, { emitUpdate: false });
       bodyEmptyRef.current = editor.isEmpty;
     }
   }, [isList, editor, note.bodyHtml, autosave]);
@@ -792,10 +862,19 @@ function EditorBody({
       editor &&
       !autosave.isDirty('bodyHtml') &&
       !m.patchContent.isPending &&
-      !editor.isFocused &&
+      // The body holds the caret from the moment a note opens (Keep), so a
+      // collaborator's edit merges into a focused body too — as long as this
+      // session has not typed in it, with the caret kept where it was.
+      (!editor.isFocused || !bodyTouchedRef.current) &&
       editor.getHTML() !== note.bodyHtml
     ) {
-      editor.commands.setContent(note.bodyHtml);
+      const focused = editor.isFocused;
+      const { from, to } = editor.state.selection;
+      editor.commands.setContent(note.bodyHtml, { emitUpdate: false });
+      if (focused) {
+        const max = editor.state.doc.content.size - 1;
+        editor.commands.setTextSelection({ from: Math.min(from, max), to: Math.min(to, max) });
+      }
       bodyEmptyRef.current = editor.isEmpty;
     }
   }, [isList, editor, note.bodyHtml, autosave, m.patchContent.isPending]);
@@ -813,8 +892,6 @@ function EditorBody({
    */
   const noteSnapRef = useRef(note);
   noteSnapRef.current = note;
-  const isListRef = useRef(isList);
-  isListRef.current = isList;
   const discardedRef = useRef(false);
 
   const discardUntouched = (): boolean => {
@@ -928,12 +1005,23 @@ function EditorBody({
    * honest destination; opening by touch keeps the focus on the popup, so
    * tapping a note on a phone never summons the keyboard.
    */
-  const initialFocus = (openType: string) =>
-    openType === 'touch' ? popupRef.current : titleRef.current;
+  const initialFocus = (openType: string) => {
+    if (openType === 'touch') return popupRef.current;
+    if (!canEdit) return titleRef.current;
+    if (isList) {
+      const first = popupRef.current?.querySelector<HTMLTextAreaElement>(
+        `textarea[aria-label="${CSS.escape(t('listItemPlaceholder'))}"]:not([readonly])`,
+      );
+      return first ?? titleRef.current;
+    }
+    return (editor?.view.dom as HTMLElement | undefined) ?? titleRef.current;
+  };
 
   return (
     <Dialog.Root
       open
+      // Focus is trapped, but the page lock is Keep's own (below): Base UI's
+      // keeps the scrollbar's gutter, Keep lets the scrollbar go.
       onOpenChange={(open) => {
         if (!open) flushAndClose();
       }}
@@ -941,16 +1029,16 @@ function EditorBody({
       <Dialog.Portal>
         <Dialog.Backdrop
           ref={backdropRef}
-          className="editor-scrim fixed inset-0 z-40 bg-(--scrim) max-md:hidden"
+          className="editor-scrim fixed inset-0 z-40 bg-(--k-editor-scrim) max-md:hidden"
         />
         <Dialog.Popup
           ref={attachPopup}
           initialFocus={initialFocus}
           aria-label={note.title || t('notePlaceholder')}
-          className="fixed inset-0 z-40 flex flex-col pt-[env(safe-area-inset-top)] outline-none md:inset-auto md:top-[8vh] md:left-1/2 md:max-h-[84vh] md:w-[min(96vw,600px)] md:-translate-x-1/2 md:rounded-lg md:border md:pt-0 md:shadow-(--elevation-3)"
+          className="fixed inset-0 z-40 flex flex-col pt-[env(safe-area-inset-top)] outline-none md:inset-auto md:left-[calc(50%-300px)] md:max-h-[calc(100vh-32px)] md:w-[600px] md:rounded-lg md:border md:pt-0 md:shadow-(--elevation-3) md:transition-[top] md:duration-[130ms]"
           style={{
             background: `var(--note-${note.color})`,
-            borderColor: isDefaultColor ? 'var(--outline-variant)' : 'transparent',
+            borderColor: isDefaultColor ? 'var(--outline)' : 'transparent',
           }}
           onKeyDown={(e) => {
             if (e.key === 'Escape' || (e.key === 'Enter' && e.ctrlKey)) {
@@ -1041,7 +1129,9 @@ function EditorBody({
           <div ref={attachScroll} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
             <NoteImages note={note} editable={canEdit} viewable />
 
-            <div className="flex flex-none items-start">
+            {/* The pin hangs in the title row, so attachments above it keep
+                their own controls clear. */}
+            <div className="relative flex flex-none items-start">
               <textarea
                 ref={titleRef}
                 defaultValue={note.title}
@@ -1059,7 +1149,7 @@ function EditorBody({
                 }}
                 onBlur={() => autosave.flush()}
                 data-find-current={titleIsCurrent ? 'true' : undefined}
-                className={`w-full resize-none bg-transparent px-4 pt-4 pb-2 font-semibold text-[1.625rem] text-on-surface leading-9 outline-none placeholder:text-on-surface-variant ${
+                className={`block w-full resize-none bg-transparent px-4 pt-4 font-display text-[20px] text-on-surface leading-6 tracking-[0.125px] outline-none placeholder:font-medium placeholder:text-(--k-composer-hint) placeholder:tracking-normal max-md:pb-2 ${
                   titleHits > 0
                     ? titleIsCurrent
                       ? 'find-field find-field-current'
@@ -1068,13 +1158,14 @@ function EditorBody({
                 }`}
               />
               {!trashed && (
-                <div className="pt-2.5 pr-2 max-md:hidden">
+                <div className="absolute top-3 right-5 z-10 opacity-71 max-md:hidden">
                   <IconButton
                     svg={note.pinned ? pinFilledSvg : pinSvg}
                     label={note.pinned ? t('notes:unpinNote') : t('notes:pinNote')}
-                    size={40}
-                    iconSize={22}
-                    className="text-on-surface-variant"
+                    size={34}
+                    iconSize={24}
+                    bare
+                    className={cardButtonClass}
                     onClick={() => m.togglePin(note)}
                   />
                 </div>
@@ -1084,7 +1175,7 @@ function EditorBody({
             {/* biome-ignore lint/a11y/noStaticElementInteractions: tapping the empty area below the text focuses the body (mobile) */}
             {/* biome-ignore lint/a11y/useKeyWithClickEvents: pointer affordance only — keyboard users are already inside the editor */}
             <div
-              className="min-h-[46px] flex-1 px-4 pb-3"
+              className="min-h-[42px] flex-1 px-4 pt-3 pb-1"
               onClickCapture={interceptNoteLink}
               onClick={(e) => {
                 if (!isList && canEdit && e.target === e.currentTarget)
@@ -1119,10 +1210,10 @@ function EditorBody({
           <NoteReminderChip note={note} />
           <NoteLabelChips note={note} removable />
 
-          <div className="flex items-center justify-end gap-2 px-4 pb-1 text-right max-md:hidden">
-            <BodyCounts words={words} chars={counted.length} lang={lang} />
+          <div className="flex h-[35px] items-start justify-end gap-2 px-[10px] py-[5px] text-right max-md:hidden">
+            {extras && <BodyCounts words={words} chars={counted.length} lang={lang} />}
             <span
-              className="cursor-default text-on-surface-variant text-xs"
+              className="mt-1.5 mr-1.5 cursor-default font-sans text-(--k-edited-text) text-xs leading-4 tracking-[0.3px]"
               data-tooltip={formatCreatedTooltip(note.createdAt, lang)}
             >
               {t('edited', { time: formatEdited(note.updatedAt, lang) })}
@@ -1131,9 +1222,7 @@ function EditorBody({
 
           {showFormatBar && canEdit && editor && <FormatBar editor={editor} />}
 
-          <div
-            className={`flex flex-none items-center gap-0.5 px-2 py-1.5 ${trashed ? '' : 'max-md:hidden'}`}
-          >
+          <div className={`my-1 flex flex-none items-center ${trashed ? 'px-2' : 'max-md:hidden'}`}>
             {trashed ? (
               <>
                 <span className="pl-2 text-on-surface-variant text-sm">
@@ -1163,38 +1252,14 @@ function EditorBody({
                     {t('sharing:viewOnly')}
                   </span>
                 )}
-                <IconButton
-                  svg={personAddSvg}
-                  label={t('sharing:collaborator')}
-                  size={38}
-                  iconSize={19}
-                  className="text-on-surface-variant"
-                  onClick={() => setShowShare(true)}
-                />
-                <Popover.Root>
-                  <Popover.Trigger
-                    aria-label={t('reminders:addReminder')}
-                    data-tooltip={t('reminders:addReminder')}
-                    className={iconButtonClass}
-                    style={{ width: 38, height: 38 }}
-                  >
-                    <Icon svg={addAlertSvg} size={19} />
-                  </Popover.Trigger>
-                  <Popover.Portal>
-                    <Popover.Positioner className="z-50" sideOffset={4}>
-                      <Popover.Popup className="rounded-lg border border-(--outline-variant) bg-surface shadow-(--elevation-3)">
-                        <EditorReminderPop note={note} />
-                      </Popover.Popup>
-                    </Popover.Positioner>
-                  </Popover.Portal>
-                </Popover.Root>
                 {!isList && canEdit && (
                   <IconButton
                     svg={formatSvg}
                     label={t('formattingOptions')}
-                    size={38}
-                    iconSize={19}
-                    className={`text-on-surface-variant ${showFormatBar ? 'bg-(--surface-hover)' : ''}`}
+                    size={34}
+                    iconSize={18}
+                    bare
+                    className={`${cardButtonClass} mx-2 ${showFormatBar ? 'bg-(--k-hover-strong) opacity-87' : ''}`}
                     onClick={() => setShowFormatBar((v) => !v)}
                   />
                 )}
@@ -1202,10 +1267,10 @@ function EditorBody({
                   <Popover.Trigger
                     aria-label={t('notes:backgroundOptions')}
                     data-tooltip={t('notes:backgroundOptions')}
-                    className={iconButtonClass}
-                    style={{ width: 38, height: 38 }}
+                    className={`${cardButtonClass} mx-2`}
+                    style={{ width: 34, height: 34 }}
                   >
-                    <Icon svg={paletteSvg} size={19} />
+                    <Icon svg={paletteSvg} size={18} />
                   </Popover.Trigger>
                   <Popover.Portal>
                     <Popover.Positioner className="z-50" sideOffset={4}>
@@ -1224,33 +1289,62 @@ function EditorBody({
                     </Popover.Positioner>
                   </Popover.Portal>
                 </Popover.Root>
+                <Popover.Root>
+                  <Popover.Trigger
+                    aria-label={t('reminders:addReminder')}
+                    data-tooltip={t('reminders:addReminder')}
+                    className={`${cardButtonClass} mx-2`}
+                    style={{ width: 34, height: 34 }}
+                  >
+                    <Icon svg={addAlertSvg} size={18} />
+                  </Popover.Trigger>
+                  <Popover.Portal>
+                    <Popover.Positioner className="z-50" sideOffset={4}>
+                      <Popover.Popup className="rounded-lg border border-(--outline-variant) bg-surface shadow-(--elevation-3)">
+                        <EditorReminderPop note={note} />
+                      </Popover.Popup>
+                    </Popover.Positioner>
+                  </Popover.Portal>
+                </Popover.Root>
+                <IconButton
+                  svg={personAddSvg}
+                  label={t('sharing:collaborator')}
+                  size={34}
+                  iconSize={18}
+                  bare
+                  className={`${cardButtonClass} mx-2`}
+                  onClick={() => setShowShare(true)}
+                />
                 {canEdit && (
                   <IconButton
                     svg={imageSvg}
                     label={t('notes:addImage')}
-                    size={38}
-                    iconSize={19}
-                    className="text-on-surface-variant"
+                    size={34}
+                    iconSize={18}
+                    bare
+                    className={`${cardButtonClass} mx-2`}
                     onClick={() => fileInputRef.current?.click()}
                   />
                 )}
-                {canEdit && (
+                {extras && canEdit && (
                   <IconButton
                     svg={attachFileSvg}
                     label={t('attachFile')}
-                    size={38}
-                    iconSize={19}
-                    className="text-on-surface-variant"
+                    size={34}
+                    iconSize={18}
+                    bare
+                    className={`${cardButtonClass} mx-2`}
                     onClick={() => docInputRef.current?.click()}
                   />
                 )}
-                {canRecord && (
+                {extras && canRecord && (
                   <IconButton
                     svg={micSvg}
                     label={t('recordAudio')}
-                    size={38}
-                    iconSize={19}
-                    className="text-on-surface-variant"
+                    size={34}
+                    iconSize={18}
+                    bare
+                    className={`${cardButtonClass} mx-2`}
                     // The bar owns the recording once it is running: two stops
                     // in two places is one more than there is to stop.
                     disabled={recorder.status !== 'idle'}
@@ -1260,19 +1354,20 @@ function EditorBody({
                 <IconButton
                   svg={archiveSvg}
                   label={note.archived ? t('notes:unarchiveNote') : t('shell:navArchive')}
-                  size={38}
-                  iconSize={19}
-                  className="text-on-surface-variant"
+                  size={34}
+                  iconSize={18}
+                  bare
+                  className={`${cardButtonClass} mx-2`}
                   onClick={toggleArchive}
                 />
                 <Menu.Root>
                   <Menu.Trigger
                     aria-label={t('notes:more')}
                     data-tooltip={t('notes:more')}
-                    className={iconButtonClass}
-                    style={{ width: 38, height: 38 }}
+                    className={`${cardButtonClass} mx-2`}
+                    style={{ width: 34, height: 34 }}
                   >
-                    <Icon svg={moreSvg} size={19} />
+                    <Icon svg={moreSvg} size={18} />
                   </Menu.Trigger>
                   <Menu.Portal>
                     <Menu.Positioner className="z-50" sideOffset={2}>
@@ -1379,18 +1474,20 @@ function EditorBody({
                     <IconButton
                       svg={undoSvg}
                       label={t('undo')}
-                      size={38}
-                      iconSize={19}
-                      className="text-on-surface-variant"
+                      size={34}
+                      iconSize={18}
+                      bare
+                      className={`${cardButtonClass} mx-2`}
                       disabled={!canUndo}
                       onClick={() => runHistory('undo', lastSurfaceRef.current)}
                     />
                     <IconButton
                       svg={redoSvg}
                       label={t('redo')}
-                      size={38}
-                      iconSize={19}
-                      className="text-on-surface-variant"
+                      size={34}
+                      iconSize={18}
+                      bare
+                      className={`${cardButtonClass} mx-2`}
                       disabled={!canRedo}
                       onClick={() => runHistory('redo', lastSurfaceRef.current)}
                     />
@@ -1401,7 +1498,7 @@ function EditorBody({
             <button
               type="button"
               onClick={flushAndClose}
-              className="ml-auto rounded px-6 py-2 font-medium text-on-surface text-sm hover:bg-(--surface-hover)"
+              className="mr-[15px] ml-auto rounded-[4px] px-6 py-2 font-display font-medium text-(--k-close-text) text-sm leading-5 tracking-[0.25px] outline-none hover:bg-(--k-close-hover) focus-visible:bg-(--k-close-hover)"
             >
               {t('common:close')}
             </button>

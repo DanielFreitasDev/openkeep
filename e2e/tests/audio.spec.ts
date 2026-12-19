@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { cardByTitle, composeNote, signUpFreshUser } from './helpers.js';
+import { cardByTitle, composeNote, enableExtras, signUpFreshUser } from './helpers.js';
 
 /**
  * Chromium's fake capture device: a real `MediaRecorder` stream (a tone), so
@@ -23,6 +23,8 @@ const audioPlayer = (page: Page) =>
 
 test.beforeEach(async ({ context, page }) => {
   await signUpFreshUser(context);
+  // Recording in the browser is an OpenKeep extra (Keep web cannot record).
+  await enableExtras(context);
   await page.goto('/');
   // "Loaded" reads differently per width: the composer is desktop-only, and
   // phones get the FAB in its place (the mobile groups below run at 390px).

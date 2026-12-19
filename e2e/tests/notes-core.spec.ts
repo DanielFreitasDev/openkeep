@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { cardByTitle, cardRootByTitle, composeNote, signUpFreshUser } from './helpers.js';
+import {
+  cardByTitle,
+  cardRootByTitle,
+  composeNote,
+  enableExtras,
+  signUpFreshUser,
+} from './helpers.js';
 
 test.beforeEach(async ({ context, page }) => {
   await signUpFreshUser(context);
@@ -281,7 +287,10 @@ test('app shortcuts open a new note, list and drawing', async ({ page }) => {
   await expect(page.locator('canvas[aria-label="Drawing"]')).toBeVisible();
 });
 
-test('the editor footer counts words and characters as you type', async ({ page }) => {
+test('the editor footer counts words and characters as you type', async ({ context, page }) => {
+  // An OpenKeep extra: Keep has no such control.
+  await enableExtras(context);
+  await page.reload();
   await composeNote(page, { title: 'Counted', body: 'one two three' });
   await cardByTitle(page, 'Counted').click();
 
