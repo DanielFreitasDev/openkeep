@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-/** Gap between the anchor and the tooltip, in px (Keep uses a tight offset). */
-const GAP = 6;
+/** Gap between the anchor and the tooltip, in px: Keep hangs it right off the button's foot. */
+const GAP = 0;
 /** How long the pointer must rest on an anchor before the tooltip appears. */
 const OPEN_DELAY = 200;
 /**
@@ -115,7 +115,8 @@ export function TooltipHost() {
       4,
       Math.min(r.left + r.width / 2 - p.width / 2, window.innerWidth - p.width - 4),
     );
-    setPos({ top, left });
+    // Whole pixels, as Keep lands them: a fractional left blurs the text.
+    setPos({ top: Math.round(top), left: Math.round(left) });
   }, [anchor]);
 
   if (!anchor) return null;
@@ -126,7 +127,7 @@ export function TooltipHost() {
       role="presentation"
       aria-hidden
       data-testid="tooltip"
-      className="pointer-events-none fixed top-0 left-0 z-[100] max-w-72 rounded bg-(--inverse-surface) px-2 py-1 font-medium text-[0.75rem] text-(--on-inverse-surface) leading-4 shadow-(--elevation-2) transition-opacity duration-75"
+      className="pointer-events-none fixed top-0 left-0 z-[100] max-w-72 rounded bg-(--k-tooltip-bg) px-2 py-1 font-sans text-(--k-tooltip-text) text-[12px] leading-4 tracking-[0.3px] transition-opacity duration-75"
       style={{
         transform: `translate3d(${pos?.left ?? 0}px, ${pos?.top ?? 0}px, 0)`,
         opacity: pos ? 1 : 0,
