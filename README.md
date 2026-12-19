@@ -205,7 +205,7 @@ A pnpm + Turborepo monorepo in strict TypeScript:
 
 ## 🗺 Roadmap
 
-Next up: optional audio transcription, OCR ("Grab image text"), automatic classification, an optional AI list assistant, native CSS masonry once browsers ship it, and full local-first offline editing. The living backlog is in [`docs/ROADMAP.md`](docs/ROADMAP.md).
+Next up: automatic classification, an optional AI list assistant, native CSS masonry once browsers ship it, and full local-first offline editing. The living backlog is in [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## 🤝 Contributing
 

@@ -88,5 +88,11 @@
   "mentionedIn_other": "Mencionada en {{count}} notas",
   "keepCheckedItems": "Conservar",
   "tipIndent": "Para aplicar sangría, arrastra los elementos de la lista o usa el atajo CTRL + ].",
-  "tipGotIt": "Entendido"
+  "tipGotIt": "Entendido",
+  "grabImageText": "Capturar texto de la imagen",
+  "imageTextGrabbed": "Texto de la imagen capturado",
+  "newTextAddedToEnd": "Nuevo texto añadido al final",
+  "noImageText": "No se ha encontrado texto en la imagen",
+  "grabImageTextFailed": "No se ha podido capturar el texto de la imagen",
+  "tipUndoRedo": "Puedes deshacer y rehacer los cambios con Ctrl + Z y Ctrl + Y."
 }

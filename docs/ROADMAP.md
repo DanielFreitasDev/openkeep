@@ -377,10 +377,21 @@ Items that the catalog itself already lists as roadmap.
   granted by the context, so what gets uploaded is a real WebM/Opus going through the sniffer — not a
   stand-in blob.
 
-- [ ] **OCR — "Grab image text"** *(impact medium · effort M/L)*
+- [x] **OCR — "Grab image text"** *(impact medium · effort M/L)* — done on 2026-12-19
   Extract text from images into the body (Keep parity) and, ideally, index it in the FTS
   for search inside photos. Options: tesseract.js on the client (private, slow) vs a server-side
   pg-boss job. Store the text in an attachment field and concatenate it into the FTS document.
+  **Delivered:** a server-side pg-boss job runs the Tesseract CLI (`OCR_ENGINE=tesseract`, packs in
+  `OCR_LANGUAGES`, default `por+eng`, Spanish opt-in; shipped and on in the Docker image) on every image after
+  upload, and a per-minute pass reads what arrived by import or email or before the engine was on.
+  The text lives on the attachment (`text`, `text_status`, own `search_tsv`) and joins both the
+  server FTS and the client search, behind membership; deleting the image drops it. The editor's
+  More menu offers "Grab image text" on a note with an image (Keep's place, between "Show
+  checkboxes" and "Version history"), appending every image's lines in display order to the end
+  of the body (or as list items) through the normal edit path, with Keep's two announcements and
+  the new one-time `undo-redo` tip band. No text, engine failure and no engine are handled (message,
+  message, item hidden). DECISIONS #51; MATRIX MEDIA-01..05; `ocr.spec.ts`, `media-text.test.ts`,
+  `engines.test.ts`.
 
 - [ ] **Automatic "Things" classification** *(impact low · effort M)*
   Keep-style automatic groupings (shopping, travel…) in search. A per-locale keyword heuristic
@@ -1236,10 +1247,18 @@ can already summarize/organize your notes today). The items below are built-in c
 all off by default, with the user's key (`ANTHROPIC_API_KEY`/OpenAI-compat via env) and
 traffic going through the normal REST (the same path as MCP, DECISIONS #20).
 
-- [ ] **Audio transcription** *(impact medium · effort M)*
+- [x] **Audio transcription** *(impact medium · effort M)* — done on 2026-12-19
   Already mentioned in FEATURES.md's roadmap. A pg-boss job when attaching audio → searchable text on the
   attachment (same field as OCR) + a "view transcript" button. Backend: Whisper API or a local
   binary (faster-whisper) via env.
+  **Delivered:** `TRANSCRIBE_URL` names any OpenAI-compatible `/v1/audio/transcriptions` endpoint
+  (whisper.cpp's server with `--convert` documented as the self-hosted default; key, model,
+  language and timeout configurable); the same `media-text` job transcribes each recording into
+  the attachment's `text`, searched like OCR text. With extras on, "Show transcript" under the
+  player shows the words, "Transcribing…", or the failure with "Try again", and editors can
+  "Remove transcript" (stored as `removed`, so nothing re-transcribes it unasked). Proved against a
+  real whisper.cpp server on espeak-ng pt-BR speech; e2e uses a switchable stub. DECISIONS #52;
+  MATRIX MEDIA-06; `transcription.spec.ts`.
 
 - [ ] **Label suggestion** *(impact medium · effort S/M)*
   When saving a note with no label, suggest 1–3 existing labels ("accept" chip). Start with

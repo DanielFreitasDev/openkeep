@@ -161,6 +161,51 @@ const EnvSchema = z.object({
    * `dmarc=pass` is accepted; unset, the From header is taken at face value.
    */
   INBOUND_EMAIL_TRUSTED_RELAY: z.string().min(1).optional(),
+  /**
+   * Reading the text in images (Keep's "Grab image text", and search that
+   * finds words inside pictures). Instance configuration, off unless named:
+   * `tesseract` runs the Tesseract CLI on this machine, so no picture ever
+   * leaves it. The Docker image ships Tesseract and turns this on.
+   */
+  OCR_ENGINE: z.enum(['off', 'tesseract']).default('off'),
+  /**
+   * Tesseract language packs, `+`-joined. The first is the primary model:
+   * Portuguese first keeps `ã`/`ç` that the English model flattens. Adding
+   * `spa` reads ñ but costs Portuguese accents on the image's packs ("maçã"
+   * came back "macá"), so it is opt-in (DECISIONS #51). Packs that are not
+   * installed are dropped with a warning at boot.
+   */
+  OCR_LANGUAGES: z
+    .string()
+    .regex(/^[A-Za-z0-9_]+(\+[A-Za-z0-9_]+)*$/, 'OCR_LANGUAGES must look like eng+por+spa')
+    .default('por+eng'),
+  /** The `tesseract` executable; a bare name is looked up on PATH. */
+  OCR_TESSERACT_PATH: z.string().min(1).default('tesseract'),
+  /** Where the `.traineddata` packs live, when not in Tesseract's own default folder. */
+  OCR_TESSDATA_DIR: z.string().min(1).optional(),
+  /** Seconds one image may take before the read is abandoned. */
+  OCR_TIMEOUT_SECONDS: z.coerce.number().int().min(5).max(600).default(60),
+  /**
+   * Audio transcription (an OpenKeep extra; Keep's web app has none). The full
+   * URL of an OpenAI-compatible `/v1/audio/transcriptions` endpoint — a
+   * whisper.cpp server, faster-whisper-server, LocalAI… — that the instance
+   * owner runs or chooses. Unset means recordings are never sent anywhere.
+   */
+  TRANSCRIBE_URL: z
+    .url()
+    .refine((v) => /^https?:\/\//.test(v), 'TRANSCRIBE_URL must start with http:// or https://')
+    .optional(),
+  /** Sent as `Authorization: Bearer …` when the endpoint wants one. */
+  TRANSCRIBE_API_KEY: z.string().min(1).optional(),
+  /** The `model` form field; whisper.cpp ignores it, hosted services require it. */
+  TRANSCRIBE_MODEL: z.string().min(1).default('whisper-1'),
+  /** ISO-639-1 hint (`pt`, `en`…); unset lets the engine detect the language. */
+  TRANSCRIBE_LANGUAGE: z
+    .string()
+    .regex(/^[a-z]{2,3}$/, 'TRANSCRIBE_LANGUAGE must be an ISO-639-1 code such as pt')
+    .optional(),
+  /** Seconds one recording may take; a CPU-only whisper needs minutes for a long one. */
+  TRANSCRIBE_TIMEOUT_SECONDS: z.coerce.number().int().min(10).max(3600).default(300),
 });
 
 /** The S3 connection, resolved and validated; null when no S3_BUCKET is configured. */

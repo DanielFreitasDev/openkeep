@@ -77,12 +77,21 @@ export function registerSearchRoutes(app: App, db: Db): void {
       // exists to refuse: whether a note about *that* exists at all.
       if (!requestIsRevealed()) conditions.push(eq(noteMembers.locked, false));
 
-      /** Note-or-item text match, which is what "the note contains it" means. */
+      /**
+       * Note, item or attachment text match, which is what "the note contains
+       * it" means — a word read out of one of its images (Keep finds those) or
+       * heard in one of its recordings counts. Membership is already the outer
+       * condition, so the words of somebody else's pictures never answer.
+       */
       const textMatches = (tsquery: string) =>
         sql`(${notes.searchTsv} @@ to_tsquery('openkeep', ${tsquery}) OR EXISTS (
             SELECT 1 FROM ${noteItems}
             WHERE ${noteItems.noteId} = ${notes.id}
               AND ${noteItems.searchTsv} @@ to_tsquery('openkeep', ${tsquery})
+          ) OR EXISTS (
+            SELECT 1 FROM ${attachments}
+            WHERE ${attachments.noteId} = ${notes.id}
+              AND ${attachments.searchTsv} @@ to_tsquery('openkeep', ${tsquery})
           ))`;
 
       const tsq = buildPrefixTsquery(query.text.join(' '));

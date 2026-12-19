@@ -61,6 +61,8 @@ export const ERROR_CODES = [
   'payload_too_large',
   'storage_quota_exceeded',
   'unsupported_media_type',
+  'media_text_unavailable',
+  'media_text_failed',
   'rate_limited',
   'internal_error',
 ] as const;

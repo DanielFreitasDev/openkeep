@@ -59,6 +59,35 @@ describe('matchesQuery', () => {
     expect(matchesQuery(n, 'cafe missing')).toBe(false);
     expect(matchesQuery(n, 'roceries')).toBe(false); // prefix only, not substring
   });
+
+  it('matches the words read out of an image or a recording (Keep finds those)', () => {
+    const attachment = (kind: 'image' | 'audio', text: string | null) => ({
+      id: `att-${kind}`,
+      kind,
+      mime: kind === 'image' ? 'image/png' : 'audio/webm',
+      width: null,
+      height: null,
+      filename: null,
+      hasThumb: kind === 'image',
+      createdAt: '2026-07-01T00:00:00.000Z',
+      updatedAt: '2026-07-01T00:00:00.000Z',
+      photoAttachmentId: null,
+      text,
+      textStatus: text === null ? null : ('done' as const),
+    });
+    const n = note({
+      title: 'Receipt',
+      attachments: [
+        attachment('image', 'Café com pão de queijo\nAçúcar, maçã e feijão'),
+        attachment('audio', 'comprar abacaxi amanhã'),
+      ],
+    });
+    expect(matchesQuery(n, 'acucar')).toBe(true);
+    expect(matchesQuery(n, 'feijão')).toBe(true);
+    expect(matchesQuery(n, 'abacaxi')).toBe(true);
+    expect(matchesQuery(n, 'receipt queijo')).toBe(true);
+    expect(matchesQuery(note({ attachments: [attachment('image', null)] }), 'acucar')).toBe(false);
+  });
 });
 
 describe('selectSearch', () => {

@@ -28,6 +28,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # The OCR engine the media-text tests run for real (DEPLOYMENT.md).
+      - name: Install Tesseract
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-por tesseract-ocr-spa
+
       - name: Lint (Biome)
         run: pnpm exec biome ci .
 
@@ -55,6 +59,9 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      # ocr.spec.ts reads pictures with the real engine (MEDIA_ENV in e2e/tests/media-env.ts).
+      - name: Install Tesseract
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-por tesseract-ocr-spa
       - name: Start Postgres
         run: docker compose -f docker/compose.dev.yml up -d --wait
       - name: Prepare env + migrate

@@ -1,4 +1,4 @@
-import type { Attachment, DrawingData, FileFamily } from '@openkeep/shared';
+import type { Attachment, AttachmentTextStatus, DrawingData, FileFamily } from '@openkeep/shared';
 import {
   FILE_EXTENSIONS_LABEL,
   fileTypeOf,
@@ -29,6 +29,8 @@ export function toAttachmentDto(row: AttachmentRow): Attachment {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     photoAttachmentId: (row.drawingData as DrawingData | null)?.photoAttachmentId ?? null,
+    text: row.text,
+    textStatus: row.textStatus as AttachmentTextStatus | null,
   };
 }
 
@@ -807,6 +809,11 @@ export async function copyAttachments(
         drawingData: row.drawingData,
         // A file's name is its identity; the copy is not called something else.
         filename: row.filename,
+        // The same bytes say the same words. A read still in flight is left to
+        // the background pass instead: its worker only knows the original.
+        ...(row.textStatus === 'pending'
+          ? {}
+          : { text: row.text, textStatus: row.textStatus, textUpdatedAt: row.textUpdatedAt }),
       })
       .returning({ id: attachments.id });
     if (!copied) continue;

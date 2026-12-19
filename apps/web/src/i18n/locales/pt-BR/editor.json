@@ -84,5 +84,11 @@
   "mentionedIn_other": "Mencionada em {{count}} notas",
   "keepCheckedItems": "Manter",
   "tipIndent": "Para recuar, arraste os itens da sua lista ou use o atalho CTRL + ].",
-  "tipGotIt": "Entendi"
+  "tipGotIt": "Entendi",
+  "grabImageText": "Capturar texto da imagem",
+  "imageTextGrabbed": "Texto da imagem capturado",
+  "newTextAddedToEnd": "Novo texto adicionado ao final",
+  "noImageText": "Nenhum texto encontrado na imagem",
+  "grabImageTextFailed": "Não foi possível capturar o texto da imagem",
+  "tipUndoRedo": "Você pode desfazer e refazer as alterações com Ctrl + Z e Ctrl + Y."
 }

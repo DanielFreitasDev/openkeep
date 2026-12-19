@@ -4,6 +4,16 @@ import { zId } from './common.js';
 
 export const zAttachmentKind = z.enum(['image', 'audio', 'drawing', 'file']);
 
+/**
+ * Where reading the words out of an attachment stands — the text an image
+ * holds (OCR) or what a recording says (its transcript). `removed` is a
+ * transcript somebody took away on purpose, so the background pass must not
+ * bring it back on its own.
+ */
+export const ATTACHMENT_TEXT_STATUSES = ['pending', 'done', 'failed', 'removed'] as const;
+export const zAttachmentTextStatus = z.enum(ATTACHMENT_TEXT_STATUSES);
+export type AttachmentTextStatus = z.infer<typeof zAttachmentTextStatus>;
+
 export const zAttachment = z.object({
   id: zId,
   kind: zAttachmentKind,
@@ -22,8 +32,22 @@ export const zAttachment = z.object({
    * contains it — but it stays on the note so the drawing remains editable.
    */
   photoAttachmentId: zId.nullable(),
+  /**
+   * The words in the attachment: the text found in an image, or the
+   * transcript of a recording — one line per line read. Null until it has
+   * been read (or when this instance has no engine for the kind).
+   */
+  text: z.string().nullable(),
+  /** Null when nothing has been attempted yet. */
+  textStatus: zAttachmentTextStatus.nullable(),
 });
 export type Attachment = z.infer<typeof zAttachment>;
+
+/** "Grab image text": the words of every image on the note, in display order. */
+export const zImageTextResult = z.object({
+  images: z.array(z.object({ attachmentId: zId, text: z.string() })),
+});
+export type ImageTextResult = z.infer<typeof zImageTextResult>;
 
 /** Keep drawing toolbar tools (the eraser removes strokes, it is not stored). */
 export const zDrawingTool = z.enum(['pen', 'marker', 'highlighter']);

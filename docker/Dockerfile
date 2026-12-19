@@ -22,6 +22,13 @@ RUN pnpm --filter @openkeep/server deploy --prod --legacy /out/server
 FROM node:24-alpine
 ENV NODE_ENV=production
 RUN addgroup -S openkeep && adduser -S openkeep -G openkeep
+# OCR for Keep's "Grab image text" and for search inside pictures: the
+# Tesseract CLI with English, Portuguese and Spanish packs, run on this
+# machine (no picture leaves it). Another language: a derived image with
+# `apk add tesseract-ocr-data-<code>` and OCR_LANGUAGES naming it; OCR_ENGINE=off
+# turns it off. Audio transcription needs a server of its own (TRANSCRIBE_URL).
+RUN apk add --no-cache tesseract-ocr tesseract-ocr-data-eng tesseract-ocr-data-por \
+    tesseract-ocr-data-spa
 WORKDIR /app
 
 COPY --from=build /out/server/node_modules ./node_modules
@@ -30,6 +37,7 @@ COPY --from=build /repo/apps/server/drizzle ./drizzle
 COPY --from=build /repo/apps/web/dist ./web-dist
 
 ENV WEB_DIST_DIR=/app/web-dist \
+    OCR_ENGINE=tesseract \
     STORAGE_DIR=/data \
     PORT=3000 \
     HOST=0.0.0.0

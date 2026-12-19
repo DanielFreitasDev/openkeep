@@ -10,6 +10,8 @@ import { errors } from '../../lib/errors.js';
 import type { Storage } from '../../lib/storage.js';
 import type { Realtime } from '../../realtime/registry.js';
 import { contentAudience } from '../../realtime/registry.js';
+import type { MediaText } from '../media-text/service.js';
+import { markQueued } from '../media-text/service.js';
 import * as svc from './service.js';
 
 const zNoteParams = z.object({ id: zId });
@@ -46,11 +48,27 @@ export async function registerAttachmentRoutes(
   storage: Storage,
   realtime: Realtime,
   config: Config,
+  mediaText: MediaText,
 ): Promise<void> {
   const originOf = (req: { headers: Record<string, unknown> }) =>
     req.headers['x-client-id'] as string | undefined;
   // The account allowance every upload here is measured against (DECISIONS #33).
   const quota = { quotaBytes: config.storageQuotaBytes };
+  /**
+   * Hand a fresh image or recording to the text engine. The upload has
+   * already succeeded, so a queue hiccup must not turn it into an error: the
+   * row stays `pending` and the background pass queues it again.
+   */
+  const enqueueText = async (
+    attachmentId: string,
+    log: { warn: (o: object, m: string) => void },
+  ) => {
+    try {
+      await mediaText.enqueue(attachmentId);
+    } catch (err) {
+      log.warn({ err, attachmentId }, 'could not queue the attachment text read');
+    }
+  };
   await app.register(multipart, {
     limits: {
       fileSize: LIMITS.imageMaxBytes,
@@ -71,19 +89,15 @@ export async function registerAttachmentRoutes(
       const file = await req.file();
       if (!file) throw errors.badRequest('Expected a multipart file field');
       const data = await file.toBuffer();
-      const attachment = await svc.uploadImage(
-        db,
-        storage,
-        req.user.id,
-        req.params.id,
-        data,
-        quota,
-      );
+      const uploaded = await svc.uploadImage(db, storage, req.user.id, req.params.id, data, quota);
+      const attachment = await markQueued(db, mediaText.engines, uploaded);
       realtime.publishToUsers(
         await contentAudience(db, req.params.id),
         { type: 'attachment.added', payload: { noteId: req.params.id, attachment } },
         originOf(req),
       );
+      // After the announcement: nobody may hear "read" before "added".
+      if (attachment.textStatus === 'pending') await enqueueText(attachment.id, req.log);
       return reply.status(201).send(attachment);
     },
   );
@@ -103,19 +117,14 @@ export async function registerAttachmentRoutes(
       const file = await req.file({ limits: { fileSize: LIMITS.audioMaxBytes } });
       if (!file) throw errors.badRequest('Expected a multipart file field');
       const data = await file.toBuffer();
-      const attachment = await svc.uploadAudio(
-        db,
-        storage,
-        req.user.id,
-        req.params.id,
-        data,
-        quota,
-      );
+      const uploaded = await svc.uploadAudio(db, storage, req.user.id, req.params.id, data, quota);
+      const attachment = await markQueued(db, mediaText.engines, uploaded);
       realtime.publishToUsers(
         await contentAudience(db, req.params.id),
         { type: 'attachment.added', payload: { noteId: req.params.id, attachment } },
         originOf(req),
       );
+      if (attachment.textStatus === 'pending') await enqueueText(attachment.id, req.log);
       return reply.status(201).send(attachment);
     },
   );

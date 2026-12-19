@@ -325,7 +325,9 @@ export async function publicNoteByToken(
       indent: i.indent as 0 | 1,
       position: i.position,
     })),
-    attachments: atts.map(toAttachmentDto),
+    // The words read out of images and recordings stay with the account: a
+    // link shows the note, it does not hand out a machine transcript of it.
+    attachments: atts.map((a) => ({ ...toAttachmentDto(a), text: null, textStatus: null })),
     color: row.color as NoteColor,
     createdAt: row.note.createdAt.toISOString(),
     updatedAt: row.note.updatedAt.toISOString(),

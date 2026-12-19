@@ -84,5 +84,11 @@
   "mentionedIn_other": "Mentioned in {{count}} notes",
   "keepCheckedItems": "Keep",
   "tipIndent": "To indent, drag the items on your list or use the shortcut CTRL + ].",
-  "tipGotIt": "Got it"
+  "tipGotIt": "Got it",
+  "grabImageText": "Grab image text",
+  "imageTextGrabbed": "Image text grabbed",
+  "newTextAddedToEnd": "New text added to the end",
+  "noImageText": "No text found in the image",
+  "grabImageTextFailed": "Couldn't grab the image text",
+  "tipUndoRedo": "You can undo and redo changes with Ctrl + Z and Ctrl + Y."
 }

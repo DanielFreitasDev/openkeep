@@ -99,5 +99,16 @@
   "noteProtected": "Note protected",
   "archiveNote": "Archive",
   "bulkPin": "Pin",
-  "bulkUnpin": "Unpin"
+  "bulkUnpin": "Unpin",
+  "transcript": "Transcript",
+  "showTranscript": "Show transcript",
+  "hideTranscript": "Hide transcript",
+  "transcribing": "Transcribing…",
+  "transcriptFailedState": "Couldn't transcribe this recording.",
+  "transcriptEmpty": "No speech found in this recording.",
+  "transcriptNone": "No transcript yet.",
+  "retryTranscript": "Try again",
+  "transcribe": "Transcribe",
+  "removeTranscript": "Remove transcript",
+  "transcriptFailed": "Couldn't start the transcription"
 }

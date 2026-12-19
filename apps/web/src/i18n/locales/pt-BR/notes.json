@@ -99,5 +99,16 @@
   "noteProtected": "Nota protegida",
   "archiveNote": "Arquivar",
   "bulkPin": "Fixar",
-  "bulkUnpin": "Liberar"
+  "bulkUnpin": "Liberar",
+  "transcript": "Transcrição",
+  "showTranscript": "Mostrar transcrição",
+  "hideTranscript": "Ocultar transcrição",
+  "transcribing": "Transcrevendo…",
+  "transcriptFailedState": "Não foi possível transcrever esta gravação.",
+  "transcriptEmpty": "Nenhuma fala encontrada nesta gravação.",
+  "transcriptNone": "Ainda não há transcrição.",
+  "retryTranscript": "Tentar novamente",
+  "transcribe": "Transcrever",
+  "removeTranscript": "Remover transcrição",
+  "transcriptFailed": "Não foi possível iniciar a transcrição"
 }

@@ -28,9 +28,10 @@ export const zNoteSort = z.enum(['manual', 'edited', 'created', 'title']);
 
 /**
  * Keep's one-time tips, each shown until it is dismissed: the dark-theme card
- * on the board, and the band in a list note about indenting items.
+ * on the board, the band in a list note about indenting items, and the band
+ * about undo and redo that "Grab image text" brings up after inserting text.
  */
-export const TIP_IDS = ['dark-theme-promo', 'list-indent'] as const;
+export const TIP_IDS = ['dark-theme-promo', 'list-indent', 'undo-redo'] as const;
 export const zTipId = z.enum(TIP_IDS);
 
 /** Keep's Settings dialog + reminder defaults + roaming view mode. */
@@ -76,5 +77,11 @@ export const zInstanceMeta = z.object({
   trashRetentionDays: z.number().int().positive(),
   /** Off hides the sign-up form; the instance is closed to new accounts. */
   signupEnabled: z.boolean(),
+  /**
+   * The engines this instance runs for reading media (instance configuration):
+   * OCR of images ("Grab image text", search inside pictures) and audio
+   * transcription. Off means the feature is not offered at all.
+   */
+  media: z.object({ ocr: z.boolean(), transcription: z.boolean() }),
 });
 export type InstanceMeta = z.infer<typeof zInstanceMeta>;

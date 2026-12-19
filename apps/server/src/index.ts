@@ -8,6 +8,8 @@ import { startJobs } from './jobs/index.js';
 import { createStorage } from './lib/storage.js';
 import type { SmtpReceiver } from './modules/inbound-email/smtp.js';
 import { startSmtpReceiver } from './modules/inbound-email/smtp.js';
+import { createMediaEngines, NO_ENGINES } from './modules/media-text/engines.js';
+import type { MediaText } from './modules/media-text/service.js';
 import type { EnqueueWebhook } from './modules/webhooks/dispatcher.js';
 import { Realtime } from './realtime/registry.js';
 
@@ -26,6 +28,13 @@ let enqueueLinkPreview: (url: string, requestedBy: string) => Promise<void> = as
 let enqueueJob: (queue: 'import-takeout' | 'export-user-data', jobId: string) => Promise<void> =
   async () => {};
 let enqueueWebhook: EnqueueWebhook = async () => {};
+let enqueueMediaText: (attachmentId: string) => Promise<void> = async () => {};
+// The routes read `engines` per request; they are probed (with the app's
+// logger) before the server starts listening.
+const mediaText: MediaText = {
+  engines: NO_ENGINES,
+  enqueue: (id) => enqueueMediaText(id),
+};
 const realtime = new Realtime();
 const app = await buildApp(config, {
   db,
@@ -36,6 +45,7 @@ const app = await buildApp(config, {
   enqueueLinkPreview: (url, requestedBy) => enqueueLinkPreview(url, requestedBy),
   enqueueJob: (queue, jobId) => enqueueJob(queue, jobId),
   enqueueWebhook: (job) => enqueueWebhook(job),
+  mediaText,
 });
 
 let boss: PgBoss | undefined;
@@ -55,8 +65,10 @@ process.on('SIGTERM', () => void shutdown('SIGTERM'));
 process.on('SIGINT', () => void shutdown('SIGINT'));
 
 try {
+  mediaText.engines = await createMediaEngines(config, app.log);
+  const mediaEngines = mediaText.engines;
   await app.listen({ port: config.PORT, host: config.HOST });
-  boss = await startJobs(config, pool, db, app.log, storage, realtime, app.metrics);
+  boss = await startJobs(config, pool, db, app.log, storage, realtime, app.metrics, mediaEngines);
   enqueueLinkPreview = async (url, requestedBy) => {
     const { urlHashOf, normalizeUrl } = await import('./modules/link-preview/service.js');
     await boss?.send(
@@ -71,6 +83,11 @@ try {
   enqueueWebhook = async (job) => {
     await boss?.send('webhook-deliver', job);
   };
+  if (mediaEngines.ocr || mediaEngines.transcriber) {
+    enqueueMediaText = async (attachmentId) => {
+      await boss?.send('media-text', { attachmentId }, { singletonKey: attachmentId });
+    };
+  }
   if (config.inbound?.smtp) {
     smtpReceiver = await startSmtpReceiver(
       { db, storage, realtime, config, log: app.log },

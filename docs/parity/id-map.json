@@ -1337,13 +1337,73 @@
         }
       ]
     },
+    "MEDIA-01": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "MEDIA-01",
+          "section": "Pictures and recordings (OCR, transcription)",
+          "line": 270
+        }
+      ]
+    },
+    "MEDIA-02": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "MEDIA-02",
+          "section": "Pictures and recordings (OCR, transcription)",
+          "line": 271
+        }
+      ]
+    },
+    "MEDIA-03": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "MEDIA-03",
+          "section": "Pictures and recordings (OCR, transcription)",
+          "line": 272
+        }
+      ]
+    },
+    "MEDIA-04": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "MEDIA-04",
+          "section": "Pictures and recordings (OCR, transcription)",
+          "line": 273
+        }
+      ]
+    },
+    "MEDIA-05": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "MEDIA-05",
+          "section": "Pictures and recordings (OCR, transcription)",
+          "line": 274
+        }
+      ]
+    },
+    "MEDIA-06": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "MEDIA-06",
+          "section": "Pictures and recordings (OCR, transcription)",
+          "line": 275
+        }
+      ]
+    },
     "EXTRA-01": {
       "ambiguous": false,
       "uids": [
         {
           "uid": "EXTRA-01",
           "section": "OpenKeep extras switch",
-          "line": 268
+          "line": 281
         }
       ]
     },
@@ -1353,7 +1413,7 @@
         {
           "uid": "EXTRA-02",
           "section": "OpenKeep extras switch",
-          "line": 269
+          "line": 282
         }
       ]
     }

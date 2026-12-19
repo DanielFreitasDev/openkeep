@@ -242,7 +242,10 @@ function noteSearchWords(n: FullNote): string[] {
   if (cached) return cached;
   const body = n.bodyHtml.replace(/<[^>]+>/g, ' ');
   const items = n.items.map((i) => i.text).join(' ');
-  const words = normalizeForSearch(`${n.title} ${body} ${items}`)
+  // The words read out of its pictures and recordings are the note's too:
+  // Keep finds a note by a word that only one of its images holds.
+  const media = n.attachments.map((a) => a.text ?? '').join(' ');
+  const words = normalizeForSearch(`${n.title} ${body} ${items} ${media}`)
     .split(WORD_SEPARATORS)
     .filter(Boolean);
   wordsCache.set(n, words);

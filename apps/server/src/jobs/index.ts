@@ -23,6 +23,8 @@ import {
   pruneExpiredPreviews,
   storeFetched,
 } from '../modules/link-preview/service.js';
+import type { MediaEngines } from '../modules/media-text/engines.js';
+import { claimBacklog, mediaTextJob } from '../modules/media-text/service.js';
 import { purgeExpiredTrash } from '../modules/notes/service.js';
 import { configureWebPush, pushFiredReminders } from '../modules/reminders/push.js';
 import { fireDueReminders } from '../modules/reminders/service.js';
@@ -145,6 +147,7 @@ export async function startJobs(
   storage?: Storage,
   realtime?: Realtime,
   metrics?: Metrics,
+  engines?: MediaEngines,
 ): Promise<PgBoss> {
   /** Every worker body runs through here, so a queue is never counted twice. */
   const work = <T>(queue: string, body: () => Promise<T>) => trackJob(metrics, queue, body);
@@ -210,6 +213,42 @@ export async function startJobs(
     if (!job) return;
     await work('link-preview-fetch', () => linkPreviewFetchJob(db, job.data, realtime));
   });
+
+  if (storage && engines && (engines.ocr || engines.transcriber)) {
+    // Reading media is slow (seconds for a picture, minutes for a long
+    // recording on a CPU), so the queue's lease covers the longest read a
+    // configured engine may take. No pg-boss retries: a failure is recorded
+    // on the attachment, where the person sees it and can retry.
+    const longest = Math.max(
+      engines.ocr ? config.OCR_TIMEOUT_SECONDS : 0,
+      engines.transcriber ? config.TRANSCRIBE_TIMEOUT_SECONDS : 0,
+    );
+    await boss.createQueue('media-text', { retryLimit: 0, expireInSeconds: longest + 60 });
+    await boss.work<{ attachmentId: string }>(
+      'media-text',
+      { pollingIntervalSeconds: 1 },
+      async ([job]) => {
+        if (!job) return;
+        await work('media-text', () =>
+          mediaTextJob(db, storage, engines, job.data.attachmentId, realtime, log),
+        );
+      },
+    );
+
+    // Everything the upload routes did not queue themselves: imports, email,
+    // media from before an engine was configured, reads a restart cut short.
+    await boss.createQueue('media-text-backlog');
+    await boss.schedule('media-text-backlog', '* * * * *');
+    await boss.work('media-text-backlog', async () =>
+      work('media-text-backlog', async () => {
+        const ids = await claimBacklog(db, engines, 30);
+        for (const attachmentId of ids) {
+          await boss.send('media-text', { attachmentId }, { singletonKey: attachmentId });
+        }
+        if (ids.length > 0) log.info({ count: ids.length }, 'queued media for text reading');
+      }),
+    );
+  }
 
   if (storage) {
     await boss.createQueue('import-takeout');

@@ -10,6 +10,7 @@ import checkboxBlankSvg from '@material-symbols/svg-700/outlined/check_box_outli
 import contentCopySvg from '@material-symbols/svg-700/outlined/content_copy.svg?raw';
 import deleteSvg from '@material-symbols/svg-700/outlined/delete.svg?raw';
 import deleteSweepSvg from '@material-symbols/svg-700/outlined/delete_sweep.svg?raw';
+import documentScannerSvg from '@material-symbols/svg-700/outlined/document_scanner.svg?raw';
 import downloadSvg from '@material-symbols/svg-700/outlined/download.svg?raw';
 import historySvg from '@material-symbols/svg-700/outlined/history.svg?raw';
 import labelSvg from '@material-symbols/svg-700/outlined/label.svg?raw';
@@ -56,6 +57,7 @@ import { useKeepCompact } from '../../hooks/use-layout.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
 import { usePrintNote } from '../../hooks/use-print-note.js';
 import { useProtectionMutations, useRevealed } from '../../hooks/use-protection.js';
+import { grabImageTextApi } from '../../lib/attachments-api.js';
 import { formatCreatedTooltip, formatEdited } from '../../lib/dates.js';
 import { downloadNoteMarkdown } from '../../lib/download-markdown.js';
 import { takeEditorOrigin } from '../../lib/editor-origin.js';
@@ -66,7 +68,7 @@ import { noteMutationKeys } from '../../lib/note-mutation-defaults.js';
 import { canEditContent, isViewer } from '../../lib/note-permissions.js';
 import { removeNote } from '../../lib/note-selectors.js';
 import { deleteNoteForever, notesQuery, trashNote } from '../../lib/notes-api.js';
-import { settingsQuery } from '../../lib/queries.js';
+import { metaQuery, settingsQuery } from '../../lib/queries.js';
 import { scrollbarGutter } from '../../lib/scrollbar.js';
 import {
   KEEP_INPUT_RULES,
@@ -101,6 +103,7 @@ import { PalettePopover } from './PalettePopover.js';
 import { NoteReminderChip } from './ReminderChip.js';
 import { NoteReminderPicker } from './ReminderPicker.js';
 import { NoteShareDialog } from './ShareDialog.js';
+import { UndoRedoTip } from './UndoRedoTip.js';
 import { VersionHistoryDialog } from './VersionHistoryDialog.js';
 
 /** Stands in for "there is no committed value to compare against". */
@@ -770,6 +773,75 @@ function EditorBody({
   const canUndo = history.canUndo || bodyHistory('undo');
   const canRedo = history.canRedo || bodyHistory('redo');
 
+  // ------------------------------------------------------- grab image text
+  /**
+   * Keep's "Grab image text": the words of the note's pictures go to the END
+   * of the note, one paragraph per line read (one item per line in a list),
+   * through the same edit path as typing — so they save, sync, land in the
+   * version history and come back out with Ctrl+Z. Offered only where this
+   * instance runs an OCR engine and the note has a picture to read.
+   */
+  const { data: meta } = useQuery(metaQuery);
+  const canGrabImageText =
+    canEdit &&
+    !trashed &&
+    meta?.media.ocr === true &&
+    note.attachments.some((a) => a.kind === 'image');
+  /** Screen-reader announcements (Keep says two things, one after the other). */
+  const [announcements, setAnnouncements] = useState<{ id: number; text: string }[]>([]);
+  const announceSeq = useRef(0);
+  const announce = (text: string) => {
+    announceSeq.current += 1;
+    const id = announceSeq.current;
+    setAnnouncements((list) => [...list, { id, text }]);
+    setTimeout(() => setAnnouncements((list) => list.filter((a) => a.id !== id)), 7000);
+  };
+  /** Set once text has been grabbed into this note: Keep's undo/redo tip follows it. */
+  const [undoTipArmed, setUndoTipArmed] = useState(false);
+  const grabbingRef = useRef(false);
+  const grabImageText = async () => {
+    if (grabbingRef.current) return;
+    grabbingRef.current = true;
+    try {
+      const { images } = await grabImageTextApi(note.id);
+      const lines = images
+        .flatMap((image) => image.text.split('\n'))
+        .map((line) => line.trim())
+        .filter((line) => line !== '');
+      if (lines.length === 0) {
+        // Said twice on purpose: the snackbar is outside the modal dialog, so
+        // a screen reader inside the note only hears its own live region.
+        show({ message: t('noImageText') });
+        announce(t('noImageText'));
+        return;
+      }
+      announce(t('imageTextGrabbed'));
+      if (isList) {
+        checklistRef.current?.appendItems(lines);
+      } else if (editor) {
+        const paragraphs = lines.map((text) => ({
+          type: 'paragraph',
+          content: [{ type: 'text', text }],
+        }));
+        const end = editor.state.doc.content.size;
+        // An empty body is replaced rather than followed, so the note does not
+        // start with the blank paragraph it was holding open.
+        if (editor.isEmpty) {
+          editor.chain().focus().insertContentAt({ from: 0, to: end }, paragraphs).run();
+        } else {
+          editor.chain().focus('end').insertContentAt(end, paragraphs).run();
+        }
+      }
+      announce(t('newTextAddedToEnd'));
+      setUndoTipArmed(true);
+    } catch {
+      show({ message: t('grabImageTextFailed') });
+      announce(t('grabImageTextFailed'));
+    } finally {
+      grabbingRef.current = false;
+    }
+  };
+
   // Counted off the plain text the server derives, so the "/ 19,999" the user
   // sees is the same number the body limit is enforced against.
   const bodyText = useEditorState({
@@ -1188,7 +1260,12 @@ function EditorBody({
               the picture and reads on below it (Keep) instead of peering at it
               through a fixed window. */}
           <div ref={attachScroll} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-            <NoteImages note={note} editable={canEdit} viewable />
+            <NoteImages
+              note={note}
+              editable={canEdit}
+              viewable
+              transcripts={extras ? { engineOn: meta?.media.transcription === true } : null}
+            />
 
             {/* The pin hangs in the title row, so attachments above it keep
                 their own controls clear. */}
@@ -1489,6 +1566,14 @@ function EditorBody({
                             {isList ? t('hideCheckboxes') : t('showCheckboxes')}
                           </Menu.Item>
                         )}
+                        {canGrabImageText && (
+                          <Menu.Item
+                            className={keepMenuItemClass}
+                            onClick={() => void grabImageText()}
+                          >
+                            {t('grabImageText')}
+                          </Menu.Item>
+                        )}
                         <Menu.Item
                           className={keepMenuItemClass}
                           onClick={() => setShowVersions(true)}
@@ -1580,6 +1665,12 @@ function EditorBody({
           </div>
 
           {isList && canEdit && !trashed && <ListIndentTip rows={note.items.length} />}
+          {canEdit && !trashed && <UndoRedoTip armed={undoTipArmed} />}
+          <div aria-live="polite" className="sr-only">
+            {announcements.map((a) => (
+              <p key={a.id}>{a.text}</p>
+            ))}
+          </div>
 
           {/* Mobile bottom bar: add / palette / format on the left, ⋮ right. */}
           {!trashed && (
@@ -1826,6 +1917,16 @@ function EditorBody({
                 toggleProtection();
               }}
             />
+            {canGrabImageText && (
+              <SheetItem
+                svg={documentScannerSvg}
+                label={t('grabImageText')}
+                onClick={() => {
+                  setSheet(null);
+                  void grabImageText();
+                }}
+              />
+            )}
             <SheetItem
               svg={historySvg}
               label={t('versionHistory')}

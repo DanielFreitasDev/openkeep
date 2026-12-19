@@ -1,4 +1,4 @@
-import type { Attachment, DrawingData, LinkPreview } from '@openkeep/shared';
+import type { Attachment, DrawingData, ImageTextResult, LinkPreview } from '@openkeep/shared';
 import { ApiError, api } from './api.js';
 import { clientId } from './client-id.js';
 
@@ -73,6 +73,17 @@ export const fetchDrawingData = (attachmentId: string) =>
 
 export const deleteAttachmentApi = (id: string) =>
   api<undefined>(`/api/attachments/${id}`, { method: 'DELETE' });
+
+/** Keep's "Grab image text": every image's words, in display order (read now if need be). */
+export const grabImageTextApi = (noteId: string) =>
+  api<ImageTextResult>(`/api/notes/${noteId}/image-text`, { method: 'POST' });
+
+/** Transcribe a recording again; answers `pending`, the words arrive by realtime. */
+export const requestTranscriptApi = (id: string) =>
+  api<Attachment>(`/api/attachments/${id}/transcript`, { method: 'POST' });
+
+export const removeTranscriptApi = (id: string) =>
+  api<Attachment>(`/api/attachments/${id}/transcript`, { method: 'DELETE' });
 
 export const fetchLinkPreview = (url: string) =>
   api<LinkPreview>(`/api/link-previews?url=${encodeURIComponent(url)}`);

@@ -1,9 +1,11 @@
-import type { DrawingData, FullNote } from '@openkeep/shared';
+import type { Attachment, DrawingData, FullNote } from '@openkeep/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../lib/api.js';
 import {
   deleteAttachmentApi,
+  removeTranscriptApi,
+  requestTranscriptApi,
   updateDrawingApi,
   uploadAttachment,
   uploadAudioApi,
@@ -128,5 +130,34 @@ export function useAttachmentMutations() {
     onError: uploadFailedToast,
   });
 
-  return { upload, uploadAudio, uploadFile, remove, uploadDrawing, updateDrawing };
+  /** A transcript action answers with the row as it now stands; it replaces the cached one. */
+  const replaceAttachment = (noteId: string, attachment: Attachment) =>
+    setNote(noteId, (n) => ({
+      attachments: n.attachments.map((a) => (a.id === attachment.id ? attachment : a)),
+    }));
+
+  const transcribe = useMutation({
+    mutationFn: ({ attachmentId }: { noteId: string; attachmentId: string }) =>
+      requestTranscriptApi(attachmentId),
+    onSuccess: (attachment, { noteId }) => replaceAttachment(noteId, attachment),
+    onError: () => show({ message: t('transcriptFailed') }),
+  });
+
+  const removeTranscript = useMutation({
+    mutationFn: ({ attachmentId }: { noteId: string; attachmentId: string }) =>
+      removeTranscriptApi(attachmentId),
+    onSuccess: (attachment, { noteId }) => replaceAttachment(noteId, attachment),
+    onError: () => show({ message: t('common:saveFailed') }),
+  });
+
+  return {
+    upload,
+    uploadAudio,
+    uploadFile,
+    remove,
+    uploadDrawing,
+    updateDrawing,
+    transcribe,
+    removeTranscript,
+  };
 }

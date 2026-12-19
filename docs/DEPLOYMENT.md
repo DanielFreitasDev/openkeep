@@ -76,6 +76,8 @@ Set `APP_URL` to the exact public origin — cookies are `Secure` when it is htt
 | `BACKUP_CRON`, `BACKUP_DIR`, `BACKUP_KEEP`, `BACKUP_TARGET` | Scheduled per-account export archives (see below). Unset `BACKUP_CRON` = no backup job. `BACKUP_TARGET=bucket` writes them to the S3 bucket. |
 | `STORAGE_DRIVER`, `S3_*` | Keep attachments in an S3-compatible bucket instead of on the volume (see "Attachment storage on S3 / MinIO"). Default `disk`. |
 | `WEBHOOK_ALLOW_PRIVATE_TARGETS` | Lets outgoing webhooks reach private/LAN addresses (see below). Off by default. |
+| `OCR_ENGINE`, `OCR_LANGUAGES`, `OCR_TESSERACT_PATH`, `OCR_TESSDATA_DIR`, `OCR_TIMEOUT_SECONDS` | Reading the text in pictures: "Grab image text" and search inside images (see "Reading pictures and recordings"). **On in the Docker image**; off elsewhere until `OCR_ENGINE=tesseract`. |
+| `TRANSCRIBE_URL`, `TRANSCRIBE_API_KEY`, `TRANSCRIBE_MODEL`, `TRANSCRIBE_LANGUAGE`, `TRANSCRIBE_TIMEOUT_SECONDS` | Transcribing recordings with a server you run or choose (see below). Off unless `TRANSCRIBE_URL` is set. |
 | `INBOUND_EMAIL_DOMAIN`, `INBOUND_SMTP_ENABLED`, `INBOUND_SMTP_HOST`, `INBOUND_SMTP_PORT`, `INBOUND_SMTP_TLS_KEY_FILE`, `INBOUND_SMTP_TLS_CERT_FILE`, `INBOUND_EMAIL_HTTP_SECRET`, `INBOUND_EMAIL_MAX_SIZE_MB`, `INBOUND_EMAIL_TRUSTED_RELAY` | Create a note by email (see "Receiving email" below). Off unless a domain **and** an adapter are set. |
 
 ## Single sign-on (OpenID Connect)
@@ -181,6 +183,36 @@ Each account keeps a list of allowed `From` addresses, seeded with its own email
 - **STARTTLS is only offered with your own certificate** (`INBOUND_SMTP_TLS_KEY_FILE` + `INBOUND_SMTP_TLS_CERT_FILE`, both or neither, PEM, a certificate for the MX host name). The SMTP library ships a built-in certificate whose private key is public; OpenKeep never uses it. Without files, mail arrives in clear text, which is what unencrypted-tolerant MX delivery does anyway; most senders upgrade opportunistically when STARTTLS is advertised.
 - The address is stored in clear text in `user_settings` (it has to stay copyable) and never appears in the settings document or the logs. Management routes are session-only, so a personal access token or the MCP server cannot read or rotate it.
 - A leaked address plus a guessed allowed sender can add notes to that account until rotated. The note limits, the sanitizer and the storage quota still apply; there is no per-account rate limit, so firewall the SMTP port to your relay when you have one.
+
+## Reading pictures and recordings (OCR and transcription)
+
+Both engines are instance configuration, and both run where you put them: no picture or recording is sent anywhere unless you name the place.
+
+**OCR (Keep's "Grab image text", search inside pictures).** OpenKeep runs the [Tesseract](https://tesseract-ocr.github.io/) command-line program on the server, one picture at a time, in the background after each upload (imports, email and pictures from before OCR was on are picked up by a per-minute pass, 30 at a time).
+
+- **Docker:** the image ships Tesseract 5 with the English, Portuguese and Spanish packs and sets `OCR_ENGINE=tesseract`. Set `OCR_ENGINE=off` to turn it off. Another language: build `FROM` the image, `USER root`, `RUN apk add --no-cache tesseract-ocr-data-<code>` (e.g. `deu`, `fra`), `USER openkeep`, and add the code to `OCR_LANGUAGES`.
+- **Native install:** `apt install tesseract-ocr tesseract-ocr-por tesseract-ocr-spa` (Debian/Ubuntu; `dnf install tesseract tesseract-langpack-por tesseract-langpack-spa` on Fedora), then `OCR_ENGINE=tesseract`. `OCR_TESSERACT_PATH` points at a binary off the `PATH`; `OCR_TESSDATA_DIR` at a folder of `.traineddata` packs you downloaded yourself (from `tesseract-ocr/tessdata_fast`).
+- `OCR_LANGUAGES` (default `por+eng`) is `+`-joined and ordered: the first pack is the primary model. Portuguese first keeps `ã`, `ç` and `õ` that the English model flattens to `a`, `c`, `o`. The image also ships `spa`: `por+eng+spa` reads `ñ` but, on the image's packs, turned "maçã" into "macá", so Spanish is opt-in (`spa+eng` for a Spanish-first instance; DECISIONS #51). Packs that are not installed are dropped with a warning at boot; if none is left, or the binary does not run, the server logs an error and starts **without** OCR.
+- Without OCR, the "Grab image text" item is not offered at all (a self-hosted instance should not show a control that cannot work), and pictures are not searched by their words.
+- Cost: one CPU thread per picture (`OMP_THREAD_LIMIT=1`), typically 0.5–3 s; `OCR_TIMEOUT_SECONDS` (default 60) abandons a run. A failed read is marked on the picture; "Grab image text" tries it again.
+
+**Audio transcription** *(an OpenKeep extra)*. Set `TRANSCRIBE_URL` to the full URL of an OpenAI-compatible `POST …/audio/transcriptions` endpoint. OpenKeep sends the recording as multipart `file` (named `recording.<ext>`, so the server picks the decoder), `model` (`TRANSCRIBE_MODEL`, default `whisper-1`; whisper.cpp ignores it), `response_format=json` and, if set, `language` (`TRANSCRIBE_LANGUAGE`, an ISO-639-1 code — set it when you know the language: auto-detection on short memos guesses wrong), and reads `{"text": …}`. `TRANSCRIBE_API_KEY` is sent as a Bearer token when the endpoint wants one; `TRANSCRIBE_TIMEOUT_SECONDS` (default 300) bounds each call. Recordings are never re-encoded by OpenKeep: browsers record WebM/Opus (Chrome), Ogg/Opus (Firefox) or MP4/AAC (Safari), so the engine must read those.
+
+The recommended self-hosted engine is [whisper.cpp](https://github.com/ggml-org/whisper.cpp)'s server, which needs no GPU:
+
+```sh
+# build: cmake -B build && cmake --build build -j --target whisper-server
+# model: ./models/download-ggml-model.sh small   (base is faster, small is far better on non-English)
+./build/bin/whisper-server -m models/ggml-small.bin --host 0.0.0.0 --port 8080 \
+  --inference-path /v1/audio/transcriptions --convert -l auto
+```
+
+```env
+TRANSCRIBE_URL=http://whisper:8080/v1/audio/transcriptions
+TRANSCRIBE_LANGUAGE=pt   # optional
+```
+
+`--convert` makes it decode WebM/Ogg/MP4 through `ffmpeg` (which must be on that machine); without it, whisper.cpp only reads WAV, MP3 and FLAC and browser recordings fail. `--inference-path` gives it the OpenAI path (its default `/inference` also works: put that path in `TRANSCRIBE_URL`). faster-whisper-server, LocalAI or a hosted API work the same way — a hosted API means the recordings leave your server, which is your call to make. A local binary as engine is not supported: one long-running server keeps the model in memory and the API free of an audio stack. Transcripts show under the player only for accounts with OpenKeep extras on, but are searched for everyone; a failure is marked on the recording and can be retried from there.
 
 ## Administration
 

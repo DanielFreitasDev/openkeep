@@ -1,5 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
 import { EMAIL_ENV } from './tests/inbound-email-env.js';
+import {
+  MEDIA_ENV,
+  STUB_TRANSCRIPT,
+  TRANSCRIBE_STUB_PORT,
+  TRANSCRIBE_STUB_URL,
+} from './tests/media-env.js';
 
 /**
  * The stack's ports. Defaults match `pnpm dev`; OPENKEEP_API_PORT,
@@ -65,11 +71,23 @@ export default defineConfig({
   ],
   webServer: [
     {
+      // The transcription engine the API is pointed at (see media-env.ts).
+      command: 'node tests/transcribe-stub.ts',
+      url: `${TRANSCRIBE_STUB_URL}/healthz`,
+      env: {
+        TRANSCRIBE_STUB_PORT: String(TRANSCRIBE_STUB_PORT),
+        TRANSCRIBE_STUB_TEXT: STUB_TRANSCRIPT,
+      },
+      reuseExistingServer: !process.env.CI,
+      timeout: 30_000,
+    },
+    {
       command: 'pnpm --filter @openkeep/server dev',
       url: `http://localhost:${apiPort}/api/healthz`,
       // The note-by-email receiver is instance configuration: its HTTP adapter
       // (no port to fight over) lets email-to-note.spec.ts deliver a message.
-      env: { PORT: apiPort, ...EMAIL_ENV },
+      // So are the media engines: Tesseract for OCR, the stub for transcripts.
+      env: { PORT: apiPort, ...EMAIL_ENV, ...MEDIA_ENV },
       reuseExistingServer: !process.env.CI,
       cwd: '..',
       timeout: 60_000,

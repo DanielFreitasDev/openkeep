@@ -12,7 +12,7 @@ By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md). Se
 
 ## Development setup
 
-Prerequisites: [mise](https://mise.jdx.dev), which pins Node 24 and pnpm 11, and Docker with Compose v2.
+Prerequisites: [mise](https://mise.jdx.dev), which pins Node 24 and pnpm 11, Docker with Compose v2, and the Tesseract OCR command line (`apt install tesseract-ocr tesseract-ocr-por tesseract-ocr-spa`; the OCR tests and `ocr.spec.ts` run it for real, and accept the English pack alone).
 
 ```sh
 git clone https://github.com/DanielFreitasDev/openkeep.git

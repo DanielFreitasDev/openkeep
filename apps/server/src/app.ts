@@ -24,6 +24,9 @@ import { registerInboundEmailRoutes } from './modules/inbound-email/routes.js';
 import { registerItemRoutes } from './modules/items/routes.js';
 import { registerLabelRoutes } from './modules/labels/routes.js';
 import { registerLinkPreviewRoutes } from './modules/link-preview/routes.js';
+import { NO_ENGINES } from './modules/media-text/engines.js';
+import { registerMediaTextRoutes } from './modules/media-text/routes.js';
+import type { MediaText } from './modules/media-text/service.js';
 import { registerNotesRoutes } from './modules/notes/routes.js';
 import { registerOAuthRoutes } from './modules/oauth/routes.js';
 import { registerProtectionRoutes } from './modules/protection/routes.js';
@@ -57,6 +60,11 @@ export interface AppDeps {
   enqueueWebhook?: EnqueueWebhook;
   /** In-process realtime registry (created here when absent). */
   realtime?: Realtime;
+  /**
+   * OCR and transcription engines, and the queue that feeds them (pg-boss in
+   * prod). Absent means this instance reads no media.
+   */
+  mediaText?: MediaText;
 }
 
 export type App = Awaited<ReturnType<typeof buildApp>>;
@@ -89,6 +97,7 @@ export async function buildApp(config: Config, deps: AppDeps) {
   const metrics = config.METRICS_ENABLED ? createMetrics() : undefined;
   await app.register(rateLimit, { global: false });
   const realtime = deps.realtime ?? new Realtime();
+  const mediaText: MediaText = deps.mediaText ?? { engines: NO_ENGINES, enqueue: async () => {} };
   app.decorate('realtime', realtime);
   app.decorate('metrics', metrics);
   if (metrics) registerMetrics(app, config, metrics, () => realtime.connectionCount());
@@ -138,6 +147,10 @@ export async function buildApp(config: Config, deps: AppDeps) {
       // Read per request, not at boot: the admin panel flips this at runtime
       // and the login page is what has to stop offering the form.
       signupEnabled: (await getInstanceSettings(deps.db)).signupEnabled,
+      media: {
+        ocr: mediaText.engines.ocr !== null,
+        transcription: mediaText.engines.transcriber !== null,
+      },
     }),
   );
 
@@ -157,7 +170,8 @@ export async function buildApp(config: Config, deps: AppDeps) {
   registerItemRoutes(app, deps.db, realtime);
   registerLabelRoutes(app, deps.db, realtime);
   registerSearchRoutes(app, deps.db);
-  await registerAttachmentRoutes(app, deps.db, deps.storage, realtime, config);
+  await registerAttachmentRoutes(app, deps.db, deps.storage, realtime, config, mediaText);
+  registerMediaTextRoutes(app, deps.db, deps.storage, realtime, mediaText);
   registerLinkPreviewRoutes(app, deps.db, deps.enqueueLinkPreview ?? (async () => {}));
   registerReminderRoutes(app, deps.db, config, realtime);
   registerCalendarRoutes(app, deps.db, config);

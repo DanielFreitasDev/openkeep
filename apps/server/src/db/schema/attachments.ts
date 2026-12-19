@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   bigint,
   check,
+  customType,
   index,
   integer,
   jsonb,
@@ -11,6 +12,12 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { notes } from './notes.js';
+
+const tsvector = customType<{ data: string }>({
+  dataType() {
+    return 'tsvector';
+  },
+});
 
 /** Files on notes. Display order = created_at (Keep parity). */
 export const attachments = pgTable(
@@ -38,12 +45,39 @@ export const attachments = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     /** Bumped when a drawing is re-saved — clients cache-bust file/thumb URLs with it. */
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /**
+     * The words in the attachment, read by an instance engine: the text found
+     * in an image (OCR) or the transcript of a recording. One line per line.
+     */
+    text: text(),
+    /**
+     * null = never attempted (the background pass picks these up while an
+     * engine is configured); pending / done / failed; removed = a transcript
+     * taken away on purpose, which nothing brings back unasked.
+     */
+    textStatus: text(),
+    /** When `textStatus` last changed — how a pending row whose worker died is noticed. */
+    textUpdatedAt: timestamp({ withTimezone: true }),
+    /** The text's share of the note's search: the note matches when one of these does. */
+    searchTsv: tsvector().generatedAlwaysAs(
+      sql`setweight(to_tsvector('openkeep', coalesce(text, '')), 'C')`,
+    ),
   },
   (t) => [
     check('attachments_kind_check', sql`${t.kind} in ('image', 'audio', 'drawing', 'file')`),
     // A file is the only kind whose name is content: nothing else identifies it.
     check('attachments_filename_check', sql`(${t.kind} <> 'file') = (${t.filename} is null)`),
+    check(
+      'attachments_text_status_check',
+      sql`${t.textStatus} in ('pending', 'done', 'failed', 'removed')`,
+    ),
+    check('attachments_text_len_check', sql`char_length(${t.text}) <= 20000`),
     index('attachments_note_idx').on(t.noteId, t.createdAt),
+    index('attachments_search_idx').using('gin', t.searchTsv),
+    // The background pass's queue: media nobody has read yet.
+    index('attachments_text_backlog_idx')
+      .on(t.createdAt)
+      .where(sql`${t.textStatus} is null and ${t.kind} in ('image', 'audio')`),
   ],
 );
 

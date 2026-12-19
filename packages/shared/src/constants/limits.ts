@@ -33,6 +33,11 @@ export const LIMITS = {
    */
   labelPathMax: 1_024,
   attachmentsPerNoteMax: 25,
+  /**
+   * Characters of text kept per attachment (OCR of an image, transcript of a
+   * recording) — the body's own ceiling, so grabbing it can always fit.
+   */
+  attachmentTextMax: 20_000,
   collaboratorsPerNoteMax: 20,
   /** Upload caps: ~10 MB and 25 megapixels per image. */
   imageMaxBytes: 10 * 1024 * 1024,

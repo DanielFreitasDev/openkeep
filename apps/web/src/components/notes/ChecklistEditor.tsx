@@ -5,6 +5,7 @@ import {
 } from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 import type { DragLocationHistory } from '@atlaskit/pragmatic-drag-and-drop/types';
 import type { FullNote, NoteItem, PatchItemInput } from '@openkeep/shared';
+import { LIMITS, positionBetween } from '@openkeep/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   useCallback,
@@ -93,6 +94,8 @@ export interface ChecklistHandle {
   selectItem: (delta: 1 | -1) => void;
   /** `Shift+N` / `Shift+P`: move the selected item one slot. */
   moveItem: (delta: 1 | -1) => void;
+  /** New unchecked rows after the last one, as one undo step ("Grab image text"). */
+  appendItems: (texts: readonly string[]) => void;
 }
 
 /** Rows → the shape an undo step remembers (no server ids: see field-history). */
@@ -616,6 +619,26 @@ export function ChecklistEditor({
       restore,
       selectItem,
       moveItem,
+      appendItems: (texts) => {
+        if (texts.length === 0) return;
+        const current = toHistoryItems(rowsRef.current);
+        let after = [...rowsRef.current].sort(byPosition).at(-1)?.position ?? null;
+        const added = texts.map((text): HistoryItem => {
+          const position = positionBetween(after, null);
+          after = position;
+          return {
+            key: crypto.randomUUID(),
+            text: text.slice(0, LIMITS.itemTextMax),
+            checked: false,
+            indent: 0,
+            position,
+          };
+        });
+        // Restore already knows how to create the rows it is missing; marking
+        // the change first is what makes it one step for undo.
+        pendingStepRef.current = { key: null };
+        restore([...current, ...added]);
+      },
       uncheckAll: () => {
         dirtiedRef.current = true;
         pendingStepRef.current = { key: null };

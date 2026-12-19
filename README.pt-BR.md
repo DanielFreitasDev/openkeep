@@ -210,7 +210,7 @@ A documentação do projeto está em inglês.
 
 ## 🗺 Próximos passos
 
-Na fila: transcrição opcional de áudio, OCR ("Grab image text"), classificação automática, um assistente de listas opcional com IA, mosaico nativo em CSS quando os navegadores suportarem, e edição offline completa (local-first). O backlog vivo está em [`docs/ROADMAP.md`](docs/ROADMAP.md).
+Na fila: classificação automática, um assistente de listas opcional com IA, mosaico nativo em CSS quando os navegadores suportarem, e edição offline completa (local-first). O backlog vivo está em [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## 🤝 Como contribuir
 

@@ -20,12 +20,12 @@ brackets, of pixels off by more than 40/255), same data in both apps.
 
 | Count | Total | Detail |
 |---|---|---|
-| Matrix rows | 111 | matrix-visual-functional: 107, matrix-visual: 4 |
-| Visual parity | 111 | validated 103, partial 0, pending 0, divergent 4, blocked 0, not stated 4 |
-| Functional parity | 111 | validated 93, partial 3, pending 1, divergent 3, blocked 0, not stated 11 |
+| Matrix rows | 117 | matrix-visual-functional: 113, matrix-visual: 4 |
+| Visual parity | 117 | validated 106, partial 0, pending 3, divergent 4, blocked 0, not stated 4 |
+| Functional parity | 117 | validated 98, partial 3, pending 2, divergent 3, blocked 0, not stated 11 |
 | Texts (wording rows) |  12 | fixed 11, deliberate 1, pinned by a test file 11 |
-| Tests |  30 | distinct test files cited; 60 records cite one, 30 only a manual proof, 29 only a generic claim, 19 none |
-| Roadmap |  71 | done 55, open 16 |
+| Tests |  34 | distinct test files cited; 66 records cite one, 30 only a manual proof, 29 only a generic claim, 19 none |
+| Roadmap |  71 | done 57, open 14 |
 
 <!-- parity:summary:end -->
 
@@ -272,6 +272,19 @@ already shared, 50 English twins matched; the rest are fixed and pinned in
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | PROMO-01 | Notes | Dark theme never enabled | Load | "O tema escuro está disponível" card (Entendi / Ativar) at the head of the grid: 32px under the composer (20 below 600px), two columns wide, 24px above the sections; Google Sans 16/24 medium title, Roboto 14/20 #3c4043 words, 64px picture | Same; turning dark on anywhere retires it; the picture is OpenKeep's own; two of today's 16px-gutter columns (496px) where the old capture shows 488 (an 8px gutter Keep no longer uses); English wording read off Keep on a new English account (2026-12-19): "Dark theme is here", "Enjoy a more comfortable reading experience. Toggle it on or off in Settings.", "Got it", "Turn it on" | observed | title, words, buttons and corner 0.00%; top, caption and first card on Keep's pixels at 1280 and 480 | P3 | `notes/DarkThemePromo.tsx`, `routes/_shell/index.tsx`, `grid/NotesGrid.tsx` | `tips.spec.ts`, `a11y.spec.ts` | validated (artwork declared) | validated |
 | PROMO-02 | Editor | First note opened | Open | "Novidade! Os lembretes agora estão no Google Tarefas" banner | Not applicable | observed | integration (Google Tasks) | P3 | — | — | validated (integration) | validated (integration) |
+
+## Pictures and recordings (OCR, transcription)
+
+Measured on keep.google.com (pt-BR account, 2026-12-19) on a note whose image holds four lines of Portuguese.
+
+| ID | Screen | Precondition | Action | Expected (Keep) | Current (OpenKeep) | Evidence | Difference | Priority | Files | Test | Visual | Functional |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| MEDIA-01 | Editor "More" | Note with an image | Click More | Adicionar marcador, Adicionar desenho, Fazer uma cópia, Mostrar caixas de seleção, **Capturar texto da imagem**, Copiar para o Google Docs, Histórico de versões, rule, Excluir nota; no item without an image | Same items and order (without "Copy to Google Docs", EDIT-08); "Grab image text" only on a note with an image, for editors, and only when the instance runs an OCR engine (on in the Docker image) | observed | English wording "Grab image text" provisional; a self-hosted instance without OCR hides the item | P2 | `notes/EditorModal.tsx` | `ocr.spec.ts` | pending | validated |
+| MEDIA-02 | Editor | Note with an image of 4 lines of text | Click "Capturar texto da imagem" | Within seconds the 4 lines are appended to the END of the body, one paragraph per line, accents intact; screen reader: "Texto da imagem capturado", then "Novo texto adicionado ao final"; undo becomes available | Same, through the editor (saved, synced, versioned, Ctrl+Z); all images in display order (oldest first); a list note gets one new item per line; repeating inserts again | observed | Deliberate: `ç`/`ã` depend on the Portuguese pack being first in `OCR_LANGUAGES` (DECISIONS #51); EN announcements provisional ("Image text grabbed", "New text added to the end") | P2 | `notes/EditorModal.tsx`, `notes/ChecklistEditor.tsx`, `modules/media-text/` | `ocr.spec.ts`, `media-text.test.ts` | validated | validated |
+| MEDIA-03 | Editor | First grab on the account | Grab image text | One-time blue band under the bar: "Você pode desfazer e refazer as alterações com Ctrl + Z e Ctrl + Y." with "Entendi" | Same band as the list-indent tip (`TipBand`), new tip id `undo-redo`, dismissed per account | observed | English wording provisional ("You can undo and redo changes with Ctrl + Z and Ctrl + Y.") | P3 | `notes/UndoRedoTip.tsx`, `notes/TipBand.tsx` | `ocr.spec.ts` | pending | validated |
+| MEDIA-04 | Search | Image uploaded, no action taken | Search a word that exists only in the image | The note is found about a minute after the upload | Found a few seconds after the upload (a background job reads every image), accent-insensitive, on the server FTS and in the client search; deleting the image removes it; never across accounts | observed | Deliberate: read within seconds, where Keep takes about a minute | P2 | `modules/media-text/`, `modules/search/routes.ts`, `lib/note-selectors.ts` | `ocr.spec.ts`, `media-text.test.ts` | validated | validated |
+| MEDIA-05 | Editor | Image without text, or the engine fails | Grab image text | (not measured) | Snackbar "No text found in the image" / "Couldn't grab the image text" plus the same words in the editor's live region; nothing inserted | unverified | Keep's message not observed | P3 | `notes/EditorModal.tsx` | `ocr.spec.ts` | pending | pending |
+| MEDIA-06 | Editor | Note with a recording | Open the note | Keep web shows no transcript (and cannot record) | With extras: "Show transcript" under the player (words, "Transcribing…", failure with "Try again", "Remove transcript"); off: nothing. Transcripts come from the engine the instance names (`TRANSCRIBE_URL`) and are searched for everyone | observed | Deliberate extra (Keep web has no transcription) | P3 | `notes/AudioTranscript.tsx`, `modules/media-text/` | `transcription.spec.ts`, `media-text.test.ts` | validated (extra) | validated (extra) |
 
 ## OpenKeep extras switch
 

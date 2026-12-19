@@ -31,6 +31,8 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Chrome keeps subpixel text in a popup only over an opaque background of its own](docs/learning/gotcha-chrome-subpixel-text-layers.md) — modal backdrops, shadows, round clips and half pixels turn Keep-matching text greyscale.
 - [Adding smtp-server and mailparser has three traps](docs/learning/gotcha-inbound-email-dependencies.md) — pnpm whitelists brand-new releases past the age gate, the default STARTTLS certificate's key is public, and both ship their own types.
 - [Tailwind 4's `leading-normal` is 1.5, not CSS `normal`](docs/learning/gotcha-tailwind-leading-normal.md) — use `leading-[normal]` where Keep's line-height reads normal.
+- [OCR language order and speech-model size decide accuracy](docs/learning/gotcha-media-engine-accuracy.md) — the first Tesseract pack is primary (`por` first keeps `ã`/`ç`); test whisper with `small` and a language.
+- [The snackbar is silent while the editor dialog is open](docs/learning/gotcha-snackbar-silent-under-modal.md) — the modal hides it from assistive tech; announce in the dialog's live region too.
 - [Testing the browser extension: permission prompt, menus, headless](docs/learning/gotcha-extension-e2e-prompt-and-headless.md) — the e2e uses a test build with granted hosts and exposed handlers; `channel: 'chromium'` for headless.
 - [A missing translation falls back to English without a sound](docs/learning/gotcha-i18n-silent-english-fallback.md) — the missing-key warning, the parity test and the optional `_many` plural form.
 - [`outline-none` plus `focus-visible:outline-2` draws no ring in Tailwind 4](docs/learning/gotcha-tailwind-outline-none-hides-focus-ring.md) — the style stays `none`; drop `outline-none`.

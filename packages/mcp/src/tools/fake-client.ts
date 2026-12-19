@@ -620,6 +620,8 @@ export class FakeOpenKeepClient implements OpenKeepClient {
       width: null,
       height: null,
       photoAttachmentId: null,
+      text: null,
+      textStatus: null,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       ...partial,

@@ -78,6 +78,7 @@ Real Keep migrated reminders to Google Tasks (Oct 2025). OpenKeep implements the
 ## Search
 
 - Full-text over title + body + list items; English + Portuguese stemming-free word-prefix matching, accent-insensitive.
+- **Words inside pictures** (Keep parity): every image is read by the instance's OCR engine in the background after it is uploaded (or imported, or emailed in), and its text joins the note's search — on the server and in the browser — so a note is found by a word only its photo holds. Deleting the picture takes its words out of the search. A recording's transcript (below) is searched the same way.
 - Focusing the search box shows Keep's filter cards, each offering only what the notes carry: **Types** (Reminders, Lists, Images, Drawings, URLs, Audio — a tile only when a note has that kind of content), **Labels** in use, **People**, and **Colors** once any note has one (the default joins them as its own swatch). Keep's **Things** card classifies notes with Google's models and is not reproduced *(deferred — see the roadmap)*. The Files type and the operators card are OpenKeep extras.
 - Search operators typed in the box *(divergence — Keep has none; the help card needs OpenKeep extras)*: `label:`, `color:`, `has:`, `is:pinned|archived`, `before:`/`after:` and `-` to exclude; each one becomes a chip that removes itself from the query.
 - Archived notes included, under the board's "ARCHIVE" caption ("ARQUIVADAS" in Portuguese); trashed excluded. Matched words are marked in Keep's #fdd663 yellow.
@@ -88,6 +89,8 @@ Real Keep migrated reminders to Google Tasks (Oct 2025). OpenKeep implements the
 
 - Multiple images per note, stacked above the title; upload validation (magic bytes; ~10 MB, 25 MP caps); server thumbnails; delete on hover.
 - Audio attachments: playback, plus in-browser recording *(divergence — Keep records only on Android)* from the editor toolbar, the mobile "Add to note" sheet and the FAB, with a Stop/Discard bar and a 10-minute ceiling per take.
+- **Grab image text** (Keep parity): the editor's More menu offers it on a note with a picture, between "Show checkboxes" and "Version history". It appends the text of every image on the note (oldest picture first, the stack's order) to the **end** of the body, one paragraph per line read — or one new item per line in a list — through the normal edit path, so it saves, syncs, lands in the version history and is undone with Ctrl+Z. A screen reader hears "Image text grabbed" and "New text added to the end"; the first time, Keep's blue band explains undo and redo ("You can undo and redo changes with Ctrl + Z and Ctrl + Y.", dismissed per account). A picture without text says so and inserts nothing; an engine failure says so too. The OCR engine is instance configuration (Tesseract, on in the Docker image): with none, the item is not offered.
+- **Audio transcripts** *(divergence — an OpenKeep extra; Keep web shows none)*: with a transcription engine configured on the instance (any OpenAI-compatible `/v1/audio/transcriptions` server, e.g. whisper.cpp), every recording is transcribed in the background and its words are searchable. With OpenKeep extras on, "Show transcript" under the player reveals the words, "Transcribing…" while it runs, or the failure with "Try again"; editors can "Remove transcript" (it stays removed until they ask for it again).
 - Any other file *(divergence — Keep carries images and audio only)*: PDF, Word/Excel/PowerPoint (both the OOXML and the legacy formats), OpenDocument, epub, zip and text files, up to 25 MB and 25 attachments per note. Attach from the editor toolbar or the mobile "Add to note" sheet; the note shows a download chip next to the link previews, and files ride along to the public link page and the export archive. The type is decided by the bytes (the extension only names which format inside the container), and downloads are always downloads — nothing is rendered on the app's own origin.
 
 ## Drawings
@@ -168,7 +171,7 @@ Keep's map, as its `?` / `Ctrl+/` dialog lists it (same layout and wording): `j/
 
 ## Post-1.0 roadmap
 
-Optional audio transcription · OCR "Grab image text" · "Things" auto-classification · optional LLM "Help me create a list" · native `display: grid-lanes` masonry when cross-browser · full local-first offline.
+"Things" auto-classification · optional LLM "Help me create a list" · native `display: grid-lanes` masonry when cross-browser · full local-first offline.
 
 ## Out of scope
 
