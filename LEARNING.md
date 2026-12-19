@@ -47,6 +47,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [AWS SDK v3 defaults and S3-compatible servers](docs/learning/gotcha-s3-compatible-servers.md) — `WHEN_REQUIRED` checksums, path-style, endpoint validation, the release-age gate.
 - [Better Auth 1.7's OAuth provider has five traps for an MCP server](docs/learning/gotcha-better-auth-17-oauth-provider.md) — `disableJwtPlugin` for revocable tokens, `_v2` tables, the Basic shim, cookie POSTs need Origin, HTTPS-only resource.
 - [A cancelled passkey sheet is NotAllowedError; e2e needs the port variables](docs/learning/gotcha-webauthn-cancel-and-e2e-ports.md) — map `ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY` to "cancelled"; unexported ports reuse another checkout's stack.
+- [Starting containers aborts Chromium's requests mid-run](docs/learning/gotcha-docker-churn-aborts-chromium-requests.md) — `ERR_NETWORK_CHANGED` breaks local e2e ("Failed to fetch dynamically imported module") while Testcontainers runs; keep e2e and integration tests apart.
 
 ## Architecture decisions
 

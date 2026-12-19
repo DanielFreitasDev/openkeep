@@ -16,8 +16,12 @@ import {
 const apiPort = process.env.OPENKEEP_API_PORT ?? '3000';
 const webURL = `http://localhost:${process.env.OPENKEEP_WEB_PORT ?? '5173'}`;
 const previewURL = `http://localhost:${process.env.OPENKEEP_PREVIEW_PORT ?? '4173'}`;
-/** The stand-in AI provider (`stub-ai.mjs`) the API server is pointed at. */
-const aiStubPort = process.env.OPENKEEP_AI_STUB_PORT ?? '3999';
+/**
+ * The stand-in AI provider (`stub-ai.mjs`) the API server is pointed at. It
+ * sits next to the API's port (3999 by default), like the other stubs, so a
+ * second worktree's run neither reuses this one's stub nor stops it mid-run.
+ */
+const aiStubPort = process.env.OPENKEEP_AI_STUB_PORT ?? String(Number(apiPort) + 999);
 
 /**
  * The AI provider the API server runs against: the stub, with thresholds and
