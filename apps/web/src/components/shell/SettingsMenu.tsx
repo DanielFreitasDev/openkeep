@@ -1,16 +1,14 @@
 import { Menu } from '@base-ui/react/menu';
 import { useTranslation } from 'react-i18next';
 import settingsSvg from '../../assets/icons/settings.svg?raw';
+import { APP_DOWNLOADS_URL, FEEDBACK_URL, HELP_URL } from '../../lib/links.js';
 import { isDarkEffective, useUiStore } from '../../stores/ui.js';
 import { Icon } from '../Icon.js';
 import { headerButtonClass } from '../IconButton.js';
 import { keepMenuItemClass, keepMenuPopupClass } from '../menu-styles.js';
 
-const FEEDBACK_URL = 'https://github.com/DanielFreitasDev/openKeep/issues/new/choose';
 /** Keep's Help opens its help center; ours is the project documentation. */
-const HELP_URL = 'https://github.com/DanielFreitasDev/openKeep#readme';
 /** Keep links its store apps; OpenKeep installs as a PWA from the browser. */
-const APP_DOWNLOADS_URL = 'https://github.com/DanielFreitasDev/openKeep#-made-for-your-phone-too';
 
 export function SettingsMenu() {
   const { t } = useTranslation('shell');

@@ -468,9 +468,8 @@ export function ChecklistEditor({
     [selectableNow],
   );
 
-  const moveItem = useCallback(
-    (delta: 1 | -1) => {
-      const key = selectedKeyRef.current;
+  const moveRow = useCallback(
+    (key: string | null, delta: 1 | -1) => {
       if (readOnly || !key) return;
       const rows = rowsRef.current;
       const row = rows.find((r) => r.key === key);
@@ -487,6 +486,23 @@ export function ChecklistEditor({
       patchServer(key, patch);
     },
     [readOnly, moveCheckedToBottom, patchServer],
+  );
+  const moveItem = useCallback(
+    (delta: 1 | -1) => moveRow(selectedKeyRef.current, delta),
+    [moveRow],
+  );
+
+  /** Keep's Ctrl+O / Ctrl+P: the caret to the next or previous item on screen. */
+  const focusRelative = useCallback(
+    (key: string, delta: 1 | -1) => {
+      const onScreen = selectableNow();
+      const target = onScreen[onScreen.findIndex((r) => r.key === key) + delta];
+      const el = target && inputRefs.current.get(target.key);
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    },
+    [selectableNow],
   );
 
   /**
@@ -840,6 +856,8 @@ export function ChecklistEditor({
           onRemove={removeRow}
           onSplit={splitRow}
           onMergePrev={mergeIntoPrevious}
+          onFocusRelative={focusRelative}
+          onMoveRow={moveRow}
           onEdit={editSelected}
           onSelect={extras ? selectRow : undefined}
           onDeselect={deselect}
@@ -889,6 +907,8 @@ export function ChecklistEditor({
                 onRemove={removeRow}
                 onSplit={splitRow}
                 onMergePrev={mergeIntoPrevious}
+                onFocusRelative={focusRelative}
+                onMoveRow={moveRow}
                 onEdit={editSelected}
                 onSelect={extras ? selectRow : undefined}
                 onDeselect={deselect}
@@ -919,6 +939,10 @@ interface RowProps {
   onRemove: (key: string, focusPrev?: boolean) => void;
   onSplit: (key: string, caret: number) => void;
   onMergePrev: (key: string) => void;
+  /** Keep's Ctrl+O / Ctrl+P. */
+  onFocusRelative: (key: string, delta: 1 | -1) => void;
+  /** Keep's Ctrl+Shift+O / Ctrl+Shift+P. */
+  onMoveRow: (key: string, delta: 1 | -1) => void;
   onEdit: (key: string) => void;
   /** Escape steps out of the field onto the item; absent, Escape closes the note. */
   onSelect?: (key: string) => void;
@@ -942,6 +966,8 @@ function Row({
   onRemove,
   onSplit,
   onMergePrev,
+  onFocusRelative,
+  onMoveRow,
   onEdit,
   onSelect,
   onDeselect,
@@ -1074,6 +1100,17 @@ function Row({
         }`}
         onChange={(e) => onText(row.key, e.target.value)}
         onKeyDown={(e) => {
+          // Keep's list keys work while typing: Ctrl+O / Ctrl+P go to the next
+          // or previous item, and with Shift move this one (O up, P down).
+          const letter = e.key.toLowerCase();
+          if ((e.ctrlKey || e.metaKey) && !e.altKey && (letter === 'o' || letter === 'p')) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.shiftKey) {
+              if (!readOnly) onMoveRow(row.key, letter === 'o' ? -1 : 1);
+            } else onFocusRelative(row.key, letter === 'o' ? 1 : -1);
+            return;
+          }
           if (readOnly || row.checked) return;
           const el = e.currentTarget;
           if (e.key === 'Escape') {

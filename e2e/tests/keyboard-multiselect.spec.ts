@@ -20,13 +20,16 @@ test('keyboard-only journey: ? help, j/k focus, Enter open, Ctrl+Enter close, e 
   await composeNote(page, { title: 'Second note', body: 'two' });
   await page.getByRole('button', { name: 'Refresh' }).focus(); // blur composer
 
-  // ? opens the shortcuts dialog straight from the shared registry.
+  // ? opens Keep's shortcuts dialog, with Keep's rows and keys.
   await page.keyboard.press('Shift+Slash');
   await expect(page.getByRole('dialog').getByText('Keyboard shortcuts')).toBeVisible();
-  // The list-item keys are advertised again now that they exist.
-  await expect(page.getByRole('dialog').getByText('Navigate to next list item')).toBeVisible();
   await expect(
-    page.getByRole('dialog').getByText('Move list item to previous position'),
+    page.getByRole('row', { name: 'Navigate to next/previous list item Ctrl + o / p' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('row', {
+      name: 'Move list item to next/previous position Ctrl + Shift + o / p',
+    }),
   ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);

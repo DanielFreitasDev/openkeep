@@ -349,11 +349,17 @@ function EditorBody({
     () => ({
       // Find in the note is an OpenKeep extra; without it Ctrl+F stays the
       // browser's, as in Keep.
-      ...(extras ? { 'mod+f': () => openFindRef.current() } : {}),
-      n: () => checklistRef.current?.selectItem(1),
-      p: () => checklistRef.current?.selectItem(-1),
-      'shift+n': () => checklistRef.current?.moveItem(1),
-      'shift+p': () => checklistRef.current?.moveItem(-1),
+      // The non-typing item selection (n/p, Shift+N/P) is an extra as well;
+      // Keep's own list keys are Ctrl+O/P, handled in the items.
+      ...(extras
+        ? {
+            'mod+f': () => openFindRef.current(),
+            n: () => checklistRef.current?.selectItem(1),
+            p: () => checklistRef.current?.selectItem(-1),
+            'shift+n': () => checklistRef.current?.moveItem(1),
+            'shift+p': () => checklistRef.current?.moveItem(-1),
+          }
+        : {}),
     }),
     [extras],
   );
@@ -410,6 +416,7 @@ function EditorBody({
   });
   const [notePicker, setNotePicker] = useState(false);
   const [showShare, setShowShare] = useState(false);
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
   // Keep swaps the editor for its Collaborators dialog, at the editor's top;
   // the extras dialog opens over the editor instead.
   const keepShareOver = showShare && !extras && !isPhoneLayout();
@@ -1083,9 +1090,26 @@ function EditorBody({
               e.preventDefault();
               e.stopPropagation();
               flushAndClose();
-            } else if (e.ctrlKey && e.shiftKey && e.key === '8' && canEdit) {
+            } else if (
+              e.ctrlKey &&
+              e.shiftKey &&
+              (e.key === '8' || e.key === '9' || e.code === 'Digit8' || e.code === 'Digit9') &&
+              canEdit
+            ) {
+              // Keep toggles note ↔ list with Ctrl+Shift+8 or Ctrl+Shift+9.
               e.preventDefault();
               isList ? hideCheckboxes.request() : m.convert.mutate({ id: note.id, to: 'list' });
+            } else if ((e.ctrlKey || e.metaKey) && e.key === '\\' && canEdit && editor) {
+              // Keep's Ctrl+\: clear the formatting where the caret is.
+              e.preventDefault();
+              editor.chain().focus().unsetAllMarks().clearNodes().run();
+            } else if (
+              (e.altKey && e.key === 'F10') ||
+              ((e.ctrlKey || e.metaKey) && e.altKey && e.code === 'KeyT')
+            ) {
+              // Keep's Alt+F10 / Ctrl+Alt+T: to the note's toolbar.
+              e.preventDefault();
+              toolbarRef.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus();
             } else if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key)) {
               const dir = e.key.toLowerCase() === 'y' || e.shiftKey ? 'redo' : 'undo';
               const inBody = editor?.view.dom.contains(e.target as Node) === true;
@@ -1263,7 +1287,10 @@ function EditorBody({
 
           {showFormatBar && canEdit && editor && <FormatBar editor={editor} />}
 
-          <div className={`my-1 flex flex-none items-center ${trashed ? 'px-2' : 'max-md:hidden'}`}>
+          <div
+            ref={toolbarRef}
+            className={`my-1 flex flex-none items-center ${trashed ? 'px-2' : 'max-md:hidden'}`}
+          >
             {trashed ? (
               <>
                 <span className="pl-2 text-on-surface-variant text-sm">

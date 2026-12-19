@@ -2,6 +2,7 @@ import { positionBetween } from '@openkeep/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useMemo } from 'react';
+import { FEEDBACK_URL } from '../lib/links.js';
 import { focusNoteCard } from '../lib/note-focus.js';
 import { notesQuery } from '../lib/notes-api.js';
 import { patchSettings, settingsQuery } from '../lib/queries.js';
@@ -74,6 +75,8 @@ export function useAppKeys() {
       },
       '?': () => useUiStore.getState().setActiveDialog('shortcuts'),
       'mod+/': () => useUiStore.getState().setActiveDialog('shortcuts'),
+      // Keep's @: send feedback, as the gear menu's item does.
+      '@': () => window.open(FEEDBACK_URL, '_blank', 'noreferrer'),
       'mod+g': () => {
         const settings = queryClient.getQueryData(settingsQuery.queryKey);
         const next = settings?.viewMode === 'grid' ? 'list' : 'grid';
