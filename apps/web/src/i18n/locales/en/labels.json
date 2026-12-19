@@ -20,5 +20,7 @@
   "addLabel": "Add label",
   "changeLabels": "Change labels",
   "removeLabel": "Remove label {{name}}",
-  "emptyLabelView": "No notes with this label yet"
+  "emptyLabelView": "No notes with this label yet",
+  "createLabelAction": "Create label",
+  "deleteLabelConfirm": "We’ll delete this label and remove it from all of your notes. Your notes won’t be deleted."
 }

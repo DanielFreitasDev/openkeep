@@ -4,6 +4,7 @@ import { labelPathMap } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { useExtras } from '../../hooks/use-extras.js';
 import { useLabelMutations } from '../../hooks/use-label-mutations.js';
 import { labelsQuery } from '../../lib/labels-api.js';
 import { Icon } from '../Icon.js';
@@ -26,6 +27,7 @@ export function LabelChips({
   const { t } = useTranslation('labels');
   const { data: labels } = useQuery(labelsQuery);
   const navigate = useNavigate();
+  const extras = useExtras();
 
   if (labelIds.length === 0 || !labels) return null;
   const mine = labels.filter((l) => labelIds.includes(l.id));
@@ -44,12 +46,15 @@ export function LabelChips({
           // A coloured label tints its own chip; 'default' keeps the neutral
           // surface, so an account that never picks colours looks unchanged.
           className="group/chip relative inline-flex h-6 min-w-0 max-w-[min(100%,10rem)] items-center gap-1 rounded-full px-2.5 font-medium text-[0.6875rem] text-on-surface-variant"
+          // A label's colour and emoji are OpenKeep extras; Keep's chips are plain.
           style={{
             background:
-              label.color === 'default' ? 'var(--surface-hover)' : `var(--note-${label.color})`,
+              !extras || label.color === 'default'
+                ? 'var(--surface-hover)'
+                : `var(--note-${label.color})`,
           }}
         >
-          {label.emoji && <LabelDot label={label} size={14} />}
+          {extras && label.emoji && <LabelDot label={label} size={14} />}
           <button
             type="button"
             className="truncate"

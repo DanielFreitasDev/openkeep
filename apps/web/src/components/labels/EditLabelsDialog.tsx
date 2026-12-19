@@ -5,9 +5,7 @@ import {
 } from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 import { Dialog } from '@base-ui/react/dialog';
 import { Popover } from '@base-ui/react/popover';
-import addSvg from '@material-symbols/svg-700/outlined/add.svg?raw';
 import checkSvg from '@material-symbols/svg-700/outlined/check.svg?raw';
-import closeSvg from '@material-symbols/svg-700/outlined/close.svg?raw';
 import deleteSvg from '@material-symbols/svg-700/outlined/delete.svg?raw';
 import dragSvg from '@material-symbols/svg-700/outlined/drag_indicator.svg?raw';
 import editSvg from '@material-symbols/svg-700/outlined/edit.svg?raw';
@@ -17,6 +15,13 @@ import { flattenLabelTree, sortLabels } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import addKeepSvg from '../../assets/icons/add.svg?raw';
+import checkKeepSvg from '../../assets/icons/check-18.svg?raw';
+import closeKeepSvg from '../../assets/icons/close-18.svg?raw';
+import deleteKeepSvg from '../../assets/icons/delete-48.svg?raw';
+import pencilSvg from '../../assets/icons/edit-pencil.svg?raw';
+import labelSvg from '../../assets/icons/label-filled.svg?raw';
+import { useExtras } from '../../hooks/use-extras.js';
 import { useKeyScope } from '../../hooks/use-key-scope.js';
 import { useLabelMutations } from '../../hooks/use-label-mutations.js';
 import { labelsQuery } from '../../lib/labels-api.js';
@@ -28,14 +33,23 @@ import { LabelDot, LabelStyleMenu } from './LabelStyleMenu.js';
 
 const EMPTY_DIALOG_BINDINGS: Record<string, (e: KeyboardEvent) => void> = {};
 
-/** Keep's "Edit labels" modal: create, rename inline, recolour, nest, reorder, delete. */
+/**
+ * Keep's "Edit labels" dialog, measured on keep.google.com: 300px, square,
+ * a Google Sans 16 title, then 26px rows on a 45px pitch (button, 188px
+ * field, button) and "Done" over a rule. Keep lists labels alphabetically;
+ * with OpenKeep extras on, the list becomes OpenKeep's tree, with colours,
+ * emoji, nesting and a manual order.
+ */
 export function EditLabelsDialog() {
   const { t } = useTranslation('labels');
   const activeDialog = useUiStore((s) => s.activeDialog);
   const setActiveDialog = useUiStore((s) => s.setActiveDialog);
   const { data: labels } = useQuery(labelsQuery);
   const m = useLabelMutations();
+  const extras = useExtras();
   const [newName, setNewName] = useState('');
+  const [creating, setCreating] = useState(true);
+  const createRef = useRef<HTMLInputElement>(null);
 
   useKeyScope('dialog', EMPTY_DIALOG_BINDINGS, activeDialog === 'edit-labels');
   if (activeDialog !== 'edit-labels') return null;
@@ -50,53 +64,179 @@ export function EditLabelsDialog() {
   return (
     <Dialog.Root open onOpenChange={(o) => !o && setActiveDialog(null)}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-(--scrim)" />
-        <Dialog.Popup className="-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 flex max-h-[70vh] w-[min(92vw,360px)] flex-col rounded-lg bg-surface shadow-(--elevation-3)">
-          <Dialog.Title className="px-4 pt-4 pb-2 font-medium text-base text-on-surface">
-            {t('editLabelsTitle')}
-          </Dialog.Title>
+        <Dialog.Backdrop className="fixed inset-0 z-50 bg-(--k-dialog-scrim)" />
+        <Dialog.Popup
+          initialFocus={createRef}
+          className={`-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 flex max-h-[70vh] flex-col rounded-[1px] bg-(--k-menu-bg) shadow-(--k-dialog-shadow) outline-none ${
+            extras ? 'w-[min(92vw,360px)]' : 'w-[min(92vw,300px)]'
+          }`}
+        >
+          <div className="min-h-0 flex-1 overflow-y-auto px-[15px] pt-[15px] pb-[24.5px]">
+            <Dialog.Title className="font-display font-medium text-[16px] text-on-surface leading-[24.5px] tracking-[0.1px]">
+              {t('editLabelsTitle')}
+            </Dialog.Title>
 
-          <div className="flex items-center gap-1 px-2">
-            <IconButton
-              svg={newName ? closeSvg : addSvg}
-              label={newName ? t('clearName') : t('createLabel')}
-              size={36}
-              iconSize={18}
-              onClick={() => setNewName('')}
-            />
-            <input
-              type="text"
-              value={newName}
-              maxLength={225}
-              placeholder={t('createLabel')}
-              aria-label={t('createLabel')}
-              className="w-full border-transparent border-b bg-transparent py-1.5 font-medium text-on-surface text-sm outline-none focus:border-(--outline)"
-              onChange={(e) => setNewName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') createIfValid();
-              }}
-            />
-            {newName.trim() !== '' && (
-              <IconButton
-                svg={checkSvg}
-                label={t('createLabel')}
-                size={36}
-                iconSize={18}
-                onClick={createIfValid}
+            <div className={labelRowClass} style={{ marginTop: 10 }}>
+              <button
+                type="button"
+                aria-label={creating ? t('common:cancel') : t('createLabel')}
+                data-tooltip={creating ? t('common:cancel') : t('createLabel')}
+                className={labelIconButtonClass}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  if (creating) {
+                    setNewName('');
+                    setCreating(false);
+                    createRef.current?.blur();
+                  } else {
+                    createRef.current?.focus();
+                  }
+                }}
+              >
+                <Icon svg={creating ? closeKeepSvg : addKeepSvg} size={18} />
+              </button>
+              <input
+                ref={createRef}
+                type="text"
+                value={newName}
+                maxLength={225}
+                placeholder={t('createLabel')}
+                aria-label={t('createLabel')}
+                className={`${labelInputClass} ${creating ? 'border-(--k-label-field-rule)' : 'border-transparent'}`}
+                onFocus={() => setCreating(true)}
+                onBlur={() => {
+                  if (newName.trim() === '') setCreating(false);
+                }}
+                onChange={(e) => setNewName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') createIfValid();
+                }}
               />
-            )}
+              {creating && (
+                <button
+                  type="button"
+                  aria-label={t('createLabelAction')}
+                  data-tooltip={t('createLabelAction')}
+                  className={labelIconButtonClass}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={createIfValid}
+                >
+                  <Icon svg={checkKeepSvg} size={18} />
+                </button>
+              )}
+            </div>
+
+            {extras ? <LabelList labels={labels ?? []} /> : <KeepLabelList labels={labels ?? []} />}
           </div>
 
-          <LabelList labels={labels ?? []} />
-
-          <div className="flex justify-end border-(--outline-variant) border-t px-3 py-2">
-            <Dialog.Close className="rounded px-4 py-2 font-medium text-on-surface text-sm hover:bg-(--surface-hover)">
+          <div className="flex justify-end border-(--k-palette-divider) border-t px-[10px] pt-[15px] pb-[19px]">
+            <Dialog.Close className="rounded-[4px] px-6 py-2 font-display font-medium text-(--k-close-text) text-sm leading-5 tracking-[0.25px] outline-none hover:bg-(--k-close-hover) focus-visible:bg-(--k-close-hover)">
               {t('common:done')}
             </Dialog.Close>
           </div>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
+  );
+}
+
+/** A 26px row: button, 15px, a 188px field, 15px, button (Keep's widths). */
+const labelRowClass = 'flex h-[26px] items-center gap-[15px]';
+const labelIconButtonClass =
+  'flex h-[26px] w-[26px] flex-none items-center justify-center rounded-full text-(--k-glyph) opacity-54 outline-none hover:opacity-87 focus-visible:bg-(--k-hover-strong) focus-visible:opacity-87';
+const labelInputClass =
+  'h-[26px] w-[188px] min-w-0 flex-1 border-b bg-transparent font-medium font-sans text-(--k-menu-text) text-sm outline-none placeholder:text-(--k-menu-text)';
+
+/** Keep's list: every label by name, A to Z, each a delete button, a field and a pencil. */
+function KeepLabelList({ labels }: { labels: Label[] }) {
+  const sorted = useMemo(
+    () =>
+      [...labels].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })),
+    [labels],
+  );
+  return (
+    <>
+      {sorted.map((label) => (
+        <KeepLabelRow key={label.id} label={label} />
+      ))}
+    </>
+  );
+}
+
+function KeepLabelRow({ label }: { label: Label }) {
+  const { t } = useTranslation('labels');
+  const m = useLabelMutations();
+  const [name, setName] = useState(label.name);
+  const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!editing) setName(label.name);
+  }, [label.name, editing]);
+
+  const commit = () => {
+    setEditing(false);
+    const next = name.trim();
+    if (next && next !== label.name) m.rename.mutate({ id: label.id, name: next });
+    else setName(label.name);
+  };
+
+  return (
+    <div className={`group/klabel ${labelRowClass}`} style={{ marginTop: 19 }}>
+      <button
+        type="button"
+        aria-label={t('deleteLabel')}
+        data-tooltip={t('deleteLabel')}
+        className={labelIconButtonClass}
+        onClick={() => setConfirming(true)}
+      >
+        {/* The tag turns into a bin under the pointer or keyboard focus, as in Keep. */}
+        <span className="flex group-focus-within/klabel:hidden group-hover/klabel:hidden">
+          <Icon svg={labelSvg} size={18} />
+        </span>
+        <span className="hidden group-focus-within/klabel:flex group-hover/klabel:flex">
+          <Icon svg={deleteKeepSvg} size={18} />
+        </span>
+      </button>
+      <input
+        ref={inputRef}
+        type="text"
+        value={name}
+        maxLength={225}
+        placeholder={t('enterLabelName')}
+        aria-label={t('renameLabel')}
+        className={`${labelInputClass} ${editing ? 'border-(--k-label-field-rule)' : 'border-transparent'}`}
+        onFocus={() => setEditing(true)}
+        onBlur={commit}
+        onChange={(e) => setName(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur();
+          if (e.key === 'Escape') {
+            e.stopPropagation();
+            setName(label.name);
+            setEditing(false);
+            e.currentTarget.blur();
+          }
+        }}
+      />
+      <button
+        type="button"
+        aria-label={editing ? t('common:save') : t('renameLabel')}
+        data-tooltip={editing ? t('common:save') : t('renameLabel')}
+        className={labelIconButtonClass}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => (editing ? inputRef.current?.blur() : inputRef.current?.focus())}
+      >
+        <Icon svg={editing ? checkKeepSvg : pencilSvg} size={18} />
+      </button>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        text={t('deleteLabelConfirm')}
+        confirmLabel={t('common:delete')}
+        onConfirm={() => m.remove.mutate(label.id)}
+      />
+    </div>
   );
 }
 

@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { cardByTitle, cardRootByTitle, composeNote, signUpFreshUser } from './helpers.js';
+import {
+  cardByTitle,
+  cardRootByTitle,
+  composeNote,
+  enableExtras,
+  signUpFreshUser,
+} from './helpers.js';
 
 test.beforeEach(async ({ context, page }) => {
   await signUpFreshUser(context);
@@ -51,10 +57,15 @@ test('rename and delete labels update sidebar and chips', async ({ page }) => {
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByRole('link', { name: 'New name' })).toBeVisible();
 
-  // Delete.
+  // Delete: Keep asks first, and the notes stay.
   await page.getByRole('button', { name: 'Edit labels' }).click();
-  await page.locator('.group\\/label').hover();
   await page.getByRole('button', { name: 'Delete label' }).click();
+  await expect(
+    page.getByText(
+      'We’ll delete this label and remove it from all of your notes. Your notes won’t be deleted.',
+    ),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByRole('link', { name: 'New name' })).toHaveCount(0);
 });
@@ -201,7 +212,13 @@ test('# in the note body opens the label picker and assigns', async ({ page }) =
   ).toBeVisible();
 });
 
-test('labels carry a colour and an emoji, and the manual order is draggable', async ({ page }) => {
+test('labels carry a colour and an emoji, and the manual order is draggable', async ({
+  context,
+  page,
+}) => {
+  // Colours, emoji and a manual order are OpenKeep extras.
+  await enableExtras(context);
+  await page.reload();
   await page.getByRole('button', { name: 'Edit labels' }).click();
   const createBox = page.getByRole('textbox', { name: 'Create new label' });
   for (const name of ['Zebra', 'Apple']) {
@@ -252,8 +269,12 @@ test('labels carry a colour and an emoji, and the manual order is draggable', as
 });
 
 test('sub-labels: nest in the dialog, collapse in the sidebar, parent shows the child notes', async ({
+  context,
   page,
 }) => {
+  // Sub-labels are an OpenKeep extra.
+  await enableExtras(context);
+  await page.reload();
   await page.getByRole('button', { name: 'Edit labels' }).click();
   const createBox = page.getByRole('textbox', { name: 'Create new label' });
   for (const name of ['Work', 'Clients']) {

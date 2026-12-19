@@ -13,6 +13,7 @@ import notificationsSvg from '../../assets/icons/bell.svg?raw';
 import editSvg from '../../assets/icons/edit.svg?raw';
 import lightbulbSvg from '../../assets/icons/lightbulb.svg?raw';
 import deleteSvg from '../../assets/icons/trash-nav.svg?raw';
+import { useExtras } from '../../hooks/use-extras.js';
 import { useMountTransition } from '../../hooks/use-mount-transition.js';
 import { labelsQuery } from '../../lib/labels-api.js';
 import { selectHasTemplates } from '../../lib/note-selectors.js';
@@ -55,6 +56,7 @@ export function Sidebar() {
   const setDrawerOpen = useUiStore((s) => s.setMobileDrawerOpen);
   const setActiveDialog = useUiStore((s) => s.setActiveDialog);
   const { data: labels } = useQuery(labelsQuery);
+  const extras = useExtras();
   const { data: settings } = useQuery(settingsQuery);
   const { data: hasTemplates } = useQuery({ ...notesQuery, select: selectHasTemplates });
   const savedSearches = settings?.savedSearches ?? [];
@@ -68,8 +70,14 @@ export function Sidebar() {
    * folders keep their row and drop their subtree.
    */
   const labelRows = useMemo(
-    () => flattenLabelTree(labels ?? [], (l) => !collapsed.has(l.id)),
-    [labels, collapsed],
+    () =>
+      flattenLabelTree(
+        // Keep lists labels A to Z; the manual order is an OpenKeep extra
+        // (equal positions leave the shared sort to the names).
+        extras ? (labels ?? []) : (labels ?? []).map((l) => ({ ...l, position: '' })),
+        (l) => !collapsed.has(l.id),
+      ),
+    [labels, collapsed, extras],
   );
 
   // The drawer outlives `drawerOpen` by one slide-out (Keep-app motion), so
@@ -183,7 +191,7 @@ export function Sidebar() {
             >
               {/* The label's own mark where the generic tag icon used to be —
                   the emoji when it has one, otherwise its colour. */}
-              {label.emoji || label.color !== 'default' ? (
+              {extras && (label.emoji || label.color !== 'default') ? (
                 <span className="flex h-6 w-6 flex-none items-center justify-center">
                   <LabelDot label={label} size={22} />
                 </span>
