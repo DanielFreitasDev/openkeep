@@ -696,19 +696,12 @@ body::-webkit-scrollbar-thumb:horizontal {
   will-change: transform;
 }
 
-/* Search results. The words that matched are marked on the card, in the same
-   translucent wash the find bar uses — the two never show at once (one is the
-   board, the other the open note), and one highlight colour for "this is what
-   you searched for" is easier to learn than two. `mark` arrives with a yellow
-   background and a black text colour of its own; both are overridden, or the
-   note's own colour would be punched through. */
+/* Search results. Keep marks the matched words on the card in an opaque
+   #fdd663 with dark text, in either theme. `mark` arrives with a yellow of its
+   own and black text; both are replaced. */
 .search-match {
-  background: rgba(26, 115, 232, 0.22);
-  color: inherit;
-  border-radius: 2px;
-}
-.dark .search-match {
-  background: rgba(138, 180, 248, 0.3);
+  background: #fdd663;
+  color: #202124;
 }
 
 /* Find in note (Ctrl+F). The body marks the matched words themselves; the
