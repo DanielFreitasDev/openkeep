@@ -50,6 +50,33 @@ const EnvSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   GITHUB_CLIENT_ID: z.string().optional(),
   GITHUB_CLIENT_SECRET: z.string().optional(),
+  /**
+   * Generic OpenID Connect sign-in (Authentik, Keycloak, Pocket ID, …): the
+   * issuer, from which `/.well-known/openid-configuration` is derived, or the
+   * discovery document's URL itself. Unset both and the button is not there.
+   */
+  OIDC_ISSUER: z.url().optional(),
+  OIDC_DISCOVERY_URL: z.url().optional(),
+  OIDC_CLIENT_ID: z.string().optional(),
+  /** Unset for a public client (PKCE only), which Pocket ID and Keycloak allow. */
+  OIDC_CLIENT_SECRET: z.string().optional(),
+  OIDC_SCOPES: z.string().default('openid profile email'),
+  /** The provider's name on the login page: "Continue with <label>". */
+  OIDC_BUTTON_LABEL: z.string().trim().min(1).max(40).default('SSO'),
+  /**
+   * An OIDC sign-in whose email already has an OpenKeep account: `off` refuses
+   * it (the person signs in with their password), `verified-email` links the
+   * two when the provider vouches for the address (`email_verified`).
+   */
+  OIDC_ACCOUNT_LINKING: z.enum(['off', 'verified-email']).default('off'),
+  /**
+   * Closes the email/password sign-up form, so new accounts come only through
+   * an identity provider. Existing passwords keep working.
+   */
+  DISABLE_PASSWORD_SIGNUP: z
+    .string()
+    .optional()
+    .transform((v) => v === 'true'),
   SMTP_URL: z.string().optional(),
   SMTP_FROM: z.string().optional(),
   VAPID_PUBLIC_KEY: z.string().optional(),
@@ -179,7 +206,61 @@ export type Config = z.infer<typeof EnvSchema> & {
   storageQuotaBytes: number | null;
   /** The note-by-email receiver, or null when no adapter is switched on. */
   inbound: InboundEmailConfig | null;
+  /** The OIDC provider, resolved from the OIDC_* variables; null when not configured. */
+  oidc: OidcConfig | null;
 };
+
+export interface OidcConfig {
+  discoveryUrl: string;
+  clientId: string;
+  clientSecret: string | undefined;
+  scopes: string[];
+  label: string;
+  accountLinking: 'off' | 'verified-email';
+}
+
+/** Better Auth provider id; also the last segment of the callback URL. */
+export const OIDC_PROVIDER_ID = 'oidc';
+
+/**
+ * Resolves the OIDC_* block, or explains what is wrong with it. A half
+ * configured provider fails the boot: a login button that can only error is
+ * worse than none.
+ */
+function resolveOidc(cfg: z.infer<typeof EnvSchema>): OidcConfig | null {
+  const location = cfg.OIDC_DISCOVERY_URL ?? cfg.OIDC_ISSUER;
+  if (location === undefined && cfg.OIDC_CLIENT_ID === undefined) {
+    if (cfg.OIDC_CLIENT_SECRET !== undefined) {
+      throw new Error('OIDC_CLIENT_SECRET is set without OIDC_ISSUER and OIDC_CLIENT_ID');
+    }
+    return null;
+  }
+  if (location === undefined) {
+    throw new Error('OIDC_CLIENT_ID is set but neither OIDC_ISSUER nor OIDC_DISCOVERY_URL is');
+  }
+  if (cfg.OIDC_CLIENT_ID === undefined) {
+    throw new Error('OIDC_ISSUER/OIDC_DISCOVERY_URL is set but OIDC_CLIENT_ID is not');
+  }
+  const scopes = cfg.OIDC_SCOPES.split(/[\s,]+/).filter(Boolean);
+  if (!scopes.includes('openid')) {
+    throw new Error('OIDC_SCOPES must include openid');
+  }
+  if (!scopes.includes('email')) {
+    // Better Auth keys accounts by email; a profile without one cannot sign in.
+    throw new Error('OIDC_SCOPES must include email');
+  }
+  const discoveryUrl =
+    cfg.OIDC_DISCOVERY_URL ??
+    `${(cfg.OIDC_ISSUER ?? '').replace(/\/+$/, '')}/.well-known/openid-configuration`;
+  return {
+    discoveryUrl,
+    clientId: cfg.OIDC_CLIENT_ID,
+    clientSecret: cfg.OIDC_CLIENT_SECRET,
+    scopes,
+    label: cfg.OIDC_BUTTON_LABEL,
+    accountLinking: cfg.OIDC_ACCOUNT_LINKING,
+  };
+}
 
 /** Load `.env` from cwd or repo root without overriding real env vars. */
 export function loadDotenv(): void {
@@ -254,6 +335,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       .filter((e) => e.length > 0),
     storageQuotaBytes:
       cfg.USER_STORAGE_QUOTA_MB === undefined ? null : cfg.USER_STORAGE_QUOTA_MB * 1024 * 1024,
+    oidc: resolveOidc(cfg),
   };
 }
 

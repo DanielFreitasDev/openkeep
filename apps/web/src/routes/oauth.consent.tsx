@@ -6,10 +6,15 @@ import { z } from 'zod';
 import { oauthClientQuery } from '../lib/oauth-api.js';
 import { sessionQuery } from '../lib/queries.js';
 
+/**
+ * The provider sends the whole authorization request here, signed (`sig`,
+ * `exp`, …). Only `client_id` is read for display; the decision posts the raw
+ * query back untouched, since any change breaks the signature.
+ */
 const consentSearch = z.object({
-  consent_code: z.string().optional(),
   client_id: z.string().optional(),
   scope: z.string().optional(),
+  sig: z.string().optional(),
 });
 
 export const Route = createFileRoute('/oauth/consent')({
@@ -38,7 +43,10 @@ function ConsentPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!search.consent_code || !clientId || isError) {
+  // Read once: the signed query must reach the server exactly as it arrived.
+  const [oauthQuery] = useState(() => window.location.search.replace(/^\?/, ''));
+
+  if (!search.sig || !clientId || isError) {
     return <Centered>{t('invalidRequest')}</Centered>;
   }
 
@@ -50,16 +58,16 @@ function ConsentPage() {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         credentials: 'same-origin',
-        body: JSON.stringify({ accept, consent_code: search.consent_code }),
+        body: JSON.stringify({ accept, oauth_query: oauthQuery }),
       });
-      const body = (await res.json()) as { redirectURI?: string };
-      if (!res.ok || !body.redirectURI) {
+      const body = (await res.json()) as { url?: string };
+      if (!res.ok || !body.url) {
         setError(t('error'));
         return;
       }
       // Leaving the SPA for the client's callback — a router navigation would
       // keep us inside the app.
-      window.location.href = body.redirectURI;
+      window.location.href = body.url;
     } catch {
       setError(t('error'));
     } finally {

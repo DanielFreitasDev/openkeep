@@ -17,6 +17,6 @@ Bumping the pinned versions to clear `pnpm audit --prod --audit-level high` brok
 **How to apply:**
 - After any TipTap or ProseMirror bump, run `pnpm dedupe` and check `grep -E "^  prosemirror-(model|view|state|transform)@" pnpm-lock.yaml` lists one version each.
 - After a zod bump, run `pnpm --filter @openkeep/server test openapi` and read the drift before regenerating it with `UPDATE_OPENAPI=1`.
-- Do not bump better-auth past 1.6 without the migration in `docs/ROADMAP.md` §1.2. DECISIONS.md #40 records why it stays on 1.6.
+- better-auth is on 1.7 since 2026-12-19, with that migration (DECISIONS.md, the R01 entry; #40 for the history). Its traps are in [gotcha-better-auth-17-oauth-provider.md](gotcha-better-auth-17-oauth-provider.md).
 
 **Evidence:** run on 2026-12-18 at commit c3ac26d. `pnpm dedupe` removed 12 packages and the TipTap test went from 1 failed to 7 passed. The OpenAPI diff was 114 lines, every one a date-time `pattern`.

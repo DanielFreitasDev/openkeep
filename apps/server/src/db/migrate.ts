@@ -28,12 +28,15 @@ export function migrationsFolder(): string {
   throw new Error(`drizzle migrations folder not found (looked in: ${candidates.join(', ')})`);
 }
 
-export async function runMigrations(databaseUrl: string): Promise<void> {
+export async function runMigrations(
+  databaseUrl: string,
+  folder: string = migrationsFolder(),
+): Promise<void> {
   const pool = new pg.Pool(
     poolConfig(databaseUrl, { max: 1, queryTimeoutMs: MIGRATION_QUERY_TIMEOUT_MS }),
   );
   try {
-    await migrate(drizzle({ client: pool }), { migrationsFolder: migrationsFolder() });
+    await migrate(drizzle({ client: pool }), { migrationsFolder: folder });
   } finally {
     await pool.end();
   }

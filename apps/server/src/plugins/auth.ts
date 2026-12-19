@@ -1,7 +1,10 @@
+import { eq } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Auth, SessionUser } from '../auth/auth.js';
+import { LEGACY_CLIENT_SECRET_PREFIX, oauthServerEnabled } from '../auth/auth.js';
 import type { Config } from '../config.js';
 import type { Db } from '../db/client.js';
+import { oauthClient } from '../db/schema/oauth.js';
 import { errors } from '../lib/errors.js';
 import { enterProtectionContext, isRevealed } from '../lib/note-protection.js';
 import { verifyApiToken } from '../modules/api-tokens/service.js';
@@ -51,8 +54,56 @@ export function toWebHeaders(req: FastifyRequest): Headers {
 }
 
 /**
+ * Better Auth 1.6 served the MCP authorization server under `/mcp/*`. Clients
+ * connected before the upgrade cached those URLs from the old discovery
+ * document and keep refreshing against them, so they are aliased to the 1.7
+ * provider's endpoints rather than left to 404.
+ */
+const LEGACY_OAUTH_PATHS: Record<string, string> = {
+  '/api/auth/mcp/authorize': '/api/auth/oauth2/authorize',
+  '/api/auth/mcp/token': '/api/auth/oauth2/token',
+  '/api/auth/mcp/register': '/api/auth/oauth2/register',
+};
+
+/** Adds `consent` to an OAuth `prompt` value unless it is already there. */
+function withConsentPrompt(prompt: string | null): string {
+  const values = (prompt ?? '').split(' ').filter(Boolean);
+  return values.includes('consent') ? values.join(' ') : [...values, 'consent'].join(' ');
+}
+
+/**
+ * A confidential client copied from 1.6 (migration 0027) is registered for
+ * `client_secret_basic`, the 1.6 default, because 1.6 never recorded which
+ * form a client chose — and the 1.7 token endpoint refuses the other one. For
+ * those clients only, a secret sent in the form body is moved into the Basic
+ * header the registration says to expect.
+ */
+async function legacyClientCredentialsToBasic(
+  db: Db,
+  headers: Headers,
+  form: URLSearchParams,
+): Promise<boolean> {
+  const clientId = form.get('client_id');
+  const clientSecret = form.get('client_secret');
+  if (!clientId || !clientSecret || headers.has('authorization')) return false;
+  const [client] = await db
+    .select({ secret: oauthClient.clientSecret, method: oauthClient.tokenEndpointAuthMethod })
+    .from(oauthClient)
+    .where(eq(oauthClient.clientId, clientId))
+    .limit(1);
+  if (!client?.secret?.startsWith(LEGACY_CLIENT_SECRET_PREFIX)) return false;
+  if (client.method !== 'client_secret_basic') return false;
+  form.delete('client_secret');
+  const basic = Buffer.from(
+    `${encodeURIComponent(clientId)}:${encodeURIComponent(clientSecret)}`,
+  ).toString('base64');
+  headers.set('authorization', `Basic ${basic}`);
+  return true;
+}
+
+/**
  * Bridges Better Auth's fetch handler into Fastify at /api/auth/* and
- * decorates `requireAuth` + `req.user`. Also mounts the two OAuth discovery
+ * decorates `requireAuth` + `req.user`. Also mounts the OAuth discovery
  * documents at the origin root, where MCP clients look for them.
  */
 export async function registerAuth(
@@ -66,6 +117,9 @@ export async function registerAuth(
     const method = req.method.toUpperCase();
     const headers = toWebHeaders(req);
 
+    const alias = LEGACY_OAUTH_PATHS[url.pathname];
+    if (alias) url.pathname = alias;
+
     let body: string | undefined;
     if (method !== 'GET' && method !== 'HEAD' && req.body !== undefined && req.body !== null) {
       if (typeof req.body === 'string') {
@@ -76,17 +130,27 @@ export async function registerAuth(
         headers.set('content-type', 'application/json');
       }
     }
+    const isForm = typeof req.body === 'string' && body !== undefined;
 
     // Dynamic client registration is open by design — the discovery flow needs
     // it — which means any stranger can mint a client and craft an authorize
     // link. Without a consent step, a signed-in victim following that link
-    // would hand over a code silently. Forcing `prompt=consent` makes the
-    // grant an explicit, per-client act instead of a drive-by.
-    if (url.pathname === '/api/auth/mcp/authorize') {
-      const prompt = url.searchParams.get('prompt');
-      if (prompt !== 'consent') {
-        url.searchParams.set('prompt', prompt ? `${prompt} consent` : 'consent');
+    // would hand over a code silently (the provider skips consent it has seen
+    // before). Forcing `prompt=consent` makes every grant an explicit,
+    // per-client act instead of a drive-by — in the query of a GET and in the
+    // form of a POST, the two ways the endpoint accepts a request.
+    if (url.pathname === '/api/auth/oauth2/authorize') {
+      url.searchParams.set('prompt', withConsentPrompt(url.searchParams.get('prompt')));
+      if (isForm) {
+        const form = new URLSearchParams(body);
+        form.set('prompt', withConsentPrompt(form.get('prompt')));
+        body = form.toString();
       }
+    }
+
+    if (url.pathname === '/api/auth/oauth2/token' && isForm) {
+      const form = new URLSearchParams(body);
+      if (await legacyClientCredentialsToBasic(db, headers, form)) body = form.toString();
     }
 
     const response = await auth.handler(
@@ -130,43 +194,48 @@ export async function registerAuth(
      * one client already costs three POSTs (register, consent, token), every
      * connector refreshes hourly, and a shared egress IP multiplies both — so
      * the credential limit would turn into connectors that mysteriously stop
-     * working. Still bounded, because registration is unauthenticated.
+     * working. Still bounded, because registration is unauthenticated. The
+     * provider's own per-endpoint limits are switched off (src/auth/auth.ts)
+     * so this is the one budget.
      */
     const oauthLimit = { config: { rateLimit: { max: 60, timeWindow: '1 minute' } }, handler };
+    scope.route({ method: 'POST', url: '/api/auth/oauth2/*', ...oauthLimit });
     scope.route({ method: 'POST', url: '/api/auth/mcp/*', ...oauthLimit });
-    scope.route({ method: 'POST', url: '/api/auth/oauth2/consent', ...oauthLimit });
   });
 
   /**
-   * Discovery lives under the Better Auth base path, but clients probe the
-   * origin root (RFC 8414) and the resource-suffixed form (RFC 9728). Both are
-   * unauthenticated, cacheable JSON documents, so they are re-served here
-   * rather than redirected — a redirect is one more thing for a client to get
-   * wrong.
+   * The provider's issuer is `${APP_URL}/api/auth`, and it serves its metadata
+   * under that path. Clients probe the RFC 8414 path-suffixed form, the bare
+   * origin root (what 1.6 advertised), and the RFC 9728 protected-resource
+   * documents, so each is re-served here from the provider rather than
+   * redirected — a redirect is one more thing for a client to get wrong.
    */
-  const discovery = async (req: FastifyRequest, reply: FastifyReply) => {
-    const metadata = await auth.api.getMcpOAuthConfig({
-      headers: toWebHeaders(req),
-    });
-    return reply.header('cache-control', 'public, max-age=3600').send(metadata);
-  };
-  const protectedResource = async (req: FastifyRequest, reply: FastifyReply) => {
-    const metadata = await auth.api.getMCPProtectedResource({
-      headers: toWebHeaders(req),
-    });
-    return reply.header('cache-control', 'public, max-age=3600').send(metadata);
+  const forwardMetadata = (target: string) => async (req: FastifyRequest, reply: FastifyReply) => {
+    const response = await auth.handler(
+      new Request(new URL(target, config.APP_URL), { headers: toWebHeaders(req) }),
+    );
+    reply.status(response.status);
+    const type = response.headers.get('content-type');
+    if (type) reply.header('content-type', type);
+    if (response.ok) reply.header('cache-control', 'public, max-age=3600');
+    return reply.send(Buffer.from(await response.arrayBuffer()));
   };
 
-  for (const url of [
-    '/.well-known/oauth-authorization-server',
-    '/.well-known/openid-configuration',
-  ])
-    app.route({ method: 'GET', url, schema: { hide: true }, handler: discovery });
-  for (const url of [
-    '/.well-known/oauth-protected-resource',
-    '/.well-known/oauth-protected-resource/api/mcp',
-  ])
-    app.route({ method: 'GET', url, schema: { hide: true }, handler: protectedResource });
+  if (oauthServerEnabled(config)) {
+    const asMetadata = forwardMetadata('/api/auth/.well-known/oauth-authorization-server');
+    const oidcMetadata = forwardMetadata('/api/auth/.well-known/openid-configuration');
+    const prm = forwardMetadata('/.well-known/oauth-protected-resource/api/mcp');
+    const routes: [string, typeof prm][] = [
+      ['/.well-known/oauth-authorization-server', asMetadata],
+      ['/.well-known/oauth-authorization-server/api/auth', asMetadata],
+      ['/.well-known/openid-configuration', oidcMetadata],
+      ['/.well-known/openid-configuration/api/auth', oidcMetadata],
+      ['/.well-known/oauth-protected-resource', prm],
+      ['/.well-known/oauth-protected-resource/api/mcp', prm],
+    ];
+    for (const [url, handler] of routes)
+      app.route({ method: 'GET', url, schema: { hide: true }, handler });
+  }
 
   app.decorate('requireAuth', async (req: FastifyRequest, _reply: FastifyReply) => {
     // Opened before the session is known so that an early throw still leaves a
@@ -188,7 +257,7 @@ export async function registerAuth(
         req.sessionId = `pat:${verified.tokenId}`;
         return;
       }
-      const granted = await verifyOAuthToken(db, auth, toWebHeaders(req));
+      const granted = await verifyOAuthToken(db, config, secret);
       if (!granted) throw errors.unauthorized('Invalid or expired access token');
       req.user = granted.user;
       req.oauthClientId = granted.clientId;

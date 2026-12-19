@@ -71,3 +71,6 @@ The server does not localize: the reset-password email, the calendar feed (calen
 
 ## emailToNote
 - **F**: all strings (an OpenKeep extra Keep does not have), plus `shell:emailToNote`.
+
+## security
+- **F**: all strings (OpenKeep's own account security: passkeys and 2-Step Verification), plus `shell:security` and the sign-in strings added to `auth` for SSO, two-step and passkeys.

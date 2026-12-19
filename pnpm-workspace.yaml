@@ -46,18 +46,17 @@ overrides:
   # constrained collections. The MCP SDK resolves a copy of its own; keep it
   # on the patched line with ours.
   zod@4: '>=4.6.6 <5'
-auditConfig:
-  # Reviewed and not applicable: each needs a Better Auth plugin OpenKeep does
-  # not enable, and the fixes ship only in better-auth 1.7, where the MCP
-  # plugin this server's OAuth flow runs on was replaced by a new provider
-  # with its own schema. apps/server/test/integration/auth-settings.test.ts
-  # fails if any of these plugins' endpoints appears.
-  ignoreGhsas:
-    # Magic Link plugin + social sign-in (OAuth state reused as a link token).
-    - GHSA-965c-763c-88jm
-    # OAuth Proxy plugin (forged provider profile).
-    - GHSA-r4xp-prcw-77qf
-    # Device authorization plugin (approval page lacks the client and scopes).
-    - GHSA-q84f-53jg-9ppm
+minimumReleaseAgeExclude:
+  - '@better-auth/core@1.7.31'
+  - '@better-auth/drizzle-adapter@1.7.31'
+  - '@better-auth/kysely-adapter@1.7.31'
+  - '@better-auth/mcp@1.7.31'
+  - '@better-auth/memory-adapter@1.7.31'
+  - '@better-auth/mongo-adapter@1.7.31'
+  - '@better-auth/oauth-provider@1.7.31'
+  - '@better-auth/prisma-adapter@1.7.31'
+  - '@better-auth/telemetry@1.7.31'
+  - better-auth@1.7.31
+  - '@better-auth/passkey@1.7.31'
 patchedDependencies:
   drizzle-orm@0.45.2: patches/drizzle-orm@0.45.2.patch

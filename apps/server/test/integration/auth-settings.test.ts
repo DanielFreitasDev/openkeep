@@ -19,10 +19,11 @@ describe('auth & settings', () => {
     expect(ready.statusCode).toBe(200);
   });
 
-  it('serves none of the Better Auth plugins the audit exceptions rule out', async () => {
-    // pnpm-workspace.yaml ignores three better-auth advisories that need the
-    // magic-link, OAuth Proxy or device-authorization plugin. Turning one of
-    // them on has to fail here, before it ships on an affected version.
+  it('serves none of the Better Auth plugins OpenKeep has decided against', async () => {
+    // Magic link, OAuth Proxy and device authorization each shipped a high
+    // advisory in 2026 (DECISIONS #40), and the device grant now comes bundled
+    // with the OAuth provider package. OpenKeep enables none of them; turning
+    // one on is a decision for DECISIONS.md, and has to fail here first.
     const probes = [
       ['POST', '/api/auth/sign-in/magic-link'],
       ['GET', '/api/auth/magic-link/verify'],

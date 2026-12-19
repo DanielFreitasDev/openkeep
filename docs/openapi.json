@@ -45,7 +45,7 @@
         }
       }
     },
-    "/api/auth/mcp/{*}": {
+    "/api/auth/oauth2/{*}": {
       "post": {
         "parameters": [
           {
@@ -64,8 +64,18 @@
         }
       }
     },
-    "/api/auth/oauth2/consent": {
+    "/api/auth/mcp/{*}": {
       "post": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "*",
+            "required": true
+          }
+        ],
         "responses": {
           "200": {
             "description": "Default Response"
@@ -169,15 +179,23 @@
                         },
                         "github": {
                           "type": "boolean"
+                        },
+                        "oidc": {
+                          "nullable": true,
+                          "type": "string"
                         }
                       },
                       "required": [
                         "google",
-                        "github"
+                        "github",
+                        "oidc"
                       ],
                       "additionalProperties": false
                     },
                     "passwordReset": {
+                      "type": "boolean"
+                    },
+                    "passwordSignupEnabled": {
                       "type": "boolean"
                     },
                     "trashRetentionDays": {
@@ -193,6 +211,7 @@
                   "required": [
                     "oauth",
                     "passwordReset",
+                    "passwordSignupEnabled",
                     "trashRetentionDays",
                     "signupEnabled"
                   ],

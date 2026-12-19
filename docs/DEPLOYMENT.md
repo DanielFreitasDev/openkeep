@@ -65,6 +65,8 @@ Set `APP_URL` to the exact public origin — cookies are `Secure` when it is htt
 | Variable | Enables |
 |---|---|
 | `GOOGLE_CLIENT_ID/SECRET`, `GITHUB_CLIENT_ID/SECRET` | OAuth sign-in buttons |
+| `OIDC_ISSUER` or `OIDC_DISCOVERY_URL`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_SCOPES`, `OIDC_BUTTON_LABEL`, `OIDC_ACCOUNT_LINKING` | Single sign-on with your own OpenID Connect provider (see below) |
+| `DISABLE_PASSWORD_SIGNUP` | `true` closes the email/password sign-up form; accounts then come only through a provider |
 | `SMTP_URL`, `SMTP_FROM` | Password-reset emails |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web-push reminders (`pnpm --filter @openkeep/server gen:vapid`) |
 | `ADMIN_EMAILS` | Comma-separated addresses that get the Administration panel (see below). Unset = no admins, no panel. |
@@ -76,9 +78,44 @@ Set `APP_URL` to the exact public origin — cookies are `Secure` when it is htt
 | `WEBHOOK_ALLOW_PRIVATE_TARGETS` | Lets outgoing webhooks reach private/LAN addresses (see below). Off by default. |
 | `INBOUND_EMAIL_DOMAIN`, `INBOUND_SMTP_ENABLED`, `INBOUND_SMTP_HOST`, `INBOUND_SMTP_PORT`, `INBOUND_SMTP_TLS_KEY_FILE`, `INBOUND_SMTP_TLS_CERT_FILE`, `INBOUND_EMAIL_HTTP_SECRET`, `INBOUND_EMAIL_MAX_SIZE_MB`, `INBOUND_EMAIL_TRUSTED_RELAY` | Create a note by email (see "Receiving email" below). Off unless a domain **and** an adapter are set. |
 
+## Single sign-on (OpenID Connect)
+
+Any provider that publishes an OpenID Connect discovery document works — Authentik, Keycloak, Pocket ID, Authelia, Zitadel, Dex. At the provider, create a client (Authentik: an OAuth2/OpenID provider and application; Keycloak: an OpenID Connect client with *Standard flow*; Pocket ID: an OIDC client) with:
+
+- **Redirect URI**: `https://keep.example.com/api/auth/callback/oidc` (your `APP_URL` + `/api/auth/callback/oidc`).
+- **Scopes**: `openid profile email` (OpenKeep needs the email; it keys accounts by it).
+- Confidential with a secret, or public with PKCE — OpenKeep always sends PKCE.
+
+Then set `OIDC_ISSUER` (the issuer URL; `/.well-known/openid-configuration` is appended) or `OIDC_DISCOVERY_URL` (the document itself), `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` (leave it out for a public client) and `OIDC_BUTTON_LABEL` (the login page says "Continue with <label>", default `SSO`), and restart. A half-filled block stops the boot with a message naming the missing variable; a provider that is down at boot does not — OpenKeep retries its discovery document on the next sign-in, and until then the button answers "<label> can't be reached right now". ID tokens are checked against the provider's published keys.
+
+What happens on a sign-in:
+
+- **A new email** gets a new account, unless sign-ups are closed in the Administration panel (an OIDC first login is turned away like the form).
+- **An email that already has an account** depends on `OIDC_ACCOUNT_LINKING`. `off` (the default) refuses the sign-in and the login page tells the person to use their password — OpenKeep never verifies an address itself, so the provider's word is the only evidence, and with open sign-up anyone could have registered someone else's address here first. `verified-email` joins the two when the provider marks the email verified (`email_verified`); choose it when you trust your provider and either signed the existing accounts up yourself or keep sign-up closed. It also applies to Google and GitHub sign-ins, which then join an existing account on the same verified email too.
+- **Signing out** ends the OpenKeep session only; the session at the provider is left alone.
+
+`DISABLE_PASSWORD_SIGNUP=true` removes the password sign-up form (the login page points newcomers at the provider instead); existing passwords keep signing in, and password reset keeps working. It applies to `ADMIN_EMAILS` addresses too: with the form closed, the owner's first sign-in goes through a provider.
+
+## Passkeys and 2-Step Verification
+
+Both are on for every account, with nothing to configure; each person turns them on in **Security** (account menu). Two things to know as the operator:
+
+- **Passkeys are bound to the host in `APP_URL`** (the WebAuthn relying-party ID). Serve OpenKeep under a different hostname later and existing passkeys stop working there; people sign in with their password and add new ones. Browsers offer passkeys only on HTTPS or `localhost`.
+- **Losing the authenticator app** is what the ten backup codes are for. An administrator who must let someone back in without them can delete that user's row in the `two_factor` table and set `"user".two_factor_enabled` to `false`; there is no panel switch for it, on purpose.
+
+Second-factor codes are guessed against the 10/min/IP limit on `/api/auth`, five tries per sign-in, and an account lockout of 15 minutes after ten wrong codes in a row. Signing in with Google, GitHub, the OIDC provider or a passkey does not ask for the code: a passkey is already two factors in one, and an identity provider enforces its own.
+
 ## MCP / AI clients
 
-The MCP endpoint ships in the same container — nothing extra to deploy or configure: `https://keep.example.com/api/mcp`, authenticated with personal access tokens created in Settings → API tokens. No new environment variables. The optional stdio server (`packages/mcp`) runs on the *client's* machine and only needs `OPENKEEP_URL` + `OPENKEEP_TOKEN` there. See [MCP.md](MCP.md).
+The MCP endpoint ships in the same container — nothing extra to deploy or configure: `https://keep.example.com/api/mcp`, authenticated with personal access tokens created in Settings → API tokens, or over OAuth 2.1 by hosted assistants (claude.ai, ChatGPT). No new environment variables; the OAuth server is on whenever `APP_URL` is HTTPS (or `localhost`), and off on a plain-HTTP LAN address, where tokens still work. The optional stdio server (`packages/mcp`) runs on the *client's* machine and only needs `OPENKEEP_URL` + `OPENKEEP_TOKEN` there. See [MCP.md](MCP.md).
+
+### Upgrading to Better Auth 1.7
+
+The release that moved OpenKeep to Better Auth 1.7 replaced the OAuth server behind the hosted-assistant connectors (`better-auth/plugins/mcp` → `@better-auth/mcp`). Nothing to do by hand: migrations `0026` and `0027` run at boot, create the new tables and copy into them every registered client, every given consent, and every access and refresh token still live at that moment. Connected assistants keep working without signing in again, including on the old `/api/auth/mcp/*` endpoint paths they cached.
+
+- Tokens are now stored as SHA-256 digests instead of in the clear; the copy hashes them in SQL.
+- A refresh token 1.6 would not have honored (granted without `offline_access`) is not copied, and expired tokens are not either. A client holding one signs in again once, exactly as it would have on 1.6.
+- The 1.6 tables (`oauth_application`, `oauth_access_token`, `oauth_consent`) are left in place and no longer read, so rolling back to the previous image finds them as they were. Grants made after the upgrade exist only in the new tables; a rollback loses those, and the affected assistants reconnect.
 
 ## Operations
 
@@ -283,7 +320,7 @@ With `STORAGE_DRIVER=s3` and `BACKUP_TARGET=bucket` the archives go to the bucke
 - Same-origin only: no CORS, `SameSite=Lax` httpOnly cookies, `Origin`/`Sec-Fetch-Site` checks on mutations, session validated before the WS upgrade is accepted.
 - Uploads: magic-byte sniffing (no SVG), sharp re-encode strips EXIF, 10 MB / 25 MP caps, opaque UUID storage keys, `nosniff`.
 - Link previews: DNS pre-resolution with pinned-IP connections (rebinding-safe), private/reserved ranges rejected, ≤3 re-validated redirects, 10 s / 2 MB caps.
-- Rate limits: auth 10/min/IP, uploads 30/min, search 60/min, imports 3/day, public share pages 60/min (attachments 120/min).
+- Rate limits: auth 10/min/IP (OAuth registration, consent and token requests 60/min/IP), uploads 30/min, search 60/min, imports 3/day, public share pages 60/min (attachments 120/min).
 - Public share links (`/s/<token>`) are unauthenticated by design: a 24-byte random token is the whole credential. They answer `X-Robots-Tag: noindex` and are disallowed in `robots.txt`, but anyone the URL reaches can read the note — revoke from the note's Share dialog, or set an expiry when creating it.
 - Container: non-root user, read-only rootfs (writable `/data` volume + `/tmp` tmpfs).
 

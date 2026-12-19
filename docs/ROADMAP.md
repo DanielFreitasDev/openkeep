@@ -144,12 +144,20 @@ There were 16 in v1.0; the completed ones leave that list and are marked `[x]` h
 
 ### 1.2 Robustness and infrastructure
 
-- [ ] **Move the MCP OAuth server to Better Auth 1.7** *(impact medium · effort M)*
+- [x] **Move the MCP OAuth server to Better Auth 1.7** *(impact medium · effort M)* — done on 2026-12-19
   Better Auth 1.7 replaces the `mcp` plugin with `@better-auth/mcp` on its new OAuth provider: new tables
   for clients, tokens and consents, new endpoint paths, and a consent page wired to the new client plugin.
   Until then OpenKeep stays on 1.6.25 with three advisories reviewed as not applicable (DECISIONS.md #40).
   Plan the move as one migration that copies registered clients and consents, and tell users their
   connected assistants must sign in again.
+  **Delivered:** better-auth 1.7.31 with `@better-auth/mcp` and `@better-auth/oauth-provider`, and no
+  reconnect after all: migration 0026 creates the provider's tables beside the 1.6 ones (kept), and 0027
+  copies clients, given consents and every live token — the provider stores tokens as base64url(SHA-256),
+  which SQL can compute. Opaque tokens via `disableJwtPlugin`, so disconnecting still ends access on the
+  next request; the bridge keeps forcing consent and serves the old `/api/auth/mcp/*` paths as aliases.
+  The consent page posts the provider's signed query, and the login page resumes the authorization through
+  `oauthProviderClient`. The three `ignoreGhsas` are gone and the audit gate passes clean. DECISIONS.md
+  has the details (the R01 entry); DEPLOYMENT.md says what the upgrade does to a running instance.
 
 - [x] **Autosave flush on field blur** *(impact medium · effort S)* — done on 2026-07-30
   Today the flush covers debounce/close/Esc/`visibilitychange`/pagehide/unmount; what's missing is firing on a
@@ -1093,16 +1101,34 @@ a conscious divergence from Keep → when delivered, mark 🔀 in PARITY.md.
   at an account with nothing inside. The integration test asserts exactly that instead of pretending
   an immediate 401.
 
-- [ ] **Generic OIDC SSO (Authentik/Keycloak/Pocket ID)** *(impact high · effort M)*
+- [x] **Generic OIDC SSO (Authentik/Keycloak/Pocket ID)** *(impact high · effort M)* — done on 2026-12-19
   **What:** the self-hosting community's #1 request for any app. Today: optional Google/GitHub.
   **How:** ⚠️ conflicts with the "Better Auth core-only, no plugins" stance (DECISIONS #4/19 —
   CVEs in plugins). Decide: (a) accept the pinned `genericOAuth` plugin + an audit gate, or
   (b) an own-rolled OIDC route in the mold of PATs (~code flow + PKCE + discovery). Document the
   choice in DECISIONS.md.
+  **Delivered:** option (a). Better Auth's `genericOAuth` plugin, configured from `OIDC_ISSUER` (or
+  `OIDC_DISCOVERY_URL`), `OIDC_CLIENT_ID`/`SECRET`, `OIDC_SCOPES` and `OIDC_BUTTON_LABEL`: discovery,
+  PKCE, ID tokens verified against the provider's keys, "Continue with <label>" on the login page.
+  `OIDC_ACCOUNT_LINKING` is `off` by default (an email that already has an account is refused, enforced
+  by an account hook) or `verified-email`; `DISABLE_PASSWORD_SIGNUP` closes the form. A half-filled
+  block fails the boot; a provider that is down only fails its button, with a readable message, as do
+  a cancel at the provider and a refused link. Integration-tested against a real provider
+  (`oidc-provider`, in-process) — sign-in, repeat sign-in, both linking policies, sign-out, cancel,
+  closed sign-ups, unreachable provider. DEPLOYMENT.md has the provider-side setup.
 
-- [ ] **Passkeys / 2FA** *(impact medium · effort M)*
+- [x] **Passkeys / 2FA** *(impact medium · effort M)* — done on 2026-12-19
   The same plugin dilemma as the previous item (the `passkey`/`twoFactor` plugin vs not having it). If the OIDC
   decision is "accept a pinned plugin", this one rides along; otherwise, postpone — it blocks nothing.
+  **Delivered:** it rode along. `@better-auth/passkey` and the core `twoFactor` plugin, with a **Security**
+  dialog in the account menu (EN + pt-BR): add, rename and remove passkeys, "Sign in with a passkey" on the
+  login page; TOTP turned on with the password and a confirming code (QR drawn as SVG from `uqr`, plus the
+  key in text), a challenge after the password with "Don't ask again on this device", ten single-use backup
+  codes, regeneration and turning off behind the password. Limits: the 10/min/IP `/api/auth` budget, five
+  tries per challenge, a 15-minute account lockout after ten wrong codes. A cancelled WebAuthn sheet says
+  so and changes nothing. Migration 0028 adds `passkey`, `two_factor` and `user.two_factor_enabled`. Tests:
+  integration for both, including the 2FA step before an MCP connector's consent; e2e with Chromium's
+  virtual authenticator and TOTP codes computed in the test.
 
 - [x] **Configurable trash retention** *(impact low · effort S)* — done on 2026-07-30
   A fixed 7 days (parity). A `TRASH_RETENTION_DAYS` env read by the hourly purge job + a dynamic

@@ -89,6 +89,9 @@ export function AccountMenu() {
             >
               {t('importExport')}
             </Menu.Item>
+            <Menu.Item className={keepMenuItemClass} onClick={() => setActiveDialog('security')}>
+              {t('security')}
+            </Menu.Item>
             <Menu.Item className={keepMenuItemClass} onClick={() => setActiveDialog('api-tokens')}>
               {t('apiTokens')}
             </Menu.Item>

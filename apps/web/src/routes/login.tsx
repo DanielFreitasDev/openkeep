@@ -3,18 +3,51 @@ import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
-import { authClient } from '../lib/auth-client.js';
+import {
+  authClient,
+  authorizeUrlFromSignedQuery,
+  hasSignedOAuthQuery,
+} from '../lib/auth-client.js';
 import { metaQuery, sessionQuery } from '../lib/queries.js';
 
 const loginSearch = z.object({
   redirect: z.string().optional(),
   /**
-   * Present when an OAuth client sent an unauthenticated visitor here: Better
-   * Auth forwards the whole authorization request as query params so it can be
-   * replayed once the session exists.
+   * Present when an OAuth client sent an unauthenticated visitor here: the
+   * provider forwards the whole authorization request as signed query params
+   * (`sig`, `exp`, …), and the auth client posts them back with the sign-in so
+   * the authorization resumes once the session exists.
    */
   client_id: z.string().optional(),
+  /**
+   * Set by Better Auth when a provider sign-in comes back without a session:
+   * `access_denied` when the person cancelled at the provider,
+   * `account_not_linked` when the email belongs to an existing account the
+   * linking policy will not join, `SIGNUP_DISABLED` on a closed instance.
+   */
+  error: z.string().optional(),
 });
+
+/** A provider error code from the callback, as a sentence for the login form. */
+function providerErrorKey(code: string): string {
+  switch (code) {
+    case 'access_denied':
+      return 'errorProviderCancelled';
+    case 'account_not_linked':
+    case 'unable_to_link_account':
+      return 'errorProviderAccountExists';
+    case 'SIGNUP_DISABLED':
+    case 'signup_disabled':
+      return 'errorSignupClosed';
+    default:
+      return 'errorProviderGeneric';
+  }
+}
+
+/** A sign-in response the OAuth provider turned into "go here next". */
+function isProviderRedirect(data: unknown): boolean {
+  return typeof data === 'object' && data !== null && 'redirect' in data && data.redirect === true;
+}
 
 export const Route = createFileRoute('/login')({
   validateSearch: loginSearch,
@@ -23,8 +56,8 @@ export const Route = createFileRoute('/login')({
     if (!session) return;
     // Already signed in with an authorization waiting: resume it rather than
     // dropping the visitor on the notes grid with no way back.
-    if (search.client_id) {
-      window.location.href = `/api/auth/mcp/authorize${window.location.search}`;
+    if (search.client_id && hasSignedOAuthQuery(window.location.search)) {
+      window.location.href = authorizeUrlFromSignedQuery(window.location.search);
       return;
     }
     throw redirect({ to: '/' });
@@ -32,7 +65,37 @@ export const Route = createFileRoute('/login')({
   component: LoginPage,
 });
 
-type Mode = 'signin' | 'signup' | 'forgot';
+type Mode = 'signin' | 'signup' | 'forgot' | 'totp' | 'backup';
+
+/** WebAuthn is there to ask for a passkey (every current browser; not some embedded views). */
+const passkeysSupported = typeof window !== 'undefined' && 'PublicKeyCredential' in window;
+
+/** A sign-in the two-factor plugin answered with "now the second factor". */
+function isTwoFactorChallenge(data: unknown): boolean {
+  return (
+    typeof data === 'object' &&
+    data !== null &&
+    'twoFactorRedirect' in data &&
+    data.twoFactorRedirect === true
+  );
+}
+
+/** A second-factor error code, as the sentence the form shows. */
+function twoFactorErrorKey(code: string | undefined): string {
+  switch (code) {
+    case 'INVALID_CODE':
+    case 'INVALID_BACKUP_CODE':
+      return 'errorWrongCode';
+    case 'TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE':
+      return 'errorTooManyCodes';
+    case 'ACCOUNT_TEMPORARILY_LOCKED':
+      return 'errorLocked';
+    case 'INVALID_TWO_FACTOR_COOKIE':
+      return 'errorChallengeExpired';
+    default:
+      return 'errorGeneric';
+  }
+}
 
 function LoginPage() {
   const { t } = useTranslation('auth');
@@ -45,21 +108,32 @@ function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() =>
+    search.error ? t(providerErrorKey(search.error)) : null,
+  );
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState('');
+  const [trustDevice, setTrustDevice] = useState(false);
+  const twoStep = mode === 'totp' || mode === 'backup';
 
-  const finishAuth = async () => {
+  /** Back to the password form, e.g. after an expired or spent challenge. */
+  const restart = (message: string | null = null) => {
+    setMode('signin');
+    setCode('');
+    setPassword('');
+    setError(message);
+  };
+
+  const finishAuth = async (data: unknown) => {
     // Hard-remove the cached null session; the shell guard's ensureQueryData
     // returns any cached value (even null) without refetching.
     queryClient.removeQueries({ queryKey: sessionQuery.queryKey });
-    // An interrupted OAuth authorization resumes by replaying the original
-    // request against the authorization endpoint — a full navigation, since
+    // An interrupted OAuth authorization resumes inside the sign-in itself:
+    // the provider answers with the next step (the consent screen) and the
+    // auth client is already navigating there — a full navigation, since
     // what follows is a redirect chain out of the SPA.
-    if (search.client_id) {
-      window.location.href = `/api/auth/mcp/authorize${window.location.search}`;
-      return;
-    }
+    if (isProviderRedirect(data)) return;
     const target = search.redirect?.startsWith('/') ? search.redirect : '/';
     await navigate({ to: target, replace: true });
   };
@@ -71,14 +145,35 @@ function LoginPage() {
     setBusy(true);
     try {
       if (mode === 'signin') {
-        const { error: err } = await authClient.signIn.email({ email, password });
+        const { data, error: err } = await authClient.signIn.email({ email, password });
         if (err) {
           setError(err.status === 401 ? t('errorInvalidCredentials') : t('errorGeneric'));
           return;
         }
-        await finishAuth();
+        // Right password, second factor still owed: no session exists yet.
+        if (isTwoFactorChallenge(data)) {
+          setPassword('');
+          setCode('');
+          setMode('totp');
+          return;
+        }
+        await finishAuth(data);
+      } else if (mode === 'totp' || mode === 'backup') {
+        const body = { code: code.trim(), trustDevice };
+        const { data, error: err } =
+          mode === 'totp'
+            ? await authClient.twoFactor.verifyTotp(body)
+            : await authClient.twoFactor.verifyBackupCode(body);
+        if (err) {
+          const key = twoFactorErrorKey('code' in err ? err.code : undefined);
+          // A spent or expired challenge cannot take another code.
+          if (key === 'errorTooManyCodes' || key === 'errorChallengeExpired') restart(t(key));
+          else setError(t(key));
+          return;
+        }
+        await finishAuth(data);
       } else if (mode === 'signup') {
-        const { error: err } = await authClient.signUp.email({
+        const { data, error: err } = await authClient.signUp.email({
           email,
           password,
           name: name.trim() || email.split('@')[0] || 'User',
@@ -97,7 +192,7 @@ function LoginPage() {
           else setError(t('errorGeneric'));
           return;
         }
-        await finishAuth();
+        await finishAuth(data);
       } else {
         await authClient.requestPasswordReset({
           email,
@@ -110,16 +205,49 @@ function LoginPage() {
     }
   };
 
-  const oauth = async (provider: 'google' | 'github') => {
-    // Same resume rule as the password path, except the provider performs the
-    // navigation for us, so the authorize URL goes in as the callback.
-    const callbackURL = search.client_id
-      ? `${window.location.origin}/api/auth/mcp/authorize${window.location.search}`
-      : window.location.origin;
-    await authClient.signIn.social({ provider, callbackURL });
+  const oauth = async (provider: 'google' | 'github' | 'oidc') => {
+    setError(null);
+    // A waiting OAuth authorization rides along in the request (the auth
+    // client adds it), and the provider resumes it when the social callback
+    // creates the session; otherwise the callback lands on the notes. A
+    // failure comes back to this page with `?error=`.
+    const { error: err } = await authClient.signIn.social({
+      provider,
+      callbackURL: window.location.origin,
+      ...(provider === 'oidc' ? { errorCallbackURL: `${window.location.origin}/login` } : {}),
+    });
+    // The request itself failed — for the OIDC provider, usually that its
+    // discovery document could not be fetched.
+    if (err && provider === 'oidc') {
+      setError(t('errorProviderUnavailable', { provider: meta?.oauth.oidc ?? '' }));
+    } else if (err) {
+      setError(t('errorGeneric'));
+    }
   };
 
-  const hasOauth = meta?.oauth.google || meta?.oauth.github;
+  const passkey = async () => {
+    setError(null);
+    setInfo(null);
+    const { data, error: err } = await authClient.signIn.passkey();
+    if (err) {
+      // Closing the browser's passkey sheet is a choice, not a failure.
+      const code = 'code' in err ? err.code : undefined;
+      if (
+        code === 'ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY' ||
+        code === 'AUTH_CANCELLED' ||
+        code === 'ERROR_CEREMONY_ABORTED'
+      ) {
+        setInfo(t('passkeyCancelled'));
+      } else {
+        setError(t('errorPasskey'));
+      }
+      return;
+    }
+    await finishAuth(data);
+  };
+
+  const hasOauth = meta?.oauth.google || meta?.oauth.github || meta?.oauth.oidc;
+  const showPasskey = passkeysSupported && mode === 'signin';
 
   return (
     <div className="flex min-h-full items-center justify-center bg-surface px-4">
@@ -130,13 +258,45 @@ function LoginPage() {
             ? t('signUpTitle')
             : mode === 'forgot'
               ? t('resetPassword')
-              : t('signInTitle')}
+              : twoStep
+                ? t('twoStepTitle')
+                : t('signInTitle')}
         </h1>
         <p className="mt-1 text-center text-on-surface-variant text-sm">
-          {mode === 'signup' ? t('signUpSubtitle') : t('signInSubtitle')}
+          {mode === 'signup'
+            ? t('signUpSubtitle')
+            : mode === 'totp'
+              ? t('totpSubtitle')
+              : mode === 'backup'
+                ? t('backupSubtitle')
+                : t('signInSubtitle')}
         </p>
 
         <form onSubmit={submit} className="mt-8 flex flex-col gap-4">
+          {twoStep && (
+            <>
+              <Field
+                key={mode}
+                label={mode === 'totp' ? t('code') : t('backupCode')}
+                type="text"
+                value={code}
+                onChange={setCode}
+                autoComplete="one-time-code"
+                inputMode={mode === 'totp' ? 'numeric' : 'text'}
+                autoFocus
+                required
+              />
+              <label className="flex items-center gap-2 text-on-surface text-sm">
+                <input
+                  type="checkbox"
+                  checked={trustDevice}
+                  onChange={(e) => setTrustDevice(e.target.checked)}
+                  className="h-4 w-4 accent-(--primary)"
+                />
+                {t('trustDevice')}
+              </label>
+            </>
+          )}
           {mode === 'signup' && (
             <Field
               label={t('name')}
@@ -146,15 +306,17 @@ function LoginPage() {
               autoComplete="name"
             />
           )}
-          <Field
-            label={t('email')}
-            type="email"
-            value={email}
-            onChange={setEmail}
-            autoComplete="email"
-            required
-          />
-          {mode !== 'forgot' && (
+          {!twoStep && (
+            <Field
+              label={t('email')}
+              type="email"
+              value={email}
+              onChange={setEmail}
+              autoComplete="email"
+              required
+            />
+          )}
+          {mode !== 'forgot' && !twoStep && (
             <Field
               label={t('password')}
               type="password"
@@ -171,10 +333,26 @@ function LoginPage() {
               {error}
             </p>
           )}
-          {info && <p className="text-on-surface-variant text-sm">{info}</p>}
+          {info && (
+            <p role="status" className="text-on-surface-variant text-sm">
+              {info}
+            </p>
+          )}
 
           <div className="mt-2 flex items-center justify-between">
-            {mode === 'signin' && meta?.passwordReset ? (
+            {twoStep ? (
+              <button
+                type="button"
+                className="rounded font-medium text-primary text-sm hover:underline"
+                onClick={() => {
+                  setCode('');
+                  setError(null);
+                  setMode(mode === 'totp' ? 'backup' : 'totp');
+                }}
+              >
+                {mode === 'totp' ? t('useBackupCode') : t('useAuthenticator')}
+              </button>
+            ) : mode === 'signin' && meta?.passwordReset ? (
               <button
                 type="button"
                 className="rounded font-medium text-primary text-sm hover:underline"
@@ -194,12 +372,14 @@ function LoginPage() {
                 ? t('signUp')
                 : mode === 'forgot'
                   ? t('resetPassword')
-                  : t('signIn')}
+                  : twoStep
+                    ? t('verify')
+                    : t('signIn')}
             </button>
           </div>
         </form>
 
-        {hasOauth && mode !== 'forgot' && (
+        {(hasOauth || showPasskey) && mode !== 'forgot' && !twoStep && (
           <div className="mt-6">
             <div className="flex items-center gap-3 text-on-surface-variant text-xs uppercase">
               <hr className="flex-1 border-(--outline-variant)" />
@@ -207,6 +387,20 @@ function LoginPage() {
               <hr className="flex-1 border-(--outline-variant)" />
             </div>
             <div className="mt-4 flex flex-col gap-2">
+              {showPasskey && (
+                <OauthButton
+                  onClick={() => void passkey()}
+                  label={t('signInWithPasskey')}
+                  icon={<PasskeyIcon />}
+                />
+              )}
+              {meta?.oauth.oidc && (
+                <OauthButton
+                  onClick={() => void oauth('oidc')}
+                  label={t('continueWith', { provider: meta.oauth.oidc })}
+                  icon={<KeyIcon />}
+                />
+              )}
               {meta?.oauth.google && (
                 <OauthButton
                   onClick={() => void oauth('google')}
@@ -228,13 +422,21 @@ function LoginPage() {
         {/* A closed instance says so instead of offering a form that 403s.
             Undefined meta (still loading) keeps the usual invitation. */}
         <p className="mt-8 text-center text-on-surface-variant text-sm">
-          {mode === 'signup' ? (
+          {twoStep ? (
+            <ModeLink onClick={() => restart()}>{t('backToSignIn')}</ModeLink>
+          ) : mode === 'signup' ? (
             <>
               {t('haveAccount')}{' '}
               <ModeLink onClick={() => setMode('signin')}>{t('signInLink')}</ModeLink>
             </>
           ) : meta?.signupEnabled === false ? (
             t('signupClosed')
+          ) : meta?.passwordSignupEnabled === false ? (
+            meta.oauth.oidc ? (
+              t('signupThroughProvider', { provider: meta.oauth.oidc })
+            ) : (
+              t('signupClosed')
+            )
           ) : (
             <>
               {t('noAccount')}{' '}
@@ -255,6 +457,8 @@ function Field({
   autoComplete,
   required,
   minLength,
+  inputMode,
+  autoFocus,
 }: {
   label: string;
   type: string;
@@ -263,6 +467,8 @@ function Field({
   autoComplete?: string;
   required?: boolean;
   minLength?: number;
+  inputMode?: 'numeric' | 'text';
+  autoFocus?: boolean;
 }) {
   return (
     <label className="flex flex-col gap-1">
@@ -274,6 +480,9 @@ function Field({
         autoComplete={autoComplete}
         required={required}
         minLength={minLength}
+        inputMode={inputMode}
+        // biome-ignore lint/a11y/noAutofocus: the code field the challenge step just replaced the form with
+        autoFocus={autoFocus}
         className="h-12 rounded-lg border border-(--outline) bg-transparent px-4 text-on-surface outline-none focus:border-primary focus:ring-1 focus:ring-primary"
       />
     </label>
@@ -320,6 +529,38 @@ function GoogleIcon() {
         fill="#EA4335"
         d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"
       />
+    </svg>
+  );
+}
+
+/** The passkey glyph: a person and a key. */
+function PasskeyIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="currentColor"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M3 20v-2.8q0-.85.44-1.56.44-.71 1.16-1.09 1.55-.78 3.15-1.16Q9.35 13 11 13q.65 0 1.31.06.66.06 1.31.19-.06 1.43.55 2.69.61 1.26 1.83 2.11V20H3zm16 3-1.5-1.5v-4.65q-1.1-.33-1.8-1.24Q15 14.7 15 13.5q0-1.45 1.03-2.48Q17.05 10 18.5 10t2.48 1.02Q22 12.05 22 13.5q0 1.13-.64 2t-1.61 1.25L20.5 18l-1 1 1 1-1.5 3zM11 12q-1.65 0-2.83-1.18Q7 9.65 7 8t1.17-2.83Q9.35 4 11 4t2.83 1.17Q15 6.35 15 8t-1.17 2.82Q12.65 12 11 12zm7.5 2q.43 0 .71-.29.29-.28.29-.71 0-.43-.29-.71-.28-.29-.71-.29-.42 0-.71.29-.29.28-.29.71 0 .43.29.71.29.29.71.29z" />
+    </svg>
+  );
+}
+
+/** A neutral key for the identity provider, whose own logo OpenKeep cannot know. */
+function KeyIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="currentColor"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M12.65 10A6 6 0 1 0 12.65 14H17v4h4v-4h2v-4H12.65zM7 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4z" />
     </svg>
   );
 }

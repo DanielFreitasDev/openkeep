@@ -172,3 +172,31 @@ test("axe: Keep's one-time tips pass", async ({ context, page }) => {
   ).toBeVisible();
   await expectNoSeriousViolations(page, 'list tip');
 });
+
+test('axe: the Security dialog and the login page pass in light and dark', async ({
+  context,
+  page,
+}) => {
+  await signUpFreshUser(context, 'A11y security');
+  await page.goto('/');
+  for (const theme of ['light', 'dark'] as const) {
+    if (theme === 'dark') {
+      await page.getByRole('button', { name: 'Settings' }).click();
+      await page.getByRole('menuitem', { name: 'Enable dark theme' }).click();
+    }
+    await page.getByRole('button', { name: 'OpenKeep account' }).click();
+    await page.getByRole('menuitem', { name: 'Security' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Security' });
+    await dialog.getByRole('button', { name: 'Turn on' }).click();
+    await expect(dialog.getByLabel('Enter your password to continue')).toBeVisible();
+    await expectNoSeriousViolations(page, `security ${theme}`);
+    await dialog.getByRole('button', { name: 'Done' }).click();
+  }
+
+  // The theme follows the account, so the login page is checked signed out
+  // in the default (light) theme, with the SSO and passkey buttons showing.
+  await context.clearCookies();
+  await page.goto('/login');
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await expectNoSeriousViolations(page, 'login');
+});

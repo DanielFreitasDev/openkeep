@@ -136,6 +136,8 @@ Keep's map, as its `?` / `Ctrl+/` dialog lists it (same layout and wording): `j/
 ## Auth & account
 
 - Email/password (Better Auth); optional Google/GitHub OAuth via env; sessions; password reset when SMTP configured (hidden otherwise).
+- Single sign-on with any OpenID Connect provider (Authentik, Keycloak, Pocket ID): "Continue with <label>" on the login page, a linking policy for addresses that already have an account, and an option to close the password sign-up form *(OpenKeep extra; Keep has Google accounts only)*.
+- Account → **Security** *(OpenKeep extra)*: passkeys (add, rename, remove; "Sign in with a passkey" on the login page) and 2-Step Verification with an authenticator app — turned on with the password and a confirming code, a challenge after the password at sign-in, "Don't ask again on this device", ten single-use backup codes (regenerated with the password), turned off with the password.
 
 ## Import / export
 

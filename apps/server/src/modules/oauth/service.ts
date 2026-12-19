@@ -1,9 +1,17 @@
+import { createHash } from 'node:crypto';
 import type { OauthClient, OauthConnection } from '@openkeep/shared';
 import { and, desc, eq } from 'drizzle-orm';
-import type { Auth, SessionUser } from '../../auth/auth.js';
+import type { SessionUser } from '../../auth/auth.js';
+import { mcpResource } from '../../auth/auth.js';
+import type { Config } from '../../config.js';
 import type { Db } from '../../db/client.js';
-import { user } from '../../db/schema/auth.js';
-import { oauthAccessToken, oauthApplication, oauthConsent } from '../../db/schema/oauth.js';
+import { session, user } from '../../db/schema/auth.js';
+import {
+  oauthAccessToken,
+  oauthClient,
+  oauthConsent,
+  oauthRefreshToken,
+} from '../../db/schema/oauth.js';
 import { errors } from '../../lib/errors.js';
 
 export interface OAuthGrant {
@@ -16,36 +24,54 @@ export interface OAuthGrant {
 }
 
 /**
+ * The provider's storage form of an opaque token: base64url(SHA-256), no
+ * padding (`storeTokens: "hashed"`, its default). Migration 0027 computes the
+ * same digest for tokens copied from 1.6.
+ */
+export function hashOAuthToken(token: string): string {
+  return createHash('sha256').update(token).digest('base64url');
+}
+
+/**
  * Resolves an OAuth 2.1 bearer token to its user.
  *
- * Better Auth owns the lookup (`getMcpSession` checks the opaque token against
- * `oauth_access_token` and enforces expiry), so tokens stay revocable the
- * instant the row goes away. The user record is read here because the plugin
- * hands back the raw token row, not a session.
- *
- * A disabled client is treated as no credential at all: revoking a connector
- * should not wait for its access tokens to age out.
+ * Applies the checks the provider's own introspection makes for an opaque
+ * access token — a stored digest, not expired, not revoked, a client that
+ * still exists and is enabled, and a session that is still alive when the
+ * token is bound to one — plus the audience: a token minted for some other
+ * resource is not a token for this API. Read straight from the provider's
+ * tables, so a deleted row is refused on the very next request.
  */
 export async function verifyOAuthToken(
   db: Db,
-  auth: Auth,
-  headers: Headers,
+  config: Config,
+  token: string,
 ): Promise<OAuthGrant | null> {
-  const granted = await auth.api.getMcpSession({ headers });
-  if (!granted?.userId) return null;
-
+  if (!token) return null;
   const [row] = await db
-    .select({ account: user, client: oauthApplication })
-    .from(user)
-    .innerJoin(oauthApplication, eq(oauthApplication.clientId, granted.clientId))
-    .where(eq(user.id, granted.userId))
+    .select({ token: oauthAccessToken, account: user, client: oauthClient, session })
+    .from(oauthAccessToken)
+    .innerJoin(oauthClient, eq(oauthClient.clientId, oauthAccessToken.clientId))
+    .innerJoin(user, eq(user.id, oauthAccessToken.userId))
+    .leftJoin(session, eq(session.id, oauthAccessToken.sessionId))
+    .where(eq(oauthAccessToken.token, hashOAuthToken(token)))
     .limit(1);
-  if (!row || row.client.disabled) return null;
+  if (!row) return null;
+
+  const now = new Date();
+  const { token: grant, client } = row;
+  if (!grant.expiresAt || grant.expiresAt <= now || grant.revoked) return null;
+  if (client.disabled) return null;
+  // A session-bound token dies with its session; the provider revokes it on
+  // sign-out, and an expired session must not outlive that by a race.
+  if (grant.sessionId && (!row.session || row.session.expiresAt <= now)) return null;
+  const resources = grant.resources ?? [];
+  if (resources.length > 0 && !resources.includes(mcpResource(config))) return null;
 
   return {
-    clientId: granted.clientId,
-    clientName: row.client.name,
-    scopes: granted.scopes ? granted.scopes.split(' ').filter(Boolean) : [],
+    clientId: client.clientId,
+    clientName: client.name ?? client.clientId,
+    scopes: grant.scopes,
     user: {
       id: row.account.id,
       email: row.account.email,
@@ -56,7 +82,7 @@ export async function verifyOAuthToken(
   };
 }
 
-type ClientRow = typeof oauthApplication.$inferSelect;
+type ClientRow = typeof oauthClient.$inferSelect;
 
 /**
  * Only the hostnames, never the full redirect URLs: the host is what tells a
@@ -65,7 +91,7 @@ type ClientRow = typeof oauthApplication.$inferSelect;
  */
 function redirectHosts(row: ClientRow): string[] {
   const hosts = new Set<string>();
-  for (const url of row.redirectUrls.split(',')) {
+  for (const url of row.redirectUris) {
     try {
       hosts.add(new URL(url.trim()).host);
     } catch {
@@ -78,7 +104,7 @@ function redirectHosts(row: ClientRow): string[] {
 function toClientDto(row: ClientRow): OauthClient {
   return {
     clientId: row.clientId,
-    name: row.name,
+    name: row.name ?? row.clientId,
     icon: row.icon,
     redirectHosts: redirectHosts(row),
   };
@@ -88,8 +114,8 @@ function toClientDto(row: ClientRow): OauthClient {
 export async function getClient(db: Db, clientId: string): Promise<OauthClient> {
   const [row] = await db
     .select()
-    .from(oauthApplication)
-    .where(eq(oauthApplication.clientId, clientId))
+    .from(oauthClient)
+    .where(eq(oauthClient.clientId, clientId))
     .limit(1);
   if (!row || row.disabled) throw errors.notFound();
   return toClientDto(row);
@@ -98,23 +124,24 @@ export async function getClient(db: Db, clientId: string): Promise<OauthClient> 
 /** Connectors this user has authorized, newest first. */
 export async function listConnections(db: Db, userId: string): Promise<OauthConnection[]> {
   const rows = await db
-    .select({ client: oauthApplication, consent: oauthConsent })
+    .select({ client: oauthClient, consent: oauthConsent })
     .from(oauthConsent)
-    .innerJoin(oauthApplication, eq(oauthApplication.clientId, oauthConsent.clientId))
-    .where(and(eq(oauthConsent.userId, userId), eq(oauthConsent.consentGiven, true)))
+    .innerJoin(oauthClient, eq(oauthClient.clientId, oauthConsent.clientId))
+    .where(eq(oauthConsent.userId, userId))
     .orderBy(desc(oauthConsent.createdAt));
 
   return rows.map((row) => ({
     ...toClientDto(row.client),
-    grantedAt: row.consent.createdAt.toISOString(),
-    scopes: row.consent.scopes.split(' ').filter(Boolean),
+    grantedAt: (row.consent.createdAt ?? new Date()).toISOString(),
+    scopes: row.consent.scopes,
   }));
 }
 
 /**
  * Disconnects a connector: the consent goes, and so does every token issued
  * under it. Dropping the tokens is the part that actually ends access —
- * without it the connector keeps working for up to an hour.
+ * without it the connector keeps working for up to an hour, and its refresh
+ * token for a week.
  */
 export async function revokeConnection(db: Db, userId: string, clientId: string): Promise<void> {
   await db.transaction(async (tx) => {
@@ -126,5 +153,8 @@ export async function revokeConnection(db: Db, userId: string, clientId: string)
     await tx
       .delete(oauthAccessToken)
       .where(and(eq(oauthAccessToken.userId, userId), eq(oauthAccessToken.clientId, clientId)));
+    await tx
+      .delete(oauthRefreshToken)
+      .where(and(eq(oauthRefreshToken.userId, userId), eq(oauthRefreshToken.clientId, clientId)));
   });
 }

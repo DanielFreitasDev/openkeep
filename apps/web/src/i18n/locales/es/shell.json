@@ -36,6 +36,7 @@
   "signOut": "Cerrar sesión",
   "emptyView": "Aún no hay nada aquí",
   "importExport": "Importar / Exportar",
+  "security": "Seguridad",
   "apiTokens": "Tokens de API",
   "webhooks": "Webhooks",
   "emailToNote": "Correo a nota",

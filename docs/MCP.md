@@ -80,20 +80,26 @@ Requirements and caveats:
 
 - The URL must be **public HTTPS**; `localhost` will not resolve from Anthropic's or OpenAI's servers. Tunnel it (Cloudflare Tunnel, ngrok) to try it against a dev instance.
 - **Registration is open**, as the discovery flow requires — so the consent screen is shown for *every* authorization, and says plainly that OpenKeep has not verified the app. Read the callback hostname before allowing; that is the part a stranger cannot fake.
-- Access tokens last an hour, refresh tokens a week; **Settings → API tokens → Connected apps** lists what is connected and disconnects it. Disconnecting deletes the grant *and* its live tokens, so access stops at once rather than at expiry.
+- Access tokens last an hour, refresh tokens a week; both are opaque and stored only as SHA-256 digests. **Settings → API tokens → Connected apps** lists what is connected and disconnects it. Disconnecting deletes the grant *and* its live tokens, so access stops at once rather than at expiry.
+- Signing out of the browser session that approved a connector ends that connector's current access token; one that asked for `offline_access` (every MCP client does) refreshes and carries on, others must connect again.
+- The OAuth server needs an HTTPS `APP_URL` (or `localhost`). On a plain-HTTP LAN address it is switched off and `/api/mcp` takes `okp_` tokens only.
 - Protected notes stay invisible over OAuth exactly as they do over a PAT.
 - **ChatGPT's Developer mode is not universal**: it needs a paid plan (Pro, Plus, Business, Enterprise or Education) on the web app, and on Business/Enterprise an admin has to enable **Workspace settings → Permissions & roles → Connected data → Developer mode** before members see the toggle at all. Where it is unavailable, the [Responses API](#chatgpt-via-the-responses-api) route below needs none of it.
 - Claude's **request headers** beta also works, if your account has it: set `authorization` to `Bearer okp_…` (including the word `Bearer` and the space — Claude sends the value verbatim). That is a shared credential rather than a per-user login, so prefer OAuth.
 
-The endpoints, all discoverable from the two documents at the origin root:
+The endpoints, all discoverable from the protected-resource document. The issuer is `https://keep.example.com/api/auth`; its metadata answers at the RFC 8414 path for that issuer and, for older clients, at the bare origin root:
 
 | Document / endpoint | Path |
 |---|---|
-| Authorization server metadata (RFC 8414) | `/.well-known/oauth-authorization-server` |
+| Authorization server metadata (RFC 8414) | `/.well-known/oauth-authorization-server/api/auth` (also `/.well-known/oauth-authorization-server`) |
+| OpenID configuration | `/api/auth/.well-known/openid-configuration` (also `/.well-known/openid-configuration`) |
 | Protected resource metadata (RFC 9728) | `/.well-known/oauth-protected-resource` (and `…/api/mcp`) |
-| Dynamic client registration (RFC 7591) | `/api/auth/mcp/register` |
-| Authorization (PKCE S256 required) | `/api/auth/mcp/authorize` |
-| Token | `/api/auth/mcp/token` |
+| Dynamic client registration (RFC 7591) | `/api/auth/oauth2/register` |
+| Authorization (PKCE S256 required) | `/api/auth/oauth2/authorize` |
+| Token | `/api/auth/oauth2/token` |
+| Revocation (RFC 7009) | `/api/auth/oauth2/revoke` |
+
+The authorization server is Better Auth's `@better-auth/mcp` plugin (1.7). Up to OpenKeep 1.56 it was the older `better-auth/plugins/mcp`, which served `/api/auth/mcp/register`, `…/authorize` and `…/token`; those three paths still answer, as aliases, for clients that cached them. The upgrade copies registered clients, consents and live tokens into the new tables, so a connected assistant keeps working without signing in again (see [DEPLOYMENT.md](DEPLOYMENT.md#upgrading-to-better-auth-17)).
 
 An unauthenticated call to `/api/mcp` answers `401` with `WWW-Authenticate: Bearer … resource_metadata="…"`, which is the handshake that starts all of this.
 

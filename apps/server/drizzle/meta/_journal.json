@@ -183,6 +183,27 @@
       "when": 1797684660786,
       "tag": "0025_email-to-note",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797687752316,
+      "tag": "0026_oauth-provider",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797687758665,
+      "tag": "0027_oauth-provider-data",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797687759995,
+      "tag": "0028_passkeys-two-factor",
+      "breakpoints": true
     }
   ]
 }

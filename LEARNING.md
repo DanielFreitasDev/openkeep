@@ -36,6 +36,8 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [`outline-none` plus `focus-visible:outline-2` draws no ring in Tailwind 4](docs/learning/gotcha-tailwind-outline-none-hides-focus-ring.md) — the style stays `none`; drop `outline-none`.
 - [MinIO no longer publishes images; tests use Chainguard's build](docs/learning/gotcha-minio-images-not-published.md) — `minio/minio` and quay.io no longer pull; `cgr.dev/chainguard/minio:latest` does.
 - [AWS SDK v3 defaults and S3-compatible servers](docs/learning/gotcha-s3-compatible-servers.md) — `WHEN_REQUIRED` checksums, path-style, endpoint validation, the release-age gate.
+- [Better Auth 1.7's OAuth provider has five traps for an MCP server](docs/learning/gotcha-better-auth-17-oauth-provider.md) — `disableJwtPlugin` for revocable tokens, `_v2` tables, the Basic shim, cookie POSTs need Origin, HTTPS-only resource.
+- [A cancelled passkey sheet is NotAllowedError; e2e needs the port variables](docs/learning/gotcha-webauthn-cancel-and-e2e-ports.md) — map `ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY` to "cancelled"; unexported ports reuse another checkout's stack.
 
 ## Architecture decisions
 

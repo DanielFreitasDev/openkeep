@@ -241,3 +241,77 @@ describe('loadConfig — attachment storage', () => {
     );
   });
 });
+
+describe('loadConfig — single sign-on', () => {
+  describe('OIDC sign-in', () => {
+    const oidc = { OIDC_CLIENT_ID: 'openkeep', OIDC_CLIENT_SECRET: 's3cret' };
+
+    it('is off unless configured', () => {
+      expect(loadConfig({ ...valid }).oidc).toBeNull();
+    });
+
+    it('derives the discovery URL from the issuer and applies defaults', () => {
+      const cfg = loadConfig({ ...valid, ...oidc, OIDC_ISSUER: 'https://sso.example.com/app/' });
+      expect(cfg.oidc).toEqual({
+        discoveryUrl: 'https://sso.example.com/app/.well-known/openid-configuration',
+        clientId: 'openkeep',
+        clientSecret: 's3cret',
+        scopes: ['openid', 'profile', 'email'],
+        label: 'SSO',
+        accountLinking: 'off',
+      });
+    });
+
+    it('takes an explicit discovery URL, scopes, label, linking policy and no secret', () => {
+      const cfg = loadConfig({
+        ...valid,
+        OIDC_CLIENT_ID: 'public',
+        OIDC_DISCOVERY_URL: 'https://id.example.com/.well-known/openid-configuration',
+        OIDC_SCOPES: 'openid email,groups',
+        OIDC_BUTTON_LABEL: 'Pocket ID',
+        OIDC_ACCOUNT_LINKING: 'verified-email',
+      });
+      expect(cfg.oidc).toMatchObject({
+        discoveryUrl: 'https://id.example.com/.well-known/openid-configuration',
+        clientSecret: undefined,
+        scopes: ['openid', 'email', 'groups'],
+        label: 'Pocket ID',
+        accountLinking: 'verified-email',
+      });
+    });
+
+    it('fails the boot on a half-configured provider', () => {
+      expect(() => loadConfig({ ...valid, ...oidc })).toThrow(/OIDC_ISSUER/);
+      expect(() => loadConfig({ ...valid, OIDC_ISSUER: 'https://sso.example.com' })).toThrow(
+        /OIDC_CLIENT_ID/,
+      );
+      expect(() => loadConfig({ ...valid, OIDC_CLIENT_SECRET: 'orphan' })).toThrow(
+        /OIDC_CLIENT_SECRET/,
+      );
+      expect(() => loadConfig({ ...valid, ...oidc, OIDC_ISSUER: 'not a url' })).toThrow(
+        /OIDC_ISSUER/,
+      );
+      expect(() =>
+        loadConfig({ ...valid, ...oidc, OIDC_ISSUER: 'https://a.example', OIDC_SCOPES: 'email' }),
+      ).toThrow(/openid/);
+      expect(() =>
+        loadConfig({ ...valid, ...oidc, OIDC_ISSUER: 'https://a.example', OIDC_SCOPES: 'openid' }),
+      ).toThrow(/email/);
+      expect(() =>
+        loadConfig({
+          ...valid,
+          ...oidc,
+          OIDC_ISSUER: 'https://a.example',
+          OIDC_ACCOUNT_LINKING: 'always',
+        }),
+      ).toThrow(/OIDC_ACCOUNT_LINKING/);
+    });
+
+    it('reads DISABLE_PASSWORD_SIGNUP as a switch', () => {
+      expect(loadConfig({ ...valid }).DISABLE_PASSWORD_SIGNUP).toBe(false);
+      expect(
+        loadConfig({ ...valid, DISABLE_PASSWORD_SIGNUP: 'true' }).DISABLE_PASSWORD_SIGNUP,
+      ).toBe(true);
+    });
+  });
+});

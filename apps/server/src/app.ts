@@ -130,8 +130,10 @@ export async function buildApp(config: Config, deps: AppDeps) {
       oauth: {
         google: config.GOOGLE_CLIENT_ID !== undefined,
         github: config.GITHUB_CLIENT_ID !== undefined,
+        oidc: config.oidc?.label ?? null,
       },
       passwordReset: config.SMTP_URL !== undefined,
+      passwordSignupEnabled: !config.DISABLE_PASSWORD_SIGNUP,
       trashRetentionDays: config.TRASH_RETENTION_DAYS,
       // Read per request, not at boot: the admin panel flips this at runtime
       // and the login page is what has to stop offering the form.
@@ -162,7 +164,7 @@ export async function buildApp(config: Config, deps: AppDeps) {
   registerSharingRoutes(app, deps.db, realtime, config, deps.storage);
   registerImportExportRoutes(app, deps.db, deps.storage, deps.enqueueJob ?? (async () => {}));
   registerInboundEmailRoutes(app, deps.db, config, deps.storage, realtime);
-  registerMcp(app, config, deps.auth, deps.db);
+  registerMcp(app, config, deps.db);
 
   // Production: serve the built SPA same-origin with the strict CSP.
   if (spaDist) await registerSpa(app, spaDist);

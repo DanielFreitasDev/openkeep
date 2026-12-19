@@ -4,7 +4,6 @@ import { createMcpHandler } from '@modelcontextprotocol/server';
 import type { OpenKeepClient } from '@openkeep/mcp';
 import { createOpenKeepMcpServer, FetchClient } from '@openkeep/mcp';
 import type { App } from '../app.js';
-import type { Auth } from '../auth/auth.js';
 import type { Config } from '../config.js';
 import type { Db } from '../db/client.js';
 import { verifyApiToken } from '../modules/api-tokens/service.js';
@@ -75,7 +74,7 @@ function injectClientFor(app: App, secret: string, clientId: string): OpenKeepCl
  * The route is hidden from the OpenAPI spec and rate limited independently of
  * the JSON API.
  */
-export function registerMcp(app: App, config: Config, auth: Auth, db: Db): void {
+export function registerMcp(app: App, config: Config, db: Db): void {
   const handler = createMcpHandler((ctx) => {
     const auth = ctx.authInfo;
     // The route below always sets authInfo; a missing one is a programming error.
@@ -111,7 +110,7 @@ export function registerMcp(app: App, config: Config, auth: Auth, db: Db): void 
           authInfo = { token: secret, clientId: `mcp:${verified.tokenId}`, scopes: [] };
         }
       } else if (secret) {
-        const granted = await verifyOAuthToken(db, auth, toWebHeaders(req));
+        const granted = await verifyOAuthToken(db, config, secret);
         if (granted) {
           authInfo = {
             token: secret,
