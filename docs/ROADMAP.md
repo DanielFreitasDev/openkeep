@@ -277,12 +277,26 @@ There were 16 in v1.0; the completed ones leave that list and are marked `[x]` h
 
 ---
 
-- [ ] **Release Drizzle transaction connections on timeout** *(impact medium · effort S)*
+- [x] **Release Drizzle transaction connections on timeout** *(impact medium · effort S)* — done on 2026-12-19
   Every pool now has connect, read and keepalive limits (`poolConfig()` in `apps/server/src/db/client.ts`),
   but Drizzle releases a transaction's client without the error and runs `BEGIN` outside its `try`: after a
   network drop, a stuck connection can go back to the pool, and a timed-out `BEGIN` loses its pool slot until
   restart. Patch Drizzle (`pnpm patch`) or wrap transactions so the client is released with the error. See
   `docs/learning/decision-database-client-limits.md`.
+  **Delivered:** `patches/drizzle-orm@0.45.2.patch` (registered under `patchedDependencies` in
+  `pnpm-workspace.yaml`; the Dockerfile copies `patches/` before `pnpm install`) moves `BEGIN` into the `try`
+  and releases the pooled client **with the error** whenever its state is unknown (a read timeout, a connection
+  that is no longer queryable, a failing `ROLLBACK`), so pg-pool destroys it; an ordinary exception or SQL
+  error still rolls back and keeps the healthy connection. It also adds an `error` listener to the checked-out
+  client, because pg emits `error` on a connection that dies mid-transaction and, with no listener, that is an
+  uncaught exception. A patch rather than a wrapper, so all 24 call sites and Better Auth's adapter are covered.
+  Proven in `test/integration/transaction-release.test.ts` against a real Postgres through a TCP proxy that
+  stalls or cuts connections (`test/tcp-proxy.ts`) and with `pg_terminate_backend`: failure at `BEGIN`, inside
+  the transaction, at `COMMIT`, a dropped network and a killed backend, each ending with
+  `totalCount/idleCount/waitingCount` back to healthy and a working next query; 5 of the 10 tests fail on
+  unpatched Drizzle. DECISIONS #44.
+
+---
 
 ### 1.3 Accessibility follow-ups (audit of 2026-12-18)
 

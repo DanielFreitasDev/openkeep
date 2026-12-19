@@ -4,6 +4,7 @@ RUN npm install -g pnpm@11.17.0
 WORKDIR /repo
 
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY patches/ patches/
 COPY packages/config/package.json packages/config/
 COPY packages/mcp/package.json packages/mcp/
 COPY packages/shared/package.json packages/shared/

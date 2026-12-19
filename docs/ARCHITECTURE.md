@@ -52,6 +52,8 @@ Conventions: `text` + CHECK instead of PG enums; native `uuidv7()` PKs; `timesta
 
 Two layers only (routes → services; Drizzle is the repository). Modules per domain: `notes, items, labels, sharing, reminders, search, attachments, versions, link-preview, settings, push, import-export, api-tokens`; `realtime/` (registry + publish); `plugins/` (auth bridge, helmet, rate limit, multipart, swagger, static SPA, error handler, mcp mount); `lib/` (errors, sanitize, ssrf-guard, tokens); zod-validated env (`config.ts`, fail-fast); pino with redaction.
 
+Database transactions: `drizzle-orm` is patched (`patches/drizzle-orm@0.45.2.patch`, DECISIONS #44) so that a pooled connection that fails at `BEGIN`/`COMMIT` or mid-transaction is destroyed instead of returned to the pool.
+
 **`packages/mcp` (@openkeep/mcp)** — the MCP server as a reusable package: an `OpenKeepClient` interface (the full REST surface), a `FetchClient` (HTTP + PAT; the mounted endpoint swaps in an `app.inject` transport), 43 SDK-neutral tool definitions (plain-text-first projections; compact note cards), resources, prompts, and `createOpenKeepMcpServer(client, {capabilities})` — the only SDK-facing code lives in `server.ts`/`stdio.ts` (+ the app's `plugins/mcp.ts`). Ships a stdio bin (`openkeep-mcp`) with fail-fast config probing. Text↔html helpers moved to `@openkeep/shared` (`lib/text.ts`) so both server and MCP share them.
 
 ## Frontend

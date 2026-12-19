@@ -25,8 +25,8 @@ export function poolConfig(
     // Opening a connection, and waiting for a free slot while all `max` are busy.
     connectionTimeoutMillis: 10_000,
     // Waiting for the reply to a query already sent. It rejects the caller but does not
-    // cancel the statement on the server. `pool.query` then discards the connection; a
-    // Drizzle transaction releases it without the error (see docs/learning).
+    // cancel the statement on the server. `pool.query` then discards the connection, and
+    // the patched Drizzle transaction does the same (patches/drizzle-orm@0.45.2.patch).
     query_timeout: queryTimeoutMs,
     // TCP keepalive probes after 10s idle, so a silently dead connection fails on its
     // own instead of waiting for the OS default of two hours.

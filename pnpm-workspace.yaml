@@ -59,3 +59,5 @@ auditConfig:
     - GHSA-r4xp-prcw-77qf
     # Device authorization plugin (approval page lacks the client and scopes).
     - GHSA-q84f-53jg-9ppm
+patchedDependencies:
+  drizzle-orm@0.45.2: patches/drizzle-orm@0.45.2.patch
