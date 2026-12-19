@@ -77,6 +77,10 @@
   --bg-thumb-video: #fde2c3;
   --bg-thumb-celebration: #fcd2cd;
   --k-composer-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 2px 6px 2px rgba(60, 64, 67, 0.15);
+  /* Keep stacks two boxes: its standard card shadow under a deeper drop. */
+  --k-composer-open-shadow:
+    0 3px 5px 0 rgba(0, 0, 0, 0.2), 0 1px 2px 0 rgba(60, 64, 67, 0.3),
+    0 2px 6px 2px rgba(60, 64, 67, 0.15);
   --k-nav-icon: #5f6368;
   --k-nav-hover: #f1f3f4;
   --k-composer-hint: rgba(0, 0, 0, 0.6);
@@ -172,6 +176,8 @@
   --bg-thumb-video: #40321f;
   --bg-thumb-celebration: #432a28;
   --k-composer-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.6), 0 2px 6px 2px rgba(0, 0, 0, 0.3);
+  --k-composer-open-shadow:
+    0 3px 5px 0 rgba(0, 0, 0, 0.6), 0 1px 2px 0 rgba(0, 0, 0, 0.6), 0 2px 6px 2px rgba(0, 0, 0, 0.3);
   --k-nav-icon: #9aa0a6;
   --k-nav-hover: rgba(232, 234, 237, 0.08);
   --k-composer-hint: rgba(255, 255, 255, 0.6);
@@ -511,6 +517,9 @@ body::-webkit-scrollbar-thumb:horizontal {
   font-family: var(--font-display);
   font-size: 16px;
   line-height: 22.08px;
+  /* Its own layer, so the hint gets greyscale antialiasing like Keep's overlay
+     (drawn inline it picks up subpixel colour fringes). */
+  will-change: transform;
 }
 
 /* Search results. The words that matched are marked on the card, in the same

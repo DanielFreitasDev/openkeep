@@ -9,7 +9,6 @@ import { Popover } from '@base-ui/react/popover';
 import addSvg from '@material-symbols/svg-700/outlined/add.svg?raw';
 import dragSvg from '@material-symbols/svg-700/outlined/drag_indicator.svg?raw';
 import noteStackSvg from '@material-symbols/svg-700/outlined/note_stack.svg?raw';
-import redoSvg from '@material-symbols/svg-700/outlined/redo.svg?raw';
 import type { Collaborator, NoteBackground, NoteColor, SetReminder } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -26,6 +25,7 @@ import moreSvg from '../../assets/icons/more-vert.svg?raw';
 import personAddSvg from '../../assets/icons/person-add.svg?raw';
 import pinSvg from '../../assets/icons/pin.svg?raw';
 import pinFilledSvg from '../../assets/icons/pin-filled.svg?raw';
+import redoSvg from '../../assets/icons/redo.svg?raw';
 import formatSvg from '../../assets/icons/text-format.svg?raw';
 import undoSvg from '../../assets/icons/undo.svg?raw';
 import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js';
@@ -46,7 +46,7 @@ import { dropSlot, moveToSlot } from '../../lib/reorder.js';
 import { NOTE_INPUT_RULES, noteExtensions, returnCaretOnCancel } from '../../lib/tiptap.js';
 import { useSnackbarStore } from '../../stores/snackbar.js';
 import { Icon } from '../Icon.js';
-import { headerButtonClass, IconButton, iconButtonClass } from '../IconButton.js';
+import { cardButtonClass, headerButtonClass, IconButton } from '../IconButton.js';
 import { LabelChips } from '../labels/LabelChips.js';
 import { LabelPicker } from '../labels/LabelPicker.js';
 import { FormatBar } from './FormatBar.js';
@@ -508,7 +508,9 @@ export function Composer() {
       <div
         ref={rootRef}
         data-no-marquee
-        className="rounded-lg border shadow-(--k-composer-shadow)"
+        className={`rounded-lg border ${
+          expanded ? 'shadow-(--k-composer-open-shadow)' : 'shadow-(--k-composer-shadow)'
+        }`}
         style={{
           background: `var(--note-${color})`,
           borderColor: isDefaultColor ? 'var(--outline)' : 'transparent',
@@ -615,7 +617,9 @@ export function Composer() {
                 ))}
               </div>
             )}
-            <div className="flex items-start">
+            {/* Keep's expanded composer: a 41px Google Sans title with the pin
+                hung 5px down and 12px in, over the full-width field. */}
+            <div className="relative flex items-start">
               <input
                 type="text"
                 value={title}
@@ -623,21 +627,22 @@ export function Composer() {
                 placeholder={t('title')}
                 aria-label={t('title')}
                 maxLength={999}
-                className="w-full bg-transparent px-4 pt-3 pb-2 font-semibold text-[1.25rem] text-on-surface outline-none placeholder:text-on-surface-variant"
+                className="block h-[41px] w-full bg-transparent px-4 pt-[15px] pb-[2px] font-display text-[20px] text-on-surface leading-6 tracking-[0.125px] outline-none placeholder:font-medium placeholder:text-(--k-composer-hint)"
               />
-              <div className="pt-1.5 pr-1.5">
+              <div className="absolute top-[5px] right-3 z-10 opacity-71">
                 <IconButton
                   svg={pinned ? pinFilledSvg : pinSvg}
                   label={pinned ? t('unpinNote') : t('pinNote')}
-                  size={38}
-                  iconSize={20}
-                  className="text-on-surface-variant"
+                  size={34}
+                  iconSize={24}
+                  bare
+                  className={cardButtonClass}
                   onClick={() => setPinned((p) => !p)}
                 />
               </div>
             </div>
             {mode === 'text' ? (
-              <div className="max-h-[60vh] overflow-y-auto px-4 pb-3">
+              <div className="max-h-[60vh] min-h-[42px] overflow-y-auto px-4 pt-3 pb-1">
                 <EditorContent editor={editor} className="note-editor" />
               </div>
             ) : (
@@ -687,21 +692,37 @@ export function Composer() {
 
             {showFormatBar && editor && <FormatBar editor={editor} />}
 
-            <div className="flex items-center gap-0.5 px-2 py-1.5">
+            {/* Keep's composer toolbar: 34px buttons on a 50px pitch in the
+                editor's order (format, palette, remind, collaborator, image,
+                more, undo, redo), "Fechar" 15px off the right edge. */}
+            <div className="my-1 flex items-center">
               <IconButton
-                svg={personAddSvg}
-                label={t('sharing:collaborator')}
-                size={36}
+                svg={formatSvg}
+                label={t('editor:formattingOptions')}
+                size={34}
                 iconSize={18}
-                className="text-on-surface-variant"
-                onClick={() => setShowShare(true)}
+                bare
+                // List items are plain text in OpenKeep, so there is nothing
+                // for the formatting bar to act on in a list.
+                disabled={mode !== 'text'}
+                className={`${cardButtonClass} mx-2 ${showFormatBar ? 'bg-(--k-hover-strong) opacity-87' : ''}`}
+                onClick={() => setShowFormatBar((v) => !v)}
+              />
+              <PalettePopover
+                color={color}
+                background={background}
+                onColor={setColor}
+                onBackground={setBackground}
+                triggerClassName={`${cardButtonClass} mx-2`}
+                triggerStyle={{ width: 34, height: 34 }}
+                inComposer
               />
               <Popover.Root>
                 <Popover.Trigger
                   aria-label={t('reminders:addReminder')}
                   data-tooltip={t('reminders:addReminder')}
-                  className={iconButtonClass}
-                  style={{ width: 36, height: 36 }}
+                  className={`${cardButtonClass} mx-2`}
+                  style={{ width: 34, height: 34 }}
                 >
                   <Icon svg={addAlertSvg} size={18} />
                 </Popover.Trigger>
@@ -716,31 +737,22 @@ export function Composer() {
                   </Popover.Positioner>
                 </Popover.Portal>
               </Popover.Root>
-              {mode === 'text' && (
-                <IconButton
-                  svg={formatSvg}
-                  label={t('editor:formattingOptions')}
-                  size={36}
-                  iconSize={18}
-                  className={`text-on-surface-variant ${showFormatBar ? 'bg-(--surface-hover)' : ''}`}
-                  onClick={() => setShowFormatBar((v) => !v)}
-                />
-              )}
-              <PalettePopover
-                color={color}
-                background={background}
-                onColor={setColor}
-                onBackground={setBackground}
-                triggerClassName={iconButtonClass}
-                triggerStyle={{ width: 36, height: 36 }}
-                inComposer
+              <IconButton
+                svg={personAddSvg}
+                label={t('sharing:collaborator')}
+                size={34}
+                iconSize={18}
+                bare
+                className={`${cardButtonClass} mx-2`}
+                onClick={() => setShowShare(true)}
               />
               <IconButton
                 svg={imageSvg}
                 label={t('addImage')}
-                size={36}
+                size={34}
                 iconSize={18}
-                className="text-on-surface-variant"
+                bare
+                className={`${cardButtonClass} mx-2`}
                 onClick={() => imageInputRef.current?.click()}
               />
               <input
@@ -754,20 +766,25 @@ export function Composer() {
                   e.target.value = '';
                 }}
               />
-              <IconButton
-                svg={archiveSvg}
-                label={t('shell:navArchive')}
-                size={36}
-                iconSize={18}
-                className="text-on-surface-variant"
-                onClick={() => void save({ archive: true })}
-              />
+              {extras && (
+                // Archiving straight from the composer is an OpenKeep extra;
+                // Keep's composer has no archive button.
+                <IconButton
+                  svg={archiveSvg}
+                  label={t('shell:navArchive')}
+                  size={34}
+                  iconSize={18}
+                  bare
+                  className={`${cardButtonClass} mx-2`}
+                  onClick={() => void save({ archive: true })}
+                />
+              )}
               <Menu.Root>
                 <Menu.Trigger
                   aria-label={t('more')}
                   data-tooltip={t('more')}
-                  className={iconButtonClass}
-                  style={{ width: 36, height: 36 }}
+                  className={`${cardButtonClass} mx-2`}
+                  style={{ width: 34, height: 34 }}
                 >
                   <Icon svg={moreSvg} size={18} />
                 </Menu.Trigger>
@@ -800,25 +817,27 @@ export function Composer() {
               <IconButton
                 svg={undoSvg}
                 label={t('editor:undo')}
-                size={36}
+                size={34}
                 iconSize={18}
-                className="text-on-surface-variant"
+                bare
+                className={`${cardButtonClass} mx-2`}
                 disabled={mode !== 'text' || !editor?.can().undo()}
                 onClick={() => editor?.chain().focus().undo().run()}
               />
               <IconButton
                 svg={redoSvg}
                 label={t('editor:redo')}
-                size={36}
+                size={34}
                 iconSize={18}
-                className="text-on-surface-variant"
+                bare
+                className={`${cardButtonClass} mx-2`}
                 disabled={mode !== 'text' || !editor?.can().redo()}
                 onClick={() => editor?.chain().focus().redo().run()}
               />
               <button
                 type="button"
                 onClick={() => void save()}
-                className="ml-auto rounded px-6 py-2 font-medium text-on-surface text-sm hover:bg-(--surface-hover)"
+                className="mr-[15px] ml-auto rounded-[4px] px-6 py-2 font-display font-medium text-(--k-close-text) text-sm leading-5 tracking-[0.25px] outline-none hover:bg-(--k-close-hover) focus-visible:bg-(--k-close-hover)"
               >
                 {t('common:close')}
               </button>
