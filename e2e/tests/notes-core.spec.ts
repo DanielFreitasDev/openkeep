@@ -495,3 +495,45 @@ test("menus are Keep's: the page still scrolls under one, and a click on another
   await expect(versionHistory).toHaveCount(0);
   await expect(page.getByRole('dialog').getByText('Menu 1', { exact: true })).toBeVisible();
 });
+
+test("the composer's More menu is Keep's: label, drawing, checkboxes, a greyed-out history", async ({
+  page,
+}) => {
+  await page.getByLabel('Take a note…').click();
+  await page.getByRole('textbox', { name: 'Take a note…' }).fill('eggs\nmilk');
+  const more = page.getByRole('button', { name: 'More', exact: true });
+  const menu = page.getByRole('menu');
+  await more.click();
+  await expect(menu.getByRole('menuitem')).toHaveText([
+    'Add label',
+    'Add drawing',
+    'Show checkboxes',
+    'Version history',
+  ]);
+  // There is no note yet, so no history: Keep greys the item out.
+  await expect(menu.getByRole('menuitem', { name: 'Version history' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+
+  // Each line of the draft becomes an item, and back.
+  await menu.getByRole('menuitem', { name: 'Show checkboxes' }).click();
+  const items = page.getByRole('textbox', { name: 'List item' });
+  await expect(items).toHaveCount(2);
+  await expect(items.nth(0)).toHaveValue('eggs');
+  await expect(items.nth(1)).toHaveValue('milk');
+  await more.click();
+  await menu.getByRole('menuitem', { name: 'Hide checkboxes' }).click();
+  await expect(items).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Take a note…' }).locator('p')).toHaveText([
+    'eggs',
+    'milk',
+  ]);
+
+  // "Add drawing" keeps the draft as a note and opens the drawing editor on it.
+  await more.click();
+  await menu.getByRole('menuitem', { name: 'Add drawing' }).click();
+  await expect(page.locator('canvas[aria-label="Drawing"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.getByRole('dialog').getByText('milk')).toBeVisible();
+});

@@ -106,6 +106,8 @@
   --k-collab-button: rgba(0, 0, 0, 0.87);
   --k-collab-bg: #fff;
   --k-menu-text: #3c4043;
+  /* A menu item Keep greys out (the composer's "Version history"). */
+  --k-menu-disabled: rgba(0, 0, 0, 0.54);
   --k-menu-hover: rgba(0, 0, 0, 0.08);
   --k-menu-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 2px 6px 2px rgba(60, 64, 67, 0.15);
   /* Keep's palette and tooltip (measured on keep.google.com). */
@@ -278,6 +280,7 @@
   --k-collab-button: #dadce0;
   --k-collab-bg: #2d2e30;
   --k-menu-text: #e8eaed;
+  --k-menu-disabled: rgba(232, 234, 237, 0.54);
   --k-menu-hover: rgba(255, 255, 255, 0.08);
   --k-menu-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.6), 0 2px 6px 2px rgba(0, 0, 0, 0.3);
   --k-dialog-scrim: rgba(10, 10, 10, 0.45);

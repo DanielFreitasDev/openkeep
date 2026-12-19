@@ -9,3 +9,7 @@ export const keepMenuPopupClass =
 
 export const keepMenuItemClass =
   'flex cursor-pointer select-none items-center border border-transparent py-[5px] pr-2.5 pl-[17px] font-display text-(--k-menu-text) text-sm leading-5 tracking-[0.2px] outline-none data-[highlighted]:bg-(--k-menu-hover)';
+
+/** Keep's greyed-out item: 54% text, the arrow cursor, no highlight. */
+export const keepMenuDisabledClass =
+  'data-[disabled]:cursor-default data-[disabled]:bg-transparent data-[disabled]:text-(--k-menu-disabled)';

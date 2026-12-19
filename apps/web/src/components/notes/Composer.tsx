@@ -8,6 +8,7 @@ import { Menu } from '@base-ui/react/menu';
 import { Popover } from '@base-ui/react/popover';
 import noteStackSvg from '@material-symbols/svg-700/outlined/note_stack.svg?raw';
 import type { Collaborator, NoteBackground, NoteColor, SetReminder } from '@openkeep/shared';
+import { LIMITS } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { EditorContent, useEditor } from '@tiptap/react';
@@ -55,6 +56,7 @@ import { Icon } from '../Icon.js';
 import { cardButtonClass, headerButtonClass, IconButton } from '../IconButton.js';
 import { LabelChips } from '../labels/LabelChips.js';
 import { LabelPicker } from '../labels/LabelPicker.js';
+import { keepMenuDisabledClass, keepMenuItemClass, keepMenuPopupClass } from '../menu-styles.js';
 import { FormatBar } from './FormatBar.js';
 import { NotePicker, pickNoteLink } from './NotePicker.js';
 import { PalettePopover } from './PalettePopover.js';
@@ -62,9 +64,6 @@ import { ReminderChip } from './ReminderChip.js';
 import { ReminderPicker } from './ReminderPicker.js';
 import { ShareDialog } from './ShareDialog.js';
 import { TemplatePickerDialog } from './TemplatePickerDialog.js';
-
-const menuItemClass =
-  'flex cursor-default select-none items-center px-4 py-2 text-sm text-on-surface outline-none data-[highlighted]:bg-(--surface-hover)';
 
 const EMPTY_BINDINGS: Record<string, (e: KeyboardEvent) => void> = {};
 
@@ -343,7 +342,18 @@ export function Composer({
     setLabelPicker({ open: false, seed: '' });
   };
 
-  const save = async ({ archive = false } = {}) => {
+  /**
+   * Closes the composer, keeping the draft as a note when there is anything to
+   * keep. `onKept` hears the new note's id (or `null` when nothing was kept) as
+   * soon as the note is in the cache, before the server has answered.
+   */
+  const save = async ({
+    archive = false,
+    onKept,
+  }: {
+    archive?: boolean;
+    onKept?: (id: string | null) => void;
+  } = {}) => {
     const items = listRows
       .map((r) => r.text)
       .filter((x) => x.trim() !== '')
@@ -380,10 +390,11 @@ export function Composer({
     if (!hasContent) {
       savingRef.current = false;
       clearComposerDraft();
+      onKept?.(null);
       return;
     }
 
-    const note = await m.create
+    const creating = m.create
       .mutateAsync({
         id,
         type: draft.type,
@@ -396,6 +407,8 @@ export function Composer({
       })
       // Failure feedback (toast + retry) comes from the mutation's onError.
       .catch(() => null);
+    onKept?.(id);
+    const note = await creating;
     savingRef.current = false;
     if (!note) return;
 
@@ -425,6 +438,49 @@ export function Composer({
       search: (old: Record<string, unknown>) => ({ ...old, drawing: 'new' }),
       resetScroll: false,
     });
+
+  // Keep's "Add drawing" in the composer's menu: the draft becomes a note (if
+  // there is anything to keep) and the drawing editor opens on it.
+  const addDrawing = () =>
+    void save({
+      onKept: (id) =>
+        void navigate({
+          to: '.',
+          search: (old: Record<string, unknown>) => ({
+            ...old,
+            ...(id ? { note: id } : {}),
+            drawing: 'new',
+          }),
+          resetScroll: false,
+        }),
+    });
+
+  // Keep's "Show checkboxes" turns the draft's lines into list items, and
+  // "Hide checkboxes" turns the items back into lines.
+  const toggleCheckboxes = () => {
+    if (mode === 'text') {
+      const lines = (editor?.getText({ blockSeparator: '\n' }) ?? '')
+        .split('\n')
+        .filter((line) => line.trim() !== '')
+        .map((line) => line.slice(0, LIMITS.itemTextMax));
+      const rows = (lines.length > 0 ? lines : ['']).map((text) => ({
+        key: crypto.randomUUID(),
+        text,
+      }));
+      editor?.commands.clearContent();
+      setListRows(rows);
+      setMode('list');
+      focusRowRef.current = rows[rows.length - 1]?.key ?? null;
+    } else {
+      const lines = listRows.map((r) => r.text).filter((text) => text.trim() !== '');
+      setListRows([]);
+      setMode('text');
+      editor?.commands.setContent({
+        type: 'doc',
+        content: lines.map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] })),
+      });
+    }
+  };
 
   const addImages = (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -829,27 +885,41 @@ export function Composer({
                   <Icon svg={moreSvg} size={18} />
                 </Menu.Trigger>
                 <Menu.Portal>
-                  <Menu.Positioner className="z-50" sideOffset={2}>
-                    <Menu.Popup
-                      data-composer-popover
-                      className="min-w-44 rounded-lg border border-(--outline-variant) bg-surface py-1.5 shadow-(--elevation-3)"
-                    >
+                  {/* Keep's composer "More": label, drawing, checkboxes and a
+                      greyed-out "Version history" (there is no note yet).
+                      Throwing the draft away is an OpenKeep extra. */}
+                  <Menu.Positioner className="z-50" sideOffset={0} align="start">
+                    <Menu.Popup data-composer-popover className={keepMenuPopupClass}>
                       <Menu.Item
-                        className={menuItemClass}
-                        onClick={() => {
-                          reset();
-                          clearComposerDraft();
-                          draftIdRef.current = null;
-                        }}
-                      >
-                        {t('deleteNote')}
-                      </Menu.Item>
-                      <Menu.Item
-                        className={menuItemClass}
+                        className={keepMenuItemClass}
                         onClick={() => setLabelPicker({ open: true, seed: '' })}
                       >
                         {labelIds.length > 0 ? t('labels:changeLabels') : t('labels:addLabel')}
                       </Menu.Item>
+                      <Menu.Item className={keepMenuItemClass} onClick={addDrawing}>
+                        {t('editor:addDrawing')}
+                      </Menu.Item>
+                      <Menu.Item className={keepMenuItemClass} onClick={toggleCheckboxes}>
+                        {mode === 'list' ? t('editor:hideCheckboxes') : t('editor:showCheckboxes')}
+                      </Menu.Item>
+                      <Menu.Item
+                        disabled
+                        className={`${keepMenuItemClass} ${keepMenuDisabledClass}`}
+                      >
+                        {t('editor:versionHistory')}
+                      </Menu.Item>
+                      {extras && (
+                        <Menu.Item
+                          className={`${keepMenuItemClass} relative mt-1 before:absolute before:-top-0.5 before:right-3 before:left-3 before:h-px before:bg-(--outline-variant)`}
+                          onClick={() => {
+                            reset();
+                            clearComposerDraft();
+                            draftIdRef.current = null;
+                          }}
+                        >
+                          {t('deleteNote')}
+                        </Menu.Item>
+                      )}
                     </Menu.Popup>
                   </Menu.Positioner>
                 </Menu.Portal>
