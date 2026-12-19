@@ -48,7 +48,7 @@ export function AccountMenu() {
   };
 
   return (
-    <Menu.Root>
+    <Menu.Root modal={false}>
       <Menu.Trigger
         aria-label={t('account')}
         data-tooltip={t('account')}

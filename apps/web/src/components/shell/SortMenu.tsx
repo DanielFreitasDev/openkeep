@@ -40,7 +40,7 @@ export function SortMenu({ size = 48, iconSize = 24 }: { size?: number; iconSize
   });
 
   return (
-    <Menu.Root>
+    <Menu.Root modal={false}>
       <Menu.Trigger
         aria-label={t('sortNotes')}
         data-tooltip={t('sortNotes')}

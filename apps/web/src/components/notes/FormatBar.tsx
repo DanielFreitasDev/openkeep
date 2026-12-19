@@ -276,7 +276,7 @@ function TableControl({ editor }: { editor: Editor }) {
   }
 
   return (
-    <Menu.Root>
+    <Menu.Root modal={false}>
       <Menu.Trigger
         aria-label={t('tableOptions')}
         data-tooltip={t('tableOptions')}

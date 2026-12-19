@@ -462,7 +462,7 @@ export const NoteCard = memo(function NoteCard({
             />
 
             {!hidden && (
-              <Menu.Root>
+              <Menu.Root modal={false}>
                 <Menu.Trigger
                   aria-label={t('more')}
                   data-tooltip={t('more')}

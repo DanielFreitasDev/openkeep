@@ -194,7 +194,7 @@ export function SelectionBar() {
         >
           <Icon svg={archiveSvg} size={24} />
         </button>
-        <Menu.Root>
+        <Menu.Root modal={false}>
           <Menu.Trigger
             aria-label={t('more')}
             data-tooltip={t('more')}

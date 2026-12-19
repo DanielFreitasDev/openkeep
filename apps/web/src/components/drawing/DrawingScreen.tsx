@@ -1240,7 +1240,7 @@ function DrawingEditor({
             <Icon svg={redoSvg} size={22} />
           </button>
 
-          <Menu.Root>
+          <Menu.Root modal={false}>
             <Menu.Trigger
               aria-label={t('notes:more')}
               data-tooltip={t('notes:more')}

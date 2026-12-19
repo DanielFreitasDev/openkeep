@@ -456,3 +456,42 @@ test("the editor's More menu is the card's: Keep's items, extras only with the s
   ]);
   await page.keyboard.press('Escape');
 });
+
+test("menus are Keep's: the page still scrolls under one, and a click on another card opens it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 360 });
+  for (const n of [1, 2]) {
+    await composeNote(page, {
+      title: `Menu ${n}`,
+      body: Array.from({ length: 10 }, (_, i) => `line ${i}`).join('\n'),
+    });
+  }
+  const versionHistory = page.getByRole('menuitem', { name: 'Version history' });
+  const openMenu = async () => {
+    await cardRootByTitle(page, 'Menu 2').hover();
+    await cardRootByTitle(page, 'Menu 2')
+      .getByRole('button', { name: 'More', exact: true })
+      .click();
+    await expect(versionHistory).toBeVisible();
+  };
+
+  // Scrolled to the bottom, the wheel brings the page back up with the menu
+  // still open: keep.google.com's menus do not lock the page.
+  await page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)');
+  await openMenu();
+  const before = (await page.evaluate('window.scrollY')) as number;
+  expect(before).toBeGreaterThan(0);
+  await page.mouse.move(1100, 200);
+  await page.mouse.wheel(0, -200);
+  await expect.poll(() => page.evaluate('window.scrollY')).toBeLessThan(before);
+  await expect(versionHistory).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(versionHistory).toHaveCount(0);
+
+  // A click on another card closes the menu and opens that card.
+  await openMenu();
+  await cardByTitle(page, 'Menu 1').click();
+  await expect(versionHistory).toHaveCount(0);
+  await expect(page.getByRole('dialog').getByText('Menu 1', { exact: true })).toBeVisible();
+});

@@ -20,7 +20,7 @@ export function SettingsMenu() {
   // Keep's gear menu, item for item. OpenKeep's own entries (import/export,
   // tokens, webhooks, administration) live in the account menu instead.
   return (
-    <Menu.Root>
+    <Menu.Root modal={false}>
       <Menu.Trigger
         aria-label={t('settingsMenu')}
         data-tooltip={t('settingsMenu')}

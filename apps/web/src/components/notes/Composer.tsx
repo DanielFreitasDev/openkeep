@@ -819,7 +819,7 @@ export function Composer({
                   onClick={() => void save({ archive: true })}
                 />
               )}
-              <Menu.Root>
+              <Menu.Root modal={false}>
                 <Menu.Trigger
                   aria-label={t('more')}
                   data-tooltip={t('more')}

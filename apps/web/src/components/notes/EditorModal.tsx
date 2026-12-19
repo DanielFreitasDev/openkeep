@@ -1419,7 +1419,7 @@ function EditorBody({
                   className={`${cardButtonClass} ${barGap}`}
                   onClick={toggleArchive}
                 />
-                <Menu.Root>
+                <Menu.Root modal={false}>
                   <Menu.Trigger
                     aria-label={t('notes:more')}
                     data-tooltip={t('notes:more')}
