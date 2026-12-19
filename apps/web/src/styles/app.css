@@ -77,6 +77,8 @@
   --k-dialog-bg: #fff;
   /* Keep's one-time tips: the dark-theme card on the board (shown only while
      the theme is light) and the list-indent band in a list note. */
+  /* Keep's header sync spinner. */
+  --k-sync-spinner: #5f6368;
   --k-promo-bg: #fff;
   --k-promo-border: #e0e0e0;
   --k-promo-title: #202124;
@@ -280,6 +282,7 @@
   /* Keep's dark menus share the page's #202124; its dialogs sit a step lighter. */
   --k-menu-bg: #202124;
   --k-dialog-bg: #313235;
+  --k-sync-spinner: #9aa0a6;
   --k-search-card-bg: #28292c;
   --k-search-card-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.6), 0 1px 3px 1px rgba(0, 0, 0, 0.3);
   --k-search-card-title: #e8eaed;
@@ -1075,4 +1078,126 @@ body::-webkit-scrollbar-thumb:horizontal {
 }
 .k-bg-option[aria-checked='true'] .k-bg-ring {
   border-color: var(--k-palette-selected);
+}
+
+/* Keep's header sync spinner (components/KeepSpinner.tsx): the Material
+   "paper spinner" — a 2px ring whose arc grows and shrinks while it turns. */
+.keep-spinner {
+  position: relative;
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  animation: keep-spinner-container 1568ms linear infinite;
+}
+.keep-spinner-layer {
+  position: absolute;
+  inset: 0;
+  animation: keep-spinner-fill 5332ms cubic-bezier(0.4, 0, 0.2, 1) infinite both;
+}
+.keep-spinner-clipper {
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  overflow: hidden;
+}
+.keep-spinner-left {
+  left: 0;
+}
+.keep-spinner-right {
+  left: 50%;
+}
+.keep-spinner-gap {
+  position: absolute;
+  top: 0;
+  left: 45%;
+  width: 10%;
+  height: 100%;
+  overflow: hidden;
+}
+.keep-spinner-circle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  width: 200%;
+  border: 2px solid currentColor;
+  border-bottom-color: transparent;
+  border-radius: 50%;
+}
+.keep-spinner-left .keep-spinner-circle {
+  left: 0;
+  border-right-color: transparent;
+  transform: rotate(129deg);
+  animation: keep-spinner-left 1333ms cubic-bezier(0.4, 0, 0.2, 1) infinite both;
+}
+.keep-spinner-right .keep-spinner-circle {
+  left: -100%;
+  border-left-color: transparent;
+  transform: rotate(-129deg);
+  animation: keep-spinner-right 1333ms cubic-bezier(0.4, 0, 0.2, 1) infinite both;
+}
+.keep-spinner-gap .keep-spinner-circle {
+  left: -450%;
+  width: 1000%;
+}
+@keyframes keep-spinner-container {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes keep-spinner-fill {
+  12.5% {
+    transform: rotate(135deg);
+  }
+  25% {
+    transform: rotate(270deg);
+  }
+  37.5% {
+    transform: rotate(405deg);
+  }
+  50% {
+    transform: rotate(540deg);
+  }
+  62.5% {
+    transform: rotate(675deg);
+  }
+  75% {
+    transform: rotate(810deg);
+  }
+  87.5% {
+    transform: rotate(945deg);
+  }
+  to {
+    transform: rotate(1080deg);
+  }
+}
+@keyframes keep-spinner-left {
+  from {
+    transform: rotate(130deg);
+  }
+  50% {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(130deg);
+  }
+}
+@keyframes keep-spinner-right {
+  from {
+    transform: rotate(-130deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+  to {
+    transform: rotate(-130deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .keep-spinner,
+  .keep-spinner-layer,
+  .keep-spinner-circle {
+    animation-duration: 0s;
+  }
 }

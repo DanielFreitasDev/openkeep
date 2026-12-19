@@ -1,7 +1,5 @@
 import arrowBackSvg from '@material-symbols/svg-700/outlined/arrow_back.svg?raw';
-import cloudDoneSvg from '@material-symbols/svg-700/outlined/cloud_done.svg?raw';
 import gridViewSvg from '@material-symbols/svg-700/outlined/grid_view.svg?raw';
-import progressActivitySvg from '@material-symbols/svg-700/outlined/progress_activity.svg?raw';
 import type { UserSettings } from '@openkeep/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useRouterState, useSearch } from '@tanstack/react-router';
@@ -9,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import keepArrowBackSvg from '../../assets/icons/arrow-back.svg?raw';
 import closeSvg from '../../assets/icons/close.svg?raw';
+import cloudDoneSvg from '../../assets/icons/cloud-done.svg?raw';
 import menuSvg from '../../assets/icons/menu.svg?raw';
 import refreshSvg from '../../assets/icons/refresh.svg?raw';
 import searchSvg from '../../assets/icons/search.svg?raw';
@@ -20,6 +19,7 @@ import { useSelectionStore } from '../../stores/selection.js';
 import { useUiStore } from '../../stores/ui.js';
 import { Icon } from '../Icon.js';
 import { headerButtonClass, IconButton } from '../IconButton.js';
+import { KeepSpinner } from '../KeepSpinner.js';
 import { AccountMenu } from './AccountMenu.js';
 import { SettingsMenu } from './SettingsMenu.js';
 import { SortMenu } from './SortMenu.js';
@@ -388,29 +388,51 @@ function SyncButton() {
   const timerRef = useRef(0);
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
 
+  // Keep's sequence, measured: the arrow fades out as the spinner comes in
+  // (218ms); when the sync lands, the spinner gives way to a cloud with a
+  // tick, which holds about 1.3s before the arrow fades back.
   const refresh = () => {
     if (phase !== 'idle') return;
     setPhase('syncing');
     const started = Date.now();
     void queryClient.invalidateQueries().finally(() => {
-      // The spinner must be seen even when the refetch is near-instant.
-      const wait = Math.max(0, 650 - (Date.now() - started));
+      // The spinner must be seen even when the refetch is near-instant:
+      // Keep's own sync took about 0.9s each time it was measured.
+      const wait = Math.max(0, 900 - (Date.now() - started));
       timerRef.current = window.setTimeout(() => {
         setPhase('done');
-        timerRef.current = window.setTimeout(() => setPhase('idle'), 1400);
+        timerRef.current = window.setTimeout(() => setPhase('idle'), 1530);
       }, wait);
     });
   };
 
+  const layer =
+    'pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-[218ms] ease-linear';
   return (
-    <IconButton
-      svg={phase === 'syncing' ? progressActivitySvg : phase === 'done' ? cloudDoneSvg : refreshSvg}
-      label={t('refresh')}
-      bare
-      className={`${headerButtonClass} ${
-        phase === 'syncing' ? '[&_.msym]:animate-spin motion-reduce:[&_.msym]:animate-none' : ''
-      }`}
-      onClick={refresh}
-    />
+    <span className="relative flex flex-none">
+      <IconButton
+        svg={refreshSvg}
+        label={t('refresh')}
+        bare
+        className={`${headerButtonClass} transition-opacity! duration-[218ms]! ease-linear! ${
+          phase === 'idle' ? '' : 'pointer-events-none opacity-0!'
+        }`}
+        onClick={refresh}
+      />
+      <span
+        aria-hidden="true"
+        className={`${layer} text-(--k-sync-spinner) ${phase === 'syncing' ? 'opacity-100' : 'opacity-0'}`}
+      >
+        {/* Mounted on the click, so its turn starts there, as Keep's does. */}
+        {phase !== 'idle' && <KeepSpinner />}
+      </span>
+      <span
+        aria-hidden="true"
+        data-sync-cloud
+        className={`${layer} text-(--k-header-icon) ${phase === 'done' ? 'opacity-54' : 'opacity-0'}`}
+      >
+        <Icon svg={cloudDoneSvg} size={24} />
+      </span>
+    </span>
   );
 }
