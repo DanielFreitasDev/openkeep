@@ -55,7 +55,7 @@ Where Google removed a feature, OpenKeep keeps the classic behavior: native remi
 
 ### 📱 Made for your phone, too
 
-Install it as an app (PWA). On small screens it switches to a layout of its own: a search pill, a floating action button, a full-screen editor and bottom sheets.
+Install it as an app (PWA). A narrow window keeps Keep's own web layout; turn on OpenKeep extras for a phone layout of its own: a search pill, a floating action button, a full-screen editor and bottom sheets.
 
 <p align="center">
   <img src="docs/images/phones.png" width="900" alt="OpenKeep on a phone: the board, a checklist open in the editor, and the dark theme">

@@ -7,6 +7,7 @@ import type { FullNote } from '@openkeep/shared';
 import { positionBetween } from '@openkeep/shared';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useExtras } from '../../hooks/use-extras.js';
+import { useKeepCompact, usePhoneLayout } from '../../hooks/use-layout.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
 import { useUiStore } from '../../stores/ui.js';
 import { NoteCard } from '../notes/NoteCard.js';
@@ -21,7 +22,7 @@ import {
 } from './drag.js';
 import { estimateNoteHeight } from './estimate.js';
 import type { MasonryLayout } from './masonry.js';
-import { CARD_W, columnsForWidth, GUTTER, gridWidth, layoutMasonry } from './masonry.js';
+import { gridMetrics, gridWidth, layoutMasonry } from './masonry.js';
 
 /**
  * Controls inside a card must not arm the card's native HTML5 drag: the browser
@@ -82,6 +83,8 @@ export function NotesGrid({ notes, viewMode, dndSection, label }: NotesGridProps
   const containerRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLDivElement | null>(null);
   const [containerW, setContainerW] = useState(0);
+  const phone = usePhoneLayout();
+  const compact = useKeepCompact();
   const heightsRef = useRef(new Map<string, number>());
   const [measureVersion, bumpMeasure] = useReducer((x: number) => x + 1, 0);
   const [animate, setAnimate] = useState(false);
@@ -328,19 +331,11 @@ export function NotesGrid({ notes, viewMode, dndSection, label }: NotesGridProps
     return undefined;
   }, [measureVersion, animate]);
 
-  const isNarrow = containerW <= 600 && containerW > 0;
-  // Phone layout mirrors the Keep app: grid is a fixed 2-up with a tighter
-  // gutter, list is one full-width column. Wide containers keep Keep-web's
-  // fixed 240px columns.
-  const gutter = isNarrow ? 12 : GUTTER;
-  const cols = viewMode === 'list' ? 1 : isNarrow ? 2 : columnsForWidth(containerW);
-  const cardW = isNarrow
-    ? viewMode === 'list'
-      ? containerW
-      : Math.floor((containerW - gutter) / 2)
-    : viewMode === 'list'
-      ? Math.min(600, containerW)
-      : CARD_W;
+  const { cols, cardW, gutter } = gridMetrics(
+    containerW,
+    viewMode,
+    phone ? 'phone' : compact ? 'compact' : 'desktop',
+  );
 
   const { layout, heights } = useMemo(() => {
     void measureVersion;
@@ -463,7 +458,9 @@ export function NotesGrid({ notes, viewMode, dndSection, label }: NotesGridProps
     <div ref={containerRef} className="w-full">
       {label && (
         <h2
-          className="mx-auto mb-2 pl-4 font-medium text-[11px] text-on-surface-variant uppercase leading-4 tracking-[0.8px]"
+          // Keep sets the caption 16px into the cards, and 16px above them;
+          // below 600px it sits on their edge, 16px above.
+          className={`mx-auto font-medium text-[11px] text-on-surface-variant uppercase leading-4 tracking-[0.8px] ${compact ? 'mb-4' : 'mb-2 pl-4'}`}
           style={{ width: innerW || '100%' }}
         >
           {label}

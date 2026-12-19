@@ -6,6 +6,25 @@
    @media (hover: hover), which drops them wherever the primary pointer cannot
    hover (a touchscreen laptop, a pointerless renderer) — match Keep instead. */
 @custom-variant hover (&:hover);
+/* The phone layout (search pill, 2-up grid, FAB, bottom sheets) is an
+   OpenKeep extra: <html data-mobile-layer> turns it on. Without it a narrow
+   window gets Keep web's own layout — the desktop one, squeezed — so `md:`
+   holds at every width and `max-md:` never applies. */
+@custom-variant md {
+  @media (width >= 48rem) {
+    @slot;
+  }
+  :root:not([data-mobile-layer]) & {
+    @slot;
+  }
+}
+@custom-variant max-md {
+  @media (width < 48rem) {
+    :root[data-mobile-layer] & {
+      @slot;
+    }
+  }
+}
 
 /*
  * Design tokens. The semantic layer (surface/on-surface/outline/primary) and
@@ -69,9 +88,19 @@
   --k-snackbar-text: #fff;
   --k-snackbar-action: #ffbb00;
   --k-select-mark-selected: #6f6f6f;
-  /* Keep's reminder menu. */
   --k-header-raised:
     0 4px 5px 0 rgba(0, 0, 0, 0.14), 0 1px 10px 0 rgba(0, 0, 0, 0.12), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
+  /* The drawer opened over the page: hovering the rail, and the main menu
+     below 600px. */
+  --k-drawer-raised:
+    0 16px 10px 0 rgba(0, 0, 0, 0.14), 0 11px 18px 0 rgba(0, 0, 0, 0.12), 0 13px 5px -1px rgba(0, 0, 0, 0.2);
+  /* The search field opened over a header too narrow to keep it. */
+  --k-search-raised: 0 1px 1px 0 rgba(65, 69, 73, 0.3), 0 1px 3px 1px rgba(65, 69, 73, 0.15);
+  --k-search-open-bg: #fff;
+  --k-search-open-icon: #5f6368;
+  --k-search-open-text: #444746;
+  --k-search-open-placeholder: #1f1f1f;
+  /* Keep's reminder menu. */
   --k-reminder-border: rgba(0, 0, 0, 0.2);
   --k-reminder-title: #202124;
   --k-reminder-item: #3c4043;
@@ -135,8 +164,17 @@
    --topbar-h (page padding, offline banner) follows. The inset is 0 elsewhere,
    which leaves the 64px untouched. */
 @media (max-width: 767px) {
-  :root {
+  :root[data-mobile-layer] {
     --topbar-h: calc(64px + env(safe-area-inset-top, 0px));
+  }
+}
+
+/* Keep web below 600px (without the phone layer): a 56px header and an 80px
+   rail the page starts after. */
+@media (max-width: 599.98px) {
+  :root:not([data-mobile-layer]) {
+    --topbar-h: 56px;
+    --rail-w: 80px;
   }
 }
 
@@ -177,6 +215,11 @@
   --k-hover-strong: rgba(232, 234, 237, 0.157);
   --k-search-bg: #282a2c;
   --k-search-text: #e3e3e3;
+  /* Keep keeps the narrow header's opened field light in the dark theme. */
+  --k-search-open-bg: #f0f4f9;
+  --k-search-open-icon: #5f6368;
+  --k-search-open-text: #444746;
+  --k-search-open-placeholder: #303030;
   --k-wordmark: #e3e3e3;
   /* Keep's dark menus share the page's #202124; its dialogs sit a step lighter. */
   --k-menu-bg: #202124;
@@ -701,11 +744,11 @@ body::-webkit-scrollbar-thumb:horizontal {
    breakpoint so a resize while it is open can never translate the desktop
    sidebar off-screen. */
 @media (max-width: 767px) {
-  .drawer-panel {
+  :root[data-mobile-layer] .drawer-panel {
     transform: translateX(-100%);
     transition: transform 190ms var(--ease-accelerate);
   }
-  .drawer-panel[data-entered] {
+  :root[data-mobile-layer] .drawer-panel[data-entered] {
     transform: translateX(0);
     transition: transform 240ms var(--ease-decelerate);
   }

@@ -30,7 +30,9 @@ test.beforeEach(async ({ context, page }) => {
   // phones get the FAB in its place (the mobile groups below run at 390px).
   const mobile = (page.viewportSize()?.width ?? 0) < 768;
   await expect(
-    mobile ? page.getByRole('button', { name: 'New note' }) : page.getByLabel('Take a note…'),
+    mobile
+      ? page.getByRole('button', { name: 'New note', exact: true })
+      : page.getByLabel('Take a note…'),
   ).toBeVisible();
 });
 

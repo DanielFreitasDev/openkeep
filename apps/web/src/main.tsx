@@ -10,6 +10,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import i18n, { initI18n } from './i18n/index.js';
 import { ApiError } from './lib/api.js';
+import { readPhoneLayerHint } from './lib/layout.js';
 import { registerNoteMutationDefaults } from './lib/note-mutation-defaults.js';
 import { queryPersister } from './lib/query-persister.js';
 import { routeTree } from './routeTree.gen.js';
@@ -61,6 +62,10 @@ declare module '@tanstack/react-router' {
     router: typeof router;
   }
 }
+
+// Lay the page out as the last session did (the phone layer is an extra)
+// before settings arrive, so a reload does not flash the other layout.
+if (readPhoneLayerHint()) document.documentElement.setAttribute('data-mobile-layer', '');
 
 const rootEl = document.getElementById('root');
 if (!rootEl) throw new Error('missing #root element');

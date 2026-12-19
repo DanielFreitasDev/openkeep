@@ -9,6 +9,7 @@ import { NotesGrid } from '../../components/grid/NotesGrid.js';
 import { Composer } from '../../components/notes/Composer.js';
 import { MobileFab } from '../../components/shell/MobileFab.js';
 import { usePublishViewOrder } from '../../hooks/use-app-keys.jsx';
+import { useKeepCompact } from '../../hooks/use-layout.js';
 import { selectMain } from '../../lib/note-selectors.js';
 import { notesQuery } from '../../lib/notes-api.js';
 import { settingsQuery } from '../../lib/queries.js';
@@ -20,6 +21,7 @@ export const Route = createFileRoute('/_shell/')({
 function NotesView() {
   const { t } = useTranslation('notes');
   const { data: settings } = useQuery(settingsQuery);
+  const compact = useKeepCompact();
   const viewMode = settings?.viewMode ?? 'grid';
   const noteSort = settings?.noteSort ?? 'manual';
 
@@ -43,8 +45,13 @@ function NotesView() {
         <EmptyView svg={lightbulbSvg} text={t('emptyStateNotes')} />
       ) : (
         // Keep's rhythm under the composer: 32px down to "PINNED" (16 when
-        // there is no caption), and 72px from the pinned cards to "OTHERS".
-        <div className={`mx-auto flex max-w-full flex-col ${pinned.length > 0 ? 'pt-8' : 'pt-4'}`}>
+        // there is no caption), and 72px from the pinned cards to "OTHERS";
+        // 12px and 56px below 600px.
+        <div
+          className={`mx-auto flex max-w-full flex-col ${
+            pinned.length > 0 ? (compact ? 'pt-3' : 'pt-8') : 'pt-4'
+          }`}
+        >
           {pinned.length > 0 && (
             <NotesGrid
               notes={pinned}
@@ -53,7 +60,11 @@ function NotesView() {
               {...(noteSort === 'manual' && { dndSection: 'pinned' as const })}
             />
           )}
-          <div className={pinned.length > 0 && others.length > 0 ? 'mt-[72px]' : ''}>
+          <div
+            className={
+              pinned.length > 0 && others.length > 0 ? (compact ? 'mt-14' : 'mt-[72px]') : ''
+            }
+          >
             <NotesGrid
               notes={others}
               viewMode={viewMode}

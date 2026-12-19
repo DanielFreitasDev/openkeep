@@ -7,12 +7,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useRouterState, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import keepArrowBackSvg from '../../assets/icons/arrow-back.svg?raw';
 import closeSvg from '../../assets/icons/close.svg?raw';
 import menuSvg from '../../assets/icons/menu.svg?raw';
 import refreshSvg from '../../assets/icons/refresh.svg?raw';
 import searchSvg from '../../assets/icons/search.svg?raw';
 import viewAgendaSvg from '../../assets/icons/view-agenda.svg?raw';
 import { useExtras } from '../../hooks/use-extras.js';
+import { useKeepCompact } from '../../hooks/use-layout.js';
 import { patchSettings, settingsQuery } from '../../lib/queries.js';
 import { useSelectionStore } from '../../stores/selection.js';
 import { useUiStore } from '../../stores/ui.js';
@@ -37,7 +39,9 @@ export function TopBar() {
     return () => window.removeEventListener('scroll', onScroll, { capture: true });
   }, []);
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
+  const toggleCompactDrawer = useUiStore((s) => s.toggleCompactDrawer);
   const setDrawerOpen = useUiStore((s) => s.setMobileDrawerOpen);
+  const compact = useKeepCompact();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const extras = useExtras();
@@ -52,6 +56,13 @@ export function TopBar() {
     onSearchRoute ||
     pathname.startsWith('/label/');
   const searchValue = onSearchRoute ? (urlSearch.q ?? '') : '';
+  // A header narrower than 796px folds Keep's search field into an icon: the
+  // icon leads to the search page, and there it opens the field over the menu
+  // and the logo until the back arrow folds it again.
+  const [fieldOpen, setFieldOpen] = useState(false);
+  useEffect(() => {
+    if (!onSearchRoute) setFieldOpen(false);
+  }, [onSearchRoute]);
 
   const goSearch = (q: string) =>
     void navigate({
@@ -105,31 +116,46 @@ export function TopBar() {
           as in Keep. Leaving the header painted underneath would also force
           the bar's text off subpixel antialiasing (an overlapped layer). */}
       <header
-        className={`fixed inset-x-0 top-0 z-30 hidden h-(--topbar-h) bg-surface ${
+        className={`@container/topbar fixed inset-x-0 top-0 z-30 hidden h-(--topbar-h) bg-surface ${
           scrolled ? 'shadow-(--k-header-raised)' : 'shadow-[inset_0_-1px_0_0_var(--k-header-line)]'
         } ${selecting ? '' : 'md:block'}`}
       >
-        <div className="flex h-full justify-between p-2">
-          <div className="flex w-[232px] shrink-0 items-center pr-[25px]">
+        {/* Below 600px Keep tightens the row (56px tall, 4px insets) and lets
+            the logo give way, its name ending in an ellipsis. */}
+        <div className={`flex h-full justify-between ${compact ? 'py-1 pr-1 pl-2' : 'p-2'}`}>
+          <div
+            className={`flex items-center ${
+              compact ? 'min-w-0 flex-1 pr-[14px]' : 'w-[232px] shrink-0 pr-[25px]'
+            } ${fieldOpen ? '@max-[796px]/topbar:hidden' : ''}`}
+          >
             <IconButton
               svg={menuSvg}
               label={t('mainMenu')}
               // Bare: the default icon-button colour would otherwise win over
               // Keep's #444746 (#c4c7c5 in the dark).
               bare
-              className="mx-1 inline-flex flex-none items-center justify-center rounded-full text-(--k-icon) outline-none hover:bg-(--k-hover) focus-visible:bg-(--k-hover)"
-              onClick={toggleSidebar}
+              className={`${compact ? 'mr-1' : 'mx-1'} inline-flex flex-none items-center justify-center rounded-full text-(--k-icon) outline-none hover:bg-(--k-hover) focus-visible:bg-(--k-hover)`}
+              onClick={compact ? toggleCompactDrawer : toggleSidebar}
             />
-            <Link to="/" className="flex shrink-0 items-center outline-(--primary)">
-              <img src="/favicon.svg" alt="" className="h-10 w-11 object-contain" />
-              <span className="whitespace-nowrap font-display text-(--k-wordmark) text-[22px] leading-[48px]">
+            {/* The name runs past its 232px group on a wide bar (OpenKeep is a
+                longer word than Keep); squeezed below 600px it gives way. */}
+            <Link
+              to="/"
+              className={`flex items-center outline-(--primary) ${compact ? 'min-w-0' : 'shrink-0'}`}
+            >
+              <img src="/favicon.svg" alt="" className="h-10 w-11 flex-none object-contain" />
+              <span
+                className={`font-display text-(--k-wordmark) text-[22px] leading-[48px] ${compact ? 'truncate' : 'whitespace-nowrap'}`}
+              >
                 {t('common:appName')}
               </span>
             </Link>
           </div>
 
-          <div className="flex min-w-0 flex-1 items-center">
-            <search className="min-w-0 flex-1 pr-[30px] pl-[10px]">
+          <div
+            className={`flex min-w-0 items-center ${compact && !fieldOpen ? 'flex-none' : 'flex-1'}`}
+          >
+            <search className="min-w-0 flex-1 px-[10px] @max-[796px]/topbar:hidden min-[1024px]:pr-[30px]">
               <div className="search-elevated relative h-12 max-w-[722px] overflow-hidden rounded-lg border border-transparent bg-(--k-search-bg) transition-[background] duration-100 ease-in">
                 <button
                   type="button"
@@ -167,15 +193,45 @@ export function TopBar() {
               </div>
             </search>
 
+            {fieldOpen ? (
+              <NarrowSearchField
+                value={searchValue}
+                onChange={goSearch}
+                onKeyDown={leaveSearch}
+                onBack={() => setFieldOpen(false)}
+                onClear={() => void navigate({ to: '/' })}
+              />
+            ) : (
+              <div className="ml-auto hidden h-12 w-11 flex-none border border-transparent @max-[796px]/topbar:block">
+                <button
+                  type="button"
+                  aria-label={t('searchPlaceholder')}
+                  data-tooltip={t('searchPlaceholder')}
+                  className="flex h-[46px] w-[42px] text-(--k-icon) outline-none [&:focus-visible_.msym]:bg-(--k-hover) [&:hover_.msym]:bg-(--k-hover)"
+                  onClick={() => (onSearchRoute ? setFieldOpen(true) : goSearch(''))}
+                >
+                  <Icon svg={searchSvg} size={40} className="mx-px my-[3px] rounded-full p-2" />
+                </button>
+              </div>
+            )}
+
             <div className="flex shrink-0">
               <SyncButton />
               {extras && sortable && <SortMenu />}
-              {viewToggleButton()}
+              {/* Keep drops the view toggle below 600px, and while the narrow
+                  field is open. */}
+              {!compact && (
+                <span className={`flex ${fieldOpen ? '@max-[796px]/topbar:hidden' : ''}`}>
+                  {viewToggleButton()}
+                </span>
+              )}
               <SettingsMenu />
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center pr-1 pl-[5px]">
+          {/* From 1024px Keep's bar breathes: 30px after the field, 5px before the
+              account group. */}
+          <div className="flex shrink-0 items-center pr-1 min-[1024px]:pl-[5px]">
             {/* Keep's Google-apps launcher sits here; OpenKeep has no app
                 suite, so the slot stays empty and the account keeps its place. */}
             <span aria-hidden className="w-[42px]" />
@@ -247,6 +303,62 @@ export function TopBar() {
         </div>
       </header>
     </>
+  );
+}
+
+/**
+ * The search field Keep opens over a narrow header: raised, from the menu's
+ * edge to the actions, with a back arrow that folds it into the icon again.
+ */
+function NarrowSearchField({
+  value,
+  onChange,
+  onKeyDown,
+  onBack,
+  onClear,
+}: {
+  value: string;
+  onChange: (q: string) => void;
+  onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => void;
+  onBack: () => void;
+  onClear: () => void;
+}) {
+  const { t } = useTranslation('shell');
+  const buttonClass =
+    'absolute top-0 flex h-[46px] w-[52px] px-[5px] text-(--k-search-open-icon) outline-none [&:focus-visible_.msym]:bg-[rgba(60,64,67,0.08)] [&:hover_.msym]:bg-[rgba(60,64,67,0.08)]';
+  return (
+    <search className="relative -top-px -ml-px flex h-12 min-w-0 flex-1 rounded-lg border border-transparent bg-(--k-search-open-bg) shadow-(--k-search-raised) @min-[796px]/topbar:hidden">
+      <button
+        type="button"
+        aria-label={t('common:back')}
+        data-tooltip={t('common:back')}
+        className={`${buttonClass} left-0`}
+        onClick={onBack}
+      >
+        <Icon svg={keepArrowBackSvg} size={40} className="mx-px my-[3px] rounded-full p-2" />
+      </button>
+      <input
+        type="text"
+        value={value}
+        placeholder={t('searchPlaceholder')}
+        aria-label={t('searchPlaceholder')}
+        enterKeyHint="search"
+        // biome-ignore lint/a11y/noAutofocus: the field opens because it was asked for; typing goes straight in (Keep)
+        autoFocus
+        className="ml-14 h-[46px] min-w-0 flex-1 bg-transparent py-[11px] pr-[52px] font-display text-(--k-search-open-text) text-base outline-none placeholder:text-(--k-search-open-placeholder)"
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={onKeyDown}
+      />
+      <button
+        type="button"
+        aria-label={t('clearSearch')}
+        data-tooltip={t('clearSearch')}
+        className={`${buttonClass} right-0`}
+        onClick={onClear}
+      >
+        <Icon svg={closeSvg} size={40} className="mx-px my-[3px] rounded-full p-2" />
+      </button>
+    </search>
   );
 }
 

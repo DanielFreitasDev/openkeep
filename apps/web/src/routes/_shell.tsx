@@ -1,5 +1,6 @@
+import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { z } from 'zod';
 import { DrawingScreen } from '../components/drawing/DrawingScreen.js';
 import { MarqueeOverlay } from '../components/grid/MarqueeOverlay.js';
@@ -22,13 +23,15 @@ import { useAppKeys } from '../hooks/use-app-keys.jsx';
 import { useComposeShortcut } from '../hooks/use-compose-shortcut.js';
 import { useDraftRestore } from '../hooks/use-draft-restore.js';
 import { useGridAutoScroll } from '../hooks/use-grid-auto-scroll.js';
+import { useKeepCompact } from '../hooks/use-layout.js';
 import { useMarqueeSelection } from '../hooks/use-marquee-selection.js';
 import { useRevealExpiry } from '../hooks/use-protection.js';
 import { usePushRegistration } from '../hooks/use-push.js';
 import { useRealtime } from '../hooks/use-realtime.js';
 import { useReminderToasts } from '../hooks/use-reminder-toasts.js';
 import { useUnsavedGuard } from '../hooks/use-unsaved-guard.js';
-import { sessionQuery } from '../lib/queries.js';
+import { setPhoneLayer } from '../lib/layout.js';
+import { sessionQuery, settingsQuery } from '../lib/queries.js';
 import { useUiStore } from '../stores/ui.js';
 
 // `?note=<id>` opens the editor modal on ANY shell route (deep-linkable;
@@ -67,6 +70,16 @@ export const Route = createFileRoute('/_shell')({
 
 function ShellLayout() {
   const sidebarOpen = useUiStore((s) => s.sidebarOpen);
+  // Below 600px the page starts after the rail whatever the drawer was left
+  // at, with 8px either side of the notes (Keep web).
+  const compact = useKeepCompact();
+  // The phone layout is an OpenKeep extra; without it a narrow window keeps
+  // Keep web's squeezed desktop layout (see `md`/`max-md` in app.css). Until
+  // settings load, the layer stays as the last session left it (main.tsx).
+  const { data: extras } = useQuery({ ...settingsQuery, select: (s) => s.openkeepExtras });
+  useEffect(() => {
+    if (extras !== undefined) setPhoneLayer(extras);
+  }, [extras]);
   const mainRef = useRef<HTMLElement | null>(null);
   const marquee = useMarqueeSelection(mainRef);
   useGridAutoScroll();
@@ -85,7 +98,7 @@ function ShellLayout() {
       <main
         ref={mainRef}
         className={`pt-(--topbar-h) transition-[margin] duration-150 motion-reduce:transition-none ${
-          sidebarOpen ? 'md:ml-(--sidebar-w)' : 'md:ml-(--rail-w)'
+          compact ? 'ml-(--rail-w) px-2' : sidebarOpen ? 'md:ml-(--sidebar-w)' : 'md:ml-(--rail-w)'
         }`}
       >
         <Outlet />

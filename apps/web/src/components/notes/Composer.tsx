@@ -34,6 +34,7 @@ import { useCollaboratorMutations } from '../../hooks/use-collaborator-mutations
 import { useExtras } from '../../hooks/use-extras.js';
 import { useKeyScope } from '../../hooks/use-key-scope.js';
 import { useLabelMutations } from '../../hooks/use-label-mutations.js';
+import { useKeepCompact } from '../../hooks/use-layout.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
 import { useReminderMutations } from '../../hooks/use-reminder-mutations.js';
 import { useReorderFlip } from '../../hooks/use-reorder-flip.js';
@@ -114,6 +115,7 @@ export function Composer() {
   const [notePicker, setNotePicker] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
   const extras = useExtras();
+  const compact = useKeepCompact();
   const { data: hasTemplates } = useQuery({ ...notesQuery, select: selectHasTemplates });
 
   // While composing, block grid/base shortcuts entirely (same as the editor
@@ -518,7 +520,11 @@ export function Composer() {
   );
 
   return (
-    <div className="mx-auto mt-8 mb-4 w-full max-w-[600px]">
+    // Keep's composer keeps 16px off the page's edges until it reaches 600px,
+    // and sits 32px under the header (16px, and edge to edge, below 600px).
+    <div
+      className={`mx-auto mb-4 max-w-[600px] ${compact ? 'mt-4 w-full' : 'mt-8 w-[calc(100%-32px)]'}`}
+    >
       {/* biome-ignore lint/a11y/noStaticElementInteractions: shortcuts bubble up from the inner inputs */}
       <div
         ref={rootRef}

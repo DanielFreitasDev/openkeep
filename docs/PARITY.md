@@ -12,6 +12,15 @@ Side-by-side verification against keep.google.com. Updated at the end of every m
 > **OpenKeep extras** switch in the account menu. The table below is the v1
 > history and is kept as written.
 
+> **Narrow windows (December 2026).** Below 768px OpenKeep used to switch to a
+> layout modeled on Keep's Android app (DECISIONS #23). Keep web has no such
+> layout: it squeezes its own, so that is now the default (DECISIONS #41), and
+> the phone layout is an OpenKeep extra. Two deliberate deviations remain:
+> below 440px Keep fixes a 440px page and scrolls sideways, while OpenKeep keeps
+> reflowing (WCAG 1.4.10); and Keep sizes its narrow column from the window,
+> scrollbar included, while OpenKeep sizes it from the page, which differs only
+> where the scrollbar takes room (desktop browsers).
+
 Legend: ✅ verified parity · 🚧 in progress · ⬜ not started · 🔀 deliberate divergence (see DECISIONS.md)
 
 | Area | Keep web behavior | Status | Milestone |

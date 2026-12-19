@@ -58,7 +58,7 @@ Quando o Google remove um recurso, o OpenKeep mantém o comportamento clássico:
 
 ### 📱 Feito também para o celular
 
-Instale como app (PWA). Em telas pequenas, ele muda para um layout próprio: busca em formato de pílula, botão flutuante, editor em tela cheia e painéis que sobem da parte de baixo.
+Instale como app (PWA). Em janelas estreitas, ele mantém o layout web do próprio Keep; ative os extras do OpenKeep para ter um layout de celular próprio: busca em formato de pílula, botão flutuante, editor em tela cheia e painéis que sobem da parte de baixo.
 
 <p align="center">
   <img src="docs/images/phones.png" width="900" alt="O OpenKeep no celular: o quadro, uma lista aberta no editor e o tema escuro">

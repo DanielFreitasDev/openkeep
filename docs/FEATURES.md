@@ -128,7 +128,7 @@ The list-item four need an item that holds focus without typing: `Esc` inside an
 - Sidebar: rail ↔ expanded with Gmail-style hover slide-out; Notes, Reminders, labels, Edit labels, Archive, Trash.
 - Composer: "Take a note…" + New list + New note with image; focused on load; click-away saves; "Empty note discarded".
 - Editor modal over dimmed backdrop; undo snackbars bottom-left (archive/trash/color/etc. with Undo).
-- Dark theme with the distinct muted note-color palette; responsive (drawer sidebar, 1-col grid ≤600px).
+- Dark theme with the distinct muted note-color palette; responsive the way Keep web is (below 600px a 56px header, the drawer pinned to its rail, one column the page's width and the editor edge to edge; below a 796px header the search field folds into an icon). A phone layout of its own (search pill, create FAB, full-screen editor, bottom sheets, long-press selection) *(divergence — an OpenKeep extra)*.
 - Roboto; Material Symbols icons.
 
 ## Auth & account

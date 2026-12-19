@@ -114,10 +114,15 @@ test.describe('phone-sized', () => {
     page,
   }) => {
     await signUpFreshUser(context);
+    // Long-press selection and the phone's selection bar belong to the phone
+    // layout, an OpenKeep extra.
+    await enableExtras(context);
     await context.request.post('/api/notes', {
       data: { type: 'text', title: 'Phone note', bodyHtml: '<p>x</p>' },
     });
     await page.goto('/');
+    // The phone layout is in once its FAB shows.
+    await expect(page.getByRole('button', { name: 'New note', exact: true })).toBeVisible();
     const card = cardByTitle(page, 'Phone note');
     await expect(card).toBeVisible();
 

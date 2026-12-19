@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type { BrowserContext } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { cardByTitle, signUpFreshUser } from './helpers.js';
+import { cardByTitle, enableExtras, signUpFreshUser } from './helpers.js';
 
 /**
- * Keep-app mobile layout (max-md): search pill, 2-up grid, create FAB,
- * full-screen editor with bottom sheets, long-press selection. The rest of
- * the suite covers the desktop (md+) layouts.
+ * The phone layout modeled on Keep's Android app (max-md): search pill, 2-up
+ * grid, create FAB, full-screen editor with bottom sheets, long-press
+ * selection. It is an OpenKeep extra; without extras a narrow window keeps
+ * Keep web's own layout (`narrow.spec.ts`).
  */
 test.use({ viewport: { width: 412, height: 915 }, hasTouch: true });
 
@@ -28,8 +29,11 @@ async function seedNote(context: BrowserContext, note: { title: string; bodyHtml
 
 test.beforeEach(async ({ context, page }) => {
   await signUpFreshUser(context);
+  await enableExtras(context);
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'New note' })).toBeVisible();
+  // Exact: until settings load the page can still show the composer's "New
+  // note with drawing/image" buttons.
+  await expect(page.getByRole('button', { name: 'New note', exact: true })).toBeVisible();
 });
 
 test('home shows the search pill and FAB instead of the composer', async ({ page }) => {

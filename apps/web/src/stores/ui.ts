@@ -85,6 +85,12 @@ interface UiState {
   /** Small-screen overlay drawer (hamburger on mobile). */
   mobileDrawerOpen: boolean;
   setMobileDrawerOpen: (open: boolean) => void;
+  /**
+   * Keep web below 600px keeps the drawer on its rail; the main menu opens it
+   * over the page until pressed again (not remembered, unlike `sidebarOpen`).
+   */
+  compactDrawerOpen: boolean;
+  toggleCompactDrawer: () => void;
   /** Label ids whose sub-labels are hidden in the sidebar (persisted). */
   collapsedLabels: string[];
   toggleLabelCollapsed: (id: string) => void;
@@ -109,6 +115,8 @@ export const useUiStore = create<UiState>((set, get) => ({
   setUnlockPrompt: (unlockPrompt) => set({ unlockPrompt }),
   mobileDrawerOpen: false,
   setMobileDrawerOpen: (mobileDrawerOpen) => set({ mobileDrawerOpen }),
+  compactDrawerOpen: false,
+  toggleCompactDrawer: () => set((s) => ({ compactDrawerOpen: !s.compactDrawerOpen })),
   collapsedLabels: readCollapsedLabels(),
   toggleLabelCollapsed: (id) =>
     set((s) => {

@@ -63,6 +63,37 @@ export function columnsForWidth(
   return Math.max(1, Math.floor((width - gutter) / (cardW + gutter)));
 }
 
+/** How a section lays its cards out: Keep web, Keep web below 600px, or the phone layer. */
+export type GridLayout = 'desktop' | 'compact' | 'phone';
+
+export interface GridMetrics {
+  cols: number;
+  cardW: number;
+  gutter: number;
+}
+
+/**
+ * Columns and card width for a section `width` wide (0 before it is measured).
+ * Keep web keeps fixed 240px columns down to one, and below 600px that one
+ * column runs the page's width with 8px between cards; its list view is one
+ * column up to 600px. The
+ * phone layer (an OpenKeep extra) is the Keep app's 2-up grid with a 12px
+ * gutter, its list one full-width column.
+ */
+export function gridMetrics(width: number, view: 'grid' | 'list', layout: GridLayout): GridMetrics {
+  const measured = width > 0;
+  if (layout === 'phone' && measured && width <= 600) {
+    const gutter = 12;
+    return view === 'list'
+      ? { cols: 1, cardW: width, gutter }
+      : { cols: 2, cardW: Math.floor((width - gutter) / 2), gutter };
+  }
+  if (layout === 'compact') return { cols: 1, cardW: measured ? width : CARD_W, gutter: 8 };
+  return view === 'list'
+    ? { cols: 1, cardW: Math.min(600, width), gutter: GUTTER }
+    : { cols: columnsForWidth(width), cardW: CARD_W, gutter: GUTTER };
+}
+
 /** Total grid width for centering. */
 export function gridWidth(cols: number, cardW: number = CARD_W, gutter: number = GUTTER): number {
   return cols * cardW + (cols - 1) * gutter;

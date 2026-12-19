@@ -52,6 +52,7 @@ import { useExtras } from '../../hooks/use-extras.js';
 import { useFieldHistory } from '../../hooks/use-field-history.js';
 import { useHideCheckboxes } from '../../hooks/use-hide-checkboxes.js';
 import { useKeyScope } from '../../hooks/use-key-scope.js';
+import { useKeepCompact } from '../../hooks/use-layout.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
 import { usePrintNote } from '../../hooks/use-print-note.js';
 import { useProtectionMutations, useRevealed } from '../../hooks/use-protection.js';
@@ -60,6 +61,7 @@ import { downloadNoteMarkdown } from '../../lib/download-markdown.js';
 import { takeEditorOrigin } from '../../lib/editor-origin.js';
 import type { FieldSnapshot, HistoryItem } from '../../lib/field-history.js';
 import { applyFind, findInText, findMatchCount } from '../../lib/find-in-note.js';
+import { isKeepCompact, isPhoneLayout } from '../../lib/layout.js';
 import { noteMutationKeys } from '../../lib/note-mutation-defaults.js';
 import { canEditContent, isViewer } from '../../lib/note-permissions.js';
 import { removeNote } from '../../lib/note-selectors.js';
@@ -109,16 +111,18 @@ type MobileSheet = 'add' | 'palette' | 'more' | 'reminder' | 'labels' | null;
 
 /**
  * Keep sets the floating editor 27.5% of the way down the height it leaves
- * free (its 16px frame included) and eases it there when the note grows or
- * shrinks; phones use the full-screen sheet instead.
+ * free (its 16px frame included; below 600px the dialog runs edge to edge and
+ * the frame goes) and eases it there when the note grows or shrinks; the
+ * phone layer uses the full-screen sheet instead.
  */
 function placeEditorDialog(node: HTMLElement) {
-  if (!window.matchMedia('(min-width: 768px)').matches) {
+  if (isPhoneLayout()) {
     node.style.top = '';
     return;
   }
-  const free = window.innerHeight - node.offsetHeight - 32;
-  node.style.top = `${Math.max(16, free * 0.275 + 16)}px`;
+  const frame = isKeepCompact() ? 0 : 16;
+  const free = window.innerHeight - node.offsetHeight - 2 * frame;
+  node.style.top = `${Math.max(frame, free * 0.275 + frame)}px`;
 }
 
 /**
@@ -128,7 +132,7 @@ function placeEditorDialog(node: HTMLElement) {
  */
 function morphKind(): 'desktop' | 'mobile' | null {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
-  return window.matchMedia('(min-width: 768px)').matches ? 'desktop' : 'mobile';
+  return isPhoneLayout() ? 'mobile' : 'desktop';
 }
 
 function htmlIsBlank(html: string): boolean {
@@ -325,6 +329,10 @@ function EditorBody({
   const viewOnly = isViewer(note);
   const canEdit = canEditContent(note);
   const extras = useExtras();
+  const compact = useKeepCompact();
+  // Below 600px Keep packs the bottom bar (40px apart instead of 50) and
+  // draws the pin 5px nearer the edge, so "Close" still fits.
+  const barGap = compact ? 'mx-[3px]' : 'mx-2';
   const isList = note.type === 'list';
   const navigate = useNavigate();
   const noteFromTemplate = useNoteFromTemplate();
@@ -1054,7 +1062,13 @@ function EditorBody({
           ref={attachPopup}
           initialFocus={initialFocus}
           aria-label={note.title || t('notePlaceholder')}
-          className="fixed inset-0 z-40 flex flex-col pt-[env(safe-area-inset-top)] outline-none md:inset-auto md:left-[calc(50%-300px)] md:max-h-[calc(100vh-32px)] md:w-[600px] md:rounded-lg md:border md:pt-0 md:shadow-(--elevation-3) md:transition-[top] md:duration-[130ms]"
+          // 600px wide with 16px of page either side at least; below 600px
+          // Keep runs it edge to edge.
+          className={`fixed inset-0 z-40 flex flex-col pt-[env(safe-area-inset-top)] outline-none md:inset-auto md:rounded-lg md:border md:pt-0 md:shadow-(--elevation-3) md:transition-[top] md:duration-[130ms] ${
+            compact
+              ? 'md:left-0 md:max-h-screen md:w-full'
+              : 'md:left-[max(16px,calc(50%-300px))] md:max-h-[calc(100vh-32px)] md:w-[min(600px,calc(100%-32px))]'
+          }`}
           style={{
             background: `var(--note-${note.color})`,
             borderColor: isDefaultColor ? 'var(--outline)' : 'transparent',
@@ -1177,7 +1191,9 @@ function EditorBody({
                 }`}
               />
               {!trashed && (
-                <div className="absolute top-3 right-5 z-10 opacity-71 max-md:hidden">
+                <div
+                  className={`absolute top-3 z-10 opacity-71 max-md:hidden ${compact ? 'right-[15px]' : 'right-5'}`}
+                >
                   <IconButton
                     svg={note.pinned ? pinFilledSvg : pinSvg}
                     label={note.pinned ? t('notes:unpinNote') : t('notes:pinNote')}
@@ -1279,7 +1295,7 @@ function EditorBody({
                     size={34}
                     iconSize={18}
                     bare
-                    className={`${cardButtonClass} mx-2 ${showFormatBar ? 'bg-(--k-hover-strong) opacity-87' : ''}`}
+                    className={`${cardButtonClass} ${barGap} ${showFormatBar ? 'bg-(--k-hover-strong) opacity-87' : ''}`}
                     onClick={() => setShowFormatBar((v) => !v)}
                   />
                 )}
@@ -1290,14 +1306,14 @@ function EditorBody({
                   onBackground={(background) =>
                     m.patchState.mutate({ id: note.id, patch: { background } })
                   }
-                  triggerClassName={`${cardButtonClass} mx-2`}
+                  triggerClassName={`${cardButtonClass} ${barGap}`}
                   triggerStyle={{ width: 34, height: 34 }}
                 />
                 <Popover.Root>
                   <Popover.Trigger
                     aria-label={t('reminders:addReminder')}
                     data-tooltip={t('reminders:addReminder')}
-                    className={`${cardButtonClass} mx-2`}
+                    className={`${cardButtonClass} ${barGap}`}
                     style={{ width: 34, height: 34 }}
                   >
                     <Icon svg={addAlertSvg} size={18} />
@@ -1316,7 +1332,7 @@ function EditorBody({
                   size={34}
                   iconSize={18}
                   bare
-                  className={`${cardButtonClass} mx-2`}
+                  className={`${cardButtonClass} ${barGap}`}
                   onClick={() => setShowShare(true)}
                 />
                 {canEdit && (
@@ -1326,7 +1342,7 @@ function EditorBody({
                     size={34}
                     iconSize={18}
                     bare
-                    className={`${cardButtonClass} mx-2`}
+                    className={`${cardButtonClass} ${barGap}`}
                     onClick={() => fileInputRef.current?.click()}
                   />
                 )}
@@ -1337,7 +1353,7 @@ function EditorBody({
                     size={34}
                     iconSize={18}
                     bare
-                    className={`${cardButtonClass} mx-2`}
+                    className={`${cardButtonClass} ${barGap}`}
                     onClick={() => docInputRef.current?.click()}
                   />
                 )}
@@ -1348,7 +1364,7 @@ function EditorBody({
                     size={34}
                     iconSize={18}
                     bare
-                    className={`${cardButtonClass} mx-2`}
+                    className={`${cardButtonClass} ${barGap}`}
                     // The bar owns the recording once it is running: two stops
                     // in two places is one more than there is to stop.
                     disabled={recorder.status !== 'idle'}
@@ -1361,14 +1377,14 @@ function EditorBody({
                   size={34}
                   iconSize={18}
                   bare
-                  className={`${cardButtonClass} mx-2`}
+                  className={`${cardButtonClass} ${barGap}`}
                   onClick={toggleArchive}
                 />
                 <Menu.Root>
                   <Menu.Trigger
                     aria-label={t('notes:more')}
                     data-tooltip={t('notes:more')}
-                    className={`${cardButtonClass} mx-2`}
+                    className={`${cardButtonClass} ${barGap}`}
                     style={{ width: 34, height: 34 }}
                   >
                     <Icon svg={moreSvg} size={18} />
@@ -1483,7 +1499,7 @@ function EditorBody({
                       size={34}
                       iconSize={18}
                       bare
-                      className={`${cardButtonClass} mx-2`}
+                      className={`${cardButtonClass} ${barGap}`}
                       disabled={!canUndo}
                       onClick={() => runHistory('undo', lastSurfaceRef.current)}
                     />
@@ -1493,7 +1509,7 @@ function EditorBody({
                       size={34}
                       iconSize={18}
                       bare
-                      className={`${cardButtonClass} mx-2`}
+                      className={`${cardButtonClass} ${barGap}`}
                       disabled={!canRedo}
                       onClick={() => runHistory('redo', lastSurfaceRef.current)}
                     />

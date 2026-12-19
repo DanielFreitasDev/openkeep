@@ -14,6 +14,7 @@ import editSvg from '../../assets/icons/edit.svg?raw';
 import lightbulbSvg from '../../assets/icons/lightbulb.svg?raw';
 import deleteSvg from '../../assets/icons/trash-nav.svg?raw';
 import { useExtras } from '../../hooks/use-extras.js';
+import { useKeepCompact } from '../../hooks/use-layout.js';
 import { useMountTransition } from '../../hooks/use-mount-transition.js';
 import { labelsQuery } from '../../lib/labels-api.js';
 import { selectHasTemplates } from '../../lib/note-selectors.js';
@@ -51,7 +52,11 @@ const TEMPLATES_ITEM: NavItem = { to: '/templates', svg: noteStackSvg, labelKey:
  */
 export function Sidebar() {
   const { t } = useTranslation('shell');
-  const open = useUiStore((s) => s.sidebarOpen);
+  // Below 600px Keep keeps the drawer on its rail whatever it was left at; the
+  // main menu then opens it over the page instead of pushing the page aside.
+  const compact = useKeepCompact();
+  const open = useUiStore((s) => s.sidebarOpen) && !compact;
+  const compactOpen = useUiStore((s) => s.compactDrawerOpen) && compact;
   const drawerOpen = useUiStore((s) => s.mobileDrawerOpen);
   const setDrawerOpen = useUiStore((s) => s.setMobileDrawerOpen);
   const setActiveDialog = useUiStore((s) => s.setActiveDialog);
@@ -85,8 +90,8 @@ export function Sidebar() {
   // rendering and the expanded layout follow `drawerMounted` — otherwise the
   // labels and section headers would vanish mid-slide.
   const { mounted: drawerMounted, entered: drawerEntered } = useMountTransition(drawerOpen, 210);
-  const expanded = open || hovered || drawerMounted;
-  const overlay = !open && hovered;
+  const expanded = open || compactOpen || hovered || drawerMounted;
+  const overlay = !open && (hovered || compactOpen);
   const closeDrawer = () => setDrawerOpen(false);
 
   // The mobile drawer is a modal surface: Esc dismisses it like the scrim tap.
@@ -104,13 +109,14 @@ export function Sidebar() {
    * box that starts 13px in whatever the state, and the label 20px after it.
    * Expanded they run the full 280px with a 25px pill end; on the rail each
    * is a 48px disc 12px in, so the glyph never moves while the drawer slides.
-   * Phones keep the drawer pills of the mobile layer.
+   * Below 600px everything sits 4px further left (the disc 8px in, the glyph
+   * 9px). Phones keep the drawer pills of the mobile layer.
    */
   const itemClass = (isExpanded: boolean) =>
     `group/nav flex h-12 flex-none items-center border border-transparent font-display font-medium text-on-surface text-sm tracking-[0.25px] outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--primary) ${
       isExpanded
-        ? 'max-md:mx-3 max-md:rounded-full max-md:pl-3 md:w-full md:rounded-r-[25px] md:pl-3'
-        : 'ml-3 w-12 rounded-full'
+        ? `max-md:mx-3 max-md:rounded-full max-md:pl-3 md:w-full md:rounded-r-[25px] ${compact ? 'md:pl-2' : 'md:pl-3'}`
+        : `${compact ? 'ml-2' : 'ml-3'} w-12 rounded-full`
     } hover:bg-(--k-nav-hover) focus-visible:bg-(--k-nav-hover)`;
 
   /** The 24px glyph in Keep's 48×24 box; grey unless its row is the current page. */
@@ -145,7 +151,7 @@ export function Sidebar() {
         data-entered={drawerEntered || undefined}
         className={`fixed top-0 bottom-0 left-0 z-40 flex flex-col overflow-y-auto overflow-x-hidden bg-surface pt-2 transition-[width,box-shadow] duration-150 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none max-md:rounded-r-2xl max-md:pt-[calc(0.5rem+env(safe-area-inset-top))] max-md:pb-[env(safe-area-inset-bottom)] max-md:pl-[env(safe-area-inset-left)] md:top-(--topbar-h) md:z-20 ${
           drawerMounted ? 'drawer-panel w-(--sidebar-w) shadow-(--elevation-3)' : 'max-md:hidden'
-        } ${expanded ? 'md:w-(--sidebar-w)' : 'md:w-(--rail-w)'} ${overlay ? 'md:shadow-(--elevation-2)' : ''}`}
+        } ${expanded ? 'md:w-(--sidebar-w)' : 'md:w-(--rail-w)'} ${overlay ? 'md:shadow-(--k-drawer-raised)' : ''}`}
       >
         <div className="mb-1 flex h-12 items-center gap-2 px-5 md:hidden">
           <img src="/favicon.svg" alt="" className="h-9 w-9 p-1" />
@@ -194,7 +200,11 @@ export function Sidebar() {
               }}
               // Indent only while expanded: on the icon rail every label is a
               // 12-unit circle in one column, and nesting has nowhere to go.
-              style={expanded && depth > 0 ? { paddingLeft: `${12 + depth * 20}px` } : undefined}
+              style={
+                expanded && depth > 0
+                  ? { paddingLeft: `${(compact ? 8 : 12) + depth * 20}px` }
+                  : undefined
+              }
             >
               {/* The label's own mark where the generic tag icon used to be —
                   the emoji when it has one, otherwise its colour. */}

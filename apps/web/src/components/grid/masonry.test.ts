@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { columnsForWidth, gridWidth, layoutMasonry } from './masonry.js';
+import { columnsForWidth, gridMetrics, gridWidth, layoutMasonry } from './masonry.js';
 
 const item = (id: string, height: number) => ({ id, height });
 
@@ -68,5 +68,35 @@ describe('gridWidth', () => {
   it('accounts for inner gutters only', () => {
     expect(gridWidth(1)).toBe(240);
     expect(gridWidth(3)).toBe(240 * 3 + 32);
+  });
+});
+
+describe('gridMetrics', () => {
+  it('keeps Keep web’s 240px columns, down to one', () => {
+    expect(gridMetrics(1148, 'grid', 'desktop')).toEqual({ cols: 4, cardW: 240, gutter: 16 });
+    expect(gridMetrics(420, 'grid', 'desktop')).toEqual({ cols: 1, cardW: 240, gutter: 16 });
+  });
+
+  it('runs the list view one column up to 600px', () => {
+    expect(gridMetrics(1148, 'list', 'desktop')).toEqual({ cols: 1, cardW: 600, gutter: 16 });
+    expect(gridMetrics(420, 'list', 'desktop')).toEqual({ cols: 1, cardW: 420, gutter: 16 });
+  });
+
+  it('below 600px runs one column the page’s width, 8px apart, grid or list', () => {
+    expect(gridMetrics(384, 'grid', 'compact')).toEqual({ cols: 1, cardW: 384, gutter: 8 });
+    expect(gridMetrics(384, 'list', 'compact')).toEqual({ cols: 1, cardW: 384, gutter: 8 });
+  });
+
+  it('gives the phone layer the Keep app’s 2-up grid and full-width list', () => {
+    expect(gridMetrics(400, 'grid', 'phone')).toEqual({ cols: 2, cardW: 194, gutter: 12 });
+    expect(gridMetrics(400, 'list', 'phone')).toEqual({ cols: 1, cardW: 400, gutter: 12 });
+    // A tablet's wider section is back on Keep web's columns.
+    expect(gridMetrics(700, 'grid', 'phone')).toEqual({ cols: 2, cardW: 240, gutter: 16 });
+  });
+
+  it('lays out one column before the section is measured', () => {
+    expect(gridMetrics(0, 'grid', 'compact').cols).toBe(1);
+    expect(gridMetrics(0, 'grid', 'phone').cols).toBe(1);
+    expect(gridMetrics(0, 'grid', 'desktop').cols).toBe(1);
   });
 });
