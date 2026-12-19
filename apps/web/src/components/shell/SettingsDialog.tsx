@@ -108,7 +108,7 @@ export function SettingsDialog() {
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-(--k-dialog-scrim)" />
         <Dialog.Popup
-          className={`-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 max-h-[90vh] overflow-y-auto rounded-lg bg-(--k-menu-bg) p-[15px] shadow-(--k-dialog-shadow) outline-none ${
+          className={`-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 max-h-[90vh] overflow-y-auto rounded-lg bg-(--k-dialog-bg) p-[15px] shadow-(--k-dialog-shadow) outline-none ${
             extras ? 'w-[min(92vw,440px)]' : 'w-[min(92vw,300px)]'
           }`}
         >

@@ -106,9 +106,7 @@ export function TopBar() {
           the bar's text off subpixel antialiasing (an overlapped layer). */}
       <header
         className={`fixed inset-x-0 top-0 z-30 hidden h-(--topbar-h) bg-surface ${
-          scrolled
-            ? 'shadow-(--k-header-raised)'
-            : 'shadow-[inset_0_-1px_0_0_var(--outline-variant)]'
+          scrolled ? 'shadow-(--k-header-raised)' : 'shadow-[inset_0_-1px_0_0_var(--k-header-line)]'
         } ${selecting ? '' : 'md:block'}`}
       >
         <div className="flex h-full justify-between p-2">
@@ -116,7 +114,10 @@ export function TopBar() {
             <IconButton
               svg={menuSvg}
               label={t('mainMenu')}
-              className="mx-1 text-(--k-icon) hover:bg-(--k-hover)"
+              // Bare: the default icon-button colour would otherwise win over
+              // Keep's #444746 (#c4c7c5 in the dark).
+              bare
+              className="mx-1 inline-flex flex-none items-center justify-center rounded-full text-(--k-icon) outline-none hover:bg-(--k-hover) focus-visible:bg-(--k-hover)"
               onClick={toggleSidebar}
             />
             <Link to="/" className="flex shrink-0 items-center outline-(--primary)">

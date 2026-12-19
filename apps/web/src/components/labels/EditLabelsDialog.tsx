@@ -67,7 +67,7 @@ export function EditLabelsDialog() {
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-(--k-dialog-scrim)" />
         <Dialog.Popup
           initialFocus={createRef}
-          className={`-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 flex max-h-[70vh] flex-col rounded-[1px] bg-(--k-menu-bg) shadow-(--k-dialog-shadow) outline-none ${
+          className={`-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 flex max-h-[70vh] flex-col rounded-[1px] bg-(--k-dialog-bg) shadow-(--k-dialog-shadow) outline-none ${
             extras ? 'w-[min(92vw,360px)]' : 'w-[min(92vw,300px)]'
           }`}
         >

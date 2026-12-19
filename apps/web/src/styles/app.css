@@ -47,6 +47,7 @@
 
   /* Keep web's chrome, measured on keep.google.com (light). */
   --k-icon: #444746;
+  --k-header-line: #dadce0;
   --k-header-icon: #000;
   --k-hover: rgba(60, 64, 67, 0.08);
   --k-hover-strong: rgba(95, 99, 104, 0.157);
@@ -54,6 +55,7 @@
   --k-search-text: #1f1f1f;
   --k-wordmark: #1f1f1f;
   --k-menu-bg: #fff;
+  --k-dialog-bg: #fff;
   --k-menu-text: #3c4043;
   --k-menu-hover: rgba(0, 0, 0, 0.08);
   --k-menu-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 2px 6px 2px rgba(60, 64, 67, 0.15);
@@ -169,13 +171,16 @@
   --note-chalk: #232427;
 
   --k-icon: #c4c7c5;
+  --k-header-line: #5f6368;
   --k-header-icon: #fff;
   --k-hover: rgba(232, 234, 237, 0.08);
   --k-hover-strong: rgba(232, 234, 237, 0.157);
   --k-search-bg: #282a2c;
   --k-search-text: #e3e3e3;
   --k-wordmark: #e3e3e3;
-  --k-menu-bg: #2d2e30;
+  /* Keep's dark menus share the page's #202124; its dialogs sit a step lighter. */
+  --k-menu-bg: #202124;
+  --k-dialog-bg: #313235;
   --k-menu-text: #e8eaed;
   --k-menu-hover: rgba(255, 255, 255, 0.08);
   --k-menu-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.6), 0 2px 6px 2px rgba(0, 0, 0, 0.3);
@@ -183,13 +188,13 @@
   --k-dialog-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.6), 0 4px 8px 3px rgba(0, 0, 0, 0.3);
   --k-label-field-rule: rgba(255, 255, 255, 0.2);
   --k-select-bar-icon: #8ab4f8;
-  --k-snackbar-bg: #323232;
+  --k-snackbar-bg: #313235;
   --k-snackbar-text: #fff;
-  --k-snackbar-action: #ffbb00;
+  --k-snackbar-action: #8ab4f8;
   --k-select-mark-selected: #9aa0a6;
   --k-header-raised:
     0 4px 5px 0 rgba(0, 0, 0, 0.14), 0 1px 10px 0 rgba(0, 0, 0, 0.12), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
-  --k-reminder-border: rgba(255, 255, 255, 0.2);
+  --k-reminder-border: rgba(0, 0, 0, 0.2);
   --k-reminder-title: #e8eaed;
   --k-reminder-item: #e8eaed;
   --k-reminder-time: rgba(232, 234, 237, 0.87);
@@ -227,7 +232,7 @@
   --k-edited-text: rgba(255, 255, 255, 0.8);
   --k-close-text: rgba(255, 255, 255, 0.87);
   --k-close-hover: rgba(232, 234, 237, 0.157);
-  --k-editor-scrim: rgba(0, 0, 0, 0.6);
+  --k-editor-scrim: rgba(32, 33, 36, 0.75);
 }
 
 @theme inline {

@@ -132,7 +132,7 @@ export function SelectionBar() {
   return (
     <div
       data-testid="selection-bar"
-      className="fixed inset-x-0 top-0 z-40 flex h-(--topbar-h) items-center bg-surface shadow-[inset_0_-1px_0_0_var(--outline-variant)] max-md:pt-[env(safe-area-inset-top)]"
+      className="fixed inset-x-0 top-0 z-40 flex h-(--topbar-h) items-center bg-surface shadow-[inset_0_-1px_0_0_var(--k-header-line)] max-md:pt-[env(safe-area-inset-top)]"
     >
       <button
         type="button"
