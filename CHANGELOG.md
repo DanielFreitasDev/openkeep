@@ -1,3 +1,29 @@
+# [1.51.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.50.0...v1.51.0) (2026-12-19)
+
+
+### Bug Fixes
+
+* **web:** close an empty composer without a snackbar, as Keep does ([9ff7063](https://github.com/DanielFreitasDev/openKeep/commit/9ff7063883eda2ecbe159e0005c1fe957a3056e5))
+* **web:** draw empty pages the way keep.google.com does ([cba581a](https://github.com/DanielFreitasDev/openKeep/commit/cba581af163454f1fe2cbb91dab4beda2d04e24e))
+* **web:** open the gear menu from the gear's left edge, as Keep does ([0895077](https://github.com/DanielFreitasDev/openKeep/commit/089507784e58c8735e50374a41202cee1018ffc9))
+
+
+### Features
+
+* **web:** compose on a label's page and keep its archived notes there ([9f7ec7f](https://github.com/DanielFreitasDev/openKeep/commit/9f7ec7fb664e51dbc129546b697f0d1c220a5880))
+* **web:** start notes on the Reminders page with a reminder, as Keep does ([40ac28b](https://github.com/DanielFreitasDev/openKeep/commit/40ac28b002d8afb2329d5d3dcf56f35a75d5bb14))
+
+
+### Run it
+
+```sh
+docker pull ghcr.io/danielfreitasdev/openkeep:1.51.0
+```
+
+Or download `compose.yml` below (image pinned to `1.51.0`), set the env vars it lists,
+and `docker compose up -d`. Deployment guide:
+[docs/DEPLOYMENT.md](https://github.com/DanielFreitasDev/openkeep/blob/v1.51.0/docs/DEPLOYMENT.md).
+
 # [1.50.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.49.0...v1.50.0) (2026-12-19)
 
 
