@@ -32,6 +32,7 @@ const KEEP: Record<string, [en: string | null, pt: string]> = {
     '2 of 2: Background: 10 options. Select to add note background.',
     '2 de 2: plano de fundo: 10 opções. Selecione para adicionar um plano de fundo à nota.',
   ],
+  'notes:archivedSection': ['Archive', 'Arquivadas'],
   'notes:selectNote': ['Select note', 'Selecionar nota'],
   'notes:selectPinnedNote': ['Select pinned note', 'Selecionar nota fixada'],
   'settings:notesAndLists': ['Notes and Lists', 'Notas e listas'],

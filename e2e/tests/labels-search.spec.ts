@@ -348,7 +348,7 @@ test("a label's page composes notes that wear the label, and keeps its archived 
     .getByRole('button', { name: 'Archive', exact: true })
     .click();
   await composeNote(page, { title: 'Porto', body: 'francesinha' });
-  await expect(page.getByRole('heading', { name: 'Archived' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Archive', exact: true })).toBeVisible();
   await expect(cardByTitle(page, 'Lisbon')).toBeVisible();
   await expect(cardByTitle(page, 'Porto')).toBeVisible();
 });
