@@ -43,7 +43,7 @@ export default defineConfig({
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
-      testIgnore: /(offline-pwa|share-target)\.spec\.ts/,
+      testIgnore: /(offline-pwa|share-target|extension)\.spec\.ts/,
     },
     {
       // Production build behind `vite preview`: the service worker is active,
@@ -52,6 +52,14 @@ export default defineConfig({
       name: 'pwa',
       use: { ...devices['Desktop Chrome'], baseURL: previewURL },
       testMatch: /(offline-pwa|share-target)\.spec\.ts/,
+    },
+    {
+      // The browser extension (apps/extension): a persistent Chromium context
+      // that loads the unpacked test build, so it gets a project of its own —
+      // `--project=chromium` never starts it, and it needs only the API and
+      // the dev web server, not the production preview.
+      name: 'extension',
+      testMatch: /extension\.spec\.ts/,
     },
   ],
   webServer: [

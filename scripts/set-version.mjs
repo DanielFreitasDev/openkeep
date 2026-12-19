@@ -22,6 +22,7 @@ const manifests = [
   'package.json',
   'apps/server/package.json',
   'apps/web/package.json',
+  'apps/extension/package.json',
   'packages/config/package.json',
   'packages/mcp/package.json',
   'packages/shared/package.json',

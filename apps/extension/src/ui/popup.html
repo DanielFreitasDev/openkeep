@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Save to OpenKeep</title>
+    <link rel="stylesheet" href="ui.css" />
+    <style>
+      body { width: 360px; max-width: 100%; padding: 16px; }
+    </style>
+  </head>
+  <body>
+    <h1><img src="icons/icon-48.png" alt="" width="24" height="24" />Save to OpenKeep</h1>
+
+    <div id="error" class="banner error" role="alert" hidden>
+      <span data-text></span>
+      <div class="row">
+        <button type="button" id="grant" hidden>Grant access</button>
+        <button type="button" id="open-options" hidden>Open options</button>
+      </div>
+    </div>
+
+    <p id="loading" role="status">Reading the page…</p>
+
+    <form id="form" hidden>
+      <div class="field">
+        <label for="title">Title</label>
+        <input id="title" type="text" autocomplete="off" />
+      </div>
+      <p id="source" class="source"></p>
+      <div id="selection-group" hidden>
+        <label class="check" for="use-selection">
+          <input id="use-selection" type="checkbox" checked />
+          Include the selected text
+        </label>
+        <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard -->
+        <blockquote id="selection-preview" tabindex="0"></blockquote>
+      </div>
+      <div class="field">
+        <label for="comment">Add a note <span class="hint">(optional)</span></label>
+        <textarea id="comment" rows="3"></textarea>
+      </div>
+      <div class="field">
+        <label for="label">Label <span class="hint">(optional)</span></label>
+        <select id="label"><option value="">No label</option></select>
+        <p id="label-hint" class="hint" hidden></p>
+      </div>
+      <button type="submit" id="save" class="primary">Save to OpenKeep</button>
+    </form>
+
+    <div id="done" class="banner ok" hidden>
+      <p id="done-text" role="status"></p>
+      <p id="done-warning" hidden></p>
+      <a id="open-note" class="button" href="about:blank" target="_blank" rel="noopener noreferrer">Open note</a>
+    </div>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -6,6 +6,7 @@ pnpm + Turborepo monorepo, Node 24, strict TypeScript:
 
 - `apps/web` — React 19 SPA (Vite, TanStack Router file-based routes + Query, Zustand, Tailwind 4, TipTap, i18next, PWA)
 - `apps/server` — Fastify 5 API + WebSocket + pg-boss jobs; Drizzle ORM on PostgreSQL 18; Better Auth
+- `apps/extension` — Manifest V3 browser extension (page and selection clipper); a REST client of the API with a personal access token, built by esbuild; docs in `docs/EXTENSION.md`
 - `packages/mcp` — MCP server; an in-process client of the server's own REST API via `app.inject`, so its tools never touch the database directly
 - `packages/shared` — zod schemas, API types and constants; ships TypeScript source, no build step
 - `e2e` — Playwright suite
@@ -21,6 +22,7 @@ Run from the repository root. Prerequisites: [mise](https://mise.jdx.dev) (Node 
 - `pnpm test:e2e` — Playwright. Needs the dev database up and migrated (`pnpm db:up && pnpm db:migrate`) and Chromium installed (`pnpm --filter @openkeep/e2e exec playwright install chromium`). It **writes to the dev database** and needs ports 3000, 5173 and 4173 free.
 - `pnpm db:up` / `pnpm db:migrate` / `pnpm db:seed` — dev database lifecycle.
 - `pnpm build` — production build of every workspace.
+- `pnpm --filter @openkeep/e2e exec playwright test extension --project=extension` — the extension's e2e: a persistent Chromium context with the unpacked test build (needs the API and web dev servers, like the rest of e2e).
 
 ## Conventions and constraints
 
@@ -45,7 +47,7 @@ These are non-obvious, and CI enforces most of them.
 - The maintainer commits directly to `main`; outside contributors open pull requests (see `CONTRIBUTING.md`). Keep commits small and atomic, in Conventional Commits form, written in US English for the reader of the release notes. Details: `docs/guides/COMMITS.md`.
 - Commit types drive releases: semantic-release runs on every push to `main`. `feat:` → minor, `fix:`/`perf:` → patch, a `BREAKING CHANGE:` footer or `type!:` → major. `chore`, `ci`, `docs`, `refactor`, `test` and `build` ship without a release.
 - A push to `main` that passes CI also deploys the maintainer's own instance, and a release publishes the Docker image. Push only when asked.
-- Never bump versions or edit `CHANGELOG.md` by hand. `scripts/set-version.mjs` writes the seven `package.json` files and `APP_VERSION` during the release, and the release commit refreshes `docs/openapi.json`.
+- Never bump versions or edit `CHANGELOG.md` by hand. `scripts/set-version.mjs` writes the eight `package.json` files and `APP_VERSION` during the release, and the release commit refreshes `docs/openapi.json`.
 - Never commit or push unless asked.
 
 ## Definition of done

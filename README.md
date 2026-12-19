@@ -101,6 +101,7 @@ Install it as an app (PWA). A narrow window keeps Keep's own web layout; turn on
 
 **🔌 Integrations**
 - An MCP server for AI assistants, plus signed outgoing webhooks
+- A browser extension that saves the page or selection you are reading as a note
 - Google Takeout and Markdown import; JSON export
 
 </td>
@@ -152,6 +153,10 @@ claude mcp add --transport http openkeep https://keep.example.com/api/mcp \
 
 Changes an assistant makes appear live in your open tabs. Setup for every client is in [`docs/MCP.md`](docs/MCP.md).
 
+## 🧷 Browser extension
+
+Save the page you are reading, or the text you selected, to your own instance from the toolbar, the right-click menu or a keyboard shortcut — the counterpart of Google Keep's Chrome extension. It talks to your instance with a personal access token, asks the browser for access to that one address only, and has no telemetry. Build it with `pnpm --filter @openkeep/extension build` and load `apps/extension/dist/chromium` unpacked; setup, permissions and troubleshooting are in [`docs/EXTENSION.md`](docs/EXTENSION.md).
+
 ## 🏗 Architecture
 
 ```mermaid
@@ -190,6 +195,7 @@ A pnpm + Turborepo monorepo in strict TypeScript:
 | [Deployment](docs/DEPLOYMENT.md) | Docker Compose, reverse proxy, backups, security posture |
 | [Native deployment](deploy/README.md) | systemd behind a Cloudflare Tunnel on a VPS |
 | [MCP](docs/MCP.md) | Connecting AI assistants |
+| [Browser extension](docs/EXTENSION.md) | Building, installing and using the page and selection clipper |
 | [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/DECISIONS.md) | How it is built, and why |
 | [Roadmap](docs/ROADMAP.md) | What comes next |
 | [API reference](docs/openapi.json) | The OpenAPI spec (Swagger UI at `/api/docs` in development) |

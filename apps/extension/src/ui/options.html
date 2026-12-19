@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OpenKeep clipper — Options</title>
+    <link rel="stylesheet" href="ui.css" />
+    <style>
+      body { padding: clamp(12px, 4vw, 32px); }
+      main { max-width: 40rem; margin: 0 auto; }
+      ol { padding-left: 1.4em; margin: 0 0 16px; }
+      li { margin-bottom: 4px; }
+      kbd { padding: 1px 6px; border: 1px solid var(--border); border-radius: 4px; font: inherit; font-size: 0.9em; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1><img src="icons/icon-48.png" alt="" width="24" height="24" />OpenKeep clipper</h1>
+      <p>Save the page you are reading, or text you selected on it, as a note in your own OpenKeep instance.</p>
+      <ol>
+        <li>In OpenKeep, open the account menu → <strong>API tokens</strong> and create a token.</li>
+        <li>Enter the address of your instance and the token below.</li>
+        <li>The browser asks once for permission to talk to <em>that address only</em>.</li>
+      </ol>
+
+      <div id="status" class="banner" role="status" hidden></div>
+
+      <form id="form" novalidate>
+        <div class="field">
+          <label for="origin">Instance address</label>
+          <input id="origin" type="text" inputmode="url" autocomplete="off" spellcheck="false"
+            placeholder="https://keep.example.com" aria-describedby="origin-hint" />
+          <p id="origin-hint" class="hint">The address you open OpenKeep at, without a path.</p>
+        </div>
+        <div class="field">
+          <label for="token">Personal access token</label>
+          <div class="row">
+            <input id="token" class="grow" type="password" autocomplete="off" spellcheck="false"
+              placeholder="okp_…" aria-describedby="token-hint" />
+            <button type="button" id="toggle-token" aria-pressed="false">Show</button>
+          </div>
+          <p id="token-hint" class="hint">Stored only in this browser. It starts with <code>okp_</code>.</p>
+        </div>
+        <div class="row">
+          <button type="submit" id="save" class="primary">Save and test connection</button>
+          <button type="button" id="disconnect" hidden>Disconnect</button>
+        </div>
+      </form>
+
+      <h2>Keyboard shortcuts</h2>
+      <ul id="shortcuts"></ul>
+      <p class="hint">Change them at <code>chrome://extensions/shortcuts</code> (Firefox: Manage Extension Shortcuts in the add-ons page).</p>
+
+      <h2>Privacy</h2>
+      <p>The extension has no analytics and sends nothing anywhere except to the instance address above, and only when you save. The token never leaves this browser except as the <code>Authorization</code> header of those requests.</p>
+    </main>
+    <script src="options.js"></script>
+  </body>
+</html>

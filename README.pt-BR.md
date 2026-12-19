@@ -104,6 +104,7 @@ Instale como app (PWA). Em janelas estreitas, ele mantém o layout web do própr
 
 **🔌 Integrações**
 - Um servidor MCP para assistentes de IA e webhooks de saída assinados
+- Uma extensão de navegador que salva como nota a página ou o trecho que você está lendo
 - Importação do Google Takeout e de Markdown; exportação em JSON
 
 </td>
@@ -155,6 +156,10 @@ claude mcp add --transport http openkeep https://keep.example.com/api/mcp \
 
 O que o assistente muda aparece ao vivo nas suas abas abertas. A configuração de cada cliente está em [`docs/MCP.md`](docs/MCP.md).
 
+## 🧷 Extensão de navegador
+
+Salve a página que você está lendo, ou o texto que selecionou, na sua própria instância pelo botão da barra de ferramentas, pelo menu de clique direito ou por um atalho de teclado — o equivalente da extensão do Google Keep para o Chrome. Ela fala com a sua instância usando um token de acesso pessoal, pede ao navegador acesso a esse único endereço e não envia telemetria. Gere com `pnpm --filter @openkeep/extension build` e carregue `apps/extension/dist/chromium` como extensão descompactada; a configuração, as permissões e a solução de problemas estão em [`docs/EXTENSION.md`](docs/EXTENSION.md) (em inglês).
+
 ## 🏗 Arquitetura
 
 ```mermaid
@@ -195,6 +200,7 @@ A documentação do projeto está em inglês.
 | [Deployment](docs/DEPLOYMENT.md) | Docker Compose, proxy reverso, backups, segurança |
 | [Native deployment](deploy/README.md) | systemd atrás de um Cloudflare Tunnel numa VPS |
 | [MCP](docs/MCP.md) | Como conectar assistentes de IA |
+| [Browser extension](docs/EXTENSION.md) | Como gerar, instalar e usar a extensão que salva páginas e trechos |
 | [Architecture](docs/ARCHITECTURE.md) e [Decisions](docs/DECISIONS.md) | Como é construído, e por quê |
 | [Roadmap](docs/ROADMAP.md) | O que vem a seguir |
 | [Referência da API](docs/openapi.json) | A especificação OpenAPI (Swagger UI em `/api/docs` no desenvolvimento) |

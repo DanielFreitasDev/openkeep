@@ -914,11 +914,24 @@ a conscious divergence from Keep → when delivered, mark 🔀 in PARITY.md.
   existed (it now waits for the create, which also queues the file behind it when offline) and the
   editor closed on its own when the corpus reloaded before the create landed.
 
-- [ ] **Browser capture extension (clipper)** *(impact medium · effort M)*
+- [x] **Browser capture extension (clipper)** *(impact medium · effort M)* — done on 2026-12-19
   **What:** Keep has a Chrome extension; self-hosting has nothing. Select text → save as a
   note with the source URL.
   **How:** a minimal MV3 talking to the REST API via personal access token (`okp_…`, which already exist) —
   zero server changes. Publish on the Web Store as a sibling project (outside the monorepo? decide).
+  **Delivered:** `apps/extension`, a workspace package built by esbuild (already in the repo) — `pnpm --filter
+  @openkeep/extension build` writes unpacked `dist/chromium` and `dist/firefox` plus a zip of each, byte-for-byte
+  reproducible, and it rides `pnpm build` so CI compiles it. Three ways in: the toolbar popup (page title, the
+  address as a link, the selection as a quote you can untick, your own text, one existing label, then an **Open note**
+  link to `/?note=<id>`), a *Save selection to OpenKeep* context-menu item, and `Alt+Shift+K` to save the page with
+  one keystroke; the last two answer with a notice in the page (or a badge where the browser forbids scripts).
+  Zero server changes, as planned: Chrome sends `Sec-Fetch-Site: none` for extension fetches, which the cross-site
+  guard (#8) already lets through, so no CORS and no new route. The token lives in `storage.local` and the
+  instance origin is requested as an *optional* host permission when the options are saved, so the manifest asks
+  for no site access up front. Firefox rides the same code with an event-page manifest (`web-ext lint` clean, not
+  run in a live Firefox). **Not done:** publishing — the Chrome Web Store and AMO need the maintainer's accounts,
+  a privacy-policy URL and screenshots; the checklist is in [EXTENSION.md](EXTENSION.md). It became DECISIONS #42.
+  Kept in the monorepo rather than a sibling project: it shares the version, the CI and the API contract.
 
 - [x] **App shortcuts (manifest shortcuts)** *(impact low · effort S)* — done on 2026-07-30
   Long-press on the installed icon → "New note", "New list", "New drawing" (the FAB already knows how to create

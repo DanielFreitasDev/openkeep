@@ -26,3 +26,4 @@ CLAUDE.local.md
 # Skill evaluation runs: only the eval definitions are versioned
 .claude/skills/*-workspace/*
 !.claude/skills/*-workspace/evals/
+dist-e2e/

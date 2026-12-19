@@ -93,6 +93,7 @@ Legend: ✅ verified parity · 🚧 in progress · ⬜ not started · 🔀 delib
 | PWA installable + cached reads | Keep has none | ✅ 🔀 Workbox precache + NetworkFirst API + update prompt; push in same SW | M8 |
 | App shortcuts on the installed icon | Keep has none | ✅ 🔀 manifest `shortcuts` → New note / New list / New drawing, as deep links the shell already handles | post-1.0 |
 | Share sheet target ("Share → OpenKeep") | Keep has none on web | ✅ 🔀 manifest `share_target` POSTs to `/share`; the service worker stashes the multipart body in the Cache API and the route drains it into a new note (text, url and images) | post-1.0 |
+| Chrome extension that saves the page or a selection | ✓ (Keep's Chrome extension: title + URL + selected text) | ✅ `apps/extension`: toolbar popup (title, link, selection, your own text, one existing label), "Save selection to OpenKeep" in the context menu and a keyboard shortcut; a personal access token and one optional host permission, no telemetry, no server change. Chromium and Firefox builds; local validation only, not on a store yet ([EXTENSION.md](EXTENSION.md), DECISIONS #42) | post-1.0 |
 | Takeout import | — (adoption feature) | ✅ 🔀 images + audio, 512 MB archives, media read on demand, version snapshot at import | M9 |
 | JSON export | Takeout equivalent | ✅ | M9 |
 | Offline edits survive reload | Keep has none | ✅ 🔀 IndexedDB outbox + localStorage draft mirror + offline banner/retry toasts (DECISIONS #22) | post-1.0 |
