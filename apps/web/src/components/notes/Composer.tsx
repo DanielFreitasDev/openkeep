@@ -783,7 +783,7 @@ export function Composer() {
                 // Keep's composer has no archive button.
                 <IconButton
                   svg={archiveSvg}
-                  label={t('shell:navArchive')}
+                  label={t('notes:archiveNote')}
                   size={34}
                   iconSize={18}
                   bare

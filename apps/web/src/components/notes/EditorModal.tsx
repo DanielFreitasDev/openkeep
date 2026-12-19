@@ -1113,7 +1113,7 @@ function EditorBody({
                 />
                 <MobileAction
                   svg={archiveSvg}
-                  label={note.archived ? t('notes:unarchiveNote') : t('shell:navArchive')}
+                  label={note.archived ? t('notes:unarchiveNote') : t('notes:archiveNote')}
                   active={note.archived}
                   onClick={toggleArchive}
                 />
@@ -1357,7 +1357,7 @@ function EditorBody({
                 )}
                 <IconButton
                   svg={archiveSvg}
-                  label={note.archived ? t('notes:unarchiveNote') : t('shell:navArchive')}
+                  label={note.archived ? t('notes:unarchiveNote') : t('notes:archiveNote')}
                   size={34}
                   iconSize={18}
                   bare
