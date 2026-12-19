@@ -1,24 +1,18 @@
-import { Menu } from '@base-ui/react/menu';
-import { Popover } from '@base-ui/react/popover';
 import addSvg from '@material-symbols/svg-700/outlined/add.svg?raw';
 import arrowBackSvg from '@material-symbols/svg-700/outlined/arrow_back.svg?raw';
-import checkSvg from '@material-symbols/svg-700/outlined/check.svg?raw';
+import deleteSvg from '@material-symbols/svg-700/outlined/delete.svg?raw';
 import fitScreenSvg from '@material-symbols/svg-700/outlined/fit_screen.svg?raw';
-import grainSvg from '@material-symbols/svg-700/outlined/grain.svg?raw';
-import grid4x4Svg from '@material-symbols/svg-700/outlined/grid_4x4.svg?raw';
-import gridOnSvg from '@material-symbols/svg-700/outlined/grid_on.svg?raw';
-import inkEraserSvg from '@material-symbols/svg-700/outlined/ink_eraser.svg?raw';
-import inkHighlighterSvg from '@material-symbols/svg-700/outlined/ink_highlighter.svg?raw';
-import inkMarkerSvg from '@material-symbols/svg-700/outlined/ink_marker.svg?raw';
-import inkPenSvg from '@material-symbols/svg-700/outlined/ink_pen.svg?raw';
-import expandMoreSvg from '@material-symbols/svg-700/outlined/keyboard_arrow_down.svg?raw';
-import expandLessSvg from '@material-symbols/svg-700/outlined/keyboard_arrow_up.svg?raw';
-import lassoSelectSvg from '@material-symbols/svg-700/outlined/lasso_select.svg?raw';
-import moreSvg from '@material-symbols/svg-700/outlined/more_vert.svg?raw';
+import fullscreenExitSvg from '@material-symbols/svg-700/outlined/fullscreen_exit-fill.svg?raw';
+import fullscreenSvg from '@material-symbols/svg-700/outlined/fullscreen-fill.svg?raw';
+import gridOnSvg from '@material-symbols/svg-700/outlined/grid_on-fill.svg?raw';
+import inkEraserSvg from '@material-symbols/svg-700/outlined/ink_eraser-fill.svg?raw';
+import inkHighlighterSvg from '@material-symbols/svg-700/outlined/ink_highlighter-fill.svg?raw';
+import inkMarkerSvg from '@material-symbols/svg-700/outlined/ink_marker-fill.svg?raw';
+import inkPenSvg from '@material-symbols/svg-700/outlined/ink_pen-fill.svg?raw';
 import progressActivitySvg from '@material-symbols/svg-700/outlined/progress_activity.svg?raw';
 import redoSvg from '@material-symbols/svg-700/outlined/redo.svg?raw';
 import removeSvg from '@material-symbols/svg-700/outlined/remove.svg?raw';
-import tableRowsSvg from '@material-symbols/svg-700/outlined/table_rows.svg?raw';
+import selectSvg from '@material-symbols/svg-700/outlined/select.svg?raw';
 import undoSvg from '@material-symbols/svg-700/outlined/undo.svg?raw';
 import type { DrawingBackground, DrawingData, DrawingStroke, DrawingTool } from '@openkeep/shared';
 import { LIMITS } from '@openkeep/shared';
@@ -27,13 +21,14 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js';
+import { useExtras } from '../../hooks/use-extras.js';
 import { useKeyScope } from '../../hooks/use-key-scope.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
+import { useTip } from '../../hooks/use-tip.js';
 import { attachmentFileUrl, fetchDrawingData } from '../../lib/attachments-api.js';
 import {
   createStrokeModeler,
   DRAWING_CANVAS_BG,
-  DRAWING_COLORS,
   DRAWING_SIZES,
   drawGrid,
   drawLassoPath,
@@ -58,6 +53,16 @@ import {
 } from '../../lib/drawing-view.js';
 import { useSnackbarStore } from '../../stores/snackbar.js';
 import { Icon } from '../Icon.js';
+import {
+  BUTTON,
+  GridItems,
+  MenuGroup,
+  MoreMenu,
+  PaletteGroup,
+  PalettePanel,
+  TextMenuItem,
+} from './DrawingChrome.js';
+import { DrawingTip } from './DrawingTip.js';
 
 const EMPTY_BINDINGS: Record<string, (e: KeyboardEvent) => void> = {};
 
@@ -72,7 +77,7 @@ type Tool = DrawingTool | 'eraser' | 'lasso';
 
 const isInkTool = (tool: Tool): tool is DrawingTool => tool !== 'eraser' && tool !== 'lasso';
 
-type PanelId = Tool | 'grid' | null;
+type PanelId = Tool | 'grid' | 'more' | null;
 
 const TOOLBAR_H = 56;
 
@@ -102,13 +107,6 @@ function photoPageSize(width: number, height: number): { width: number; height: 
     height: Math.max(16, Math.round(height * k)),
   };
 }
-
-const GRID_OPTIONS: { id: DrawingBackground; svg: string | null }[] = [
-  { id: 'squares', svg: grid4x4Svg },
-  { id: 'dots', svg: grainSvg },
-  { id: 'rules', svg: tableRowsSvg },
-  { id: 'none', svg: null },
-];
 
 /** Route-driven: mounted when `?drawing=new|<attachmentId>` is present. */
 export function DrawingScreen() {
@@ -151,6 +149,10 @@ function DrawingEditor({
   const [toolState, setToolState] = useState(TOOL_DEFAULTS);
   const [background, setBackground] = useState<DrawingBackground>('none');
   const [saving, setSaving] = useState(false);
+  const extras = useExtras();
+  const tip = useTip('drawing-space');
+  // Keep opens the editor over the whole window; the toggle floats it as a card.
+  const [fullscreen, setFullscreen] = useState(true);
 
   // Strokes and history live in refs: pointer-move must never re-render React.
   const strokesRef = useRef<DrawingStroke[]>([]);
@@ -1100,213 +1102,217 @@ function DrawingEditor({
     setTool(id);
   };
 
-  const toolButton = (id: Tool, svg: string, label: string) => (
-    <Popover.Root
+  const toolName = (id: Tool) => t(id);
+  /** Opening a tool's panel also picks the tool. */
+  const panelChange = (id: Tool) => (open: boolean) => {
+    if (open) {
+      pickTool(id);
+      setPanel(id);
+    } else setPanel((p) => (p === id ? null : p));
+  };
+  const inkGroup = (id: DrawingTool, svg: string) => (
+    <PaletteGroup
+      label={toolName(id)}
+      openLabel={t('openToolPalette', { tool: toolName(id) })}
+      svg={svg}
+      selected={tool === id}
+      ink={toolState[id].color}
       open={panel === id}
-      onOpenChange={(open) => {
-        if (!open) {
-          setPanel((p) => (p === id ? null : p));
-          return;
-        }
-        if (tool === id) setPanel(id);
-        else pickTool(id);
+      onSelect={() => {
+        pickTool(id);
+        setPanel(null);
       }}
+      onOpenChange={panelChange(id)}
     >
-      <Popover.Trigger
-        aria-label={label}
-        data-tooltip={label}
-        className={`inline-flex h-10 w-10 flex-none items-center justify-center rounded-full text-[#444746] outline-none transition-colors hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-(--primary) ${
-          tool === id ? 'bg-black/10' : ''
-        }`}
-      >
-        <Icon svg={svg} size={22} />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner className="z-[80]" sideOffset={6} align="start">
-          <Popover.Popup className="rounded-lg border border-[#dadce0] bg-white p-2 shadow-(--elevation-3)">
-            {isInkTool(id) ? (
-              <PalettePanel
-                color={toolState[id].color}
-                sizeIndex={toolState[id].sizeIndex}
-                onColor={setToolColor}
-                onSize={setToolSize}
-              />
-            ) : (
-              <button
-                type="button"
-                onClick={id === 'eraser' ? clearPage : deleteSelection}
-                disabled={id === 'lasso' && !hasSelection}
-                className="flex h-10 items-center rounded px-3 text-[#202124] text-sm hover:bg-black/5 disabled:opacity-40 disabled:hover:bg-transparent"
-              >
-                {t(id === 'eraser' ? 'clearPage' : 'deleteSelection')}
-              </button>
-            )}
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+      <PalettePanel
+        color={toolState[id].color}
+        sizeIndex={toolState[id].sizeIndex}
+        onColor={setToolColor}
+        onSize={setToolSize}
+      />
+    </PaletteGroup>
   );
 
+  const surface = fullscreen
+    ? 'fixed inset-0 z-[70]'
+    : 'fixed inset-0 z-[70] flex items-center justify-center bg-[rgb(236_236_236/0.9)] p-2';
+  const card = fullscreen
+    ? 'relative flex h-full w-full flex-col bg-[#fafafa]'
+    : 'relative flex h-[600px] max-h-full w-[800px] max-w-full flex-col overflow-hidden bg-[#fafafa] shadow-(--elevation-3)';
+
   return (
-    <div className="fixed inset-0 z-[70] flex flex-col bg-[#e9eaed]">
-      {/* On its side, a phone's notch sits left or right: the insets keep the
+    <div className={surface}>
+      <div className={card}>
+        {/* On its side, a phone's notch sits left or right: the insets keep the
           back arrow and the tools clear of it (0 everywhere else). */}
-      <header className="flex h-[calc(3.5rem+env(safe-area-inset-top))] flex-none items-center gap-1 border-[#dadce0] border-b bg-white pt-[env(safe-area-inset-top)] pr-[calc(0.5rem+env(safe-area-inset-right))] pl-[calc(0.5rem+env(safe-area-inset-left))]">
-        <button
-          type="button"
-          aria-label={t('common:back')}
-          onClick={() => void saveAndExit()}
-          className="inline-flex h-10 w-10 flex-none items-center justify-center rounded-full text-[#444746] outline-none hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-(--primary)"
-        >
-          <Icon svg={arrowBackSvg} size={22} />
-        </button>
+        <header className="flex h-[calc(3.5rem+env(safe-area-inset-top))] flex-none items-start border-[#c2c2c2] border-b bg-white pt-[calc(0.5rem+env(safe-area-inset-top))] pr-[calc(0.75rem+env(safe-area-inset-right))] pl-[calc(0.75rem+env(safe-area-inset-left))]">
+          <button
+            type="button"
+            aria-label={t('common:back')}
+            data-tooltip={t('common:back')}
+            onClick={() => void saveAndExit()}
+            className={BUTTON}
+          >
+            <Icon svg={arrowBackSvg} size={24} />
+          </button>
 
-        {/* Six tools plus the paper picker outgrow a phone; they scroll rather
+          {/* The tools and the paper picker outgrow a phone; they scroll rather
             than shove undo/redo/⋮ off the end of the bar. */}
-        <div className="ml-2 flex min-w-0 items-center gap-1 overflow-x-auto">
-          {toolButton('lasso', lassoSelectSvg, t('lasso'))}
-          {toolButton('eraser', inkEraserSvg, t('eraser'))}
-          {toolButton('pen', inkPenSvg, t('pen'))}
-          {toolButton('marker', inkMarkerSvg, t('marker'))}
-          {toolButton('highlighter', inkHighlighterSvg, t('highlighter'))}
-
-          {/* The photo is the paper when there is one: no ruling to choose. */}
-          {!photoId && (
-            <Popover.Root
-              open={panel === 'grid'}
-              onOpenChange={(open) => setPanel(open ? 'grid' : null)}
+          <div className="ml-4 flex min-w-0 items-start gap-4 overflow-x-auto">
+            <button
+              type="button"
+              aria-label={toolName('lasso')}
+              aria-pressed={tool === 'lasso'}
+              data-tooltip={toolName('lasso')}
+              onClick={() => {
+                pickTool('lasso');
+                setPanel(null);
+              }}
+              className={BUTTON}
+              style={{ color: tool === 'lasso' ? '#212121' : '#949494' }}
             >
-              <Popover.Trigger
-                aria-label={t('grid')}
-                data-tooltip={t('grid')}
-                className="inline-flex h-10 w-10 flex-none items-center justify-center rounded-full text-[#444746] outline-none transition-colors hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-(--primary)"
+              <Icon svg={selectSvg} size={24} />
+            </button>
+
+            <MenuGroup
+              label={toolName('eraser')}
+              openLabel={t('openToolOptions', { tool: toolName('eraser') })}
+              svg={inkEraserSvg}
+              selected={tool === 'eraser'}
+              open={panel === 'eraser'}
+              onMain={() => {
+                pickTool('eraser');
+                setPanel(null);
+              }}
+              onOpenChange={panelChange('eraser')}
+            >
+              <TextMenuItem onClick={clearPage}>{t('clearPage')}</TextMenuItem>
+            </MenuGroup>
+
+            {inkGroup('pen', inkPenSvg)}
+            {inkGroup('marker', inkMarkerSvg)}
+            {inkGroup('highlighter', inkHighlighterSvg)}
+
+            {/* The photo is the paper when there is one: no ruling to choose. */}
+            {!photoId && (
+              <MenuGroup
+                label={t('grid')}
+                openLabel={t('grid')}
+                svg={gridOnSvg}
+                selected={null}
+                padded={false}
+                open={panel === 'grid'}
+                onMain={() => setPanel((p) => (p === 'grid' ? null : 'grid'))}
+                onOpenChange={(open) => setPanel(open ? 'grid' : null)}
               >
-                <Icon svg={gridOnSvg} size={22} />
-              </Popover.Trigger>
-              <Popover.Portal>
-                <Popover.Positioner className="z-[80]" sideOffset={6} align="start">
-                  <Popover.Popup className="rounded-lg bg-[#2e2f31] p-3 text-white shadow-(--elevation-3)">
-                    <div className="flex items-start gap-3">
-                      {GRID_OPTIONS.map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => {
-                            setBackground(opt.id);
-                            markDirty();
-                          }}
-                          className="group flex w-16 flex-col items-center gap-1.5 outline-none"
-                        >
-                          <span className="relative flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#444746] group-focus-visible:ring-2 group-focus-visible:ring-(--primary)">
-                            {opt.svg && <Icon svg={opt.svg} size={24} />}
-                            {background === opt.id && (
-                              <span className="-top-0.5 -right-0.5 absolute flex h-5 w-5 items-center justify-center rounded-full bg-(--primary) text-white">
-                                <Icon svg={checkSvg} size={14} />
-                              </span>
-                            )}
-                          </span>
-                          <span
-                            className={`text-xs ${background === opt.id ? 'font-semibold' : 'text-white/85'}`}
-                          >
-                            {t(`grid_${opt.id}`)}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </Popover.Popup>
-                </Popover.Positioner>
-              </Popover.Portal>
-            </Popover.Root>
+                <GridItems
+                  value={background}
+                  onChange={(value) => {
+                    setBackground(value);
+                    markDirty();
+                    setPanel(null);
+                  }}
+                />
+              </MenuGroup>
+            )}
+          </div>
+
+          <div className="ml-auto flex items-start gap-4 pl-4">
+            {/* Keep has no way to drop a selection but the key; this one is ours. */}
+            {extras && hasSelection && (
+              <button
+                type="button"
+                aria-label={t('deleteSelection')}
+                data-tooltip={t('deleteSelection')}
+                onClick={deleteSelection}
+                className={BUTTON}
+              >
+                <Icon svg={deleteSvg} size={24} />
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label={t('editor:undo')}
+              data-tooltip={t('editor:undo')}
+              disabled={undoRef.current.length === 0}
+              onClick={undo}
+              className={`${BUTTON} text-[#212121]`}
+            >
+              <Icon svg={undoSvg} size={24} />
+            </button>
+            <button
+              type="button"
+              aria-label={t('editor:redo')}
+              data-tooltip={t('editor:redo')}
+              disabled={redoRef.current.length === 0}
+              onClick={redo}
+              className={`${BUTTON} text-[#212121]`}
+            >
+              <Icon svg={redoSvg} size={24} />
+            </button>
+            <button
+              type="button"
+              aria-label={t('fullscreen')}
+              aria-pressed={fullscreen}
+              data-tooltip={t('fullscreen')}
+              onClick={() => setFullscreen((v) => !v)}
+              className={`${BUTTON} text-[#212121]`}
+            >
+              <Icon svg={fullscreen ? fullscreenExitSvg : fullscreenSvg} size={24} />
+            </button>
+            <MoreMenu
+              label={t('more')}
+              open={panel === 'more'}
+              onOpenChange={(open) => setPanel(open ? 'more' : null)}
+            >
+              <TextMenuItem onClick={() => void newDrawing()}>{t('newDrawing')}</TextMenuItem>
+              <TextMenuItem onClick={() => void exportAsImage()}>{t('exportAsImage')}</TextMenuItem>
+              <TextMenuItem onClick={deleteCurrentDrawing}>
+                {t('deleteCurrentDrawing')}
+              </TextMenuItem>
+            </MoreMenu>
+          </div>
+        </header>
+
+        <div ref={containerRef} className="relative flex-1 overflow-hidden bg-[#fafafa]">
+          <canvas ref={staticCanvasRef} className="absolute inset-0" aria-hidden />
+          <canvas
+            ref={liveCanvasRef}
+            className={`absolute inset-0 touch-none ${spaceHeld ? 'cursor-grab' : 'cursor-crosshair'}`}
+            aria-label={t('drawing')}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+            onContextMenu={(e) => e.preventDefault()}
+          />
+
+          {/* Keep has no zoom controls on the page: pinch, ctrl+wheel and ctrl +/- stay. */}
+          {extras && (
+            <div className="absolute right-3 bottom-3 flex items-center gap-0.5 rounded-full border border-[#dadce0] bg-white p-1 shadow-(--elevation-2)">
+              <ZoomButton
+                svg={removeSvg}
+                label={t('zoomOut')}
+                onClick={() => zoomBy(1 / ZOOM_STEP)}
+              />
+              <span className="w-12 text-center text-[#444746] text-xs tabular-nums">
+                {Math.round(zoom * 100)}%
+              </span>
+              <ZoomButton svg={addSvg} label={t('zoomIn')} onClick={() => zoomBy(ZOOM_STEP)} />
+              <ZoomButton svg={fitScreenSvg} label={t('fitToScreen')} onClick={fitToScreen} />
+            </div>
+          )}
+
+          {tip.shown && <DrawingTip text={t('tipMoreSpace')} onDismiss={tip.dismiss} />}
+
+          {busy && (
+            <div className="absolute inset-0 flex items-center justify-center bg-white/50">
+              <span className="animate-spin text-[#444746] motion-reduce:animate-none">
+                <Icon svg={progressActivitySvg} size={32} label={t('common:loading')} />
+              </span>
+            </div>
           )}
         </div>
-
-        <div className="ml-auto flex items-center gap-1">
-          <button
-            type="button"
-            aria-label={t('editor:undo')}
-            data-tooltip={t('editor:undo')}
-            disabled={undoRef.current.length === 0}
-            onClick={undo}
-            className="inline-flex h-10 w-10 flex-none items-center justify-center rounded-full text-[#444746] outline-none hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-(--primary) disabled:opacity-40"
-          >
-            <Icon svg={undoSvg} size={22} />
-          </button>
-          <button
-            type="button"
-            aria-label={t('editor:redo')}
-            data-tooltip={t('editor:redo')}
-            disabled={redoRef.current.length === 0}
-            onClick={redo}
-            className="inline-flex h-10 w-10 flex-none items-center justify-center rounded-full text-[#444746] outline-none hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-(--primary) disabled:opacity-40"
-          >
-            <Icon svg={redoSvg} size={22} />
-          </button>
-
-          <Menu.Root modal={false}>
-            <Menu.Trigger
-              aria-label={t('notes:more')}
-              data-tooltip={t('notes:more')}
-              className="inline-flex h-10 w-10 flex-none items-center justify-center rounded-full text-[#444746] outline-none hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-(--primary)"
-            >
-              <Icon svg={moreSvg} size={22} />
-            </Menu.Trigger>
-            <Menu.Portal>
-              <Menu.Positioner className="z-[80]" sideOffset={2}>
-                <Menu.Popup className="min-w-52 rounded-lg bg-[#2e2f31] py-1.5 text-white shadow-(--elevation-3)">
-                  <Menu.Item
-                    className="flex cursor-default select-none items-center px-4 py-2 text-sm outline-none data-[highlighted]:bg-white/10"
-                    onClick={() => void newDrawing()}
-                  >
-                    {t('newDrawing')}
-                  </Menu.Item>
-                  <Menu.Item
-                    className="flex cursor-default select-none items-center px-4 py-2 text-sm outline-none data-[highlighted]:bg-white/10"
-                    onClick={() => void exportAsImage()}
-                  >
-                    {t('exportAsImage')}
-                  </Menu.Item>
-                  <Menu.Item
-                    className="flex cursor-default select-none items-center px-4 py-2 text-sm outline-none data-[highlighted]:bg-white/10"
-                    onClick={deleteCurrentDrawing}
-                  >
-                    {t('deleteCurrentDrawing')}
-                  </Menu.Item>
-                </Menu.Popup>
-              </Menu.Positioner>
-            </Menu.Portal>
-          </Menu.Root>
-        </div>
-      </header>
-
-      <div ref={containerRef} className="relative flex-1 overflow-hidden">
-        <canvas ref={staticCanvasRef} className="absolute inset-0" aria-hidden />
-        <canvas
-          ref={liveCanvasRef}
-          className={`absolute inset-0 touch-none ${spaceHeld ? 'cursor-grab' : 'cursor-crosshair'}`}
-          aria-label={t('drawing')}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-          onContextMenu={(e) => e.preventDefault()}
-        />
-
-        <div className="absolute right-3 bottom-3 flex items-center gap-0.5 rounded-full border border-[#dadce0] bg-white p-1 shadow-(--elevation-2)">
-          <ZoomButton svg={removeSvg} label={t('zoomOut')} onClick={() => zoomBy(1 / ZOOM_STEP)} />
-          <span className="w-12 text-center text-[#444746] text-xs tabular-nums">
-            {Math.round(zoom * 100)}%
-          </span>
-          <ZoomButton svg={addSvg} label={t('zoomIn')} onClick={() => zoomBy(ZOOM_STEP)} />
-          <ZoomButton svg={fitScreenSvg} label={t('fitToScreen')} onClick={fitToScreen} />
-        </div>
-
-        {busy && (
-          <div className="absolute inset-0 flex items-center justify-center bg-white/50">
-            <span className="animate-spin text-[#444746] motion-reduce:animate-none">
-              <Icon svg={progressActivitySvg} size={32} label={t('common:loading')} />
-            </span>
-          </div>
-        )}
       </div>
     </div>
   );
@@ -1323,81 +1329,5 @@ function ZoomButton({ svg, label, onClick }: { svg: string; label: string; onCli
     >
       <Icon svg={svg} size={18} />
     </button>
-  );
-}
-
-function chunk<T>(list: readonly T[], size: number): T[][] {
-  const rows: T[][] = [];
-  for (let i = 0; i < list.length; i += size) rows.push(list.slice(i, i + size) as T[]);
-  return rows;
-}
-
-/** Keep's tool dropdown: color rows (first row + expander) and 8 size dots. */
-function PalettePanel({
-  color,
-  sizeIndex,
-  onColor,
-  onSize,
-}: {
-  color: string;
-  sizeIndex: number;
-  onColor: (c: string) => void;
-  onSize: (i: number) => void;
-}) {
-  const { t } = useTranslation('drawing');
-  const [expanded, setExpanded] = useState(
-    () => (DRAWING_COLORS as readonly string[]).indexOf(color) >= 7,
-  );
-  const rows = chunk(DRAWING_COLORS.slice(0, expanded ? 28 : 7), 7);
-  return (
-    <div className="flex flex-col gap-1 p-1">
-      {rows.map((row, ri) => (
-        <div key={row[0]} className="flex items-center gap-1">
-          {row.map((c) => (
-            <button
-              key={c}
-              type="button"
-              aria-label={`${t('color')} ${c}`}
-              aria-pressed={color === c}
-              onClick={() => onColor(c)}
-              className="flex h-9 w-9 flex-none items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-(--primary)"
-            >
-              <span
-                className={`block rounded-full transition-[width,height] ${
-                  color === c ? 'h-8 w-8' : 'h-6 w-6'
-                } ${c === '#FFFFFF' ? 'ring-1 ring-[#dadce0]' : ''}`}
-                style={{ background: c }}
-              />
-            </button>
-          ))}
-          {ri === 0 && (
-            <button
-              type="button"
-              aria-label={expanded ? t('fewerColors') : t('moreColors')}
-              onClick={() => setExpanded((v) => !v)}
-              className="flex h-9 w-9 flex-none items-center justify-center rounded-full text-[#444746] outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-(--primary)"
-            >
-              <Icon svg={expanded ? expandLessSvg : expandMoreSvg} size={20} />
-            </button>
-          )}
-        </div>
-      ))}
-      <div className="mt-1 flex items-center gap-1">
-        {DRAWING_SIZES.map((d, i) => (
-          <button
-            key={d}
-            type="button"
-            aria-label={`${t('size')} ${i + 1}`}
-            aria-pressed={sizeIndex === i}
-            onClick={() => onSize(i)}
-            className={`flex h-9 w-9 flex-none items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-(--primary) ${
-              sizeIndex === i ? 'ring-1 ring-[#5f6368]' : 'hover:bg-black/5'
-            }`}
-          >
-            <span className="rounded-full bg-[#202124]" style={{ width: d, height: d }} />
-          </button>
-        ))}
-      </div>
-    </div>
   );
 }

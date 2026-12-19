@@ -1,0 +1,295 @@
+import type { BrowserContext, Locator, Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { addPicture, button, CANVAS, drawStroke, px } from './drawing-helpers.js';
+import { signUpFreshUser } from './helpers.js';
+import { solidPng } from './png.js';
+
+/**
+ * The photo viewer and the editor's "Remove image" against keep.google.com,
+ * measured at 1440×900 on 2026-12-19 (keep-drawing/41-click-image-0.png,
+ * 05-viewer2.json, SPEC §Image viewer).
+ */
+
+test.use({ viewport: { width: 1440, height: 900 } });
+
+test.beforeEach(async ({ context, page }) => {
+  await signUpFreshUser(context);
+  // Browser code as a string: the e2e package compiles against Node's libs.
+  await page.addInitScript(`
+    window.__printCalls = 0;
+    window.print = () => { window.__printCalls++; };
+  `);
+});
+
+const BLUE = solidPng(600, 400, [70, 130, 180]);
+const RED = solidPng(300, 200, [200, 60, 60]);
+
+/** A note with two pictures, open in the editor. */
+async function openNoteWithPictures(
+  context: BrowserContext,
+  page: Page,
+  title = '',
+): Promise<Locator> {
+  const res = await context.request.post('/api/notes', {
+    data: { type: 'text', title, bodyHtml: '<p>pictures</p>' },
+  });
+  const note = (await res.json()) as { id: string };
+  await page.goto(`/?note=${note.id}`);
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await addPicture(page, dialog, BLUE, 'blue.png');
+  await addPicture(page, dialog, RED, 'red.png');
+  return dialog;
+}
+
+const viewer = (page: Page) => page.getByRole('dialog', { name: 'Showing viewer.' });
+const shown = (page: Page) => viewer(page).locator('img[src*="/api/attachments/"]');
+const box = async (locator: Locator) => {
+  const b = await locator.boundingBox();
+  if (!b) throw new Error('not laid out');
+  return { x: px(b.x), y: px(b.y), width: px(b.width), height: px(b.height) };
+};
+const near = (actual: number, expected: number, tolerance = 1) =>
+  expect(Math.abs(actual - expected), `${actual} vs Keep ${expected}`).toBeLessThanOrEqual(
+    tolerance,
+  );
+
+test('VIEW: a click on a picture shows the viewer — announced, dark, with Keep’s bar, arrow and zoom pill', async ({
+  context,
+  page,
+}) => {
+  const dialog = await openNoteWithPictures(context, page);
+  await dialog.getByRole('button', { name: 'Open image' }).first().click();
+
+  // "Showing viewer." is the dialog's name; the page behind shows through a
+  // dark veil (Keep: the white board reads 44/255 under it).
+  await expect(viewer(page)).toBeVisible();
+  await expect(viewer(page)).toHaveCSS('background-color', /0 \/ 0\.83\)|0\.83\)/);
+
+  // The picture sits at its natural 600×400, centred on the window.
+  const pic = await box(shown(page));
+  near(pic.x, 420);
+  near(pic.y, 250);
+  expect(pic.width).toBe(600);
+  expect(pic.height).toBe(400);
+
+  // Bar: × at the left, the image glyph and the title ("Photo note" when
+  // the note has none), Print and the pen at the right.
+  const close = await box(viewer(page).getByRole('button', { name: 'Close' }));
+  expect(close).toMatchObject({ x: 12, y: 8, width: 48, height: 48 });
+  await expect(viewer(page).getByRole('img', { name: 'Image icon' })).toBeVisible();
+  await expect(viewer(page).getByText('Photo note')).toBeVisible();
+  const print = await box(button(page, 'Print'));
+  const pen = await box(button(page, 'Edit drawing'));
+  near(print.x, 1332);
+  near(pen.x + pen.width, 1430);
+  expect(print.width).toBe(48);
+
+  // One round arrow, at the right edge, because this is the first picture.
+  const next = await box(button(page, 'Next image'));
+  expect(next).toMatchObject({ width: 40, height: 40 });
+  near(next.x, 1380);
+  near(next.y, 430);
+  await expect(button(page, 'Previous image')).toHaveCount(0);
+
+  // The zoom pill: − · reset · +, 124×44, 16px off the bottom edge, centred.
+  const pill = await box(button(page, 'Zoom out').locator('xpath=..'));
+  expect(pill).toMatchObject({ x: 658, y: 840, width: 124, height: 44 });
+  const [out, reset, zoomIn] = await Promise.all(
+    ['Zoom out', 'Fit to screen', 'Zoom in'].map((n) => box(button(page, n))),
+  );
+  expect([out?.x, reset?.x, zoomIn?.x]).toEqual([660, 700, 740]);
+});
+
+test('VIEW: the arrows and the arrow keys walk the pictures and stop at the ends', async ({
+  context,
+  page,
+}) => {
+  const dialog = await openNoteWithPictures(context, page);
+  await dialog.getByRole('button', { name: 'Open image' }).first().click();
+  await expect(shown(page)).toHaveAttribute('alt', 'Image 1 of 2');
+
+  await button(page, 'Next image').click();
+  await expect(shown(page)).toHaveAttribute('alt', 'Image 2 of 2');
+  // The second picture is 300×200, centred; now only "previous" is offered.
+  expect(await box(shown(page))).toMatchObject({ x: 570, y: 350, width: 300, height: 200 });
+  await expect(button(page, 'Next image')).toHaveCount(0);
+  const prev = await box(button(page, 'Previous image'));
+  near(prev.x, 20);
+  expect(prev.width).toBe(40);
+
+  await page.keyboard.press('ArrowRight'); // nothing after the last one
+  await expect(shown(page)).toHaveAttribute('alt', 'Image 2 of 2');
+  await page.keyboard.press('ArrowLeft');
+  await expect(shown(page)).toHaveAttribute('alt', 'Image 1 of 2');
+  await page.keyboard.press('ArrowLeft'); // nothing before the first
+  await expect(shown(page)).toHaveAttribute('alt', 'Image 1 of 2');
+  await page.keyboard.press('ArrowRight');
+  await expect(shown(page)).toHaveAttribute('alt', 'Image 2 of 2');
+});
+
+test('VIEW: − / reset / + and the + and − keys zoom; a new picture starts unzoomed', async ({
+  context,
+  page,
+}) => {
+  const dialog = await openNoteWithPictures(context, page);
+  await dialog.getByRole('button', { name: 'Open image' }).first().click();
+  const picture = shown(page);
+
+  await expect(button(page, 'Zoom out')).toBeDisabled();
+  await expect(button(page, 'Fit to screen')).toBeDisabled();
+  await button(page, 'Zoom in').click();
+  await expect(picture).toHaveAttribute('style', /scale\(1\.25\)/);
+  await expect(button(page, 'Fit to screen')).toBeEnabled();
+  await page.keyboard.press('+');
+  await expect(picture).toHaveAttribute('style', /scale\(1\.5625\)/);
+  await page.keyboard.press('-');
+  await expect(picture).toHaveAttribute('style', /scale\(1\.25\)/);
+  await button(page, 'Fit to screen').click();
+  await expect(picture).toHaveAttribute('style', /scale\(1\)/);
+
+  await button(page, 'Zoom in').click();
+  await button(page, 'Next image').click();
+  await expect(picture).toHaveAttribute('style', /scale\(1\)/);
+});
+
+test('VIEW: Escape and × close back to the note; the title shows when the note has one', async ({
+  context,
+  page,
+}) => {
+  const dialog = await openNoteWithPictures(context, page, 'Holiday');
+  await dialog.getByRole('button', { name: 'Open image' }).first().click();
+  await expect(viewer(page).getByText('Holiday')).toBeVisible();
+  await expect(viewer(page).getByText('Photo note')).toHaveCount(0);
+
+  await page.keyboard.press('Escape');
+  await expect(viewer(page)).toHaveCount(0);
+  await expect(page).not.toHaveURL(/viewer=/);
+  await expect(dialog.getByRole('button', { name: 'Add image' })).toBeVisible();
+
+  await dialog.getByRole('button', { name: 'Open image' }).last().click();
+  await viewer(page).getByRole('button', { name: 'Close' }).click();
+  await expect(viewer(page)).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Add image' })).toBeVisible();
+});
+
+test('VIEW: Print sends the photograph to the printer', async ({ context, page }) => {
+  const dialog = await openNoteWithPictures(context, page);
+  await dialog.getByRole('button', { name: 'Open image' }).first().click();
+  await button(page, 'Print').click();
+  expect(await page.evaluate<number>('window.__printCalls')).toBe(1);
+  await expect(page.locator('#print-root img.print-photo')).toHaveCount(1);
+});
+
+test('DRAW-03: the viewer’s pen draws on a photo; the render replaces it and reopens on the photo', async ({
+  context,
+  page,
+}) => {
+  const dialog = await openNoteWithPictures(context, page);
+  await dialog.getByRole('button', { name: 'Open image' }).first().click();
+  await button(page, 'Edit drawing').click();
+
+  // The viewer gives way to the drawing editor, with the photo as the paper.
+  await expect(page.locator(CANVAS)).toBeVisible();
+  await expect(viewer(page)).toHaveCount(0);
+  await expect(page).toHaveURL(/photo=/);
+  await expect(button(page, 'Open grid options')).toHaveCount(0);
+  await drawStroke(page);
+  await button(page, 'Back').click();
+
+  // Back lands on the note: two pictures still, the first now the annotated render.
+  const editButtons = dialog.getByRole('button', { name: 'Edit drawing' });
+  await expect(editButtons).toHaveCount(1);
+  await expect(dialog.locator('img[src*="/api/attachments/"]')).toHaveCount(2);
+
+  // Reopened, the ink and the photo come back together.
+  await editButtons.click();
+  await expect(page.locator(CANVAS)).toBeVisible();
+  await expect(button(page, 'Open grid options')).toHaveCount(0);
+  await drawStroke(page, 0, 70);
+  await button(page, 'Back').click();
+  await expect(editButtons).toHaveCount(1);
+});
+
+test('DRAW-03: the viewer’s pen reads “Edit drawing” on a drawing too', async ({
+  context,
+  page,
+}) => {
+  const res = await context.request.post('/api/notes', {
+    data: { type: 'text', title: 'Sketch', bodyHtml: '<p>s</p>' },
+  });
+  const note = (await res.json()) as { id: string };
+  await page.goto(`/?note=${note.id}`);
+  await page.getByRole('dialog').getByRole('button', { name: 'More' }).click();
+  await page.getByRole('menuitem', { name: 'Add drawing' }).click();
+  await drawStroke(page);
+  await button(page, 'Back').click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('button', { name: 'Edit drawing' })).toBeVisible();
+
+  // Opened in the viewer by its URL, the pen still reads "Edit drawing".
+  const id = /\/api\/attachments\/([0-9a-f-]{36})/.exec(
+    (await dialog.locator('img[src*="/api/attachments/"]').getAttribute('src')) ?? '',
+  )?.[1];
+  await page.goto(`/?note=${note.id}&viewer=${id}`);
+  await button(page, 'Edit drawing').click();
+  await expect(page.locator(CANVAS)).toBeVisible();
+  await button(page, 'Back').click();
+  await expect(
+    page.getByRole('dialog').getByRole('button', { name: 'Edit drawing' }),
+  ).toBeVisible();
+});
+
+test('MEDIA-07: every picture in the editor has "Remove image" at its bottom-right, on hover or focus', async ({
+  context,
+  page,
+}) => {
+  const dialog = await openNoteWithPictures(context, page);
+  const pictures = dialog.locator('img[src*="/api/attachments/"]');
+  const remove = dialog.getByRole('button', { name: 'Remove image' });
+  // The disc sits in a wrapper that fades in; the wrapper carries the opacity.
+  const shownOf = (i: 'first' | 'last') => remove[i]().locator('xpath=..');
+
+  // Quiet until the pointer or the keyboard arrives.
+  await page.mouse.move(5, 5);
+  await expect(shownOf('first')).toHaveCSS('opacity', '0');
+  await pictures.first().hover();
+  await expect(shownOf('first')).toHaveCSS('opacity', '1');
+  const p = await box(pictures.first());
+  const r = await box(remove.first());
+  near(r.x + r.width, p.x + p.width, 8);
+  near(r.y + r.height, p.y + p.height, 8);
+
+  await page.mouse.move(5, 5);
+  // A keystroke first, so the focus that follows counts as the keyboard's.
+  await page.keyboard.press('Shift');
+  await remove.last().focus();
+  await expect(shownOf('last')).toHaveCSS('opacity', '1');
+
+  // Removing the first leaves the other; the card shows what is left.
+  await pictures.first().hover();
+  await remove.first().click();
+  await expect(pictures).toHaveCount(1);
+  await expect(pictures.first()).toHaveAttribute('alt', 'Image');
+  await pictures.first().hover();
+  await remove.first().click();
+  await expect(pictures).toHaveCount(0);
+});
+
+test('MEDIA-07: a drawing is removed the same way', async ({ context, page }) => {
+  const res = await context.request.post('/api/notes', {
+    data: { type: 'text', title: 'Doodle', bodyHtml: '<p>d</p>' },
+  });
+  const note = (await res.json()) as { id: string };
+  await page.goto(`/?note=${note.id}`);
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('menuitem', { name: 'Add drawing' }).click();
+  await drawStroke(page);
+  await button(page, 'Back').click();
+
+  const picture = dialog.locator('img[src*="/api/attachments/"]');
+  await picture.hover();
+  await dialog.getByRole('button', { name: 'Remove image' }).click();
+  await expect(picture).toHaveCount(0);
+});

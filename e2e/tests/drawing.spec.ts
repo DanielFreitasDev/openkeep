@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
-import { signUpFreshUser } from './helpers.js';
+import { enableExtras, signUpFreshUser } from './helpers.js';
+import { solidPng } from './png.js';
 
 // 120x80 flat red PNG — big enough to be a believable page to draw over.
 const PHOTO = Buffer.from(
@@ -74,7 +75,7 @@ test('eraser removes a whole stroke; Clear page + undo restore it', async ({ pag
   await expect(undoButton).toBeEnabled();
 
   // Eraser drag across the stroke removes it entirely (vector eraser).
-  await page.getByRole('button', { name: 'Eraser' }).click();
+  await page.getByRole('button', { name: 'Eraser Tool', exact: true }).click();
   const box = await canvas.boundingBox();
   if (!box) throw new Error('canvas not laid out');
   const cx = box.x + box.width / 2;
@@ -92,7 +93,7 @@ test('eraser removes a whole stroke; Clear page + undo restore it', async ({ pag
   ).toBeVisible();
 });
 
-test('the lasso picks up a stroke, moves it, and can delete it', async ({ page }) => {
+test('the selection tool picks up a stroke, moves it, and Delete removes it', async ({ page }) => {
   await page.getByRole('button', { name: 'New note with drawing' }).click();
   const canvas = page.locator('canvas[aria-label="Drawing"]');
   await expect(canvas).toBeVisible();
@@ -103,8 +104,12 @@ test('the lasso picks up a stroke, moves it, and can delete it', async ({ page }
   const cx = box.x + box.width / 2;
   const cy = box.y + box.height / 2;
 
+  // Keep's selection tool is a bare button: no caret, no menu behind it.
+  const select = page.getByRole('button', { name: 'Selection Tool', exact: true });
+  await expect(page.getByRole('button', { name: /Open Selection Tool/ })).toHaveCount(0);
+
   // Loop right around the squiggle (it spans ±120px around the middle).
-  await page.getByRole('button', { name: 'Select', exact: true }).click();
+  await select.click();
   await page.mouse.move(cx - 180, cy - 60);
   await page.mouse.down();
   for (const [x, y] of [
@@ -116,14 +121,8 @@ test('the lasso picks up a stroke, moves it, and can delete it', async ({ page }
   }
   await page.mouse.up();
 
-  // The loop caught it: the tool's panel now offers to delete the selection.
-  await page.getByRole('button', { name: 'Select', exact: true }).click();
-  const deleteSelection = page.getByRole('button', { name: 'Delete selection' });
-  await expect(deleteSelection).toBeEnabled();
-  await page.keyboard.press('Escape');
-
   // Dragging from inside the selection moves the ink, and that is undoable.
-  const undoButton = page.getByRole('button', { name: 'Undo' });
+  const undoButton = page.getByRole('button', { name: 'Undo', exact: true });
   await page.mouse.move(cx, cy + 20);
   await page.mouse.down();
   await page.mouse.move(cx, cy + 90, { steps: 10 });
@@ -131,13 +130,48 @@ test('the lasso picks up a stroke, moves it, and can delete it', async ({ page }
   await expect(undoButton).toBeEnabled();
 
   // Delete empties the page: leaving it now discards the note, Keep-style.
-  await page.getByRole('button', { name: 'Select', exact: true }).click();
-  await deleteSelection.click();
+  await page.keyboard.press('Delete');
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await expect(page.getByText('Empty note discarded')).toBeVisible();
 });
 
-test('zoom buttons scale the page and Fit to screen puts it back', async ({ page }) => {
+test('with extras, a selection also offers a Delete selection button', async ({
+  context,
+  page,
+}) => {
+  await enableExtras(context);
+  await page.reload();
+  await page.getByRole('button', { name: 'New note with drawing' }).click();
+  const canvas = page.locator('canvas[aria-label="Drawing"]');
+  await expect(canvas).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Delete selection' })).toHaveCount(0);
+  await drawSquiggle(page);
+  const box = await canvas.boundingBox();
+  if (!box) throw new Error('canvas not laid out');
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  await page.getByRole('button', { name: 'Selection Tool', exact: true }).click();
+  await page.mouse.move(cx - 180, cy - 60);
+  await page.mouse.down();
+  for (const [x, y] of [
+    [cx + 180, cy - 60],
+    [cx + 180, cy + 100],
+    [cx - 180, cy + 100],
+  ] as const) {
+    await page.mouse.move(x, y, { steps: 10 });
+  }
+  await page.mouse.up();
+  await page.getByRole('button', { name: 'Delete selection' }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.getByText('Empty note discarded')).toBeVisible();
+});
+
+test('with extras, zoom buttons scale the page and Fit to screen puts it back', async ({
+  context,
+  page,
+}) => {
+  await enableExtras(context);
+  await page.reload();
   await page.getByRole('button', { name: 'New note with drawing' }).click();
   await expect(page.locator('canvas[aria-label="Drawing"]')).toBeVisible();
 
@@ -158,7 +192,9 @@ test('zoom buttons scale the page and Fit to screen puts it back', async ({ page
   await expect(readout).toHaveText('100%');
 });
 
-test('drawing against the bottom edge grows the page', async ({ page }) => {
+test('drawing against the bottom edge grows the page', async ({ context, page }) => {
+  await enableExtras(context);
+  await page.reload();
   await page.getByRole('button', { name: 'New note with drawing' }).click();
   const canvas = page.locator('canvas[aria-label="Drawing"]');
   await expect(canvas).toBeVisible();
@@ -200,12 +236,15 @@ test('drawing on a photo replaces it in the stack and stays re-editable', async 
   await expect(photo).toBeVisible();
   const photoSrc = await photo.getAttribute('src');
 
-  // The image's own "Draw on image" opens the canvas with the photo as paper.
+  // Keep draws on a photo from the viewer: its pen ("Edit drawing") opens the
+  // canvas with the photo as paper. Without extras the picture has no shortcut.
   await photo.hover();
-  await dialog.getByRole('button', { name: 'Draw on image' }).click();
+  await expect(dialog.getByRole('button', { name: 'Draw on image' })).toHaveCount(0);
+  await photo.click();
+  await page.getByRole('button', { name: 'Edit drawing' }).click();
   await expect(page.locator('canvas[aria-label="Drawing"]')).toBeVisible();
   // Paper is the photo's, so there is no ruling to pick.
-  await expect(page.getByRole('button', { name: 'Grid' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Open grid options' })).toHaveCount(0);
   await drawSquiggle(page);
   await page.getByRole('button', { name: 'Back', exact: true }).click();
 
@@ -221,9 +260,35 @@ test('drawing on a photo replaces it in the stack and stays re-editable', async 
   // Re-opening it puts the photo back under the ink, not a blank page.
   await dialog.getByRole('button', { name: 'Edit drawing' }).click();
   await expect(page.locator('canvas[aria-label="Drawing"]')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Grid' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Open grid options' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await expect(dialog.getByRole('button', { name: 'Edit drawing' })).toBeVisible();
+});
+
+test('with extras, a photo in the editor has its own Draw on image shortcut', async ({
+  context,
+  page,
+}) => {
+  await enableExtras(context);
+  await page.reload();
+  await page.getByLabel('Take a note…').click();
+  await page.getByLabel('Title').fill('Shortcut');
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Shortcut' }).click();
+  const dialog = page.getByRole('dialog');
+  const chooser = page.waitForEvent('filechooser');
+  await dialog.getByRole('button', { name: 'Add image' }).click();
+  await (await chooser).setFiles({
+    name: 'photo.png',
+    mimeType: 'image/png',
+    buffer: solidPng(120, 80, [200, 80, 80]),
+  });
+  const photo = dialog.locator('img[src*="/api/attachments/"]');
+  await expect(photo).toBeVisible();
+  await photo.hover();
+  await dialog.getByRole('button', { name: 'Draw on image' }).click();
+  await expect(page.locator('canvas[aria-label="Drawing"]')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open grid options' })).toHaveCount(0);
 });
 
 test('the editor ⋮ menu offers Add drawing', async ({ page }) => {

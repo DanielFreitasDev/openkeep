@@ -5,6 +5,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js';
+import { useExtras } from '../../hooks/use-extras.js';
 import { attachmentFileUrl, attachmentThumbUrl } from '../../lib/attachments-api.js';
 import { isLocalMedia } from '../../lib/media-outbox.js';
 import { selectImageStack } from '../../lib/note-selectors.js';
@@ -53,6 +54,7 @@ export function NoteImages({
   const { t } = useTranslation('notes');
   const navigate = useNavigate();
   const m = useAttachmentMutations();
+  const extras = useExtras();
   // The same note can be on the board and open in the editor at once.
   const uid = useId();
   const images = selectImageStack(note.attachments);
@@ -143,7 +145,8 @@ export function NoteImages({
       )}
       {editable && (
         <div className="absolute right-1 bottom-1 flex gap-1 opacity-0 transition-opacity group-hover/img:opacity-100 has-[:focus-visible]:opacity-100">
-          {att.kind === 'image' && (
+          {/* Keep draws on a photo from the viewer's pen; this shortcut is ours. */}
+          {extras && att.kind === 'image' && (
             <IconButton
               svg={drawSvg}
               label={t('drawing:drawOnImage')}

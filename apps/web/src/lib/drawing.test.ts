@@ -4,6 +4,7 @@ import {
   createStrokeModeler,
   DRAWING_COLORS,
   DRAWING_SIZES,
+  glyphColor,
   inkBounds,
   pointInPolygon,
   strokeHitsPoint,
@@ -86,5 +87,28 @@ describe('lasso selection', () => {
     expect(s.points).toEqual([15, 15, 35, 35]);
     translateStroke(s, -5, 5);
     expect(s.points).toEqual([10, 20, 30, 40]);
+  });
+});
+
+describe('toolbar glyph colour', () => {
+  it('is grey until the tool is picked', () => {
+    expect(glyphColor('#FF5252', false)).toBe('#949494');
+    expect(glyphColor(null, false)).toBe('#949494');
+  });
+
+  it('takes the ink colour once picked, and stays dark for tools without ink', () => {
+    expect(glyphColor('#FF5252', true)).toBe('#FF5252');
+    expect(glyphColor(null, true)).toBe('#212121');
+  });
+
+  it('keeps the dark glyph for ink too pale to show on the white bar', () => {
+    expect(glyphColor('#FFFFFF', true)).toBe('#212121');
+    expect(glyphColor('#F0F4C3', true)).toBe('#212121');
+    expect(glyphColor('#FFBC00', true)).toBe('#FFBC00');
+  });
+
+  it('keeps the 28 inks and 8 sizes Keep offers', () => {
+    expect(DRAWING_COLORS).toHaveLength(28);
+    expect(DRAWING_SIZES).toHaveLength(8);
   });
 });

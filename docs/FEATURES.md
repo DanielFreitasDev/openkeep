@@ -103,13 +103,14 @@ Real Keep migrated reminders to Google Tasks (Oct 2025). OpenKeep implements the
 
 ## Drawings
 
-- Full-screen Keep-style drawing editor: pen / marker / highlighter with Keep's 28-color palette and 8 stroke sizes, whole-stroke eraser (+ Clear page), grid paper (squares / dots / rules), undo/redo, and New drawing / Export as image / Delete current drawing.
+- Full-screen Keep-style drawing editor, with Keep's names and layout: Selection, Eraser (+ Clear Page), Calligraphy, Marker and Highlighter tools, each with a colour-and-size selector (7 colours and a chevron for the rest of the 28, 8 sizes), grid paper (Square / Dots / Rules / None), Undo / Redo, Fullscreen Mode (a floating 800×600 card and back), and More Options: New drawing / Export as image / Delete current drawing. A one-time tip ("Taking long notes? …") says the page grows as you reach the bottom.
 - Entry points: composer "New note with drawing", editor menu / mobile add sheet, FAB "Drawing"; tapping a drawing in the editor re-opens it with its strokes (vectors stored server-side next to the PNG render).
 - The note shows the render cropped to the ink, Keep-style; an untouched drawing is discarded ("Empty note discarded").
-- **Select** tool: loop around strokes to pick them up (it takes only strokes the loop encloses whole), drag to move them, Delete — or the tool's panel — to remove them; Escape lets the selection go.
-- **Zoom and pan**: ctrl/⌘ + wheel zooms at the pointer, a bare wheel pans, two fingers pinch, and middle-drag or space-drag grabs the paper. The pill by the canvas shows the level with −/+/Fit to screen (also Ctrl +/-/0); zooming out stops where the whole page is visible.
+- **Selection Tool**: loop around strokes to pick them up (it takes only strokes the loop encloses whole), drag to move them, Delete to remove them (with extras a "Delete selection" button too); Escape lets the selection go.
+- **Zoom and pan**: ctrl/⌘ + wheel zooms at the pointer, a bare wheel pans, two fingers pinch, and middle-drag or space-drag grabs the paper. With extras a pill by the canvas shows the level with −/+/Fit to screen; Ctrl +/-/0 work either way; zooming out stops where the whole page is visible.
 - **The page grows under the pen** 🔀: ink reaching the bottom edge lengthens the paper, and holding the pen there rolls it up so the stroke keeps going (up to 8192px).
-- **Draw on image** 🔀: an image in the editor offers to be drawn on. The drawing takes the photo's shape, the note then shows the annotated version in the photo's place, and the original stays attached so the ink can always be re-edited (delete the drawing and the photo comes back).
+- **Draw on a photo**: open the photo (click it in the editor) and press the pen in the viewer's bar ("Edit drawing"); with extras 🔀 the editor's picture also has a "Draw on image" shortcut. The drawing takes the photo's shape, the note then shows the annotated version in the photo's place, and the original stays attached so the ink can always be re-edited (delete the drawing and the photo comes back).
+- **The picture viewer** (click a picture in the editor): announced "Showing viewer.", a dark veil, the picture at its natural size, a bar with × / the note's title ("Photo note" when untitled) / Print / Edit drawing, round previous and next arrows (← → too; they stop at the ends), and a − / reset / + zoom pill (also + − 0 and the wheel). Escape or × returns to the note. Each picture in the editor has "Remove image" at its bottom-right on hover or focus.
 
 ## Link previews
 

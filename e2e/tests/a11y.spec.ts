@@ -8,6 +8,7 @@ import {
   openNoteCard,
   signUpFreshUser,
 } from './helpers.js';
+import { solidPng } from './png.js';
 
 test('axe: grid, editor, search, settings and trash pass in light and dark', async ({
   context,
@@ -247,5 +248,80 @@ test('axe: list cards on every note color and background keep their contrast, in
     await expect(page.locator('mark.search-match')).toHaveCount(colors.length);
     await expectNoSeriousViolations(page, `search highlights on colored lists ${theme}`);
     await page.getByRole('button', { name: 'Clear search' }).click();
+  }
+});
+
+test('axe: the drawing editor (tip, palette, menus) and the picture viewer pass in light and dark', async ({
+  context,
+  page,
+}) => {
+  test.setTimeout(120_000);
+  // Keep the long-notes tip so the snackbar is on screen for the scan.
+  await signUpFreshUser(context, 'E2E User', { tips: true });
+  await context.request.patch('/api/settings', {
+    data: { dismissedTips: ['dark-theme-promo', 'list-indent', 'undo-redo'] },
+  });
+  await page.goto('/');
+  await composeNote(page, { title: 'Axe sketch', body: 'ink and a picture' });
+  await openNoteCard(page, 'Axe sketch');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('menuitem', { name: 'Add drawing' }).click();
+  const canvas = page.locator('canvas[aria-label="Drawing"]');
+  await expect(canvas).toBeVisible();
+  const area = await canvas.boundingBox();
+  if (!area) throw new Error('canvas not laid out');
+  await page.mouse.move(area.x + 200, area.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(area.x + 400, area.y + 260, { steps: 10 });
+  await page.mouse.up();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  const chooser = page.waitForEvent('filechooser');
+  await dialog.getByRole('button', { name: 'Add image' }).click();
+  await (await chooser).setFiles({
+    name: 'p.png',
+    mimeType: 'image/png',
+    buffer: solidPng(300, 200, [70, 130, 180]),
+  });
+  await expect(dialog.locator('img[src*="/api/attachments/"]')).toHaveCount(2);
+  await page.keyboard.press('Escape');
+
+  for (const theme of ['light', 'dark'] as const) {
+    if (theme === 'dark') {
+      await page.getByRole('button', { name: 'Settings' }).click();
+      await page.getByRole('menuitem', { name: 'Enable dark theme' }).click();
+    }
+    await openNoteCard(page, 'Axe sketch');
+    await expect(dialog).toBeVisible();
+
+    // The drawing editor: bar, tip, then each panel open in turn.
+    await dialog.getByRole('button', { name: 'Edit drawing' }).click();
+    await expect(canvas).toBeVisible();
+    await expect(page.getByText('Taking long notes?')).toBeVisible();
+    await expectNoSeriousViolations(page, `drawing editor ${theme}`);
+    await page
+      .getByRole('button', { name: 'Open Marker Tool Color and Size Selector', exact: true })
+      .click();
+    await expect(page.getByRole('button', { name: 'Size 1', exact: true })).toBeVisible();
+    await expectNoSeriousViolations(page, `drawing colours ${theme}`);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Open grid options' }).first().click();
+    await expect(page.getByRole('menuitemradio')).toHaveCount(4);
+    await expectNoSeriousViolations(page, `drawing grid ${theme}`);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'More Options', exact: true }).click();
+    await expect(page.getByRole('menuitem', { name: 'New drawing' })).toBeVisible();
+    await expectNoSeriousViolations(page, `drawing more ${theme}`);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Fullscreen Mode' }).click();
+    await expectNoSeriousViolations(page, `drawing card ${theme}`);
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+
+    // The viewer, on the photo.
+    await dialog.getByRole('button', { name: 'Open image' }).click();
+    await expect(page.getByRole('dialog', { name: 'Showing viewer.' })).toBeVisible();
+    await expectNoSeriousViolations(page, `viewer ${theme}`);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
   }
 });

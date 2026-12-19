@@ -50,6 +50,22 @@ export const TOOL_DEFAULTS: Record<DrawingTool, { color: string; sizeIndex: numb
   highlighter: { color: '#FFBC00', sizeIndex: 3 },
 };
 
+const GLYPH_IDLE = '#949494';
+const GLYPH_ON = '#212121';
+
+/**
+ * A toolbar glyph is grey until its tool is picked, then it takes the ink's
+ * colour — except ink so pale it would vanish into the white bar, which keeps
+ * the dark glyph. `ink` is null for tools that lay none down.
+ */
+export function glyphColor(ink: string | null, selected: boolean): string {
+  if (!selected) return GLYPH_IDLE;
+  if (!ink) return GLYPH_ON;
+  const n = Number.parseInt(ink.slice(1), 16);
+  const luma = 0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255);
+  return luma > 215 ? GLYPH_ON : ink;
+}
+
 /** Keep's drawing paper (editor surface); exports render on plain white. */
 export const DRAWING_CANVAS_BG = '#FAFAFA';
 

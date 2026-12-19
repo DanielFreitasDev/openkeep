@@ -3,10 +3,10 @@ import chevronLeftSvg from '@material-symbols/svg-700/outlined/chevron_left.svg?
 import chevronRightSvg from '@material-symbols/svg-700/outlined/chevron_right.svg?raw';
 import closeSvg from '@material-symbols/svg-700/outlined/close.svg?raw';
 import drawSvg from '@material-symbols/svg-700/outlined/draw.svg?raw';
-import fitScreenSvg from '@material-symbols/svg-700/outlined/fit_screen.svg?raw';
 import imageSvg from '@material-symbols/svg-700/outlined/image.svg?raw';
 import printSvg from '@material-symbols/svg-700/outlined/print.svg?raw';
 import removeSvg from '@material-symbols/svg-700/outlined/remove.svg?raw';
+import zoomOutSvg from '@material-symbols/svg-700/outlined/zoom_out.svg?raw';
 import type { Attachment } from '@openkeep/shared';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
@@ -84,10 +84,8 @@ function Viewer({ noteId, attachmentId }: { noteId: string; attachmentId: string
       resetScroll: false,
     });
   };
-  const step = (delta: number) => {
-    if (images.length < 2) return;
-    show(images[(index + delta + images.length) % images.length]);
-  };
+  // Keep's arrows stop at the first and last picture instead of wrapping round.
+  const step = (delta: number) => show(images[index + delta]);
 
   const zoomBy = (factor: number) =>
     setZoom((z) => {
@@ -140,15 +138,32 @@ function Viewer({ noteId, attachmentId }: { noteId: string; attachmentId: string
       resetScroll: false,
     });
 
-  const barButton = (svg: string, label: string, onClick: () => void, disabled = false) => (
+  const barButton = (
+    svg: string,
+    label: string,
+    onClick: () => void,
+    disabled = false,
+    size = 48,
+  ) => (
+    <IconButton
+      svg={svg}
+      label={label}
+      size={size}
+      iconSize={24}
+      disabled={disabled}
+      className="text-white hover:bg-white/15 focus-visible:bg-white/15 disabled:opacity-40"
+      onClick={onClick}
+    />
+  );
+  /** The round arrows at the sides: dark discs that stay legible over a bright picture. */
+  const arrow = (svg: string, label: string, side: 'left' | 'right', delta: number) => (
     <IconButton
       svg={svg}
       label={label}
       size={40}
-      iconSize={22}
-      disabled={disabled}
-      className="text-white hover:bg-white/15 focus-visible:bg-white/15"
-      onClick={onClick}
+      iconSize={24}
+      className={`absolute top-1/2 ${side === 'left' ? 'left-5' : 'right-5'} -translate-y-1/2 bg-[#101011] text-white hover:bg-black focus-visible:bg-black`}
+      onClick={() => step(delta)}
     />
   );
 
@@ -157,32 +172,18 @@ function Viewer({ noteId, attachmentId }: { noteId: string; attachmentId: string
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={note.title || t('editor:notePlaceholder')}
-      className="fixed inset-0 z-[70] flex flex-col bg-black/95"
+      // Keep announces the surface, not the note; the title is on screen anyway.
+      aria-label={t('viewerShowing')}
+      className="fixed inset-0 z-[70] bg-black/[.83]"
       onClick={(e) => {
         if (e.target === e.currentTarget) close();
       }}
       onWheel={(e) => zoomBy(e.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP)}
     >
-      <header className="flex h-14 flex-none items-center gap-2 px-2 text-white">
-        {barButton(closeSvg, t('common:close'), close)}
-        <Icon svg={imageSvg} size={18} />
-        <span className="min-w-0 truncate text-[0.95rem]">{note.title}</span>
-        <div className="ml-auto flex items-center">
-          {barButton(printSvg, t('editor:print'), print)}
-          {canEditContent(note) &&
-            barButton(
-              drawSvg,
-              t(current.kind === 'drawing' ? 'drawing:editDrawing' : 'drawing:drawOnImage'),
-              draw,
-            )}
-        </div>
-      </header>
-
       {/* biome-ignore lint/a11y/noStaticElementInteractions: same surround, same way out */}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes, and it is bound above */}
       <div
-        className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-2"
+        className="absolute inset-0 flex items-center justify-center overflow-hidden px-2 py-16"
         onClick={(e) => {
           if (e.target === e.currentTarget) close();
         }}
@@ -217,35 +218,41 @@ function Viewer({ noteId, attachmentId }: { noteId: string; attachmentId: string
             dragRef.current = null;
           }}
         />
-
-        {images.length > 1 && (
-          <>
-            <div className="absolute inset-y-0 left-1 flex items-center">
-              {barButton(chevronLeftSvg, t('previousImage'), () => step(-1))}
-            </div>
-            <div className="absolute inset-y-0 right-1 flex items-center">
-              {barButton(chevronRightSvg, t('nextImage'), () => step(1))}
-            </div>
-          </>
-        )}
       </div>
 
-      <div className="flex h-16 flex-none items-center justify-center">
-        <div className="flex items-center gap-1 rounded-full bg-white/10 px-1">
-          {barButton(
-            removeSvg,
-            t('drawing:zoomOut'),
-            () => zoomBy(1 / ZOOM_STEP),
-            zoom <= ZOOM_MIN,
-          )}
-          {barButton(
-            fitScreenSvg,
-            t('drawing:fitToScreen'),
-            fitToScreen,
-            zoom === 1 && pan.x === 0,
-          )}
-          {barButton(addSvg, t('drawing:zoomIn'), () => zoomBy(ZOOM_STEP), zoom >= ZOOM_MAX)}
+      {index > 0 && arrow(chevronLeftSvg, t('previousImage'), 'left', -1)}
+      {index < images.length - 1 && arrow(chevronRightSvg, t('nextImage'), 'right', 1)}
+
+      <header className="pointer-events-none absolute inset-x-0 top-0 flex h-16 items-center gap-2 pr-2.5 pl-3 text-white">
+        <div className="pointer-events-auto">{barButton(closeSvg, t('common:close'), close)}</div>
+        <span className="pointer-events-none flex h-5 w-5 flex-none items-center justify-center rounded-[3px] bg-[#e94235] text-white">
+          <Icon svg={imageSvg} size={16} label={t('imageIcon')} />
+        </span>
+        <span className="min-w-0 truncate font-display text-base">
+          {note.title || t('photoNote')}
+        </span>
+        <div className="pointer-events-auto ml-auto flex items-center gap-0.5">
+          {barButton(printSvg, t('editor:print'), print)}
+          {canEditContent(note) && barButton(drawSvg, t('drawing:editDrawing'), draw)}
         </div>
+      </header>
+
+      <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center rounded-full bg-[#0b0b0b] p-0.5">
+        {barButton(
+          removeSvg,
+          t('drawing:zoomOut'),
+          () => zoomBy(1 / ZOOM_STEP),
+          zoom <= ZOOM_MIN,
+          40,
+        )}
+        {barButton(
+          zoomOutSvg,
+          t('drawing:fitToScreen'),
+          fitToScreen,
+          zoom === 1 && pan.x === 0,
+          40,
+        )}
+        {barButton(addSvg, t('drawing:zoomIn'), () => zoomBy(ZOOM_STEP), zoom >= ZOOM_MAX, 40)}
       </div>
     </div>
   );
