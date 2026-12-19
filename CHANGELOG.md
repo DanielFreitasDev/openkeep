@@ -1,3 +1,27 @@
+# [1.50.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.49.0...v1.50.0) (2026-12-19)
+
+
+### Bug Fixes
+
+* **web:** fold the drawer to Keep's 80px rail and open it after a pause ([217ec6e](https://github.com/DanielFreitasDev/openKeep/commit/217ec6ed736dc34246bec10a56f41c318a3f7ad9))
+* **web:** use keep.google.com's wording where OpenKeep's had drifted ([184e3d8](https://github.com/DanielFreitasDev/openKeep/commit/184e3d8ff8c44bd8634e22f3946e8525cfd919bd))
+
+
+### Features
+
+* **web:** share notes through Keep's Collaborators dialog ([3372b44](https://github.com/DanielFreitasDev/openKeep/commit/3372b44b8635a669b49da12145174f8c5769c371))
+
+
+### Run it
+
+```sh
+docker pull ghcr.io/danielfreitasdev/openkeep:1.50.0
+```
+
+Or download `compose.yml` below (image pinned to `1.50.0`), set the env vars it lists,
+and `docker compose up -d`. Deployment guide:
+[docs/DEPLOYMENT.md](https://github.com/DanielFreitasDev/openkeep/blob/v1.50.0/docs/DEPLOYMENT.md).
+
 # [1.49.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.48.0...v1.49.0) (2026-12-19)
 
 
