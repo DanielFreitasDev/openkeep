@@ -83,6 +83,6 @@
   "mentionedIn_one": "Mentioned in {{count}} note",
   "mentionedIn_other": "Mentioned in {{count}} notes",
   "keepCheckedItems": "Keep",
-  "tipIndent": "To indent, drag your list items or use the CTRL + ] shortcut.",
+  "tipIndent": "To indent, drag the items on your list or use the shortcut CTRL + ].",
   "tipGotIt": "Got it"
 }

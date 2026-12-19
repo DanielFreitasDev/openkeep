@@ -3,7 +3,7 @@ import { useUiStore } from '../../stores/ui.js';
 
 /**
  * Keep's dark-theme card at the head of the board, for an account that has
- * never turned the dark theme on: "Got it" dismisses it, "Turn on" switches
+ * never turned the dark theme on: "Got it" dismisses it, "Turn it on" switches
  * the theme and dismisses it too. The geometry is Keep's (16px in on the
  * left and top, 12px on the right and bottom, 20px between the picture and
  * the words); the picture is OpenKeep's own — Keep's is Google's artwork.

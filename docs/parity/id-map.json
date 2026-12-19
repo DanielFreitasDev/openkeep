@@ -1127,13 +1127,33 @@
         }
       ]
     },
+    "EN-11": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "EN-11",
+          "section": "English wording",
+          "line": 222
+        }
+      ]
+    },
+    "EN-12": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "EN-12",
+          "section": "English wording",
+          "line": 223
+        }
+      ]
+    },
     "BUG-01": {
       "ambiguous": false,
       "uids": [
         {
           "uid": "BUG-01",
           "section": "Bugs found and fixed along the way",
-          "line": 227
+          "line": 229
         }
       ]
     },
@@ -1143,7 +1163,7 @@
         {
           "uid": "BUG-02",
           "section": "Bugs found and fixed along the way",
-          "line": 228
+          "line": 230
         }
       ]
     },
@@ -1153,7 +1173,7 @@
         {
           "uid": "BUG-03",
           "section": "Bugs found and fixed along the way",
-          "line": 229
+          "line": 231
         }
       ]
     },
@@ -1163,7 +1183,7 @@
         {
           "uid": "BUG-04",
           "section": "Bugs found and fixed along the way",
-          "line": 230
+          "line": 232
         }
       ]
     },
@@ -1173,7 +1193,7 @@
         {
           "uid": "EXT-01",
           "section": "OpenKeep extras gating",
-          "line": 236
+          "line": 238
         }
       ]
     },
@@ -1183,7 +1203,7 @@
         {
           "uid": "EXT-02",
           "section": "OpenKeep extras gating",
-          "line": 237
+          "line": 239
         }
       ]
     },
@@ -1193,7 +1213,7 @@
         {
           "uid": "EXT-03",
           "section": "OpenKeep extras gating",
-          "line": 238
+          "line": 240
         }
       ]
     },
@@ -1203,7 +1223,7 @@
         {
           "uid": "EXT-04",
           "section": "OpenKeep extras gating",
-          "line": 239
+          "line": 241
         }
       ]
     },
@@ -1213,7 +1233,7 @@
         {
           "uid": "EXT-05",
           "section": "OpenKeep extras gating",
-          "line": 240
+          "line": 242
         }
       ]
     },
@@ -1223,7 +1243,7 @@
         {
           "uid": "EXT-06",
           "section": "OpenKeep extras gating",
-          "line": 241
+          "line": 243
         }
       ]
     },
@@ -1233,7 +1253,7 @@
         {
           "uid": "EXT-07",
           "section": "OpenKeep extras gating",
-          "line": 242
+          "line": 244
         }
       ]
     },
@@ -1243,7 +1263,7 @@
         {
           "uid": "EXT-09",
           "section": "OpenKeep extras gating",
-          "line": 243
+          "line": 245
         }
       ]
     },
@@ -1253,7 +1273,7 @@
         {
           "uid": "EXT-10",
           "section": "OpenKeep extras gating",
-          "line": 244
+          "line": 246
         }
       ]
     },
@@ -1263,7 +1283,7 @@
         {
           "uid": "EXT-11",
           "section": "OpenKeep extras gating",
-          "line": 245
+          "line": 247
         }
       ]
     },
@@ -1273,7 +1293,7 @@
         {
           "uid": "EXT-08",
           "section": "OpenKeep extras gating",
-          "line": 246
+          "line": 248
         }
       ]
     },
@@ -1283,7 +1303,7 @@
         {
           "uid": "REM-01",
           "section": "Reminders and sharing",
-          "line": 252
+          "line": 254
         }
       ]
     },
@@ -1293,7 +1313,7 @@
         {
           "uid": "SHARE-01",
           "section": "Reminders and sharing",
-          "line": 253
+          "line": 255
         }
       ]
     },
@@ -1303,7 +1323,7 @@
         {
           "uid": "PROMO-01",
           "section": "Onboarding and notices",
-          "line": 259
+          "line": 261
         }
       ]
     },
@@ -1313,7 +1333,7 @@
         {
           "uid": "PROMO-02",
           "section": "Onboarding and notices",
-          "line": 260
+          "line": 262
         }
       ]
     },
@@ -1323,7 +1343,7 @@
         {
           "uid": "EXTRA-01",
           "section": "OpenKeep extras switch",
-          "line": 266
+          "line": 268
         }
       ]
     },
@@ -1333,7 +1353,7 @@
         {
           "uid": "EXTRA-02",
           "section": "OpenKeep extras switch",
-          "line": 267
+          "line": 269
         }
       ]
     }

@@ -58,6 +58,7 @@ import { LabelChips } from '../labels/LabelChips.js';
 import { LabelPicker } from '../labels/LabelPicker.js';
 import { keepMenuDisabledClass, keepMenuItemClass, keepMenuPopupClass } from '../menu-styles.js';
 import { FormatBar } from './FormatBar.js';
+import { ListIndentTip } from './ListIndentTip.js';
 import { NotePicker, pickNoteLink } from './NotePicker.js';
 import { PalettePopover } from './PalettePopover.js';
 import { ReminderChip } from './ReminderChip.js';
@@ -952,6 +953,7 @@ export function Composer({
                 {t('common:close')}
               </button>
             </div>
+            {mode === 'list' && <ListIndentTip rows={listRows.length} />}
 
             <ShareDialog
               open={showShare}

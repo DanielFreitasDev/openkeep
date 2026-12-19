@@ -34,18 +34,19 @@ const KEEP: Record<string, [en: string | null, pt: string]> = {
   ],
   'notes:archivedSection': ['Archive', 'Arquivadas'],
   'editor:formatNormal': ['Normal', 'Normal'],
-  'notes:promoDarkTitle': [null, 'O tema escuro está disponível'],
+  // English read off Keep on a brand-new English account (2026-12-19).
+  'notes:promoDarkTitle': ['Dark theme is here', 'O tema escuro está disponível'],
   'notes:promoDarkBody': [
-    null,
+    'Enjoy a more comfortable reading experience. Toggle it on or off in Settings.',
     'Tenha uma experiência de leitura muito melhor. Ative ou desative o recurso nas configurações.',
   ],
-  'notes:promoGotIt': [null, 'Entendi'],
-  'notes:promoTurnOn': [null, 'Ativar'],
+  'notes:promoGotIt': ['Got it', 'Entendi'],
+  'notes:promoTurnOn': ['Turn it on', 'Ativar'],
   'editor:tipIndent': [
-    null,
+    'To indent, drag the items on your list or use the shortcut CTRL + ].',
     'Para recuar, arraste os itens da sua lista ou use o atalho CTRL + ].',
   ],
-  'editor:tipGotIt': [null, 'Entendi'],
+  'editor:tipGotIt': ['Got it', 'Entendi'],
   'editor:versionHistory': ['Version history', 'Histórico de versões'],
   'editor:versionHistoryHint': [
     'Download a previous version of your note in text format.',

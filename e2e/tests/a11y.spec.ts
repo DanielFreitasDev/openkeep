@@ -126,18 +126,20 @@ test("axe: Keep's one-time tips pass", async ({ context, page }) => {
   await signUpFreshUser(context, 'A11y tips', { tips: true });
   await page.goto('/');
   await composeNote(page, { title: 'Tips note', body: 'text' });
-  await expect(page.getByRole('region', { name: 'Dark theme is available' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Dark theme is here' })).toBeVisible();
   await expectNoSeriousViolations(page, 'dark-theme card');
 
   await page.getByRole('button', { name: 'New list' }).click();
   await page.getByLabel('Title', { exact: true }).fill('Tips list');
   await page.getByRole('textbox', { name: 'List item' }).last().fill('item');
+  await page.keyboard.press('Enter');
+  await page.getByRole('textbox', { name: 'List item' }).last().fill('second item');
   await page.locator('main').getByRole('button', { name: 'Close' }).click();
   await cardByTitle(page, 'Tips list').click();
   await expect(
     page
       .getByRole('dialog')
-      .getByText('To indent, drag your list items or use the CTRL + ] shortcut.'),
+      .getByText('To indent, drag the items on your list or use the shortcut CTRL + ].'),
   ).toBeVisible();
   await expectNoSeriousViolations(page, 'list tip');
 });
