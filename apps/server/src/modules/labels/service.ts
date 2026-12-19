@@ -7,7 +7,7 @@ import {
   labelSubtreeIds,
   positionAfter,
 } from '@openkeep/shared';
-import { and, count, desc, eq, isNull } from 'drizzle-orm';
+import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { labels, noteLabels } from '../../db/schema/labels.js';
 import { AppError, errors } from '../../lib/errors.js';
@@ -55,6 +55,17 @@ export async function listLabels(db: Db, userId: string): Promise<Label[]> {
   return flattenLabelTree(await allLabels(db, userId)).map((f) => f.label);
 }
 
+/**
+ * Queues the account's label writes that read before they write — the count
+ * against the cap and "after the last sibling". Under READ COMMITTED two creates
+ * in flight together both saw the same last sibling, so they stored one position
+ * and the name tiebreak reordered them, and both could pass the cap. The lock is
+ * transaction-scoped: COMMIT or ROLLBACK releases it.
+ */
+async function lockAccountLabels(tx: Tx, userId: string): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`labels:${userId}`}, 0))`);
+}
+
 /** The position a new child of `parentId` gets: after the last existing sibling. */
 async function nextSiblingPosition(
   tx: Tx,
@@ -92,6 +103,7 @@ export async function createLabel(
   parentId: string | null = null,
 ): Promise<Label> {
   return db.transaction(async (tx) => {
+    await lockAccountLabels(tx, userId);
     const [row] = await tx.select({ n: count() }).from(labels).where(eq(labels.userId, userId));
     if ((row?.n ?? 0) >= LIMITS.labelsPerUserMax) {
       throw errors.labelLimitReached();
@@ -126,6 +138,10 @@ export async function patchLabel(
     const values: Partial<typeof labels.$inferInsert> = { ...patch };
 
     if ('parentId' in patch) {
+      // Same queue as a create: the sibling position and the ancestry walk
+      // below both read before they write (two crossed moves could each pass
+      // the cycle check and file the labels under one another).
+      await lockAccountLabels(tx, userId);
       const parentId = patch.parentId ?? null;
       if (parentId !== null) {
         await assertParentOwned(tx, userId, parentId);

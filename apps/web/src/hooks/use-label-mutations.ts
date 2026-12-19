@@ -37,6 +37,10 @@ export function useLabelMutations() {
   const ordered = (l: Label[]) => flattenLabelTree(l).map((f) => f.label);
 
   const create = useMutation({
+    // One at a time, in the order typed: a new label lands after the last one
+    // the server has, so two creates racing each other could commit in either
+    // order and "Zebra, Apple" typed fast came back as "Apple, Zebra".
+    scope: { id: 'label-create' },
     mutationFn: ({ name, parentId }: { name: string; parentId?: string | null }) =>
       createLabelApi(name, parentId ?? null),
     onSuccess: (label) => setLabels((old) => ordered([...(old ?? []), label])),

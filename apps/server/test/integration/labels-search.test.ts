@@ -54,6 +54,47 @@ describe('labels', () => {
     expect(del.statusCode).toBe(204);
   });
 
+  // Creates in flight at the same time used to read the same "last sibling",
+  // write the same position and let the name tiebreak reorder them — the e2e
+  // saw "Apple, Zebra" after typing Zebra then Apple. The count against the cap
+  // had the same race.
+  it('labels created concurrently get distinct positions and never pass the cap', async () => {
+    const fresh = await createTestApp();
+    try {
+      const c = await fresh.signUp('race@example.com', 'Race');
+      const create = (name: string) =>
+        fresh.app.inject({
+          method: 'POST',
+          url: '/api/labels',
+          headers: { cookie: c },
+          payload: { name },
+        });
+
+      const burst = await Promise.all(
+        Array.from({ length: 12 }, (_, i) => create(`burst ${String(i).padStart(2, '0')}`)),
+      );
+      expect(burst.map((r) => r.statusCode)).toEqual(Array(12).fill(201));
+      const positions = burst.map((r) => (r.json() as Label).position);
+      expect(new Set(positions).size).toBe(positions.length);
+
+      // Fill up to two below the cap, then race five creates for the last two slots.
+      const room = 50 - 12 - 2;
+      for (let i = 0; i < room; i++) await create(`fill ${String(i).padStart(2, '0')}`);
+      const last = await Promise.all(
+        Array.from({ length: 5 }, (_, i) => create(`last ${String(i).padStart(2, '0')}`)),
+      );
+      expect(last.filter((r) => r.statusCode === 201)).toHaveLength(2);
+      const list = await fresh.app.inject({
+        method: 'GET',
+        url: '/api/labels',
+        headers: { cookie: c },
+      });
+      expect(list.json() as Label[]).toHaveLength(50);
+    } finally {
+      await fresh.close();
+    }
+  });
+
   it('patches colour, emoji and position independently', async () => {
     const fresh = await createTestApp();
     try {
