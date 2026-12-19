@@ -5,7 +5,7 @@ import noteStackSvg from '@material-symbols/svg-700/outlined/note_stack.svg?raw'
 import settingsSvg from '@material-symbols/svg-700/outlined/settings.svg?raw';
 import { flattenLabelTree } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link, useRouterState } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import archiveSvg from '../../assets/icons/archive-nav.svg?raw';
@@ -68,6 +68,27 @@ export function Sidebar() {
   const { data: hasTemplates } = useQuery({ ...notesQuery, select: selectHasTemplates });
   // Saved searches are an OpenKeep extra; Keep's drawer has no such shortcuts.
   const savedSearches = extras ? (settings?.savedSearches ?? []) : [];
+  // Keep's search screen leaves the drawer on the page you searched from
+  // (Notes on a fresh load), so that row stays lit while you search. A saved
+  // search that is open lights itself instead.
+  const location = useRouterState({
+    select: (st) => ({ pathname: st.location.pathname, search: st.location.search }),
+  });
+  const onSearch = location.pathname === '/search';
+  const [lastPage, setLastPage] = useState('/');
+  useEffect(() => {
+    if (!onSearch) setLastPage(decodeURIComponent(location.pathname));
+  }, [onSearch, location.pathname]);
+  const savedSearchOpen =
+    onSearch &&
+    savedSearches.some((saved) => {
+      const target = savedSearchTarget(saved);
+      const here = location.search as { q?: string; collaborator?: string };
+      return (here.q ?? '') === target.q && here.collaborator === target.collaborator;
+    });
+  /** The row Keep keeps lit on the search screen. */
+  const searchedFrom = (path: string) =>
+    onSearch && !savedSearchOpen && lastPage === path ? true : undefined;
   const [hovered, setHovered] = useState(false);
   // Keep waits 350ms on the rail before sliding the drawer out, so a pointer
   // passing by on its way elsewhere leaves it alone; leaving closes at once.
@@ -126,11 +147,11 @@ export function Sidebar() {
       isExpanded
         ? `max-md:mx-3 max-md:rounded-full max-md:pl-3 md:w-full md:rounded-r-[25px] ${compact ? 'md:pl-2' : 'md:pl-3'}`
         : `${compact ? 'ml-2' : 'ml-3'} w-12 rounded-full`
-    } hover:bg-(--k-nav-hover) focus-visible:bg-(--k-nav-hover)`;
+    } hover:bg-(--k-nav-hover) focus-visible:bg-(--k-nav-hover) data-[selected]:bg-accent-container data-[selected]:hover:bg-accent-container`;
 
   /** The 24px glyph in Keep's 48×24 box; grey unless its row is the current page. */
   const navIcon = (svg: string) => (
-    <span className="flex flex-none px-3 text-(--k-nav-icon) group-aria-[current=page]/nav:text-on-surface">
+    <span className="flex flex-none px-3 text-(--k-nav-icon) group-aria-[current=page]/nav:text-on-surface group-data-[selected]/nav:text-on-surface">
       <Icon svg={svg} size={24} />
     </span>
   );
@@ -181,6 +202,7 @@ export function Sidebar() {
             to={item.to}
             activeOptions={{ exact: item.to === '/' }}
             className={itemClass(expanded)}
+            data-selected={searchedFrom(item.to)}
             aria-label={item.tipKey ? t(item.tipKey) : undefined}
             data-tooltip={railTips ? t(item.tipKey ?? item.labelKey) : undefined}
             onClick={closeDrawer}
@@ -206,6 +228,7 @@ export function Sidebar() {
               to="/label/$"
               params={{ _splat: path }}
               className={itemClass(expanded)}
+              data-selected={searchedFrom(`/label/${path}`)}
               data-tooltip={railTips ? label.name : undefined}
               // The whole subtree lives under the parent's URL, so a parent
               // would light up while a child is open. Only the exact path is
@@ -308,6 +331,7 @@ export function Sidebar() {
             to={item.to}
             activeOptions={{ exact: item.to === '/' }}
             className={itemClass(expanded)}
+            data-selected={searchedFrom(item.to)}
             aria-label={item.tipKey ? t(item.tipKey) : undefined}
             data-tooltip={railTips ? t(item.tipKey ?? item.labelKey) : undefined}
             onClick={closeDrawer}

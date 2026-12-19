@@ -46,8 +46,22 @@ export function TopBar() {
   const navigate = useNavigate();
   const extras = useExtras();
   const pathname = useRouterState({ select: (st) => st.location.pathname });
-  const urlSearch = useSearch({ strict: false }) as { q?: string };
+  const urlSearch = useSearch({ strict: false }) as {
+    q?: string;
+    type?: string;
+    label?: string;
+    color?: string;
+    collaborator?: string;
+  };
   const onSearchRoute = pathname === '/search';
+  /** The search screen before anything is asked: Keep hides the view toggle there. */
+  const searchIdle =
+    onSearchRoute &&
+    !urlSearch.q?.trim() &&
+    !urlSearch.type &&
+    !urlSearch.label &&
+    !urlSearch.color &&
+    !urlSearch.collaborator;
   /** Trash and Reminders carry their own order, so the picker stays out of them. */
   const sortable =
     pathname === '/' ||
@@ -218,9 +232,10 @@ export function TopBar() {
             <div className="flex shrink-0">
               <SyncButton />
               {extras && sortable && <SortMenu />}
-              {/* Keep drops the view toggle below 600px, and while the narrow
-                  field is open. */}
-              {!compact && (
+              {/* Keep drops the view toggle below 600px, while the narrow
+                  field is open, and on the search screen until it has
+                  results to show. */}
+              {!compact && !searchIdle && (
                 <span className={`flex ${fieldOpen ? '@max-[796px]/topbar:hidden' : ''}`}>
                   {viewToggleButton()}
                 </span>

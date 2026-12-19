@@ -357,3 +357,29 @@ test("a label's page composes notes that wear the label, and keeps its archived 
   await expect(cardByTitle(page, 'Lisbon')).toBeVisible();
   await expect(cardByTitle(page, 'Porto')).toBeVisible();
 });
+
+test("the search screen is Keep's: the drawer stays where you searched from", async ({ page }) => {
+  await composeNote(page, { title: 'Plain', body: 'words' });
+  const box = page.getByRole('textbox', { name: 'Search' });
+
+  // From the board, Notes stays lit; the view toggle waits for results.
+  await box.click();
+  await expect(page).toHaveURL(/\/search/);
+  const notes = page.getByRole('navigation').getByRole('link', { name: 'Notes' });
+  await expect(notes).toHaveAttribute('data-selected', 'true');
+  await expect(page.getByRole('button', { name: 'List view' })).toHaveCount(0);
+  await box.fill('words');
+  await expect(cardByTitle(page, 'Plain')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'List view' })).toBeVisible();
+
+  // From the archive, the archive stays lit.
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Archive' }).click();
+  await box.click();
+  await expect(page).toHaveURL(/\/search/);
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Archive' })).toHaveAttribute(
+    'data-selected',
+    'true',
+  );
+  await expect(notes).not.toHaveAttribute('data-selected', 'true');
+});
