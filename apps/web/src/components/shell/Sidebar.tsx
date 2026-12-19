@@ -1,6 +1,5 @@
 import bookmarkSvg from '@material-symbols/svg-700/outlined/bookmark.svg?raw';
 import chevronRightSvg from '@material-symbols/svg-700/outlined/chevron_right.svg?raw';
-import labelSvg from '@material-symbols/svg-700/outlined/label.svg?raw';
 import noteStackSvg from '@material-symbols/svg-700/outlined/note_stack.svg?raw';
 import settingsSvg from '@material-symbols/svg-700/outlined/settings.svg?raw';
 import { flattenLabelTree } from '@openkeep/shared';
@@ -11,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import archiveSvg from '../../assets/icons/archive-nav.svg?raw';
 import notificationsSvg from '../../assets/icons/bell.svg?raw';
 import editSvg from '../../assets/icons/edit.svg?raw';
+import labelSvg from '../../assets/icons/label-outline.svg?raw';
 import lightbulbSvg from '../../assets/icons/lightbulb.svg?raw';
 import deleteSvg from '../../assets/icons/trash-nav.svg?raw';
 import { useExtras } from '../../hooks/use-extras.js';
