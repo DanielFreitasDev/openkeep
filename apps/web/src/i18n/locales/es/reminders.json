@@ -1,8 +1,10 @@
 {
   "title": "Recordatorio:",
   "addReminder": "Recordarme",
-  "editReminder": "Editar recordatorio",
   "deleteReminder": "Eliminar recordatorio",
+  "taskSetFor": "Tarea programada para {{when}}",
+  "deleteTask": "Eliminar tarea",
+  "deleteTaskFor": "Eliminar tarea de {{title}}",
   "laterToday": "Más tarde hoy",
   "tomorrow": "Mañana",
   "nextWeek": "La semana que viene",

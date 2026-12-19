@@ -22,19 +22,57 @@ test('set preset reminder → chip appears; reminders view lists it; delete clea
   await cardRootByTitle(page, 'Call mom').getByRole('button', { name: 'Remind me' }).click();
   await page.getByRole('menuitem', { name: 'Tomorrow' }).click();
 
-  const chip = cardRootByTitle(page, 'Call mom').getByRole('button', { name: 'Edit reminder' });
+  const chip = cardRootByTitle(page, 'Call mom').getByRole('button', { name: /^Task set for / });
   await expect(chip).toBeVisible();
 
   // Reminders view lists the note.
   await page.getByRole('link', { name: 'Reminders' }).click();
   await expect(cardByTitle(page, 'Call mom')).toBeVisible();
 
-  // Edit → delete via the chip.
+  // Edit → delete via the chip: it opens "Pick date & time", whose back arrow reaches the menu.
   await cardRootByTitle(page, 'Call mom').hover();
   await chip.click();
+  await page.getByRole('button', { name: 'Go back' }).click();
   await page.getByRole('menuitem', { name: 'Delete reminder' }).click();
   await expect(chip).toHaveCount(0);
   await expect(page.getByText('Notes with upcoming reminders appear here')).toBeVisible();
+});
+
+test("REM-02: Keep's task chip — its name, the prefilled picker on click, and its ×", async ({
+  page,
+}) => {
+  await composeNote(page, { title: 'Call mom', body: 'weekly call' });
+  const card = cardRootByTitle(page, 'Call mom');
+  await card.hover();
+  await card.getByRole('button', { name: 'Remind me' }).click();
+  await page.getByRole('menuitem', { name: 'Tomorrow' }).click();
+
+  // Measured on keep.google.com: "Task set for Tomorrow, 8:00 AM", showing "Tomorrow, 8:00 AM".
+  const chip = card.getByRole('button', { name: 'Task set for Tomorrow, 8:00 AM' });
+  await expect(chip).toBeVisible();
+  await expect(chip).toHaveText('Tomorrow, 8:00 AM');
+
+  // A click opens "Pick date & time" straight away, filled with the reminder's values.
+  await chip.click();
+  await expect(page.getByText('Pick date & time', { exact: true })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Tomorrow' })).toHaveCount(0);
+  const tomorrow = new Date(Date.now() + 86_400_000);
+  const shortDate = new Intl.DateTimeFormat('en', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(tomorrow);
+  await expect(page.getByText(shortDate)).toBeVisible();
+  await expect(page.getByText('8:00 AM', { exact: true })).toBeVisible();
+  await expect(page.getByText('Does not repeat')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Go back' })).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // The × is named after the note, and deletes the reminder.
+  await card.hover();
+  await card.getByRole('button', { name: 'Delete task for Call mom' }).click();
+  await expect(chip).toHaveCount(0);
 });
 
 test('custom date & time with recurrence shows recurring chip in editor', async ({ page }) => {
@@ -60,11 +98,11 @@ test('custom date & time with recurrence shows recurring chip in editor', async 
   await page.getByRole('menuitem', { name: 'Weekly' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
 
-  await expect(dialog.getByRole('button', { name: 'Edit reminder' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: /^Task set for / })).toBeVisible();
   await page.keyboard.press('Escape');
 
   await expect(
-    cardRootByTitle(page, 'Water plants').getByRole('button', { name: 'Edit reminder' }),
+    cardRootByTitle(page, 'Water plants').getByRole('button', { name: /^Task set for / }),
   ).toBeVisible();
 });
 
@@ -81,7 +119,7 @@ test('calendar feed: create the link, it serves the reminder, revoking kills it'
   await cardRootByTitle(page, 'Dentist').getByRole('button', { name: 'Remind me' }).click();
   await page.getByRole('menuitem', { name: 'Tomorrow' }).click();
   await expect(
-    cardRootByTitle(page, 'Dentist').getByRole('button', { name: 'Edit reminder' }),
+    cardRootByTitle(page, 'Dentist').getByRole('button', { name: /^Task set for / }),
   ).toBeVisible();
 
   await page.getByRole('button', { name: 'Settings' }).click();
@@ -118,14 +156,14 @@ test('the Reminders page composer starts every note with a reminder, as Keep doe
 
   // The reminder is already there, and with it Keep offers Archive.
   const composer = page.locator('[data-no-marquee]').first();
-  await expect(composer.getByRole('button', { name: 'Edit reminder' })).toBeVisible();
+  await expect(composer.getByRole('button', { name: /^Task set for / })).toBeVisible();
   await expect(composer.getByRole('button', { name: 'Archive', exact: true })).toBeVisible();
 
   // A reminder alone is content: closing keeps the note.
   await composer.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.locator('[data-note-id]')).toHaveCount(1);
   await expect(
-    page.locator('[data-note-id]').getByRole('button', { name: 'Edit reminder' }),
+    page.locator('[data-note-id]').getByRole('button', { name: /^Task set for / }),
   ).toBeVisible();
 });
 

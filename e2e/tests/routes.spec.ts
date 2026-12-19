@@ -74,6 +74,23 @@ test('every view writes its own fragment, and the first load stays on /', async 
   await expect(page.getByLabel('Take a note…')).toBeVisible();
 });
 
+test('PAGE-05: the Help Center’s typed addresses open their views', async ({ page }) => {
+  // keep.google.com/#home, #reminders, #archive, #trash (screen-reader guide, 16914649).
+  for (const [fragment, link] of [
+    ['#reminders', 'Reminders'],
+    ['#archive', 'Archive'],
+    ['#trash', 'Trash'],
+    ['#home', 'Notes'],
+  ] as const) {
+    await page.goto(`/${fragment}`);
+    await expect(page.getByRole('link', { name: link, exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(await address(page)).toBe(`/${fragment}`);
+  }
+});
+
 test('links carry the fragment, so a new tab opens on the same view', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Archive' })).toHaveAttribute('href', '/#archive');

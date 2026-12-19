@@ -72,6 +72,12 @@ export const zFullNote = z.object({
   color: zNoteColor,
   background: zNoteBackground,
   position: z.string(),
+  /**
+   * When the note was shared with me, while I have not yet opened it through
+   * Keep's "This note has been shared with you" question; null otherwise.
+   * Optional for the copies a browser kept from before it existed.
+   */
+  pendingShareAt: z.iso.datetime().nullable().optional(),
   trashedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
@@ -105,9 +111,9 @@ export type ContentField = z.infer<typeof zContentField>;
 /**
  * For a write that waited offline: `contentHash` of each field as this device
  * last saw it on the server. When the server's value has moved since, the
- * field is not overwritten — the device's version is kept in the note's
- * version history instead and the field is reported in `conflicts`
- * (DECISIONS #63). Omitted, a field is plain last-writer-wins.
+ * device's edit is merged into the server's text (DECISIONS #75): changes to
+ * different parts both apply, changes to the same part keep both texts.
+ * Omitted, a field is plain last-writer-wins.
  */
 export const zContentBase = z
   .object({
@@ -117,11 +123,25 @@ export const zContentBase = z
   .partial();
 export type ContentBase = z.infer<typeof zContentBase>;
 
+/**
+ * The text each `base` hash was taken from, so the server can merge three
+ * ways. A base without its text (an older client) is merged as if both sides
+ * had rewritten the whole field: both texts are kept.
+ */
+export const zContentBaseText = z
+  .object({
+    title: z.string().max(LIMITS.noteTitleMax),
+    bodyHtml: z.string().max(LIMITS.noteBodyHtmlMax),
+  })
+  .partial();
+export type ContentBaseText = z.infer<typeof zContentBaseText>;
+
 export const zPatchNoteContent = z
   .object({
     title: z.string().max(LIMITS.noteTitleMax),
     bodyHtml: z.string().max(LIMITS.noteBodyHtmlMax),
     base: zContentBase,
+    baseText: zContentBaseText,
   })
   .partial();
 export type PatchNoteContent = z.infer<typeof zPatchNoteContent>;
@@ -134,11 +154,11 @@ export const zNoteContentResult = z.object({
   hasLinks: z.boolean(),
   updatedAt: z.iso.datetime(),
   /**
-   * Fields this write did NOT apply because the server's copy had moved since
-   * the `base` the client sent; their values above are the server's. Absent
-   * when nothing conflicted.
+   * Fields whose server copy had moved since the `base` the client sent, so
+   * the value above is the merge of both edits rather than the text sent.
+   * Absent when every field applied as sent.
    */
-  conflicts: z.array(zContentField).optional(),
+  merged: z.array(zContentField).optional(),
 });
 export type NoteContentResult = z.infer<typeof zNoteContentResult>;
 
@@ -150,6 +170,8 @@ export const zPatchNoteState = z
     color: zNoteColor,
     background: zNoteBackground,
     position: z.string().max(256),
+    /** Only `null`: "Open note" on a note just shared with me (accepting it). */
+    pendingShareAt: z.null(),
   })
   .partial();
 export type PatchNoteState = z.infer<typeof zPatchNoteState>;
@@ -162,6 +184,7 @@ export const zNoteStateResult = z.object({
   color: zNoteColor,
   background: zNoteBackground,
   position: z.string(),
+  pendingShareAt: z.iso.datetime().nullable(),
 });
 export type NoteStateResult = z.infer<typeof zNoteStateResult>;
 

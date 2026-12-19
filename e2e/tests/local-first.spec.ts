@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import {
   cardByTitle,
@@ -18,7 +18,7 @@ import {
 } from './local-data.js';
 
 /**
- * Local-first editing against the dev server (DECISIONS #63): the corpus and
+ * Local-first editing against the dev server (DECISIONS #63, #75): the corpus and
  * the outbox live in the account's IndexedDB database, so the board boots,
  * searches and takes edits with the server out of reach, and replays them in
  * order when it is back. The service-worker side (a real offline cold start)
@@ -169,63 +169,122 @@ test('offline: create, edit, archive, trash, restore and delete survive a reload
     });
 });
 
-test('two devices edit one note offline: the first to sync wins, the other text goes to version history', async ({
-  browser,
-  context,
-  page,
-}) => {
-  await composeNote(page, { title: 'Shared plan', body: 'original' });
-  await waitForLocalCopy(page, 'Shared plan');
-
-  // The same account on a second device.
+/**
+ * EDIT-09, measured on keep.google.com (2026-12-19): one note open on two
+ * devices, one of them offline. After it reconnects Keep merges: edits to
+ * different parts both survive, and edits to the same part keep both texts,
+ * the device that synced later first. No dialog, no notice.
+ */
+const twoDevices = async (
+  browser: Browser,
+  context: BrowserContext,
+  page: Page,
+  title: string,
+  body: string,
+) => {
+  await composeNote(page, { title, body });
+  await waitForLocalCopy(page, title);
   const phone = await browser.newContext();
   await phone.addCookies(await context.cookies());
   const phonePage = await phone.newPage();
   await phonePage.goto('/');
-  await expect(cardByTitle(phonePage, 'Shared plan')).toBeVisible();
+  await expect(cardByTitle(phonePage, title)).toBeVisible();
+  return { phone, phonePage };
+};
 
-  // The laptop goes offline and edits the body.
-  await goOffline(context, page);
-  await openNoteCard(page, 'Shared plan');
-  const laptopEditor = page.getByRole('dialog').locator('.note-editor [contenteditable="true"]');
-  await laptopEditor.click();
-  await page.keyboard.press('End');
-  await page.keyboard.type(' from the laptop');
+const editBody = async (page: Page, title: string, keys: (page: Page) => Promise<void>) => {
+  await openNoteCard(page, title);
+  const editor = page.getByRole('dialog').locator('.note-editor [contenteditable="true"]');
+  await editor.click();
+  await keys(page);
   await page.waitForTimeout(700);
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+};
 
-  // Meanwhile the phone, online, edits the same body and saves first.
-  await openNoteCard(phonePage, 'Shared plan');
-  const phoneEditor = phonePage
-    .getByRole('dialog')
-    .locator('.note-editor [contenteditable="true"]');
-  await phoneEditor.click();
-  await phonePage.keyboard.press('End');
-  await phonePage.keyboard.type(' from the phone');
-  await phonePage.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
-  await expect
-    .poll(async () => (await serverNote(context, 'Shared plan'))?.bodyHtml)
-    .toContain('from the phone');
-
-  // The laptop reconnects: it is told, and nothing is lost.
-  await goOnline(context, page);
-  await expect(page.getByText('This note was also changed on another device.')).toBeVisible({
-    timeout: 15_000,
-  });
-  const note = await serverNote(context, 'Shared plan');
-  expect(note?.bodyHtml).toContain('from the phone');
-  expect(note?.bodyHtml).not.toContain('from the laptop');
-  await expect(cardRootByTitle(page, 'Shared plan')).toContainText('from the phone');
-
-  const versions = (await (
-    await context.request.get(`/api/notes/${note?.id}/versions`)
-  ).json()) as { id: string }[];
-  const texts = await Promise.all(
+const historyTexts = async (context: BrowserContext, id: string) => {
+  const versions = (await (await context.request.get(`/api/notes/${id}/versions`)).json()) as {
+    id: string;
+  }[];
+  return Promise.all(
     versions.map(async (v) =>
-      (await context.request.get(`/api/notes/${note?.id}/versions/${v.id}/download`)).text(),
+      (await context.request.get(`/api/notes/${id}/versions/${v.id}/download`)).text(),
     ),
   );
-  expect(texts.some((t) => t.includes('from the laptop'))).toBe(true);
+};
+
+test('two devices edit different parts of a note, one offline: both edits survive (Keep)', async ({
+  browser,
+  context,
+  page,
+}) => {
+  const { phone, phonePage } = await twoDevices(browser, context, page, 'Probe plan', 'original');
+
+  // The laptop goes offline and types at the very start.
+  await goOffline(context, page);
+  await editBody(page, 'Probe plan', async (p) => {
+    await p.keyboard.press('Control+Home');
+    await p.keyboard.type('version A');
+  });
+
+  // The phone, online, appends and saves first.
+  await editBody(phonePage, 'Probe plan', async (p) => {
+    await p.keyboard.press('Control+End');
+    await p.keyboard.type(' version B');
+  });
+  await expect
+    .poll(async () => (await serverNote(context, 'Probe plan'))?.bodyHtml)
+    .toContain('version B');
+
+  await goOnline(context, page);
+  await expect
+    .poll(async () => (await serverNote(context, 'Probe plan'))?.bodyHtml, { timeout: 15_000 })
+    .toBe('<p>version Aoriginal version B</p>');
+  await expect(cardRootByTitle(page, 'Probe plan')).toContainText('version Aoriginal version B');
+  // No dialog and no notice, as on Keep.
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+
+  // A reload paints the merged text, and the phone gets it too.
+  await page.reload();
+  await expect(cardRootByTitle(page, 'Probe plan')).toContainText('version Aoriginal version B');
+  await expect(cardRootByTitle(phonePage, 'Probe plan')).toContainText(
+    'version Aoriginal version B',
+  );
+  await phone.close();
+});
+
+test('two devices rewrite the same text, one offline: both texts are kept, the later first (Keep)', async ({
+  browser,
+  context,
+  page,
+}) => {
+  const { phone, phonePage } = await twoDevices(browser, context, page, 'Rewrite', 'original');
+
+  await goOffline(context, page);
+  await editBody(page, 'Rewrite', async (p) => {
+    await p.keyboard.press('ControlOrMeta+a');
+    await p.keyboard.type('entirely A');
+  });
+  await editBody(phonePage, 'Rewrite', async (p) => {
+    await p.keyboard.press('ControlOrMeta+a');
+    await p.keyboard.type('entirely B');
+  });
+  await expect
+    .poll(async () => (await serverNote(context, 'Rewrite'))?.bodyHtml)
+    .toBe('<p>entirely B</p>');
+
+  await goOnline(context, page);
+  await expect
+    .poll(async () => (await serverNote(context, 'Rewrite'))?.bodyHtml, { timeout: 15_000 })
+    .toBe('<p>entirely Aentirely B</p>');
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await page.reload();
+  await expect(cardRootByTitle(page, 'Rewrite')).toContainText('entirely Aentirely B');
+
+  // Version history still holds each device's own text.
+  const note = await serverNote(context, 'Rewrite');
+  const texts = await historyTexts(context, note!.id);
+  expect(texts.some((t) => t.includes('entirely A') && !t.includes('entirely B'))).toBe(true);
+  expect(texts.some((t) => t.includes('entirely B') && !t.includes('entirely A'))).toBe(true);
   await phone.close();
 });
 

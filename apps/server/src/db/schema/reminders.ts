@@ -26,6 +26,12 @@ export const reminders = pgTable(
     acknowledgedAt: timestamp({ withTimezone: true }),
     /** One-shot fired (kept for the struck-through chip). */
     done: boolean().notNull().default(false),
+    /**
+     * Keep notifies again 24 hours after the due time. Set when an occurrence
+     * fires, cleared when that second notice goes out or when the person
+     * dismisses, snoozes, edits or deletes the reminder — so it is sent once.
+     */
+    followUpAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()
@@ -38,6 +44,7 @@ export const reminders = pgTable(
       .on(sql`coalesce(${t.snoozedUntil}, ${t.remindAt})`)
       .where(sql`not ${t.done}`),
     index('reminders_user_idx').on(t.userId),
+    index('reminders_follow_up_idx').on(t.followUpAt).where(sql`${t.followUpAt} is not null`),
   ],
 );
 

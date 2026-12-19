@@ -325,3 +325,53 @@ test('axe: the drawing editor (tip, palette, menus) and the picture viewer pass 
     await page.keyboard.press('Escape');
   }
 });
+
+test("A11Y-05: Keep's screen-reader map — landmarks, skip link, checkbox announcements, Ctrl+Enter and Escape", async ({
+  context,
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await signUpFreshUser(context);
+  await page.goto('/');
+  await expect(page.getByLabel('Take a note…')).toBeVisible();
+
+  // Banner, then navigation, then main — in that order in the page.
+  const order = (await page.evaluate(`[...document.querySelectorAll('header, nav, main')]
+    .filter((el) => getComputedStyle(el).display !== 'none')
+    .map((el) => el.tagName.toLowerCase())`)) as string[];
+  expect(order.indexOf('header')).toBeLessThan(order.indexOf('nav'));
+  expect(order.indexOf('nav')).toBeLessThan(order.indexOf('main'));
+  await expect(page.getByRole('banner')).toBeVisible();
+  await expect(page.getByRole('navigation').first()).toBeVisible();
+  await expect(page.getByRole('main')).toBeVisible();
+
+  // The banner reads "Main menu", then the skip link, which moves the focus to main.
+  const banner = page.getByRole('banner');
+  await banner.getByRole('button', { name: 'Main menu' }).focus();
+  await page.keyboard.press('Tab');
+  const skip = page.getByRole('link', { name: 'Skip to main content' });
+  await expect(skip).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('main')).toBeFocused();
+
+  // Ctrl+Enter keeps a note; Escape also closes and keeps (Keep: "Escape cancels").
+  await page.getByLabel('Take a note…').click();
+  const titleField = page.getByLabel('Title', { exact: true });
+  await titleField.click();
+  await titleField.pressSequentially('Saved with Ctrl Enter');
+  await expect(titleField).toHaveValue('Saved with Ctrl Enter');
+  await page.keyboard.press('Control+Enter');
+  await expect(cardByTitle(page, 'Saved with Ctrl Enter')).toBeVisible();
+
+  await openNoteCard(page, 'Saved with Ctrl Enter');
+  const dialog = page.getByRole('dialog');
+  // "Checkboxes shown" / "Checkboxes hidden", spoken from the note's own live region.
+  await page.keyboard.press('Control+Shift+8');
+  await expect(dialog.getByText('Checkboxes shown')).toBeAttached();
+  await page.keyboard.press('Control+Shift+8');
+  await expect(dialog.getByText('Checkboxes hidden')).toBeAttached();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+
+  await expectNoSeriousViolations(page, 'board with landmarks');
+});

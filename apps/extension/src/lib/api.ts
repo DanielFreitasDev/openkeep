@@ -28,6 +28,8 @@ export interface ClientOptions {
 }
 
 export const DEFAULT_TIMEOUT_MS = 15_000;
+/** An image can be 10 MB on a slow link: the upload gets more room than a JSON call. */
+export const UPLOAD_TIMEOUT_MS = 60_000;
 
 export interface Client {
   /** Proves the address is an OpenKeep instance and the token is accepted. */
@@ -35,6 +37,11 @@ export interface Client {
   listLabels(): Promise<Label[]>;
   createNote(note: { title: string; bodyHtml: string }): Promise<CreatedNote>;
   attachLabel(noteId: string, labelId: string): Promise<void>;
+  /** Attaches an image (JPEG, PNG, GIF or WebP; the server checks the bytes) to a note. */
+  uploadImage(
+    noteId: string,
+    image: { bytes: Uint8Array; mime: string; name: string },
+  ): Promise<void>;
 }
 
 async function readJson(res: Response): Promise<unknown> {
@@ -62,23 +69,29 @@ export function createClient(options: ClientOptions): Client {
   async function request(
     method: string,
     path: string,
-    { body, authenticated = true }: { body?: unknown; authenticated?: boolean } = {},
+    {
+      body,
+      form,
+      authenticated = true,
+      timeout = timeoutMs,
+    }: { body?: unknown; form?: FormData; authenticated?: boolean; timeout?: number } = {},
   ): Promise<{ res: Response; json: unknown }> {
     const headers: Record<string, string> = { accept: 'application/json' };
     if (authenticated) headers.authorization = `Bearer ${token}`;
+    // A form sets its own content type (with the multipart boundary).
     if (body !== undefined) headers['content-type'] = 'application/json';
     let res: Response;
     try {
       res = await doFetch(apiUrl(origin, path), {
         method,
         headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
         // Never the browser's cookies: the token is the only credential.
         credentials: 'omit',
         // A redirect would send the token somewhere the user did not choose.
         redirect: 'manual',
         cache: 'no-store',
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: AbortSignal.timeout(timeout),
       });
     } catch (err) {
       throw errorFromFetchFailure(err, host);
@@ -136,6 +149,24 @@ export function createClient(options: ClientOptions): Client {
         throw new ClipError('unexpected', 'The instance saved the note but did not say which one.');
       }
       return { id: created.id, title: typeof created.title === 'string' ? created.title : '' };
+    },
+
+    async uploadImage(noteId, image) {
+      const form = new FormData();
+      // Copy into a fresh buffer: a view over a shared one is not a valid Blob part.
+      form.append('file', new Blob([image.bytes.slice().buffer], { type: image.mime }), image.name);
+      try {
+        await request('POST', `/api/notes/${encodeURIComponent(noteId)}/attachments`, {
+          form,
+          timeout: UPLOAD_TIMEOUT_MS,
+        });
+      } catch (err) {
+        // A 404 here is the note, not the instance (the API itself answered).
+        if (err instanceof ClipError && err.status === 404) {
+          throw new ClipError('invalid_note', 'The note no longer exists.', 404);
+        }
+        throw err;
+      }
     },
 
     async attachLabel(noteId, labelId) {

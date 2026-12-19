@@ -323,6 +323,11 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "language": {
+                      "nullable": true,
+                      "type": "string",
+                      "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+                    },
                     "viewMode": {
                       "type": "string",
                       "enum": [
@@ -407,6 +412,7 @@
                     "reminderAfternoon",
                     "reminderEvening",
                     "timezone",
+                    "language",
                     "viewMode",
                     "noteSort",
                     "savedSearches",
@@ -461,6 +467,11 @@
                   "timezone": {
                     "nullable": true,
                     "type": "string"
+                  },
+                  "language": {
+                    "nullable": true,
+                    "type": "string",
+                    "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
                   },
                   "viewMode": {
                     "type": "string",
@@ -576,6 +587,11 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "language": {
+                      "nullable": true,
+                      "type": "string",
+                      "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+                    },
                     "viewMode": {
                       "type": "string",
                       "enum": [
@@ -660,6 +676,7 @@
                     "reminderAfternoon",
                     "reminderEvening",
                     "timezone",
+                    "language",
                     "viewMode",
                     "noteSort",
                     "savedSearches",
@@ -2314,6 +2331,12 @@
                       "position": {
                         "type": "string"
                       },
+                      "pendingShareAt": {
+                        "nullable": true,
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                      },
                       "trashedAt": {
                         "nullable": true,
                         "type": "string",
@@ -2803,6 +2826,12 @@
                     "position": {
                       "type": "string"
                     },
+                    "pendingShareAt": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
                     "trashedAt": {
                       "nullable": true,
                       "type": "string",
@@ -3190,6 +3219,12 @@
                     "position": {
                       "type": "string"
                     },
+                    "pendingShareAt": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
                     "trashedAt": {
                       "nullable": true,
                       "type": "string",
@@ -3268,6 +3303,19 @@
                         "maxLength": 64
                       }
                     }
+                  },
+                  "baseText": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string",
+                        "maxLength": 999
+                      },
+                      "bodyHtml": {
+                        "type": "string",
+                        "maxLength": 100000
+                      }
+                    }
                   }
                 }
               }
@@ -3313,7 +3361,7 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
-                    "conflicts": {
+                    "merged": {
                       "type": "array",
                       "items": {
                         "type": "string",
@@ -3428,6 +3476,13 @@
                   "position": {
                     "type": "string",
                     "maxLength": 256
+                  },
+                  "pendingShareAt": {
+                    "type": "string",
+                    "nullable": true,
+                    "enum": [
+                      null
+                    ]
                   }
                 }
               }
@@ -3502,6 +3557,12 @@
                     },
                     "position": {
                       "type": "string"
+                    },
+                    "pendingShareAt": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     }
                   },
                   "required": [
@@ -3511,7 +3572,8 @@
                     "isTemplate",
                     "color",
                     "background",
-                    "position"
+                    "position",
+                    "pendingShareAt"
                   ],
                   "additionalProperties": false
                 }
@@ -3952,6 +4014,12 @@
                     "position": {
                       "type": "string"
                     },
+                    "pendingShareAt": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
                     "trashedAt": {
                       "nullable": true,
                       "type": "string",
@@ -4338,6 +4406,12 @@
                     },
                     "position": {
                       "type": "string"
+                    },
+                    "pendingShareAt": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
                     "trashedAt": {
                       "nullable": true,
@@ -4754,6 +4828,12 @@
                     "position": {
                       "type": "string"
                     },
+                    "pendingShareAt": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
                     "trashedAt": {
                       "nullable": true,
                       "type": "string",
@@ -5165,6 +5245,12 @@
                     },
                     "position": {
                       "type": "string"
+                    },
+                    "pendingShareAt": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
                     "trashedAt": {
                       "nullable": true,
@@ -5622,6 +5708,12 @@
                     },
                     "position": {
                       "type": "string"
+                    },
+                    "pendingShareAt": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
                     "trashedAt": {
                       "nullable": true,
@@ -6109,6 +6201,12 @@
                     },
                     "position": {
                       "type": "string"
+                    },
+                    "pendingShareAt": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
                     "trashedAt": {
                       "nullable": true,
@@ -7537,6 +7635,12 @@
                       },
                       "position": {
                         "type": "string"
+                      },
+                      "pendingShareAt": {
+                        "nullable": true,
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                       },
                       "trashedAt": {
                         "nullable": true,

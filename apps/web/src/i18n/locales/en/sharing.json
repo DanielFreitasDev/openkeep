@@ -44,5 +44,12 @@
   "keepLimit": "Collaborator limit reached",
   "keepSharingOff": "Sharing is off in your settings",
   "keepFailed": "Couldn't share",
-  "keepForgetShort": "Forget"
+  "keepForgetShort": "Forget",
+  "sharedFrom": "Shared from",
+  "sharedFromLabel": "Shared from {{email}}, {{time}}",
+  "pendingTitle": "This note has been shared with you",
+  "pendingBody": "The owner of this note is {{email}}. You should only open notes from someone you trust. How would you like to proceed?",
+  "pendingDelete": "Delete note",
+  "pendingOpen": "Open note",
+  "pendingCancel": "Cancel"
 }

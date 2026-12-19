@@ -1,8 +1,10 @@
 {
   "title": "Reminder:",
   "addReminder": "Remind me",
-  "editReminder": "Edit reminder",
   "deleteReminder": "Delete reminder",
+  "taskSetFor": "Task set for {{when}}",
+  "deleteTask": "Delete task",
+  "deleteTaskFor": "Delete task for {{title}}",
   "laterToday": "Later today",
   "tomorrow": "Tomorrow",
   "nextWeek": "Next week",

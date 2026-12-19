@@ -85,6 +85,12 @@ interface UiState {
    */
   unlockPrompt: string | null;
   setUnlockPrompt: (target: string | null) => void;
+  /**
+   * Keep's "This note has been shared with you" question, when one is up: the
+   * id of the note just shared with me that I tried to open. Null closes it.
+   */
+  pendingSharePrompt: string | null;
+  setPendingSharePrompt: (noteId: string | null) => void;
   /** Small-screen overlay drawer (hamburger on mobile). */
   mobileDrawerOpen: boolean;
   setMobileDrawerOpen: (open: boolean) => void;
@@ -116,6 +122,8 @@ export const useUiStore = create<UiState>((set, get) => ({
   setOpenEditorNoteId: (openEditorNoteId) => set({ openEditorNoteId }),
   unlockPrompt: null,
   setUnlockPrompt: (unlockPrompt) => set({ unlockPrompt }),
+  pendingSharePrompt: null,
+  setPendingSharePrompt: (pendingSharePrompt) => set({ pendingSharePrompt }),
   mobileDrawerOpen: false,
   setMobileDrawerOpen: (mobileDrawerOpen) => set({ mobileDrawerOpen }),
   compactDrawerOpen: false,

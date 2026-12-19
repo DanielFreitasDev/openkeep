@@ -79,6 +79,8 @@
   "hideCheckboxes": "Ocultar casillas de verificación",
   "addCheckboxes": "Agregar casillas de verificación",
   "addText": "Agregar texto",
+  "checkboxesShown": "Casillas de verificación mostradas",
+  "checkboxesHidden": "Casillas de verificación ocultas",
   "uncheckAllItems": "Desmarcar todos los elementos",
   "deleteCheckedItems": "Eliminar elementos marcados",
   "linkNote": "Enlazar una nota",

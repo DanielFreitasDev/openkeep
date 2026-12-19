@@ -1,4 +1,4 @@
-import { format, isSameYear, isToday, isYesterday } from 'date-fns';
+import { format, isSameYear, isToday, isTomorrow, isYesterday } from 'date-fns';
 import { localeFor as localeDefFor } from '../i18n/locales.js';
 
 /** The date-fns locale of an i18n language tag. */
@@ -16,11 +16,15 @@ export function formatEdited(iso: string, lang: string): string {
   return format(date, 'd MMM yyyy', { locale });
 }
 
-/** Reminder chip stamp: "Jul 30, 18:00" (this year) or with year. */
-export function formatReminderTime(iso: string, lang: string): string {
+/**
+ * Reminder chip stamp: "Jul 30, 18:00" (this year) or with year. Given the
+ * word, tomorrow reads as Keep's chip does: "Tomorrow, 8:00 AM" (REM-02).
+ */
+export function formatReminderTime(iso: string, lang: string, tomorrow?: string): string {
   const date = new Date(iso);
   const locale = dateFnsLocale(lang);
   if (isToday(date)) return format(date, 'p', { locale });
+  if (tomorrow && isTomorrow(date)) return `${tomorrow}, ${format(date, 'p', { locale })}`;
   if (isSameYear(date, new Date())) return format(date, 'd MMM, p', { locale });
   return format(date, 'd MMM yyyy, p', { locale });
 }

@@ -60,6 +60,14 @@ describe('formatReminderTime', () => {
     expect(formatReminderTime(iso(next), 'en')).toBe('1 Jan 2027, 8:00 AM');
     expect(formatReminderTime(iso(next), 'pt-BR')).toBe('1 jan 2027, 08:00');
   });
+
+  it('says tomorrow as Keep’s chip does when given the word (REM-02)', () => {
+    const tomorrow = new Date(2026, 6, 29, 8, 0);
+    expect(formatReminderTime(iso(tomorrow), 'en', 'Tomorrow')).toBe('Tomorrow, 8:00 AM');
+    expect(formatReminderTime(iso(tomorrow), 'pt-BR', 'Amanhã')).toBe('Amanhã, 08:00');
+    // Without the word, the date as before.
+    expect(formatReminderTime(iso(tomorrow), 'en')).toBe('29 Jul, 8:00 AM');
+  });
 });
 
 describe('formatCreatedTooltip', () => {

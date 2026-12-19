@@ -5,6 +5,7 @@ import type { Config } from '../config.js';
 import type { Db } from '../db/client.js';
 import { userJobs } from '../db/schema/jobs.js';
 import type { ErrorReporter } from '../lib/error-reporting.js';
+import type { Mailer } from '../lib/mailer.js';
 import type { Metrics } from '../lib/metrics.js';
 import { trackJob } from '../lib/metrics.js';
 import type { Storage } from '../lib/storage.js';
@@ -32,7 +33,10 @@ import type { MediaEngines } from '../modules/media-text/engines.js';
 import { claimBacklog, mediaTextJob } from '../modules/media-text/service.js';
 import { purgeExpiredTrash } from '../modules/notes/service.js';
 import { configureWebPush, pushFiredReminders } from '../modules/reminders/push.js';
-import { fireDueReminders } from '../modules/reminders/service.js';
+import type { FiredReminder } from '../modules/reminders/service.js';
+import { fireDueReminders, fireReminderFollowUps } from '../modules/reminders/service.js';
+import type { ShareEmailJob } from '../modules/sharing/email.js';
+import { sendShareEmailJob } from '../modules/sharing/email.js';
 import type { DeliveryOptions } from '../modules/webhooks/delivery.js';
 import { deliverWebhook } from '../modules/webhooks/delivery.js';
 import type { WebhookJob } from '../modules/webhooks/dispatcher.js';
@@ -141,7 +145,30 @@ export async function webhookDeliverJob(
   if (!outcome.ok) throw new Error(outcome.error ?? 'webhook delivery failed');
 }
 
+/**
+ * `fire-reminders` worker body, run every minute: the occurrences now due and
+ * the second notices a day after them (REM-04), each told to the person's open
+ * apps and — only where they subscribed a browser — by push.
+ */
+export async function fireRemindersJob(
+  db: Db,
+  now: Date,
+  realtime?: Publisher,
+  push?: (fired: FiredReminder[]) => Promise<void>,
+): Promise<FiredReminder[]> {
+  const fired = [...(await fireDueReminders(db, now)), ...(await fireReminderFollowUps(db, now))];
+  for (const f of fired) {
+    realtime?.publishToUsers([f.userId], {
+      type: 'reminder.fired',
+      payload: { noteId: f.noteId, title: f.noteTitle, remindAt: f.remindAt.toISOString() },
+    });
+  }
+  if (fired.length > 0 && push) await push(fired);
+  return fired;
+}
+
 export const AI_INDEX_NOTE_QUEUE = 'ai-index-note';
+export const SHARE_EMAIL_QUEUE = 'share-email';
 export const AI_INDEX_SWEEP_QUEUE = 'ai-index-sweep';
 
 /**
@@ -172,6 +199,7 @@ export async function startJobs(
   engines?: MediaEngines,
   ai?: AiService,
   reporter?: ErrorReporter,
+  mailer?: Mailer,
 ): Promise<PgBoss> {
   const boss = new PgBoss({
     db: {
@@ -182,7 +210,19 @@ export async function startJobs(
   boss.on('error', (err) => log.error({ err }, 'pg-boss error'));
 
   await boss.start();
-  await registerJobs(boss, config, db, log, storage, realtime, metrics, engines, ai, reporter);
+  await registerJobs(
+    boss,
+    config,
+    db,
+    log,
+    storage,
+    realtime,
+    metrics,
+    engines,
+    ai,
+    reporter,
+    mailer,
+  );
   return boss;
 }
 
@@ -205,6 +245,7 @@ export async function registerJobs(
   engines?: MediaEngines,
   ai?: AiService,
   reporter?: ErrorReporter,
+  mailer?: Mailer,
 ): Promise<void> {
   const work = jobRunner(metrics, reporter);
 
@@ -222,17 +263,13 @@ export async function registerJobs(
   await boss.schedule('fire-reminders', '* * * * *');
   await boss.work('fire-reminders', async () =>
     work('fire-reminders', async () => {
-      const fired = await fireDueReminders(db);
-      if (fired.length > 0) {
-        log.info({ count: fired.length }, 'reminders fired');
-        for (const f of fired) {
-          realtime?.publishToUsers([f.userId], {
-            type: 'reminder.fired',
-            payload: { noteId: f.noteId, title: f.noteTitle, remindAt: f.remindAt.toISOString() },
-          });
-        }
-        if (pushEnabled) await pushFiredReminders(db, fired);
-      }
+      const fired = await fireRemindersJob(
+        db,
+        new Date(),
+        realtime,
+        pushEnabled ? (list) => pushFiredReminders(db, list) : undefined,
+      );
+      if (fired.length > 0) log.info({ count: fired.length }, 'reminders fired');
     }),
   );
 
@@ -258,6 +295,23 @@ export async function registerJobs(
       }),
     );
   });
+
+  // "Note shared with you" mail. Only with SMTP configured; a relay that is
+  // down is retried with backoff for about a day, and a send that cannot
+  // finish within the SMTP timeouts plus a margin is a stuck one.
+  if (mailer) {
+    await boss.createQueue(SHARE_EMAIL_QUEUE, {
+      retryLimit: 8,
+      retryDelay: 30,
+      retryBackoff: true,
+      retryDelayMax: 3 * 3600,
+      expireInSeconds: config.SMTP_CONNECT_TIMEOUT_SECONDS + config.SMTP_TIMEOUT_SECONDS * 4 + 30,
+    });
+    await boss.work<ShareEmailJob>(SHARE_EMAIL_QUEUE, async ([job]) => {
+      if (!job) return;
+      await work(SHARE_EMAIL_QUEUE, () => sendShareEmailJob(db, mailer, config, job.data));
+    });
+  }
 
   // Google Tasks mirror of reminders. `stately` with a per-(user, note)
   // singleton key: at most one waiting and one running job per reminder, so a

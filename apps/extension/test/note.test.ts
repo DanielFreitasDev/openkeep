@@ -1,8 +1,10 @@
 import { LIMITS } from '@openkeep/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  buildBlankNote,
   buildNote,
   escapeHtml,
+  IMAGE_URL_MAX,
   NOTE_BODY_HTML_MAX,
   NOTE_BODY_TEXT_MAX,
   NOTE_TITLE_MAX,
@@ -128,5 +130,44 @@ describe('buildNote', () => {
     const note = buildNote({ title: 'T', url: 'https://e.com/', selection: '"'.repeat(19_000) });
     expect(note.bodyHtml.length).toBeLessThanOrEqual(NOTE_BODY_HTML_MAX);
     expect(note.truncated).toBe(true);
+  });
+});
+
+describe('image clips', () => {
+  it('links the image after the page when its bytes could not be saved', () => {
+    const note = buildNote({
+      title: 'T',
+      url: 'https://e.com/page',
+      imageUrl: 'https://cdn.e.com/a&b.png',
+    });
+    expect(note.bodyHtml).toBe(
+      '<p><a href="https://e.com/page">https://e.com/page</a></p><p><a href="https://cdn.e.com/a&amp;b.png">https://cdn.e.com/a&amp;b.png</a></p>',
+    );
+  });
+
+  it('leaves out an image address that is not a web address or is absurdly long', () => {
+    const page = '<p><a href="https://e.com/p">https://e.com/p</a></p>';
+    for (const imageUrl of [`data:image/png;base64,${'A'.repeat(100)}`, 'blob:https://e.com/x']) {
+      expect(buildNote({ title: 'T', url: 'https://e.com/p', imageUrl }).bodyHtml).toBe(page);
+    }
+    const long = `https://cdn.e.com/${'a'.repeat(IMAGE_URL_MAX)}`;
+    expect(buildNote({ title: 'T', url: 'https://e.com/p', imageUrl: long }).bodyHtml).toBe(page);
+  });
+});
+
+describe('buildBlankNote', () => {
+  it('carries only what was typed: no link, no page title', () => {
+    expect(buildBlankNote({ title: ' Shopping ', text: 'milk\n\neggs & <b>' })).toEqual({
+      title: 'Shopping',
+      bodyHtml: '<p>milk</p><p>eggs &amp; &lt;b&gt;</p>',
+      truncated: false,
+    });
+  });
+
+  it('is empty when nothing was typed, and cuts text that is too long', () => {
+    expect(buildBlankNote({ title: '', text: '' })).toMatchObject({ title: '', bodyHtml: '' });
+    const long = buildBlankNote({ title: '', text: 'word '.repeat(10_000) });
+    expect(long.truncated).toBe(true);
+    expect(long.bodyHtml.length).toBeLessThanOrEqual(NOTE_BODY_HTML_MAX);
   });
 });

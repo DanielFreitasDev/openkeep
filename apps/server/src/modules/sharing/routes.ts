@@ -18,6 +18,7 @@ import type { Storage } from '../../lib/storage.js';
 import type { Realtime } from '../../realtime/registry.js';
 import { memberIds } from '../../realtime/registry.js';
 import { attachmentDisposition } from '../attachments/service.js';
+import type { EnqueueShareEmail } from './email.js';
 import * as svc from './service.js';
 
 const zNoteParams = z.object({ id: zId });
@@ -32,15 +33,25 @@ export function registerSharingRoutes(
   realtime: Realtime,
   config: Config,
   storage: Storage,
+  enqueueShareEmail: EnqueueShareEmail = async () => {},
 ): void {
   const auth = { preHandler: [app.requireAuth] };
 
-  /** Everyone already on the note hears of the newcomer, and the newcomer gets the whole note. */
+  /**
+   * Everyone already on the note hears of the newcomer, the newcomer gets the
+   * whole note, and — when the instance sends mail — an email (SHARE-04).
+   */
   const announceCollaborator = async (
     clientId: string | string[] | undefined,
     noteId: string,
     collaborator: Collaborator,
+    ownerId: string,
   ) => {
+    // Queued, never awaited past the enqueue: mail is retried by the job, and
+    // a relay that is down must not turn a successful share into an error.
+    await enqueueShareEmail({ noteId, recipientId: collaborator.userId, ownerId }).catch((err) =>
+      app.log.warn({ err, noteId }, 'could not queue the share email'),
+    );
     const origin = typeof clientId === 'string' ? clientId : undefined;
     const members = await memberIds(db, noteId);
     realtime.publishToUsers(
@@ -89,7 +100,12 @@ export function registerSharingRoutes(
         req.body.email,
         req.body.role,
       );
-      await announceCollaborator(req.headers['x-client-id'], req.params.id, collaborator);
+      await announceCollaborator(
+        req.headers['x-client-id'],
+        req.params.id,
+        collaborator,
+        req.user.id,
+      );
       return reply.status(201).send(collaborator);
     },
   );
@@ -124,7 +140,7 @@ export function registerSharingRoutes(
       const origin = req.headers['x-client-id'];
       for (const result of results) {
         if (result.collaborator)
-          await announceCollaborator(origin, req.params.id, result.collaborator);
+          await announceCollaborator(origin, req.params.id, result.collaborator, req.user.id);
       }
       return { results };
     },

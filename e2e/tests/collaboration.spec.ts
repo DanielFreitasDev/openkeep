@@ -5,6 +5,7 @@ import {
   cardRootByTitle,
   composeNote,
   enableExtras,
+  openSharedNote,
   signUpFreshUser,
 } from './helpers.js';
 
@@ -45,7 +46,7 @@ test('sharing: live content sync between two users; per-user color isolation', a
 
   // Collaborator opens the editor and leaves it open: remote non-dirty fields
   // must merge live into the open editor (title + body).
-  await cardByTitle(collab, 'Team plan').click();
+  await openSharedNote(collab, 'Team plan');
   const collabEditor = collab.getByRole('dialog');
   await expect(collabEditor).toBeVisible();
 
@@ -168,7 +169,7 @@ test('view-only: shared content is frozen, own board state is not, promotion unf
 
   // The editor opens read-only: the title cannot be typed into and the
   // formatting affordances are gone, replaced by the "View only" line.
-  await cardByTitle(viewer, 'Read only plan').click();
+  await openSharedNote(viewer, 'Read only plan');
   const viewerEditor = viewer.getByRole('dialog');
   // The badge exists twice — the mobile top bar and the desktop bottom bar,
   // each hidden by a breakpoint — so this asserts the one this viewport shows.

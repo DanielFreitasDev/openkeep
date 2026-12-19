@@ -1,6 +1,6 @@
 # Browser extension — Save to OpenKeep
 
-A small Manifest V3 extension that saves the page you are reading, or the text you selected on it, as a note in **your own** OpenKeep instance. It is OpenKeep's counterpart of Google Keep's Chrome extension. It lives in `apps/extension` and needs **no server changes**: it talks to the public REST API with a personal access token.
+A small Manifest V3 extension that saves the page you are reading, the text you selected on it, or an image from it, as a note in **your own** OpenKeep instance. It is OpenKeep's counterpart of Google Keep's Chrome extension. It lives in `apps/extension` and needs **no server changes**: it talks to the public REST API with a personal access token.
 
 > **Status.** Built, tested and validated locally (Chromium). It is **not published** to the Chrome Web Store or Firefox Add-ons yet — see [Public distribution](#public-distribution-not-done-yet) for what the maintainer has to do. Firefox: the same code builds as a Firefox package that passes `web-ext lint`, but it has not been exercised inside a running Firefox.
 
@@ -10,7 +10,21 @@ A small Manifest V3 extension that saves the page you are reading, or the text y
 | --- | --- |
 | **Toolbar button** → popup | A note titled with the page title, the page address as a link, the selected text as a quote (you can untick it), optional text of your own, and optionally one of your existing labels. After saving, the popup shows **Open note**, a link to the note in your instance. |
 | **Right-click** a selection → *Save selection to OpenKeep* | A note with the page title, the source link and the selection as a quote. A small notice appears in the corner of the page with an **Open note** link; the toolbar icon shows ✓ (or ! on failure) until the tab navigates. |
+| **Right-click** an image → *Save image to OpenKeep* | A note with the page title and the source link (the same shape as a selection clip), and the **image uploaded as an attachment** of that note. The notice says *Image saved to OpenKeep.* If the picture's bytes cannot be had, the note is still saved, with the image's address as a second link, and the notice says so (see [Saving an image](#saving-an-image)). |
+| **Right-click the toolbar icon** → *New blank note* | An empty note that is **not tied to the page**: no title, address or selection is filled in. A popup opens where you type a title and text (and pick a label), and the note is created **only when you press Save** (see [New blank note](#new-blank-note)). |
 | **Keyboard shortcut** `Alt+Shift+K` | Saves the current page, with whatever is selected, without opening anything. Same notice as the context menu. `Alt+Shift+O` opens the popup. Change both at `chrome://extensions/shortcuts`. |
+
+### Same features as Keep's Chrome extension, with OpenKeep's name
+
+These three menu items are the ones Google Keep's Chrome extension offers ([Help Center article 3003125](https://support.google.com/keep/answer/3003125)). The only deliberate difference is the brand: where Keep says "Keep", the menus say **OpenKeep**. The English titles are:
+
+| Context | Title here | Keep's title |
+| --- | --- | --- |
+| image | `Save image to OpenKeep` | `Save image to Keep` |
+| selection | `Save selection to OpenKeep` | `Save selection to Keep` |
+| toolbar icon (`action`) | `New blank note` | `New blank note` (pt-BR: *Nova nota em branco*) |
+
+The extension's own text is English only (it has no locale files), so the pt-BR wording is not used.
 
 A note looks like this in the instance:
 
@@ -22,6 +36,23 @@ Body:   https://example.com/lighthouses            ← a link
 ```
 
 Limits follow the API: titles up to 999 characters, bodies up to 19,999 characters of text. A longer selection is cut with “…” and the popup says so. Text is always escaped, so a page cannot inject markup into a note.
+
+### Saving an image
+
+The extension needs the picture's bytes to attach it, and it gets them **without any extra permission**, in two tries:
+
+1. The extension fetches the image address itself, with no cookies. This works for `data:` addresses, for servers that allow cross-origin reads, and, thanks to `activeTab` (granted by the right-click), for the page's own origin.
+2. If that fails, a tiny function injected into the frame that shows the image (`scripting`, again under `activeTab`) fetches it with the page's own access. This covers `blob:` addresses and images that need the page's cookies.
+
+The bytes are checked **by their content**, never by what the server claims: JPEG, PNG, GIF and WebP only, at most 10 MB (the server's `LIMITS.imageMaxBytes`; a unit test keeps them equal). An SVG, an AVIF, a huge file or a site that blocks both tries is not an upload. Then the note is **still saved**, with the page link, the image's address as a second link (only for `http(s)` addresses; a `data:` address *is* the image and would bloat the note), and a notice that reads, for example, *The image itself could not be saved (the website does not let the extension read it), so the note links to it instead.* If the note is created but the upload is then refused (storage quota, attachment limit), the notice says *The note was saved, but the image could not be attached: …*. Nothing fails silently.
+
+### New blank note
+
+*What* it does: a right-click on the toolbar icon (the `action` context) offers **New blank note**, which opens the extension's popup in a blank mode (`popup.html?blank=1`): empty title and note fields, the label picker, no page address, no selection.
+
+*Why this way:* creating the note first and opening it for editing would leave an **empty note on the board** whenever someone changes their mind. The extension can only write through the REST API (it cannot open the web app's editor on a note that does not exist yet), so the least surprising behaviour is to **create nothing until the person saves**. Pressing Save with no title and no text is refused ("Write a title or some text first."), so an empty note cannot be made by accident either.
+
+*How it opens:* where the browser can open the toolbar popup from code (`chrome.action.openPopup`, Chrome 127+, Firefox), the extension points the popup at the blank page **for that tab only**, opens it, and puts the normal popup back immediately, so a later click on the icon is the usual *Save to OpenKeep* popup. Where it cannot (older browsers, or no window to attach to), a small popup **window** shows the same page.
 
 ## Build it
 
@@ -67,18 +98,19 @@ What happens on that click:
 | Permission | Why |
 | --- | --- |
 | `activeTab` | Read the title, address and selected text of the tab **you just acted on** (button, menu item or shortcut), and show the notice in it. Nothing is read from tabs you did not act on, and no permission to see all your tabs is requested. |
-| `scripting` | Run those two tiny read/notice functions in that tab. |
-| `contextMenus` | The *Save selection to OpenKeep* item. |
+| `scripting` | Run those tiny read/notice functions in that tab, and, only when you save an image the extension could not download itself, read that image inside the page. |
+| `contextMenus` | The three items: *Save image to OpenKeep*, *Save selection to OpenKeep* and, on the toolbar icon, *New blank note*. |
 | `storage` | Remember the address, the token and the last label in this browser (`storage.local`; never `sync`, so it is not copied to your browser account). |
 | Optional host access (`https://*/*`, `http://*/*`) | Declared as **optional**: it grants nothing by itself. At save time on the options page the browser is asked for exactly **one** origin — your instance — and the extension can reach nothing else. Remove it any time from the extension's details page. |
 
-No `tabs`, no `<all_urls>`, no content scripts, no background network access except to your instance.
+No `tabs`, no `<all_urls>`, no content scripts. The extension talks to your instance, and, **only when you choose *Save image to OpenKeep***, it downloads that one image from the address the page shows it at (an ordinary request, no cookies, no token). *New blank note* adds no permission: `chrome.action.openPopup` and `setPopup` need none.
 
 ## Privacy
 
 - **No telemetry**, no analytics, no crash reports, no remote code, no third-party service.
 - The **token stays in the extension's storage** in your browser. It leaves only as the `Authorization` header of requests to your own instance.
-- The extension contacts **only the configured origin**: every request URL is built from it (`src/lib/api.ts`), requests carry no cookies (`credentials: 'omit'`), and redirects are **not followed** (a redirect would carry the token to an address you did not choose). A test checks that no other address is baked into the bundle.
+- The extension sends the token **only to the configured origin**: every request URL is built from it (`src/lib/api.ts`), requests carry no cookies (`credentials: 'omit'`), and redirects are **not followed** (a redirect would carry the token to an address you did not choose). A test checks that no other address is baked into the bundle.
+- The one other request it can make is the image download above, started by your *Save image* click, to the address of the image you clicked. It carries neither the token nor your cookies, and its bytes go only to your instance.
 - It reads a page only when you ask it to save it.
 
 ## Troubleshooting
@@ -96,6 +128,8 @@ No `tabs`, no `<all_urls>`, no content scripts, no background network access exc
 | “The browser no longer lets this extension reach …” | The host access was removed (extension details page). Open the options and save again. |
 | “OpenKeep is not set up yet” | Do the [Configure](#configure-it) steps. |
 | The note was saved but “the label could not be added” | The label was deleted in the meantime. The note is in OpenKeep; add a label there. |
+| *Save image* says the note links to the image instead | The picture could not be attached: the site blocks other sites from reading it, it is larger than 10 MB, or it is not a JPEG, PNG, GIF or WebP. The note and the image link are saved; download the image and attach it in OpenKeep if you need the file. |
+| *New blank note* opens a small window instead of the toolbar popup | The browser cannot open the toolbar popup from code (it needs Chrome 127+ or Firefox and a focused window). The window is the same blank form. |
 | The right-click menu or shortcut does nothing visible | On pages the browser keeps extensions out of (`chrome://…`, the web store) the notice cannot be shown; the icon badge still tells you ✓ or !. Another extension may own the shortcut: check `chrome://extensions/shortcuts`. |
 
 ## How it talks to OpenKeep
@@ -108,13 +142,14 @@ All calls are from the extension itself (service worker and extension pages), se
 | `GET /api/labels` | Token check and the label picker |
 | `POST /api/notes` | Create the note (`type: "text"`, `title`, `bodyHtml`) |
 | `PUT /api/notes/{id}/labels/{labelId}` | Attach the chosen label |
+| `POST /api/notes/{id}/attachments` | Upload the image of *Save image* (multipart, field `file`; the same personal-token authentication as the calls above) |
 
 Chrome marks these requests `Sec-Fetch-Site: none`, which the server's cross-site guard accepts. The link after saving is `<instance>/?note=<id>`, which opens the note's editor. The app rewrites that old-style address in place to Keep's `/#NOTE/<id>` (DECISIONS #64), so the extension needed no change.
 
 ## Tests
 
-- **Unit** (`pnpm --filter @openkeep/extension test`, part of `pnpm test`): building the note (escaping, limits, truncation, non-web URLs), address and permission validation, error mapping (401, 403 cross-site, 404, 429, 5xx, network, timeout, redirect), the API client (token header, no cookies, origin pinning, label failures), the save flow, settings storage, the context-menu and shortcut handlers, the page notice, the manifest (minimal permissions, Chromium and Firefox variants), the zip writer and build reproducibility.
-- **End to end** (`e2e/tests/extension.spec.ts`, Playwright project `extension`): a real Chromium loads the unpacked **test build**, is configured against the local dev instance with a token created through the API, and saves a selection and a whole page from a local test page; the notes are then read back through the API (title, text, source link, label). It also covers a wrong address, a site that is not OpenKeep, a bad and a revoked token, an offline instance, disconnecting, an accessibility scan (axe, WCAG 2.2 AA) and reflow at 320 px.
+- **Unit** (`pnpm --filter @openkeep/extension test`, part of `pnpm test`): building the note (escaping, limits, truncation, non-web URLs), address and permission validation, error mapping (401, 403 cross-site, 404, 429, 5xx, network, timeout, redirect), the API client (token header, no cookies, origin pinning, label failures), the save flow, settings storage, the context-menu handlers (registration and contexts, saving an image with its attachment, the link fallback, the blank-note popup and its window fallback) and the shortcut handler, the image reader (type sniffing, the size ceiling, the page fallback), the multipart upload, the page notice, the manifest (minimal permissions, Chromium and Firefox variants), the zip writer and build reproducibility.
+- **End to end** (`e2e/tests/extension.spec.ts`, Playwright project `extension`): a real Chromium loads the unpacked **test build**, is configured against the local dev instance with a token created through the API, and saves a selection, a whole page and an image (attachment included) from a local test page; the notes are then read back through the API (title, text, source link, label). It also covers the image fallback (an SVG and a missing file still give a note with the image link and a notice), the blank note (nothing is created until it is saved, and an empty save is refused), a wrong address, a site that is not OpenKeep, a bad and a revoked token, an offline instance, disconnecting, an accessibility scan (axe, WCAG 2.2 AA) and reflow at 320 px.
 
   ```sh
   # dev database up and migrated, API and web dev servers running (or let Playwright start them)
@@ -123,7 +158,7 @@ Chrome marks these requests `Sec-Fetch-Site: none`, which the server's cross-sit
 
   It is also part of a plain `pnpm test:e2e` (CI), and `--project=chromium` never runs it. What it **cannot** drive, and how that is covered:
   - *The browser's permission prompt.* The test build (`node apps/extension/scripts/build.mjs --e2e`, `dist-e2e/`) grants `localhost` and `127.0.0.1` up front, so the options page finds access already granted. Check the real prompt by hand once per release: save the options with a fresh address and see that the browser asks for **that address only**.
-  - *The native context menu and the keyboard shortcut.* The test build exposes the two handlers they call; the tests invoke them. That the menu item and the shortcut are registered is covered by the manifest test and a manual look.
+  - *The native context menu and the keyboard shortcut.* The test build exposes the handlers they call (`menuClick`, `imageClick`, `blankNoteClick`, `command`) and the list of registered menu items (`menus`); the tests invoke them. That the real menu shows the items on the right-click is a manual check: right-click an image, a selection and the toolbar icon once per release. The blank-note test cannot see the toolbar popup itself (headless Chromium has none), so it checks that the handler opened the popup or the window without creating a note, then drives `popup.html?blank=1` directly.
 
   The test build is never published: `dist-e2e/` is git-ignored, and a unit test asserts the release bundle contains no test hook.
 

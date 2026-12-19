@@ -67,7 +67,7 @@ Set `APP_URL` to the exact public origin — cookies are `Secure` when it is htt
 | `GOOGLE_CLIENT_ID/SECRET`, `GITHUB_CLIENT_ID/SECRET` | OAuth sign-in buttons. A Google client also turns on the Google integrations — Copy to Google Docs and reminders in Google Tasks (see "Google sign-in and integrations") |
 | `OIDC_ISSUER` or `OIDC_DISCOVERY_URL`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_SCOPES`, `OIDC_BUTTON_LABEL`, `OIDC_ACCOUNT_LINKING` | Single sign-on with your own OpenID Connect provider (see below) |
 | `DISABLE_PASSWORD_SIGNUP` | `true` closes the email/password sign-up form; accounts then come only through a provider |
-| `SMTP_URL`, `SMTP_FROM` | Password-reset emails |
+| `SMTP_URL`, `SMTP_FROM`, `SMTP_CONNECT_TIMEOUT_SECONDS`, `SMTP_TIMEOUT_SECONDS` | Outbound mail: password-reset emails and the "Note shared with you" email to a new collaborator (see "Sending email"). Unset `SMTP_URL` = the instance sends no mail at all |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web-push reminders (`pnpm --filter @openkeep/server gen:vapid`) |
 | `ADMIN_EMAILS` | Comma-separated addresses that get the Administration panel (see below). Unset = no admins, no panel. |
 | `TRASH_RETENTION_DAYS` | How long trashed notes survive the hourly purge (default `7`, Keep parity). The Trash banner states whatever you set. |
@@ -230,6 +230,15 @@ What a report holds: the error's class, its message, the stack (file paths from 
 - **The endpoint being down never breaks the app.** Sends have a 5 s timeout, at most 30 events a minute are sent (identical errors once a minute), and an unreachable endpoint is logged as a warning at most every five minutes. Look for “error reporting endpoint unreachable” in the app’s log.
 - The DSN is operator configuration, so it may point at a private address (GlitchTip on your LAN) — the SSRF guard that protects link previews and webhooks does not apply to it.
 - To test it: `ERROR_REPORTING_DSN=http://k@localhost:8000/1` with any server that accepts `POST /api/1/envelope/` shows the payloads.
+
+## Sending email
+
+With `SMTP_URL` set (`smtp://user:pass@smtp.example.com:587`, or `smtps://…:465`), the instance sends two kinds of mail, both from the address in `SMTP_FROM` (`OpenKeep <keep@example.com>` or a bare address):
+
+- **Password resets**, when someone asks for one on the sign-in page.
+- **"Note shared with you"** to each person a note is shared with, as Keep does (MATRIX SHARE-04). It comes from "*owner's name* (via OpenKeep)" at the `SMTP_FROM` address, says "*name* (*address*) shared a note with you.", carries the note's text (the first 2,000 characters; nothing when the owner has protected the note) and an "Open in OpenKeep" button linking to `APP_URL/#NOTE/<id>`. It is written in the language the recipient's browser last used (English, Portuguese or Spanish; English until they have signed in once). Sending runs in the background as a pg-boss job (`share-email`), retried with backoff for about a day when the relay is down, so a slow or failing relay never slows or fails the share itself; the job re-reads the note when it runs, so someone removed again before it ran gets nothing. One message per person per note, however often the request is retried.
+
+Every wait on the relay has a ceiling: `SMTP_CONNECT_TIMEOUT_SECONDS` (default `10`) covers opening the connection, DNS, the greeting and STARTTLS; `SMTP_TIMEOUT_SECONDS` (default `30`) covers each answer after that. Without `SMTP_URL`, nothing is queued and nothing is sent; sharing works exactly the same, and the person finds the note on their board.
 
 ## Receiving email (create a note by email)
 

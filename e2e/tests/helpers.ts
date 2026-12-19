@@ -211,3 +211,19 @@ export async function expectNoSidewaysScroll(page: Page) {
     });
   }
 }
+
+/**
+ * Opens a note someone just shared with this account. Keep asks first ("This
+ * note has been shared with you"), and "Open note" accepts it for good; a note
+ * already accepted opens straight away.
+ */
+export async function openSharedNote(page: Page, title: string) {
+  await openNoteCard(page, title);
+  const question = page.getByRole('alertdialog', { name: 'This note has been shared with you' });
+  const editor = page.getByRole('dialog');
+  await expect(question.or(editor).first()).toBeVisible();
+  if (await question.isVisible()) {
+    await question.getByRole('button', { name: 'Open note' }).click();
+  }
+  await expect(editor).toBeVisible();
+}

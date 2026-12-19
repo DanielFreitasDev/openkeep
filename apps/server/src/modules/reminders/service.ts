@@ -52,6 +52,7 @@ export async function setReminder(
     snoozedUntil: null,
     acknowledgedAt: null,
     done: false,
+    followUpAt: null,
   };
   const [row] = await db
     .insert(reminders)
@@ -75,19 +76,22 @@ export async function snoozeReminder(
   await assertNoteAccess(db, userId, noteId);
   const [row] = await db
     .update(reminders)
-    .set({ snoozedUntil: until, acknowledgedAt: null, done: false })
+    .set({ snoozedUntil: until, acknowledgedAt: null, done: false, followUpAt: null })
     .where(and(eq(reminders.noteId, noteId), eq(reminders.userId, userId)))
     .returning();
   if (!row) throw errors.notFound();
   return toReminderDto(row);
 }
 
-/** Cross-device toast dismissal for the current occurrence. */
+/**
+ * Cross-device toast dismissal for the current occurrence. A dismissed
+ * reminder has been seen, so Keep's second notice a day later is called off.
+ */
 export async function dismissReminder(db: Db, userId: string, noteId: string): Promise<void> {
   await assertNoteAccess(db, userId, noteId);
   const [row] = await db
     .update(reminders)
-    .set({ acknowledgedAt: new Date() })
+    .set({ acknowledgedAt: new Date(), followUpAt: null })
     .where(and(eq(reminders.noteId, noteId), eq(reminders.userId, userId)))
     .returning();
   if (!row) throw errors.notFound();
@@ -98,7 +102,12 @@ export interface FiredReminder {
   userId: string;
   remindAt: Date;
   noteTitle: string;
+  /** The second notice, a day after `remindAt` (REM-04). */
+  followUp?: boolean;
 }
+
+/** Keep notifies at the due time "and again 24 hours later" (Help Center 3187168). */
+export const FOLLOW_UP_DELAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Fire pass: claims due reminders with FOR UPDATE SKIP LOCKED and advances
@@ -124,6 +133,12 @@ export async function fireDueReminders(db: Db, now = new Date()): Promise<FiredR
 
     const fired: FiredReminder[] = [];
     for (const rem of due) {
+      const occurrence = rem.snoozedUntil ?? rem.remindAt;
+      // The second notice is due a day after this occurrence — unless the
+      // fire itself came that late (the server was down), when it would only
+      // repeat the first one.
+      const followAt = new Date(occurrence.getTime() + FOLLOW_UP_DELAY_MS);
+      const followUpAt = followAt.getTime() > now.getTime() ? followAt : null;
       let advance: Partial<typeof reminders.$inferInsert>;
       if (rem.rrule) {
         const next = nextOccurrence({
@@ -133,10 +148,10 @@ export async function fireDueReminders(db: Db, now = new Date()): Promise<FiredR
           after: now,
         });
         advance = next
-          ? { remindAt: next, snoozedUntil: null, acknowledgedAt: null, done: false }
-          : { done: true, snoozedUntil: null };
+          ? { remindAt: next, snoozedUntil: null, acknowledgedAt: null, done: false, followUpAt }
+          : { done: true, snoozedUntil: null, followUpAt };
       } else {
-        advance = { done: true, snoozedUntil: null };
+        advance = { done: true, snoozedUntil: null, followUpAt };
       }
       await tx
         .update(reminders)
@@ -157,8 +172,60 @@ export async function fireDueReminders(db: Db, now = new Date()): Promise<FiredR
       fired.push({
         noteId: rem.noteId,
         userId: rem.userId,
-        remindAt: rem.snoozedUntil ?? rem.remindAt,
+        remindAt: occurrence,
         noteTitle: note && !note.locked ? note.title : '',
+      });
+    }
+    return fired;
+  });
+}
+
+/**
+ * The second notice (REM-04): once per fired occurrence, a day after it, and
+ * only while nobody has dismissed it. Dismissing, snoozing, editing or deleting
+ * the reminder clears `followUpAt`, and so does sending this — in the claiming
+ * transaction, like the first fire, so two instances never both send it. A
+ * note in the trash, or one the person left, gets nothing. It travels through
+ * the same channels as the first notice (the open app, and push only on the
+ * browsers the person subscribed), so their notification choices hold.
+ */
+export async function fireReminderFollowUps(db: Db, now = new Date()): Promise<FiredReminder[]> {
+  return db.transaction(async (tx) => {
+    const due = await tx
+      .select({
+        noteId: reminders.noteId,
+        userId: reminders.userId,
+        followUpAt: reminders.followUpAt,
+        acknowledgedAt: reminders.acknowledgedAt,
+      })
+      .from(reminders)
+      .where(and(isNotNull(reminders.followUpAt), lte(reminders.followUpAt, now)))
+      .for('update', { skipLocked: true })
+      .limit(200);
+
+    const fired: FiredReminder[] = [];
+    for (const rem of due) {
+      await tx
+        .update(reminders)
+        .set({ followUpAt: null })
+        .where(and(eq(reminders.noteId, rem.noteId), eq(reminders.userId, rem.userId)));
+      if (rem.acknowledgedAt !== null || rem.followUpAt === null) continue;
+
+      const [note] = await tx
+        .select({ title: notes.title, locked: noteMembers.locked, trashedAt: notes.trashedAt })
+        .from(notes)
+        .innerJoin(
+          noteMembers,
+          and(eq(noteMembers.noteId, notes.id), eq(noteMembers.userId, rem.userId)),
+        )
+        .where(eq(notes.id, rem.noteId));
+      if (!note || note.trashedAt !== null) continue;
+      fired.push({
+        noteId: rem.noteId,
+        userId: rem.userId,
+        remindAt: new Date(rem.followUpAt.getTime() - FOLLOW_UP_DELAY_MS),
+        noteTitle: note.locked ? '' : note.title,
+        followUp: true,
       });
     }
     return fired;

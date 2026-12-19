@@ -68,8 +68,8 @@ Real Keep migrated reminders to Google Tasks (Oct 2025). OpenKeep implements the
 
 - Presets: Morning 8:00 / Afternoon 13:00 / Evening 18:00 (times configurable in Settings) + "Pick date & time".
 - Recurrence: daily / weekly / monthly / yearly / custom interval (RFC-5545 under the hood).
-- Reminders view in the sidebar; reminder chip on cards (click to edit/delete).
-- Web Push + in-app notifications; snooze; cross-device dismissal.
+- Reminders view in the sidebar; Keep's task chip on cards and in the note: "Task set for <when>" (visible "<when>", e.g. "Tomorrow, 8:00 AM") opens "Pick date & time" filled with the reminder, whose back arrow reaches the menu (and "Delete reminder"); its × ("Delete task for <the note>") deletes the reminder.
+- Web Push + in-app notifications; snooze; cross-device dismissal. As Keep documents, a reminder notifies again 24 hours after its time — once, through the same channels, and only if nobody dismissed, snoozed, changed or deleted it meanwhile.
 - One reminder per (note, user); per-user on shared notes.
 - **Reminders calendar** *(divergence — Keep has none; needs OpenKeep extras)*: a List / Calendar switch on the Reminders page opens a month grid (the choice is remembered in this browser). Week start, month and day names follow the language; today is marked; previous / next month and Today move around. Each day lists its reminders as time + title, with "+N more" to reveal a crowded day. Recurring reminders appear on every occurrence, a snoozed one at its snoozed time, a finished one struck through. Times are shown in your time zone, whatever zone the reminder was set in. Read-only: an entry opens the note. Keyboard: arrows move between days, Home/End the week, PageUp/PageDown the month, Enter steps into a day's entries. On a phone the cells show dots and the chosen day's list sits under the grid. `GET /api/reminders/occurrences?from&to` serves the same data to tokens.
 
@@ -77,7 +77,9 @@ Real Keep migrated reminders to Google Tasks (Oct 2025). OpenKeep implements the
 
 ## Sharing & collaboration
 
-- Invite by email (registered instance users only; Keep-style "person not found" otherwise).
+- Invite by email (registered instance users only; Keep-style "person not found" otherwise). With outbound mail configured, the person also gets Keep's "Note shared with you" email, in their language, with the note's text and an "Open in OpenKeep" button (DEPLOYMENT, "Sending email").
+- A note just shared with you shows on your board under a dark "Shared from <owner>" band; opening it first asks Keep's "This note has been shared with you" — **Open note** accepts it (the band goes), **Delete note** takes it off your board only, × decides later. A link to the note asks the same.
+- A collaborator who was removed and opens the note's link sees their board, as on Keep web (no "Request access").
 - Two permission levels 🔀 (Keep has only the first): **Can edit** and **Can view**. View-only freezes the shared content — title, body, checklist items, attachments, note type, version restore — while the viewer keeps their own pin, colour, labels, reminder and board order. The owner changes the level of an existing member at any time and it takes effect live.
 - Only the owner invites, removes or changes a collaborator's permission; owner delete removes the note for all; a collaborator can leave.
 - **Public read-only link** 🔀 (Keep has none): the owner mints one address per note — optionally expiring in 7 or 30 days — and anyone holding it opens `/s/<token>` with no account at all. The page carries only shared content (title, body or checklist, images, drawings, audio); labels, reminders, pin and every member's identity stay behind. Re-issuing replaces the address, revoking deletes it, and a trashed note goes dark until it is restored.
@@ -158,7 +160,7 @@ Keep's map, as its `?` / `Ctrl+/` dialog lists it (same layout and wording): `j/
 
 - **Local-first**: each account keeps a copy of its notes, labels and settings in the browser (IndexedDB), so a reload or a new tab opens on the board — and search works — with no network or with the server down.
 - Everything the board does offline is kept and replayed in order on reconnect: creating, editing, pinning, archiving, colouring, labelling, trashing, restoring and deleting notes, plus pictures, recordings and files, which show from the local copy until they upload (exactly once, even after a closed browser or an interrupted upload).
-- Two devices editing the same note's text offline: the first to sync keeps the note, the other version goes to the note's **Version history** and that device says so — nothing is overwritten silently.
+- Two devices editing the same note's text, one of them offline: as on Keep, the edits merge when it reconnects — changes to different parts both apply, and changes to the same part keep both texts, the later device's first. No dialog; each device's own version stays in **Version history**.
 - Signing out removes the account's local data from the browser (with a warning first if some of it has not synced); another account signing in on the same browser never sees it.
 
 ## Auth & account
@@ -219,4 +221,4 @@ Native `display: grid-lanes` masonry when cross-browser (used where supported si
 
 ## Out of scope
 
-Google Calendar, the Google apps side panel and "Save to Keep" in Docs and Slides, Assistant and Gemini on mobile, Family groups and Google Groups, location reminders (Keep web offers no place option: reminder menu observed 2026-12-19; the Help Center lists only time and recurring reminders), native mobile apps, an end-to-end encrypted vault, math in notes, Keep enterprise API compatibility. Copy to Google Docs and reminders in Google Tasks are *not* here: they ship (see "Google integrations"). Reasons and evidence: [ROADMAP.md](ROADMAP.md) §4; matrix rows REM-03, SHARE-03, SHARE-05, GOOG-06 and GOOG-07.
+Google Calendar, the Google apps side panel and "Save to Keep" in Docs and Slides, Assistant (and the reminders it makes outside any note) and Gemini on mobile, Google Groups and Family groups as collaborators, location reminders (Keep web offers no place option: reminder menu observed 2026-12-19; the Help Center lists only time and recurring reminders), native mobile apps, an end-to-end encrypted vault, math in notes, Keep enterprise API compatibility. Copy to Google Docs and reminders in Google Tasks are *not* here: they ship (see "Google integrations"). Reasons and evidence: [ROADMAP.md](ROADMAP.md) §4; matrix rows REM-03, SHARE-03, SHARE-05, GOOG-06 and GOOG-07.

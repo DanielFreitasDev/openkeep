@@ -16,6 +16,5 @@
   "saveFailed": "No se han podido guardar los cambios.",
   "restoringUnsaved": "Recuperando cambios sin guardar…",
   "updateAvailable": "Hay una versión nueva disponible",
-  "reload": "Volver a cargar",
-  "editConflict": "Esta nota también se modificó en otro dispositivo. Tus cambios sin conexión se guardaron en su historial de versiones."
+  "reload": "Volver a cargar"
 }

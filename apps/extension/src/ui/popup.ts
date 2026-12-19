@@ -1,5 +1,5 @@
 import { createClient } from '../lib/api';
-import { requireReady, saveClip } from '../lib/clip';
+import { requireReady, saveBlankNote, saveClip } from '../lib/clip';
 import { ClipError } from '../lib/errors';
 import { labelPaths } from '../lib/labels';
 import { readPage } from '../lib/page';
@@ -25,6 +25,15 @@ const done = el('done');
 const doneText = el('done-text');
 const doneWarning = el('done-warning');
 const openNote = el<HTMLAnchorElement>('open-note');
+const heading = el('heading');
+const commentLabel = el('comment-label');
+const commentHint = el('comment-hint');
+
+/**
+ * `?blank=1`: the toolbar menu's "New blank note". Nothing about the page is
+ * read or linked, and nothing exists in OpenKeep until the person saves.
+ */
+const blank = new URLSearchParams(location.search).get('blank') === '1';
 
 let pageUrl = '';
 let selectionText = '';
@@ -77,6 +86,20 @@ async function init(): Promise<void> {
   form.hidden = true;
   try {
     await requireReady();
+    if (blank) {
+      heading.textContent = 'New blank note';
+      document.title = 'New blank note';
+      commentLabel.textContent = 'Note';
+      commentHint.remove();
+      commentInput.rows = 8;
+      sourceLine.hidden = true;
+      selectionGroup.hidden = true;
+      form.hidden = false;
+      loading.hidden = true;
+      titleInput.focus();
+      await loadLabels();
+      return;
+    }
     const page = await readPage(await targetTab());
     pageUrl = page.url;
     selectionText = page.selection.trim();
@@ -101,15 +124,20 @@ form.addEventListener('submit', (event) => {
     saveButton.disabled = true;
     saveButton.textContent = 'Saving…';
     try {
-      const result = await saveClip(
-        {
-          title: titleInput.value,
-          url: pageUrl,
-          selection: useSelection.checked ? selectionText : '',
-          comment: commentInput.value,
-        },
-        labelSelect.value || null,
-      );
+      const result = blank
+        ? await saveBlankNote(
+            { title: titleInput.value, text: commentInput.value },
+            labelSelect.value || null,
+          )
+        : await saveClip(
+            {
+              title: titleInput.value,
+              url: pageUrl,
+              selection: useSelection.checked ? selectionText : '',
+              comment: commentInput.value,
+            },
+            labelSelect.value || null,
+          );
       form.hidden = true;
       done.hidden = false;
       doneText.textContent = result.truncated

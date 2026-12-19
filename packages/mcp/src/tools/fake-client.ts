@@ -53,6 +53,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   moveCheckedToBottom: true,
   richLinkPreviews: true,
   sharingEnabled: true,
+  language: null,
   reminderMorning: '08:00',
   reminderAfternoon: '13:00',
   reminderEvening: '18:00',
@@ -210,6 +211,7 @@ export class FakeOpenKeepClient implements OpenKeepClient {
       color: note.color,
       background: note.background,
       position: note.position,
+      pendingShareAt: note.pendingShareAt ?? null,
     };
   }
 

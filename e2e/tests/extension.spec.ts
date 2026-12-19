@@ -55,11 +55,32 @@ const ARTICLE = `<!doctype html><html><head><title>A Field Guide to Lighthouses<
 <textarea id="field">alpha beta gamma</textarea>
 </body></html>`;
 
+// A real 1×1 PNG: the server decodes and re-encodes what it is given.
+const PIXEL_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+const GALLERY = `<!doctype html><html><head><title>Lighthouse Gallery</title></head>
+<body><h1>Gallery</h1>
+<img id="photo" src="/pixel.png" alt="A tiny photo">
+<img id="vector" src="/vector.svg" alt="A vector drawing">
+</body></html>`;
+
 test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async () => {
   pageServer = createServer((req, res) => {
-    if (req.url?.startsWith('/article')) {
+    if (req.url?.startsWith('/gallery')) {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end(GALLERY);
+    } else if (req.url?.startsWith('/pixel.png')) {
+      res.writeHead(200, { 'content-type': 'image/png' });
+      res.end(PIXEL_PNG);
+    } else if (req.url?.startsWith('/vector.svg')) {
+      res.writeHead(200, { 'content-type': 'image/svg+xml' });
+      res.end('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>');
+    } else if (req.url?.startsWith('/article')) {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
       res.end(ARTICLE);
     } else {
@@ -117,7 +138,9 @@ test.afterAll(async () => {
   if (userDataDir) rmSync(userDataDir, { recursive: true, force: true });
 });
 
-async function listNotes(): Promise<{ id: string; title: string; bodyHtml: string }[]> {
+async function listNotes(): Promise<
+  { id: string; title: string; bodyHtml: string; attachments: { kind: string; mime: string }[] }[]
+> {
   const res = await api.get('/api/notes');
   expect(res.ok()).toBeTruthy();
   return res.json();
@@ -155,6 +178,15 @@ async function selectText(page: Page, selector: string) {
     sel.removeAllRanges();
     sel.addRange(range);
   })()`);
+}
+
+async function openGallery(): Promise<{ page: Page; tab: string }> {
+  const page = await context.newPage();
+  await page.goto(`${pageOrigin}/gallery`);
+  const tab = (await worker.evaluate(
+    `chrome.tabs.query({}).then((tabs) => tabs.find((t) => t.url === ${JSON.stringify(page.url())}))`,
+  )) as object;
+  return { page, tab: JSON.stringify(tab) };
 }
 
 async function openPopupFor(article: Page): Promise<Page> {
@@ -339,6 +371,114 @@ test('shortcut handler: saves the page and what is selected inside a text field'
   );
   const note = (await listNotes()).find((n) => n.id === saved.noteId);
   expect(note?.bodyHtml).toContain('<blockquote><p>alpha</p></blockquote>');
+  await article.close();
+});
+
+test('context menus: the three items are registered with Keep’s contexts and OpenKeep’s name', async () => {
+  const menus = await worker.evaluate('globalThis.__openkeepTest.menus()');
+  expect(menus).toEqual([
+    { id: 'save-image', title: 'Save image to OpenKeep', contexts: ['image'] },
+    { id: 'save-selection', title: 'Save selection to OpenKeep', contexts: ['selection'] },
+    { id: 'new-blank-note', title: 'New blank note', contexts: ['action'] },
+  ]);
+});
+
+test('context menu handler: "Save image" makes a note with the page link and attaches the picture', async () => {
+  const { page, tab } = await openGallery();
+  const saved = (await worker.evaluate(
+    `globalThis.__openkeepTest.imageClick({ srcUrl: ${JSON.stringify(`${pageOrigin}/pixel.png`)}, pageUrl: ${JSON.stringify(page.url())}, frameId: 0 }, ${tab})`,
+  )) as { noteId: string; noteUrl: string; imageAttached: boolean };
+  expect(saved.imageAttached).toBe(true);
+
+  const toast = page.locator('#openkeep-clipper-toast');
+  await expect(toast.getByRole('status')).toContainText('Image saved to OpenKeep.');
+  await expect(toast.getByRole('link', { name: 'Open note' })).toHaveAttribute(
+    'href',
+    saved.noteUrl,
+  );
+
+  const note = (await listNotes()).find((n) => n.id === saved.noteId);
+  expect(note?.title).toBe('Lighthouse Gallery');
+  expect(note?.bodyHtml).toContain(`href="${pageOrigin}/gallery"`);
+  // The picture is an attachment, not just a link to somebody else's server.
+  expect(note?.bodyHtml).not.toContain('pixel.png');
+  expect(note?.attachments).toHaveLength(1);
+  expect(note?.attachments[0]).toMatchObject({ kind: 'image' });
+  await page.close();
+});
+
+test('context menu handler: "Save image" still saves the note, with the image link, when the bytes cannot be had', async () => {
+  const { page, tab } = await openGallery();
+  // An SVG is a definite no; an address nothing answers at is "cannot read it".
+  for (const [url, why] of [
+    [`${pageOrigin}/vector.svg`, 'only JPEG, PNG, GIF and WebP'],
+    ['http://127.0.0.1:1/gone.png', 'does not let the extension read it'],
+  ] as const) {
+    const saved = (await worker.evaluate(
+      `globalThis.__openkeepTest.imageClick({ srcUrl: ${JSON.stringify(url)}, pageUrl: ${JSON.stringify(page.url())}, frameId: 0 }, ${tab})`,
+    )) as { noteId: string; imageAttached: boolean };
+    expect(saved.imageAttached).toBe(false);
+
+    // Said out loud in the page, with the link to the note that was saved anyway.
+    const toast = page.locator('#openkeep-clipper-toast');
+    await expect(toast.getByRole('alert')).toContainText(why);
+    await expect(toast.getByRole('alert')).toContainText('links to it instead');
+    await expect(toast.getByRole('link', { name: 'Open note' })).toBeVisible();
+
+    const note = (await listNotes()).find((n) => n.id === saved.noteId);
+    expect(note?.bodyHtml).toContain(`href="${pageOrigin}/gallery"`);
+    expect(note?.bodyHtml).toContain(`href="${url}"`);
+    expect(note?.attachments).toHaveLength(0);
+  }
+  await page.close();
+});
+
+test('toolbar menu handler: "New blank note" opens an empty popup and creates nothing until saved', async () => {
+  const before = (await listNotes()).length;
+  const article = await openArticle();
+  const tab = (await worker.evaluate(
+    `chrome.tabs.query({}).then((tabs) => tabs.find((t) => t.url === ${JSON.stringify(article.url())}))`,
+  )) as { id: number };
+
+  const blankUrl = `chrome-extension://${extensionId}/popup.html?blank=1`;
+  const route = (await worker.evaluate(
+    `globalThis.__openkeepTest.blankNoteClick({}, ${JSON.stringify(tab)})`,
+  )) as string | null;
+  // Where the browser can open the toolbar popup from code it does; where it
+  // cannot (headless has no toolbar), a small popup window shows the same page.
+  expect(['popup', 'window']).toContain(route);
+  expect(await worker.evaluate(`chrome.action.getPopup({ tabId: ${tab.id} })`)).toBe(
+    `chrome-extension://${extensionId}/popup.html`,
+  );
+  expect((await listNotes()).length).toBe(before);
+
+  // Whatever opened, drive the same page directly.
+  for (const open of context.pages()) if (open.url() === blankUrl) await open.close();
+  const popup = await context.newPage();
+  await popup.goto(blankUrl);
+  await expect(popup.getByRole('heading', { name: 'New blank note' })).toBeVisible();
+  await expect(popup.getByLabel('Title')).toHaveValue('');
+  await expect(popup.getByLabel('Note', { exact: true })).toHaveValue('');
+  // Not tied to the page: no source address, no selection.
+  await expect(popup.locator('#source')).toBeHidden();
+  await expect(popup.locator('#selection-group')).toBeHidden();
+
+  // Saving nothing is refused, so the board never gets an empty note.
+  await popup.getByRole('button', { name: 'Save to OpenKeep' }).click();
+  await expect(popup.getByRole('alert')).toContainText('Write a title or some text first.');
+  expect((await listNotes()).length).toBe(before);
+
+  await popup.getByLabel('Title').fill('Packing list');
+  await popup.getByLabel('Note', { exact: true }).fill('passport\n\ncharger');
+  await popup.getByRole('button', { name: 'Save to OpenKeep' }).click();
+  await expect(popup.getByText('Saved to OpenKeep.')).toBeVisible();
+
+  const notes = await listNotes();
+  expect(notes.length).toBe(before + 1);
+  const note = notes.find((n) => n.title === 'Packing list');
+  expect(note?.bodyHtml).toBe('<p>passport</p><p>charger</p>');
+  expect(note?.bodyHtml).not.toContain(pageOrigin);
+  await popup.close();
   await article.close();
 });
 

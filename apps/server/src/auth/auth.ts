@@ -6,7 +6,6 @@ import { APIError } from 'better-auth/api';
 import { symmetricDecrypt, symmetricEncrypt } from 'better-auth/crypto';
 import { genericOAuth, twoFactor } from 'better-auth/plugins';
 import { eq } from 'drizzle-orm';
-import nodemailer from 'nodemailer';
 import type { Config, OidcConfig } from '../config.js';
 import { OIDC_PROVIDER_ID } from '../config.js';
 import type { Db } from '../db/client.js';
@@ -28,6 +27,7 @@ import {
   oauthResource,
 } from '../db/schema/oauth.js';
 import { userSettings } from '../db/schema/settings.js';
+import { createMailer } from '../lib/mailer.js';
 import { getInstanceSettings, isAdminAddress } from '../modules/admin/service.js';
 
 /** Access tokens live an hour; a refresh token carries the grant for a week. */
@@ -137,7 +137,7 @@ function oidcPlugin(oidc: OidcConfig) {
  * that entry records the trade and what we hardened around it.
  */
 export function createAuth(config: Config, db: Db) {
-  const mailer = config.SMTP_URL ? nodemailer.createTransport(config.SMTP_URL) : null;
+  const mailer = createMailer(config);
   const secret = config.BETTER_AUTH_SECRET;
   const oidc = config.oidc;
 

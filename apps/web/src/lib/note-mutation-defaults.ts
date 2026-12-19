@@ -1,5 +1,6 @@
 import type {
   ContentBase,
+  ContentBaseText,
   ContentField,
   CreateNote,
   FullNote,
@@ -56,6 +57,12 @@ export interface ContentVars {
    * is persisted with the outbox and survives a reload.
    */
   base?: ContentBase;
+  /**
+   * The text each `base` hash names, so the server can merge the edit into a
+   * note that moved meanwhile, as Keep does (DECISIONS #75). Captured and
+   * inherited together with `base`.
+   */
+  baseText?: ContentBaseText;
 }
 
 export interface NoteLabelVars {
@@ -150,6 +157,15 @@ export function captureBase(
   vars: ContentVars,
   { inheritOnly = false }: { inheritOnly?: boolean } = {},
 ): ContentBase {
+  return captureBaseWithText(qc, vars, { inheritOnly }).base;
+}
+
+/** `captureBase`, plus the text each hash was taken from (DECISIONS #75). */
+export function captureBaseWithText(
+  qc: QueryClient,
+  vars: ContentVars,
+  { inheritOnly = false }: { inheritOnly?: boolean } = {},
+): { base: ContentBase; baseText: ContentBaseText } {
   const note = qc.getQueryData(notesQuery.queryKey)?.find((n) => n.id === vars.id);
   const createQueued = qc
     .getMutationCache()
@@ -161,18 +177,26 @@ export function captureBase(
         (m.state.variables as { id?: string } | undefined)?.id === vars.id,
     );
   // A note nobody else has seen yet cannot conflict.
-  if (!note || createQueued) return {};
+  if (!note || createQueued) return { base: {}, baseText: {} };
   const earlier = pendingContent(qc, vars.id)
-    .map((m) => m.state.variables?.base)
-    .filter((b): b is ContentBase => b !== undefined);
+    .map((m) => m.state.variables)
+    .filter((v): v is ContentVars => v?.base !== undefined);
   const base: ContentBase = {};
+  const baseText: ContentBaseText = {};
   for (const field of CONTENT_FIELDS) {
     if (vars.patch[field] === undefined) continue;
-    const inherited = earlier.find((b) => b[field] !== undefined)?.[field];
-    if (inherited !== undefined) base[field] = inherited;
-    else if (!inheritOnly) base[field] = contentHash(note[field]);
+    const from = earlier.find((v) => v.base?.[field] !== undefined);
+    const inherited = from?.base?.[field];
+    if (inherited !== undefined) {
+      base[field] = inherited;
+      const text = from?.baseText?.[field];
+      if (text !== undefined) baseText[field] = text;
+    } else if (!inheritOnly) {
+      base[field] = contentHash(note[field]);
+      baseText[field] = note[field];
+    }
   }
-  return base;
+  return { base, baseText };
 }
 
 /**
@@ -199,6 +223,8 @@ function coalesce(qc: QueryClient, vars: ContentVars): PatchNoteContent {
     const base = vars.base[field];
     if (next && base !== undefined && next.base?.[field] === undefined) {
       next.base = { ...next.base, [field]: base };
+      const text = vars.baseText?.[field];
+      if (text !== undefined) next.baseText = { ...next.baseText, [field]: text };
     }
   }
   return send;
@@ -306,9 +332,6 @@ function refire(queryClient: QueryClient, mutationKey: readonly string[], variab
   void observer.mutate(variables).catch(() => undefined);
 }
 
-/** One conflict notice per note per page: a replay can carry several writes. */
-const conflictToasted = new Set<string>();
-
 export function registerNoteMutationDefaults(queryClient: QueryClient) {
   registerNotesOverlay(overlayPendingWrites);
 
@@ -385,16 +408,20 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
             updatedAt: n?.updatedAt ?? new Date().toISOString(),
           };
         }
-        const base = vars.base
-          ? Object.fromEntries(
-              CONTENT_FIELDS.filter(
-                (f) => send[f] !== undefined && vars.base?.[f] !== undefined,
-              ).map((f) => [f, vars.base?.[f]]),
-            )
-          : undefined;
+        const fields = CONTENT_FIELDS.filter(
+          (f) => send[f] !== undefined && vars.base?.[f] !== undefined,
+        );
+        const base = Object.fromEntries(fields.map((f) => [f, vars.base?.[f]]));
+        const baseText = Object.fromEntries(
+          fields
+            .filter((f) => vars.baseText?.[f] !== undefined)
+            .map((f) => [f, vars.baseText?.[f]]),
+        );
         return apiNotes.patchNoteContent(
           vars.id,
-          base && Object.keys(base).length > 0 ? { ...send, base } : send,
+          fields.length > 0
+            ? { ...send, base, ...(Object.keys(baseText).length > 0 ? { baseText } : {}) }
+            : send,
         );
       }),
     onMutate: (vars: ContentVars) => {
@@ -405,8 +432,11 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
       // after reconnecting): it inherits their base, so the check is made on
       // the final text whichever of them reaches the server first.
       if (!vars.base) {
-        const base = captureBase(queryClient, vars, { inheritOnly: onlineManager.isOnline() });
+        const { base, baseText } = captureBaseWithText(queryClient, vars, {
+          inheritOnly: onlineManager.isOnline(),
+        });
         if (Object.keys(base).length > 0) vars.base = base;
+        if (Object.keys(baseText).length > 0) vars.baseText = baseText;
       }
       apply(noteMutationKeys.patchContent, vars);
       return { sentAt: Date.now() };
@@ -433,17 +463,12 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
         title: result.title,
         bodyHtml: result.bodyHtml,
       });
-      const conflicts = result.conflicts ?? [];
-      if (conflicts.length > 0) {
-        dropDraftFields(result.id, conflicts);
-        if (!conflictToasted.has(result.id)) {
-          conflictToasted.add(result.id);
-          useSnackbarStore.getState().show({
-            message: i18n.t('common:editConflict'),
-            durationMs: 10_000,
-          });
-        }
-      }
+      // Merged with another device's edit (Keep's rule, DECISIONS #75): the
+      // server's text above already holds this device's words, so the local
+      // draft of those fields has nothing left to restore. No notice: Keep
+      // shows none.
+      const merged = result.merged ?? [];
+      if (merged.length > 0) dropDraftFields(result.id, merged);
     },
     onError: (_e, vars: ContentVars) => {
       saveFailedToast(() => refire(queryClient, noteMutationKeys.patchContent, vars));

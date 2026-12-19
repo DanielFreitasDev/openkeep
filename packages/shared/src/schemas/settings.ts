@@ -45,6 +45,14 @@ export const zUserSettings = z.object({
   reminderAfternoon: zTimeHHMM,
   reminderEvening: zTimeHHMM,
   timezone: z.string().nullable(),
+  /**
+   * The interface language last used on this account (a BCP 47 tag the web app
+   * ships). Mirrored by the client so the server writes mail in it; null = en.
+   */
+  language: z
+    .string()
+    .regex(/^[a-z]{2}(-[A-Z]{2})?$/)
+    .nullable(),
   viewMode: zViewMode,
   noteSort: zNoteSort,
   /** Sidebar shortcuts, in the order they were saved (newest last). */

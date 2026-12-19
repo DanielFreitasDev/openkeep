@@ -24,6 +24,8 @@ interface DraftField {
    * written before it existed, which fall back to comparing timestamps.
    */
   base?: string;
+  /** The text `base` was taken from, so the server can merge (DECISIONS #75). */
+  baseText?: string;
 }
 
 export interface DraftItemRow {
@@ -115,7 +117,17 @@ export function saveNoteDraftFields(
     const baseValue = baseValues[field];
     const base =
       existing?.base ?? (typeof baseValue === 'string' ? contentHash(baseValue) : undefined);
-    draft.fields[field] = { value, at: now, ...(base ? { base } : {}) };
+    const baseText = existing
+      ? existing.baseText
+      : typeof baseValue === 'string'
+        ? baseValue
+        : undefined;
+    draft.fields[field] = {
+      value,
+      at: now,
+      ...(base ? { base } : {}),
+      ...(base && baseText !== undefined ? { baseText } : {}),
+    };
   }
   draft.savedAt = now;
   safeSet(NOTE_PREFIX + noteId, draft);

@@ -91,10 +91,10 @@ test('bulk reminder: one preset sets both notes, one delete clears both', async 
   await page.getByRole('menuitem', { name: 'Tomorrow' }).click();
 
   const chipOne = cardRootByTitle(page, 'Remind one').getByRole('button', {
-    name: 'Edit reminder',
+    name: /^Task set for /,
   });
   const chipTwo = cardRootByTitle(page, 'Remind two').getByRole('button', {
-    name: 'Edit reminder',
+    name: /^Task set for /,
   });
   await expect(chipOne).toBeVisible();
   await expect(chipTwo).toBeVisible();
@@ -145,7 +145,7 @@ test.describe('phone-sized', () => {
     await page.getByRole('menuitem', { name: 'Remind me' }).click();
     await page.getByRole('menuitem', { name: 'Tomorrow' }).click();
     await expect(
-      cardRootByTitle(page, 'Phone note').getByRole('button', { name: 'Edit reminder' }),
+      cardRootByTitle(page, 'Phone note').getByRole('button', { name: /^Task set for / }),
     ).toBeVisible();
   });
 });

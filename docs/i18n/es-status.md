@@ -14,6 +14,7 @@ Legend: **K** = believed to be Keep's wording (verify). **F** = free translation
 
 ## shell
 - **K**: `navNotes` "Notas", `navReminders` "Recordatorios", `navArchive` "Archivo", `navTrash` "Papelera", `editLabels`/`editLabelsTip` "Editar etiquetas", `navArchiveTip` "Archivadas", `searchPlaceholder` "Buscar", `searchLabel` "Búsqueda", `refresh` "Actualizar", `gridView`/`listView`, `settings` "Ajustes", `keyboardShortcuts` "Combinaciones de teclas", `sendFeedback` "Enviar comentarios", `signOut` "Cerrar sesión", `help` "Ayuda", `appDownloads`, `openSourceLicenses`, `enableDarkTheme`/`disableDarkTheme`, `mainMenu`, `goBack`.
+- **K, wording not read off Keep in any language**: `skipToMain` "Saltar al contenido principal" (A11Y-05; the Help Center names a skip-to-main-content link without quoting it).
 - **F**: `navTemplates`, sort options, `createText`…`createRecording`, `importExport`, `apiTokens`, `webhooks`, `administration`, `openkeepExtras`, `account`, `emptyView`.
 
 ## common
@@ -24,6 +25,7 @@ Legend: **K** = believed to be Keep's wording (verify). **F** = free translation
 
 ## editor
 - **K**: `titlePlaceholder` "Título", `notePlaceholder` "Nota", `edited` "Editada: {{time}}", `formattingOptions` "Opciones de formato", `formatH1`…`formatH3` "Encabezado N", `formatNormal` "Normal", `formatBold` "Negrita", `formatItalic` "Cursiva", `formatUnderline` "Subrayado", `formatStrike` "Tachado", `formatClear` "Borrar formato", `versionHistory` "Historial de versiones", `versionHistoryHint`, `currentVersion` "Versión actual", `dismiss`, `listItemPlaceholder` "Elemento de lista", `completedItems_*` "elemento(s) completado(s)", `addToNote`, `takePhoto`, `addDrawing`, `recordAudio` (verify each), `showCheckboxes`/`hideCheckboxes` "Mostrar/Ocultar casillas de verificación", `uncheckAllItems`, `deleteCheckedItems`, `deleteItem`, `dragItem`, `tipIndent`, `tipGotIt`, `micDenied`, `recordingFailed`.
+- **K, Spanish not read off Keep** (A11Y-05; the Help Center's screen-reader guide documents only the English "Checkboxes shown" / "Checkboxes hidden"): `checkboxesShown` "Casillas de verificación mostradas", `checkboxesHidden` "Casillas de verificación ocultas".
 - **F**: tables, find in note, markdown download, print, note linking and mentions, word/character counts, `keepCheckedItems`.
 
 ## labels
@@ -31,7 +33,8 @@ Legend: **K** = believed to be Keep's wording (verify). **F** = free translation
 - **F**: nesting/ordering, emoji and colour styling, `labelNote`/`labelNotes`.
 
 ## reminders
-- **K**: `addReminder` "Recordarme", `editReminder`, `deleteReminder`, `laterToday` "Más tarde hoy", `tomorrow` "Mañana", `nextWeek`, `pickDateTime`, `repeat` "Repetir", recurrence names, `emptyState`, `slot*` (Mañana/Tarde/Noche), `savedHere`, `addDate`, `addTime`.
+- **K**: `addReminder` "Recordarme", `deleteReminder`, `laterToday` "Más tarde hoy", `tomorrow` "Mañana", `nextWeek`, `pickDateTime`, `repeat` "Repetir", recurrence names, `emptyState`, `slot*` (Mañana/Tarde/Noche), `savedHere`, `addDate`, `addTime`.
+- **K, Spanish not read off Keep** (REM-02, measured in English and Portuguese on 2026-12-19): the task chip `taskSetFor` "Tarea programada para {{when}}", its × `deleteTask` "Eliminar tarea" and `deleteTaskFor` "Eliminar tarea de {{title}}".
 - **F**: `slotNight` "Madrugada", `firedToast`, `remindLater`, `repeatInterval`/`repeatUnit`, `previousMonth`/`nextMonth`, `unit*`. The calendar view (an OpenKeep extra, `view*` and `calendar*`) is a free translation too.
 
 ## search
@@ -44,6 +47,7 @@ Legend: **K** = believed to be Keep's wording (verify). **F** = free translation
 
 ## sharing
 - **K**: `title` "Colaboradores", `collaborator` "Colaborador", `emailPlaceholder` "Persona o correo electrónico con quien compartir", `invite` "Compartir", `role_*`.
+- **K, Spanish not read off Keep** (SHARE-02, measured in English and Portuguese on 2026-12-19): the band `sharedFrom` "Compartida por" and Keep's question `pendingTitle` "Se ha compartido esta nota contigo", `pendingBody`, `pendingDelete` "Eliminar nota", `pendingOpen` "Abrir nota", `pendingCancel` "Cancelar". `sharedFromLabel` (the band read out with the card) is **F**.
 - **F**: public link section, `viewOnly`, `shareCount_*`, `ownerBadge`, `leave`, `remove`.
 
 ## shortcuts
@@ -67,7 +71,7 @@ Spanish needs `_one`, `_many` and `_other` (CLDR: `many` covers exact millions, 
 `apps/web/src/i18n/locales.ts` holds Spanish's date patterns: "ayer, 19:11" for yesterday's edits, "Creación: …" for the creation tooltip, "14 mar, 10:00" for history stamps. All **F**; Keep's Spanish forms (for example "Editada: ayer, 19:11", abbreviated months with or without a dot) need checking.
 
 ## Server-side text and the service worker
-The server does not localize: the reset-password email, the calendar feed (calendar name, event summaries) and API error messages are English for every user, Portuguese included. Push notifications carry the note title; the fixed words around it ("Reminder", "OpenKeep reminder") are hard-coded English in `apps/web/src/sw.ts`, outside i18next. Localizing any of these needs a per-user language the server does not store yet, so it is left as a follow-up.
+The server localizes one message: the "Note shared with you" email (SHARE-04) is written in the language the recipient's browser last used (`user_settings.language`, mirrored by the web app). Its Portuguese is Keep's, measured; its English and Spanish (`apps/server/src/modules/sharing/email.ts`) are unverified. Everything else is not localized: the reset-password email, the calendar feed (calendar name, event summaries) and API error messages are English for every user, Portuguese included. Push notifications carry the note title; the fixed words around it ("Reminder", "OpenKeep reminder") are hard-coded English in `apps/web/src/sw.ts`, outside i18next. Localizing any of these needs a per-user language the server does not store yet, so it is left as a follow-up.
 
 ## emailToNote
 - **F**: all strings (an OpenKeep extra Keep does not have), plus `shell:emailToNote`.

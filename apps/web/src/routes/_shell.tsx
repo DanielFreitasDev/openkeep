@@ -6,6 +6,7 @@ import { DrawingScreen } from '../components/drawing/DrawingScreen.js';
 import { MarqueeOverlay } from '../components/grid/MarqueeOverlay.js';
 import { EditLabelsDialog } from '../components/labels/EditLabelsDialog.js';
 import { EditorModal } from '../components/notes/EditorModal.js';
+import { PendingShareDialog } from '../components/notes/PendingShareDialog.js';
 import { PhotoViewer } from '../components/notes/PhotoViewer.js';
 import { UnlockDialog } from '../components/notes/UnlockDialog.js';
 import { SnackbarHost } from '../components/SnackbarHost.js';
@@ -28,6 +29,7 @@ import { useComposeShortcut } from '../hooks/use-compose-shortcut.js';
 import { useDraftRestore } from '../hooks/use-draft-restore.js';
 import { useGoogleReturn } from '../hooks/use-google.js';
 import { useGridAutoScroll } from '../hooks/use-grid-auto-scroll.js';
+import { useLanguageMirror } from '../hooks/use-language-mirror.js';
 import { useKeepCompact } from '../hooks/use-layout.js';
 import { useMarqueeSelection } from '../hooks/use-marquee-selection.js';
 import { useRevealExpiry } from '../hooks/use-protection.js';
@@ -110,13 +112,16 @@ function ShellLayout() {
   useComposeShortcut();
   useRevealExpiry();
   useGoogleReturn();
+  useLanguageMirror();
   return (
     <div className="keep-page min-h-full">
       <TopBar />
       <Sidebar />
       <main
         ref={mainRef}
-        className={`pt-(--topbar-h) transition-[margin] duration-150 motion-reduce:transition-none ${
+        id="main-content"
+        tabIndex={-1}
+        className={`pt-(--topbar-h) outline-none transition-[margin] duration-150 motion-reduce:transition-none ${
           compact ? 'ml-(--rail-w) px-2' : sidebarOpen ? 'md:ml-(--sidebar-w)' : 'md:ml-(--rail-w)'
         }`}
       >
@@ -128,6 +133,7 @@ function ShellLayout() {
       <EditorModal />
       <PhotoViewer />
       <UnlockDialog />
+      <PendingShareDialog />
       <DrawingScreen />
       <SettingsDialog />
       <EditLabelsDialog />

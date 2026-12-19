@@ -17,6 +17,7 @@ function toDto(row: SettingsRow): UserSettings {
     reminderAfternoon: row.reminderAfternoon,
     reminderEvening: row.reminderEvening,
     timezone: row.timezone,
+    language: row.language,
     viewMode: row.viewMode as UserSettings['viewMode'],
     noteSort: row.noteSort as UserSettings['noteSort'],
     savedSearches: row.savedSearches,

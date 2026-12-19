@@ -89,8 +89,16 @@ const EnvSchema = z.object({
     .string()
     .optional()
     .transform((v) => v === 'true'),
+  /**
+   * Outbound mail: password resets and the "Note shared with you" message to a
+   * new collaborator. Unset = the instance sends no mail at all.
+   */
   SMTP_URL: z.string().optional(),
   SMTP_FROM: z.string().optional(),
+  /** Opening the SMTP connection, including DNS and the server's greeting. */
+  SMTP_CONNECT_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(300).default(10),
+  /** Waiting for the SMTP server's answer to a command already sent. */
+  SMTP_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(600).default(30),
   VAPID_PUBLIC_KEY: z.string().optional(),
   VAPID_PRIVATE_KEY: z.string().optional(),
   VAPID_SUBJECT: z.string().optional(),

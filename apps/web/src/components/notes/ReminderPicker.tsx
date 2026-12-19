@@ -75,6 +75,8 @@ interface ReminderPickerProps {
   onApply: (body: SetReminder) => void;
   onDelete: () => void;
   onDone: () => void;
+  /** Keep's chip opens "Pick date & time" directly; the bell opens the menu. */
+  initialView?: 'menu' | 'pick';
 }
 
 /** Keep's reminder box: square, a 1px 20% rule round it and the menu shadow. */
@@ -90,8 +92,14 @@ const boxClass =
  * and "Salvar". Controlled, so the composer can hold a reminder before the
  * note exists.
  */
-export function ReminderPicker({ reminder, onApply, onDelete, onDone }: ReminderPickerProps) {
-  const [view, setView] = useState<'menu' | 'pick'>('menu');
+export function ReminderPicker({
+  reminder,
+  onApply,
+  onDelete,
+  onDone,
+  initialView = 'menu',
+}: ReminderPickerProps) {
+  const [view, setView] = useState<'menu' | 'pick'>(initialView);
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const apply = (date: Date, rule = '') => {
     void requestPushPermission();
@@ -138,7 +146,10 @@ function ReminderMenu({
   const tomorrow = at(new Date(now.getTime() + 86_400_000), morning);
   const nextWeek = at(nextMonday(now), morning);
   const time = (d: Date) =>
-    new Intl.DateTimeFormat(i18n.language, { hour: '2-digit', minute: '2-digit' }).format(d);
+    new Intl.DateTimeFormat(i18n.language, {
+      hour: clockHour(i18n.language),
+      minute: '2-digit',
+    }).format(d);
   const weekdayTime = (d: Date) =>
     `${new Intl.DateTimeFormat(i18n.language, { weekday: 'short' }).format(d)}, ${time(d)}`;
 
@@ -206,6 +217,17 @@ function MenuRow({
 }
 
 type Dropdown = 'date' | 'time' | 'repeat' | null;
+
+/**
+ * Keep writes "8:00 AM" on a 12-hour clock and "08:00" on a 24-hour one
+ * (REM-02; the reminder menu measured in pt-BR): the hour is padded only
+ * where there is no AM/PM to read it by.
+ */
+function clockHour(lang: string): 'numeric' | '2-digit' {
+  return new Intl.DateTimeFormat(lang, { hour: 'numeric' }).resolvedOptions().hour12
+    ? 'numeric'
+    : '2-digit';
+}
 
 function ReminderPick({
   reminder,
@@ -292,7 +314,7 @@ function ReminderPick({
             customTime
               ? ''
               : new Intl.DateTimeFormat(i18n.language, {
-                  hour: '2-digit',
+                  hour: clockHour(i18n.language),
                   minute: '2-digit',
                 }).format(at(day, clock))
           }
@@ -315,7 +337,7 @@ function ReminderPick({
               key={s.key}
               label={t(s.key)}
               value={new Intl.DateTimeFormat(i18n.language, {
-                hour: '2-digit',
+                hour: clockHour(i18n.language),
                 minute: '2-digit',
               }).format(at(day, s.time))}
               onClick={() => {
@@ -541,7 +563,15 @@ function Calendar({ value, onPick }: { value: Date; onPick: (d: Date) => void })
 }
 
 /** The picker wired to a persisted note's reminder mutations. */
-export function NoteReminderPicker({ note, onDone }: { note: FullNote; onDone: () => void }) {
+export function NoteReminderPicker({
+  note,
+  onDone,
+  initialView,
+}: {
+  note: FullNote;
+  onDone: () => void;
+  initialView?: 'menu' | 'pick';
+}) {
   const m = useReminderMutations();
   return (
     <ReminderPicker
@@ -549,6 +579,7 @@ export function NoteReminderPicker({ note, onDone }: { note: FullNote; onDone: (
       onApply={(body) => m.set.mutate({ noteId: note.id, body })}
       onDelete={() => m.remove.mutate(note.id)}
       onDone={onDone}
+      initialView={initialView}
     />
   );
 }

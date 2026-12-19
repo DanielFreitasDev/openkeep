@@ -19,6 +19,7 @@ import {
   itemsToBulletHtml,
   itemToMarkdown,
   LIMITS,
+  mergeText,
   noteToMarkdown,
   positionBefore,
   positionsBetween,
@@ -132,6 +133,7 @@ function toFullNote(
     color: member.color as FullNote['color'],
     background: member.background as FullNote['background'],
     position: member.position,
+    pendingShareAt: member.pendingShareAt ? member.pendingShareAt.toISOString() : null,
     trashedAt: note.trashedAt ? note.trashedAt.toISOString() : null,
     createdAt: note.createdAt.toISOString(),
     updatedAt: note.updatedAt.toISOString(),
@@ -616,7 +618,11 @@ export async function patchNoteContent(
       incoming.bodyHtml = derived.bodyHtml;
     }
 
-    const conflicts: ContentField[] = [];
+    // Offline writes carry the server version they were made on. When the
+    // server has moved since, the device's edit is merged into what is there
+    // (DECISIONS #75, Keep's observed rule): different parts both apply, the
+    // same part keeps both texts, the device's first.
+    const merged: ContentField[] = [];
     if (patch.base && Object.keys(patch.base).length > 0) {
       // Compare-and-set: hold the row so a write landing between the check
       // and the update cannot slip past it.
@@ -626,54 +632,71 @@ export async function patchNoteContent(
         const base = patch.base[field];
         const value = incoming[field];
         if (base === undefined || value === undefined) continue;
-        // Already there (a replay, or both devices typed the same thing): no
-        // conflict, nothing to preserve.
+        // Already there (a replay, or both devices typed the same thing).
         if (note[field] === value) continue;
-        if (contentHash(note[field]) !== base) conflicts.push(field);
+        if (contentHash(note[field]) === base) continue;
+        // The base text, when it is the one the hash names; otherwise (an
+        // older client) nothing is known in common and both texts are kept.
+        const sentBase = patch.baseText?.[field];
+        const baseText =
+          sentBase !== undefined && contentHash(sentBase) === base
+            ? field === 'bodyHtml'
+              ? deriveContent(sentBase).bodyHtml
+              : sentBase
+            : '';
+        const result = mergeText(baseText, note[field], value);
+        incoming[field] = result.text;
+        merged.push(field);
       }
     }
 
-    if (conflicts.length > 0) {
-      // Keep both (DECISIONS #63): what the server has now becomes a version,
-      // then the device's version of the note goes on top of it, so "Version
-      // history" holds the text that did not win. The live note keeps the
-      // server's text for the conflicting fields.
+    if (merged.length > 0) {
+      // Version history keeps both states the merge started from: what the
+      // server had, then the device's own version, before the merged text.
       await maybeSnapshot(tx, note, userId, { force: true });
       const items = (await loadItems(tx, [note.id])).get(note.id) ?? [];
       await snapshotVersion(
         tx,
         {
           ...note,
-          title: incoming.title ?? note.title,
-          bodyHtml: incoming.bodyHtml ?? note.bodyHtml,
+          title: merged.includes('title') ? (patch.title ?? note.title) : note.title,
+          bodyHtml: merged.includes('bodyHtml')
+            ? (derived?.bodyHtml ?? note.bodyHtml)
+            : note.bodyHtml,
         },
         items,
         userId,
       );
+      if (merged.includes('bodyHtml') && incoming.bodyHtml !== undefined) {
+        try {
+          derived = deriveContent(incoming.bodyHtml);
+        } catch {
+          // Both texts together are past the length limit: the server's stays
+          // live, and the device's is the version just filed above.
+          derived = null;
+        }
+      }
     } else {
       await maybeSnapshot(tx, note, userId);
     }
 
     const update: Partial<typeof notes.$inferInsert> = {};
-    if (incoming.title !== undefined && !conflicts.includes('title')) update.title = incoming.title;
-    if (derived && !conflicts.includes('bodyHtml')) Object.assign(update, derived);
+    if (incoming.title !== undefined) update.title = incoming.title.slice(0, LIMITS.noteTitleMax);
+    if (derived) Object.assign(update, derived);
 
-    let u = note;
-    if (Object.keys(update).length > 0 || conflicts.length === 0) {
-      const [updated] = await tx
-        .update(notes)
-        .set({ ...update, lastEditedBy: userId })
-        .where(eq(notes.id, noteId))
-        .returning();
-      u = updated!;
-    }
+    const [updated] = await tx
+      .update(notes)
+      .set({ ...update, lastEditedBy: userId })
+      .where(eq(notes.id, noteId))
+      .returning();
+    const u = updated!;
     return {
       id: u.id,
       title: u.title,
       bodyHtml: u.bodyHtml,
       hasLinks: u.hasLinks,
       updatedAt: u.updatedAt.toISOString(),
-      ...(conflicts.length > 0 ? { conflicts } : {}),
+      ...(merged.length > 0 ? { merged } : {}),
     };
   });
 }
@@ -704,6 +727,7 @@ export async function patchNoteState(
     color: m.color as NoteStateResult['color'],
     background: m.background as NoteStateResult['background'],
     position: m.position,
+    pendingShareAt: m.pendingShareAt ? m.pendingShareAt.toISOString() : null,
   };
 }
 

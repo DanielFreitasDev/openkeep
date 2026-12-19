@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Client } from '../src/lib/api';
-import { type ClipDeps, requireReady, saveClip } from '../src/lib/clip';
+import {
+  type ClipDeps,
+  requireReady,
+  saveBlankNote,
+  saveClip,
+  saveImageClip,
+} from '../src/lib/clip';
 import { ClipError } from '../src/lib/errors';
+import { ImageUnavailable } from '../src/lib/image';
 
 const SETTINGS = { origin: 'https://keep.example.com', token: `okp_${'a'.repeat(43)}` };
 const NOTE_ID = '0195e5f0-1111-7222-8333-444455556666';
@@ -16,6 +23,7 @@ function setup({
     listLabels: vi.fn(async () => []),
     createNote: vi.fn(async () => ({ id: NOTE_ID, title: 'T' })),
     attachLabel: vi.fn(async () => undefined),
+    uploadImage: vi.fn(async () => undefined),
     ...client,
   };
   const deps: ClipDeps = {
@@ -100,5 +108,92 @@ describe('saveClip', () => {
     await expect(saveClip(input, 'label-1', deps)).rejects.toMatchObject({ code: 'unauthorized' });
     expect(client.attachLabel).not.toHaveBeenCalled();
     expect(deps.rememberLabel).not.toHaveBeenCalled();
+  });
+});
+
+describe('saveImageClip', () => {
+  const imageInput = {
+    title: 'Page',
+    url: 'https://e.com/a',
+    imageUrl: 'https://cdn.e.com/pic.png',
+  };
+  const image = { bytes: new Uint8Array([1, 2, 3]), mime: 'image/png', name: 'pic.png' };
+
+  it('creates the note with the page link and uploads the image as its attachment', async () => {
+    const { deps, client } = setup();
+    const result = await saveImageClip(imageInput, async () => image, deps);
+    expect(client.createNote).toHaveBeenCalledWith({
+      title: 'Page',
+      bodyHtml: '<p><a href="https://e.com/a">https://e.com/a</a></p>',
+    });
+    expect(client.uploadImage).toHaveBeenCalledWith(NOTE_ID, image);
+    expect(result).toMatchObject({ noteId: NOTE_ID, imageAttached: true, imageWarning: null });
+  });
+
+  it('still saves the note, linking the image, when its bytes cannot be had', async () => {
+    const { deps, client } = setup();
+    const result = await saveImageClip(
+      imageInput,
+      async () => {
+        throw new ImageUnavailable('unreachable', 'the website does not let the extension read it');
+      },
+      deps,
+    );
+    expect(client.uploadImage).not.toHaveBeenCalled();
+    expect(client.createNote).toHaveBeenCalledWith({
+      title: 'Page',
+      bodyHtml:
+        '<p><a href="https://e.com/a">https://e.com/a</a></p><p><a href="https://cdn.e.com/pic.png">https://cdn.e.com/pic.png</a></p>',
+    });
+    expect(result.imageAttached).toBe(false);
+    expect(result.imageWarning).toContain('does not let the extension read it');
+    expect(result.imageWarning).toContain('links to it instead');
+  });
+
+  it('reports an upload the instance refused, keeping the note', async () => {
+    const { deps } = setup({
+      client: {
+        uploadImage: vi.fn(async () => {
+          throw new ClipError('quota', 'Your storage quota is full.', 413);
+        }),
+      },
+    });
+    const result = await saveImageClip(imageInput, async () => image, deps);
+    expect(result.noteId).toBe(NOTE_ID);
+    expect(result.imageAttached).toBe(false);
+    expect(result.imageWarning).toBe(
+      'The note was saved, but the image could not be attached: Your storage quota is full.',
+    );
+  });
+
+  it('does not touch the instance when it is not set up', async () => {
+    const { deps, client } = setup({ settings: null });
+    const getImage = vi.fn(async () => image);
+    await expect(saveImageClip(imageInput, getImage, deps)).rejects.toMatchObject({
+      code: 'not_configured',
+    });
+    expect(getImage).not.toHaveBeenCalled();
+    expect(client.createNote).not.toHaveBeenCalled();
+  });
+});
+
+describe('saveBlankNote', () => {
+  it('creates a note from what was typed, with no page link', async () => {
+    const { deps, client } = setup();
+    const result = await saveBlankNote({ title: 'Idea', text: 'first\n\nsecond' }, 'label-1', deps);
+    expect(client.createNote).toHaveBeenCalledWith({
+      title: 'Idea',
+      bodyHtml: '<p>first</p><p>second</p>',
+    });
+    expect(client.attachLabel).toHaveBeenCalledWith(NOTE_ID, 'label-1');
+    expect(result.noteId).toBe(NOTE_ID);
+  });
+
+  it('never creates an empty note', async () => {
+    const { deps, client } = setup();
+    await expect(saveBlankNote({ title: '  ', text: '\n ' }, null, deps)).rejects.toMatchObject({
+      code: 'invalid_note',
+    });
+    expect(client.createNote).not.toHaveBeenCalled();
   });
 });

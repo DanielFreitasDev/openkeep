@@ -25,6 +25,7 @@ import { useHideCheckboxes } from '../../hooks/use-hide-checkboxes.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
 import { usePrintNote } from '../../hooks/use-print-note.js';
 import { useProtectionMutations, useRevealed } from '../../hooks/use-protection.js';
+import { formatEdited } from '../../lib/dates.js';
 import { downloadNoteMarkdown } from '../../lib/download-markdown.js';
 import { setEditorOrigin } from '../../lib/editor-origin.js';
 import { focusNoteCard, noteCardRects } from '../../lib/note-focus.js';
@@ -49,6 +50,7 @@ import { NoteReminderChip } from './ReminderChip.js';
 import { NoteReminderPicker } from './ReminderPicker.js';
 import { HighlightedText } from './SearchHighlight.js';
 import { NoteShareDialog } from './ShareDialog.js';
+import { isPendingShare, SharedFromBand } from './SharedFromBand.js';
 import { VersionHistoryDialog } from './VersionHistoryDialog.js';
 
 /** Arrow keys steer the roving tab stop; j/k (global) stay reading order. */
@@ -84,7 +86,7 @@ export const NoteCard = memo(function NoteCard({
   /** False on every card but the grid's single tab stop (see NotesGrid). */
   roving?: boolean;
 }) {
-  const { t } = useTranslation('notes');
+  const { t, i18n } = useTranslation('notes');
   const navigate = useNavigate();
   const m = useNoteMutations();
   const noteFromTemplate = useNoteFromTemplate();
@@ -103,6 +105,7 @@ export const NoteCard = memo(function NoteCard({
   const isFocused = useUiStore((s) => s.focusedNoteId === note.id);
   const setFocusedNoteId = useUiStore((s) => s.setFocusedNoteId);
   const setUnlockPrompt = useUiStore((s) => s.setUnlockPrompt);
+  const setPendingSharePrompt = useUiStore((s) => s.setPendingSharePrompt);
   const revealed = useRevealed();
   const protection = useProtectionMutations();
   const isOpenInEditor = useUiStore((s) => s.openEditorNoteId === note.id);
@@ -123,6 +126,14 @@ export const NoteCard = memo(function NoteCard({
    * and drag stay: they are about the card, not about what it says.
    */
   const hidden = note.locked && !revealed;
+  const pendingShare = isPendingShare(note);
+  const pendingShareLabel =
+    pendingShare && note.pendingShareAt
+      ? t('sharing:sharedFromLabel', {
+          email: note.collaborators.find((c) => c.role === 'owner')?.email ?? '',
+          time: formatEdited(note.pendingShareAt, i18n.language),
+        })
+      : '';
   /** Shared content only; pin, color, labels and reminder stay mine. */
   const canEdit = canEditContent(note) && !hidden;
 
@@ -166,6 +177,11 @@ export const NoteCard = memo(function NoteCard({
       setUnlockPrompt(note.id);
       return;
     }
+    // A note just shared with me asks Keep's safety question first.
+    if (pendingShare) {
+      setPendingSharePrompt(note.id);
+      return;
+    }
     // The editor morphs open from this card's rect (the masonry wrapper owns
     // the real footprint, the card root is its only child).
     const source = rootRef.current?.closest('[data-note-id]') ?? rootRef.current;
@@ -190,7 +206,7 @@ export const NoteCard = memo(function NoteCard({
       data-selected={isSelected || undefined}
       data-editor-open={isOpenInEditor || undefined}
       data-note-color={note.color}
-      className={`group relative flex flex-col rounded-lg border transition-[background,border,opacity,box-shadow,transform] duration-[218ms] ease-[ease] max-md:select-none max-md:rounded-xl ${
+      className={`group relative flex flex-col rounded-lg border ${pendingShare ? 'min-h-[178px]' : ''} transition-[background,border,opacity,box-shadow,transform] duration-[218ms] ease-[ease] max-md:select-none max-md:rounded-xl ${
         // Keep marks a selected card with a 2px dark edge inside its own box:
         // the border turns dark and an outline doubles it from within.
         isSelected
@@ -234,6 +250,7 @@ export const NoteCard = memo(function NoteCard({
         data-card-open=""
         tabIndex={roving ? 0 : -1}
         aria-label={hidden ? t('protectedNote') : note.title || t('openNote')}
+        aria-describedby={pendingShareLabel ? `shared-from-${note.id}` : undefined}
         onClick={openEditor}
         // Tab into the grid adopts the tab stop; a mouse click must not, or
         // every closed editor would leave its card wearing the focus ring.
@@ -270,6 +287,12 @@ export const NoteCard = memo(function NoteCard({
       />
 
       <NoteBackgroundArt background={note.background} />
+      <SharedFromBand note={note} />
+      {pendingShareLabel && (
+        <span id={`shared-from-${note.id}`} className="sr-only">
+          {pendingShareLabel}
+        </span>
+      )}
 
       {/* Lets the pointer through to the open control; its controls take it back. */}
       <div className="pointer-events-none relative min-h-[56px] rounded-t-lg max-md:rounded-t-xl">
@@ -382,7 +405,7 @@ export const NoteCard = memo(function NoteCard({
         <LinkPreviewChips note={note} />
         <NoteReminderChip note={note} />
         <NoteLabelChips note={note} />
-        {note.collaborators.length > 1 && (
+        {note.collaborators.length > 1 && !pendingShare && (
           <ul className="flex gap-1 px-3 pb-1.5" aria-label={t('sharing:sharedWith')}>
             {note.collaborators.slice(0, 4).map((c) => (
               <li

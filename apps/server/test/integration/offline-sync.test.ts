@@ -8,8 +8,9 @@ import type { TestApp } from './harness.js';
 import { createTestApp } from './harness.js';
 
 /**
- * The server half of the local-first client (DECISIONS #63): a content write
- * that waited offline names the version it was made on, and an upload that
+ * The server half of the local-first client (DECISIONS #63, #75): a content
+ * write that waited offline names the version it was made on (and is merged
+ * into a note that moved meanwhile), and an upload that
  * waited offline names its attachment, so neither a moved note nor a retried
  * request can lose or duplicate anything.
  */
@@ -77,84 +78,110 @@ describe('offline sync', () => {
     return (res.json() as FullNote[]).find((n) => n.id === id)!;
   };
 
-  describe('content conflicts', () => {
+  describe('content conflicts (merged, DECISIONS #75)', () => {
     it('applies a write whose base still matches the server', async () => {
       const n = await create({ title: 'Base', bodyHtml: '<p>server</p>' });
       const res = await patch(n.id, {
         bodyHtml: '<p>offline edit</p>',
         base: { bodyHtml: contentHash(n.bodyHtml) },
+        baseText: { bodyHtml: n.bodyHtml },
       });
       expect(res.statusCode).toBe(200);
       const result = res.json() as NoteContentResult;
       expect(result.bodyHtml).toBe('<p>offline edit</p>');
-      expect(result.conflicts).toBeUndefined();
+      expect(result.merged).toBeUndefined();
     });
 
-    it('keeps the server text and files the device text in version history when the base moved', async () => {
-      const n = await create({ title: 'Shared', bodyHtml: '<p>original</p>' });
-      const seenByDevice = contentHash(n.bodyHtml);
-      // Another device saves first.
-      expect((await patch(n.id, { bodyHtml: '<p>from the phone</p>' })).statusCode).toBe(200);
+    it('merges edits to different parts of the text, as Keep does', async () => {
+      const n = await create({ title: 'Probe', bodyHtml: '<p>OKP conflict probe</p>' });
+      const base = { bodyHtml: contentHash(n.bodyHtml) };
+      const baseText = { bodyHtml: n.bodyHtml };
+      // Another device appends online first.
+      await patch(n.id, { bodyHtml: '<p>OKP conflict probe version B</p>' });
 
       const res = await patch(n.id, {
-        bodyHtml: '<p>from the laptop</p>',
-        base: { bodyHtml: seenByDevice },
+        bodyHtml: '<p>version AOKP conflict probe</p>',
+        base,
+        baseText,
       });
       expect(res.statusCode).toBe(200);
       const result = res.json() as NoteContentResult;
-      expect(result.conflicts).toEqual(['bodyHtml']);
-      expect(result.bodyHtml).toBe('<p>from the phone</p>');
-      expect((await getNote(n.id)).bodyHtml).toBe('<p>from the phone</p>');
+      expect(result.merged).toEqual(['bodyHtml']);
+      expect(result.bodyHtml).toBe('<p>version AOKP conflict probe version B</p>');
+      expect((await getNote(n.id)).bodyHtml).toBe('<p>version AOKP conflict probe version B</p>');
+    });
 
-      // Both texts survive: the winner as it stood, and the loser on top.
+    it('keeps both texts, the device first, when both rewrote the same part', async () => {
+      const n = await create({ title: 'Shared', bodyHtml: '<p>original</p>' });
+      const base = { bodyHtml: contentHash(n.bodyHtml) };
+      const baseText = { bodyHtml: n.bodyHtml };
+      expect((await patch(n.id, { bodyHtml: '<p>entirely B</p>' })).statusCode).toBe(200);
+
+      const res = await patch(n.id, { bodyHtml: '<p>entirely A</p>', base, baseText });
+      const result = res.json() as NoteContentResult;
+      expect(result.merged).toEqual(['bodyHtml']);
+      expect(result.bodyHtml).toBe('<p>entirely Aentirely B</p>');
+
+      // History holds what the server had and the device's own version.
       const history = await versions(n.id);
       const texts = await Promise.all(history.map((v) => versionText(n.id, v.id)));
-      expect(texts[0]).toContain('from the laptop');
-      expect(texts.some((x) => x.includes('from the phone'))).toBe(true);
+      expect(texts[0]).toContain('entirely A');
+      expect(texts[0]).not.toContain('entirely B');
+      expect(texts.some((x) => x.includes('entirely B') && !x.includes('entirely A'))).toBe(true);
     });
 
-    it('decides per field: a moved title does not block an unmoved body', async () => {
+    it('merges per field: an unmoved body applies as sent', async () => {
       const n = await create({ title: 'Old title', bodyHtml: '<p>old body</p>' });
       const base = { title: contentHash(n.title), bodyHtml: contentHash(n.bodyHtml) };
-      await patch(n.id, { title: 'Phone title' });
+      const baseText = { title: n.title, bodyHtml: n.bodyHtml };
+      await patch(n.id, { title: 'Old title from phone' });
 
       const res = await patch(n.id, {
-        title: 'Laptop title',
+        title: 'Laptop Old title',
         bodyHtml: '<p>laptop body</p>',
         base,
+        baseText,
       });
       const result = res.json() as NoteContentResult;
-      expect(result.conflicts).toEqual(['title']);
-      expect(result.title).toBe('Phone title');
+      expect(result.merged).toEqual(['title']);
+      expect(result.title).toBe('Laptop Old title from phone');
       expect(result.bodyHtml).toBe('<p>laptop body</p>');
-
-      // The preserved version is the laptop's whole note.
-      const [newest] = await versions(n.id);
-      const text = await versionText(n.id, newest!.id);
-      expect(text).toContain('Laptop title');
-      expect(text).toContain('laptop body');
     });
 
-    it('is not a conflict when the server already holds the same text', async () => {
+    it('without the base text (an older client) keeps both texts', async () => {
+      const n = await create({ title: 'Legacy', bodyHtml: '<p>x</p>' });
+      const base = { bodyHtml: contentHash(n.bodyHtml) };
+      await patch(n.id, { bodyHtml: '<p>y</p>' });
+      const result = (
+        await patch(n.id, { bodyHtml: '<p>z</p>', base })
+      ).json() as NoteContentResult;
+      expect(result.merged).toEqual(['bodyHtml']);
+      expect(result.bodyHtml).toBe('<p>z</p><p>y</p>');
+    });
+
+    it('ignores a base text that does not match its hash', async () => {
+      const n = await create({ title: 'Lie', bodyHtml: '<p>one two</p>' });
+      const base = { bodyHtml: contentHash(n.bodyHtml) };
+      await patch(n.id, { bodyHtml: '<p>one two three</p>' });
+      const result = (
+        await patch(n.id, {
+          bodyHtml: '<p>zero one two</p>',
+          base,
+          baseText: { bodyHtml: '<p>something else</p>' },
+        })
+      ).json() as NoteContentResult;
+      expect(result.bodyHtml).toBe('<p>zero one two</p><p>one two three</p>');
+    });
+
+    it('is not a merge when the server already holds the same text', async () => {
       const n = await create({ title: 'Same', bodyHtml: '<p>a</p>' });
       const base = { bodyHtml: contentHash(n.bodyHtml) };
       await patch(n.id, { bodyHtml: '<p>typed on both</p>' });
       const before = (await versions(n.id)).length;
 
       const res = await patch(n.id, { bodyHtml: '<p>typed on both</p>', base });
-      expect((res.json() as NoteContentResult).conflicts).toBeUndefined();
+      expect((res.json() as NoteContentResult).merged).toBeUndefined();
       expect((await versions(n.id)).length).toBe(before);
-    });
-
-    it('leaves the note untouched when every field conflicts', async () => {
-      const n = await create({ title: 'Frozen', bodyHtml: '<p>x</p>' });
-      const base = { bodyHtml: contentHash(n.bodyHtml) };
-      const moved = (await patch(n.id, { bodyHtml: '<p>y</p>' })).json() as NoteContentResult;
-
-      const res = await patch(n.id, { bodyHtml: '<p>z</p>', base });
-      const result = res.json() as NoteContentResult;
-      expect(result.conflicts).toEqual(['bodyHtml']);
-      expect(result.updatedAt).toBe(moved.updatedAt);
     });
 
     it('without a base, the write stays last-writer-wins', async () => {
@@ -162,16 +189,16 @@ describe('offline sync', () => {
       await patch(n.id, { bodyHtml: '<p>2</p>' });
       const res = await patch(n.id, { bodyHtml: '<p>3</p>' });
       expect((res.json() as NoteContentResult).bodyHtml).toBe('<p>3</p>');
-      expect((res.json() as NoteContentResult).conflicts).toBeUndefined();
+      expect((res.json() as NoteContentResult).merged).toBeUndefined();
     });
 
-    it('compares against the sanitized text, so markup the server strips is no conflict', async () => {
+    it('compares against the sanitized text, so markup the server strips is no merge', async () => {
       const n = await create({ title: 'Clean', bodyHtml: '<p>a</p>' });
       const base = { bodyHtml: contentHash(n.bodyHtml) };
       await patch(n.id, { bodyHtml: '<p>b</p>' });
       // Same as the server's text once the script is stripped.
       const res = await patch(n.id, { bodyHtml: '<p>b<script>x</script></p>', base });
-      expect((res.json() as NoteContentResult).conflicts).toBeUndefined();
+      expect((res.json() as NoteContentResult).merged).toBeUndefined();
     });
 
     it('rejects a malformed base', async () => {

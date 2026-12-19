@@ -108,6 +108,13 @@ export const noteMembers = pgTable(
     color: text().notNull().default('default'),
     background: text().notNull().default('none'),
     position: positionText().notNull(),
+    /**
+     * Set when the note was shared with this person and they have not yet
+     * answered Keep's "This note has been shared with you" question: the card
+     * wears the "Shared from" band and opening it asks first. Null for owners
+     * and for everyone who opened (or joined before this existed).
+     */
+    pendingShareAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()

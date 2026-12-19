@@ -91,6 +91,22 @@ const KEEP: Record<string, [en: string | null, pt: string]> = {
   'notes:emptyStateArchive': [null, 'Suas notas arquivadas são exibidas aqui'],
   'labels:emptyLabelView': [null, 'Não há notas com este marcador ainda'],
   'reminders:emptyState': [null, 'As notas com lembretes próximos são exibidas aqui'],
+  // Two accounts sharing one note (SHARE-02, 2026-12-19): the band and the question.
+  'sharing:sharedFrom': ['Shared from', 'Compartilhada por'],
+  'sharing:pendingTitle': [
+    'This note has been shared with you',
+    'Esta nota foi compartilhada com você',
+  ],
+  'sharing:pendingBody': [
+    'The owner of this note is {{email}}. You should only open notes from someone you trust. How would you like to proceed?',
+    'A nota pertence a {{email}}. Só abra notas de pessoas confiáveis. O que você quer fazer?',
+  ],
+  'sharing:pendingDelete': ['Delete note', 'Excluir nota'],
+  'sharing:pendingOpen': ['Open note', 'Abrir nota'],
+  'sharing:pendingCancel': ['Cancel', 'Cancelar'],
+  // The reminder chip (REM-02): English on account 2, Portuguese on account 1.
+  'reminders:taskSetFor': ['Task set for {{when}}', 'Tarefa definida para {{when}}'],
+  'reminders:deleteTask': ['Delete task', 'Excluir tarefa'],
 };
 
 function lookup(lang: 'en' | 'pt-BR', id: string): unknown {

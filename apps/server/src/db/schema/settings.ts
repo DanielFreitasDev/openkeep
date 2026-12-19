@@ -30,6 +30,12 @@ export const userSettings = pgTable(
     reminderEvening: text().notNull().default('18:00'),
     /** IANA timezone for reminder expansion; null = ask client/UTC. */
     timezone: text(),
+    /**
+     * The interface language this account's browser last used (`en`, `pt-BR`,
+     * `es`), mirrored so mail the server sends on the person's behalf — the
+     * "Note shared with you" message — is in their language. Null = English.
+     */
+    language: text(),
     /** grid | list — mirrored from the client so it roams across devices. */
     viewMode: text().notNull().default('grid'),
     /** Grid order: manual (the fractional position) or a client-side view of it. */

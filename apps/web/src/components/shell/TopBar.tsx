@@ -157,6 +157,21 @@ export function TopBar() {
               className={`${compact ? 'mr-1' : 'mx-1'} inline-flex flex-none items-center justify-center rounded-full text-(--k-icon) outline-none hover:bg-(--k-hover) focus-visible:bg-(--k-hover)`}
               onClick={compact ? toggleCompactDrawer : toggleSidebar}
             />
+            {/* Keep's banner, as its screen-reader guide reads it (A11Y-05):
+                the main menu, then a skip-to-main-content link. Out of sight
+                until it holds the focus. Not a fragment link: the address bar
+                is the router's (#home, #NOTE/…), so it moves the focus itself. */}
+            {/* biome-ignore lint/a11y/useValidAnchor: a link is what Keep's banner offers and what a screen reader lists among links; the fragment belongs to the router, so the click moves the focus instead of the address */}
+            <a
+              href="#main-content"
+              onClick={(e) => {
+                e.preventDefault();
+                document.getElementById('main-content')?.focus();
+              }}
+              className="sr-only z-40 rounded bg-surface px-3 py-2 font-medium text-primary text-sm shadow-(--elevation-2) focus:not-sr-only focus:absolute focus:top-2 focus:left-16"
+            >
+              {t('skipToMain')}
+            </a>
             {/* The name runs past its 232px group on a wide bar (OpenKeep is a
                 longer word than Keep); squeezed below 600px it gives way. */}
             <Link

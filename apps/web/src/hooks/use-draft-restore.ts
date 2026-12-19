@@ -1,4 +1,4 @@
-import type { ContentBase, FullNote, PatchNoteContent } from '@openkeep/shared';
+import type { ContentBase, ContentBaseText, FullNote, PatchNoteContent } from '@openkeep/shared';
 import { contentHash } from '@openkeep/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
@@ -118,6 +118,7 @@ export function useDraftRestore() {
 
       const patch: PatchNoteContent = {};
       const base: ContentBase = {};
+      const baseText: ContentBaseText = {};
       for (const field of CONTENT_FIELDS) {
         const entry = draft.fields[field];
         if (!entry) continue;
@@ -126,10 +127,11 @@ export function useDraftRestore() {
           clearAckedDraftFields(id, { [field]: entry.value }, entry.at);
         } else if (entry.base) {
           // The server decides: applied if its copy is still the one this
-          // draft was made on, kept in version history if it moved since.
+          // draft was made on, merged with the other edit if it moved since.
           if (!queuedFields.get(id)?.has(field)) {
             patch[field] = entry.value;
             base[field] = entry.base;
+            if (entry.baseText !== undefined) baseText[field] = entry.baseText;
           }
         } else if (entry.at <= serverAt) {
           // A draft from before bases existed: the older timestamp rule.
@@ -139,7 +141,11 @@ export function useDraftRestore() {
         }
       }
       if (Object.keys(patch).length > 0) {
-        m.patchContent.mutate(Object.keys(base).length > 0 ? { id, patch, base } : { id, patch });
+        m.patchContent.mutate(
+          Object.keys(base).length > 0
+            ? { id, patch, base, ...(Object.keys(baseText).length > 0 ? { baseText } : {}) }
+            : { id, patch },
+        );
         restoring = true;
       }
 

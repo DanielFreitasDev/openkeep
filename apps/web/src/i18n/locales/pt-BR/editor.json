@@ -76,6 +76,8 @@
   "hideCheckboxes": "Ocultar caixas de seleção",
   "addCheckboxes": "Adicionar caixas de seleção",
   "addText": "Adicionar texto",
+  "checkboxesShown": "Caixas de seleção exibidas",
+  "checkboxesHidden": "Caixas de seleção ocultas",
   "uncheckAllItems": "Desmarcar todos os itens",
   "deleteCheckedItems": "Excluir itens marcados",
   "linkNote": "Vincular uma nota",

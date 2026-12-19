@@ -325,8 +325,7 @@ test.describe('with the OpenKeep extras on', () => {
     // Deleting the reminder in the editor clears it from the calendar.
     await moved.click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByRole('button', { name: 'Edit reminder' }).click();
-    await page.getByRole('menuitem', { name: 'Delete reminder' }).click();
+    await dialog.getByRole('button', { name: /^Delete task for / }).click();
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Moved/ })).toHaveCount(0);

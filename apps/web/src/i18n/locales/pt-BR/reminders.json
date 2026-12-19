@@ -1,8 +1,10 @@
 {
   "title": "Lembrete:",
   "addReminder": "Criar lembrete",
-  "editReminder": "Editar lembrete",
   "deleteReminder": "Excluir lembrete",
+  "taskSetFor": "Tarefa definida para {{when}}",
+  "deleteTask": "Excluir tarefa",
+  "deleteTaskFor": "Excluir tarefa de {{title}}",
   "laterToday": "Ainda hoje, mais tarde",
   "tomorrow": "Amanhã",
   "nextWeek": "Próxima semana",

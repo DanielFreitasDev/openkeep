@@ -14,9 +14,10 @@ import {
 } from './note-mutation-defaults.js';
 
 /**
- * The client half of the offline conflict rule (DECISIONS #63) and the outbox
- * writes added for local-first: what a write made offline sends, what it
- * leaves out, and what a conflict does to the cache and the drafts.
+ * The client half of the offline merge rule (DECISIONS #63, #75) and the
+ * outbox writes added for local-first: what a write made offline sends (the
+ * base hash and the base text), what it leaves out, and what a merged answer
+ * does to the cache and the drafts.
  */
 
 const ID = '01920000-0000-7000-8000-0000000000aa';
@@ -139,6 +140,7 @@ describe('note outbox', () => {
     expect(patches()[0]?.body).toEqual({
       bodyHtml: '<p>offline</p>',
       base: { bodyHtml: contentHash('<p>server body</p>') },
+      baseText: { bodyHtml: '<p>server body</p>' },
     });
   });
 
@@ -151,8 +153,16 @@ describe('note outbox', () => {
     await reconnect();
     const bodies = patches().map((p) => p.body);
     expect(bodies).toEqual([
-      { title: 'T2', base: { title: contentHash('Server title') } },
-      { bodyHtml: '<p>three</p>', base: { bodyHtml: contentHash('<p>server body</p>') } },
+      {
+        title: 'T2',
+        base: { title: contentHash('Server title') },
+        baseText: { title: 'Server title' },
+      },
+      {
+        bodyHtml: '<p>three</p>',
+        base: { bodyHtml: contentHash('<p>server body</p>') },
+        baseText: { bodyHtml: '<p>server body</p>' },
+      },
     ]);
     expect(cached()?.bodyHtml).toBe('<p>three</p>');
   });
@@ -168,27 +178,29 @@ describe('note outbox', () => {
     expect(patches()[0]?.body).toEqual({
       bodyHtml: '<p>offline and more</p>',
       base: { bodyHtml: contentHash('<p>server body</p>') },
+      baseText: { bodyHtml: '<p>server body</p>' },
     });
   });
 
-  it('on a conflict: converges on the server text, forgets the draft, says so once', async () => {
+  it('on a merge: takes the merged text, forgets the draft, and says nothing (Keep)', async () => {
     saveNoteDraftFields(ID, { bodyHtml: '<p>mine</p>' }, { bodyHtml: '<p>server body</p>' });
+    expect(readNoteDraft(ID)?.fields.bodyHtml?.baseText).toBe('<p>server body</p>');
     reply = () =>
       json({
         id: ID,
         title: 'Server title',
-        bodyHtml: '<p>from the phone</p>',
+        bodyHtml: '<p>mine</p><p>from the phone</p>',
         hasLinks: false,
         updatedAt: '2026-12-19T01:00:00.000Z',
-        conflicts: ['bodyHtml'],
+        merged: ['bodyHtml'],
       });
     onlineManager.setOnline(false);
     void patchContent({ bodyHtml: '<p>mine</p>' });
     await vi.waitFor(() => expect(cached()?.bodyHtml).toBe('<p>mine</p>'));
     await reconnect();
-    expect(cached()?.bodyHtml).toBe('<p>from the phone</p>');
+    expect(cached()?.bodyHtml).toBe('<p>mine</p><p>from the phone</p>');
     expect(readNoteDraft(ID)).toBeNull();
-    expect(message()).toContain('changed on another device');
+    expect(message()).toBe('');
   });
 
   it('a note created offline carries no base (nobody else can have changed it)', async () => {

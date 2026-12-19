@@ -46,5 +46,12 @@
   "keepLimit": "Límite de colaboradores alcanzado",
   "keepSharingOff": "Compartir está desactivado en tus ajustes",
   "keepFailed": "No se pudo compartir",
-  "keepForgetShort": "Olvidar"
+  "keepForgetShort": "Olvidar",
+  "sharedFrom": "Compartida por",
+  "sharedFromLabel": "Compartida por {{email}}, {{time}}",
+  "pendingTitle": "Se ha compartido esta nota contigo",
+  "pendingBody": "El propietario de esta nota es {{email}}. Solo debes abrir notas de personas de confianza. ¿Qué quieres hacer?",
+  "pendingDelete": "Eliminar nota",
+  "pendingOpen": "Abrir nota",
+  "pendingCancel": "Cancelar"
 }

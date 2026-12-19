@@ -122,6 +122,8 @@ export async function addCollaborator(
       userId: target.id,
       role,
       position: positionBefore(minRow?.min ?? null),
+      // Keep asks the newcomer before opening a note someone else shared.
+      pendingShareAt: new Date(),
     });
 
     return { userId: target.id, email: target.email, name: target.name, role };

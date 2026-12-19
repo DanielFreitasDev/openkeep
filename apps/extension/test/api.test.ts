@@ -62,6 +62,56 @@ describe('requests', () => {
     });
   });
 
+  it('uploads an image as multipart under the same rules, with no JSON content type', async () => {
+    const fetchMock = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) =>
+      json({ id: 'a1' }, 201),
+    );
+    await client(fetchMock as unknown as typeof fetch).uploadImage('n1', {
+      bytes: new Uint8Array([0x89, 0x50]),
+      mime: 'image/png',
+      name: 'pic.png',
+    });
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(String(url)).toBe(`${ORIGIN}/api/notes/n1/attachments`);
+    expect(init).toMatchObject({ method: 'POST', credentials: 'omit', redirect: 'manual' });
+    const headers = init?.headers as Record<string, string>;
+    expect(headers.authorization).toBe(`Bearer ${TOKEN}`);
+    // fetch must set the multipart boundary itself.
+    expect(headers['content-type']).toBeUndefined();
+    const form = init?.body;
+    expect(form).toBeInstanceOf(FormData);
+    const file = (form as FormData).get('file') as File;
+    expect(file.name).toBe('pic.png');
+    expect(file.type).toBe('image/png');
+    expect(file.size).toBe(2);
+  });
+
+  it('explains a refused upload', async () => {
+    const full = vi.fn(async () =>
+      json({ code: 'storage_quota_exceeded', detail: 'Storage is full' }, 413),
+    );
+    const err = await rejection(
+      client(full as unknown as typeof fetch).uploadImage('n1', {
+        bytes: new Uint8Array(1),
+        mime: 'image/png',
+        name: 'a.png',
+      }),
+    );
+    expect(err.code).toBe('quota');
+    const gone = vi.fn(async () => json({}, 404));
+    expect(
+      (
+        await rejection(
+          client(gone as unknown as typeof fetch).uploadImage('n1', {
+            bytes: new Uint8Array(1),
+            mime: 'image/png',
+            name: 'a.png',
+          }),
+        )
+      ).code,
+    ).toBe('invalid_note');
+  });
+
   it('encodes ids placed in the path', async () => {
     const fetchMock = vi.fn(async (_url: string | URL | Request) => json({}));
     await client(fetchMock as unknown as typeof fetch).attachLabel('a/b', '../c');

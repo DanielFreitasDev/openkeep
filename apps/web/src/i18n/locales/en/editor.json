@@ -76,6 +76,8 @@
   "hideCheckboxes": "Hide checkboxes",
   "addCheckboxes": "Add checkboxes",
   "addText": "Add text",
+  "checkboxesShown": "Checkboxes shown",
+  "checkboxesHidden": "Checkboxes hidden",
   "uncheckAllItems": "Uncheck all items",
   "deleteCheckedItems": "Delete checked items",
   "linkNote": "Link a note",

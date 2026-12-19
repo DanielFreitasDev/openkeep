@@ -45,6 +45,7 @@ import { registerProtectionRoutes } from './modules/protection/routes.js';
 import { registerReminderRoutes } from './modules/reminders/routes.js';
 import { registerSearchRoutes } from './modules/search/routes.js';
 import { registerSettingsRoutes } from './modules/settings/routes.js';
+import type { EnqueueShareEmail } from './modules/sharing/email.js';
 import { registerSharingRoutes } from './modules/sharing/routes.js';
 import type { EnqueueWebhook } from './modules/webhooks/dispatcher.js';
 import { WebhookDispatcher } from './modules/webhooks/dispatcher.js';
@@ -83,6 +84,11 @@ export interface AppDeps {
   ai?: AiService;
   /** Enqueue a (re-)embedding of one note or a sweep (pg-boss in prod; direct in tests). */
   enqueueAiIndex?: EnqueueAiIndex;
+  /**
+   * Enqueue the "Note shared with you" email (pg-boss in prod; direct in
+   * tests). Absent — no SMTP configured — means no mail is ever sent.
+   */
+  enqueueShareEmail?: EnqueueShareEmail;
 }
 
 export type App = Awaited<ReturnType<typeof buildApp>>;
@@ -235,7 +241,7 @@ export async function buildApp(config: Config, deps: AppDeps) {
   const enqueueGoogleTasksSync = deps.enqueueGoogleTasksSync ?? (async () => {});
   registerReminderRoutes(app, deps.db, config, realtime, enqueueGoogleTasksSync);
   registerCalendarRoutes(app, deps.db, config);
-  registerSharingRoutes(app, deps.db, realtime, config, deps.storage);
+  registerSharingRoutes(app, deps.db, realtime, config, deps.storage, deps.enqueueShareEmail);
   registerImportExportRoutes(app, deps.db, deps.storage, deps.enqueueJob ?? (async () => {}));
   registerInboundEmailRoutes(app, deps.db, config, deps.storage, realtime);
   registerGoogleRoutes(app, deps.db, config, deps.storage, enqueueGoogleTasksSync);

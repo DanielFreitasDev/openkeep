@@ -253,6 +253,13 @@
       "when": 1797717346033,
       "tag": "0035_rich-list-items",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797720652269,
+      "tag": "0036_share-pending-reminder-follow-up",
+      "breakpoints": true
     }
   ]
 }

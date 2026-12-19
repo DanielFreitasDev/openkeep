@@ -113,6 +113,7 @@ import { PalettePopover } from './PalettePopover.js';
 import { NoteReminderChip } from './ReminderChip.js';
 import { NoteReminderPicker } from './ReminderPicker.js';
 import { NoteShareDialog } from './ShareDialog.js';
+import { isPendingShare } from './SharedFromBand.js';
 import { UndoRedoTip } from './UndoRedoTip.js';
 import { VersionHistoryDialog } from './VersionHistoryDialog.js';
 
@@ -309,7 +310,17 @@ function EditorDialog({
     onClose();
   }, [hidden, noteId, setUnlockPrompt, onClose]);
 
-  if (!note || hidden) return null;
+  // A note just shared with me opens only through Keep's safety question
+  // (SHARE-02), whichever road led here: the card or a `#NOTE/<id>` link.
+  const pendingShare = note !== undefined && isPendingShare(note);
+  const setPendingSharePrompt = useUiStore((s) => s.setPendingSharePrompt);
+  useEffect(() => {
+    if (!pendingShare) return;
+    setPendingSharePrompt(noteId);
+    onClose();
+  }, [pendingShare, noteId, setPendingSharePrompt, onClose]);
+
+  if (!note || hidden || pendingShare) return null;
   return (
     <EditorBody
       note={note}
@@ -849,6 +860,16 @@ function EditorBody({
     setAnnouncements((list) => [...list, { id, text }]);
     setTimeout(() => setAnnouncements((list) => list.filter((a) => a.id !== id)), 7000);
   };
+  // Keep's screen-reader guide (A11Y-05): toggling the checkboxes is announced
+  // "Checkboxes shown" / "Checkboxes hidden" — whichever road flipped it
+  // (the menu, Ctrl+Shift+8, a collaborator's edit landing here).
+  const announcedListRef = useRef(isList);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `announce` is rebuilt each render; the flip of `isList` is the only trigger
+  useEffect(() => {
+    if (announcedListRef.current === isList) return;
+    announcedListRef.current = isList;
+    announce(t(isList ? 'checkboxesShown' : 'checkboxesHidden'));
+  }, [isList]);
   /** Set once text has been grabbed into this note: Keep's undo/redo tip follows it. */
   const [undoTipArmed, setUndoTipArmed] = useState(false);
   const grabbingRef = useRef(false);

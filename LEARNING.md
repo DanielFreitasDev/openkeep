@@ -59,6 +59,8 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Testing the drawing editor's chrome has five traps](docs/learning/gotcha-drawing-chrome-testing.md) — new tips are pre-dismissed, Tailwind alpha computes to oklab, the hover wrapper holds the opacity, a Base UI menu closes on its own sibling button.
 - [Checklist items are contenteditable fields, not textareas](docs/learning/gotcha-contenteditable-list-items.md) — assert with `toHaveText`; Enter arrives as `beforeinput`; the DOM is written only when it disagrees.
 - [A list's body may be a blank `<p></p>`; only text makes a mixed note](docs/learning/gotcha-list-blank-body-leftover.md) — use `isMixedNote`/`isBlankBody`, never `bodyHtml !== ''`.
+- [`turbo run dev` drops the checkout's port variables](docs/learning/gotcha-turbo-dev-drops-port-variables.md) — strict env mode; start a second checkout's stack with `--env-mode=loose`.
+- [Regenerating an unpublished migration leaves the dev database behind](docs/learning/gotcha-regenerated-migration-dev-db.md) — Drizzle matches by journal timestamp; undo the old row on your own dev DB only.
 - [Starting containers aborts Chromium's requests mid-run](docs/learning/gotcha-docker-churn-aborts-chromium-requests.md) — `ERR_NETWORK_CHANGED` breaks local e2e ("Failed to fetch dynamically imported module") while Testcontainers runs; keep e2e and integration tests apart.
 - [Error messages quote user content, so scrubbing patterns alone leak it](docs/learning/gotcha-error-report-free-text.md) — empty quoted prose and ORM query echoes before an error report leaves.
 - [A process listener for crashes replaces Node's exit-on-crash default](docs/learning/gotcha-node-crash-listeners.md) — flush briefly and `exit(1)` by hand; install only with reporting on.
@@ -72,6 +74,8 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [A note card is a stretched open control with sibling controls](docs/learning/decision-card-open-control-siblings.md) — no control inside another; content lets the pointer through, controls take it back.
 - [The address bar is Keep's; the router keeps its path routes](docs/learning/decision-keep-address-bar.md) — a history layer maps `/#NOTE/<id>`, `#archive`, `#search/text%253D…` to the router's routes; the view under a note rides in `history.state`.
 - [An admin address counts only once it is proven](docs/learning/decision-admin-needs-proven-address.md) — `ADMIN_EMAILS` + (`email_verified` or created before the upgrade cutoff); `admin:verify-email` for password accounts.
+
+- [Keep web merges offline text edits; the Help Center's conflict dialog does not exist there](docs/learning/decision-merge-offline-edits-like-keep.md) — measured before building; DECISIONS #75 supersedes #63's rule.
 
 ## Approaches that did NOT work
 

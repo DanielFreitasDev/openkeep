@@ -4,8 +4,14 @@ import { createAuth } from './auth/auth.js';
 import { loadConfig, loadDotenv } from './config.js';
 import { createDb } from './db/client.js';
 import { runMigrations } from './db/migrate.js';
-import { AI_INDEX_NOTE_QUEUE, AI_INDEX_SWEEP_QUEUE, startJobs } from './jobs/index.js';
+import {
+  AI_INDEX_NOTE_QUEUE,
+  AI_INDEX_SWEEP_QUEUE,
+  SHARE_EMAIL_QUEUE,
+  startJobs,
+} from './jobs/index.js';
 import { installCrashReporting } from './lib/error-reporting.js';
+import { createMailer } from './lib/mailer.js';
 import { createStorage } from './lib/storage.js';
 import { unverifiedAdminAccounts } from './modules/admin/service.js';
 import type { EnqueueAiIndex } from './modules/ai/indexing.js';
@@ -15,6 +21,7 @@ import type { SmtpReceiver } from './modules/inbound-email/smtp.js';
 import { startSmtpReceiver } from './modules/inbound-email/smtp.js';
 import { createMediaEngines, NO_ENGINES } from './modules/media-text/engines.js';
 import type { MediaText } from './modules/media-text/service.js';
+import type { EnqueueShareEmail, ShareEmailJob } from './modules/sharing/email.js';
 import type { EnqueueWebhook } from './modules/webhooks/dispatcher.js';
 import { Realtime } from './realtime/registry.js';
 
@@ -42,6 +49,10 @@ const mediaText: MediaText = {
 };
 let enqueueGoogleTasksSync: EnqueueGoogleTasksSync = async () => {};
 let enqueueAiIndex: EnqueueAiIndex = async () => {};
+// Mail goes out only when the operator configured SMTP; otherwise the routes
+// get no enqueue function and nothing is ever queued.
+const mailer = createMailer(config);
+let enqueueShareEmail: EnqueueShareEmail = async () => {};
 const realtime = new Realtime();
 const app = await buildApp(config, {
   db,
@@ -55,6 +66,7 @@ const app = await buildApp(config, {
   mediaText,
   enqueueGoogleTasksSync: (job) => enqueueGoogleTasksSync(job),
   enqueueAiIndex: (job) => enqueueAiIndex(job),
+  ...(mailer ? { enqueueShareEmail: (job: ShareEmailJob) => enqueueShareEmail(job) } : {}),
 });
 
 let boss: PgBoss | undefined;
@@ -89,6 +101,7 @@ try {
     mediaEngines,
     app.ai,
     app.errorReporter,
+    mailer ?? undefined,
   );
   enqueueLinkPreview = async (url, requestedBy) => {
     const { urlHashOf, normalizeUrl } = await import('./modules/link-preview/service.js');
@@ -104,6 +117,14 @@ try {
   enqueueWebhook = async (job) => {
     await boss?.send('webhook-deliver', job);
   };
+  if (mailer) {
+    enqueueShareEmail = async (job) => {
+      // One message per person per note, however often the request is retried.
+      await boss?.send(SHARE_EMAIL_QUEUE, job, {
+        singletonKey: `${job.noteId}:${job.recipientId}`,
+      });
+    };
+  }
   if (mediaEngines.ocr || mediaEngines.transcriber) {
     enqueueMediaText = async (attachmentId) => {
       await boss?.send('media-text', { attachmentId }, { singletonKey: attachmentId });

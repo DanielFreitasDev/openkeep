@@ -85,6 +85,7 @@ describe('auth & settings', () => {
       reminderAfternoon: '13:00',
       reminderEvening: '18:00',
       timezone: null,
+      language: null,
       viewMode: 'grid',
       noteSort: 'manual',
       savedSearches: [],

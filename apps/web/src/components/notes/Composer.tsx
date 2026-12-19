@@ -1186,12 +1186,15 @@ export function Composer({
 
             <ReminderChip
               reminder={reminder}
+              noteText={title.trim()}
+              onDelete={() => setReminder(null)}
               picker={(close) => (
                 <ReminderPicker
                   reminder={reminder}
                   onApply={setReminder}
                   onDelete={() => setReminder(null)}
                   onDone={close}
+                  initialView="pick"
                 />
               )}
             />
