@@ -395,3 +395,61 @@ test('composer list: the add row appends an item and the handle reorders rows', 
   await expect(items.nth(1)).toHaveValue('Alpha');
   await page.keyboard.press('Escape');
 });
+
+test('hiding checkboxes on a list with ticked items asks first (Keep), and Keep turns items into lines', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'New list' }).click();
+  await page.getByLabel('Title', { exact: true }).fill('Ask first');
+  for (const text of ['one', 'two', 'three']) {
+    const row = page.getByRole('textbox', { name: 'List item' }).last();
+    await row.fill(text);
+    await row.press('Enter');
+  }
+  await page.locator('main').getByRole('button', { name: 'Close' }).click();
+  await cardRootByTitle(page, 'Ask first').getByRole('checkbox', { name: 'one' }).click();
+
+  const openMenu = async () => {
+    await cardRootByTitle(page, 'Ask first').hover();
+    await cardRootByTitle(page, 'Ask first')
+      .getByRole('button', { name: 'More', exact: true })
+      .click();
+    await page.getByRole('menuitem', { name: 'Hide checkboxes' }).click();
+  };
+
+  // ✕ calls the conversion off: still a list.
+  await openMenu();
+  const ask = page.getByRole('alertdialog', { name: 'Delete checked items' });
+  await expect(ask).toBeVisible();
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await expect(ask).toBeHidden();
+  await expect(cardRootByTitle(page, 'Ask first').getByRole('checkbox')).toHaveCount(3);
+
+  // Keep: plain lines, the ticked item last, nothing deleted.
+  await openMenu();
+  await ask.getByRole('button', { name: 'Keep', exact: true }).click();
+  await expect(cardRootByTitle(page, 'Ask first').getByRole('checkbox')).toHaveCount(0);
+  await expect(cardByTitle(page, 'Ask first')).toContainText('two');
+  const lines = await cardByTitle(page, 'Ask first').locator('.note-body p').allInnerTexts();
+  expect(lines).toEqual(['two', 'three', 'one']);
+});
+
+test('hiding checkboxes and choosing Delete drops the ticked items', async ({ page }) => {
+  await page.getByRole('button', { name: 'New list' }).click();
+  await page.getByLabel('Title', { exact: true }).fill('Drop ticked');
+  for (const text of ['keep me', 'drop me']) {
+    const row = page.getByRole('textbox', { name: 'List item' }).last();
+    await row.fill(text);
+    await row.press('Enter');
+  }
+  await page.locator('main').getByRole('button', { name: 'Close' }).click();
+  await cardRootByTitle(page, 'Drop ticked').getByRole('checkbox', { name: 'drop me' }).click();
+  await cardRootByTitle(page, 'Drop ticked').hover();
+  await cardRootByTitle(page, 'Drop ticked')
+    .getByRole('button', { name: 'More', exact: true })
+    .click();
+  await page.getByRole('menuitem', { name: 'Hide checkboxes' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(cardRootByTitle(page, 'Drop ticked').getByRole('checkbox')).toHaveCount(0);
+  await expect(cardByTitle(page, 'Drop ticked').locator('.note-body p')).toHaveText(['keep me']);
+});

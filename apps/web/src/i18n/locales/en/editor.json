@@ -77,5 +77,6 @@
   "linkNoteEmpty": "No matching notes",
   "untitled": "Untitled note",
   "mentionedIn_one": "Mentioned in {{count}} note",
-  "mentionedIn_other": "Mentioned in {{count}} notes"
+  "mentionedIn_other": "Mentioned in {{count}} notes",
+  "keepCheckedItems": "Keep"
 }

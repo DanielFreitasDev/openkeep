@@ -50,6 +50,7 @@ import { useAutosave } from '../../hooks/use-autosave.js';
 import { useNoteFromTemplate } from '../../hooks/use-create-note.js';
 import { useExtras } from '../../hooks/use-extras.js';
 import { useFieldHistory } from '../../hooks/use-field-history.js';
+import { useHideCheckboxes } from '../../hooks/use-hide-checkboxes.js';
 import { useKeyScope } from '../../hooks/use-key-scope.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
 import { usePrintNote } from '../../hooks/use-print-note.js';
@@ -619,6 +620,7 @@ function EditorBody({
   );
 
   const bodyEmptyRef = useRef(htmlIsBlank(note.bodyHtml));
+  const hideCheckboxes = useHideCheckboxes(note, () => checklistRef.current?.hasChecked() ?? false);
   /** Whether this session has typed into the body (merges respect the caret until then). */
   const bodyTouchedRef = useRef(false);
   /** Read by TipTap's callbacks, which outlive the render that created them. */
@@ -1047,7 +1049,7 @@ function EditorBody({
               flushAndClose();
             } else if (e.ctrlKey && e.shiftKey && e.key === '8' && canEdit) {
               e.preventDefault();
-              m.convert.mutate({ id: note.id, to: isList ? 'text' : 'list' });
+              isList ? hideCheckboxes.request() : m.convert.mutate({ id: note.id, to: 'list' });
             } else if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key)) {
               const dir = e.key.toLowerCase() === 'y' || e.shiftKey ? 'redo' : 'undo';
               const inBody = editor?.view.dom.contains(e.target as Node) === true;
@@ -1443,7 +1445,9 @@ function EditorBody({
                           <Menu.Item
                             className={menuItemClass}
                             onClick={() =>
-                              m.convert.mutate({ id: note.id, to: isList ? 'text' : 'list' })
+                              isList
+                                ? hideCheckboxes.request()
+                                : m.convert.mutate({ id: note.id, to: 'list' })
                             }
                           >
                             {isList ? t('hideCheckboxes') : t('showCheckboxes')}
@@ -1781,7 +1785,7 @@ function EditorBody({
                 label={t('hideCheckboxes')}
                 onClick={() => {
                   setSheet(null);
-                  m.convert.mutate({ id: note.id, to: 'text' });
+                  hideCheckboxes.request();
                 }}
               />
             )}
@@ -1807,6 +1811,7 @@ function EditorBody({
             )}
           </BottomSheet>
 
+          {hideCheckboxes.dialog}
           <ConfirmDialog
             open={confirmDelete}
             onOpenChange={setConfirmDelete}

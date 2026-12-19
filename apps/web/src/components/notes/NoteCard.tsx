@@ -21,6 +21,7 @@ import unarchiveSvg from '../../assets/icons/unarchive.svg?raw';
 import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js';
 import { useNoteFromTemplate } from '../../hooks/use-create-note.js';
 import { useExtras } from '../../hooks/use-extras.js';
+import { useHideCheckboxes } from '../../hooks/use-hide-checkboxes.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
 import { usePrintNote } from '../../hooks/use-print-note.js';
 import { useProtectionMutations, useRevealed } from '../../hooks/use-protection.js';
@@ -171,6 +172,7 @@ export const NoteCard = memo(function NoteCard({
 
   const isDefaultColor = note.color === 'default';
   const hasChecked = note.items.some((i) => i.checked);
+  const hideCheckboxes = useHideCheckboxes(note, () => hasChecked);
   const isEmpty =
     !note.title && !note.bodyHtml && note.items.length === 0 && note.attachments.length === 0;
 
@@ -517,10 +519,9 @@ export const NoteCard = memo(function NoteCard({
                         <Menu.Item
                           className={keepMenuItemClass}
                           onClick={() =>
-                            m.convert.mutate({
-                              id: note.id,
-                              to: note.type === 'list' ? 'text' : 'list',
-                            })
+                            note.type === 'list'
+                              ? hideCheckboxes.request()
+                              : m.convert.mutate({ id: note.id, to: 'list' })
                           }
                         >
                           {note.type === 'list'
@@ -579,6 +580,8 @@ export const NoteCard = memo(function NoteCard({
           </>
         )}
       </div>
+
+      {hideCheckboxes.dialog}
 
       <ConfirmDialog
         open={confirmDelete}

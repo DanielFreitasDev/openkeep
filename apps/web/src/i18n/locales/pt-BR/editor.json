@@ -77,5 +77,6 @@
   "linkNoteEmpty": "Nenhuma nota encontrada",
   "untitled": "Nota sem título",
   "mentionedIn_one": "Mencionada em {{count}} nota",
-  "mentionedIn_other": "Mencionada em {{count}} notas"
+  "mentionedIn_other": "Mencionada em {{count}} notas",
+  "keepCheckedItems": "Manter"
 }
