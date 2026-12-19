@@ -6,6 +6,15 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+/**
+ * Dev tooling ports. The defaults are the documented ones (web 5173, API 3000,
+ * preview 4173); the overrides let a second checkout — a git worktree — run its
+ * own dev stack and e2e suite beside the first without fighting over a port.
+ */
+const apiTarget = `http://localhost:${process.env.OPENKEEP_API_PORT ?? '3000'}`;
+const webPort = Number(process.env.OPENKEEP_WEB_PORT ?? 5173);
+const previewPort = Number(process.env.OPENKEEP_PREVIEW_PORT ?? 4173);
+
 export default defineConfig({
   plugins: [
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),
@@ -104,10 +113,11 @@ export default defineConfig({
     },
   },
   server: {
-    port: 5173,
+    port: webPort,
+    strictPort: true,
     proxy: {
       '/api': {
-        target: 'http://localhost:3000',
+        target: apiTarget,
         ws: true,
       },
     },
@@ -115,10 +125,11 @@ export default defineConfig({
   // `vite preview` serves the production build (service worker active) for
   // the PWA e2e project; same-origin /api proxying mirrors the dev server.
   preview: {
-    port: 4173,
+    port: previewPort,
+    strictPort: true,
     proxy: {
       '/api': {
-        target: 'http://localhost:3000',
+        target: apiTarget,
         ws: true,
       },
     },

@@ -1,6 +1,15 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
+ * The stack's ports. Defaults match `pnpm dev`; OPENKEEP_API_PORT,
+ * OPENKEEP_WEB_PORT and OPENKEEP_PREVIEW_PORT move a second checkout (a git
+ * worktree with its own database in DATABASE_URL) out of the first one's way.
+ */
+const apiPort = process.env.OPENKEEP_API_PORT ?? '3000';
+const webURL = `http://localhost:${process.env.OPENKEEP_WEB_PORT ?? '5173'}`;
+const previewURL = `http://localhost:${process.env.OPENKEEP_PREVIEW_PORT ?? '4173'}`;
+
+/**
  * Runs against the dev stack: Postgres (compose), API :3000, Vite :5173.
  * Locally, running servers are reused; CI boots them via the webServer
  * commands (the db must already be up + migrated — see ci.yml).
@@ -25,7 +34,7 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: webURL,
     trace: 'on-first-retry',
     locale: 'en-US',
     timezoneId: 'America/Fortaleza',
@@ -41,28 +50,29 @@ export default defineConfig({
       // so the offline-reload flow and the share target (a POST only the
       // worker answers) can be exercised for real.
       name: 'pwa',
-      use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:4173' },
+      use: { ...devices['Desktop Chrome'], baseURL: previewURL },
       testMatch: /(offline-pwa|share-target)\.spec\.ts/,
     },
   ],
   webServer: [
     {
       command: 'pnpm --filter @openkeep/server dev',
-      url: 'http://localhost:3000/api/healthz',
+      url: `http://localhost:${apiPort}/api/healthz`,
+      env: { PORT: apiPort },
       reuseExistingServer: !process.env.CI,
       cwd: '..',
       timeout: 60_000,
     },
     {
       command: 'pnpm --filter @openkeep/web dev',
-      url: 'http://localhost:5173',
+      url: webURL,
       reuseExistingServer: !process.env.CI,
       cwd: '..',
       timeout: 60_000,
     },
     {
       command: 'pnpm --filter @openkeep/web build && pnpm --filter @openkeep/web preview',
-      url: 'http://localhost:4173',
+      url: previewURL,
       reuseExistingServer: !process.env.CI,
       cwd: '..',
       timeout: 180_000,
