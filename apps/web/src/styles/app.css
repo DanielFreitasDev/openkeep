@@ -75,6 +75,16 @@
   --k-wordmark: #1f1f1f;
   --k-menu-bg: #fff;
   --k-dialog-bg: #fff;
+  /* Keep's Collaborators dialog. */
+  --k-collab-rule: rgba(0, 0, 0, 0.15);
+  --k-collab-name: #202124;
+  --k-collab-email: #5f6368;
+  --k-collab-placeholder: #3c4043;
+  --k-collab-ring: rgba(0, 0, 0, 0.6);
+  --k-collab-add-icon: rgba(0, 0, 0, 0.5);
+  --k-collab-footer: rgba(0, 0, 0, 0.07);
+  --k-collab-button: rgba(0, 0, 0, 0.87);
+  --k-collab-bg: #fff;
   --k-menu-text: #3c4043;
   --k-menu-hover: rgba(0, 0, 0, 0.08);
   --k-menu-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 2px 6px 2px rgba(60, 64, 67, 0.15);
@@ -223,6 +233,15 @@
   /* Keep's dark menus share the page's #202124; its dialogs sit a step lighter. */
   --k-menu-bg: #202124;
   --k-dialog-bg: #313235;
+  --k-collab-rule: rgba(255, 255, 255, 0.15);
+  --k-collab-name: #e8eaed;
+  --k-collab-email: #9aa0a6;
+  --k-collab-placeholder: #e8eaed;
+  --k-collab-ring: #9aa0a6;
+  --k-collab-add-icon: #9aa0a6;
+  --k-collab-footer: rgba(0, 0, 0, 0.14);
+  --k-collab-button: #dadce0;
+  --k-collab-bg: #2d2e30;
   --k-menu-text: #e8eaed;
   --k-menu-hover: rgba(255, 255, 255, 0.08);
   --k-menu-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.6), 0 2px 6px 2px rgba(0, 0, 0, 0.3);

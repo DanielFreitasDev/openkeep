@@ -1,11 +1,14 @@
 import { Dialog } from '@base-ui/react/dialog';
 import type { Collaborator, FullNote, InviteRole } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import closeSvg from '../../assets/icons/close.svg?raw';
+import personAddSvg from '../../assets/icons/person-add-filled.svg?raw';
 import { useCollaboratorMutations } from '../../hooks/use-collaborator-mutations.js';
 import { useExtras } from '../../hooks/use-extras.js';
 import { sessionQuery } from '../../lib/queries.js';
+import { Icon } from '../Icon.js';
 import { Select } from '../Select.js';
 import { PublicLinkSection } from './PublicLinkSection.js';
 
@@ -23,16 +26,210 @@ interface ShareDialogProps {
   onRemove: (userId: string) => void;
   /** Absent on the bulk path: permission is per membership, per note. */
   onRole?: (userId: string, role: InviteRole) => void;
+  /**
+   * Opened from the editor: the dialog takes the editor's place, at its top,
+   * over its scrim (Keep).
+   */
+  top?: number;
 }
 
 /** The two levels the owner hands out; `collaborator` is the editor level. */
 const ROLES: InviteRole[] = ['collaborator', 'viewer'];
 
 /**
- * Keep's Collaborators dialog, plus the permission Keep never had.
+ * Keep's Collaborators dialog; with OpenKeep extras, the immediate version
+ * that adds permission levels and a public link.
  * Controlled, so the composer can collect collaborators before the note exists.
  */
-export function ShareDialog({
+export function ShareDialog(props: ShareDialogProps) {
+  const extras = useExtras();
+  return extras ? <ExtrasShareDialog {...props} /> : <KeepShareDialog {...props} />;
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Keep's 40px avatar: the initial on a disc inside a 2px ring of the dialog's paper. */
+function CollabAvatar({ name }: { name: string }) {
+  return (
+    <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full border-(--k-collab-bg) border-2">
+      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary font-medium text-[16px] text-on-primary">
+        {name.charAt(0).toUpperCase()}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * Keep's Collaborators dialog: the people on the note, then a field to add
+ * more. Nothing is sent until Save — Enter only lines a person up — and
+ * Cancel drops every change. From the editor it takes the editor's place.
+ */
+function KeepShareDialog({
+  open,
+  onOpenChange,
+  collaborators,
+  isOwner,
+  subtitle,
+  onInvite,
+  onRemove,
+  top,
+}: ShareDialogProps) {
+  const { t } = useTranslation('sharing');
+  const { data: session } = useQuery(sessionQuery);
+  const myId = session?.user.id;
+  const [email, setEmail] = useState('');
+  const [added, setAdded] = useState<string[]>([]);
+  const [removed, setRemoved] = useState<string[]>([]);
+  const [ownTop, setOwnTop] = useState<number | null>(null);
+  const observer = useRef<ResizeObserver | null>(null);
+
+  // Every opening starts from the note as it is.
+  useEffect(() => {
+    if (!open) return;
+    setEmail('');
+    setAdded([]);
+    setRemoved([]);
+  }, [open]);
+  useEffect(() => () => observer.current?.disconnect(), []);
+
+  // Off the editor, Keep sets it 27.5% of the way down the height it leaves
+  // free, as it does the editor.
+  const place = (node: HTMLDivElement | null) => {
+    observer.current?.disconnect();
+    if (!node || top !== undefined) return;
+    const measure = () => {
+      const free = window.innerHeight - node.offsetHeight - 32;
+      setOwnTop(Math.max(16, free * 0.275 + 16));
+    };
+    measure();
+    observer.current = new ResizeObserver(measure);
+    observer.current.observe(node);
+  };
+
+  const known = new Set(collaborators.map((c) => c.email.toLowerCase()));
+  const lineUp = (value: string): boolean => {
+    const next = value.trim();
+    if (!EMAIL.test(next)) return false;
+    const key = next.toLowerCase();
+    if (!known.has(key) && !added.some((a) => a.toLowerCase() === key)) {
+      setAdded((list) => [...list, next]);
+    }
+    return true;
+  };
+
+  const save = () => {
+    const typed = email.trim();
+    const pending = EMAIL.test(typed) && !added.includes(typed) ? [typed] : [];
+    for (const address of [...added, ...pending]) onInvite(address, 'collaborator');
+    for (const userId of removed) onRemove(userId);
+    onOpenChange(false);
+  };
+
+  const people = collaborators.filter((c) => !removed.includes(c.userId));
+  const rowButton =
+    'flex h-10 w-10 flex-none items-center justify-center rounded-full text-(--k-collab-email) outline-none hover:bg-(--k-hover) focus-visible:bg-(--k-hover)';
+  const footerButton =
+    'h-9 rounded px-6 font-display font-medium text-(--k-collab-button) text-sm leading-5 tracking-[0.25px] outline-none hover:bg-(--k-hover) focus-visible:bg-(--k-hover)';
+
+  return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        {top === undefined && (
+          <Dialog.Backdrop className="fixed inset-0 z-50 bg-(--k-editor-scrim)" />
+        )}
+        <Dialog.Popup
+          ref={place}
+          className="fixed left-[max(16px,calc(50%-300px))] z-50 flex max-h-[calc(100vh-32px)] w-[min(600px,calc(100%-32px))] flex-col overflow-hidden rounded-lg bg-(--k-collab-bg) shadow-(--elevation-3) outline-none"
+          style={{ top: top ?? ownTop ?? '27.5%' }}
+        >
+          <div className="min-h-0 flex-1 overflow-y-auto px-[15px] pt-[15px]">
+            <Dialog.Title className="border-(--k-collab-rule) border-b pb-[14px] font-medium font-sans text-(--k-collab-name) text-[18px] leading-[21px]">
+              {t('title')}
+            </Dialog.Title>
+            {subtitle && (
+              <p className="pt-2 font-sans text-(--k-collab-email) text-[13px]">{subtitle}</p>
+            )}
+            <ul className="pt-[10px] pb-[40px]">
+              {people.map((c) => (
+                <li key={c.userId} className="flex h-[50px] items-center p-[5px]">
+                  <CollabAvatar name={c.name || c.email} />
+                  <span className="mx-[13px] min-w-0 flex-1 font-sans text-[13px] leading-[15px]">
+                    <span className="block truncate text-(--k-collab-name)">
+                      <span className="font-bold">{c.name || c.email}</span>
+                      {c.role === 'owner' ? (
+                        <span className="ml-[5px]">({t('ownerBadge')})</span>
+                      ) : c.userId === myId ? (
+                        <span className="ml-[5px]">({t('you')})</span>
+                      ) : null}
+                    </span>
+                    <span className="block truncate text-(--k-collab-email)">{c.email}</span>
+                  </span>
+                  {c.role !== 'owner' && (isOwner || c.userId === myId) && (
+                    <button
+                      type="button"
+                      aria-label={c.userId === myId ? t('leave') : t('remove')}
+                      data-tooltip={c.userId === myId ? t('leave') : t('remove')}
+                      className={rowButton}
+                      onClick={() => setRemoved((list) => [...list, c.userId])}
+                    >
+                      <Icon svg={closeSvg} size={18} />
+                    </button>
+                  )}
+                </li>
+              ))}
+              {added.map((address) => (
+                <li key={address} className="flex h-[50px] items-center p-[5px]">
+                  <CollabAvatar name={address} />
+                  <span className="mx-[13px] min-w-0 flex-1 truncate font-bold font-sans text-(--k-collab-name) text-[13px] leading-[15px]">
+                    {address}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={t('remove')}
+                    data-tooltip={t('remove')}
+                    className={rowButton}
+                    onClick={() => setAdded((list) => list.filter((a) => a !== address))}
+                  >
+                    <Icon svg={closeSvg} size={18} />
+                  </button>
+                </li>
+              ))}
+              {isOwner && (
+                <li className="flex h-[50px] items-center p-[5px]">
+                  <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full border border-(--k-collab-ring) text-(--k-collab-add-icon)">
+                    <Icon svg={personAddSvg} size={20} />
+                  </span>
+                  <input
+                    type="email"
+                    value={email}
+                    placeholder={t('emailPlaceholder')}
+                    aria-label={t('emailPlaceholder')}
+                    className="mx-[13px] h-[26px] min-w-0 flex-1 border-transparent border-b bg-transparent font-sans text-(--k-collab-name) text-[13px] outline-none placeholder:text-(--k-collab-placeholder)"
+                    onChange={(e) => setEmail(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Enter') return;
+                      e.preventDefault();
+                      if (lineUp(email)) setEmail('');
+                    }}
+                  />
+                </li>
+              )}
+            </ul>
+          </div>
+          <div className="flex h-14 flex-none items-center justify-end bg-(--k-collab-footer) px-[15px] py-[10px]">
+            <Dialog.Close className={`${footerButton} mr-4`}>{t('common:cancel')}</Dialog.Close>
+            <button type="button" className={footerButton} onClick={save}>
+              {t('common:save')}
+            </button>
+          </div>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+/** The immediate dialog of OpenKeep extras: invites, roles and the public link at once. */
+function ExtrasShareDialog({
   open,
   onOpenChange,
   collaborators,
@@ -45,7 +242,6 @@ export function ShareDialog({
   onRole,
 }: ShareDialogProps) {
   const { t } = useTranslation('sharing');
-  const extras = useExtras();
   const { data: session } = useQuery(sessionQuery);
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<InviteRole>('collaborator');
@@ -78,10 +274,9 @@ export function ShareDialog({
                     {c.role === 'owner' ? t('ownerBadge') : c.email}
                   </span>
                 </span>
-                {/* Permission levels are an OpenKeep extra: Keep's collaborators
-                    can all edit. A view-only member still says so. */}
+                {/* Permission levels: Keep's collaborators can all edit. */}
                 {c.role !== 'owner' &&
-                  (extras && isOwner && onRole ? (
+                  (isOwner && onRole ? (
                     <Select
                       value={c.role as InviteRole}
                       options={roleOptions}
@@ -89,9 +284,9 @@ export function ShareDialog({
                       className="flex-none"
                       onChange={(next) => onRole(c.userId, next)}
                     />
-                  ) : extras || c.role === 'viewer' ? (
+                  ) : (
                     <span className="text-on-surface-variant text-xs">{t(`role_${c.role}`)}</span>
-                  ) : null)}
+                  ))}
                 {c.role !== 'owner' && (isOwner || c.userId === myId) && (
                   <button
                     type="button"
@@ -123,15 +318,13 @@ export function ShareDialog({
                   aria-label={t('emailPlaceholder')}
                   className="h-10 w-full border-(--outline-variant) border-b bg-transparent text-on-surface text-sm outline-none focus:border-(--primary)"
                 />
-                {extras && (
-                  <Select
-                    value={role}
-                    options={roleOptions}
-                    label={t('permission')}
-                    className="flex-none"
-                    onChange={setRole}
-                  />
-                )}
+                <Select
+                  value={role}
+                  options={roleOptions}
+                  label={t('permission')}
+                  className="flex-none"
+                  onChange={setRole}
+                />
                 <button
                   type="submit"
                   disabled={inviting || email.trim() === ''}
@@ -142,8 +335,8 @@ export function ShareDialog({
               </form>
             )}
 
-            {/* A public link is an OpenKeep extra; Keep shares with accounts only. */}
-            {extras && isOwner && noteId && <PublicLinkSection noteId={noteId} />}
+            {/* Keep shares with accounts only. */}
+            {isOwner && noteId && <PublicLinkSection noteId={noteId} />}
           </div>
 
           <div className="flex justify-end px-4 pb-4">
@@ -162,10 +355,12 @@ export function NoteShareDialog({
   note,
   open,
   onOpenChange,
+  top,
 }: {
   note: FullNote;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  top?: number;
 }) {
   const m = useCollaboratorMutations();
   return (
@@ -175,6 +370,7 @@ export function NoteShareDialog({
       collaborators={note.collaborators}
       isOwner={note.role === 'owner'}
       noteId={note.id}
+      top={top}
       inviting={m.invite.isPending}
       onInvite={(email, role) => m.invite.mutate({ noteId: note.id, email, role })}
       onRole={(userId, role) => m.setRole.mutate({ noteId: note.id, userId, role })}

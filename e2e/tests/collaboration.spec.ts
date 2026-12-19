@@ -31,14 +31,14 @@ test('sharing: live content sync between two users; per-user color isolation', a
   await expect(owner.getByLabel('Take a note…')).toBeVisible();
   await expect(collab.getByLabel('Take a note…')).toBeVisible();
 
-  // Owner creates + shares.
+  // Owner creates + shares, Keep's way: Enter lines the person up, Save sends.
   await composeNote(owner, { title: 'Team plan', body: 'draft v1' });
   await cardRootByTitle(owner, 'Team plan').hover();
   await cardRootByTitle(owner, 'Team plan').getByRole('button', { name: 'Collaborator' }).click();
   await owner.getByLabel('Person or email to share with').fill(collabEmail);
-  await owner.getByRole('button', { name: 'Share', exact: true }).click();
+  await owner.getByLabel('Person or email to share with').press('Enter');
   await expect(owner.getByText(collabEmail)).toBeVisible();
-  await owner.getByRole('button', { name: 'Done' }).click();
+  await owner.getByRole('button', { name: 'Save', exact: true }).click();
 
   // Collaborator receives the note over WS without reloading.
   await expect(cardByTitle(collab, 'Team plan')).toBeVisible({ timeout: 5000 });
@@ -88,6 +88,39 @@ test('sharing: live content sync between two users; per-user color isolation', a
 
   await ownerCtx.close();
   await collabCtx.close();
+});
+
+/**
+ * Keep's Collaborators dialog changes nothing until Save: Cancel drops the
+ * people lined up, and over the editor it hands the note back.
+ */
+test('Collaborators: Cancel drops the people lined up and returns to the note', async ({
+  context,
+  page,
+}) => {
+  await signUpFreshUser(context, 'Owner');
+  await page.goto('/');
+  await composeNote(page, { title: 'Quiet plan', body: 'just me' });
+  await cardByTitle(page, 'Quiet plan').click();
+  const editor = page.getByRole('dialog', { name: 'Quiet plan' });
+  await editor.getByRole('button', { name: 'Collaborator' }).click();
+
+  const field = page.getByLabel('Person or email to share with');
+  await field.fill('nobody-yet@example.com');
+  await field.press('Enter');
+  await expect(page.getByText('nobody-yet@example.com')).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+  // Back on the note, shared with no one.
+  await expect(editor.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
+  const notes = (await (await context.request.get('/api/notes')).json()) as {
+    title: string;
+    collaborators: { email: string }[];
+  }[];
+  const note = notes.find((n) => n.title === 'Quiet plan');
+  expect(note?.collaborators.map((c) => c.email)).not.toContain('nobody-yet@example.com');
+  await editor.getByRole('button', { name: 'Collaborator' }).click();
+  await expect(page.getByText('nobody-yet@example.com')).toHaveCount(0);
 });
 
 /**

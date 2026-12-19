@@ -410,6 +410,9 @@ function EditorBody({
   });
   const [notePicker, setNotePicker] = useState(false);
   const [showShare, setShowShare] = useState(false);
+  // Keep swaps the editor for its Collaborators dialog, at the editor's top;
+  // the extras dialog opens over the editor instead.
+  const keepShareOver = showShare && !extras && !isPhoneLayout();
   const [sheet, setSheet] = useState<MobileSheet>(null);
   const titleRef = useRef<HTMLTextAreaElement | null>(null);
   /** Which of the two histories the toolbar buttons should reach for first. */
@@ -1072,6 +1075,8 @@ function EditorBody({
           style={{
             background: `var(--note-${note.color})`,
             borderColor: isDefaultColor ? 'var(--outline)' : 'transparent',
+            // Keep's Collaborators dialog takes the editor's place.
+            visibility: keepShareOver ? 'hidden' : undefined,
           }}
           onKeyDown={(e) => {
             if (e.key === 'Escape' || (e.key === 'Enter' && e.ctrlKey)) {
@@ -1849,7 +1854,12 @@ function EditorBody({
             />
           )}
           {showShare && (
-            <NoteShareDialog note={note} open={showShare} onOpenChange={setShowShare} />
+            <NoteShareDialog
+              note={note}
+              open={showShare}
+              onOpenChange={setShowShare}
+              top={keepShareOver ? popupRef.current?.getBoundingClientRect().top : undefined}
+            />
           )}
           {notePicker && (
             <Popover.Root
