@@ -1,9 +1,14 @@
-import closeSvg from '@material-symbols/svg-700/outlined/close.svg?raw';
 import { useTranslation } from 'react-i18next';
+import closeSvg from '../assets/icons/close-18.svg?raw';
 import { useSnackbarStore } from '../stores/snackbar.js';
-import { IconButton } from './IconButton.js';
+import { Icon } from './Icon.js';
 
-/** Bottom-left undo snackbar (Keep style). */
+/**
+ * Keep's undo snackbar, measured on keep.google.com: 30px in from the
+ * bottom-left corner, a #323232 card at least 452x64 with a 3px radius and a
+ * short drop shadow; Roboto 14 text, a Google Sans "Desfazer" in amber and a
+ * 26px close button.
+ */
 export function SnackbarHost() {
   const { t } = useTranslation('common');
   const snack = useSnackbarStore((s) => s.current);
@@ -13,14 +18,14 @@ export function SnackbarHost() {
 
   return (
     <output
-      className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-[max(1.5rem,env(safe-area-inset-left))] z-50 flex max-md:bottom-[calc(6rem+env(safe-area-inset-bottom))] min-w-72 max-w-[min(90vw,480px)] items-center gap-2 rounded-lg bg-[#202124] py-1.5 pr-1.5 pl-4 text-[#e8eaed] text-sm shadow-(--elevation-3) dark:bg-[#e8eaed] dark:text-[#202124]"
+      className="fixed bottom-[max(30px,env(safe-area-inset-bottom))] left-[max(30px,env(safe-area-inset-left))] z-50 flex min-h-16 w-max min-w-[min(90vw,452px)] max-w-[min(90vw,640px)] items-center rounded-[3px] bg-(--k-snackbar-bg) py-[10px] pr-[10px] pl-[20px] font-sans text-(--k-snackbar-text) text-sm leading-[22.4px] shadow-[2px_2px_2px_0_rgba(0,0,0,0.2)] max-md:bottom-[calc(6rem+env(safe-area-inset-bottom))]"
       aria-live="polite"
     >
-      <span className="flex-1 py-1.5">{snack.message}</span>
+      <span className="ml-1 min-w-0 flex-1">{snack.message}</span>
       {snack.actionLabel && snack.onAction && (
         <button
           type="button"
-          className="rounded px-3 py-1.5 font-medium text-[#fdd663] uppercase tracking-wide hover:bg-white/10 dark:text-[#b26a00] dark:hover:bg-black/10"
+          className="ml-[5px] flex-none rounded-[4px] px-6 py-2 font-display font-medium text-(--k-snackbar-action) text-sm leading-5 tracking-[0.25px] outline-none hover:bg-white/10 focus-visible:bg-white/10"
           onClick={() => {
             snack.onAction?.();
             dismiss(snack.id);
@@ -29,14 +34,15 @@ export function SnackbarHost() {
           {snack.actionLabel}
         </button>
       )}
-      <IconButton
-        svg={closeSvg}
-        label={t('close')}
-        size={36}
-        iconSize={18}
-        className="text-inherit"
+      <button
+        type="button"
+        aria-label={t('close')}
+        data-tooltip={t('close')}
+        className="mr-1 ml-[5px] flex h-[26px] w-[26px] flex-none items-center justify-center rounded-full text-(--k-snackbar-text) outline-none hover:bg-white/10 focus-visible:bg-white/10"
         onClick={() => dismiss(snack.id)}
-      />
+      >
+        <Icon svg={closeSvg} size={18} />
+      </button>
     </output>
   );
 }
