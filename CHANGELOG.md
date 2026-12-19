@@ -1,3 +1,32 @@
+# [1.48.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.47.0...v1.48.0) (2026-12-19)
+
+
+### Bug Fixes
+
+* **web:** give the page its scroll back after closing a note ([b6d4d6d](https://github.com/DanielFreitasDev/openKeep/commit/b6d4d6daf2e72b2aed9ad94dffa913e9dfb1c9e3))
+* **web:** match keep.google.com's dark theme and header icon ([174010c](https://github.com/DanielFreitasDev/openKeep/commit/174010ced363aa9b03ecbb190dc5238f67c8ee2b)), closes [#202124](https://github.com/DanielFreitasDev/openKeep/issues/202124) [#313235](https://github.com/DanielFreitasDev/openKeep/issues/313235) [#8ab4f8](https://github.com/DanielFreitasDev/openKeep/issues/8ab4f8) [#5f6368](https://github.com/DanielFreitasDev/openKeep/issues/5f6368) [#202124](https://github.com/DanielFreitasDev/openKeep/issues/202124) [#444746](https://github.com/DanielFreitasDev/openKeep/issues/444746) [#c4c7c5](https://github.com/DanielFreitasDev/openKeep/issues/c4c7c5)
+
+
+### Features
+
+* **web:** leave the roving grid stop and saved searches to extras ([0ef2760](https://github.com/DanielFreitasDev/openKeep/commit/0ef2760ee0ac3f0717fef2b4b803ef3945a29525))
+* **web:** mark selected and hovered cards the way keep.google.com does ([e64358d](https://github.com/DanielFreitasDev/openKeep/commit/e64358dd360219c0c39e66db74372f30891a75e9)), closes [#202124](https://github.com/DanielFreitasDev/openKeep/issues/202124) [#6f6f6f](https://github.com/DanielFreitasDev/openKeep/issues/6f6f6f)
+* **web:** raise the header on scroll the way keep.google.com does ([6522b43](https://github.com/DanielFreitasDev/openKeep/commit/6522b4378a73bae0b924698ec4557e41cbf3aa8e)), closes [#dadce0](https://github.com/DanielFreitasDev/openKeep/issues/dadce0)
+* **web:** select notes the way keep.google.com does ([008eb51](https://github.com/DanielFreitasDev/openKeep/commit/008eb5143a57f6b13bb8703e32ab607828c231e8))
+* **web:** set reminders the way keep.google.com does ([c5f91aa](https://github.com/DanielFreitasDev/openKeep/commit/c5f91aa05d770efed190dc65b4269f29eb7489dd))
+* **web:** show the undo snackbar the way keep.google.com does ([dc401e9](https://github.com/DanielFreitasDev/openKeep/commit/dc401e99f56581b3267fb63e68beedbf44c32c90)), closes [#323232](https://github.com/DanielFreitasDev/openKeep/issues/323232) [#ffbb00](https://github.com/DanielFreitasDev/openKeep/issues/ffbb00)
+
+
+### Run it
+
+```sh
+docker pull ghcr.io/danielfreitasdev/openkeep:1.48.0
+```
+
+Or download `compose.yml` below (image pinned to `1.48.0`), set the env vars it lists,
+and `docker compose up -d`. Deployment guide:
+[docs/DEPLOYMENT.md](https://github.com/DanielFreitasDev/openkeep/blob/v1.48.0/docs/DEPLOYMENT.md).
+
 # [1.47.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.46.0...v1.47.0) (2026-12-19)
 
 
