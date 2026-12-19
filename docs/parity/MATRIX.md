@@ -129,6 +129,32 @@ brackets, of pixels off by more than 40/255), same data in both apps.
 | SET-01 | Settings | Gear → Configurações | Open | 300×389 card at the centre over a `rgba(10,10,10,.6)`×.75 wash; Google Sans 22 title; blue Google Sans 14 heads; Google Sans 12 rows with 18px boxes at 54% (add to bottom, move checked, rich previews, dark theme; enable sharing); Cancelar / Salvar, nothing applied before Salvar | Same; OpenKeep sections (system theme, reminder times, protection, calendar, storage, danger zone) only with extras | observed | Rows 0.88% (box glyph AA); buttons and wash 0.00% | P1 | `shell/SettingsDialog.tsx` | e2e | validated | validated |
 | LAB-01 | Edit labels | Drawer → Editar marcadores | Open | Square 300px card, Google Sans 16 title, 26px rows on a 45px pitch: ×/+, "Criar novo marcador" (188px), ✓; each label: tag (bin on hover), name, pencil (✓ while renaming); A to Z; delete asks "Excluiremos esse marcador…"; "Concluído" over a `#dadce0` rule | Same; colours, emoji, nesting and manual order only with extras | observed | Title, label row, footer 0.00%; create row half-pixel AA | P1 | `labels/EditLabelsDialog.tsx`, `shell/Sidebar.tsx` | e2e | validated | validated |
 
+## Selection, cards, snackbar, header
+
+| ID | Screen | Precondition | Action | Expected (Keep) | Current (OpenKeep) | Evidence | Difference | Priority | Files | Test | Visual | Functional |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| SEL-01 | Selection bar | One card selected | Look | Replaces the header: 60px ×, "1 nota selecionada" Google Sans 22 `#3c4043`, 44px actions on a 54px pitch in `#1a73e8` (pin/unpin, palette, remind, archive, more); full palette hung from the button's centre; More: add label, copy, delete | Same | observed | 0.00% | P1 | `shell/SelectionBar.tsx`, `TopBar.tsx` | e2e | validated | validated |
+| SEL-02 | Selected card | One card selected | Look | 2px `#202124` edge inside the card's box; pin kept at 71%; select mark 7px outside the corner, wearing the note colour, `#6f6f6f` once selected | Same | observed | 0.43% (mark edge AA) | P1 | `notes/NoteCard.tsx` | e2e | validated | validated |
+| SNK-01 | Snackbar | Archive a note | Look | 30px from the bottom-left corner, `#323232` (dark `#313235`), ≥452×64, radius 3, 2px drop; Roboto 14 white; Google Sans "Desfazer" `#ffbb00` (dark `#8ab4f8`); 26px × | Same | observed | 0.04% light, 0.04% dark | P1 | `SnackbarHost.tsx` | e2e | validated | validated |
+| SHELL-09 | Header | Page scrolled | Scroll | Hairline replaced by Material's raised shadow | Same | observed | pixel-identical shadow | P2 | `shell/TopBar.tsx` | — | validated | validated |
+| KBD-01 | Board keyboard | Board | Tab / arrows | Every card (and its controls) is in the Tab order; arrows do not move between cards | Same by default; roving stop + arrows with extras | observed | none | P2 | `grid/NotesGrid.tsx`, `notes/NoteCard.tsx` | e2e | — | validated |
+
+## Dark theme
+
+| ID | Screen | Expected (Keep) | Current (OpenKeep) | Visual |
+|---|---|---|---|---|
+| DARK-01 | Board | `#202124` page, `#5f6368` header hairline and card borders, `#c4c7c5` menu icon | Same; 0.39% of the board differs (logo, avatar, apps slot); collapsed composer hint keeps greyscale AA where Keep uses subpixel (1.3%) | validated (brand excluded) |
+| DARK-02 | Editor | `#202124` scrim at 75% | Same; dialog 4.4% (edit time), scrim 1% (footer text) | validated |
+| DARK-03 | Menus and dialogs | Menus on `#202124`; dialogs and snackbar on `#313235`; snackbar action `#8ab4f8` | Same; settings 1.1%, labels 1.95%, reminder 2.8% (integration line), palette swatches identical (thumbnails are OpenKeep's art) | validated |
+| DARK-04 | Selection bar | `#8ab4f8` actions | Same; 0.00% | validated |
+
+## Bugs found and fixed along the way
+
+| ID | Bug | Cause | Fix | Test |
+|---|---|---|---|---|
+| BUG-01 | Board could not scroll after closing a note (v1.46.0–v1.47.0) | Editor dialog lost `modal="trap-focus"`; Base UI's lock saved and restored the editor's `overflow: hidden` | `trap-focus` back, layout-effect lock that restores exactly what it set | `notes-core.spec.ts` "closing a note gives the page its scroll back" |
+| BUG-02 | Main-menu icon one shade too light | Generic icon-button colour overrode `--k-icon` | Bare button | pixel diff |
+
 ## OpenKeep extras gating
 
 | ID | Feature | Default (extras off) | With extras | Test |
@@ -140,13 +166,15 @@ brackets, of pixels off by more than 40/255), same data in both apps.
 | EXT-05 | Selection menu | Keep's items | + bulk collaborator, merge | `bulk-actions` |
 | EXT-06 | Settings | Keep's sections | + system theme, reminder times, protection, calendar feed, storage, danger zone | `checklists.spec.ts` (Keep default) |
 | EXT-07 | Labels | A to Z, plain | Tree, colours, emoji, manual order | `labels-search` |
+| EXT-09 | Board keyboard | Every card a tab stop | Roving stop + arrows | `keyboard-multiselect` |
+| EXT-10 | Saved searches | None | Save search + drawer shortcuts | `saved-searches` |
 | EXT-08 | Earlier batches | Sort menu, templates, protect, .md, print, file attachments, recording, word counts, list-item selection, list → bullets, composer archive | On | various |
 
-## Reminders and sharing (measured, not yet rebuilt)
+## Reminders and sharing
 
 | ID | Screen | Precondition | Action | Expected (Keep) | Current (OpenKeep) | Evidence | Difference | Priority | Files | Test | Visual | Functional |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| REM-01 | Reminder menu | Card hovered | Click "Criar lembrete" | Square menu (no radius) 302px at the button's left/bottom, 1px `rgba(0,0,0,.2)` border, padding 6/0: "Lembrar depois" (Roboto 14, padding 15), a Google Tasks note, then 35px rows (Roboto 13 `#3c4043`, time right in 87%) with 5px gaps: "Ainda hoje, mais tarde" (only while it is ahead), "Amanhã 08:00", "Próxima semana seg., 08:00", "Escolher data e hora" with a 15px clock; hover 8% black | Rounded popover with "Lembrete:", dates instead of weekdays, a disabled "later today" row | observed | Layout, wording, time format; the Google Tasks note is an integration | P2 | `notes/ReminderPicker.tsx` | — | pending | partial |
+| REM-01 | Reminder menu | Card hovered | Click "Criar lembrete" | Square 302px box (1px `rgba(0,0,0,.2)`, menu shadow) at the button's corner: "Lembrar depois", a line on where reminders live, 35px Roboto 13 rows 5px apart (later today while ahead, tomorrow, next Monday) with the time right, "Escolher data e hora" behind a 15px clock; the pick view swaps in three underlined 250px fields (calendar; Manhã/Tarde/Final de tarde/Noite/Personalizado; repeat) and "Salvar" | Same; OpenKeep says reminders are kept in OpenKeep (Keep: Google Tasks); Keep's "O dia todo" is not offered | observed | Menu box exact, title 0.00%, rows 0.29%; pick box 300×239, footer 0.10% | P2 | `notes/ReminderPicker.tsx` | e2e | validated (integration line differs) | validated |
 | SHARE-01 | Collaborator dialog | Card hovered | Click "Colaborador" | 600px dialog, radius 8: "Colaboradores" (Roboto 18 w500), owner row (40px avatar, bold name, "(Proprietário)", address in `#5f6368`), add row with a 40px outlined avatar and "Pessoa ou e-mail para compartilhar"; footer `rgba(0,0,0,.07)` with Cancelar / Salvar (Google Sans 14 w500). Cancelar opens the note's editor | Not yet compared | observed | — | P2 | `sharing/*` | — | pending | pending |
 
 ## Onboarding and notices

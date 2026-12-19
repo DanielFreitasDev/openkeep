@@ -139,10 +139,33 @@ word counts, public links) turn the extras switch on first.
   delete is permanent, so it stays). Capture tools mask the account identity;
   29 earlier evidence files were scrubbed.
 
+## Batch 5 — selection, cards, snackbar, reminders, header, dark theme (2026-12-18)
+
+- **Selection bar, selected card, snackbar, header shadow** rebuilt from
+  measurements; all four match Keep pixel for pixel or within mark AA. The
+  header now steps aside while notes are selected — leaving it painted under
+  the bar had also forced the bar's text off subpixel antialiasing.
+- **Reminders.** Keep's square menu and its pick view (calendar, time slots,
+  repeat) replace OpenKeep's popover; the Google Tasks line reads "kept in
+  OpenKeep" instead.
+- **Extras.** The roving grid stop with arrows and saved searches moved
+  behind the switch; by default every card is a tab stop, as in Keep.
+- **Dark theme.** Measured board, editor, menus, dialogs, snackbar and
+  selection bar; tokens corrected (menus `#202124`, dialogs `#313235`,
+  hairline `#5f6368`, scrim 75%, snackbar action `#8ab4f8`).
+- **Bug found and fixed (shipped in v1.46.0).** After closing a note the
+  board could no longer scroll: the editor's dialog had lost
+  `modal="trap-focus"`, so Base UI's scroll lock saved the editor's own lock
+  and restored it. Fixed with a regression test that fails on the released
+  code. Learning note: `bug-scroll-lock-base-ui-restore.md`.
+- **CI.** Second push: CI green; the release job hit a 300s network timeout
+  on the runner and passed on rerun (v1.47.0); deploy succeeded.
+
 ## Next
 
-1. Reminder menu and picker (REM-01), collaborator dialog (SHARE-01), card
-   select and pressed states, snackbars, the one-time tips (ONB-02, PROMO-01).
+1. Narrow widths (Keep's squeezed desktop layout) with the Android layer
+   behind the switch; collaborator dialog (SHARE-01); one-time tips (ONB-02,
+   PROMO-01); English wording.
 2. Gate the remaining OpenKeep-only features behind the extras switch.
 3. Narrow widths: Keep web shows its desktop layout squeezed (rail sidebar,
    full-width single column, horizontal overflow at 390px) — replace the
