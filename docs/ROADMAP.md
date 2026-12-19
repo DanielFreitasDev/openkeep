@@ -144,6 +144,13 @@ There were 16 in v1.0; the completed ones leave that list and are marked `[x]` h
 
 ### 1.2 Robustness and infrastructure
 
+- [ ] **Move the MCP OAuth server to Better Auth 1.7** *(impact medium · effort M)*
+  Better Auth 1.7 replaces the `mcp` plugin with `@better-auth/mcp` on its new OAuth provider: new tables
+  for clients, tokens and consents, new endpoint paths, and a consent page wired to the new client plugin.
+  Until then OpenKeep stays on 1.6.25 with three advisories reviewed as not applicable (DECISIONS.md #40).
+  Plan the move as one migration that copies registered clients and consents, and tell users their
+  connected assistants must sign in again.
+
 - [x] **Autosave flush on field blur** *(impact medium · effort S)* — done on 2026-07-30
   Today the flush covers debounce/close/Esc/`visibilitychange`/pagehide/unmount; what's missing is firing on a
   plain blur of the title/body. Add a blur handler that forces a flush of the dirty field.
