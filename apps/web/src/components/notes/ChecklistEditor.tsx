@@ -4,10 +4,6 @@ import {
   monitorForElements,
 } from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 import type { DragLocationHistory } from '@atlaskit/pragmatic-drag-and-drop/types';
-import addSvg from '@material-symbols/svg-700/outlined/add.svg?raw';
-import closeSvg from '@material-symbols/svg-700/outlined/close.svg?raw';
-import dragSvg from '@material-symbols/svg-700/outlined/drag_indicator.svg?raw';
-import chevronSvg from '@material-symbols/svg-700/outlined/keyboard_arrow_down.svg?raw';
 import type { FullNote, NoteItem, PatchItemInput } from '@openkeep/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -20,6 +16,12 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import addSvg from '../../assets/icons/add.svg?raw';
+import checkedSvg from '../../assets/icons/check-box.svg?raw';
+import uncheckedSvg from '../../assets/icons/check-box-blank.svg?raw';
+import chevronSvg from '../../assets/icons/chevron-right-18.svg?raw';
+import closeSvg from '../../assets/icons/close.svg?raw';
+import dragSvg from '../../assets/icons/drag-handle.svg?raw';
 import { useExtras } from '../../hooks/use-extras.js';
 import { useReorderFlip } from '../../hooks/use-reorder-flip.js';
 import { clearDraftItems, saveNoteDraftItems } from '../../lib/drafts.js';
@@ -796,17 +798,23 @@ export function ChecklistEditor({
   useReorderFlip(rowRefs, displayed, dragKey !== null);
 
   const addPlaceholder = (
+    // Keep's "+ Item da lista" row: 38px, the glyph under the checkboxes and
+    // the hint in Google Sans 15, the whole row at 71%.
     <button
       type="button"
-      className="flex w-full items-center gap-2 px-1 py-2 text-on-surface-variant hover:text-on-surface"
+      className="relative flex h-[38px] w-full flex-none items-start p-[5px] text-left text-on-surface opacity-71"
       onClick={() => {
         const ordered = [...rowsRef.current].sort(byPosition);
         const afterKey = addItemsToBottom ? (ordered.at(-1)?.key ?? null) : null;
         addRow(afterKey);
       }}
     >
-      <Icon svg={addSvg} size={20} />
-      <span className="text-sm">{t('listItemPlaceholder')}</span>
+      <span className="absolute top-[10px] left-6 flex h-[18px] w-[18px] text-(--k-glyph)">
+        <Icon svg={addSvg} size={18} />
+      </span>
+      <span className="pt-[5px] pl-[53px] font-display text-[15px] leading-[normal]">
+        {t('listItemPlaceholder')}
+      </span>
     </button>
   );
 
@@ -840,20 +848,25 @@ export function ChecklistEditor({
       {!readOnly && addItemsToBottom && addPlaceholder}
 
       {checkedCount > 0 && moveCheckedToBottom && (
-        <div className="mt-1 border-(--outline-variant) border-t pt-1">
-          <button
-            type="button"
-            className="flex items-center gap-1 rounded px-1 py-1.5 text-on-surface-variant text-sm hover:bg-(--surface-hover)"
-            aria-expanded={!collapsed}
-            onClick={() => setCollapsed((c) => !c)}
-          >
-            <Icon
-              svg={chevronSvg}
-              size={18}
-              className={`transition-transform ${collapsed ? '-rotate-90' : ''}`}
-            />
-            {t('completedItems', { count: checkedCount })}
-          </button>
+        <div>
+          {/* Keep's rule: 570px, 14px in, 5px under the add row; the header
+              takes a 24px band before the ticked rows. */}
+          <div className="mx-[14px] mt-[5px] mb-[14px] border-(--k-list-rule) border-b" />
+          <div className="h-6">
+            <button
+              type="button"
+              className="ml-[15px] flex h-[18px] items-center font-display text-(--k-list-done-text) text-[15px]"
+              aria-expanded={!collapsed}
+              onClick={() => setCollapsed((c) => !c)}
+            >
+              <Icon
+                svg={chevronSvg}
+                size={18}
+                className={`mr-[10px] text-(--k-glyph) opacity-54 transition-transform ${collapsed ? '' : 'rotate-90'}`}
+              />
+              {t('completedItems', { count: checkedCount })}
+            </button>
+          </div>
           {/* A find hit down here beats the collapse: hiding the match the
               counter is pointing at would read as a broken search. */}
           {(!collapsed || groups.checked.some((r) => r.id !== null && find?.hits.has(r.id))) &&
@@ -1014,33 +1027,38 @@ function Row({
       // The ring follows the selection, not the DOM focus — a row is only ever
       // focused because it was selected, and it must not look picked while the
       // caret is in the field inside it.
-      className={`group/row flex items-start gap-1 border-transparent border-b py-0.5 outline-offset-1 outline-(--primary) motion-safe:transition-[margin-left] motion-safe:duration-100 ${
+      // Keep's row: 36px between two 1px rules that show while the caret is
+      // in it; drag handle, box, text and delete at fixed offsets.
+      className={`group/row relative flex min-h-[38px] flex-none items-start border-transparent border-y outline-offset-1 outline-(--primary) focus-within:border-(--k-list-row-focus) motion-safe:transition-[margin-left] motion-safe:duration-100 ${
         selected ? 'outline-2' : ''
-      } ${indent === 1 ? 'ml-7' : ''} ${dragging ? 'opacity-0' : ''} ${
+      } ${indent === 1 ? 'ml-7' : ''} ${dragging ? 'opacity-0' : ''} ${row.checked ? 'opacity-71' : ''} ${
         hit ? (currentHit ? 'find-field find-field-current' : 'find-field') : ''
       }`}
     >
-      {!readOnly && !row.checked ? (
+      {!readOnly && !row.checked && (
         <button
           ref={handleRef}
           type="button"
           aria-label={t('dragItem')}
-          className="mt-1.5 cursor-grab text-on-surface-variant opacity-0 group-hover/row:opacity-60"
+          className="absolute top-[3px] left-0 flex h-6 w-6 cursor-move text-(--k-glyph) opacity-54"
           tabIndex={-1}
         >
-          <Icon svg={dragSvg} size={18} />
+          <Icon svg={dragSvg} size={24} />
         </button>
-      ) : (
-        <span className="w-[18px]" />
       )}
-      <input
-        type="checkbox"
-        checked={row.checked}
+      {/* biome-ignore lint/a11y/useSemanticElements: a native checkbox cannot carry the Material box glyph */}
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={row.checked}
         disabled={readOnly}
         aria-label={row.text || t('listItemPlaceholder')}
-        onChange={(e) => onCheck(row.key, e.target.checked)}
-        className="mt-1.5 h-4 w-4 flex-none accent-(--on-surface-variant)"
-      />
+        onClick={() => onCheck(row.key, !row.checked)}
+        // The ::after grows the hit area to 24x24 (WCAG 2.5.8) around the 18px box.
+        className="absolute top-[7px] left-6 flex h-[18px] w-[18px] text-(--k-glyph) opacity-54 after:absolute after:-inset-[3px] hover:opacity-87 disabled:cursor-default disabled:hover:opacity-54"
+      >
+        <Icon svg={row.checked ? checkedSvg : uncheckedSvg} size={18} />
+      </button>
       <textarea
         ref={(el) => {
           textRef.current = el;
@@ -1051,9 +1069,9 @@ function Row({
         readOnly={readOnly || row.checked}
         rows={1}
         aria-label={t('listItemPlaceholder')}
-        className={`min-h-6 w-full resize-none bg-transparent px-1 py-0.5 text-[0.875rem] text-on-surface leading-5 outline-none ${
-          row.checked ? 'text-on-surface-variant line-through' : ''
-        } focus:border-(--outline) border-b border-transparent`}
+        className={`mt-[5px] mr-[45px] mb-[5px] ml-[53px] block min-h-[26px] min-w-0 flex-1 resize-none overflow-hidden bg-transparent pt-0 pb-[2px] font-text text-[14.6667px] text-on-surface leading-6 outline-none ${
+          row.checked ? 'line-through' : ''
+        }`}
         onChange={(e) => onText(row.key, e.target.value)}
         onKeyDown={(e) => {
           if (readOnly || row.checked) return;
@@ -1093,9 +1111,10 @@ function Row({
         <IconButton
           svg={closeSvg}
           label={t('deleteItem')}
-          size={28}
-          iconSize={16}
-          className="mt-0.5 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100"
+          size={26}
+          iconSize={18}
+          bare
+          className="absolute top-1 right-3 inline-flex items-center justify-center rounded-full text-(--k-glyph) opacity-0 outline-none hover:bg-(--k-hover-strong) focus-visible:bg-(--k-hover-strong) focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"
           onClick={() => onRemove(row.key)}
         />
       )}

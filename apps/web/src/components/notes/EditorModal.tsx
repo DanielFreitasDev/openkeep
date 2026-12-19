@@ -1178,7 +1178,8 @@ function EditorBody({
             {/* biome-ignore lint/a11y/noStaticElementInteractions: tapping the empty area below the text focuses the body (mobile) */}
             {/* biome-ignore lint/a11y/useKeyWithClickEvents: pointer affordance only — keyboard users are already inside the editor */}
             <div
-              className="min-h-[42px] flex-1 px-4 pt-3 pb-1"
+              // Lists run edge to edge, as Keep's rows do; text keeps the 16px gutter.
+              className={`min-h-[42px] flex-1 pt-3 ${isList ? 'pb-0' : 'px-4 pb-1'}`}
               onClickCapture={interceptNoteLink}
               onClick={(e) => {
                 if (!isList && canEdit && e.target === e.currentTarget)

@@ -6,8 +6,6 @@ import {
 import type { DragLocationHistory } from '@atlaskit/pragmatic-drag-and-drop/types';
 import { Menu } from '@base-ui/react/menu';
 import { Popover } from '@base-ui/react/popover';
-import addSvg from '@material-symbols/svg-700/outlined/add.svg?raw';
-import dragSvg from '@material-symbols/svg-700/outlined/drag_indicator.svg?raw';
 import noteStackSvg from '@material-symbols/svg-700/outlined/note_stack.svg?raw';
 import type { Collaborator, NoteBackground, NoteColor, SetReminder } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
@@ -15,11 +13,14 @@ import { useNavigate } from '@tanstack/react-router';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import addSvg from '../../assets/icons/add.svg?raw';
 import addAlertSvg from '../../assets/icons/add-alert.svg?raw';
 import archiveSvg from '../../assets/icons/archive.svg?raw';
 import brushSvg from '../../assets/icons/brush.svg?raw';
 import checkboxSvg from '../../assets/icons/check-box.svg?raw';
+import uncheckedSvg from '../../assets/icons/check-box-blank.svg?raw';
 import closeSvg from '../../assets/icons/close.svg?raw';
+import dragSvg from '../../assets/icons/drag-handle.svg?raw';
 import imageSvg from '../../assets/icons/image.svg?raw';
 import moreSvg from '../../assets/icons/more-vert.svg?raw';
 import personAddSvg from '../../assets/icons/person-add.svg?raw';
@@ -492,13 +493,18 @@ export function Composer() {
 
   const addItemsToBottom = settings?.addItemsToBottom ?? true;
   const addListRowButton = (
+    // Keep's "+ Item da lista" row, as in the editor.
     <button
       type="button"
-      className="flex w-full items-center gap-2 px-1 py-2 text-on-surface-variant hover:text-on-surface"
+      className="relative flex h-[38px] w-full flex-none items-start p-[5px] text-left text-on-surface opacity-71"
       onClick={() => addListRow(addItemsToBottom ? (listRows.at(-1)?.key ?? null) : null)}
     >
-      <Icon svg={addSvg} size={20} />
-      <span className="text-sm">{t('editor:listItemPlaceholder')}</span>
+      <span className="absolute top-[10px] left-6 flex h-[18px] w-[18px] text-(--k-glyph)">
+        <Icon svg={addSvg} size={18} />
+      </span>
+      <span className="pt-[5px] pl-[53px] font-display text-[15px] leading-[normal]">
+        {t('editor:listItemPlaceholder')}
+      </span>
     </button>
   );
 
@@ -646,7 +652,7 @@ export function Composer() {
                 <EditorContent editor={editor} className="note-editor" />
               </div>
             ) : (
-              <div className="max-h-[60vh] overflow-y-auto px-3 pb-3">
+              <div className="max-h-[60vh] overflow-y-auto pt-3">
                 {!addItemsToBottom && addListRowButton}
                 {displayedRows.map((row) => (
                   <ComposerListRow
@@ -999,18 +1005,21 @@ function ComposerListRow({
         if (el) rowRefs.current.set(row.key, el);
         else rowRefs.current.delete(row.key);
       }}
-      className={`group/crow flex items-center gap-1 py-0.5 ${dragging ? 'opacity-0' : ''}`}
+      // The editor's row (Keep's measurements): handle, box, text, delete.
+      className={`group/crow relative flex min-h-[38px] flex-none items-start border-transparent border-y focus-within:border-(--k-list-row-focus) ${dragging ? 'opacity-0' : ''}`}
     >
       <button
         ref={handleRef}
         type="button"
         aria-label={t('editor:dragItem')}
-        className="cursor-grab text-on-surface-variant opacity-60 hover:opacity-100"
+        className="absolute top-[3px] left-0 flex h-6 w-6 cursor-move text-(--k-glyph) opacity-54"
         tabIndex={-1}
       >
-        <Icon svg={dragSvg} size={18} />
+        <Icon svg={dragSvg} size={24} />
       </button>
-      <input type="checkbox" disabled className="h-4 w-4 flex-none opacity-60" />
+      <span className="absolute top-[7px] left-6 flex h-[18px] w-[18px] text-(--k-glyph) opacity-54">
+        <Icon svg={uncheckedSvg} size={18} />
+      </span>
       <input
         ref={(el) => {
           if (el) inputRefs.current.set(row.key, el);
@@ -1018,9 +1027,8 @@ function ComposerListRow({
         }}
         type="text"
         value={row.text}
-        placeholder={t('editor:listItemPlaceholder')}
         aria-label={t('editor:listItemPlaceholder')}
-        className="w-full border-transparent border-b bg-transparent px-1 py-1 text-[0.875rem] text-on-surface outline-none focus:border-(--outline)"
+        className="mt-[5px] mr-[45px] mb-[5px] ml-[53px] block h-[26px] min-w-0 flex-1 bg-transparent pb-[2px] font-text text-[14.6667px] text-on-surface leading-6 outline-none"
         onChange={(e) => onText(row.key, e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
@@ -1032,16 +1040,16 @@ function ComposerListRow({
           }
         }}
       />
-      {canRemove && (
-        <IconButton
-          svg={closeSvg}
-          label={t('editor:deleteItem')}
-          size={28}
-          iconSize={16}
-          className="opacity-0 focus-visible:opacity-100 group-hover/crow:opacity-100"
-          onClick={() => onRemove(row.key)}
-        />
-      )}
+      {/* Keep offers the x even on the only row; Backspace keeps that row. */}
+      <IconButton
+        svg={closeSvg}
+        label={t('editor:deleteItem')}
+        size={26}
+        iconSize={18}
+        bare
+        className="absolute top-1 right-3 inline-flex items-center justify-center rounded-full text-(--k-glyph) opacity-0 outline-none hover:bg-(--k-hover-strong) focus-visible:bg-(--k-hover-strong) focus-visible:opacity-100 group-focus-within/crow:opacity-100 group-hover/crow:opacity-100"
+        onClick={() => onRemove(row.key)}
+      />
     </div>
   );
 }
