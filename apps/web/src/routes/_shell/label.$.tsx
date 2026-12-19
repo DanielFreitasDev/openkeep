@@ -7,8 +7,10 @@ import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyView } from '../../components/EmptyView.js';
 import { NotesGrid } from '../../components/grid/NotesGrid.js';
+import { Composer } from '../../components/notes/Composer.js';
 import { MobileFab } from '../../components/shell/MobileFab.js';
 import { usePublishViewOrder } from '../../hooks/use-app-keys.jsx';
+import { useKeepCompact } from '../../hooks/use-layout.js';
 import { labelsQuery } from '../../lib/labels-api.js';
 import { selectByLabels } from '../../lib/note-selectors.js';
 import { notesQuery } from '../../lib/notes-api.js';
@@ -23,7 +25,7 @@ export const Route = createFileRoute('/_shell/label/$')({
 });
 
 /** Shared so the "no such label" result keeps a stable identity. */
-const EMPTY_SECTIONS = { pinned: [], others: [] };
+const EMPTY_SECTIONS = { pinned: [], others: [], archived: [] };
 const NO_IDS: string[] = [];
 
 function LabelView() {
@@ -54,39 +56,47 @@ function LabelView() {
 
   const pinned = sections?.pinned ?? [];
   const others = sections?.others ?? [];
+  const archived = sections?.archived ?? [];
   const viewMode = settings?.viewMode ?? 'grid';
-  usePublishViewOrder(useMemo(() => [...pinned, ...others].map((n) => n.id), [pinned, others]));
-
-  if (pinned.length === 0 && others.length === 0) {
-    return (
-      <>
-        <EmptyView svg={labelSvg} text={t('emptyLabelView')} />
-        <MobileFab labelId={label?.id} />
-      </>
-    );
-  }
-
-  return (
-    <div className="px-3 pt-4 pb-28 md:px-0 md:py-8">
-      <MobileFab labelId={label?.id} />
-      <div className="mx-auto flex max-w-full flex-col gap-4">
-        {pinned.length > 0 && (
-          <>
-            <SectionHeader label={t('notes:pinnedSection')} />
-            <NotesGrid notes={pinned} viewMode={viewMode} />
-            {others.length > 0 && <SectionHeader label={t('notes:othersSection')} />}
-          </>
-        )}
-        <NotesGrid notes={others} viewMode={viewMode} />
-      </div>
-    </div>
+  const compact = useKeepCompact();
+  usePublishViewOrder(
+    useMemo(() => [...pinned, ...others, ...archived].map((n) => n.id), [pinned, others, archived]),
   );
-}
 
-function SectionHeader({ label }: { label: string }) {
+  const groups = [
+    { key: 'pinned', notes: pinned, caption: t('notes:pinnedSection') },
+    { key: 'others', notes: others, caption: t('notes:othersSection') },
+    { key: 'archived', notes: archived, caption: t('notes:archivedSection') },
+  ].filter((g) => g.notes.length > 0);
+
+  // Keep's label view: the composer (what is written here wears the label),
+  // then Pinned, Others and Archived with the board's rhythm — captions only
+  // once there is more than one group.
   return (
-    <h2 className="mx-auto w-full max-w-full px-1 font-medium text-[0.6875rem] text-on-surface-variant uppercase tracking-wider">
-      {label}
-    </h2>
+    <div className="px-3 pt-3 pb-28 md:px-0 md:pt-0 md:pb-4">
+      <div className="hidden md:block">
+        <Composer defaultLabelIds={label ? [label.id] : undefined} />
+      </div>
+      <MobileFab labelId={label?.id} />
+      {groups.length === 0 ? (
+        <EmptyView svg={labelSvg} text={t('emptyLabelView')} afterComposer />
+      ) : (
+        <div
+          className={`mx-auto flex max-w-full flex-col ${
+            groups.length > 1 ? (compact ? 'pt-3' : 'pt-8') : 'pt-4'
+          }`}
+        >
+          {groups.map((g, i) => (
+            <div key={g.key} className={i > 0 ? (compact ? 'mt-14' : 'mt-[72px]') : ''}>
+              <NotesGrid
+                notes={g.notes}
+                viewMode={viewMode}
+                {...(groups.length > 1 && { label: g.caption })}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

@@ -84,9 +84,12 @@ interface PendingImage {
  */
 export function Composer({
   defaultReminder,
+  defaultLabelIds,
 }: {
   /** The Reminders page starts every note with a reminder (Keep). */
   defaultReminder?: () => Date;
+  /** A label's page starts every note with that label (Keep). */
+  defaultLabelIds?: string[];
 } = {}) {
   const { t } = useTranslation('notes');
   const m = useNoteMutations();
@@ -107,10 +110,15 @@ export function Composer({
   const [background, setBackground] = useState<NoteBackground>('none');
   const [reminder, setReminder] = useState<SetReminder | null>(null);
   const [labelIds, setLabelIds] = useState<string[]>([]);
-  // On the Reminders page every new note opens with Keep's default reminder.
+  // On the Reminders page every new note opens with Keep's default reminder,
+  // and on a label's page with that label.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only the opening sets it; the reminder may be changed or removed afterwards
   useEffect(() => {
-    if (!expanded || !defaultReminder) return;
+    if (!expanded) return;
+    if (defaultLabelIds && defaultLabelIds.length > 0) {
+      setLabelIds((ids) => [...new Set([...ids, ...defaultLabelIds])]);
+    }
+    if (!defaultReminder) return;
     setReminder({
       remindAt: defaultReminder().toISOString(),
       rrule: null,

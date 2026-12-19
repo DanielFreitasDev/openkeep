@@ -140,12 +140,16 @@ export function selectByLabels(
   notes: FullNote[],
   labelIds: string[],
   sort?: NoteSort,
-): MainSections {
+): LabelSections {
   const wanted = new Set(labelIds);
-  return selectMain(
-    notes.filter((n) => n.labelIds.some((id) => wanted.has(id))),
-    sort,
-  );
+  const labelled = notes.filter((n) => n.labelIds.some((id) => wanted.has(id)));
+  // Keep's label view keeps the label's archived notes too, in their own
+  // section after the others.
+  return { ...selectMain(labelled, sort), archived: selectArchived(labelled, sort) };
+}
+
+export interface LabelSections extends MainSections {
+  archived: FullNote[];
 }
 
 /**

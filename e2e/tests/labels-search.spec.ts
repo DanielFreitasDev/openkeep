@@ -328,3 +328,27 @@ test('sub-labels: nest in the dialog, collapse in the sidebar, parent shows the 
   await expect(page).toHaveURL(/\/label\/Work\/Clients$/);
   await expect(cardByTitle(page, 'ACME contract')).toBeVisible();
 });
+
+test("a label's page composes notes that wear the label, and keeps its archived notes", async ({
+  context,
+  page,
+}) => {
+  const created = await context.request.post('/api/labels', { data: { name: 'Trips' } });
+  expect(created.ok()).toBeTruthy();
+  await page.goto('/label/Trips');
+  await expect(page.getByText('No notes with this label yet')).toBeVisible();
+
+  // Written here, the note wears the label (Keep).
+  await composeNote(page, { title: 'Lisbon', body: 'pastéis' });
+  await expect(cardByTitle(page, 'Lisbon')).toBeVisible();
+
+  // Archived, it stays on the label's page under "Archived".
+  await cardRootByTitle(page, 'Lisbon').hover();
+  await cardRootByTitle(page, 'Lisbon')
+    .getByRole('button', { name: 'Archive', exact: true })
+    .click();
+  await composeNote(page, { title: 'Porto', body: 'francesinha' });
+  await expect(page.getByRole('heading', { name: 'Archived' })).toBeVisible();
+  await expect(cardByTitle(page, 'Lisbon')).toBeVisible();
+  await expect(cardByTitle(page, 'Porto')).toBeVisible();
+});

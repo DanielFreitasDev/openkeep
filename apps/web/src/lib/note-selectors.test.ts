@@ -6,6 +6,7 @@ import {
   selectArchived,
   selectBacklinks,
   selectBulkLabels,
+  selectByLabels,
   selectHasTemplates,
   selectLinkTargets,
   selectMain,
@@ -153,6 +154,22 @@ describe('note selectors', () => {
     expect(withB.find((n) => n.id === a.id)?.title).toBe('a');
 
     expect(removeNote(merged, a.id)).toHaveLength(1);
+  });
+
+  it("keeps a label's archived notes in their own section, as Keep's label view does", () => {
+    const pinned = note({ labelIds: ['l1'], pinned: true });
+    const other = note({ labelIds: ['l1'] });
+    const archived = note({ labelIds: ['l1'], archived: true });
+    const trashed = note({
+      labelIds: ['l1'],
+      archived: true,
+      trashedAt: '2026-07-02T00:00:00.000Z',
+    });
+    const unlabelled = note({ archived: true });
+    const s = selectByLabels([pinned, other, archived, trashed, unlabelled], ['l1']);
+    expect(s.pinned.map((n) => n.id)).toEqual([pinned.id]);
+    expect(s.others.map((n) => n.id)).toEqual([other.id]);
+    expect(s.archived.map((n) => n.id)).toEqual([archived.id]);
   });
 
   it('splits bulk label state into fully applied and mixed', () => {
