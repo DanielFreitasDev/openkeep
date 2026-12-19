@@ -89,7 +89,7 @@ import { useSnackbarStore } from '../../stores/snackbar.js';
 import { Icon } from '../Icon.js';
 import { cardButtonClass, headerButtonClass, IconButton } from '../IconButton.js';
 import { LabelChips } from '../labels/LabelChips.js';
-import { LabelPicker } from '../labels/LabelPicker.js';
+import { LabelPicker, labelPickerPopupClass } from '../labels/LabelPicker.js';
 import { SUGGEST_MIN_CHARS } from '../labels/LabelSuggestions.js';
 import { keepMenuDisabledClass, keepMenuItemClass, keepMenuPopupClass } from '../menu-styles.js';
 import { AiListForm } from './AiListForm.js';
@@ -127,6 +127,9 @@ interface PendingImage {
  * (reminder, labels, images, collaborators) is held as a draft and applied
  * right after the note is created.
  */
+/** Whether the composer has taken the focus once since the app loaded. */
+let focusedOnLoad = false;
+
 export function Composer({
   defaultReminder,
   defaultLabelIds,
@@ -863,8 +866,11 @@ export function Composer({
     return () => document.removeEventListener('pointerdown', onPointerDown);
   });
 
-  // Keep focuses the composer on load.
+  // Keep focuses the composer when the app loads — once: moving to another
+  // page from the drawer leaves the focus on the row that was clicked.
   useEffect(() => {
+    if (focusedOnLoad) return;
+    focusedOnLoad = true;
     collapsedRef.current?.focus({ preventScroll: true });
   }, []);
 
@@ -984,16 +990,19 @@ export function Composer({
           // Keep's collapsed bar: a 44px field whose hint sits 16px in and 12px
           // down, and three 48px actions hung from the top edge, 6px apart and
           // 12px off the right.
-          <div className="relative h-[44px]">
+          <div className="group/hint relative h-[44px]">
             {/* The hint is a layer over the field, as in Keep. Keep draws it
-                subpixel-antialiased, and Chrome only does that for text on an
-                opaque background of its own: under the bar's shadow the bar's
-                background does not count, so the layer repeats it
+                greyscale while the field has the focus and subpixel-
+                antialiased otherwise (2026-12-19 audit: 0 colour-fringed pixels
+                on the freshly loaded board, 546 once the focus is elsewhere).
+                Chrome draws subpixel text under the bar's shadow only on an
+                opaque background of its own, so the layer repeats the bar's
+                background until the field is focused
                 (docs/learning/gotcha-chrome-subpixel-text-layers.md). */}
             <div
               aria-hidden
-              className="pointer-events-none absolute top-0 left-0 px-4 pt-3 font-display text-(--k-composer-hint) text-base leading-[22.08px]"
-              style={{ background: `var(--note-${color})` }}
+              className="pointer-events-none absolute top-0 left-0 bg-(--hint-bg) px-4 pt-3 font-display text-(--k-composer-hint) text-base leading-[22.08px] group-focus-within/hint:bg-transparent"
+              style={{ '--hint-bg': `var(--note-${color})` } as React.CSSProperties}
             >
               {t('takeANote')}
             </div>
@@ -1458,10 +1467,7 @@ export function Composer({
                 />
                 <Popover.Portal>
                   <Popover.Positioner className="z-50" sideOffset={2}>
-                    <Popover.Popup
-                      data-composer-popover
-                      className="rounded-lg border border-(--outline-variant) bg-surface shadow-(--elevation-3)"
-                    >
+                    <Popover.Popup data-composer-popover className={labelPickerPopupClass}>
                       <LabelPicker
                         initialFilter={labelPicker.seed}
                         selectedIds={labelIds}

@@ -37,7 +37,7 @@ import { nextInDirection } from '../grid/focus.js';
 import { Icon } from '../Icon.js';
 import { cardButtonClass, IconButton } from '../IconButton.js';
 import { NoteLabelChips } from '../labels/LabelChips.js';
-import { NoteLabelPicker } from '../labels/LabelPicker.js';
+import { labelPickerPopupClass, NoteLabelPicker } from '../labels/LabelPicker.js';
 import { keepMenuItemClass, keepMenuPopupClass } from '../menu-styles.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
 import { LinkPreviewChips } from './LinkPreviewChips.js';
@@ -120,6 +120,8 @@ export const NoteCard = memo(function NoteCard({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showLabelPicker, setShowLabelPicker] = useState(false);
+  /** Keep opens "Add label" where the More menu was: hung from the same button. */
+  const moreRef = useRef<HTMLButtonElement | null>(null);
   const [showShare, setShowShare] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
 
@@ -211,7 +213,7 @@ export const NoteCard = memo(function NoteCard({
       data-selected={isSelected || undefined}
       data-editor-open={isOpenInEditor || undefined}
       data-note-color={note.color}
-      className={`group relative flex flex-col rounded-lg border ${pendingShare ? 'min-h-[178px]' : ''} transition-[background,border,opacity,box-shadow,transform] duration-[218ms] ease-[ease] max-md:select-none max-md:rounded-xl ${
+      className={`group/card group relative flex flex-col rounded-lg border ${pendingShare ? 'min-h-[178px]' : ''} transition-[background,border,opacity,box-shadow,transform] duration-[218ms] ease-[ease] max-md:select-none max-md:rounded-xl ${
         // Keep marks a selected card with a 2px dark edge inside its own box:
         // the border turns dark and an outline doubles it from within.
         isSelected
@@ -300,13 +302,21 @@ export const NoteCard = memo(function NoteCard({
       )}
 
       {/* Lets the pointer through to the open control; its controls take it back. */}
-      <div className="pointer-events-none relative min-h-[56px] rounded-t-lg max-md:rounded-t-xl">
+      {/* Keep's list cards are never shorter than 104px (a one-item list
+          without a title: 60px of content over the toolbar's row). */}
+      <div
+        className={`pointer-events-none relative rounded-t-lg max-md:rounded-t-xl ${
+          note.type === 'list' ? 'min-h-[60px]' : 'min-h-[56px]'
+        }`}
+      >
         {!trashed && (
           // Keep's select mark: a 20px disc 7px outside the card's outer corner
           // (8px from the padding box this is positioned in), the 24px
           // check-circle glyph filling it, shown on hover. The disc wears the
           // note's colour, and turns #6f6f6f once the note is selected (so the
-          // check reads grey).
+          // check reads grey). A menu or picker opened from the card keeps the
+          // mark, the pin (a step stronger, at 71%) and the toolbar showing,
+          // without the hover shadow (Keep, measured with the More menu open).
           <button
             type="button"
             aria-label={selectLabel}
@@ -319,7 +329,7 @@ export const NoteCard = memo(function NoteCard({
             className={`pointer-events-auto absolute -top-[8px] -left-[8px] z-20 flex h-5 w-5 items-center justify-center overflow-hidden rounded-full text-(--k-glyph) outline-none transition-[opacity,background-color] duration-[218ms] ease-linear focus-visible:opacity-100 max-md:hidden ${
               isSelected || selectionActive
                 ? 'opacity-100'
-                : 'can-hover:opacity-0 group-hover:opacity-100'
+                : 'can-hover:opacity-0 group-hover:opacity-100 group-has-[[data-popup-open]]/card:opacity-100'
             }`}
             onClick={() => toggleSelect(note.id)}
           >
@@ -333,7 +343,9 @@ export const NoteCard = memo(function NoteCard({
           <div
             className={`pointer-events-auto absolute top-[5px] right-[7px] z-10 transition-opacity duration-[218ms] ease-in focus-within:opacity-100 max-md:hidden ${
               // A selected card keeps its pin in view, a shade stronger than on hover.
-              isSelected ? 'opacity-71' : 'opacity-54 can-hover:opacity-0 group-hover:opacity-54'
+              isSelected
+                ? 'opacity-71'
+                : 'opacity-54 can-hover:opacity-0 group-hover:opacity-54 group-has-[[data-popup-open]]/card:opacity-71'
             }`}
           >
             <IconButton
@@ -386,7 +398,10 @@ export const NoteCard = memo(function NoteCard({
                   <HighlightedText text={note.title} />
                 </div>
               )}
-              <div className={`px-4 pb-3 ${note.title ? 'pt-3' : 'pt-4'}`}>
+              {/* A list sits 12px under the card's top edge even without a
+                  title (Keep: the first item 19.5px down); untitled text
+                  keeps 16px. */}
+              <div className={`px-4 pb-3 ${note.title || note.type === 'list' ? 'pt-3' : 'pt-4'}`}>
                 {isEmpty ? (
                   <div className="py-3 text-[1rem] text-on-surface-variant">{t('emptyNote')}</div>
                 ) : (
@@ -427,7 +442,7 @@ export const NoteCard = memo(function NoteCard({
 
       {/* Painted over the open control: the gaps between the buttons still
           open the note, as anywhere else on the card. */}
-      <div className="pointer-events-none relative my-1 flex min-h-[34px] flex-wrap can-hover:opacity-0 [&_button]:pointer-events-auto transition-opacity duration-[218ms] ease-in focus-within:opacity-100 group-hover:opacity-100 has-[[data-popup-open]]:opacity-100 max-md:hidden">
+      <div className="pointer-events-none relative my-1 flex min-h-[34px] flex-wrap can-hover:opacity-0 [&_button]:pointer-events-auto transition-opacity duration-[218ms] ease-in focus-within:opacity-100 group-hover:opacity-100 group-has-[[data-popup-open]]/card:opacity-100 max-md:hidden">
         {trashed ? (
           <>
             <IconButton
@@ -542,6 +557,7 @@ export const NoteCard = memo(function NoteCard({
             {!hidden && (
               <Menu.Root modal={false}>
                 <Menu.Trigger
+                  ref={moreRef}
                   aria-label={t('more')}
                   data-tooltip={t('more')}
                   className={cardButtonClass}
@@ -710,8 +726,8 @@ export const NoteCard = memo(function NoteCard({
             tabIndex={-1}
           />
           <Popover.Portal>
-            <Popover.Positioner className="z-40" sideOffset={2}>
-              <Popover.Popup className="rounded-lg border border-(--outline-variant) bg-surface shadow-(--elevation-3)">
+            <Popover.Positioner className="z-50" anchor={moreRef} sideOffset={0} align="start">
+              <Popover.Popup className={labelPickerPopupClass}>
                 <NoteLabelPicker note={note} />
               </Popover.Popup>
             </Popover.Positioner>

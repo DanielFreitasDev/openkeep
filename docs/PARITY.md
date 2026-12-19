@@ -38,6 +38,29 @@ Side-by-side verification against keep.google.com. Updated at the end of every m
 > (CARD-12, A11Y-01..04). Where the browser has `display: grid-lanes` the board
 > uses it, at the same positions (GRID-06).
 
+> **Measured visual audit (December 2026, phase 2).** A side-by-side capture of
+> both apps with the same tools (boxes, styles, pixels, tooltips, animation
+> timelines) drove a round of fixes: the page name in the header on Archive,
+> Reminders, Trash and label pages; Keep's "Label note" panel, opened where the
+> card's menu was; the editor's palette anchor; the dark list tip, search field,
+> drawer hover and text buttons; the drawer's lit page under an open note;
+> "(Owner)" and the Trash banner in Roboto's real italic; untitled list cards;
+> the search field's width while typing and no spell check; menu fade-in;
+> the editor fading the note in; Keep's tooltip placement and the Google bar's
+> slower tips (MATRIX SHELL-11, SHELL-12, LAB-03, PAL-06, DARK-06, MENU-03,
+> EDIT-10, TIP-01, TIP-02). Deliberate deviations and residuals kept, each
+> with its reason:
+> - The label picker's field shows a blue rule while it holds the keyboard
+>   focus; Keep's shows none (WCAG 2.4.7, LAB-03).
+> - Popups opened from the editor sit on whole pixels (Base UI rounds them);
+>   Keep's keep the anchor's fraction, 0.12px lower at 1440 (REM-01, PAL-06).
+> - The composer's and the editor's shadows are drawn on the bordered box
+>   itself; Keep splits them into two layers. The difference is at Keep's own
+>   capture-to-capture noise (≤2 levels) except a handful of corner pixels
+>   (COMP-01, EDIT-10).
+> - Search results keep the board's order; Keep's order for the same query
+>   was different once and is not explained yet (unverified, SRCH-02).
+
 Legend: ✅ verified parity · 🚧 in progress · ⬜ not started · 🔀 deliberate divergence (see DECISIONS.md)
 
 | Area | Keep web behavior | Status | Milestone |

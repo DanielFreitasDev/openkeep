@@ -102,7 +102,7 @@ export function EditLabelsDialog() {
                 maxLength={225}
                 placeholder={t('createLabel')}
                 aria-label={t('createLabel')}
-                className={`${labelInputClass} ${creating ? 'border-(--k-label-field-rule)' : 'border-transparent'}`}
+                className={`${labelInputClass} ${creating ? 'border-(--k-label-edit-rule)' : 'border-transparent'}`}
                 onFocus={() => setCreating(true)}
                 onBlur={() => {
                   if (newName.trim() === '') setCreating(false);
@@ -205,7 +205,7 @@ function KeepLabelRow({ label }: { label: Label }) {
         maxLength={225}
         placeholder={t('enterLabelName')}
         aria-label={t('enterLabelName')}
-        className={`${labelInputClass} ${editing ? 'border-(--k-label-field-rule)' : 'border-transparent'}`}
+        className={`${labelInputClass} ${editing ? 'border-(--k-label-edit-rule)' : 'border-transparent'}`}
         onFocus={() => setEditing(true)}
         onBlur={commit}
         onChange={(e) => setName(e.target.value)}

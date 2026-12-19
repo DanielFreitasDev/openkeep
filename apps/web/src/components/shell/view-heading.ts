@@ -27,3 +27,15 @@ export function viewHeading(pathname: string): ViewHeading {
   }
   return null;
 }
+
+/**
+ * The name Keep's header shows in place of its logo and wordmark: the page's
+ * own name on Archive, Reminders, Trash and a label (measured 2026-12-19:
+ * "Arquivo", "Lembretes", "Lixeira", "okp-teste"), and Templates the same
+ * way. Notes and the search screen keep the logo, so they have none.
+ */
+export function headerViewTitle(pathname: string): ViewHeading {
+  const heading = viewHeading(pathname);
+  if (heading === null || 'label' in heading) return heading;
+  return heading.key === 'navNotes' || heading.key === 'searchPlaceholder' ? null : heading;
+}

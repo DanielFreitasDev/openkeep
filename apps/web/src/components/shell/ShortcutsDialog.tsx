@@ -75,7 +75,7 @@ export function ShortcutsDialog() {
           <Dialog.Close
             aria-label={t('common:close')}
             data-tooltip={t('common:close')}
-            className="absolute top-[15px] right-4 flex h-[26px] w-[26px] items-center justify-center rounded-full border border-transparent text-(--k-shortcut-close) outline-none hover:bg-(--k-hover) focus-visible:bg-(--k-hover)"
+            className="absolute top-[15px] right-[15px] flex h-[26px] w-[26px] items-center justify-center rounded-full border border-transparent text-(--k-shortcut-close) outline-none hover:bg-(--k-hover) focus-visible:bg-(--k-hover)"
           >
             <Icon svg={closeSvg} size={18} />
           </Dialog.Close>

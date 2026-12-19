@@ -200,7 +200,9 @@ export function Sidebar() {
           <Link
             key={item.to}
             to={item.to}
-            activeOptions={{ exact: item.to === '/' }}
+            // An open note rides on the address (`?note=`), and Keep keeps the
+            // page's pill lit under the editor's wash: match the path alone.
+            activeOptions={{ exact: item.to === '/', includeSearch: false }}
             className={itemClass(expanded)}
             data-selected={searchedFrom(item.to)}
             aria-label={item.tipKey ? t(item.tipKey) : undefined}
@@ -233,7 +235,7 @@ export function Sidebar() {
               // The whole subtree lives under the parent's URL, so a parent
               // would light up while a child is open. Only the exact path is
               // "the page you are on".
-              activeOptions={{ exact: true }}
+              activeOptions={{ exact: true, includeSearch: false }}
               onClick={closeDrawer}
               activeProps={{
                 className: 'bg-accent-container hover:bg-accent-container',
@@ -329,7 +331,9 @@ export function Sidebar() {
           <Link
             key={item.to}
             to={item.to}
-            activeOptions={{ exact: item.to === '/' }}
+            // An open note rides on the address (`?note=`), and Keep keeps the
+            // page's pill lit under the editor's wash: match the path alone.
+            activeOptions={{ exact: item.to === '/', includeSearch: false }}
             className={itemClass(expanded)}
             data-selected={searchedFrom(item.to)}
             aria-label={item.tipKey ? t(item.tipKey) : undefined}

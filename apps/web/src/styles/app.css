@@ -87,6 +87,9 @@
   --k-hover-strong: rgba(95, 99, 104, 0.157);
   --k-search-bg: #f0f4f9;
   --k-search-text: #1f1f1f;
+  /* The field once focused: Keep raises it on white and darkens the
+     placeholder while the typed text turns #444746. */
+  --k-search-focus-text: #444746;
   --k-wordmark: #1f1f1f;
   --k-menu-bg: #fff;
   --k-dialog-bg: #fff;
@@ -152,11 +155,20 @@
   --k-menu-disabled: rgba(0, 0, 0, 0.54);
   --k-menu-hover: rgba(0, 0, 0, 0.08);
   --k-menu-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 2px 6px 2px rgba(60, 64, 67, 0.15);
+  /* Keep's "Label note" picker (measured 2026-12-19). */
+  --k-label-picker-bg: #fff;
+  --k-label-picker-text: #202124;
+  --k-label-picker-input: #3c4043;
+  --k-label-picker-placeholder: rgba(60, 64, 67, 0.87);
+  --k-label-picker-icon: rgba(0, 0, 0, 0.35);
+  --k-label-picker-box: rgba(0, 0, 0, 0.4);
   /* Keep's palette and tooltip (measured on keep.google.com). */
   /* Keep's modal dialogs (settings, labels): a 60% near-black wash at 75%. */
   --k-dialog-scrim: rgba(10, 10, 10, 0.45);
   --k-dialog-shadow: 0 1px 3px 0 rgba(60, 64, 67, 0.3), 0 4px 8px 3px rgba(60, 64, 67, 0.15);
   --k-label-field-rule: rgba(0, 0, 0, 0.2);
+  /* Edit labels' field rule: the same 20% black, but #5f6368 in the dark theme. */
+  --k-label-edit-rule: rgba(0, 0, 0, 0.2);
   --k-select-bar-icon: #1a73e8;
   --k-snackbar-bg: #323232;
   --k-snackbar-text: #fff;
@@ -260,6 +272,10 @@
 }
 
 .dark {
+  /* Keep's dark elevations: the same offsets in black (measured 2026-12-19 on
+     the hovered card and the open note). */
+  --elevation-2: 0 1px 2px 0 rgba(0, 0, 0, 0.6), 0 1px 3px 1px rgba(0, 0, 0, 0.3);
+  --elevation-3: 0 1px 3px 0 rgba(0, 0, 0, 0.6), 0 4px 8px 3px rgba(0, 0, 0, 0.3);
   --surface: #202124;
   --surface-container: #292a2d;
   --surface-hover: rgba(232, 234, 237, 0.08);
@@ -301,7 +317,12 @@
   --k-search-open-icon: #5f6368;
   --k-search-open-text: #444746;
   --k-search-open-placeholder: #303030;
+  /* Focused, the wide field turns the same light grey with #303030 text. */
+  --k-search-focus-text: #303030;
   --k-wordmark: #e3e3e3;
+  /* The list tip band in the dark theme (measured 2026-12-19). */
+  --k-tip-band: #8ab4f8;
+  --k-tip-band-text: #202124;
   /* Keep's dark menus share the page's #202124; its dialogs sit a step lighter. */
   --k-menu-bg: #202124;
   --k-dialog-bg: #313235;
@@ -348,9 +369,16 @@
   --k-menu-disabled: rgba(232, 234, 237, 0.54);
   --k-menu-hover: rgba(255, 255, 255, 0.08);
   --k-menu-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.6), 0 2px 6px 2px rgba(0, 0, 0, 0.3);
+  --k-label-picker-bg: #2d2e30;
+  --k-label-picker-text: #e8eaed;
+  --k-label-picker-input: #e8eaed;
+  --k-label-picker-placeholder: rgba(232, 234, 237, 0.87);
+  --k-label-picker-icon: rgba(255, 255, 255, 0.35);
+  --k-label-picker-box: rgba(255, 255, 255, 0.4);
   --k-dialog-scrim: rgba(10, 10, 10, 0.45);
   --k-dialog-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.6), 0 4px 8px 3px rgba(0, 0, 0, 0.3);
   --k-label-field-rule: rgba(255, 255, 255, 0.2);
+  --k-label-edit-rule: #5f6368;
   --k-select-bar-icon: #8ab4f8;
   --k-snackbar-bg: #313235;
   --k-snackbar-text: #fff;
@@ -386,15 +414,18 @@
   --bg-thumb-video: #40321f;
   --bg-thumb-celebration: #432a28;
   --k-composer-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.6), 0 2px 6px 2px rgba(0, 0, 0, 0.3);
+  /* The drop under the card shadow stays at 20% black in the dark theme
+     (matched on Keep's pixels, 2026-12-19). */
   --k-composer-open-shadow:
-    0 3px 5px 0 rgba(0, 0, 0, 0.6), 0 1px 2px 0 rgba(0, 0, 0, 0.6), 0 2px 6px 2px rgba(0, 0, 0, 0.3);
+    0 3px 5px 0 rgba(0, 0, 0, 0.2), 0 1px 2px 0 rgba(0, 0, 0, 0.6), 0 2px 6px 2px rgba(0, 0, 0, 0.3);
   --k-nav-icon: #9aa0a6;
-  --k-nav-hover: rgba(232, 234, 237, 0.08);
+  /* #28292c over the drawer's #202124, as Keep's hovered row reads. */
+  --k-nav-hover: rgba(232, 234, 237, 0.04);
   --k-composer-hint: rgba(255, 255, 255, 0.6);
   --k-divider: rgba(255, 255, 255, 0.1);
   --k-glyph: #fff;
   --k-edited-text: rgba(255, 255, 255, 0.8);
-  --k-close-text: rgba(255, 255, 255, 0.87);
+  --k-close-text: #dadce0;
   --k-close-hover: rgba(232, 234, 237, 0.157);
   --k-editor-scrim: rgba(32, 33, 36, 0.75);
 }
@@ -905,20 +936,21 @@ body::-webkit-scrollbar-thumb:horizontal {
     inset 0 0 0 999px rgba(138, 180, 248, 0.16);
 }
 
-/* Keep web: the focused search field lifts onto a white sheet in BOTH themes
-   (dark mode included — the bar goes white with dark text, like Keep). */
+/* Keep web: the focused search field lifts onto a light sheet in both themes
+   (white in light, #f0f4f9 in dark) under the same raised shadow as the
+   narrow header's field, with dark text (measured 2026-12-19). */
 .search-elevated:focus-within {
-  background: #fff;
-  box-shadow: var(--elevation-2);
+  background: var(--k-search-open-bg);
+  box-shadow: var(--k-search-raised);
 }
 .search-elevated:focus-within input {
-  color: #202124;
+  color: var(--k-search-focus-text);
 }
 .search-elevated:focus-within input::placeholder {
-  color: #5f6368;
+  color: var(--k-search-open-placeholder);
 }
 .search-elevated:focus-within .msym {
-  color: #5f6368;
+  color: var(--k-search-open-icon);
 }
 
 /* Editor open/close morph (Keep web): the scrim fades in and the card that

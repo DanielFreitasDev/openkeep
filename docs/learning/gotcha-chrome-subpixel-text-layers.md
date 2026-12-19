@@ -27,4 +27,6 @@ In pixel diffs against keep.google.com, a popup's text can differ by up to about
 
 **Evidence:** on 2026-12-19, the card menu's rows went from 13% of pixels differing (up to 40 levels) to 0.00% once menus were non-modal. The history's title and subtitle went to 0.00% in both themes after the opaque-background and half-pixel changes.
 
+**Correction (2026-12-19, audit phase 2):** the composer's collapsed hint is the exception that cuts the other way. An earlier probe read Keep's hint as subpixel (709 fringed pixels) and OpenKeep's hint layer got its own opaque background to match. The phase-2 audit, which captured both apps with the same tool, found Keep's hint greyscale in every capture (0 fringed pixels in all four combinations, both runs) and OpenKeep's subpixel (546). The background was removed again. When two Keep measurements disagree, trust the capture made with the same tool, viewport and mouse position as OpenKeep's, and record the other.
+
 Still open: text inside the history's scrolling list stays greyscale. Its icons and scroller get their own overlap layers, and none of the variants tried made them fringe as Keep's do.

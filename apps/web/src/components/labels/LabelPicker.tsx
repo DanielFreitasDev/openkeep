@@ -4,14 +4,28 @@ import { flattenLabelTree, labelPath, splitLabelPath } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import checkedSvg from '../../assets/icons/check-box.svg?raw';
+import searchSvg from '../../assets/icons/search.svg?raw';
 import { useLabelMutations } from '../../hooks/use-label-mutations.js';
 import { labelsQuery } from '../../lib/labels-api.js';
 import { normalizeForSearch, selectBulkLabels } from '../../lib/note-selectors.js';
 import { Icon } from '../Icon.js';
 
+/** Material's indeterminate box, for a label only some of the picked notes carry. */
+const indeterminateSvg =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2m-2 10H7v-2h10z"/></svg>';
+
 /**
- * Keep's "Label note" panel: filter/create input + checkbox list.
- * Rendered inside a Popover/Menu popup. Controlled, so the composer can
+ * Keep's "Label note" panel surface: 225px, 2px corners, the menu shadow, its
+ * own sheet colour (#fff; #2d2e30 in the dark theme).
+ */
+export const labelPickerPopupClass =
+  'w-[225px] rounded-[2px] bg-(--k-label-picker-bg) shadow-(--k-menu-shadow) outline-none';
+
+/**
+ * Keep's "Label note" panel: the title, a filter/create field with a small
+ * magnifier, then 29px checkbox rows (Roboto 13). Rendered inside a popup
+ * (`labelPickerPopupClass`) or a sheet. Controlled, so the composer can
  * collect labels before the note exists.
  */
 export function LabelPicker({
@@ -75,23 +89,34 @@ export function LabelPicker({
   };
 
   return (
-    <div className="flex w-56 flex-col py-2">
-      <div className="px-3 pb-1 font-medium text-on-surface text-sm">{title ?? t('labelNote')}</div>
-      <input
-        type="text"
-        value={filter}
-        placeholder={t('enterLabelName')}
-        aria-label={t('enterLabelName')}
-        maxLength={225}
-        // biome-ignore lint/a11y/noAutofocus: Keep focuses the filter on open (incl. `#` quick-label)
-        autoFocus
-        className="mx-3 mb-1 border-(--outline-variant) border-b bg-transparent py-1 text-on-surface text-sm outline-none focus:border-(--primary)"
-        onChange={(e) => setFilter(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && filter.trim() && !exactExists) void createAndAssign();
-        }}
-      />
-      <div className="max-h-64 overflow-y-auto">
+    <div className="flex w-full flex-col pt-[11px] font-sans text-(--k-label-picker-text)">
+      <div className="px-3 text-sm leading-[normal]">{title ?? t('labelNote')}</div>
+      <div className="relative mx-3 mt-2">
+        <input
+          type="text"
+          value={filter}
+          placeholder={t('enterLabelName')}
+          aria-label={t('enterLabelName')}
+          maxLength={225}
+          // biome-ignore lint/a11y/noAutofocus: Keep focuses the filter on open (incl. `#` quick-label)
+          autoFocus
+          // Keep's field has no rule; OpenKeep draws one while it has the
+          // keyboard focus, which it always has here (WCAG 2.4.7).
+          className="block h-5 w-full border-transparent border-b bg-transparent py-[2px] pr-[22px] pl-[2px] text-(--k-label-picker-input) text-[13px] leading-[normal] outline-none placeholder:text-(--k-label-picker-placeholder) focus-visible:border-(--primary)"
+          onChange={(e) => setFilter(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && filter.trim() && !exactExists) void createAndAssign();
+          }}
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 right-0 flex h-[18px] w-[18px] items-center justify-center text-(--k-label-picker-icon)"
+        >
+          <Icon svg={searchSvg} size={15} />
+        </span>
+      </div>
+      {/* 14px over the first label and 6px under the last, rows or not. */}
+      <div className="max-h-64 overflow-y-auto pt-[14px] pb-[6px]">
         {rows.map(({ label, depth, path }) => {
           const checked = selectedIds.includes(label.id);
           const mixed = mixedIds.includes(label.id);
@@ -99,23 +124,38 @@ export function LabelPicker({
             <label
               key={label.id}
               title={path}
-              className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-on-surface text-sm hover:bg-(--surface-hover)"
-              style={{ paddingLeft: `${0.75 + depth * 1}rem` }}
+              // Keep's 29px rows: the 18px box 10px in, the name 7px after it.
+              className="flex h-[29px] cursor-pointer items-start pt-[5px] pr-2.5 text-[13px] leading-[normal] hover:bg-(--k-menu-hover)"
+              style={{ paddingLeft: 10 + depth * 16 }}
             >
-              {/* Uncontrolled: must flip in the click's frame; cache sync follows.
-                  `indeterminate` has no attribute — it is DOM-only, so the ref
-                  (re-run on every render) is the only way to keep it in sync.
-                  Clicking one lands on checked=true: mixed → applies to all. */}
-              <input
-                type="checkbox"
-                defaultChecked={checked}
-                ref={(el) => {
-                  if (el) el.indeterminate = mixed;
-                }}
-                className="h-4 w-4 accent-(--on-surface-variant)"
-                onChange={(e) => onToggle(label.id, e.target.checked)}
-              />
-              <span className="truncate">{label.name}</span>
+              <span className="relative flex h-[18px] w-[18px] flex-none rounded-[2px] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-(--primary)">
+                {/* Uncontrolled: must flip in the click's frame; cache sync follows.
+                    `indeterminate` has no attribute — it is DOM-only, so the ref
+                    (re-run on every render) is the only way to keep it in sync.
+                    Clicking one lands on checked=true: mixed → applies to all.
+                    The native box stays the control (invisible, over Keep's
+                    drawn one), so keyboards and screen readers get a checkbox. */}
+                <input
+                  type="checkbox"
+                  defaultChecked={checked}
+                  ref={(el) => {
+                    if (el) el.indeterminate = mixed;
+                  }}
+                  className="peer absolute inset-0 m-0 h-full w-full cursor-pointer appearance-none opacity-0"
+                  onChange={(e) => onToggle(label.id, e.target.checked)}
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-[2px] left-[2px] h-[14px] w-[14px] rounded-[2px] border-(--k-label-picker-box) border-2 peer-checked:hidden peer-indeterminate:hidden"
+                />
+                <span className="pointer-events-none absolute inset-0 hidden text-(--k-label-picker-box) peer-checked:flex peer-indeterminate:hidden">
+                  <Icon svg={checkedSvg} size={18} />
+                </span>
+                <span className="pointer-events-none absolute inset-0 hidden text-(--k-label-picker-box) peer-indeterminate:flex">
+                  <Icon svg={indeterminateSvg} size={18} />
+                </span>
+              </span>
+              <span className="truncate pt-0.5 pl-[7px]">{label.name}</span>
             </label>
           );
         })}
@@ -123,7 +163,7 @@ export function LabelPicker({
       {filter.trim() !== '' && !exactExists && (
         <button
           type="button"
-          className="flex items-center gap-2 border-(--outline-variant) border-t px-3 py-2 text-on-surface text-sm hover:bg-(--surface-hover)"
+          className="flex items-center gap-2 border-(--outline-variant) border-t px-2.5 py-2 text-[13px] hover:bg-(--k-menu-hover)"
           onClick={() => void createAndAssign()}
         >
           <Icon svg={addSvg} size={16} />

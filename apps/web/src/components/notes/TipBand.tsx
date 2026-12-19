@@ -2,8 +2,9 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 /**
- * Keep's one-time tip band: blue, 50px, under the editor's bar (or atop the
- * note, for the pin tip), with "Got it" on the right. Below `md` (the mobile
+ * Keep's one-time tip band: 50px, under the editor's bar (or atop the note, for
+ * the pin tip), with "Got it" on the right — blue #1a73e8 with white words in
+ * the light theme, #8ab4f8 with #202124 in the dark one. Below `md` (the mobile
  * layer) there is no band.
  */
 export function TipBand({
@@ -35,7 +36,7 @@ export function TipBand({
         type="button"
         aria-describedby={textId}
         onClick={onDismiss}
-        className="h-9 flex-none rounded-[4px] px-6 font-display font-medium text-(--k-tip-band-text) text-sm leading-5 tracking-[0.25px] outline-none hover:bg-white/10 focus-visible:bg-white/10"
+        className="h-9 flex-none rounded-[4px] px-6 font-display font-medium text-(--k-tip-band-text) text-sm leading-5 tracking-[0.25px] outline-none hover:bg-current/10 focus-visible:bg-current/10"
       >
         {t('tipGotIt')}
       </button>

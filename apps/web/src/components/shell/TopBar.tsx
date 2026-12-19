@@ -23,6 +23,7 @@ import { KeepSpinner } from '../KeepSpinner.js';
 import { AccountMenu } from './AccountMenu.js';
 import { SettingsMenu } from './SettingsMenu.js';
 import { SortMenu } from './SortMenu.js';
+import { headerViewTitle } from './view-heading.js';
 
 export function TopBar() {
   const { t } = useTranslation('shell');
@@ -72,6 +73,9 @@ export function TopBar() {
     onSearchRoute ||
     pathname.startsWith('/label/');
   const searchValue = useSearchDraft(onSearchRoute ? (urlSearch.q ?? '') : '');
+  /** Archive, Reminders, Trash, a label: Keep names the page where its logo was. */
+  const titled = headerViewTitle(pathname);
+  const viewTitle = titled === null ? null : 'label' in titled ? titled.label : t(titled.key);
   // A header narrower than 796px folds Keep's search field into an icon: the
   // icon leads to the search page, and there it opens the field over the menu
   // and the logo until the back arrow folds it again.
@@ -156,6 +160,7 @@ export function TopBar() {
               bare
               className={`${compact ? 'mr-1' : 'mx-1'} inline-flex flex-none items-center justify-center rounded-full text-(--k-icon) outline-none hover:bg-(--k-hover) focus-visible:bg-(--k-hover)`}
               onClick={compact ? toggleCompactDrawer : toggleSidebar}
+              data-tooltip-kind="bar"
             />
             {/* Keep's banner, as its screen-reader guide reads it (A11Y-05):
                 the main menu, then a skip-to-main-content link. Out of sight
@@ -172,19 +177,35 @@ export function TopBar() {
             >
               {t('skipToMain')}
             </a>
-            {/* The name runs past its 232px group on a wide bar (OpenKeep is a
-                longer word than Keep); squeezed below 600px it gives way. */}
-            <Link
-              to="/"
-              className={`flex items-center outline-(--primary) ${compact ? 'min-w-0' : 'shrink-0'}`}
-            >
-              <img src="/favicon.svg" alt="" className="h-10 w-11 flex-none object-contain" />
+            {viewTitle !== null ? (
+              // Keep's page name: Google Sans 20px, 4px after where the logo
+              // starts, a pixel below the bar's centre line on a wide bar
+              // (centred on the 56px one below 600px). The page's h1 (ViewHeading) already says it to screen
+              // readers, so this copy stays out of the accessibility tree.
               <span
-                className={`font-display text-(--k-wordmark) text-[22px] leading-[48px] ${compact ? 'truncate' : 'whitespace-nowrap'}`}
+                aria-hidden="true"
+                data-view-title=""
+                className={`min-w-0 pl-1 font-display text-(--k-wordmark) text-[20px] leading-[48px] tracking-[0.25px] ${compact ? 'truncate' : 'relative top-px whitespace-nowrap'}`}
               >
-                {t('common:appName')}
+                {viewTitle}
               </span>
-            </Link>
+            ) : (
+              // The name runs past its 232px group on a wide bar (OpenKeep is a
+              // longer word than Keep); squeezed below 600px it gives way.
+              <Link
+                to="/"
+                data-tooltip={t('common:appName')}
+                data-tooltip-kind="bar"
+                className={`flex items-center outline-(--primary) ${compact ? 'min-w-0' : 'shrink-0'}`}
+              >
+                <img src="/favicon.svg" alt="" className="h-10 w-11 flex-none object-contain" />
+                <span
+                  className={`font-display text-(--k-wordmark) text-[22px] leading-[48px] ${compact ? 'truncate' : 'whitespace-nowrap'}`}
+                >
+                  {t('common:appName')}
+                </span>
+              </Link>
+            )}
           </div>
 
           <div
@@ -196,6 +217,7 @@ export function TopBar() {
                   type="button"
                   aria-label={t('searchLabel')}
                   data-tooltip={t('searchLabel')}
+                  data-tooltip-kind="bar"
                   className="absolute top-0 left-0 flex h-[46px] w-14 items-center justify-center px-[5px] text-(--k-icon) outline-none [&:focus-visible_.msym]:bg-(--k-hover) [&:hover_.msym]:bg-(--k-hover)"
                   onClick={() => goSearch(searchValue.value)}
                 >
@@ -207,7 +229,12 @@ export function TopBar() {
                   placeholder={t('searchPlaceholder')}
                   aria-label={t('searchLabel')}
                   enterKeyHint="search"
-                  className="ml-14 h-[46px] w-[calc(100%-56px)] min-w-0 bg-transparent py-[11px] pr-12 font-display text-(--k-search-text) text-base outline-none placeholder:text-(--k-icon)"
+                  spellCheck={false}
+                  // Keep's field gives 49px back to the clear button once
+                  // something is typed (664px → 615px at 1440).
+                  className={`ml-14 h-[46px] min-w-0 bg-transparent py-[11px] pr-12 font-display text-(--k-search-text) text-base outline-none placeholder:text-(--k-icon) ${
+                    searchValue.value === '' ? 'w-[calc(100%-56px)]' : 'w-[calc(100%-105px)]'
+                  }`}
                   onFocus={() => {
                     if (!onSearchRoute) goSearch('');
                   }}
@@ -242,6 +269,7 @@ export function TopBar() {
                   type="button"
                   aria-label={t('searchLabel')}
                   data-tooltip={t('searchLabel')}
+                  data-tooltip-kind="bar"
                   className="flex h-[46px] w-[42px] text-(--k-icon) outline-none [&:focus-visible_.msym]:bg-(--k-hover) [&:hover_.msym]:bg-(--k-hover)"
                   onClick={() => (onSearchRoute ? setFieldOpen(true) : goSearch(''))}
                 >
@@ -297,6 +325,7 @@ export function TopBar() {
                 placeholder={t('searchYourNotes')}
                 aria-label={t('searchYourNotes')}
                 enterKeyHint="search"
+                spellCheck={false}
                 // biome-ignore lint/a11y/noAutofocus: opening the search screen focuses the query field (Keep app behavior)
                 autoFocus
                 className="h-full w-full min-w-0 bg-transparent text-[0.95rem] text-on-surface outline-none placeholder:text-on-surface-variant"
@@ -379,6 +408,7 @@ function NarrowSearchField({
         placeholder={t('searchPlaceholder')}
         aria-label={t('searchLabel')}
         enterKeyHint="search"
+        spellCheck={false}
         // biome-ignore lint/a11y/noAutofocus: the field opens because it was asked for; typing goes straight in (Keep)
         autoFocus
         className="ml-14 h-[46px] min-w-0 flex-1 bg-transparent py-[11px] pr-[52px] font-display text-(--k-search-open-text) text-base outline-none placeholder:text-(--k-search-open-placeholder)"

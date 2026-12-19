@@ -90,7 +90,7 @@ import { BottomSheet, SheetItem } from '../BottomSheet.js';
 import { Icon } from '../Icon.js';
 import { cardButtonClass, IconButton } from '../IconButton.js';
 import { NoteLabelChips } from '../labels/LabelChips.js';
-import { NoteLabelPicker } from '../labels/LabelPicker.js';
+import { labelPickerPopupClass, NoteLabelPicker } from '../labels/LabelPicker.js';
 import { LabelSuggestions } from '../labels/LabelSuggestions.js';
 import { keepMenuItemClass, keepMenuPopupClass } from '../menu-styles.js';
 import { AiReviewDialog } from './AiReviewDialog.js';
@@ -147,6 +147,23 @@ function placeEditorDialog(node: HTMLElement) {
 function morphKind(): 'desktop' | 'mobile' | null {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
   return isPhoneLayout() ? 'mobile' : 'desktop';
+}
+
+/**
+ * Keep's desktop morph fades the note's content in (or out) over the 218ms the
+ * sheet takes to grow (or shrink), ease-in, while the sheet itself — its
+ * colour, border and shadow on the popup — stays drawn.
+ */
+function fadeContent(popup: HTMLElement, direction: 'in' | 'out') {
+  const frames =
+    direction === 'in' ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }];
+  for (const child of Array.from(popup.children)) {
+    child.animate(frames, {
+      duration: 218,
+      easing: 'ease-in',
+      fill: direction === 'out' ? 'forwards' : 'none',
+    });
+  }
 }
 
 function htmlIsBlank(html: string): boolean {
@@ -636,6 +653,9 @@ function EditorBody({
     // Growing a card to full screen stretches its text on the way, so on
     // mobile the content fades in over the tail of the morph instead.
     if (kind === 'mobile') node.classList.add('editor-morph-in');
+    // Keep grows a blank sheet out of the card and fades the note in on it
+    // (218ms, ease-in, from the first frame), rather than scaling the text.
+    else fadeContent(node, 'in');
     node.animate(
       [
         {
@@ -671,6 +691,7 @@ function EditorBody({
     // Mirror of the open morph: the content fades first, so the full-screen
     // surface shrinks back onto the card without squashing its text.
     if (kind === 'mobile') popup.classList.add('editor-morph-out');
+    else fadeContent(popup, 'out');
     const anim = popup.animate(
       [
         { transformOrigin: '0 0', transform: 'none' },
@@ -1625,6 +1646,7 @@ function EditorBody({
                   }
                   triggerClassName={`${cardButtonClass} ${barGap}`}
                   triggerStyle={{ width: 34, height: 34 }}
+                  placement="editor"
                 />
                 <Popover.Root>
                   <Popover.Trigger
@@ -2346,7 +2368,7 @@ function EditorBody({
               />
               <Popover.Portal>
                 <Popover.Positioner className="z-50" sideOffset={2}>
-                  <Popover.Popup className="rounded-lg border border-(--outline-variant) bg-surface shadow-(--elevation-3)">
+                  <Popover.Popup className={labelPickerPopupClass}>
                     <NoteLabelPicker note={note} initialFilter={labelPicker.seed} />
                   </Popover.Popup>
                 </Popover.Positioner>

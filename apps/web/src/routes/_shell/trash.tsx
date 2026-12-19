@@ -31,9 +31,12 @@ function TrashView() {
   const isEmpty = isSuccess && (trashed?.length ?? 0) === 0;
 
   return (
-    <div className="px-3 py-4 md:px-0">
-      <div className="mx-auto mb-4 flex max-w-[960px] items-center justify-center gap-4">
-        <p className="text-on-surface text-sm italic">
+    // Keep's banner row starts 24px under the header and is 36px tall: the
+    // notice in Roboto 17 italic, "Esvaziar lixeira" a Google Sans text
+    // button 16px after it (measured 2026-12-19).
+    <div className="px-3 pt-6 pb-4 md:px-0">
+      <div className="mx-auto mb-4 flex min-h-9 max-w-[960px] items-center justify-center gap-4">
+        <p className="font-sans text-[17px] text-on-surface italic leading-[normal]">
           {
             // Keep's own week reads "sete dias" in Portuguese; any other
             // retention an instance sets is counted.
@@ -43,7 +46,7 @@ function TrashView() {
         {!isEmpty && (
           <button
             type="button"
-            className="rounded px-3 py-1.5 font-medium text-primary text-sm hover:bg-(--surface-hover)"
+            className="h-9 flex-none rounded px-6 font-display font-medium text-primary text-sm leading-5 tracking-[0.25px] hover:bg-(--surface-hover)"
             onClick={() => setConfirmEmpty(true)}
           >
             {t('emptyTrashAction')}

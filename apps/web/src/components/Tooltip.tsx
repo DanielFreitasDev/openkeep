@@ -6,6 +6,16 @@ const GAP = 0;
 /** How long the pointer must rest on an anchor before the tooltip appears. */
 const OPEN_DELAY = 200;
 /**
+ * The Google bar's own tooltips (main menu, logo, search; `data-tooltip-kind=
+ * "bar"`): Keep shows them about 545ms after the pointer arrives — 270ms later
+ * than its toolbar tips, whichever was shown before — 4px under the control,
+ * at least 8px from the window's edges, in Roboto 12 medium spaced 0.8px.
+ * 520ms of timer reads as 543–549ms in the audit's sampler, like Keep's.
+ */
+const BAR_OPEN_DELAY = 520;
+const BAR_GAP = 4;
+const BAR_EDGE = 8;
+/**
  * Moving to another anchor within this window re-opens instantly — Keep's
  * toolbars feel immediate once the first tooltip has been seen.
  */
@@ -14,6 +24,7 @@ const GROUP_WINDOW = 500;
 interface Anchor {
   label: string;
   rect: DOMRect;
+  bar: boolean;
 }
 
 /**
@@ -46,7 +57,11 @@ export function TooltipHost() {
       const label = el.dataset.tooltip;
       if (!label || !el.isConnected) return;
       setPos(null);
-      setAnchor({ label, rect: el.getBoundingClientRect() });
+      setAnchor({
+        label,
+        rect: el.getBoundingClientRect(),
+        bar: el.dataset.tooltipKind === 'bar',
+      });
     };
 
     const onOver = (e: PointerEvent) => {
@@ -61,6 +76,10 @@ export function TooltipHost() {
         return;
       }
       target = el;
+      if (el.dataset.tooltipKind === 'bar') {
+        timer = setTimeout(() => open(el), BAR_OPEN_DELAY);
+        return;
+      }
       const instant = performance.now() - lastClosedAt < GROUP_WINDOW;
       if (instant) open(el);
       else timer = setTimeout(() => open(el), OPEN_DELAY);
@@ -107,18 +126,24 @@ export function TooltipHost() {
   useLayoutEffect(() => {
     const popup = popupRef.current;
     if (!anchor || !popup) return;
-    const p = popup.getBoundingClientRect();
+    // Keep centres a toolbar tip with its whole-pixel offsetWidth, so a bubble
+    // lands on a half pixel whenever that width is odd (measured: 295.5 for a
+    // 162.73px bubble under a 34px button at 360), and hangs it off the
+    // control's exact foot (366.88 under an editor button at 332.88). The
+    // text is drawn there, and it rasterizes differently a half pixel over.
+    const width = popup.offsetWidth;
+    const height = popup.offsetHeight;
     const r = anchor.rect;
-    let top = r.bottom + GAP;
-    if (top + p.height > window.innerHeight - 4) top = Math.max(4, r.top - p.height - GAP);
-    // Keep lets a tooltip touch the left edge (a rail disc's does) and keeps
-    // 4px off the right one.
-    const left = Math.max(
-      0,
-      Math.min(r.left + r.width / 2 - p.width / 2, window.innerWidth - p.width - 4),
-    );
-    // Whole pixels, as Keep lands them: a fractional left blurs the text.
-    setPos({ top: Math.round(top), left: Math.round(left) });
+    const gap = anchor.bar ? BAR_GAP : GAP;
+    let top = r.bottom + gap;
+    if (top + height > window.innerHeight - 4) top = Math.max(4, r.top - height - gap);
+    const centred = r.left + r.width / 2 - width / 2;
+    // Keep lets a toolbar tip touch the left edge (a rail disc's does) and
+    // keeps 4px off the right one; the bar's keep 8px off both, on whole pixels.
+    const left = anchor.bar
+      ? Math.round(Math.max(BAR_EDGE, Math.min(centred, window.innerWidth - width - BAR_EDGE)))
+      : Math.max(0, Math.min(centred, window.innerWidth - width - 4));
+    setPos({ top, left });
   }, [anchor]);
 
   if (!anchor) return null;
@@ -129,11 +154,13 @@ export function TooltipHost() {
       role="presentation"
       aria-hidden
       data-testid="tooltip"
-      className="pointer-events-none fixed top-0 left-0 z-[100] max-w-72 rounded bg-(--k-tooltip-bg) px-2 py-1 font-sans text-(--k-tooltip-text) text-[12px] leading-4 tracking-[0.3px] transition-opacity duration-75"
-      style={{
-        transform: `translate3d(${pos?.left ?? 0}px, ${pos?.top ?? 0}px, 0)`,
-        opacity: pos ? 1 : 0,
-      }}
+      data-tooltip-kind={anchor.bar ? 'bar' : undefined}
+      className={`pointer-events-none fixed z-[100] max-w-72 rounded bg-(--k-tooltip-bg) px-2 py-1 font-sans text-(--k-tooltip-text) text-[12px] leading-4 transition-opacity duration-75 ${
+        anchor.bar ? 'font-medium tracking-[0.8px]' : 'tracking-[0.3px]'
+      }`}
+      // Placed by left/top rather than a transform: a fractional translate
+      // would put the bubble on a layer of its own, and Keep's is not.
+      style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, opacity: pos ? 1 : 0 }}
     >
       {anchor.label}
     </div>,

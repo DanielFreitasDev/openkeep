@@ -18,10 +18,12 @@ interface PalettePopoverProps {
   /** Glyph size: 18 on cards and in the editor, 24 in the selection bar. */
   iconSize?: number;
   /**
-   * Where the popup hangs. Cards: its left edge 110px left of the button's.
-   * The selection bar: its right edge at the button's centre.
+   * Where the popup hangs. Cards: its left edge 110px left of the button's,
+   * 5px over its foot. The open note: its left edge 15px right of the
+   * button's, 4px over its foot (measured: 494,362.88 under a button at
+   * 479,332.88). The selection bar: its right edge at the button's centre.
    */
-  placement?: 'card' | 'bar';
+  placement?: 'card' | 'editor' | 'bar';
 }
 
 /**
@@ -56,8 +58,8 @@ export function PalettePopover({
           className="z-50"
           side="bottom"
           align={placement === 'bar' ? 'end' : 'start'}
-          sideOffset={-5}
-          alignOffset={placement === 'bar' ? 22 : -110}
+          sideOffset={placement === 'editor' ? -4 : -5}
+          alignOffset={placement === 'bar' ? 22 : placement === 'editor' ? 15 : -110}
           collisionPadding={0}
           collisionAvoidance={{ side: 'shift', align: 'shift' }}
         >

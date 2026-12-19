@@ -19,7 +19,7 @@ import { useSelectionStore } from '../../stores/selection.js';
 import { useUiStore } from '../../stores/ui.js';
 import { Icon } from '../Icon.js';
 import { headerButtonClass } from '../IconButton.js';
-import { BulkLabelPicker } from '../labels/LabelPicker.js';
+import { BulkLabelPicker, labelPickerPopupClass } from '../labels/LabelPicker.js';
 import { PalettePopover } from '../notes/PalettePopover.js';
 import { ReminderPicker } from '../notes/ReminderPicker.js';
 import { ShareDialog } from '../notes/ShareDialog.js';
@@ -250,11 +250,7 @@ export function SelectionBar() {
           <Popover.Portal>
             <Popover.Positioner className="z-50" sideOffset={2} align="end">
               <Popover.Popup
-                className={
-                  panel === 'labels'
-                    ? 'rounded-lg border border-(--outline-variant) bg-surface shadow-(--elevation-3)'
-                    : 'outline-none'
-                }
+                className={panel === 'labels' ? labelPickerPopupClass : 'outline-none'}
               >
                 {panel === 'labels' ? (
                   <BulkLabelPicker notes={picked} />

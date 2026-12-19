@@ -11,18 +11,20 @@ export const iconButtonClass =
 
 /**
  * Keep's top-bar actions (refresh, view, settings): a black glyph at 54%
- * opacity that firms up to 87% over a grey disc on hover or while its menu is
- * open. Replaces `iconButtonClass` rather than layering on it.
+ * opacity that firms up to 87% over a grey disc on hover. An open menu leaves
+ * its button as it rests (measured on keep.google.com: the gear and the card's
+ * "More" keep 54%/71% and no disc once the pointer leaves them). Replaces
+ * `iconButtonClass` rather than layering on it.
  */
 export const headerButtonClass =
-  'inline-flex flex-none items-center justify-center rounded-full border border-transparent text-(--k-header-icon) opacity-54 transition-none hover:bg-(--k-hover-strong) hover:opacity-87 focus-visible:bg-(--k-hover-strong) focus-visible:opacity-87 focus-visible:outline-none data-[popup-open]:bg-(--k-hover-strong) data-[popup-open]:opacity-87 disabled:opacity-40';
+  'inline-flex flex-none items-center justify-center rounded-full border border-transparent text-(--k-header-icon) opacity-54 transition-none hover:bg-(--k-hover-strong) hover:opacity-87 focus-visible:bg-(--k-hover-strong) focus-visible:opacity-87 focus-visible:outline-none disabled:opacity-40';
 
 /**
  * Keep's note-card actions: 34px discs, 3px apart, an 18px black glyph at 71%
  * that firms up over the same grey disc as the header on hover.
  */
 export const cardButtonClass =
-  'inline-flex flex-none items-center justify-center rounded-full border border-transparent text-(--k-glyph) opacity-71 hover:bg-(--k-hover-strong) hover:opacity-87 focus-visible:bg-(--k-hover-strong) focus-visible:opacity-87 focus-visible:outline-none data-[popup-open]:bg-(--k-hover-strong) data-[popup-open]:opacity-87 disabled:pointer-events-none disabled:opacity-25';
+  'inline-flex flex-none items-center justify-center rounded-full border border-transparent text-(--k-glyph) opacity-71 hover:bg-(--k-hover-strong) hover:opacity-87 focus-visible:bg-(--k-hover-strong) focus-visible:opacity-87 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-25';
 
 interface IconButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   svg: string;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { viewHeading } from './view-heading.js';
+import { headerViewTitle, viewHeading } from './view-heading.js';
 
 describe('viewHeading', () => {
   it('names each board after its menu entry', () => {
@@ -19,5 +19,21 @@ describe('viewHeading', () => {
 
   it('has nothing to say about a route that renders no board', () => {
     expect(viewHeading('/share')).toBeNull();
+  });
+});
+
+describe('headerViewTitle', () => {
+  it("puts the page's name in the header where Keep does", () => {
+    expect(headerViewTitle('/archive')).toEqual({ key: 'navArchive' });
+    expect(headerViewTitle('/reminders')).toEqual({ key: 'navReminders' });
+    expect(headerViewTitle('/trash/')).toEqual({ key: 'navTrash' });
+    expect(headerViewTitle('/templates')).toEqual({ key: 'navTemplates' });
+    expect(headerViewTitle('/label/okp-teste')).toEqual({ label: 'okp-teste' });
+  });
+
+  it('keeps the logo on Notes and on the search screen', () => {
+    expect(headerViewTitle('/')).toBeNull();
+    expect(headerViewTitle('/search')).toBeNull();
+    expect(headerViewTitle('/share')).toBeNull();
   });
 });
