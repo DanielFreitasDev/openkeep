@@ -65,7 +65,7 @@ test('the main menu opens the drawer over the page and keeps the rail', async ({
 
   // Keep leaves it open while you move around, until the menu closes it.
   await nav.getByRole('link', { name: 'Reminders' }).click();
-  await expect(page).toHaveURL(/\/reminders/);
+  await expect(page).toHaveURL(/#reminders/);
   expect((await nav.boundingBox())?.width).toBe(280);
   await page.getByRole('button', { name: 'Main menu' }).click();
   await expect.poll(async () => (await nav.boundingBox())?.width).toBe(80);
@@ -76,19 +76,19 @@ test('the search icon leads to the search page, then opens the field there', asy
   await expect(page.getByRole('textbox', { name: 'Search' })).toBeHidden();
   const icon = page.getByRole('button', { name: 'Search', exact: true });
   await icon.click();
-  await expect(page).toHaveURL(/\/search/);
+  await expect(page).toHaveURL(/#search/);
   await expect(page.getByRole('textbox', { name: 'Search' })).toBeHidden();
 
   await icon.click();
   const field = page.getByRole('textbox', { name: 'Search' });
   await expect(field).toBeFocused();
   await page.keyboard.type('Narrow');
-  await expect(page).toHaveURL(/q=Narrow/);
+  await expect(page).toHaveURL(/#search\/text%253DNarrow/);
   await expect(cardByTitle(page, 'Narrow note')).toBeVisible();
 
   // The back arrow folds the field again and stays on the search page.
   await page.getByRole('button', { name: 'Go back', exact: true }).click();
   await expect(field).toBeHidden();
   await expect(icon).toBeVisible();
-  await expect(page).toHaveURL(/\/search/);
+  await expect(page).toHaveURL(/#search/);
 });

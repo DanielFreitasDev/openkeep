@@ -35,7 +35,7 @@ test('Things: tiles for the categories the notes are about, in Keep’s order, w
   await seed(page);
 
   await page.getByRole('textbox', { name: 'Search' }).click();
-  await expect(page).toHaveURL(/\/search/);
+  await expect(page).toHaveURL(/\/#search$/);
   const things = page.getByRole('region', { name: 'Things' });
   await expect(things).toBeVisible();
 
@@ -105,7 +105,7 @@ test('Things: a tile filters the board, and combines with text and the other fil
     .getByRole('button', { name: 'Movies' })
     .click();
 
-  await expect(page).toHaveURL(/thing=MOVIES/);
+  await expect(page).toHaveURL(/#search\/categories%253DMOVIES$/);
   await expect(cardByTitle(page, 'Movie night')).toBeVisible();
   await expect(cardByTitle(page, 'Pizza night')).toHaveCount(0);
   await expect(cardByTitle(page, 'Trip plan')).toHaveCount(0);
@@ -126,7 +126,7 @@ test('Things: a tile filters the board, and combines with text and the other fil
   await page.getByRole('button', { name: '× Movies' }).click();
   await expect(cardByTitle(page, 'Movie night')).toBeVisible();
   await expect(cardByTitle(page, 'Pizza night')).toBeVisible();
-  await expect(page).not.toHaveURL(/thing=/);
+  await expect(page).not.toHaveURL(/categories/);
 });
 
 test('Things: the tiles follow the notes as they are deleted', async ({ page }) => {

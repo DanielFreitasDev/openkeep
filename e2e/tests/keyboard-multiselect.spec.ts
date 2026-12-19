@@ -57,7 +57,7 @@ test('keyboard-only journey: ? help, j/k focus, Enter open, Ctrl+Enter close, e 
   // / focuses search (navigating to the search route).
   await page.keyboard.press('/');
   await expect(page.getByPlaceholder('Search', { exact: true })).toBeFocused();
-  await expect(page).toHaveURL(/\/search/);
+  await expect(page).toHaveURL(/\/#search/);
 });
 
 test('Keep default: every card is a tab stop, and the arrows stay put', async ({ page }) => {

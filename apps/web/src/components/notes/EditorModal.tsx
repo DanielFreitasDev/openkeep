@@ -68,6 +68,7 @@ import { downloadNoteMarkdown } from '../../lib/download-markdown.js';
 import { takeEditorOrigin } from '../../lib/editor-origin.js';
 import type { FieldSnapshot, HistoryItem } from '../../lib/field-history.js';
 import { applyFind, findInText, findMatchCount } from '../../lib/find-in-note.js';
+import { currentNoteId } from '../../lib/keep-history.js';
 import { isKeepCompact, isPhoneLayout } from '../../lib/layout.js';
 import { noteMutationKeys, noteWritesSettled } from '../../lib/note-mutation-defaults.js';
 import { canEditContent, isViewer } from '../../lib/note-permissions.js';
@@ -283,10 +284,15 @@ function EditorDialog({
       (mutation.state.variables as { id?: string } | undefined)?.id === noteId,
   });
 
-  // Deep link to a nonexistent/foreign note: close once the server has said so.
-  // The device's copy the board boots from can predate a note made elsewhere.
+  // A note that was open and is gone (deleted elsewhere, access withdrawn)
+  // closes, once the server has said so: the device's copy the board boots
+  // from can predate a note made elsewhere. A deep link to a note that never
+  // existed, or that is not this account's, renders no editor and just shows
+  // the board, leaving the address as typed, as Keep does.
+  const hadNote = useRef(false);
+  if (note) hadNote.current = true;
   useEffect(() => {
-    if (settled && !note && creating === 0) onClose();
+    if (settled && !note && creating === 0 && hadNote.current) onClose();
   }, [settled, note, creating, onClose]);
 
   // A protected note arrives with nothing in it, so there is no editor to
@@ -1109,7 +1115,7 @@ function EditorBody({
   useEffect(() => {
     const id = noteIdRef.current;
     return () => {
-      if (new URLSearchParams(window.location.search).get('note') === id) return;
+      if (currentNoteId() === id) return;
       void discardRef.current();
     };
   }, []);

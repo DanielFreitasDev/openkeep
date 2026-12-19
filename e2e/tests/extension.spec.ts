@@ -269,7 +269,12 @@ test('popup: saves the selected text with the page title, link, comment and labe
   const opened = context.waitForEvent('page');
   await link.click();
   const noteTab = await opened;
-  await expect(noteTab).toHaveURL(href);
+  // The old-style link is rewritten in place to Keep's address (DECISIONS #64);
+  // this browser holds no session, so the shell may send it to sign in first,
+  // carrying the note with it.
+  await expect(noteTab).toHaveURL(
+    new RegExp(`^${instance}/(#NOTE/${noteId}$|login\\?redirect=.*${noteId})`),
+  );
   await noteTab.close();
   await popup.close();
   await article.close();

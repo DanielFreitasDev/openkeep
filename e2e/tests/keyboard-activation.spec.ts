@@ -15,7 +15,7 @@ test.beforeEach(async ({ context, page }) => {
 test('Enter follows a focused sidebar link', async ({ page }) => {
   await page.getByRole('link', { name: 'Archive' }).focus();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/archive$/);
+  await expect(page).toHaveURL(/\/#archive$/);
 });
 
 test('j then Enter still opens the focused note', async ({ page }) => {

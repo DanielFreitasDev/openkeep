@@ -109,7 +109,7 @@ All calls are from the extension itself (service worker and extension pages), se
 | `POST /api/notes` | Create the note (`type: "text"`, `title`, `bodyHtml`) |
 | `PUT /api/notes/{id}/labels/{labelId}` | Attach the chosen label |
 
-Chrome marks these requests `Sec-Fetch-Site: none`, which the server's cross-site guard accepts. The link after saving is `<instance>/?note=<id>`, which opens the note's editor.
+Chrome marks these requests `Sec-Fetch-Site: none`, which the server's cross-site guard accepts. The link after saving is `<instance>/?note=<id>`, which opens the note's editor. The app rewrites that old-style address in place to Keep's `/#NOTE/<id>` (DECISIONS #64), so the extension needed no change.
 
 ## Tests
 

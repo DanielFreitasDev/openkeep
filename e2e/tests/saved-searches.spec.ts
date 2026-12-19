@@ -40,7 +40,7 @@ test('saves the search on screen, reopens it from the sidebar, and removes it', 
   await page.goto('/');
   await expect(page.getByLabel('Take a note…')).toBeVisible();
   await shortcut.click();
-  await expect(page).toHaveURL(/\/search\?q=milk/);
+  await expect(page).toHaveURL(/#search\/text%253Dmilk/);
   await expect(cardByTitle(page, 'Shopping alpha')).toBeVisible();
   await expect(cardByTitle(page, 'Other beta')).toHaveCount(0);
 
@@ -73,7 +73,7 @@ test('folds the filter tiles into the saved query', async ({ page }) => {
 
   await page.goto('/');
   await page.getByRole('link', { name: 'Coral notes' }).click();
-  await expect(page).toHaveURL(/q=color%3Acoral/);
+  await expect(page).toHaveURL(/#search\/text%253Dcolor%25253Acoral/);
   // Restored as the operator chip, since that is what was stored.
   await expect(page.getByText('Color: Coral')).toBeVisible();
 });

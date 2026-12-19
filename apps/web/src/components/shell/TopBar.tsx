@@ -71,7 +71,7 @@ export function TopBar() {
     pathname === '/templates' ||
     onSearchRoute ||
     pathname.startsWith('/label/');
-  const searchValue = onSearchRoute ? (urlSearch.q ?? '') : '';
+  const searchValue = useSearchDraft(onSearchRoute ? (urlSearch.q ?? '') : '');
   // A header narrower than 796px folds Keep's search field into an icon: the
   // icon leads to the search page, and there it opens the field over the menu
   // and the logo until the back arrow folds it again.
@@ -80,12 +80,14 @@ export function TopBar() {
     if (!onSearchRoute) setFieldOpen(false);
   }, [onSearchRoute]);
 
-  const goSearch = (q: string) =>
+  const goSearch = (q: string) => {
+    searchValue.typed(q);
     void navigate({
       to: '/search',
       search: (old: Record<string, unknown>) => ({ ...old, q: q === '' ? undefined : q }),
       replace: onSearchRoute,
     });
+  };
 
   /** Esc leaves the search behind and drops you back on the notes (Keep). */
   const leaveSearch = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -180,13 +182,13 @@ export function TopBar() {
                   aria-label={t('searchLabel')}
                   data-tooltip={t('searchLabel')}
                   className="absolute top-0 left-0 flex h-[46px] w-14 items-center justify-center px-[5px] text-(--k-icon) outline-none [&:focus-visible_.msym]:bg-(--k-hover) [&:hover_.msym]:bg-(--k-hover)"
-                  onClick={() => goSearch(searchValue)}
+                  onClick={() => goSearch(searchValue.value)}
                 >
                   <Icon svg={searchSvg} size={40} className="rounded-full p-2" />
                 </button>
                 <input
                   type="text"
-                  value={searchValue}
+                  value={searchValue.value}
                   placeholder={t('searchPlaceholder')}
                   aria-label={t('searchLabel')}
                   enterKeyHint="search"
@@ -213,7 +215,7 @@ export function TopBar() {
 
             {fieldOpen ? (
               <NarrowSearchField
-                value={searchValue}
+                value={searchValue.value}
                 onChange={goSearch}
                 onKeyDown={leaveSearch}
                 onBack={() => setFieldOpen(false)}
@@ -276,7 +278,7 @@ export function TopBar() {
               />
               <input
                 type="text"
-                value={searchValue}
+                value={searchValue.value}
                 placeholder={t('searchYourNotes')}
                 aria-label={t('searchYourNotes')}
                 enterKeyHint="search"
@@ -286,7 +288,7 @@ export function TopBar() {
                 onChange={(e) => goSearch(e.target.value)}
                 onKeyDown={leaveSearch}
               />
-              {searchValue !== '' && (
+              {searchValue.value !== '' && (
                 <IconButton
                   svg={closeSvg}
                   label={t('clearSearch')}
@@ -439,4 +441,33 @@ function SyncButton() {
       </span>
     </span>
   );
+}
+
+/**
+ * The search box's text. The address is the source of truth, but it catches
+ * up a beat after each keystroke (the router commits the navigation and only
+ * then renders), so a box fed straight from it drops what is typed in
+ * between. The box shows what was typed; an address that is one of those
+ * keystrokes arriving late is ignored, and any other change (Clear, Back, a
+ * link) replaces the text.
+ */
+function useSearchDraft(fromUrl: string) {
+  const [value, setValue] = useState(fromUrl);
+  const pending = useRef<string[]>([]);
+  useEffect(() => {
+    const at = pending.current.indexOf(fromUrl);
+    if (at >= 0) {
+      pending.current = pending.current.slice(at + 1);
+      return;
+    }
+    pending.current = [];
+    setValue(fromUrl);
+  }, [fromUrl]);
+  return {
+    value,
+    typed: (q: string) => {
+      pending.current.push(q);
+      setValue(q);
+    },
+  };
 }

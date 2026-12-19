@@ -86,7 +86,7 @@ test('sharing text and a url creates a note holding both', async ({ page }) => {
   });
 
   // /share drains the payload and hands over to the editor on the board.
-  await page.waitForURL(/\/\?note=/);
+  await page.waitForURL(/#NOTE\//);
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('Title', { exact: true })).toHaveValue('An article');
   await expect(dialog).toContainText('worth reading later');
@@ -95,7 +95,7 @@ test('sharing text and a url creates a note holding both', async ({ page }) => {
   // Nothing is left behind: reopening /share must not mint a second note.
   await page.keyboard.press('Escape');
   await page.goto('/share');
-  await page.waitForURL(/\/$/);
+  await page.waitForURL(/\/#home$/);
   const notes = await (await page.request.get('/api/notes')).json();
   expect((notes as { title: string }[]).filter((n) => n.title === 'An article')).toHaveLength(1);
 });
@@ -107,7 +107,7 @@ test('a url that is already inside the shared text is not repeated', async ({ pa
     url: 'https://example.com/dup',
   });
 
-  await page.waitForURL(/\/\?note=/);
+  await page.waitForURL(/#NOTE\//);
   const dialog = page.getByRole('dialog');
   // The title was only the url again, so it is dropped rather than duplicated.
   await expect(dialog.getByLabel('Title', { exact: true })).toHaveValue('');
@@ -117,7 +117,7 @@ test('a url that is already inside the shared text is not repeated', async ({ pa
 test('sharing an image creates a note with the image attached', async ({ page }) => {
   await share(page, { title: 'Shared photo', pngName: 'photo.png' });
 
-  await page.waitForURL(/\/\?note=/);
+  await page.waitForURL(/#NOTE\//);
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('Title', { exact: true })).toHaveValue('Shared photo');
   await expect(dialog.locator('img[src*="/api/attachments/"]')).toBeVisible({ timeout: 15_000 });

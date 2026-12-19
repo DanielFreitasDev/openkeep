@@ -77,7 +77,7 @@ test('Copy to Google Docs connects Google on first use, then copies, and the edi
 
   // Not connected yet: the consent screen (the fake) and back to the same note.
   await expect(page.getByText('Copied to Google Docs')).toBeVisible();
-  await expect(page).toHaveURL(new RegExp(`\\?note=${id}`));
+  await expect(page).toHaveURL(new RegExp(`#NOTE/${id}$`));
   await expect(page.getByRole('dialog').getByText('teste sintético')).toBeVisible();
   const docs = fake.docs.filter((d) => d.sub === `g-${email}`);
   expect(docs.map((d) => d.name)).toEqual(['OKP Docs export']);

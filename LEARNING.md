@@ -17,6 +17,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 
 - [Drizzle's pooled transaction recycled broken connections and leaked slots](docs/learning/bug-drizzle-transaction-keeps-broken-connection.md) — patched `drizzle-orm`; `BEGIN` in the `try`, release with the error, an `error` listener on the checked-out client.
 - [A view that closes on a missing note must wait for the server](docs/learning/bug-deep-link-closed-on-local-copy.md) — the device's copy can predate a note made elsewhere; use `useNotesCorpus().settled`, not `isSuccess`.
+- [A search box fed straight from the address drops fast keystrokes](docs/learning/bug-search-box-drops-keystrokes.md) — keep a local draft; ignore late echoes of what was typed.
 
 ## Environment, dependency and library gotchas
 
@@ -59,6 +60,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Attachments sit behind a `Storage` interface; S3 is a driver](docs/learning/decision-storage-interface-s3.md) — private bucket read only by the API, local scratch zips, atomic writes, verified migration.
 - [Native US English is the repository standard](docs/learning/decision-us-english-standard.md) — the guides were adapted; Portuguese only in translations and fixtures.
 - [A note card is a stretched open control with sibling controls](docs/learning/decision-card-open-control-siblings.md) — no control inside another; content lets the pointer through, controls take it back.
+- [The address bar is Keep's; the router keeps its path routes](docs/learning/decision-keep-address-bar.md) — a history layer maps `/#NOTE/<id>`, `#archive`, `#search/text%253D…` to the router's routes; the view under a note rides in `history.state`.
 
 ## Approaches that did NOT work
 

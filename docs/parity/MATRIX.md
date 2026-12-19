@@ -20,11 +20,11 @@ brackets, of pixels off by more than 40/255), same data in both apps.
 
 | Count | Total | Detail |
 |---|---|---|
-| Matrix rows | 137 | matrix-visual-functional: 133, matrix-visual: 4 |
-| Visual parity | 137 | validated 117, partial 4, pending 6, divergent 5, blocked 0, not stated 5 |
-| Functional parity | 137 | validated 115, partial 8, pending 1, divergent 2, blocked 0, not stated 11 |
+| Matrix rows | 146 | matrix-visual-functional: 142, matrix-visual: 4 |
+| Visual parity | 146 | validated 127, partial 4, pending 6, divergent 4, blocked 0, not stated 5 |
+| Functional parity | 146 | validated 125, partial 8, pending 1, divergent 1, blocked 0, not stated 11 |
 | Texts (wording rows) |  12 | fixed 12, deliberate 0, pinned by a test file 12 |
-| Tests |  47 | distinct test files cited; 88 records cite one, 30 only a manual proof, 28 only a generic claim, 18 none |
+| Tests |  51 | distinct test files cited; 98 records cite one, 30 only a manual proof, 28 only a generic claim, 17 none |
 | Roadmap |  77 | done 76, open 1 |
 
 <!-- parity:summary:end -->
@@ -115,7 +115,11 @@ brackets, of pixels off by more than 40/255), same data in both apps.
 | EDIT-04 | Editor | Open | — | Page scrollbar hidden, body gets a 12px right margin so the board stays put; the opened card is not drawn | Same | observed | board 0.66% (0.03%) | P1 | `notes/EditorModal.tsx`, `styles/app.css` | pixel diff | validated | validated |
 | EDIT-05 | Editor | Open | Esc / Close / click outside | Saves and morphs back onto the card (218ms) | Same | observed | — | P1 | `notes/EditorModal.tsx` | e2e | validated | validated |
 | EDIT-06 | Editor | List item focused | Esc | Closes the note | Closes it (stepping onto the item is an extra) | observed | — | P2 | `notes/ChecklistEditor.tsx` | e2e | validated | validated |
-| EDIT-07 | Editor | — | URL | `#NOTE/<id>` while open, `#home` after | `?note=<uuid>` | observed | Route format | P3 | `routes/_shell.tsx` | — | divergent | divergent |
+| EDIT-07 | Editor | — | URL | `#NOTE/<id>` (`#LIST/<id>` for a list) while open, as a history entry of its own; the view's fragment after | Same; the old `?note=<uuid>` is rewritten in place | observed | — | P3 | `lib/keep-url.ts`, `lib/keep-history.ts` | e2e `routes.spec.ts` | validated | validated |
+| ROUTE-06 | Editor | Open | Back, then Forward; Close or Esc | Back closes the editor on the view it was opened from (`#home` from Notes); Forward reopens it. Close and Esc push the view's address (`#home`, history +1), so Back after closing reopens the note and Forward stays put (close-reload-filters-2026-12-19.json) | Same | observed | — | P3 | `lib/keep-history.ts` | e2e `routes.spec.ts`, `keep-history.test.ts` | validated | validated |
+| ROUTE-07 | Editor | Note open | Reload, then close | `#NOTE/<id>` reopens the editor; closing it returns to the view it was opened from (`#archive`, close-reload-filters-2026-12-19.json) | Same (the view is kept in the entry's state) | observed | — | P3 | `lib/keep-history.ts` | e2e `routes.spec.ts` | validated | validated |
+| ROUTE-08 | Editor | — | Type `#NOTE/<id>` | Opens over Notes; Esc or Close lands on `#home` | Same | observed | — | P3 | `lib/keep-url.ts` | e2e `routes.spec.ts` | validated | validated |
+| ROUTE-09 | Editor | — | Unknown note id or fragment | Notes board, no error, address left as typed | Same; a note this account cannot see behaves as unknown; a note that was open and vanished closes once the server confirms it | observed | — | P3 | `lib/keep-url.ts`, `notes/EditorModal.tsx` | e2e `routes.spec.ts` | validated | validated |
 
 ## List ↔ text conversion
 
@@ -193,6 +197,11 @@ Measured with fresh loads, the page scrolled to the top and overlay scrollbars
 | PAGE-02 | Reminders | — | Load; open the composer; close | Composer on the page; the note opens with a reminder (current hour + 3h, or tomorrow 08:00 past 20:00); a reminder alone keeps the note; Archive offered once there is a reminder; empty state 200px under the composer | Same | observed (8 times of day) | 0.00% >40 | P1 | `routes/_shell/reminders.tsx`, `notes/Composer.tsx`, `lib/reminder-defaults.ts` | `reminders.spec.ts`, `reminder-defaults.test.ts` | validated | validated |
 | PAGE-03 | Label page | — | Load; compose | Composer; the note wears the label; Pinned, Others and Archived sections; "Não há notas com este marcador ainda" | Same | observed | 0.10% (label glyph) | P1 | `routes/_shell/label.$.tsx`, `lib/note-selectors.ts` | `labels-search.spec.ts`, `note-selectors.test.ts` | validated | validated |
 | PAGE-04 | Trash | — | Load | Italic banner "As notas na lixeira são excluídas após sete dias." with "Esvaziar lixeira" | Same wording for the default week; other retentions are counted | observed | Empty-trash state not observable on Keep (it holds notes) | P2 | `routes/_shell/trash.tsx` | `keep-wording.test.ts` | validated (banner) | validated |
+| ROUTE-01 | Shell | — | Load, then switch views | `/` on first load; then `/#home`, `/#reminders`, `/#archive`, `/#trash`, `/#label/<name>` | Same (`/#templates` is an extra); the router keeps its path routes behind a history layer (DECISIONS #64) | observed | — | P2 | `lib/keep-url.ts`, `lib/keep-history.ts` | e2e `routes.spec.ts`, `keep-url.test.ts` | validated | validated |
+| ROUTE-02 | Search | — | Type a query; pick a type or Things tile | `#search`; the parameter list encoded twice, text first: `#search/text%253Dqueijo%252Cfresco` (terms joined by `,`), `#search/reminder`, `#search/list`, `#search/image`, `#search/categories%253DFOOD`, Reminders then "a b" `#search/text%253Da%252Cb%2526reminder` (search-encoding-2026-12-19.json, close-reload-filters-2026-12-19.json) | Same, byte for byte; the single-encoded `#search/text%3Dq` also loads | observed | — | P3 | `lib/keep-url.ts` | e2e `routes.spec.ts`, `keep-url.test.ts` | validated | validated |
+| ROUTE-03 | Shell | — | `/u/0/` in front of any address | `/u/0/#home` works like `/#home` | Same; the prefix is kept when the bar is rewritten | observed | — | P3 | `lib/keep-history.ts` | e2e `routes.spec.ts` | validated | validated |
+| ROUTE-04 | Shell | Old OpenKeep link | Open `/?note=<id>`, `/archive`, `/label/<path>`, `/search?q=` | (not a Keep address) | Rewritten in place to the Keep form, no extra history entry; permissions still decide what opens | inferred | — | P3 | `lib/keep-url.ts` | e2e `routes.spec.ts` | validated | validated |
+| ROUTE-05 | Shell | Offline | Reload on a fragment address | (not measured) | The service worker serves the app shell: the fragment never reaches the network | inferred | — | P3 | `sw.ts` | e2e `offline-pwa.spec.ts` | validated | validated |
 
 ## Keyboard shortcuts
 

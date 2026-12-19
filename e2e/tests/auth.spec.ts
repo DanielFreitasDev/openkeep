@@ -33,7 +33,7 @@ test('sign up, sign out and sign back in through the UI', async ({ page }) => {
 
   // Landing on the board means the session took.
   await expect(page.getByLabel('Take a note…')).toBeVisible();
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL(/\/#home$/);
 
   // --- sign out
   await page.getByRole('button', { name: 'OpenKeep account' }).click();

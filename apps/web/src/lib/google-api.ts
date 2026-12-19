@@ -3,6 +3,7 @@ import { GOOGLE_SCOPES } from '@openkeep/shared';
 import { queryOptions } from '@tanstack/react-query';
 import { api } from './api.js';
 import { authClient } from './auth-client.js';
+import { currentAppHref } from './keep-history.js';
 
 export const googleIntegrationQuery = queryOptions({
   queryKey: ['google-integration'],
@@ -48,7 +49,9 @@ export async function connectGoogle(
   loginHint?: string,
 ): Promise<void> {
   sessionStorage.setItem(PENDING_KEY, JSON.stringify({ ...pending, at: Date.now() }));
-  const here = `${window.location.pathname}${window.location.search}`;
+  // The router's href, not the bar's: an open note lives in the fragment,
+  // which the OAuth round trip does not carry back.
+  const here = currentAppHref();
   const { error } = await authClient.linkSocial({
     provider: 'google',
     scopes: features.map((f) => GOOGLE_SCOPES[f]),

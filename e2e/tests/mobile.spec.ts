@@ -44,7 +44,7 @@ test('home shows the search pill and FAB instead of the composer', async ({ page
 test('FAB → Text opens the full-screen editor; back saves the note', async ({ page }) => {
   await page.getByRole('button', { name: 'New note' }).click();
   await page.getByRole('button', { name: 'Text', exact: true }).click();
-  await expect(page).toHaveURL(/note=/);
+  await expect(page).toHaveURL(/#NOTE\/[0-9a-f-]{36}/);
   // isNew focuses the body, so typing lands in the note text.
   await page.keyboard.type('typed on the phone');
   await page.getByRole('dialog').getByLabel('Title', { exact: true }).fill('Phone note');
@@ -79,7 +79,7 @@ test('search pill routes to /search and filters instantly', async ({ context, pa
   await seedNote(context, { title: 'Groceries', bodyHtml: '<p>milk</p>' });
   await page.reload();
   await page.getByRole('button', { name: 'Search your notes' }).click();
-  await expect(page).toHaveURL(/\/search/);
+  await expect(page).toHaveURL(/#search/);
   await page.getByPlaceholder('Search your notes').fill('oracle');
   await expect(cardByTitle(page, 'Oracle account')).toBeVisible();
   await expect(cardByTitle(page, 'Groceries')).toBeHidden();
@@ -90,7 +90,7 @@ test('drawer covers the top bar, has Settings, and closes on navigation', async 
   await page.getByRole('button', { name: 'Main menu' }).click();
   await expect(nav.getByText('Settings')).toBeVisible();
   await nav.getByRole('link', { name: 'Archive' }).click();
-  await expect(page).toHaveURL(/\/archive/);
+  await expect(page).toHaveURL(/#archive/);
   await expect(nav.getByText('Settings')).toBeHidden();
 });
 

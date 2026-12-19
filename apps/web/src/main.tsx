@@ -11,9 +11,11 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import i18n, { initI18n } from './i18n/index.js';
 import { ApiError } from './lib/api.js';
+import { createKeepHistory } from './lib/keep-history.js';
 import { readPhoneLayerHint } from './lib/layout.js';
 import { bootLocalAccount } from './lib/local-account.js';
 import { registerNoteMutationDefaults } from './lib/note-mutation-defaults.js';
+import { notesQuery } from './lib/notes-api.js';
 import { routeTree } from './routeTree.gen.js';
 import { useSnackbarStore } from './stores/snackbar.js';
 
@@ -56,8 +58,20 @@ const queryClient = new QueryClient({
 
 registerNoteMutationDefaults(queryClient);
 
+// The address bar follows Keep (`/#archive`, `/#NOTE/<id>`); the router keeps
+// its path routes. A list note's address says LIST, which only the cached notes
+// can tell, so the bar is rewritten whenever they change.
+const history = createKeepHistory({
+  noteKind: (id) => {
+    const note = queryClient.getQueryData(notesQuery.queryKey)?.find((n) => n.id === id);
+    return note ? (note.type === 'list' ? 'LIST' : 'NOTE') : undefined;
+  },
+});
+queryClient.getQueryCache().subscribe(() => history.syncNoteKind());
+
 const router = createRouter({
   routeTree,
+  history,
   context: { queryClient },
   defaultPreload: 'intent',
   scrollRestoration: true,

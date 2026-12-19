@@ -49,7 +49,7 @@ Legend: ✅ verified parity · 🚧 in progress · ⬜ not started · 🔀 delib
 | Note card hover toolbar (remind, collaborator, color, image, archive, more) | ✓ | ✅ all six: remind, collaborator, color/background, add image, archive, more (+pin) | M2 |
 | 12 colors, light+dark | ✓ | ✅ verified via e2e in both themes | M2 |
 | 9 background illustrations | ✓ themes, original art | ✅ 🔀 original line-art, theme-adaptive | M2 |
-| Editor modal (formatting bar, Edited tooltip, undo/redo, close) | ✓ | ✅ ?note= deep link; morphs open/closed from its card; Esc/Ctrl+Enter close; undo/redo covers the body (TipTap) plus the title and list items (session snapshot ring, DECISIONS #36) | M2 |
+| Editor modal (formatting bar, Edited tooltip, undo/redo, close) | ✓ | ✅ `#NOTE/<id>` / `#LIST/<id>` deep link (DECISIONS #64; old `?note=` links are rewritten); morphs open/closed from its card; Esc/Ctrl+Enter close; undo/redo covers the body (TipTap) plus the title and list items (session snapshot ring, DECISIONS #36) | M2 |
 | Rich formatting H1/H2/normal/B/I/U/clear | ✓ (May-2025 set) | ✅ TipTap, server-sanitized allowlist | M2 |
 | Markdown as you type and paste | Keep has none | ✅ 🔀 headings 1–6, `**b**`/`*i*`/`~~s~~`/`` `code` ``, ``` fences, `> ` quotes, `---` rules, `- `/`1. ` lists, `[text](url)` links and `\|---\|` tables — typed, pasted or imported. `#` still quick-labels everywhere except a line start, where the next character decides | post-1.0 |
 | Note formatting vocabulary | H1/H2/B/I/U (May-2025 set) | ✅ 🔀 widened to what markdown expresses: H1–H6, strikethrough, inline code, code blocks, quotes, rules, bullet/ordered lists, links, tables (sanitizer allowlist, DECISIONS #26 and #37) | post-1.0 |

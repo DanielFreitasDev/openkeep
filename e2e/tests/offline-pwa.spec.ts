@@ -222,3 +222,51 @@ test('offline: reload and a fresh tab boot from the local copy, search, write, a
   );
   expect(JSON.stringify(left)).not.toContain('PWA alpha');
 });
+
+/**
+ * The address bar is Keep's (`/#archive`, `/#NOTE/<id>`, `/u/0/#home`). The
+ * worker only ever sees the path — the fragment never leaves the browser — so
+ * an offline reload of any of them must come back from the precached shell and
+ * land on the same screen, not on a network error.
+ */
+test('fragment addresses reload offline from the app shell', async ({ context, page }) => {
+  await signUpFreshUser(context);
+  await page.goto('/');
+  await expect(page.getByLabel('Take a note…')).toBeVisible();
+  await page.evaluate(() =>
+    (
+      navigator as unknown as { serviceWorker: { ready: Promise<unknown> } }
+    ).serviceWorker.ready.then(() => undefined),
+  );
+  await page.reload();
+  await composeNote(page, { title: 'Offline fragment', body: 'still here' });
+  // A fresh boot, so the corpus lands in the api-reads cache.
+  await page.reload();
+  await expect(cardByTitle(page, 'Offline fragment')).toBeVisible();
+
+  await openNoteCard(page, 'Offline fragment');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  const noteAddress = await page.evaluate<string>('location.hash');
+  expect(noteAddress).toMatch(/^#NOTE\/[0-9a-f-]{36}$/);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'Archive' }).click();
+  await expect(page).toHaveURL(/\/#archive$/);
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page).toHaveURL(/\/#archive$/);
+  await expect(page.getByText('Your archived notes appear here')).toBeVisible({ timeout: 10_000 });
+
+  // A note address, typed into the bar while offline, opens the editor.
+  await page.goto('/u/0/');
+  await page.evaluate(`location.hash = ${JSON.stringify(noteAddress)}`);
+  await page.reload();
+  await expect(page.getByRole('dialog')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Offline fragment');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/u\/0\/#home$/);
+  await context.setOffline(false);
+});

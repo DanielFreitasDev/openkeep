@@ -289,7 +289,7 @@ test('app shortcuts open a new note, list and drawing', async ({ page }) => {
   await expect(dialog.locator('.tiptap')).toBeVisible();
   // The shortcut param is consumed by the navigation that opens the note, so
   // reloading this URL can never mint a second note.
-  await expect(page).toHaveURL(/note=[0-9a-f-]{36}/);
+  await expect(page).toHaveURL(/#NOTE\/[0-9a-f-]{36}/);
   await expect(page).not.toHaveURL(/compose=/);
   await page.keyboard.press('Escape');
 

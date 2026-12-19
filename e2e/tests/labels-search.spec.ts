@@ -39,7 +39,7 @@ test('label lifecycle: create in Edit labels, appears in sidebar, assign via pic
     cardRootByTitle(page, 'Labeled note').getByRole('button', { name: 'Projects' }),
   ).toBeVisible();
   await cardRootByTitle(page, 'Labeled note').getByRole('button', { name: 'Projects' }).click();
-  await expect(page).toHaveURL(/\/label\/Projects/);
+  await expect(page).toHaveURL(/\/#label\/Projects$/);
   await expect(cardByTitle(page, 'Labeled note')).toBeVisible();
 });
 
@@ -92,7 +92,7 @@ test('search: live text, color filter, archive grouping, no-results', async ({ p
   // Focus search → Keep's filter cards, offering only what the notes carry:
   // a coral note among default ones, and no lists, links or pictures.
   await page.getByRole('textbox', { name: 'Search' }).click();
-  await expect(page).toHaveURL(/\/search/);
+  await expect(page).toHaveURL(/\/#search/);
   await expect(page.getByRole('region', { name: 'Colors' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Types' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Sand', exact: true })).toHaveCount(0);
@@ -113,14 +113,14 @@ test('search: live text, color filter, archive grouping, no-results', async ({ p
 
   // Clear search returns home.
   await page.getByRole('button', { name: 'Clear search' }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/#home$/);
 
   // So does Esc from inside the field (Keep).
   await page.getByRole('textbox', { name: 'Search' }).click();
   await page.getByRole('textbox', { name: 'Search' }).fill('banana');
-  await expect(page).toHaveURL(/\/search/);
+  await expect(page).toHaveURL(/\/#search/);
   await page.keyboard.press('Escape');
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/#home$/);
 });
 
 test('search marks the matched words on the result cards', async ({ page }) => {
@@ -138,7 +138,7 @@ test('search marks the matched words on the result cards', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Search' }).fill('cinnamon');
   await expect(card.locator('mark.search-match')).toHaveText(['cinnamon']);
   await page.getByRole('button', { name: 'Clear search' }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/#home$/);
   await expect(cardRootByTitle(page, 'Banana bread').locator('mark.search-match')).toHaveCount(0);
 });
 
@@ -298,11 +298,11 @@ test('sub-labels: nest in the dialog, collapse in the sidebar, parent shows the 
   // Both are in the sidebar; only the child's link carries the nested path.
   await expect(page.getByRole('link', { name: 'Work', exact: true })).toHaveAttribute(
     'href',
-    '/label/Work',
+    '/#label/Work',
   );
   await expect(page.getByRole('link', { name: 'Clients', exact: true })).toHaveAttribute(
     'href',
-    '/label/Work/Clients',
+    '/#label/Work/Clients',
   );
 
   // Collapsing hides the subtree and survives a reload (it is persisted).
@@ -325,12 +325,12 @@ test('sub-labels: nest in the dialog, collapse in the sidebar, parent shows the 
 
   // …shows up under the parent too: a folder answers for its contents.
   await page.getByRole('link', { name: 'Work', exact: true }).click();
-  await expect(page).toHaveURL(/\/label\/Work$/);
+  await expect(page).toHaveURL(/\/#label\/Work$/);
   await expect(cardByTitle(page, 'ACME contract')).toBeVisible();
 
   // And the child view shows only its own.
   await page.getByRole('link', { name: 'Clients', exact: true }).click();
-  await expect(page).toHaveURL(/\/label\/Work\/Clients$/);
+  await expect(page).toHaveURL(/\/#label\/Work\/Clients$/);
   await expect(cardByTitle(page, 'ACME contract')).toBeVisible();
 });
 
@@ -364,7 +364,7 @@ test("the search screen is Keep's: the drawer stays where you searched from", as
 
   // From the board, Notes stays lit; the view toggle waits for results.
   await box.click();
-  await expect(page).toHaveURL(/\/search/);
+  await expect(page).toHaveURL(/\/#search/);
   const notes = page.getByRole('navigation').getByRole('link', { name: 'Notes' });
   await expect(notes).toHaveAttribute('data-selected', 'true');
   await expect(page.getByRole('button', { name: 'List view' })).toHaveCount(0);
@@ -376,7 +376,7 @@ test("the search screen is Keep's: the drawer stays where you searched from", as
   await page.getByRole('button', { name: 'Clear search' }).click();
   await page.getByRole('navigation').getByRole('link', { name: 'Archive' }).click();
   await box.click();
-  await expect(page).toHaveURL(/\/search/);
+  await expect(page).toHaveURL(/\/#search/);
   await expect(page.getByRole('navigation').getByRole('link', { name: 'Archive' })).toHaveAttribute(
     'data-selected',
     'true',

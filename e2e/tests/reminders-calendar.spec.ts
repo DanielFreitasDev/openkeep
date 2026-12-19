@@ -199,14 +199,14 @@ test.describe('with the OpenKeep extras on', () => {
     await cell(page, keyOf(next.y, next.m, 15))
       .getByRole('button', { name: /Dentist/ })
       .click();
-    await expect(page).toHaveURL(new RegExp(`note=${dentistId}`));
+    await expect(page).toHaveURL(new RegExp(`#NOTE/${dentistId}$`));
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog.getByLabel('Title', { exact: true })).toHaveValue('Dentist');
 
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
-    await expect(page).not.toHaveURL(/note=/);
+    await expect(page).not.toHaveURL(/#NOTE/);
     await expect(page.getByRole('heading', { level: 2, name: monthName(next) })).toBeVisible();
     await expect(
       cell(page, keyOf(next.y, next.m, 15)).getByRole('button', { name: /Dentist/ }),
@@ -267,7 +267,7 @@ test.describe('with the OpenKeep extras on', () => {
     await expect(cell(page, key(15))).toBeFocused();
     await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(new RegExp(`note=${dentistId}`));
+    await expect(page).toHaveURL(new RegExp(`#NOTE/${dentistId}$`));
     await expect(page.getByRole('dialog')).toBeVisible();
   });
 
@@ -399,7 +399,7 @@ test.describe('on a phone', () => {
 
     await cell(page, keyOf(next.y, next.m, 15)).click();
     await agenda.getByRole('button', { name: /Dentist/ }).click();
-    await expect(page).toHaveURL(new RegExp(`note=${dentistId}`));
+    await expect(page).toHaveURL(new RegExp(`#NOTE/${dentistId}$`));
     await expect(page.getByRole('dialog')).toBeVisible();
   });
 });

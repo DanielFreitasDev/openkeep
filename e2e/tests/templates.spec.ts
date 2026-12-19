@@ -39,7 +39,7 @@ test('a note saved as a template leaves the board for the shelf, and comes back'
   await expect(shelf).toBeVisible();
 
   await shelf.click();
-  await expect(page).toHaveURL(/\/templates/);
+  await expect(page).toHaveURL(/#templates/);
   await expect(cardByTitle(page, 'Meeting minutes')).toBeVisible();
   await expect(cardByTitle(page, 'Plain note')).toHaveCount(0);
 
@@ -73,7 +73,7 @@ test('starting a note from a template opens a copy on the board, leaving the tem
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
 
-  await expect(page).toHaveURL(/^[^?]*\/(\?|$)/);
+  await expect(page).toHaveURL(/\/#home$/);
   await expect(cardByTitle(page, 'Weekly review')).toBeVisible();
 
   // And the template is still on the shelf, by itself.

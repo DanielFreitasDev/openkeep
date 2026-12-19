@@ -71,7 +71,7 @@ test('[[ links a note, the link navigates, and the target lists the backlink', a
   await dialog.locator('.note-editor a').click();
 
   // Same tab, and the editor is now the other note.
-  await expect(page).toHaveURL(/\?note=/);
+  await expect(page).toHaveURL(/#NOTE\//);
   await expect(dialog.getByLabel('Title', { exact: true })).toHaveValue('Bathroom remodel');
 
   // The other end of the link, which nobody typed.
