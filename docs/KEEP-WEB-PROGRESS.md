@@ -232,6 +232,12 @@ word counts, public links) turn the extras switch on first.
   Rows and rules land on the same pixels.
 - **Wording.** The label page's archived section reads "Archive" in English.
 - **CI.** Sixth push: CI, release v1.51.0 and deploy green.
+- **Formatting bar.** Keep floats it over the note just above the toolbar,
+  where OpenKeep inserted a row that pushed the note down. Rebuilt; box and
+  shadow match pixel for pixel.
+- **Process slip, caught.** Web files were edited while the gate's e2e was
+  running; that gate was stopped and rerun clean before any push. The stale
+  CSS it caused is recorded in `gotcha-vite-stale-tailwind-css.md`.
 
 ## Next
 

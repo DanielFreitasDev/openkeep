@@ -182,6 +182,7 @@ Measured with fresh loads, the page scrolled to the top and overlay scrollbars
 | KEY-02 | List editor | Typing in an item | `Ctrl+O` / `Ctrl+P`; with Shift | Next / previous item; Shift moves the item (O up, P down) | Same; n/p selection is an extra | observed | none | P2 | `notes/ChecklistEditor.tsx` | `keep-keys.spec.ts` | — | validated |
 | KEY-03 | Editor | Note open | `Ctrl+Shift+9`, `Ctrl+\`, `Alt+F10` / `Ctrl+Alt+T`, `Ctrl+Alt+0/1/2` | Toggle note/list; clear formatting; focus the toolbar; text styles | Same | observed | none | P2 | `notes/EditorModal.tsx` | `keep-keys.spec.ts` | — | validated |
 | KEY-04 | Board | Nothing focused | `@` | Send feedback | Opens OpenKeep's issue tracker, as the gear menu's item does | observed | target — brand | P3 | `hooks/use-app-keys.tsx` | `keep-keys.spec.ts` | — | validated |
+| FMT-01 | Formatting bar | Note or composer open | Formatting options | A 339×38 raised strip (radius 2, padding 2) floating 6px above the toolbar, lined up with its button: H1, H2, Aa · B, I, U, clear; 34px discs 50px apart, glyphs at 71%, the current style on a 16% grey disc | Same; H1/H2/Aa drawn as Google Sans letters (Keep's are its own artwork); extras add the markdown buttons, wrapping upward | observed | Box and shadow 0.00%; B/I/U/clear 0.61%; letters 5% | P2 | `notes/FormatBar.tsx` | `keep-keys.spec.ts` | validated (glyph art) | validated |
 
 ## English wording
 
