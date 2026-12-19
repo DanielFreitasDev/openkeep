@@ -65,6 +65,7 @@ import { canEditContent, isViewer } from '../../lib/note-permissions.js';
 import { removeNote } from '../../lib/note-selectors.js';
 import { deleteNoteForever, notesQuery, trashNote } from '../../lib/notes-api.js';
 import { settingsQuery } from '../../lib/queries.js';
+import { scrollbarGutter } from '../../lib/scrollbar.js';
 import {
   KEEP_INPUT_RULES,
   NOTE_INPUT_RULES,
@@ -505,10 +506,11 @@ function EditorBody({
   // from the popup's ref callback — the moment the node lands in the DOM.
   const morphedInRef = useRef(false);
   // Keep hides the page scrollbar while a note is open instead of reserving
-  // its gutter the way Base UI's lock does.
-  useEffect(() => {
+  // its gutter the way Base UI's lock does (the dialog is `trap-focus`, so
+  // Base UI's lock stays off and this one is the only writer).
+  useLayoutEffect(() => {
     const body = document.body;
-    const gutter = window.innerWidth - document.documentElement.clientWidth;
+    const gutter = scrollbarGutter(window, document.documentElement, body);
     const previous = { overflow: body.style.overflow, marginRight: body.style.marginRight };
     body.style.overflow = 'hidden';
     // Keep pays the scrollbar's width back as a body margin, so the board
@@ -1035,7 +1037,10 @@ function EditorBody({
     <Dialog.Root
       open
       // Focus is trapped, but the page lock is Keep's own (below): Base UI's
-      // keeps the scrollbar's gutter, Keep lets the scrollbar go.
+      // keeps the scrollbar's gutter, Keep lets the scrollbar go. Without this
+      // Base UI also locks the page, saves the editor's lock as the page's
+      // own, and restores it on close (the board then cannot scroll).
+      modal="trap-focus"
       onOpenChange={(open) => {
         if (!open) flushAndClose();
       }}

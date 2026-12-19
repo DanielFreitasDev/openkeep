@@ -374,3 +374,27 @@ test("by default the editor is Keep's: no markdown, Keep's formatting bar, the b
   await expect(dialog.locator('[data-find-input]')).toHaveCount(0);
   await page.keyboard.press('Escape');
 });
+
+test('closing a note gives the page its scroll back', async ({ page }) => {
+  // Tall enough for the board to scroll.
+  for (const n of [1, 2, 3, 4]) {
+    await composeNote(page, {
+      title: `Long ${n}`,
+      body: Array.from({ length: 25 }, (_, i) => `line ${i}`).join('\n'),
+    });
+  }
+  for (let i = 0; i < 2; i++) {
+    await cardByTitle(page, 'Long 1').click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+  // Nothing of the lock is left behind, and the page still scrolls.
+  await expect
+    .poll(() =>
+      page.evaluate('[document.documentElement.style.overflow, document.body.style.overflow]'),
+    )
+    .toEqual(['', '']);
+  await page.mouse.wheel(0, 400);
+  await expect.poll(() => page.evaluate('window.scrollY')).toBeGreaterThan(0);
+});
