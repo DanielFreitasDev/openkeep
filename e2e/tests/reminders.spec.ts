@@ -108,3 +108,32 @@ test('calendar feed: create the link, it serves the reminder, revoking kills it'
   expect((await anonymous.get(url)).status()).toBe(404);
   await anonymous.dispose();
 });
+
+test('the Reminders page composer starts every note with a reminder, as Keep does', async ({
+  page,
+}) => {
+  await page.getByRole('link', { name: 'Reminders' }).click();
+  await expect(page.getByText('Notes with upcoming reminders appear here')).toBeVisible();
+  await page.getByLabel('Take a note…').click();
+
+  // The reminder is already there, and with it Keep offers Archive.
+  const composer = page.locator('[data-no-marquee]').first();
+  await expect(composer.getByRole('button', { name: 'Edit reminder' })).toBeVisible();
+  await expect(composer.getByRole('button', { name: 'Archive', exact: true })).toBeVisible();
+
+  // A reminder alone is content: closing keeps the note.
+  await composer.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.locator('[data-note-id]')).toHaveCount(1);
+  await expect(
+    page.locator('[data-note-id]').getByRole('button', { name: 'Edit reminder' }),
+  ).toBeVisible();
+});
+
+test('on the board, the composer offers Archive only once a reminder is set', async ({ page }) => {
+  await page.getByLabel('Take a note…').click();
+  const composer = page.locator('[data-no-marquee]').first();
+  await expect(composer.getByRole('button', { name: 'Archive', exact: true })).toHaveCount(0);
+  await composer.getByRole('button', { name: 'Remind me' }).click();
+  await page.getByRole('menuitem', { name: 'Tomorrow' }).click();
+  await expect(composer.getByRole('button', { name: 'Archive', exact: true })).toBeVisible();
+});

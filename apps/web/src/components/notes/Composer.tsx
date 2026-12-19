@@ -82,7 +82,12 @@ interface PendingImage {
  * (reminder, labels, images, collaborators) is held as a draft and applied
  * right after the note is created.
  */
-export function Composer() {
+export function Composer({
+  defaultReminder,
+}: {
+  /** The Reminders page starts every note with a reminder (Keep). */
+  defaultReminder?: () => Date;
+} = {}) {
   const { t } = useTranslation('notes');
   const m = useNoteMutations();
   const reminderM = useReminderMutations();
@@ -102,6 +107,16 @@ export function Composer() {
   const [background, setBackground] = useState<NoteBackground>('none');
   const [reminder, setReminder] = useState<SetReminder | null>(null);
   const [labelIds, setLabelIds] = useState<string[]>([]);
+  // On the Reminders page every new note opens with Keep's default reminder.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only the opening sets it; the reminder may be changed or removed afterwards
+  useEffect(() => {
+    if (!expanded || !defaultReminder) return;
+    setReminder({
+      remindAt: defaultReminder().toISOString(),
+      rrule: null,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    });
+  }, [expanded]);
   const [images, setImages] = useState<PendingImage[]>([]);
   const [invites, setInvites] = useState<DraftInvite[]>([]);
   const [showFormatBar, setShowFormatBar] = useState(false);
@@ -340,10 +355,12 @@ export function Composer() {
       files: images.map((img) => img.file),
       invites,
     };
+    // A reminder alone is content to Keep: the note is kept, empty but for it.
     const hasContent =
       draft.title !== '' ||
       (mode === 'text' ? bodyHtml !== '' : items.length > 0) ||
-      draft.files.length > 0;
+      draft.files.length > 0 ||
+      draft.reminder !== null;
     // Reuse the mirrored draft id so the queued create and the draft agree;
     // savingRef keeps the mirror-clear path quiet while reset() empties state.
     savingRef.current = true;
@@ -781,9 +798,9 @@ export function Composer() {
                   e.target.value = '';
                 }}
               />
-              {extras && (
-                // Archiving straight from the composer is an OpenKeep extra;
-                // Keep's composer has no archive button.
+              {(extras || reminder !== null) && (
+                // Keep's composer offers Archive once the note has a reminder;
+                // always offering it is an OpenKeep extra.
                 <IconButton
                   svg={archiveSvg}
                   label={t('notes:archiveNote')}
