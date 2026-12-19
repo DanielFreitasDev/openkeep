@@ -8,18 +8,35 @@ import ruleSvg from '@material-symbols/svg-700/outlined/horizontal_rule.svg?raw'
 import linkSvg from '@material-symbols/svg-700/outlined/link.svg?raw';
 import tableSvg from '@material-symbols/svg-700/outlined/table.svg?raw';
 import { type Editor, useEditorState } from '@tiptap/react';
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import boldSvg from '../../assets/icons/format-bold.svg?raw';
+import clearSvg from '../../assets/icons/format-clear.svg?raw';
+import italicSvg from '../../assets/icons/format-italic.svg?raw';
+import underlinedSvg from '../../assets/icons/format-underlined.svg?raw';
 import { useExtras } from '../../hooks/use-extras.js';
 import { applyLink } from '../../lib/tiptap.js';
 import { Icon } from '../Icon.js';
 
 /**
- * Keep's formatting bar, widened to the markdown vocabulary. Everything here
- * is also reachable by typing markdown — the bar is for people who do not
- * think in `**`, and for touch, where typing syntax is the worse gesture.
+ * Keep's formatting bar: a small raised strip floating over the note, just
+ * above its toolbar and lined up with the button that opened it — H1, H2 and
+ * Normal, then bold, italic, underline and clear, 34px discs 50px apart.
+ * OpenKeep extras widen it to the markdown vocabulary. The phone layer keeps
+ * it as a scrolling strip above its bottom bar (`inline`).
  */
-export function FormatBar({ editor }: { editor: Editor }) {
+/** Whether the bar floats (Keep's popup) or runs inline (the phone layer). */
+const FloatingContext = createContext(false);
+
+export function FormatBar({
+  editor,
+  inline = false,
+  className = '',
+}: {
+  editor: Editor;
+  inline?: boolean;
+  className?: string;
+}) {
   const { t } = useTranslation('editor');
   // Keep's bar is H1, H2, Normal, bold, italic, underline and clear; the rest
   // is the markdown vocabulary, an OpenKeep extra.
@@ -27,136 +44,148 @@ export function FormatBar({ editor }: { editor: Editor }) {
   const [linkOpen, setLinkOpen] = useState(false);
 
   return (
-    <div className="relative border-(--outline-variant) border-t">
-      {linkOpen && <LinkField editor={editor} onClose={() => setLinkOpen(false)} />}
-      <div className="flex items-center gap-0.5 overflow-x-auto px-2 py-1">
-        <FormatButton
-          label={t('formatH1')}
-          active={editor.isActive('heading', { level: 1 })}
-          onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
+    <FloatingContext.Provider value={!inline}>
+      <div
+        role="toolbar"
+        aria-label={t('formattingOptions')}
+        className={
+          inline
+            ? 'relative border-(--outline-variant) border-t'
+            : `absolute bottom-full z-10 mb-[6px] max-w-[calc(100%-16px)] rounded-[2px] bg-(--k-format-bg) p-[2px] shadow-(--k-format-shadow) ${className}`
+        }
+      >
+        {linkOpen && <LinkField editor={editor} onClose={() => setLinkOpen(false)} />}
+        <div
+          className={`flex items-center ${inline ? 'gap-0.5 overflow-x-auto px-2 py-1' : 'flex-wrap gap-y-1'}`}
         >
-          H1
-        </FormatButton>
-        <FormatButton
-          label={t('formatH2')}
-          active={editor.isActive('heading', { level: 2 })}
-          onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-        >
-          H2
-        </FormatButton>
-        {extras && (
           <FormatButton
-            label={t('formatH3')}
-            active={editor.isActive('heading', { level: 3 })}
-            onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
+            label={t('formatH1')}
+            active={editor.isActive('heading', { level: 1 })}
+            onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
           >
-            H3
+            <TextGlyph>H1</TextGlyph>
           </FormatButton>
-        )}
-        <FormatButton
-          label={t('formatNormal')}
-          active={editor.isActive('paragraph')}
-          onClick={() => editor.chain().focus().setParagraph().run()}
-        >
-          ¶
-        </FormatButton>
-        <Divider />
-        <FormatButton
-          label={t('formatBold')}
-          active={editor.isActive('bold')}
-          onClick={() => editor.chain().focus().toggleBold().run()}
-        >
-          <strong>B</strong>
-        </FormatButton>
-        <FormatButton
-          label={t('formatItalic')}
-          active={editor.isActive('italic')}
-          onClick={() => editor.chain().focus().toggleItalic().run()}
-        >
-          <em>I</em>
-        </FormatButton>
-        <FormatButton
-          label={t('formatUnderline')}
-          active={editor.isActive('underline')}
-          onClick={() => editor.chain().focus().toggleUnderline().run()}
-        >
-          <u>U</u>
-        </FormatButton>
-        {extras && (
           <FormatButton
-            label={t('formatStrike')}
-            active={editor.isActive('strike')}
-            onClick={() => editor.chain().focus().toggleStrike().run()}
+            label={t('formatH2')}
+            active={editor.isActive('heading', { level: 2 })}
+            onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
           >
-            <s>S</s>
+            <TextGlyph>H2</TextGlyph>
           </FormatButton>
-        )}
-        {extras && (
-          <>
-            <Divider />
+          {extras && (
             <FormatButton
-              label={t('formatBulletList')}
-              active={editor.isActive('bulletList')}
-              onClick={() => editor.chain().focus().toggleBulletList().run()}
+              label={t('formatH3')}
+              active={editor.isActive('heading', { level: 3 })}
+              onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
             >
-              <Icon svg={bulletListSvg} size={18} />
+              H3
             </FormatButton>
+          )}
+          <FormatButton
+            label={t('formatNormal')}
+            active={editor.isActive('paragraph')}
+            onClick={() => editor.chain().focus().setParagraph().run()}
+          >
+            <TextGlyph>Aa</TextGlyph>
+          </FormatButton>
+          <Divider />
+          <FormatButton
+            label={t('formatBold')}
+            active={editor.isActive('bold')}
+            onClick={() => editor.chain().focus().toggleBold().run()}
+          >
+            <Icon svg={boldSvg} size={18} />
+          </FormatButton>
+          <FormatButton
+            label={t('formatItalic')}
+            active={editor.isActive('italic')}
+            onClick={() => editor.chain().focus().toggleItalic().run()}
+          >
+            <Icon svg={italicSvg} size={18} />
+          </FormatButton>
+          <FormatButton
+            label={t('formatUnderline')}
+            active={editor.isActive('underline')}
+            onClick={() => editor.chain().focus().toggleUnderline().run()}
+          >
+            <Icon svg={underlinedSvg} size={18} />
+          </FormatButton>
+          {extras && (
             <FormatButton
-              label={t('formatOrderedList')}
-              active={editor.isActive('orderedList')}
-              onClick={() => editor.chain().focus().toggleOrderedList().run()}
+              label={t('formatStrike')}
+              active={editor.isActive('strike')}
+              onClick={() => editor.chain().focus().toggleStrike().run()}
             >
-              <Icon svg={orderedListSvg} size={18} />
+              <s>S</s>
             </FormatButton>
-            <FormatButton
-              label={t('formatQuote')}
-              active={editor.isActive('blockquote')}
-              onClick={() => editor.chain().focus().toggleBlockquote().run()}
-            >
-              <Icon svg={quoteSvg} size={18} />
-            </FormatButton>
-            <Divider />
-            <FormatButton
-              label={t('formatCode')}
-              active={editor.isActive('code')}
-              onClick={() => editor.chain().focus().toggleCode().run()}
-            >
-              <Icon svg={codeSvg} size={18} />
-            </FormatButton>
-            <FormatButton
-              label={t('formatCodeBlock')}
-              active={editor.isActive('codeBlock')}
-              onClick={() => editor.chain().focus().toggleCodeBlock().run()}
-            >
-              <Icon svg={codeBlockSvg} size={18} />
-            </FormatButton>
-            <FormatButton
-              label={t('formatLink')}
-              active={editor.isActive('link')}
-              onClick={() => setLinkOpen((open) => !open)}
-            >
-              <Icon svg={linkSvg} size={18} />
-            </FormatButton>
-            <FormatButton
-              label={t('formatRule')}
-              active={false}
-              onClick={() => editor.chain().focus().setHorizontalRule().run()}
-            >
-              <Icon svg={ruleSvg} size={18} />
-            </FormatButton>
-            <TableControl editor={editor} />
-          </>
-        )}
-        <Divider />
-        <FormatButton
-          label={t('formatClear')}
-          active={false}
-          onClick={() => editor.chain().focus().unsetAllMarks().clearNodes().run()}
-        >
-          ⌫
-        </FormatButton>
+          )}
+          {extras && (
+            <>
+              <Divider />
+              <FormatButton
+                label={t('formatBulletList')}
+                active={editor.isActive('bulletList')}
+                onClick={() => editor.chain().focus().toggleBulletList().run()}
+              >
+                <Icon svg={bulletListSvg} size={18} />
+              </FormatButton>
+              <FormatButton
+                label={t('formatOrderedList')}
+                active={editor.isActive('orderedList')}
+                onClick={() => editor.chain().focus().toggleOrderedList().run()}
+              >
+                <Icon svg={orderedListSvg} size={18} />
+              </FormatButton>
+              <FormatButton
+                label={t('formatQuote')}
+                active={editor.isActive('blockquote')}
+                onClick={() => editor.chain().focus().toggleBlockquote().run()}
+              >
+                <Icon svg={quoteSvg} size={18} />
+              </FormatButton>
+              <Divider />
+              <FormatButton
+                label={t('formatCode')}
+                active={editor.isActive('code')}
+                onClick={() => editor.chain().focus().toggleCode().run()}
+              >
+                <Icon svg={codeSvg} size={18} />
+              </FormatButton>
+              <FormatButton
+                label={t('formatCodeBlock')}
+                active={editor.isActive('codeBlock')}
+                onClick={() => editor.chain().focus().toggleCodeBlock().run()}
+              >
+                <Icon svg={codeBlockSvg} size={18} />
+              </FormatButton>
+              <FormatButton
+                label={t('formatLink')}
+                active={editor.isActive('link')}
+                onClick={() => setLinkOpen((open) => !open)}
+              >
+                <Icon svg={linkSvg} size={18} />
+              </FormatButton>
+              <FormatButton
+                label={t('formatRule')}
+                active={false}
+                onClick={() => editor.chain().focus().setHorizontalRule().run()}
+              >
+                <Icon svg={ruleSvg} size={18} />
+              </FormatButton>
+              <TableControl editor={editor} />
+            </>
+          )}
+          {extras && <Divider />}
+          <FormatButton
+            label={t('formatClear')}
+            active={false}
+            onClick={() => editor.chain().focus().unsetAllMarks().clearNodes().run()}
+          >
+            <Icon svg={clearSvg} size={18} />
+          </FormatButton>
+        </div>
       </div>
-    </div>
+    </FloatingContext.Provider>
   );
 }
 
@@ -228,6 +257,7 @@ const TABLE_ACTIONS: { key: string; run: (editor: Editor) => void }[] = [
  */
 function TableControl({ editor }: { editor: Editor }) {
   const { t } = useTranslation('editor');
+  const floating = useContext(FloatingContext);
   const inTable =
     useEditorState({ editor, selector: ({ editor: ed }) => ed.isActive('table') }) ?? false;
 
@@ -250,7 +280,7 @@ function TableControl({ editor }: { editor: Editor }) {
       <Menu.Trigger
         aria-label={t('tableOptions')}
         data-tooltip={t('tableOptions')}
-        className={formatButtonClass(true)}
+        className={formatButtonClass(true, floating)}
       >
         <Icon svg={tableSvg} size={18} />
       </Menu.Trigger>
@@ -282,13 +312,33 @@ function TableControl({ editor }: { editor: Editor }) {
 }
 
 function Divider() {
-  return <span className="mx-1 h-5 w-px flex-none bg-(--outline-variant)" />;
+  const floating = useContext(FloatingContext);
+  return floating ? (
+    // Keep's rule: 1×24px; the buttons' own 8px margins space it.
+    <span className="h-6 w-px flex-none border-(--k-format-rule) border-l" />
+  ) : (
+    <span className="mx-1 h-5 w-px flex-none bg-(--outline-variant)" />
+  );
 }
 
-const formatButtonClass = (active: boolean) =>
+/** Keep's floating buttons: 34px discs, 8px apart on either side, glyph at 71% (87% when on). */
+const floatingButtonClass = (active: boolean) =>
+  `mx-2 flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full border border-transparent text-(--k-format-glyph) outline-none first:ml-0 last:mr-0 hover:bg-(--k-hover-strong) focus-visible:bg-(--k-hover-strong) ${
+    active ? 'bg-(--k-format-active) [&>*]:opacity-87' : '[&>*]:opacity-71'
+  }`;
+
+const inlineButtonClass = (active: boolean) =>
   `flex h-9 min-w-9 flex-none items-center justify-center rounded px-1.5 text-on-surface-variant text-sm hover:bg-(--surface-hover) ${
     active ? 'bg-(--surface-hover) text-on-surface' : ''
   }`;
+
+const formatButtonClass = (active: boolean, floating = false) =>
+  floating ? floatingButtonClass(active) : inlineButtonClass(active);
+
+/** H1, H2 and Normal are letters in Keep's bar. */
+function TextGlyph({ children }: { children: React.ReactNode }) {
+  return <span className="font-bold font-display text-[15px] leading-none">{children}</span>;
+}
 
 function FormatButton({
   label,
@@ -301,6 +351,7 @@ function FormatButton({
   onClick: () => void;
   children: React.ReactNode;
 }) {
+  const floating = useContext(FloatingContext);
   return (
     <button
       type="button"
@@ -308,7 +359,7 @@ function FormatButton({
       aria-pressed={active}
       data-tooltip={label}
       onClick={onClick}
-      className={formatButtonClass(active)}
+      className={formatButtonClass(active, floating)}
     >
       {children}
     </button>

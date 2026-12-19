@@ -101,3 +101,30 @@ test("Keep's shortcuts dialog closes from its cross; extras add a section", asyn
     page.getByRole('dialog').getByText('OpenKeep extras', { exact: true }),
   ).toBeVisible();
 });
+
+test("Keep's formatting bar floats over the note, lined up with its button", async ({ page }) => {
+  await composeNote(page, { title: 'Float', body: 'some text' });
+  await cardByTitle(page, 'Float').click();
+  const dialog = page.getByRole('dialog', { name: 'Float' });
+  await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
+  // Let the open morph finish: measure once the height stops changing.
+  let before = await dialog.boundingBox();
+  await expect
+    .poll(async () => {
+      const now = await dialog.boundingBox();
+      const settled = now?.height === before?.height;
+      before = now;
+      return settled;
+    })
+    .toBe(true);
+  const button = dialog.getByRole('button', { name: 'Formatting options' });
+  await button.click();
+  const bar = dialog.getByRole('toolbar', { name: 'Formatting options' });
+  await expect(bar).toBeVisible();
+  const b = await bar.boundingBox();
+  const btn = await button.boundingBox();
+  // It floats: the note keeps its height, and the bar sits just above the button.
+  expect((await dialog.boundingBox())?.height).toBe(before?.height);
+  expect(Math.round(b?.x ?? 0)).toBe(Math.round(btn?.x ?? -1));
+  expect((b?.y ?? 0) + (b?.height ?? 0)).toBeLessThanOrEqual(btn?.y ?? 0);
+});

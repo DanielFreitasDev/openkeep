@@ -75,6 +75,12 @@
   --k-wordmark: #1f1f1f;
   --k-menu-bg: #fff;
   --k-dialog-bg: #fff;
+  /* Keep's floating formatting bar. */
+  --k-format-bg: #fff;
+  --k-format-shadow: 0 1px 3px 1px rgba(0, 0, 0, 0.15), 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+  --k-format-glyph: #000;
+  --k-format-active: rgba(95, 99, 104, 0.16);
+  --k-format-rule: rgba(100, 121, 143, 0.3);
   /* Keep's keyboard-shortcuts dialog. */
   --k-shortcut-title: #202124;
   --k-shortcut-label: #5f6368;
@@ -241,6 +247,10 @@
   /* Keep's dark menus share the page's #202124; its dialogs sit a step lighter. */
   --k-menu-bg: #202124;
   --k-dialog-bg: #313235;
+  --k-format-bg: #2d2e30;
+  --k-format-glyph: #fff;
+  --k-format-active: rgba(232, 234, 237, 0.16);
+  --k-format-rule: rgba(232, 234, 237, 0.3);
   --k-shortcut-title: #e8eaed;
   --k-shortcut-label: #9aa0a6;
   --k-shortcut-keys: #dadce0;

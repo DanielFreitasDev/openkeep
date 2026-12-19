@@ -1285,12 +1285,21 @@ function EditorBody({
             </span>
           </div>
 
-          {showFormatBar && canEdit && editor && <FormatBar editor={editor} />}
+          {/* The phone layer's bar runs inline above its bottom bar. */}
+          {showFormatBar && canEdit && editor && (
+            <div className="md:hidden">
+              <FormatBar editor={editor} inline />
+            </div>
+          )}
 
           <div
             ref={toolbarRef}
-            className={`my-1 flex flex-none items-center ${trashed ? 'px-2' : 'max-md:hidden'}`}
+            className={`relative my-1 flex flex-none items-center ${trashed ? 'px-2' : 'max-md:hidden'}`}
           >
+            {/* Keep floats its bar over the note, lined up with its button. */}
+            {showFormatBar && canEdit && editor && !trashed && (
+              <FormatBar editor={editor} className={compact ? 'left-[3px]' : 'left-2'} />
+            )}
             {trashed ? (
               <>
                 <span className="pl-2 text-on-surface-variant text-sm">

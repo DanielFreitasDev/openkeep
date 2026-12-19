@@ -733,12 +733,12 @@ export function Composer({
               onRemove={(labelId) => setLabelIds((ids) => ids.filter((x) => x !== labelId))}
             />
 
-            {showFormatBar && editor && <FormatBar editor={editor} />}
-
             {/* Keep's composer toolbar: 34px buttons on a 50px pitch in the
                 editor's order (format, palette, remind, collaborator, image,
-                more, undo, redo), "Fechar" 15px off the right edge. */}
-            <div className="my-1 flex items-center">
+                more, undo, redo), "Fechar" 15px off the right edge. Its
+                formatting bar floats above it, lined up with its button. */}
+            <div className="relative my-1 flex items-center">
+              {showFormatBar && editor && <FormatBar editor={editor} className="left-2" />}
               <IconButton
                 svg={formatSvg}
                 label={t('editor:formattingOptions')}
