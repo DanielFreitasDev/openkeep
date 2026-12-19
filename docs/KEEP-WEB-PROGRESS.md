@@ -311,9 +311,30 @@ word counts, public links) turn the extras switch on first.
     are now a pointer shortcut hidden from assistive tech (CARD-07,
     deviation); the keyboard ticks items in the open note.
 
+## Batch 13 — Keep's one-time tips (2026-12-19)
+
+- **Settings** remember the tips an account dismissed (`dismissedTips`,
+  migration 0024, additive; unknown ids refused). The end-to-end helper
+  signs accounts up with the tips dismissed; the tips' own tests keep them.
+- **Dark-theme card** (PROMO-01) at the head of the board until "Got it"
+  or "Turn on"; turning dark on anywhere retires it. Title, words, buttons
+  and corner land on Keep's pixels, at Keep's offsets at 1280 and 480. The
+  picture is OpenKeep's own (Keep's is Google's artwork). It spans two of
+  today's 16px-gutter columns; the only capture of it dates from a layout
+  with 8px gutters.
+- **Indent tip** (ONB-02): the blue band in list notes, until "Got it".
+  Its geometry matches Keep's exactly, and so does the colour.
+- **English** wording for both tips is translated: the test account had
+  already seen them, so Keep cannot show them in English any more, and no
+  public source quotes them.
+- **Accessibility**: axe passes over both tips.
+- **Search swatches** lost a hover border OpenKeep had guessed (Keep's
+  tiles do not react to the pointer).
+- **CI.** Tenth push (search screen and follow-ups): followed below.
+
 ## Next
 
-1. One-time tips (ONB-02, PROMO-01).
+1. Done: one-time tips (ONB-02, PROMO-01), batch 13.
 2. Gate the remaining OpenKeep-only features behind the extras switch (the
    editor's and the composer's menus are done).
 3. List view, the remaining screens (archive, trash, search, reminders,
