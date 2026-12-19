@@ -335,7 +335,7 @@ function SearchView() {
                   onClick={() => setParam({ color: c })}
                 >
                   <span
-                    className="absolute inset-[18.75%] rounded-full border border-(--k-search-swatch-border) group-hover:border-(--k-search-swatch-hover) group-focus-visible:border-(--k-search-swatch-hover)"
+                    className="absolute inset-[18.75%] rounded-full border border-(--k-search-swatch-border) group-focus-visible:border-(--k-search-swatch-hover)"
                     style={{ background: `var(--note-${c})` }}
                   />
                 </button>
