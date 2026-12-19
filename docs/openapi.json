@@ -3,7 +3,7 @@
   "info": {
     "title": "OpenKeep API",
     "description": "Open-source, self-hostable Google Keep alternative",
-    "version": "1.55.0"
+    "version": "1.56.0"
   },
   "components": {
     "schemas": {}

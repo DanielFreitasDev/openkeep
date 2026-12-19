@@ -1,3 +1,28 @@
+# [1.56.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.55.0...v1.56.0) (2026-12-19)
+
+
+### Bug Fixes
+
+* **web:** drop the hover the search colour swatches invented ([28183ae](https://github.com/DanielFreitasDev/openKeep/commit/28183ae37b9280c886c29797c22716cdfa7cc350))
+
+
+### Features
+
+* **api:** remember which of Keep's one-time tips an account dismissed ([835f9d5](https://github.com/DanielFreitasDev/openKeep/commit/835f9d5c049d56d0e32846b3e41d332134903478))
+* **web:** show Keep's dark-theme card on the board ([02ccfcc](https://github.com/DanielFreitasDev/openKeep/commit/02ccfcc83bd31d32abdf2aeb89610a998841913a))
+* **web:** show Keep's indent tip in list notes ([77e8062](https://github.com/DanielFreitasDev/openKeep/commit/77e8062e2b0e5dd8ac9199a45b9b5fce9fd8d535)), closes [#1a73e8](https://github.com/DanielFreitasDev/openKeep/issues/1a73e8)
+
+
+### Run it
+
+```sh
+docker pull ghcr.io/danielfreitasdev/openkeep:1.56.0
+```
+
+Or download `compose.yml` below (image pinned to `1.56.0`), set the env vars it lists,
+and `docker compose up -d`. Deployment guide:
+[docs/DEPLOYMENT.md](https://github.com/DanielFreitasDev/openkeep/blob/v1.56.0/docs/DEPLOYMENT.md).
+
 # [1.55.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.54.0...v1.55.0) (2026-12-19)
 
 
