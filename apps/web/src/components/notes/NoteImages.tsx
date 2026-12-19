@@ -6,6 +6,7 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js';
 import { attachmentFileUrl, attachmentThumbUrl } from '../../lib/attachments-api.js';
+import { isLocalMedia } from '../../lib/media-outbox.js';
 import { selectImageStack } from '../../lib/note-selectors.js';
 import { IconButton } from '../IconButton.js';
 import { AudioTranscript } from './AudioTranscript.js';
@@ -214,7 +215,8 @@ export function NoteImages({
               />
             )}
           </div>
-          {transcripts && (transcripts.engineOn || att.text !== null) && (
+          {/* A recording still waiting in this browser has nothing to transcribe yet. */}
+          {transcripts && !isLocalMedia(att.id) && (transcripts.engineOn || att.text !== null) && (
             <AudioTranscript
               noteId={note.id}
               attachment={att}

@@ -87,9 +87,11 @@ export function registerNotesRoutes(
     },
     async (req) => {
       const result = await svc.patchNoteContent(db, req.user.id, req.params.id, req.body);
+      // `conflicts` speaks to the device that sent the write, nobody else.
+      const { conflicts: _conflicts, ...payload } = result;
       realtime.publishToUsers(
         await contentAudience(db, req.params.id),
-        { type: 'note.updated', payload: result },
+        { type: 'note.updated', payload },
         originOf(req),
       );
       return result;

@@ -3,22 +3,20 @@ import type {
   FullNote,
   NoteContentResult,
   NoteStateResult,
-  PatchNoteContent,
   PatchNoteState,
 } from '@openkeep/shared';
 import { newId } from '@openkeep/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { checkItemWithCascade } from '../components/notes/checklist-logic.js';
-import { removeNoteDraft } from '../lib/drafts.js';
 import {
   deleteCheckedApi,
   patchItemApi,
   uncheckAllApi,
   updateCachedItems,
 } from '../lib/items-api.js';
-import { noteMutationKeys } from '../lib/note-mutation-defaults.js';
-import { mergeNote, removeNote, upsertNote } from '../lib/note-selectors.js';
+import { type ContentVars, noteMutationKeys } from '../lib/note-mutation-defaults.js';
+import { mergeNote, upsertNote } from '../lib/note-selectors.js';
 import * as apiNotes from '../lib/notes-api.js';
 import { notesQuery } from '../lib/notes-api.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
@@ -44,44 +42,23 @@ export function useNoteMutations() {
     mutationKey: noteMutationKeys.create,
   });
 
-  const patchContent = useMutation<
-    NoteContentResult,
-    Error,
-    { id: string; patch: PatchNoteContent },
-    { sentAt: number }
-  >({ mutationKey: noteMutationKeys.patchContent });
+  const patchContent = useMutation<NoteContentResult, Error, ContentVars, { sentAt: number }>({
+    mutationKey: noteMutationKeys.patchContent,
+  });
 
   const patchState = useMutation<NoteStateResult, Error, { id: string; patch: PatchNoteState }>({
     mutationKey: noteMutationKeys.patchState,
   });
 
-  const trash = useMutation({
-    mutationFn: (id: string) => apiNotes.trashNote(id),
-    onMutate: (id) =>
-      setNotes((old) => mergeNote(old, id, { trashedAt: new Date().toISOString(), pinned: false })),
-    onSuccess: (note) => {
-      setNotes((old) => upsertNote(old, note));
-      removeNoteDraft(note.id);
-    },
+  // Trash, restore and delete are outbox writes too: done offline, they are
+  // persisted and replayed in order with the note's other writes.
+  const trash = useMutation<FullNote, Error, string>({ mutationKey: noteMutationKeys.trash });
+  const restore = useMutation<FullNote, Error, string>({ mutationKey: noteMutationKeys.restore });
+  const deleteForever = useMutation<void, Error, string>({
+    mutationKey: noteMutationKeys.deleteForever,
   });
-
-  const restore = useMutation({
-    mutationFn: (id: string) => apiNotes.restoreNote(id),
-    onMutate: (id) => setNotes((old) => mergeNote(old, id, { trashedAt: null })),
-    onSuccess: (note) => setNotes((old) => upsertNote(old, note)),
-  });
-
-  const deleteForever = useMutation({
-    mutationFn: (id: string) => apiNotes.deleteNoteForever(id),
-    onMutate: (id) => {
-      setNotes((old) => removeNote(old, id));
-      removeNoteDraft(id);
-    },
-  });
-
-  const emptyTrashMut = useMutation({
-    mutationFn: () => apiNotes.emptyTrash(),
-    onMutate: () => setNotes((old) => (old ?? []).filter((n) => n.trashedAt === null)),
+  const emptyTrashMut = useMutation<{ deleted: number }, Error, void>({
+    mutationKey: noteMutationKeys.emptyTrash,
   });
 
   const copy = useMutation({

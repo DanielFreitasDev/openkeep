@@ -71,7 +71,7 @@ export function useCreateAndOpenNote() {
         checked: false,
         indent: 0 as const,
       }));
-      const created = m.create
+      void m.create
         .mutateAsync({
           id,
           type,
@@ -88,14 +88,10 @@ export function useCreateAndOpenNote() {
         .catch(() => null);
       if (opts?.labelId)
         labelM.setNoteLabel.mutate({ noteId: id, labelId: opts.labelId, on: true });
-      // Uploads wait for the create to land: the attachment endpoint is scoped
-      // to a note that does not exist yet, and offline the create is a paused
-      // outbox entry — this keeps the file queued behind it instead of failing.
-      if (files.length > 0)
-        void created.then((note) => {
-          if (!note) return;
-          for (const file of files) attachmentM.upload.mutate({ noteId: id, file });
-        });
+      // The media queue holds each file (persisted, shown from the local
+      // copy) until the create has landed — offline that is a paused outbox
+      // entry — and only then uploads it to the note.
+      for (const file of files) attachmentM.upload.mutate({ noteId: id, file });
       // A note born with content is intentional — never mark it `new` (which
       // discards it on close), or the empty-note check could race a
       // still-uploading attachment or throw away what was shared in.

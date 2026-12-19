@@ -59,6 +59,7 @@ import { useHideCheckboxes } from '../../hooks/use-hide-checkboxes.js';
 import { useKeyScope } from '../../hooks/use-key-scope.js';
 import { useKeepCompact } from '../../hooks/use-layout.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
+import { useNotesCorpus } from '../../hooks/use-notes-corpus.js';
 import { usePrintNote } from '../../hooks/use-print-note.js';
 import { useProtectionMutations, useRevealed } from '../../hooks/use-protection.js';
 import { grabImageTextApi } from '../../lib/attachments-api.js';
@@ -269,7 +270,7 @@ function EditorDialog({
 }) {
   const { t, i18n } = useTranslation('editor');
   const m = useNoteMutations();
-  const { data: notes, isSuccess } = useQuery(notesQuery);
+  const { notes, settled } = useNotesCorpus();
   const note = notes?.find((n) => n.id === noteId);
 
   // A note created and opened in the same breath (share target, app shortcut,
@@ -282,10 +283,11 @@ function EditorDialog({
       (mutation.state.variables as { id?: string } | undefined)?.id === noteId,
   });
 
-  // Deep link to a nonexistent/foreign note: close once the corpus is loaded.
+  // Deep link to a nonexistent/foreign note: close once the server has said so.
+  // The device's copy the board boots from can predate a note made elsewhere.
   useEffect(() => {
-    if (isSuccess && !note && creating === 0) onClose();
-  }, [isSuccess, note, creating, onClose]);
+    if (settled && !note && creating === 0) onClose();
+  }, [settled, note, creating, onClose]);
 
   // A protected note arrives with nothing in it, so there is no editor to
   // open: the URL bounces to the unlock prompt, which navigates back here

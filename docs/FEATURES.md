@@ -140,6 +140,13 @@ Keep's map, as its `?` / `Ctrl+/` dialog lists it (same layout and wording): `j/
 - Dark theme with the distinct muted note-color palette; responsive the way Keep web is (below 600px a 56px header, the drawer pinned to its rail, one column the page's width and the editor edge to edge; below a 796px header the search field folds into an icon). A phone layout of its own (search pill, create FAB, full-screen editor, bottom sheets, long-press selection) *(divergence — an OpenKeep extra)*.
 - Roboto; Material Symbols icons.
 
+## Offline *(divergence — Keep web has no offline mode)*
+
+- **Local-first**: each account keeps a copy of its notes, labels and settings in the browser (IndexedDB), so a reload or a new tab opens on the board — and search works — with no network or with the server down.
+- Everything the board does offline is kept and replayed in order on reconnect: creating, editing, pinning, archiving, colouring, labelling, trashing, restoring and deleting notes, plus pictures, recordings and files, which show from the local copy until they upload (exactly once, even after a closed browser or an interrupted upload).
+- Two devices editing the same note's text offline: the first to sync keeps the note, the other version goes to the note's **Version history** and that device says so — nothing is overwritten silently.
+- Signing out removes the account's local data from the browser (with a warning first if some of it has not synced); another account signing in on the same browser never sees it.
+
 ## Auth & account
 
 - Email/password (Better Auth); optional Google/GitHub OAuth via env; sessions; password reset when SMTP configured (hidden otherwise).
@@ -192,7 +199,7 @@ Keep's Gemini features belong to its Android app and to Workspace accounts; a re
 
 ## Post-1.0 roadmap
 
-Native `display: grid-lanes` masonry when cross-browser (used where supported since 2026-12-19, JS fallback) · full local-first offline.
+Native `display: grid-lanes` masonry when cross-browser (used where supported since 2026-12-19, JS fallback).
 
 ## Out of scope
 

@@ -45,6 +45,70 @@ export interface QuotaOpts {
 }
 
 /**
+ * Upload options. `id` is the client-generated attachment id an offline
+ * upload carries so a replay — the browser retrying after a connection that
+ * dropped mid-response — lands on the attachment the first attempt created
+ * instead of making a second one (DECISIONS #63).
+ */
+export type UploadOpts = QuotaOpts & { id?: string };
+
+/** Drizzle wraps pg errors; the SQLSTATE lives on the cause chain. */
+function isUniqueViolation(err: unknown): boolean {
+  let cur: unknown = err;
+  for (let depth = 0; depth < 4 && cur instanceof Error; depth++) {
+    if ((cur as { code?: string }).code === '23505') return true;
+    cur = cur.cause;
+  }
+  return false;
+}
+
+/**
+ * The attachment an earlier attempt of the same upload already stored, or
+ * null. The caller has already passed `assertNoteAccess` for `noteId`, so the
+ * only thing this answers a stranger is "conflict" for an id that sits on a
+ * note they cannot see — never its content.
+ */
+export async function findReplayedUpload(
+  db: Db,
+  noteId: string,
+  id: string,
+): Promise<Attachment | null> {
+  const [row] = await db.select().from(attachments).where(eq(attachments.id, id));
+  if (!row) return null;
+  if (row.noteId !== noteId) {
+    throw errors.conflict('conflict', 'An attachment with this id already exists');
+  }
+  return toAttachmentDto(row);
+}
+
+/**
+ * Insert a freshly stored upload. Two attempts of one upload can race past
+ * `findReplayedUpload` together; the loser's insert hits the primary key, so
+ * its bytes are removed again and the winner's row is returned.
+ */
+async function insertUpload(
+  db: Db,
+  storage: Storage,
+  values: typeof attachments.$inferInsert,
+  id: string | undefined,
+): Promise<{ row: AttachmentRow } | { replayed: Attachment }> {
+  try {
+    const [created] = await db
+      .insert(attachments)
+      .values({ ...values, ...(id ? { id } : {}) })
+      .returning();
+    return { row: created! };
+  } catch (err) {
+    if (!id || !isUniqueViolation(err)) throw err;
+    await storage.remove('attachments', values.storageKey);
+    if (values.thumbKey) await storage.remove('thumbs', values.thumbKey);
+    const existing = await findReplayedUpload(db, values.noteId, id);
+    if (!existing) throw err;
+    return { replayed: existing };
+  }
+}
+
+/**
  * Bytes of attachments on the notes an account OWNS, trash included — the same
  * sum the admin panel prints per account, so the ceiling and the reading of it
  * can never disagree.
@@ -231,7 +295,7 @@ export async function uploadFile(
   noteId: string,
   data: Buffer,
   rawFilename: string,
-  quota: QuotaOpts,
+  quota: UploadOpts,
 ): Promise<Attachment> {
   const { note } = await assertNoteAccess(db, userId, noteId, 'editor');
   assertNotTrashed(note);
@@ -259,19 +323,15 @@ export async function uploadFile(
   const storageKey = storage.newKey(magic.ext);
   await storage.write('attachments', storageKey, data);
 
-  const [created] = await db
-    .insert(attachments)
-    .values({
-      noteId,
-      kind: 'file',
-      storageKey,
-      mime: magic.mime,
-      size: data.length,
-      filename,
-    })
-    .returning();
+  const inserted = await insertUpload(
+    db,
+    storage,
+    { noteId, kind: 'file', storageKey, mime: magic.mime, size: data.length, filename },
+    quota.id,
+  );
+  if ('replayed' in inserted) return inserted.replayed;
   await db.update(notes).set({ lastEditedBy: userId }).where(eq(notes.id, noteId));
-  return toAttachmentDto(created!);
+  return toAttachmentDto(inserted.row);
 }
 
 /**
@@ -299,7 +359,7 @@ export async function uploadImage(
   userId: string,
   noteId: string,
   data: Buffer,
-  opts: QuotaOpts & { allowTrashed?: boolean; touchNote?: boolean },
+  opts: UploadOpts & { allowTrashed?: boolean; touchNote?: boolean },
 ): Promise<Attachment> {
   const { note } = await assertNoteAccess(db, userId, noteId, 'editor');
   if (!opts.allowTrashed) assertNotTrashed(note);
@@ -364,9 +424,10 @@ export async function uploadImage(
   await storage.write('attachments', storageKey, stored);
   await storage.write('thumbs', thumbKey, thumb);
 
-  const [created] = await db
-    .insert(attachments)
-    .values({
+  const inserted = await insertUpload(
+    db,
+    storage,
+    {
       noteId,
       kind: 'image',
       storageKey,
@@ -375,14 +436,17 @@ export async function uploadImage(
       size: stored.length,
       width: shown.width,
       height: shown.height,
-    })
-    .returning();
+    },
+    opts.id,
+  );
+  if ('replayed' in inserted) return inserted.replayed;
+  const created = inserted.row;
   // Skipped on import: `notes.updatedAt` has `$onUpdate`, so touching the row
   // here would stamp "now" over the Takeout `userEditedTimestampUsec`.
   if (opts.touchNote !== false) {
     await db.update(notes).set({ lastEditedBy: userId }).where(eq(notes.id, noteId));
   }
-  return toAttachmentDto(created!);
+  return toAttachmentDto(created);
 }
 
 /**
@@ -542,7 +606,7 @@ async function ingestAudio(
   userId: string,
   noteId: string,
   data: Buffer,
-  opts: QuotaOpts & { ownerId: string; touchNote?: boolean },
+  opts: UploadOpts & { ownerId: string; touchNote?: boolean },
 ): Promise<Attachment> {
   if (data.length > LIMITS.audioMaxBytes) {
     throw errors.payloadTooLarge(`Audio can be at most ${LIMITS.audioMaxBytes / 1024 / 1024} MB`);
@@ -562,20 +626,17 @@ async function ingestAudio(
   const storageKey = storage.newKey(magic.ext);
   await storage.write('attachments', storageKey, data);
 
-  const [created] = await db
-    .insert(attachments)
-    .values({
-      noteId,
-      kind: 'audio',
-      storageKey,
-      mime: magic.mime,
-      size: data.length,
-    })
-    .returning();
+  const inserted = await insertUpload(
+    db,
+    storage,
+    { noteId, kind: 'audio', storageKey, mime: magic.mime, size: data.length },
+    opts.id,
+  );
+  if ('replayed' in inserted) return inserted.replayed;
   if (opts.touchNote !== false) {
     await db.update(notes).set({ lastEditedBy: userId }).where(eq(notes.id, noteId));
   }
-  return toAttachmentDto(created!);
+  return toAttachmentDto(inserted.row);
 }
 
 /**
@@ -588,7 +649,7 @@ export async function uploadAudio(
   userId: string,
   noteId: string,
   data: Buffer,
-  quota: QuotaOpts,
+  quota: UploadOpts,
 ): Promise<Attachment> {
   const { note } = await assertNoteAccess(db, userId, noteId, 'editor');
   assertNotTrashed(note);

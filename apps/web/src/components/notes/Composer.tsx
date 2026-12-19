@@ -432,6 +432,10 @@ export function Composer({
       })
       // Failure feedback (toast + retry) comes from the mutation's onError.
       .catch(() => null);
+    // Pictures join the offline media queue right away (DECISIONS #63): it
+    // keeps them across a reload or a closed browser and uploads each one
+    // once the create has landed, so nothing here has to wait for it.
+    for (const file of draft.files) attachmentM.upload.mutate({ noteId: id, file });
     onKept?.(id);
     const note = await creating;
     savingRef.current = false;
@@ -440,7 +444,6 @@ export function Composer({
     if (draft.reminder) reminderM.set.mutate({ noteId: id, body: draft.reminder });
     for (const labelId of draft.labelIds)
       labelM.setNoteLabel.mutate({ noteId: id, labelId, on: true });
-    for (const file of draft.files) attachmentM.upload.mutate({ noteId: id, file });
     for (const inv of draft.invites)
       collaboratorM.invite.mutate({ noteId: id, email: inv.email, role: inv.role });
     if (archive) m.archiveWithUndo(note);

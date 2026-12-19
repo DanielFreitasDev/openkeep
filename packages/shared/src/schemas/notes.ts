@@ -71,10 +71,30 @@ export const zCreateNote = z.object({
 });
 export type CreateNote = z.infer<typeof zCreateNote>;
 
+/** The shared text fields a content PATCH can change. */
+export const zContentField = z.enum(['title', 'bodyHtml']);
+export type ContentField = z.infer<typeof zContentField>;
+
+/**
+ * For a write that waited offline: `contentHash` of each field as this device
+ * last saw it on the server. When the server's value has moved since, the
+ * field is not overwritten — the device's version is kept in the note's
+ * version history instead and the field is reported in `conflicts`
+ * (DECISIONS #63). Omitted, a field is plain last-writer-wins.
+ */
+export const zContentBase = z
+  .object({
+    title: z.string().max(64),
+    bodyHtml: z.string().max(64),
+  })
+  .partial();
+export type ContentBase = z.infer<typeof zContentBase>;
+
 export const zPatchNoteContent = z
   .object({
     title: z.string().max(LIMITS.noteTitleMax),
     bodyHtml: z.string().max(LIMITS.noteBodyHtmlMax),
+    base: zContentBase,
   })
   .partial();
 export type PatchNoteContent = z.infer<typeof zPatchNoteContent>;
@@ -86,6 +106,12 @@ export const zNoteContentResult = z.object({
   bodyHtml: z.string(),
   hasLinks: z.boolean(),
   updatedAt: z.iso.datetime(),
+  /**
+   * Fields this write did NOT apply because the server's copy had moved since
+   * the `base` the client sent; their values above are the server's. Absent
+   * when nothing conflicted.
+   */
+  conflicts: z.array(zContentField).optional(),
 });
 export type NoteContentResult = z.infer<typeof zNoteContentResult>;
 

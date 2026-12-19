@@ -119,5 +119,7 @@
   "retryTranscript": "Reintentar",
   "transcribe": "Transcribir",
   "removeTranscript": "Quitar transcripción",
-  "transcriptFailed": "No se ha podido iniciar la transcripción"
+  "transcriptFailed": "No se ha podido iniciar la transcripción",
+  "mediaNotStored": "Este navegador no tiene espacio de almacenamiento. Mantén esta página abierta hasta que vuelvas a estar en línea o se perderá el archivo adjunto.",
+  "mediaUploadFailed": "No se pudo subir el archivo adjunto"
 }

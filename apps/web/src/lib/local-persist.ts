@@ -1,0 +1,295 @@
+import type { FullNote } from '@openkeep/shared';
+import {
+  type DehydratedState,
+  hydrate,
+  type Mutation,
+  type QueryClient,
+  type QueryKey,
+} from '@tanstack/react-query';
+import { del as legacyDel, get as legacyGet } from 'idb-keyval';
+import type { AccountDb } from './local-db.js';
+
+/**
+ * Local-first persistence of one account (DECISIONS #63). Three things are
+ * kept in its IndexedDB database and survive a reload, a closed browser and an
+ * offline cold start:
+ *
+ * - the corpus (`['notes']`), one record per note, written as a diff — the
+ *   cache replaces only the note objects that changed, so comparing references
+ *   finds the handful to write without serializing thousands of notes on every
+ *   keystroke;
+ * - the small queries the shell boots from (session, settings, labels, meta);
+ * - the outbox: every keyed note write still pending, paused or in flight.
+ *
+ * What never reaches the disk: the session token (the cookie is the
+ * credential; the client only needs to know who it is), and the content of a
+ * protected note — a revealed note is stored the way the server sends it to a
+ * session that has not unlocked (DECISIONS #41), so the reveal window cannot
+ * outlive the fifteen minutes the user agreed to.
+ */
+
+const NOTES_KEY: QueryKey = ['notes'];
+const NOTES_AT = 'notes:updatedAt';
+const OUTBOX = 'outbox';
+const SMALL_QUERIES = ['session', 'settings', 'labels', 'meta'] as const;
+type SmallQuery = (typeof SMALL_QUERIES)[number];
+
+interface StoredQuery {
+  data: unknown;
+  updatedAt: number;
+}
+
+/** Mutation keys whose lifecycle is registered with setMutationDefaults. */
+export const OUTBOX_KEYS = new Set([
+  'notes/create',
+  'notes/patchContent',
+  'notes/patchState',
+  'notes/trash',
+  'notes/restore',
+  'notes/deleteForever',
+  'notes/emptyTrash',
+  'labels/setNoteLabel',
+]);
+
+export const keyOf = (key: readonly unknown[] | undefined) =>
+  Array.isArray(key) ? key.join('/') : '';
+
+/** A protected note as a session that has not unlocked would receive it. */
+export function toStoredNote(note: FullNote): FullNote {
+  if (!note.locked) return note;
+  return { ...note, title: '', bodyHtml: '', hasLinks: false, items: [], attachments: [] };
+}
+
+function toStoredQuery(name: SmallQuery, data: unknown): unknown {
+  if (name !== 'session' || !data || typeof data !== 'object') return data;
+  const s = data as { session?: Record<string, unknown>; user?: unknown };
+  return { ...s, session: s.session ? { ...s.session, token: '' } : s.session };
+}
+
+/**
+ * Paint the account's last known state into the cache (before the first
+ * render). Returns the notes as they are on disk, which `startPersistence`
+ * takes as its starting point so it rewrites only what differs.
+ */
+export async function hydrateQueries(qc: QueryClient, db: AccountDb): Promise<FullNote[]> {
+  const [notes, notesAt, ...small] = await Promise.all([
+    db.notes.values<FullNote>(),
+    db.kv.get<number>(NOTES_AT),
+    ...SMALL_QUERIES.map((name) => db.kv.get<StoredQuery>(`q:${name}`)),
+  ]);
+  SMALL_QUERIES.forEach((name, i) => {
+    const stored = small[i] as StoredQuery | undefined;
+    // Something fresher (fetched while this was reading) wins.
+    if (!stored || qc.getQueryData([name]) !== undefined) return;
+    qc.setQueryData([name], stored.data, { updatedAt: 0 });
+  });
+  // Hydrated as stale (updatedAt 0) whatever its age: the local copy is what
+  // the page shows until the server answers, never a reason to skip asking —
+  // a reload right after a write may have outrun the throttled mirror.
+  if (typeof notesAt === 'number' && qc.getQueryData(NOTES_KEY) === undefined) {
+    qc.setQueryData(NOTES_KEY, notes, { updatedAt: 0 });
+  }
+  return notes;
+}
+
+/** Persisted shape of a mutation: as dehydrate() writes it, always resumable. */
+function snapshotMutation(m: Mutation<unknown, Error, unknown, unknown>) {
+  return {
+    mutationKey: m.options.mutationKey,
+    state: { ...m.state, isPaused: true, failureReason: null, error: null },
+    ...(m.options.scope ? { scope: m.options.scope } : {}),
+  };
+}
+
+export function outboxSnapshot(qc: QueryClient) {
+  return qc
+    .getMutationCache()
+    .getAll()
+    .filter((m) => m.state.status === 'pending' && OUTBOX_KEYS.has(keyOf(m.options.mutationKey)))
+    .map(snapshotMutation);
+}
+
+/**
+ * The outbox written by builds before per-account storage: one idb-keyval
+ * entry with no account on it. It is adopted once by whoever is signed in —
+ * the only account that can have written it on a single-user browser, and a
+ * write it does not own fails on the server's access check.
+ */
+async function takeLegacyOutbox(): Promise<DehydratedState['mutations']> {
+  try {
+    const raw = await legacyGet<string>('openkeep-outbox');
+    if (!raw) return [];
+    await legacyDel('openkeep-outbox');
+    const parsed = JSON.parse(raw) as {
+      timestamp?: number;
+      clientState?: DehydratedState;
+    };
+    if (!parsed.timestamp || Date.now() - parsed.timestamp > 24 * 3600 * 1000) return [];
+    return (parsed.clientState?.mutations ?? []).filter((m) =>
+      OUTBOX_KEYS.has(keyOf(m.mutationKey as readonly unknown[] | undefined)),
+    );
+  } catch {
+    return [];
+  }
+}
+
+/** Put the account's pending writes back in the mutation cache. */
+export async function restoreOutbox(qc: QueryClient, db: AccountDb): Promise<number> {
+  const stored = (await db.kv.get<DehydratedState['mutations']>(OUTBOX)) ?? [];
+  const legacy = await takeLegacyOutbox();
+  const mutations = [...legacy, ...stored];
+  if (mutations.length > 0) hydrate(qc, { mutations, queries: [] });
+  return mutations.length;
+}
+
+export interface Persistence {
+  /** Write whatever is pending now. */
+  flush(): Promise<void>;
+  /** Flush, then stop listening. */
+  stop(): Promise<void>;
+}
+
+/**
+ * Mirror the cache to the account's database from now on: corpus diffs, the
+ * small queries and the outbox, throttled, plus a flush when the page hides.
+ */
+export function startPersistence(
+  qc: QueryClient,
+  db: AccountDb,
+  opts: {
+    throttleMs?: number;
+    onError?: (err: unknown) => void;
+    /** The notes on disk right now (what `hydrateQueries` returned). */
+    onDisk?: FullNote[];
+  } = {},
+): Persistence {
+  const throttleMs = opts.throttleMs ?? 250;
+  const onError = opts.onError ?? ((err) => console.warn('local persistence failed', err));
+  // What the disk holds, by reference: the notes as hydrated (or as last
+  // written). A note object the cache has not replaced since needs no write;
+  // a record the cache no longer has is deleted.
+  const written = new Map<string, FullNote>((opts.onDisk ?? []).map((n) => [n.id, n]));
+  let writtenAt = -1;
+  const dirtySmall = new Set<SmallQuery>();
+  let notesDirty = false;
+  let outboxDirty = false;
+  let outboxQueued = false;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let chain: Promise<void> = Promise.resolve();
+  let stopped = false;
+
+  const writeNow = async () => {
+    const small = [...dirtySmall];
+    dirtySmall.clear();
+    const doNotes = notesDirty;
+    const doOutbox = outboxDirty;
+    notesDirty = false;
+    outboxDirty = false;
+
+    const kvEntries: [string, unknown][] = [];
+    for (const name of small) {
+      const state = qc.getQueryState([name]);
+      if (state?.data === undefined) continue;
+      kvEntries.push([
+        `q:${name}`,
+        { data: toStoredQuery(name, state.data), updatedAt: state.dataUpdatedAt },
+      ]);
+    }
+    if (doOutbox) kvEntries.push([OUTBOX, outboxSnapshot(qc)]);
+
+    let puts: [string, unknown][] = [];
+    let gone: string[] = [];
+    let next: Map<string, FullNote> | null = null;
+    const state = qc.getQueryState<FullNote[]>(NOTES_KEY);
+    if (doNotes && state?.data) {
+      next = new Map(state.data.map((n) => [n.id, n]));
+      puts = state.data
+        .filter((n) => written.get(n.id) !== n)
+        .map((n) => [n.id, toStoredNote(n)] as [string, unknown]);
+      gone = [...written.keys()].filter((id) => !next?.has(id));
+      if (state.dataUpdatedAt !== writtenAt) kvEntries.push([NOTES_AT, state.dataUpdatedAt]);
+    }
+
+    await Promise.all([db.kv.setMany(kvEntries), db.notes.setMany(puts), db.notes.delMany(gone)]);
+    if (next && state) {
+      written.clear();
+      for (const [id, n] of next) written.set(id, n);
+      writtenAt = state.dataUpdatedAt;
+    }
+  };
+
+  const flush = () => {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    chain = chain.then(writeNow).catch(onError);
+    return chain;
+  };
+
+  const schedule = () => {
+    if (stopped || timer) return;
+    timer = setTimeout(() => {
+      timer = null;
+      void flush();
+    }, throttleMs);
+  };
+
+  const unsubQueries = qc.getQueryCache().subscribe((event) => {
+    if (event.type !== 'updated' && event.type !== 'added' && event.type !== 'removed') return;
+    const [head, ...rest] = event.query.queryKey as unknown[];
+    if (rest.length > 0) return;
+    if (head === 'notes') {
+      notesDirty = true;
+      schedule();
+    } else if (SMALL_QUERIES.includes(head as SmallQuery)) {
+      dirtySmall.add(head as SmallQuery);
+      schedule();
+    }
+  });
+  const unsubMutations = qc.getMutationCache().subscribe((event) => {
+    if (!event.mutation || !OUTBOX_KEYS.has(keyOf(event.mutation.options.mutationKey))) return;
+    outboxDirty = true;
+    // Unthrottled (batched to one write per tick): the outbox is small, a
+    // write the user just made must be on disk before a reload can outrun it,
+    // and one that just settled must leave before a reload replays it twice.
+    // The corpus diff goes along, so the optimistic state matches the outbox.
+    notesDirty = true;
+    if (!stopped && !outboxQueued) {
+      outboxQueued = true;
+      queueMicrotask(() => {
+        outboxQueued = false;
+        void flush();
+      });
+    }
+  });
+  const onHide = () => {
+    if (document.visibilityState === 'hidden') void flush();
+  };
+  const onPageHide = () => void flush();
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', onPageHide);
+    document.addEventListener('visibilitychange', onHide);
+  }
+
+  // Whatever is in the cache right now (a session fetched before this started,
+  // an outbox just restored) is written once.
+  notesDirty = true;
+  outboxDirty = true;
+  for (const name of SMALL_QUERIES) dirtySmall.add(name);
+  schedule();
+
+  return {
+    flush,
+    stop: async () => {
+      stopped = true;
+      unsubQueries();
+      unsubMutations();
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('pagehide', onPageHide);
+        document.removeEventListener('visibilitychange', onHide);
+      }
+      await flush();
+    },
+  };
+}

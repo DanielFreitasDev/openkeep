@@ -49,5 +49,6 @@
   "editLabelsTip": "Editar marcadores",
   "navArchiveTip": "Arquivadas",
   "searchLabel": "Pesquisa",
-  "google": "Google"
+  "google": "Google",
+  "signOutUnsynced": "Algumas alterações ainda não foram salvas. Sair as apaga deste navegador."
 }

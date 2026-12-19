@@ -2,15 +2,8 @@ import type { Label, PatchLabel } from '@openkeep/shared';
 import { flattenLabelTree, labelSubtreeIds, positionBetween, sortLabels } from '@openkeep/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '../lib/api.js';
-import {
-  addLabelToNoteApi,
-  createLabelApi,
-  deleteLabelApi,
-  labelsQuery,
-  patchLabelApi,
-  removeLabelFromNoteApi,
-} from '../lib/labels-api.js';
-import { mergeNote } from '../lib/note-selectors.js';
+import { createLabelApi, deleteLabelApi, labelsQuery, patchLabelApi } from '../lib/labels-api.js';
+import { type NoteLabelVars, noteMutationKeys } from '../lib/note-mutation-defaults.js';
 import { notesQuery } from '../lib/notes-api.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
 
@@ -125,19 +118,10 @@ export function useLabelMutations() {
     },
   });
 
-  const setNoteLabel = useMutation({
-    mutationFn: ({ noteId, labelId, on }: { noteId: string; labelId: string; on: boolean }) =>
-      on ? addLabelToNoteApi(noteId, labelId) : removeLabelFromNoteApi(noteId, labelId),
-    onMutate: ({ noteId, labelId, on }) => {
-      queryClient.setQueryData(notesQuery.queryKey, (old) => {
-        const note = old?.find((n) => n.id === noteId);
-        if (!old || !note) return old;
-        const labelIds = on
-          ? [...new Set([...note.labelIds, labelId])]
-          : note.labelIds.filter((x) => x !== labelId);
-        return mergeNote(old, noteId, { labelIds });
-      });
-    },
+  // An outbox write (note-mutation-defaults): labelling offline is kept and
+  // replayed like pinning or archiving — per-user state, last writer wins.
+  const setNoteLabel = useMutation<void, Error, NoteLabelVars>({
+    mutationKey: noteMutationKeys.setNoteLabel,
   });
 
   return { create, patch, rename, move, reorder, setParent, remove, setNoteLabel };

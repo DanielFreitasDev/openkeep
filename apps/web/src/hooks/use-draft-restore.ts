@@ -1,8 +1,9 @@
-import type { FullNote, PatchNoteContent } from '@openkeep/shared';
+import type { ContentBase, FullNote, PatchNoteContent } from '@openkeep/shared';
+import { contentHash } from '@openkeep/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError } from '../lib/api.js';
+import { ApiError, api } from '../lib/api.js';
 import {
   clearAckedDraftFields,
   clearComposerDraft,
@@ -25,19 +26,20 @@ import { useReminderMutations } from './use-reminder-mutations.js';
 // Once per page load (survives StrictMode remounts).
 let painted = false;
 let resubmitted = false;
-/** Server field values captured before painting drafts over the cache. */
-const prePaint = new Map<string, { title: string; bodyHtml: string }>();
 
 const CONTENT_FIELDS = ['title', 'bodyHtml'] as const;
 
 /**
  * Boot-time draft recovery, two phases:
  * 1. Paint — merge surviving drafts over the cached corpus so the user sees
- *    their text immediately (works offline over the SW-cached corpus).
+ *    their text immediately (works offline over the locally persisted corpus).
  * 2. Resubmit — once online, re-send whatever the server never acked and
  *    recreate a composer note that never landed (409 = it did; finish up).
- * Acks clear the mirrors; a draft older than the server copy is dropped (the
- * same field-level LWW the app applies to live collaborator edits).
+ * Acks clear the mirrors. A draft that knows the server version it was made on
+ * (its base) is resent with it, so a note another device changed meanwhile
+ * keeps that text and files this one in version history (DECISIONS #63);
+ * older drafts keep the timestamp rule — one older than the server copy is
+ * dropped.
  */
 export function useDraftRestore() {
   const queryClient = useQueryClient();
@@ -63,7 +65,11 @@ export function useDraftRestore() {
       const patch: Record<string, unknown> = {};
       for (const field of CONTENT_FIELDS) {
         const entry = draft.fields[field];
-        if (entry && entry.at > serverAt && entry.value !== note[field]) patch[field] = entry.value;
+        if (!entry || entry.value === note[field]) continue;
+        // With a base, paint only over the version the draft was made on: a
+        // copy that moved since is a conflict, and the resend settles it.
+        const current = entry.base ? contentHash(note[field]) === entry.base : entry.at > serverAt;
+        if (current) patch[field] = entry.value;
       }
       if (draft.items && draft.items.at > serverAt && note.type === 'list') {
         // Uncreated rows borrow their client key as a provisional item id.
@@ -76,7 +82,6 @@ export function useDraftRestore() {
         }));
       }
       if (Object.keys(patch).length > 0) {
-        prePaint.set(id, { title: note.title, bodyHtml: note.bodyHtml });
         queryClient.setQueryData(notesQuery.queryKey, (old: FullNote[] | undefined) =>
           mergeNote(old, id, patch),
         );
@@ -84,11 +89,7 @@ export function useDraftRestore() {
     }
   }, [isSuccess, queryClient]);
 
-  useEffect(() => {
-    if (!isSuccess || !online || resubmitted) return;
-    resubmitted = true;
-    const list = queryClient.getQueryData(notesQuery.queryKey);
-    if (!list) return;
+  const resubmit = (list: FullNote[]) => {
     let restoring = false;
 
     // Fields already inside a queued (outbox) content patch need no resend.
@@ -113,22 +114,31 @@ export function useDraftRestore() {
         continue;
       }
       const serverAt = Date.parse(note.updatedAt);
-      const server = prePaint.get(id);
 
       const patch: PatchNoteContent = {};
+      const base: ContentBase = {};
       for (const field of CONTENT_FIELDS) {
         const entry = draft.fields[field];
         if (!entry) continue;
-        const serverValue = server ? server[field] : note[field];
-        if (entry.at <= serverAt || entry.value === serverValue) {
-          // Acked meanwhile, or superseded by a newer remote edit — drop it.
+        if (entry.value === note[field]) {
+          // Acked meanwhile.
+          clearAckedDraftFields(id, { [field]: entry.value }, entry.at);
+        } else if (entry.base) {
+          // The server decides: applied if its copy is still the one this
+          // draft was made on, kept in version history if it moved since.
+          if (!queuedFields.get(id)?.has(field)) {
+            patch[field] = entry.value;
+            base[field] = entry.base;
+          }
+        } else if (entry.at <= serverAt) {
+          // A draft from before bases existed: the older timestamp rule.
           clearAckedDraftFields(id, { [field]: entry.value }, entry.at);
         } else if (!queuedFields.get(id)?.has(field)) {
           patch[field] = entry.value;
         }
       }
       if (Object.keys(patch).length > 0) {
-        m.patchContent.mutate({ id, patch });
+        m.patchContent.mutate(Object.keys(base).length > 0 ? { id, patch, base } : { id, patch });
         restoring = true;
       }
 
@@ -199,5 +209,27 @@ export function useDraftRestore() {
     }
 
     if (restoring) show({ message: t('restoringUnsaved') });
-  }, [isSuccess, online, queryClient, m, labelM, reminderM, collaboratorM, show, t]);
+  };
+  // Read through a ref: the effect below runs once per boot, with whatever the
+  // mutation hooks are by then.
+  const resubmitRef = useRef(resubmit);
+  resubmitRef.current = resubmit;
+
+  useEffect(() => {
+    if (!isSuccess || !online || resubmitted) return;
+    if (listNoteDraftIds().length === 0 && !readComposerDraft()) return;
+    resubmitted = true;
+    // Compared against the server itself, not the cache: the cache now boots
+    // from the local copy (DECISIONS #63), which already shows these edits and
+    // would make every draft look delivered.
+    void fetchServerNotes()
+      .then((list) => resubmitRef.current(list))
+      .catch(() => {
+        // Unreachable after all: try again on the next boot.
+        resubmitted = false;
+      });
+  }, [isSuccess, online]);
 }
+
+/** The corpus as the server has it, with nothing local laid over it. */
+const fetchServerNotes = () => api<FullNote[]>('/api/notes');

@@ -6,6 +6,7 @@ export * from './constants/drawing.js';
 export * from './constants/limits.js';
 export * from './constants/note-html.js';
 export * from './constants/shortcuts.js';
+export * from './lib/content-hash.js';
 export * from './lib/fractional.js';
 export * from './lib/html-tokens.js';
 export * from './lib/id.js';

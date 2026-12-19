@@ -9,11 +9,25 @@ import type {
 } from '@openkeep/shared';
 import { queryOptions } from '@tanstack/react-query';
 import { api } from './api.js';
+import { applyNotesOverlays } from './notes-overlay.js';
+
+/**
+ * Whether the server has answered the corpus fetch since this page loaded.
+ * Until then the corpus may be the device's own copy (local-persist.ts puts it
+ * in place before the first fetch), which can predate a note made on another
+ * device or through the API — see `useNotesCorpus`.
+ */
+let corpusFromServer = false;
+export const corpusConfirmedByServer = () => corpusFromServer;
 
 /** The corpus: ALL notes (active + archived + trashed) in one cache entry. */
 export const notesQuery = queryOptions({
   queryKey: ['notes'],
-  queryFn: () => api<FullNote[]>('/api/notes'),
+  queryFn: async ({ client }) => {
+    const notes = await api<FullNote[]>('/api/notes');
+    corpusFromServer = true;
+    return applyNotesOverlays(notes, client);
+  },
   staleTime: 30_000,
 });
 

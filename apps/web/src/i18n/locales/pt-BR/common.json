@@ -16,5 +16,6 @@
   "saveFailed": "Não foi possível salvar as alterações.",
   "restoringUnsaved": "Restaurando alterações não salvas…",
   "updateAvailable": "Uma nova versão está disponível",
-  "reload": "Recarregar"
+  "reload": "Recarregar",
+  "editConflict": "Esta nota também foi alterada em outro dispositivo. Suas alterações offline foram salvas no histórico de versões dela."
 }

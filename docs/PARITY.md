@@ -112,6 +112,7 @@ Legend: ✅ verified parity · 🚧 in progress · ⬜ not started · 🔀 delib
 | Takeout import | — (adoption feature) | ✅ 🔀 images + audio, 512 MB archives, media read on demand, version snapshot at import | M9 |
 | JSON export | Takeout equivalent | ✅ | M9 |
 | Offline edits survive reload | Keep has none | ✅ 🔀 IndexedDB outbox + localStorage draft mirror + offline banner/retry toasts (DECISIONS #22) | post-1.0 |
+| Local-first offline | Keep has none | ✅ 🔀 Per-account IndexedDB copy of the corpus, labels and settings: an offline reload or new tab boots, searches and writes; every note write and every image/recording/file added offline is queued and replayed in order (media uploads exactly once, by client id). Offline text conflicts keep both — the first device to sync wins and the other text goes to version history, with a notice. Sign-out wipes the account's local data. Invisible unless offline, so not behind the extras switch (DECISIONS #63) | post-1.0 |
 | Outgoing webhooks | Keep has none (no automation surface at all) | ✅ 🔀 Settings → Webhooks: up to 5 endpoints per account, each subscribed to any of seven note-level events (created, edited, state changed, trashed, restored, deleted, reminder fired). Every request is a signed POST — `X-OpenKeep-Signature: sha256=HMAC(secret, "<timestamp>.<body>")` — carrying `{event, noteId, note}` with the note as the API would return it, so n8n/Home Assistant never call back. Delivery is a queued job with capped exponential backoff, and reaching a private LAN address needs `WEBHOOK_ALLOW_PRIVATE_TARGETS` (DECISIONS #34) | post-1.0 |
 | Instance administration | Keep has none (Google runs it) | ✅ 🔀 `ADMIN_EMAILS` puts an Administration panel in the gear menu: instance totals, disk use per account, an "allow new accounts" switch enforced where an account is born (form and OAuth alike), and account deletion with its notes and files. Session-only, so no PAT or MCP client reaches it; admin-ness comes only from the env (DECISIONS #32) | post-1.0 |
 | Storage quota per account | Keep has one Drive quota, not one per note-taker | ✅ 🔀 `USER_STORAGE_QUOTA_MB` caps attachment bytes per account (trash included), charged to the note's **owner** so it matches the panel's accounting; Settings shows usage against it and an upload past it is refused with `storage_quota_exceeded` (DECISIONS #33) | post-1.0 |
@@ -123,10 +124,6 @@ Legend: ✅ verified parity · 🚧 in progress · ⬜ not started · 🔀 delib
 Planned (or Keep-parity) items consciously not shipped in v1.0 — tracked here so
 the table above stays honest. Roughly in order of user impact:
 
-- **Offline media** — composer image files live only in memory: an
-  offline-composed note restores its text/labels/reminder after a reload, but
-  not unsaved images. Attachment uploads pause while offline and resume within
-  the session only (FormData is not persisted to the outbox).
 - **Takeout `sharees`** — imported notes are never re-shared; the import report
   now says how many were shared in Keep. `annotations` (WEBLINK) are typed but
   unused (links are re-detected from text).

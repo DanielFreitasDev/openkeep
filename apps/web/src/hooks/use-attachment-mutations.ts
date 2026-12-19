@@ -7,12 +7,10 @@ import {
   removeTranscriptApi,
   requestTranscriptApi,
   updateDrawingApi,
-  uploadAttachment,
-  uploadAudioApi,
   uploadDrawingApi,
-  uploadFileApi,
 } from '../lib/attachments-api.js';
 import { formatBytes } from '../lib/bytes.js';
+import { discardMedia, enqueueMedia, isLocalMedia, type MediaKind } from '../lib/media-outbox.js';
 import { mergeNote } from '../lib/note-selectors.js';
 import { notesQuery } from '../lib/notes-api.js';
 import { storageQuery } from '../lib/queries.js';
@@ -58,46 +56,31 @@ export function useAttachmentMutations() {
     });
   };
 
-  const upload = useMutation({
-    mutationFn: ({ noteId, file }: { noteId: string; file: File }) =>
-      uploadAttachment(noteId, file),
-    onSuccess: (attachment, { noteId }) => {
-      setNote(noteId, (n) => ({ attachments: [...n.attachments, attachment] }));
-      void invalidateStorage();
-    },
-    onError: (err) => uploadFailedToast(err),
+  /**
+   * Pictures, recordings and files all go through the offline media queue
+   * (DECISIONS #63): stored as a Blob in the account's database, shown from
+   * the local copy, uploaded exactly once when the note exists on the server
+   * and the connection allows — and still there after a reload, a closed
+   * browser or an interrupted upload. Refusals (a full account, an
+   * unsupported file) are reported by the queue itself.
+   */
+  const enqueue = (kind: MediaKind) => ({
+    mutate: ({ noteId, file }: { noteId: string; file: File }) =>
+      void enqueueMedia(queryClient, { noteId, kind, file }),
   });
+  const upload = enqueue('image');
+  const uploadAudio = enqueue('audio');
+  const uploadFile = enqueue('file');
 
   const remove = useMutation({
-    mutationFn: ({ attachmentId }: { noteId: string; attachmentId: string }) =>
-      deleteAttachmentApi(attachmentId),
+    mutationFn: async ({ noteId, attachmentId }: { noteId: string; attachmentId: string }) => {
+      // Never uploaded: removing it is a local affair.
+      if (isLocalMedia(attachmentId)) return discardMedia(queryClient, noteId, attachmentId);
+      return deleteAttachmentApi(attachmentId);
+    },
     onMutate: ({ noteId, attachmentId }) =>
       setNote(noteId, (n) => ({ attachments: n.attachments.filter((a) => a.id !== attachmentId) })),
     onSuccess: () => invalidateStorage(),
-  });
-
-  // Registered here rather than at the call site on purpose: the editor can
-  // unmount while a take is still uploading (closing the note stops and keeps
-  // the recording), and only callbacks declared on the mutation itself still
-  // run to put the attachment in the cache.
-  const uploadAudio = useMutation({
-    mutationFn: ({ noteId, file }: { noteId: string; file: File }) => uploadAudioApi(noteId, file),
-    onSuccess: (attachment, { noteId }) => {
-      setNote(noteId, (n) => ({ attachments: [...n.attachments, attachment] }));
-      void invalidateStorage();
-    },
-    onError: (err) => uploadFailedToast(err),
-  });
-
-  // Declared here for the same reason as the recording above: closing the note
-  // must not cancel a document that is already on its way up.
-  const uploadFile = useMutation({
-    mutationFn: ({ noteId, file }: { noteId: string; file: File }) => uploadFileApi(noteId, file),
-    onSuccess: (attachment, { noteId }) => {
-      setNote(noteId, (n) => ({ attachments: [...n.attachments, attachment] }));
-      void invalidateStorage();
-    },
-    onError: (err) => uploadFailedToast(err),
   });
 
   const uploadDrawing = useMutation({

@@ -1,5 +1,6 @@
 import type {
   Collaborator,
+  ContentField,
   CreateNote,
   FullNote,
   NoteContentResult,
@@ -11,6 +12,7 @@ import type {
 } from '@openkeep/shared';
 import {
   comparePositions,
+  contentHash,
   escapeHtml,
   LIMITS,
   noteToMarkdown,
@@ -56,6 +58,8 @@ type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
  * later and typing again lands in the history as its own entry.
  */
 const SESSION_BOUNDARY_MS = 30 * 1000;
+
+const CONTENT_FIELDS: readonly ContentField[] = ['title', 'bodyHtml'];
 
 /** Drizzle wraps pg errors; the SQLSTATE lives on the cause chain. */
 function isUniqueViolation(err: unknown): boolean {
@@ -547,24 +551,76 @@ export async function patchNoteContent(
   patch: PatchNoteContent,
 ): Promise<NoteContentResult> {
   return db.transaction(async (tx) => {
-    const { note } = await assertNoteAccess(tx as unknown as Db, userId, noteId, 'editor');
+    const access = await assertNoteAccess(tx as unknown as Db, userId, noteId, 'editor');
+    let note = access.note;
     assertNotTrashed(note);
-    await maybeSnapshot(tx, note, userId);
 
-    const update: Partial<typeof notes.$inferInsert> = { lastEditedBy: userId };
-    if (patch.title !== undefined) update.title = patch.title;
+    const incoming: Partial<Record<ContentField, string>> = {};
+    let derived: ReturnType<typeof deriveContent> | null = null;
+    if (patch.title !== undefined) incoming.title = patch.title;
     if (patch.bodyHtml !== undefined) {
-      Object.assign(update, deriveContent(patch.bodyHtml));
+      derived = deriveContent(patch.bodyHtml);
+      incoming.bodyHtml = derived.bodyHtml;
     }
 
-    const [updated] = await tx.update(notes).set(update).where(eq(notes.id, noteId)).returning();
-    const u = updated!;
+    const conflicts: ContentField[] = [];
+    if (patch.base && Object.keys(patch.base).length > 0) {
+      // Compare-and-set: hold the row so a write landing between the check
+      // and the update cannot slip past it.
+      const [current] = await tx.select().from(notes).where(eq(notes.id, noteId)).for('update');
+      if (current) note = current;
+      for (const field of CONTENT_FIELDS) {
+        const base = patch.base[field];
+        const value = incoming[field];
+        if (base === undefined || value === undefined) continue;
+        // Already there (a replay, or both devices typed the same thing): no
+        // conflict, nothing to preserve.
+        if (note[field] === value) continue;
+        if (contentHash(note[field]) !== base) conflicts.push(field);
+      }
+    }
+
+    if (conflicts.length > 0) {
+      // Keep both (DECISIONS #63): what the server has now becomes a version,
+      // then the device's version of the note goes on top of it, so "Version
+      // history" holds the text that did not win. The live note keeps the
+      // server's text for the conflicting fields.
+      await maybeSnapshot(tx, note, userId, { force: true });
+      const items = (await loadItems(tx, [note.id])).get(note.id) ?? [];
+      await snapshotVersion(
+        tx,
+        {
+          ...note,
+          title: incoming.title ?? note.title,
+          bodyHtml: incoming.bodyHtml ?? note.bodyHtml,
+        },
+        items,
+        userId,
+      );
+    } else {
+      await maybeSnapshot(tx, note, userId);
+    }
+
+    const update: Partial<typeof notes.$inferInsert> = {};
+    if (incoming.title !== undefined && !conflicts.includes('title')) update.title = incoming.title;
+    if (derived && !conflicts.includes('bodyHtml')) Object.assign(update, derived);
+
+    let u = note;
+    if (Object.keys(update).length > 0 || conflicts.length === 0) {
+      const [updated] = await tx
+        .update(notes)
+        .set({ ...update, lastEditedBy: userId })
+        .where(eq(notes.id, noteId))
+        .returning();
+      u = updated!;
+    }
     return {
       id: u.id,
       title: u.title,
       bodyHtml: u.bodyHtml,
       hasLinks: u.hasLinks,
       updatedAt: u.updatedAt.toISOString(),
+      ...(conflicts.length > 0 ? { conflicts } : {}),
     };
   });
 }

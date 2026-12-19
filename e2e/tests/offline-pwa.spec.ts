@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { cardByTitle, composeNote, signUpFreshUser } from './helpers.js';
+import {
+  cardByTitle,
+  cardRootByTitle,
+  composeNote,
+  openNoteCard,
+  signUpFreshUser,
+} from './helpers.js';
+import { dumpLocalData, installOfflineSwitch, serverNote, waitForLocalCopy } from './local-data.js';
 
 /**
  * Runs only in the `pwa` project: the production build served by `vite
@@ -36,7 +43,7 @@ test('an edit made offline survives an offline reload and syncs after reconnect'
   await context.setOffline(true);
   await expect(page.getByText("You are offline. Changes can't be saved right now.")).toBeVisible();
 
-  await cardByTitle(page, 'PWA offline').click();
+  await openNoteCard(page, 'PWA offline');
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Title', { exact: true }).fill('PWA offline edited');
   await page.waitForTimeout(900); // debounce flush → paused mutation → outbox write
@@ -109,4 +116,109 @@ test('the built manifest exposes the create shortcuts', async ({ request }) => {
     '/?compose=list',
     '/?drawing=new',
   ]);
+});
+
+/**
+ * Local-first with the real service worker (DECISIONS #63): an offline reload
+ * and a brand-new tab opened offline both boot from the account's IndexedDB
+ * copy, search it, take new writes, and replay everything on reconnect; the
+ * sign-out afterwards leaves no API response of the account in the worker's
+ * caches. `navigator.onLine` is pinned by the offline switch because of the
+ * CDP quirk described above.
+ */
+test('offline: reload and a fresh tab boot from the local copy, search, write, and sync later', async ({
+  context,
+  page,
+}) => {
+  // Two boots, a second tab and a replay: longer than the default budget.
+  test.setTimeout(90_000);
+  await installOfflineSwitch(context);
+  await signUpFreshUser(context);
+  await page.goto('/');
+  await expect(page.getByLabel('Take a note…')).toBeVisible();
+  await page.evaluate(() =>
+    (
+      navigator as unknown as { serviceWorker: { ready: Promise<unknown> } }
+    ).serviceWorker.ready.then(() => undefined),
+  );
+  await page.reload();
+  await composeNote(page, { title: 'PWA alpha', body: 'first body' });
+  await composeNote(page, { title: 'PWA beta', body: 'second body' });
+  await waitForLocalCopy(page, 'second body');
+
+  await context.setOffline(true);
+  await page.evaluate(
+    `sessionStorage.setItem('__e2e_offline', '1'); window.dispatchEvent(new Event('offline'))`,
+  );
+  await page.reload();
+  await expect(cardByTitle(page, 'PWA alpha')).toBeVisible();
+
+  // Writes after an offline cold start.
+  await openNoteCard(page, 'PWA alpha');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Title', { exact: true }).fill('PWA alpha edited');
+  await page.waitForTimeout(900);
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toHaveCount(0);
+  await cardRootByTitle(page, 'PWA beta').hover();
+  await cardRootByTitle(page, 'PWA beta')
+    .getByRole('button', { name: 'Archive', exact: true })
+    .click();
+  await composeNote(page, { title: 'PWA born offline', body: 'made with no network' });
+  await waitForLocalCopy(page, 'made with no network');
+
+  // Search runs on the local corpus.
+  await page.getByRole('textbox', { name: 'Search' }).fill('network');
+  await expect(cardByTitle(page, 'PWA born offline')).toBeVisible();
+  await expect(cardByTitle(page, 'PWA alpha edited')).toHaveCount(0);
+
+  // A brand-new tab, still offline.
+  const tab = await context.newPage();
+  await tab.addInitScript(`sessionStorage.setItem('__e2e_offline', '1')`);
+  await tab.goto('/');
+  await expect(cardByTitle(tab, 'PWA alpha edited')).toBeVisible({ timeout: 15_000 });
+  await expect(cardByTitle(tab, 'PWA born offline')).toBeVisible();
+  await expect(cardByTitle(tab, 'PWA beta')).toHaveCount(0);
+  await tab.close();
+
+  // Back online: everything reaches the server.
+  await context.setOffline(false);
+  await page.evaluate(
+    `sessionStorage.removeItem('__e2e_offline'); window.dispatchEvent(new Event('online'))`,
+  );
+  await expect
+    .poll(
+      async () => {
+        const [alpha, beta, born] = await Promise.all([
+          serverNote(context, 'PWA alpha edited'),
+          serverNote(context, 'PWA beta'),
+          serverNote(context, 'PWA born offline'),
+        ]);
+        return { alpha: !!alpha, betaArchived: beta?.archived ?? false, born: !!born };
+      },
+      { timeout: 20_000 },
+    )
+    .toEqual({ alpha: true, betaArchived: true, born: true });
+
+  // Sign out: nothing of the account is left, the worker's caches included.
+  // The dev API does not trust the preview's origin for its sign-out route
+  // (403), so its server half is played here by dropping the cookie; the local
+  // half — what the menu item wipes — is the subject of this test.
+  await context.route('**/api/auth/sign-out', async (route) => {
+    await context.clearCookies();
+    await route.fulfill({ status: 200, json: { success: true } });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'OpenKeep account' }).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  const left = JSON.parse(await dumpLocalData(page)) as {
+    databases: Record<string, unknown>;
+    caches: Record<string, string[]>;
+  };
+  expect(Object.keys(left.databases).filter((n) => n.startsWith('openkeep-account-'))).toEqual([]);
+  expect(Object.keys(left.caches).filter((n) => n === 'api-reads' || n === 'attachments')).toEqual(
+    [],
+  );
+  expect(JSON.stringify(left)).not.toContain('PWA alpha');
 });

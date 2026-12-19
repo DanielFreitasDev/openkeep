@@ -1,4 +1,5 @@
 import type { CreateNote, InviteRole, SetReminder } from '@openkeep/shared';
+import { contentHash } from '@openkeep/shared';
 
 /**
  * Best-effort localStorage mirror of unsaved edits. Delivery belongs to the
@@ -16,6 +17,13 @@ interface DraftField {
   value: string;
   /** Client clock at the last keystroke — compared against the ack/send time. */
   at: number;
+  /**
+   * `contentHash` of the server's value this edit was made on (DECISIONS #63).
+   * A resend carries it so the server can tell a newer edit from another
+   * device apart from the one this draft started from. Absent in drafts
+   * written before it existed, which fall back to comparing timestamps.
+   */
+  base?: string;
 }
 
 export interface DraftItemRow {
@@ -88,12 +96,24 @@ export function readNoteDraft(noteId: string): NoteDraft | null {
   return draft;
 }
 
-export function saveNoteDraftFields(noteId: string, patch: Record<string, unknown>) {
+export function saveNoteDraftFields(
+  noteId: string,
+  patch: Record<string, unknown>,
+  /** The stored value each field had before this edit (its base). */
+  baseValues: Record<string, unknown> = {},
+) {
   const now = Date.now();
   const draft: NoteDraft = readNoteDraft(noteId) ?? { fields: {}, savedAt: now };
   for (const field of ['title', 'bodyHtml'] as const) {
     const value = patch[field];
-    if (typeof value === 'string') draft.fields[field] = { value, at: now };
+    if (typeof value !== 'string') continue;
+    // A field already in the draft keeps the base it started from: every
+    // keystroke since was made on top of that same server version.
+    const existing = draft.fields[field];
+    const baseValue = baseValues[field];
+    const base =
+      existing?.base ?? (typeof baseValue === 'string' ? contentHash(baseValue) : undefined);
+    draft.fields[field] = { value, at: now, ...(base ? { base } : {}) };
   }
   draft.savedAt = now;
   safeSet(NOTE_PREFIX + noteId, draft);
@@ -115,6 +135,8 @@ export function clearAckedDraftFields(
   noteId: string,
   patch: Record<string, unknown>,
   sentAt: number,
+  /** What the server holds after the ack: the new base of a field typed again since. */
+  acked?: Partial<Record<'title' | 'bodyHtml', string>>,
 ) {
   const draft = readNoteDraft(noteId);
   if (!draft) return;
@@ -122,8 +144,35 @@ export function clearAckedDraftFields(
     const entry = draft.fields[field];
     if (!entry || !(field in patch)) continue;
     if (entry.value === patch[field] || entry.at <= sentAt) delete draft.fields[field];
+    else if (typeof acked?.[field] === 'string') entry.base = contentHash(acked[field]);
   }
   persistOrDrop(noteId, draft);
+}
+
+/**
+ * Forget mirrored fields outright: the server kept another device's text and
+ * filed this one in version history (DECISIONS #63), so resending it would
+ * only file it again.
+ */
+export function dropDraftFields(noteId: string, fields: readonly ('title' | 'bodyHtml')[]) {
+  const draft = readNoteDraft(noteId);
+  if (!draft) return;
+  for (const field of fields) delete draft.fields[field];
+  persistOrDrop(noteId, draft);
+}
+
+/** Every mirror this browser holds, notes and composer alike (sign-out). */
+export function clearAllDrafts() {
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key?.startsWith('openkeep:draft:')) keys.push(key);
+    }
+    for (const key of keys) localStorage.removeItem(key);
+  } catch {
+    // best-effort
+  }
 }
 
 export function clearDraftItems(noteId: string) {

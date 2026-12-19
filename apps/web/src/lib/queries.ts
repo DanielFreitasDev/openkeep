@@ -6,7 +6,13 @@ import { authClient } from './auth-client.js';
 export const sessionQuery = queryOptions({
   queryKey: ['session'],
   queryFn: async () => {
-    const { data } = await authClient.getSession();
+    const { data, error } = await authClient.getSession();
+    // Only the server saying "nobody" means signed out. A request that never
+    // got an answer (offline, a proxy's 5xx) throws instead, so the cached
+    // session — the one this browser last confirmed — stays in place.
+    if (error && (!error.status || error.status >= 500)) {
+      throw new Error(error.message ?? 'session unavailable');
+    }
     return data ?? null;
   },
   staleTime: 60_000,

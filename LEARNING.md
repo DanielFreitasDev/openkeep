@@ -16,6 +16,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [A wall time that does not exist must be read with the offset before the gap](docs/learning/bug-wall-time-in-dst-gap.md) — `wallToUtc` put DST-gap times an hour early (and on the wrong day in São Paulo); RFC 5545 rule now pinned by tests.
 
 - [Drizzle's pooled transaction recycled broken connections and leaked slots](docs/learning/bug-drizzle-transaction-keeps-broken-connection.md) — patched `drizzle-orm`; `BEGIN` in the `try`, release with the error, an `error` listener on the checked-out client.
+- [A view that closes on a missing note must wait for the server](docs/learning/bug-deep-link-closed-on-local-copy.md) — the device's copy can predate a note made elsewhere; use `useNotesCorpus().settled`, not `isSuccess`.
 
 ## Environment, dependency and library gotchas
 
@@ -40,6 +41,9 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Local AI models: reasoning tokens, slow first calls, per-model thresholds](docs/learning/gotcha-local-reasoning-models-and-embedding-thresholds.md) — qwen3 always thinks; measure similarity floors per embedding model.
 - [Zod 4 probes eval, which Firefox reports under the strict CSP](docs/learning/gotcha-zod-eval-probe-csp.md) — `lib/zod-csp.ts` makes it jitless; keep it main.tsx's first import.
 - [`display: grid-lanes` support](docs/learning/gotcha-grid-lanes-support.md) — WebKit yes, Chromium behind a flag (`chromium-lanes` project), Firefox no.
+- [React Query assumes "online" until the browser fires an event](docs/learning/gotcha-react-query-starts-online.md) — seed `onlineManager` from `navigator.onLine`, or an offline cold start drops the restored outbox.
+- [In the pwa e2e project, the API refuses sign-out (403)](docs/learning/gotcha-e2e-preview-sign-out-403.md) — the preview port is not a trusted origin; stub the route to test the local half.
+- [Playwright route globs match the query string too](docs/learning/gotcha-playwright-route-glob-query.md) — end globs with `*` when a URL can carry `?…`.
 - [Testing the browser extension: permission prompt, menus, headless](docs/learning/gotcha-extension-e2e-prompt-and-headless.md) — the e2e uses a test build with granted hosts and exposed handlers; `channel: 'chromium'` for headless.
 - [A missing translation falls back to English without a sound](docs/learning/gotcha-i18n-silent-english-fallback.md) — the missing-key warning, the parity test and the optional `_many` plural form.
 - [`outline-none` plus `focus-visible:outline-2` draws no ring in Tailwind 4](docs/learning/gotcha-tailwind-outline-none-hides-focus-ring.md) — the style stays `none`; drop `outline-none`.

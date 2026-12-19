@@ -1,6 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { cardByTitle, composeNote, enableExtras, signUpFreshUser } from './helpers.js';
+import {
+  cardByTitle,
+  composeNote,
+  enableExtras,
+  openNoteCard,
+  signUpFreshUser,
+} from './helpers.js';
 
 /**
  * Chromium's fake capture device: a real `MediaRecorder` stream (a tone), so
@@ -38,7 +44,7 @@ test.beforeEach(async ({ context, page }) => {
 
 test('records audio into a note; the recording plays back and is searchable', async ({ page }) => {
   await composeNote(page, { title: 'Voice note', body: 'about the meeting' });
-  await cardByTitle(page, 'Voice note').click();
+  await openNoteCard(page, 'Voice note');
 
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Record audio' }).click();
@@ -62,7 +68,7 @@ test('records audio into a note; the recording plays back and is searchable', as
   await page.getByRole('button', { name: 'Clear search' }).click();
 
   // Remove it again from the editor.
-  await cardByTitle(page, 'Voice note').click();
+  await openNoteCard(page, 'Voice note');
   await dialog.getByRole('button', { name: 'Remove audio' }).click();
   await expect(audioPlayer(page)).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -70,7 +76,7 @@ test('records audio into a note; the recording plays back and is searchable', as
 
 test('discarding a take attaches nothing and leaves the note open', async ({ page }) => {
   await composeNote(page, { title: 'Nothing recorded' });
-  await cardByTitle(page, 'Nothing recorded').click();
+  await openNoteCard(page, 'Nothing recorded');
 
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Record audio' }).click();
@@ -98,7 +104,8 @@ test.describe('recording from the FAB (mobile)', () => {
 
   test('a take made and closed while still uploading keeps its note', async ({ page }) => {
     // Hold the upload open so the close genuinely happens mid-flight.
-    await page.route('**/api/notes/*/audio', async (route) => {
+    // `*` after `audio`: queued uploads carry their attachment id (`?id=`).
+    await page.route('**/api/notes/*/audio*', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 1500));
       await route.continue();
     });
@@ -151,7 +158,7 @@ test.describe('microphone refused', () => {
 
 test('a take stopped on the way up says so instead of failing an upload', async ({ page }) => {
   await composeNote(page, { title: 'Tapped twice' });
-  await cardByTitle(page, 'Tapped twice').click();
+  await openNoteCard(page, 'Tapped twice');
 
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Record audio' }).click();
@@ -163,7 +170,7 @@ test('a take stopped on the way up says so instead of failing an upload', async 
 
 test('Escape cancels the recording before it cancels the note', async ({ page }) => {
   await composeNote(page, { title: 'Escape hatch' });
-  await cardByTitle(page, 'Escape hatch').click();
+  await openNoteCard(page, 'Escape hatch');
 
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Record audio' }).click();

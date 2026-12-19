@@ -114,5 +114,7 @@
   "retryTranscript": "Try again",
   "transcribe": "Transcribe",
   "removeTranscript": "Remove transcript",
-  "transcriptFailed": "Couldn't start the transcription"
+  "transcriptFailed": "Couldn't start the transcription",
+  "mediaNotStored": "This browser is out of storage. Keep this page open until you're back online, or the attachment will be lost.",
+  "mediaUploadFailed": "Couldn't upload the attachment"
 }

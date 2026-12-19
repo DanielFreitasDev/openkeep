@@ -49,5 +49,6 @@
   "editLabelsTip": "Editar etiquetas",
   "navArchiveTip": "Archivadas",
   "searchLabel": "Búsqueda",
-  "google": "Google"
+  "google": "Google",
+  "signOutUnsynced": "Algunos cambios aún no se han guardado. Al cerrar sesión se eliminarán de este navegador."
 }

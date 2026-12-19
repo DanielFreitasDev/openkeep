@@ -8,15 +8,14 @@ import imageSvg from '@material-symbols/svg-700/outlined/image.svg?raw';
 import printSvg from '@material-symbols/svg-700/outlined/print.svg?raw';
 import removeSvg from '@material-symbols/svg-700/outlined/remove.svg?raw';
 import type { Attachment } from '@openkeep/shared';
-import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useKeyScope } from '../../hooks/use-key-scope.js';
+import { useNotesCorpus } from '../../hooks/use-notes-corpus.js';
 import { attachmentFileUrl } from '../../lib/attachments-api.js';
 import { canEditContent } from '../../lib/note-permissions.js';
 import { selectImageStack } from '../../lib/note-selectors.js';
-import { notesQuery } from '../../lib/notes-api.js';
 import { printImage } from '../../lib/print-note.js';
 import { Icon } from '../Icon.js';
 import { IconButton } from '../IconButton.js';
@@ -43,7 +42,7 @@ export function PhotoViewer() {
 function Viewer({ noteId, attachmentId }: { noteId: string; attachmentId: string }) {
   const { t } = useTranslation('notes');
   const navigate = useNavigate();
-  const { data: notes, isSuccess } = useQuery(notesQuery);
+  const { notes, settled } = useNotesCorpus();
   const note = notes?.find((n) => n.id === noteId);
   const images = note ? selectImageStack(note.attachments) : [];
   const index = images.findIndex((a) => a.id === attachmentId);
@@ -61,9 +60,13 @@ function Viewer({ noteId, attachmentId }: { noteId: string; attachmentId: string
       resetScroll: false,
     });
 
-  /** The picture just went away (deleted here or by a collaborator). */
+  /**
+   * The picture just went away (deleted here or by a collaborator) — or never
+   * existed. Only once the server has answered: a link to a picture added on
+   * another device points past the device's copy the board boots from.
+   */
   useEffect(() => {
-    if (isSuccess && !current) close();
+    if (settled && !current) close();
   });
 
   // A different picture starts fresh, not at the last one's magnification.

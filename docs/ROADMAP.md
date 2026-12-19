@@ -190,11 +190,29 @@ There were 16 in v1.0; the completed ones leave that list and are marked `[x]` h
   it runs out), and the bar's buttons follow the last edited surface. Converting the note resets the ring.
   See DECISIONS #36.
 
-- [ ] **Offline media** *(impact medium · effort M/L)*
+- [x] **Offline media** *(impact medium · effort M/L)* — done on 2026-12-19
   A note composed offline restores text/labels/reminder after a reload, but loses images; paused
   uploads don't survive a reload. Persist the blobs in IndexedDB alongside the outbox
   (DECISIONS #22) and re-enqueue the upload on replay (FormData doesn't serialize — store blob +
   metadata and rebuild).
+  **Delivered:** every picture, recording and file — picked in the editor, on a card or in the
+  composer, taken with the camera input or recorded — goes through one queue (`media-outbox.ts`):
+  the Blob and what it takes to rebuild the request sit in the account's IndexedDB database, the
+  note shows it at once from an object URL (the file and thumbnail URL helpers answer with it, so
+  cards, the editor, the viewer and the audio player needed no change), and it uploads behind the
+  note's own create through the per-note write chain. **Exactly once:** the item carries a
+  client-generated attachment id that the image, audio and file routes accept as `?id=` and treat
+  as an idempotency key — a retry after a lost response gets the stored attachment back (200), the
+  same id on another note is a 409, and two racing attempts leave one row (the loser's bytes are
+  removed). **Nothing lost silently:** transport errors and 5xx back off and retry; a full account
+  keeps the item on the note in this browser, says so in the existing "storage is full" words, and
+  retries at the next start; a file the server refuses for what it is leaves the note with the
+  reason, as before; a browser too full to store the blob keeps it in memory, says so, and the
+  unload guard holds the page until it is up. Survives a closed browser and an interrupted upload
+  (e2e with a persistent profile, the first attempt's answer cut off after the server stored it).
+  The composer no longer waits for the create to queue its pictures. Paste/drop of files is not an
+  entry point the app has, so there was nothing to wire; drawings keep their online path. See
+  DECISIONS #63.
 
 - [x] **Grid virtualization above ~400 cards/section** *(impact medium · effort L)* — done on 2026-07-31
   Today every card renders (practical ceiling ~5k notes, see ARCHITECTURE.md). The masonry engine is
@@ -479,10 +497,26 @@ Items that the catalog itself already lists as roadmap.
   drag-reorder: on the JS path (`chromium`), the native path (`chromium-lanes`, the flag on, in CI too) and,
   locally, WebKit (`OPENKEEP_E2E_WEBKIT=1`). DECISIONS #62.
 
-- [ ] **Full local-first offline** *(impact medium · effort L)*
+- [x] **Full local-first offline** *(impact medium · effort L)* — done on 2026-12-19
   Today: reading via the SW cache + write outbox + draft mirror (DECISIONS #22). The final
   step is to persist the corpus (queries) and resolve conflicts more richly. Only tackle it with
   real demand — the current LWW model is a documented and accepted limitation.
+  **Delivered:** one IndexedDB database per account holds the corpus (a per-note reference diff,
+  protected notes redacted), the boot queries (session without its token, settings, labels, meta)
+  and the outbox (every pending note write, paused or in flight). The page paints it before the
+  first render, so an offline reload or a brand-new offline tab opens on the board and searches it
+  client-side; trash, restore, delete forever, empty trash and labels joined the keyed outbox, and
+  every server corpus is overlaid with what is still queued, so a refetch mid-replay never undoes
+  an offline action on screen. The SW stopped caching the reads the local copy owns (its cache is
+  shared across accounts). **Accounts:** writes replay only after the session confirms the account
+  the copy belongs to; another account wipes everything and reloads; sign-out wipes all account
+  databases, the SW caches, drafts and the pointer (and asks first when something has not
+  synced). **Conflicts:** an offline write to the title or text carries the hash of the version it
+  was made on; only the last queued value per field is sent; when the server's text has moved, it
+  keeps it, files the device's version of the note in Version history and the device says "This
+  note was also changed on another device…". Per-user state stays last-writer-wins. React Query's
+  online flag now starts from `navigator.onLine`, which an offline cold start needed. See
+  DECISIONS #63.
 
 ---
 

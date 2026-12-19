@@ -114,5 +114,7 @@
   "retryTranscript": "Tentar novamente",
   "transcribe": "Transcrever",
   "removeTranscript": "Remover transcrição",
-  "transcriptFailed": "Não foi possível iniciar a transcrição"
+  "transcriptFailed": "Não foi possível iniciar a transcrição",
+  "mediaNotStored": "O navegador está sem espaço de armazenamento. Mantenha esta página aberta até voltar a ficar on-line, ou o anexo será perdido.",
+  "mediaUploadFailed": "Não foi possível enviar o anexo"
 }

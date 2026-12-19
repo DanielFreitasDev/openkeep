@@ -49,7 +49,14 @@ export function useAutosave(
       // dirty keeps the normal path: the pending value is the one to replace.
       if (!dirtyRef.current.has(field) && committedRef.current?.(field) === value) return;
       dirtyRef.current.set(field, value);
-      if (draftIdRef.current) saveNoteDraftFields(draftIdRef.current, { [field]: value });
+      // The stored value goes along as the draft's base: the version this
+      // edit was made on, which a late resend uses to detect a conflict.
+      if (draftIdRef.current)
+        saveNoteDraftFields(
+          draftIdRef.current,
+          { [field]: value },
+          { [field]: committedRef.current?.(field) },
+        );
       if (timerRef.current) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(flush, delayMs);
     },

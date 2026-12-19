@@ -12,10 +12,18 @@ import type { Realtime } from '../../realtime/registry.js';
 import { contentAudience } from '../../realtime/registry.js';
 import type { MediaText } from '../media-text/service.js';
 import { markQueued } from '../media-text/service.js';
+import { assertNoteAccess, assertNotTrashed } from '../notes/access.js';
 import * as svc from './service.js';
 
 const zNoteParams = z.object({ id: zId });
 const zAttachmentParams = z.object({ id: zId });
+/**
+ * `id`: a client-generated attachment id. Sent by an upload that waited in the
+ * browser's offline queue, so retrying it after a dropped response returns the
+ * attachment the first attempt stored (200) instead of creating a second one.
+ */
+const zUploadQuery = z.object({ id: zId.optional() });
+const uploadResponses = { 200: zAttachment, 201: zAttachment };
 
 /**
  * Drawing uploads are multipart: a `drawing` JSON field (sent before the file
@@ -69,6 +77,17 @@ export async function registerAttachmentRoutes(
       log.warn({ err, attachmentId }, 'could not queue the attachment text read');
     }
   };
+  /**
+   * A retried upload (same client id) answers with what the first attempt
+   * stored. Access is checked first, exactly as a fresh upload would be, so
+   * the lookup never tells a stranger anything about somebody else's note.
+   */
+  const replay = async (userId: string, noteId: string, id: string | undefined) => {
+    if (!id) return null;
+    const { note } = await assertNoteAccess(db, userId, noteId, 'editor');
+    assertNotTrashed(note);
+    return svc.findReplayedUpload(db, noteId, id);
+  };
   await app.register(multipart, {
     limits: {
       fileSize: LIMITS.imageMaxBytes,
@@ -83,21 +102,34 @@ export async function registerAttachmentRoutes(
     {
       preHandler: [app.requireAuth],
       config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
-      schema: { tags: ['attachments'], params: zNoteParams, response: { 201: zAttachment } },
+      schema: {
+        tags: ['attachments'],
+        params: zNoteParams,
+        querystring: zUploadQuery,
+        response: uploadResponses,
+      },
     },
     async (req, reply) => {
       const file = await req.file();
       if (!file) throw errors.badRequest('Expected a multipart file field');
       const data = await file.toBuffer();
-      const uploaded = await svc.uploadImage(db, storage, req.user.id, req.params.id, data, quota);
+      const replayed = await replay(req.user.id, req.params.id, req.query.id);
+      if (replayed) return reply.status(200).send(replayed);
+      const uploaded = await svc.uploadImage(db, storage, req.user.id, req.params.id, data, {
+        ...quota,
+        id: req.query.id,
+      });
       const attachment = await markQueued(db, mediaText.engines, uploaded);
+      // Only the request that moved the row to `pending` queues the read: two
+      // attempts of one upload that race past `replay` must not read it twice.
+      const queued = uploaded.textStatus !== 'pending' && attachment.textStatus === 'pending';
       realtime.publishToUsers(
         await contentAudience(db, req.params.id),
         { type: 'attachment.added', payload: { noteId: req.params.id, attachment } },
         originOf(req),
       );
       // After the announcement: nobody may hear "read" before "added".
-      if (attachment.textStatus === 'pending') await enqueueText(attachment.id, req.log);
+      if (queued) await enqueueText(attachment.id, req.log);
       return reply.status(201).send(attachment);
     },
   );
@@ -107,7 +139,12 @@ export async function registerAttachmentRoutes(
     {
       preHandler: [app.requireAuth],
       config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
-      schema: { tags: ['attachments'], params: zNoteParams, response: { 201: zAttachment } },
+      schema: {
+        tags: ['attachments'],
+        params: zNoteParams,
+        querystring: zUploadQuery,
+        response: uploadResponses,
+      },
     },
     async (req, reply) => {
       // The plugin's global cap is the image one; audio is allowed to be
@@ -117,14 +154,22 @@ export async function registerAttachmentRoutes(
       const file = await req.file({ limits: { fileSize: LIMITS.audioMaxBytes } });
       if (!file) throw errors.badRequest('Expected a multipart file field');
       const data = await file.toBuffer();
-      const uploaded = await svc.uploadAudio(db, storage, req.user.id, req.params.id, data, quota);
+      const replayed = await replay(req.user.id, req.params.id, req.query.id);
+      if (replayed) return reply.status(200).send(replayed);
+      const uploaded = await svc.uploadAudio(db, storage, req.user.id, req.params.id, data, {
+        ...quota,
+        id: req.query.id,
+      });
       const attachment = await markQueued(db, mediaText.engines, uploaded);
+      // Only the request that moved the row to `pending` queues the read: two
+      // attempts of one upload that race past `replay` must not read it twice.
+      const queued = uploaded.textStatus !== 'pending' && attachment.textStatus === 'pending';
       realtime.publishToUsers(
         await contentAudience(db, req.params.id),
         { type: 'attachment.added', payload: { noteId: req.params.id, attachment } },
         originOf(req),
       );
-      if (attachment.textStatus === 'pending') await enqueueText(attachment.id, req.log);
+      if (queued) await enqueueText(attachment.id, req.log);
       return reply.status(201).send(attachment);
     },
   );
@@ -139,7 +184,8 @@ export async function registerAttachmentRoutes(
         description:
           'Attach an arbitrary file (PDF, office document, archive, text). Magic bytes decide the container and the extension names the format.',
         params: zNoteParams,
-        response: { 201: zAttachment },
+        querystring: zUploadQuery,
+        response: uploadResponses,
       },
     },
     async (req, reply) => {
@@ -149,6 +195,8 @@ export async function registerAttachmentRoutes(
       const file = await req.file({ limits: { fileSize: LIMITS.fileMaxBytes } });
       if (!file) throw errors.badRequest('Expected a multipart file field');
       const data = await file.toBuffer();
+      const replayed = await replay(req.user.id, req.params.id, req.query.id);
+      if (replayed) return reply.status(200).send(replayed);
       // The name arrives with the part; there is no separate field to trust.
       const attachment = await svc.uploadFile(
         db,
@@ -157,7 +205,7 @@ export async function registerAttachmentRoutes(
         req.params.id,
         data,
         file.filename ?? '',
-        quota,
+        { ...quota, id: req.query.id },
       );
       realtime.publishToUsers(
         await contentAudience(db, req.params.id),

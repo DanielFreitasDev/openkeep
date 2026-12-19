@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Attachment, FullNote, ImageTextResult, InstanceMeta } from '@openkeep/shared';
+import { newId } from '@openkeep/shared';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { attachments } from '../../src/db/schema/attachments.js';
@@ -190,6 +191,34 @@ describe('media text (OCR + transcription)', () => {
     expect(await search('feijão')).toContain(note.id);
     expect(await search('queij')).toContain(note.id);
     expect(await search('Receipt')).toContain(note.id);
+  });
+
+  it('queues one read per stored upload, however often the same upload is retried', async () => {
+    const note = await createNote({ title: 'Retried upload' });
+    const post = (id: string) => {
+      const { payload, headers } = multipart(fixture('ocr-search.png'), 'x.png', 'image/png');
+      return t.app.inject({
+        method: 'POST',
+        url: `/api/notes/${note.id}/attachments?id=${id}`,
+        headers: { ...headers, cookie: owner },
+        payload,
+      });
+    };
+    queued = [];
+
+    // A retry after a lost response gets the stored row back and queues nothing.
+    const id = newId();
+    expect((await post(id)).statusCode).toBe(201);
+    expect((await post(id)).statusCode).toBe(200);
+    expect(queued).toEqual([id]);
+
+    // Two attempts racing past the replay check still queue one read.
+    queued = [];
+    const raced = newId();
+    const answers = await Promise.all([post(raced), post(raced)]);
+    expect(answers.map((r) => r.statusCode).every((c) => c === 200 || c === 201)).toBe(true);
+    expect(queued).toEqual([raced]);
+    queued = [];
   });
 
   it('never answers another account with the words of a picture it cannot see', async () => {

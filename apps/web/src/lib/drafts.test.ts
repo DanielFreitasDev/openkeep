@@ -1,10 +1,13 @@
 // @vitest-environment happy-dom
+import { contentHash } from '@openkeep/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   clearAckedDraftFields,
+  clearAllDrafts,
   clearComposerDraft,
   clearComposerDraftIfNote,
   clearDraftItems,
+  dropDraftFields,
   listNoteDraftIds,
   readComposerDraft,
   readNoteDraft,
@@ -134,5 +137,63 @@ describe('drafts', () => {
 
   it('clearComposerDraft is a no-op without a draft', () => {
     expect(() => clearComposerDraft()).not.toThrow();
+  });
+
+  describe('bases (DECISIONS #63)', () => {
+    it('records the server version a field was first edited on, and keeps it', () => {
+      saveNoteDraftFields(NOTE_ID, { title: 'a' }, { title: 'server' });
+      saveNoteDraftFields(NOTE_ID, { title: 'ab' }, { title: 'a' });
+      expect(readNoteDraft(NOTE_ID)?.fields.title).toMatchObject({
+        value: 'ab',
+        base: contentHash('server'),
+      });
+    });
+
+    it('moves the base to the acked value when the field was typed again since', () => {
+      saveNoteDraftFields(NOTE_ID, { title: 'a' }, { title: 'server' });
+      vi.setSystemTime(2_000_000);
+      saveNoteDraftFields(NOTE_ID, { title: 'ab' });
+      clearAckedDraftFields(NOTE_ID, { title: 'a' }, 1_500_000, { title: 'a' });
+      expect(readNoteDraft(NOTE_ID)?.fields.title).toMatchObject({
+        value: 'ab',
+        base: contentHash('a'),
+      });
+    });
+
+    it('drops fields a conflict already filed in version history', () => {
+      saveNoteDraftFields(
+        NOTE_ID,
+        { title: 't', bodyHtml: '<p>b</p>' },
+        { title: '', bodyHtml: '' },
+      );
+      dropDraftFields(NOTE_ID, ['bodyHtml']);
+      expect(Object.keys(readNoteDraft(NOTE_ID)?.fields ?? {})).toEqual(['title']);
+      dropDraftFields(NOTE_ID, ['title']);
+      expect(readNoteDraft(NOTE_ID)).toBeNull();
+    });
+
+    it('clearAllDrafts removes every mirror and nothing else', () => {
+      saveNoteDraftFields(NOTE_ID, { title: 'x' });
+      saveComposerDraft({
+        note: {
+          id: NOTE_ID,
+          type: 'text',
+          title: '',
+          bodyHtml: '',
+          items: [],
+          pinned: false,
+          color: 'default',
+          background: 'none',
+        },
+        labelIds: [],
+        reminder: null,
+        invites: [],
+      });
+      localStorage.setItem('openkeep-theme', 'dark');
+      clearAllDrafts();
+      expect(listNoteDraftIds()).toEqual([]);
+      expect(readComposerDraft()).toBeNull();
+      expect(localStorage.getItem('openkeep-theme')).toBe('dark');
+    });
   });
 });

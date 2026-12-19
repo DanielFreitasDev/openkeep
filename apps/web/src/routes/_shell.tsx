@@ -37,7 +37,8 @@ import { useReminderToasts } from '../hooks/use-reminder-toasts.js';
 import { useRetireDarkPromo } from '../hooks/use-tip.js';
 import { useUnsavedGuard } from '../hooks/use-unsaved-guard.js';
 import { setPhoneLayer } from '../lib/layout.js';
-import { sessionQuery, settingsQuery } from '../lib/queries.js';
+import { activateAccount, resolveSession } from '../lib/local-account.js';
+import { settingsQuery } from '../lib/queries.js';
 import { isDarkEffective, useUiStore } from '../stores/ui.js';
 
 // `?note=<id>` opens the editor modal on ANY shell route (deep-linkable;
@@ -65,10 +66,14 @@ const shellSearch = z.object({
 export const Route = createFileRoute('/_shell')({
   validateSearch: shellSearch,
   beforeLoad: async ({ context, location }) => {
-    const session = await context.queryClient.ensureQueryData(sessionQuery);
+    // Offline, the session this browser last confirmed stands in (DECISIONS #63).
+    const session = await resolveSession(context.queryClient);
     if (!session) {
       throw redirect({ to: '/login', search: { redirect: location.href } });
     }
+    // Local data belongs to one account: replay its outbox only once the
+    // session says it is the same one (another account wipes and reloads).
+    await activateAccount(context.queryClient, session.user.id);
     return { session };
   },
   component: ShellLayout,

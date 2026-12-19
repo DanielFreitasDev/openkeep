@@ -56,11 +56,27 @@ const SKIP_REVEALED = {
     response.headers.has('x-openkeep-revealed') ? null : response,
 };
 
-// API reads: network-first with a 3s timeout, cache fallback (offline reads).
+/**
+ * Reads the app keeps in the account's own IndexedDB database (DECISIONS #63)
+ * and must therefore never come from this cache: it is shared by every account
+ * that signs in on this browser, and a stale copy served after a 3 s timeout
+ * would paint over the newer local corpus — offline edits included — that the
+ * page already shows.
+ */
+const LOCAL_FIRST_READS = new Set([
+  '/api/notes',
+  '/api/labels',
+  '/api/settings',
+  '/api/meta',
+  '/api/auth/get-session',
+]);
+
+// Other API reads: network-first with a 3s timeout, cache fallback (offline reads).
 registerRoute(
   (options) =>
     options.url.pathname.startsWith('/api/') &&
     options.request.method === 'GET' &&
+    !LOCAL_FIRST_READS.has(options.url.pathname) &&
     !options.url.pathname.startsWith('/api/ws') &&
     !options.url.pathname.startsWith('/api/attachments/') &&
     !isApiNavigation(options),
