@@ -200,6 +200,27 @@ word counts, public links) turn the extras switch on first.
   to the Trash, and the probes now click only inside the card they located.
 - **CI.** Fourth push: CI, release v1.49.0 and deploy green.
 
+## Batch 8 — menus, pages and empty states (2026-12-19)
+
+- **Verified without changes.** The 1280 and 1920 boards (0.01%, header
+  controls 0.00%), the list view, the hovered card, the card's More menu
+  (Keep's Docs item aside) and the hovered drawer row.
+- **Fixed.** The gear menu flipped to the gear's right edge (Base UI's 5px
+  margin); it now opens from the left edge as Keep's does. An empty composer
+  closed with "Empty note discarded"; Keep closes it silently. Empty pages
+  used Roboto 20px and a centered, darker glyph; Keep's are Google Sans 22px
+  with a 10% glyph 200px under the header or composer.
+- **New.** The Reminders page has Keep's composer, whose note starts with a
+  reminder (the current hour + 3h, or tomorrow at 08:00 past 20:00, read at
+  eight times of day); a reminder alone keeps the note, and Archive appears
+  once there is one. A label's page composes notes with the label and keeps
+  its archived notes under "Archived".
+- **Incident.** Probing that composer on Keep created ten reminder-only
+  notes (a reminder counts as content). They are in Keep's Trash; their ten
+  Google Tasks reminders were not deleted, because that would be permanent,
+  and are left for the maintainer to remove. Evidence `NOTES.md`.
+- **CI.** Fifth push: CI, release v1.50.0 and deploy green.
+
 ## Next
 
 1. One-time tips (ONB-02, PROMO-01).
