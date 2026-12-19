@@ -1,11 +1,11 @@
 import { Dialog } from '@base-ui/react/dialog';
 import type { FullNote } from '@openkeep/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import assignmentSvg from '../../assets/icons/assignment.svg?raw';
 import closeSvg from '../../assets/icons/close.svg?raw';
 import { useExtras } from '../../hooks/use-extras.js';
+import { useHalfPixelSnap } from '../../hooks/use-half-pixel-snap.js';
 import { formatHistoryStamp } from '../../lib/dates.js';
 import { downloadNoteMarkdown } from '../../lib/download-markdown.js';
 import { upsertNote } from '../../lib/note-selectors.js';
@@ -86,24 +86,8 @@ export function VersionHistoryDialog({
   ];
 
   // Keep sizes the dialog to its widest line (the subtitle, so English runs
-  // narrower than Portuguese), centres it and lands it on a half pixel. The
-  // text then rasterizes exactly as Keep's does.
-  const snapToHalfPixel = useCallback((el: HTMLDivElement | null) => {
-    if (!el) return;
-    const snap = () => {
-      el.style.translate = '';
-      const x = el.getBoundingClientRect().x;
-      el.style.translate = `${Math.round(x * 2) / 2 - x}px 0`;
-    };
-    snap();
-    const observer = new ResizeObserver(snap);
-    observer.observe(el);
-    window.addEventListener('resize', snap);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', snap);
-    };
-  }, []);
+  // narrower than Portuguese), centres it and lands it on a half pixel.
+  const snapToHalfPixel = useHalfPixelSnap();
 
   const textButton =
     'h-9 flex-none rounded font-display font-medium text-sm leading-5 tracking-[0.25px] outline-none hover:bg-(--k-hover) focus-visible:bg-(--k-hover)';

@@ -3,6 +3,7 @@ import { SHORTCUTS } from '@openkeep/shared';
 import { useTranslation } from 'react-i18next';
 import closeSvg from '../../assets/icons/close.svg?raw';
 import { useExtras } from '../../hooks/use-extras.js';
+import { useHalfPixelSnap } from '../../hooks/use-half-pixel-snap.js';
 import { useKeyScope } from '../../hooks/use-key-scope.js';
 import { useUiStore } from '../../stores/ui.js';
 import { Icon } from '../Icon.js';
@@ -81,6 +82,8 @@ const EMPTY_DIALOG_BINDINGS: Record<string, (e: KeyboardEvent) => void> = {};
  */
 export function ShortcutsDialog() {
   const { t } = useTranslation('shortcuts');
+  // Keep sizes the dialog to its table and lands it on a half pixel.
+  const snapToHalfPixel = useHalfPixelSnap();
   const extras = useExtras();
   const activeDialog = useUiStore((s) => s.activeDialog);
   const setActiveDialog = useUiStore((s) => s.setActiveDialog);
@@ -102,7 +105,10 @@ export function ShortcutsDialog() {
     <Dialog.Root open onOpenChange={(o) => !o && setActiveDialog(null)}>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-(--k-dialog-scrim)" />
-        <Dialog.Popup className="fixed top-[max(16px,calc((100%-600px)/2))] left-[round(calc((100%-min(685px,100%-32px))/2),1px)] z-50 flex h-[min(600px,calc(100%-32px))] w-[min(685px,calc(100%-32px))] flex-col rounded-lg bg-(--k-dialog-bg) py-[25px] shadow-(--elevation-3) outline-none">
+        <Dialog.Popup
+          ref={snapToHalfPixel}
+          className="fixed inset-x-0 top-[max(16px,calc((100%-600px)/2))] z-50 mx-auto flex h-[min(600px,calc(100%-32px))] w-max max-w-[calc(100%-32px)] flex-col rounded-lg bg-(--k-dialog-bg) py-[25px] shadow-(--elevation-3) outline-none"
+        >
           <Dialog.Close
             aria-label={t('common:close')}
             data-tooltip={t('common:close')}
