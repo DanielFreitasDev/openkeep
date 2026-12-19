@@ -101,10 +101,30 @@ absolute pin covered the recording bar's Stop button (it now hangs in the
 title row). Specs for OpenKeep-only controls (file attachments, recording,
 word counts, public links) turn the extras switch on first.
 
+## Batch 3 — CI gate, palette and tooltips (2026-12-18)
+
+- **CI audit gate.** `main` was red on `pnpm audit --prod --audit-level high`
+  (46 high, 3 critical) before this work began. Upgrades within each line
+  cleared all but three better-auth advisories, which need plugins OpenKeep
+  does not enable and are fixed only in 1.7, where the MCP plugin moved to a
+  new OAuth provider. They are recorded as reviewed (DECISIONS.md #40), and a
+  test fails if any of those plugins' endpoints appears.
+- **Palette.** Rebuilt from Keep's own stylesheet rules and a 1440×900
+  capture: same box (244,675 452×105), swatch rings, purple selection badge,
+  default glyphs, names and row labels, placement (button.x − 110, 5px over
+  the button, shifted not flipped) and 218ms fade. The background previews
+  stay OpenKeep's own art on a theme tint (declared).
+- **Tooltips.** `rgba(60,64,67,.9)` bubble with no shadow, Roboto 12/16 at
+  0.3px, gap 0, whole-pixel placement: 0.56% of pixels above 40/255.
+- **Measured for the next batch.** Reminder menu (square, "Lembrar depois",
+  weekday times, clock glyph) and the collaborator dialog. Keep's dialog shows
+  the owner's name and address: that row is masked in every capture.
+
 ## Next
 
-1. Hover/pressed states of the card toolbar, card select and menus; the
-   composer's expanded state (text and list) and the snackbars.
+1. Reminder menu and collaborator dialog (REM-01, SHARE-01); card toolbar
+   pressed states, card select and the snackbars; the composer's expanded
+   state (text and list).
 2. Gate the remaining OpenKeep-only features behind the extras switch.
 3. Narrow widths: Keep web shows its desktop layout squeezed (rail sidebar,
    full-width single column, horizontal overflow at 390px) — replace the
