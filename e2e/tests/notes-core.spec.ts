@@ -152,7 +152,8 @@ test('editor autosave survives reload', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
-test('version history: first edit is recorded and restorable from the card menu', async ({
+test("version history: Keep's list to download; restoring is an OpenKeep extra", async ({
+  context,
   page,
 }) => {
   await composeNote(page, { title: 'Versioned', body: 'original text' });
@@ -165,20 +166,29 @@ test('version history: first edit is recorded and restorable from the card menu'
   await page.waitForTimeout(900); // > 500ms debounce + request
   await page.keyboard.press('Escape');
 
-  // The entry is reachable from the collapsed card, not only from the editor.
-  await cardRootByTitle(page, 'Versioned').hover();
-  await cardRootByTitle(page, 'Versioned')
-    .getByRole('button', { name: 'More', exact: true })
-    .click();
-  await page.getByRole('menuitem', { name: 'Version history' }).click();
+  const openHistory = async () => {
+    // The entry is reachable from the collapsed card, not only from the editor.
+    await cardRootByTitle(page, 'Versioned').hover();
+    await cardRootByTitle(page, 'Versioned')
+      .getByRole('button', { name: 'More', exact: true })
+      .click();
+    await page.getByRole('menuitem', { name: 'Version history' }).click();
+    return page.getByRole('dialog').filter({ hasText: 'Version history' });
+  };
 
-  const dialog = page.getByRole('dialog').filter({ hasText: 'Version history' });
-  const entry = dialog.getByRole('button', { name: 'Restore' }).first();
-  await expect(entry).toBeVisible();
-  // Stamped down to the second (e.g. "…, 9:41:07 AM").
-  await expect(dialog.getByText(/\d{1,2}:\d{2}:\d{2}/)).toBeVisible();
+  // Keep's dialog: the note as it is now, then the earlier state; each downloads.
+  let dialog = await openHistory();
+  await expect(dialog.getByText('Current version')).toBeVisible();
+  await expect(dialog.getByText('Download', { exact: true })).toHaveCount(2);
+  await expect(dialog.getByRole('button', { name: 'Restore' })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(dialog).toHaveCount(0);
 
-  await entry.click();
+  // With OpenKeep extras an earlier version can be restored.
+  await enableExtras(context);
+  await page.reload();
+  dialog = await openHistory();
+  await dialog.getByRole('button', { name: 'Restore' }).first().click();
   await expect(page.getByText('original text', { exact: true })).toBeVisible();
 });
 

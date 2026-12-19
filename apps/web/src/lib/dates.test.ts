@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { formatCreatedTooltip, formatEdited, formatReminderTime } from './dates.js';
+import {
+  formatCreatedTooltip,
+  formatEdited,
+  formatHistoryStamp,
+  formatReminderTime,
+} from './dates.js';
 
 /** Frozen clock: Tue 2026-07-28 15:00 local. */
 const NOW = new Date(2026, 6, 28, 15, 0, 0);
@@ -64,5 +69,16 @@ describe('formatCreatedTooltip', () => {
     expect(formatCreatedTooltip(iso(yesterday), 'pt-BR')).toBe('Criação: ontem, 19:11');
     const march = new Date(2026, 2, 14, 10, 0);
     expect(formatCreatedTooltip(iso(march), 'pt-BR')).toBe('Criação: 14 mar');
+  });
+});
+
+describe('formatHistoryStamp', () => {
+  it("stamps versions the way Keep's history does, absolute even for yesterday", () => {
+    const yesterday = new Date(2026, 6, 27, 20, 14);
+    expect(formatHistoryStamp(iso(yesterday), 'pt-BR')).toBe('27 de jul., 20:14');
+    expect(formatHistoryStamp(iso(yesterday), 'en')).toBe('Jul 27, 8:14 PM');
+    expect(formatHistoryStamp(iso(new Date(2025, 11, 18, 9, 5)), 'pt-BR')).toBe(
+      '18 de dez. de 2025, 09:05',
+    );
   });
 });

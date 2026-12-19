@@ -609,7 +609,7 @@ export const NoteCard = memo(function NoteCard({
 
       {showVersions && (
         <VersionHistoryDialog
-          noteId={note.id}
+          note={note}
           open={showVersions}
           onOpenChange={setShowVersions}
           canRestore={canEdit}

@@ -25,6 +25,22 @@ export function formatReminderTime(iso: string, lang: string): string {
   return format(date, 'd MMM yyyy, p', { locale });
 }
 
+/**
+ * Keep's version-history stamp: day, month and time, always absolute —
+ * "18 de dez., 20:14"; the year joins once it is not this one.
+ */
+export function formatHistoryStamp(iso: string, lang: string): string {
+  const date = new Date(iso);
+  const locale = localeFor(lang);
+  const sameYear = isSameYear(date, new Date());
+  if (lang.startsWith('pt')) {
+    return format(date, sameYear ? "d 'de' MMM'.', HH:mm" : "d 'de' MMM'.' 'de' yyyy, HH:mm", {
+      locale,
+    });
+  }
+  return format(date, sameYear ? 'MMM d, h:mm a' : 'MMM d, yyyy, h:mm a', { locale });
+}
+
 /** Version history stamp: full date down to the second, so entries never tie. */
 export function formatVersionStamp(iso: string, lang: string): string {
   const date = new Date(iso);
