@@ -72,6 +72,7 @@
   "storageFull": "Seu armazenamento está cheio. Exclua anexos ou esvazie a lixeira para liberar espaço.",
   "storageFullOf": "Seu armazenamento está cheio ({{quota}}). Exclua anexos ou esvazie a lixeira para liberar espaço.",
   "selectNote": "Selecionar nota",
+  "selectPinnedNote": "Selecionar nota fixada",
   "deselectNote": "Desmarcar nota",
   "clearSelection": "Limpar seleção",
   "selectedCount_one": "{{count}} nota selecionada",

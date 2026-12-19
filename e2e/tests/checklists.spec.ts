@@ -346,7 +346,7 @@ test('settings dialog toggles move-checked behavior', async ({ page }) => {
   await expect(dialog.getByText('Settings')).toBeVisible();
 
   const moveChecked = dialog.getByRole('checkbox', {
-    name: 'Move checked items to bottom of list',
+    name: 'Move checked items to bottom',
   });
   await expect(moveChecked).toBeChecked();
   await moveChecked.uncheck();

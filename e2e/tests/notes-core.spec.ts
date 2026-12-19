@@ -184,7 +184,7 @@ test('colors apply on card in light AND dark themes', async ({ page }) => {
   await cardRootByTitle(page, 'Colorful')
     .getByRole('button', { name: 'Background options' })
     .click();
-  await page.getByRole('radio', { name: 'Red' }).click();
+  await page.getByRole('radio', { name: 'Coral' }).click();
   await page.keyboard.press('Escape');
 
   const card = cardRootByTitle(page, 'Colorful').locator('> div').first();

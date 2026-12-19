@@ -1,7 +1,7 @@
 {
   "banner_one": "As notas na Lixeira são excluídas após {{count}} dia.",
   "banner_other": "As notas na Lixeira são excluídas após {{count}} dias.",
-  "emptyTrashAction": "Esvaziar Lixeira",
+  "emptyTrashAction": "Esvaziar lixeira",
   "noteInTrash": "Nota na Lixeira",
   "restore": "Restaurar",
   "deleteForever": "Excluir definitivamente",

@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { resources } from './index.js';
+
+/**
+ * Wording read off keep.google.com with the account set to each language
+ * (December 2026). Keep renamed its English note colours and keeps some
+ * accessible names apart from the visible ones; these are the strings that
+ * had drifted, pinned so they do not drift again.
+ */
+const KEEP: Record<string, [en: string, pt: string]> = {
+  'notes:color_coral': ['Coral', 'Vermelho'],
+  'notes:color_peach': ['Peach', 'Laranja'],
+  'notes:color_sand': ['Sand', 'Amarelo'],
+  'notes:color_mint': ['Mint', 'Verde'],
+  'notes:color_sage': ['Sage', 'Verde-azulado'],
+  'notes:color_fog': ['Fog', 'Azul'],
+  'notes:color_storm': ['Storm', 'Azul-escuro'],
+  'notes:color_dusk': ['Dusk', 'Roxo'],
+  'notes:color_blossom': ['Blossom', 'Rosa'],
+  'notes:color_clay': ['Clay', 'Marrom'],
+  'notes:color_chalk': ['Chalk', 'Cinza'],
+  'notes:paletteLabel': [
+    'Background options. Select to change note color or add background.',
+    'Opções de plano de fundo. Selecione para mudar a cor da nota ou adicionar um plano de fundo.',
+  ],
+  'notes:colorGroup': [
+    '1 of 2: Color: 12 options. Select to add note color.',
+    '1 de 2: cor: 12 opções. Selecione para adicionar uma cor à nota.',
+  ],
+  'notes:backgroundGroup': [
+    '2 of 2: Background: 10 options. Select to add note background.',
+    '2 de 2: plano de fundo: 10 opções. Selecione para adicionar um plano de fundo à nota.',
+  ],
+  'notes:selectNote': ['Select note', 'Selecionar nota'],
+  'notes:selectPinnedNote': ['Select pinned note', 'Selecionar nota fixada'],
+  'settings:notesAndLists': ['Notes and Lists', 'Notas e listas'],
+  'settings:moveChecked': [
+    'Move checked items to bottom',
+    'Mover os itens marcados para o fim da lista',
+  ],
+  'shell:goBack': ['Go back', 'Voltar'],
+  'shell:editLabels': ['Edit labels', 'Editar marcadores'],
+  'shell:editLabelsTip': ['Edit Labels', 'Editar marcadores'],
+  'shell:navArchive': ['Archive', 'Arquivo'],
+  'shell:navArchiveTip': ['Archive', 'Arquivadas'],
+  'shell:searchLabel': ['Search', 'Pesquisa'],
+  'shell:searchPlaceholder': ['Search', 'Pesquisar'],
+  'sharing:emailPlaceholder': [
+    'Person or email to share with',
+    'Pessoa ou e-mail para compartilhamento',
+  ],
+  'trash:emptyTrashAction': ['Empty Trash', 'Esvaziar lixeira'],
+};
+
+function lookup(lang: 'en' | 'pt-BR', id: string): unknown {
+  const [ns, key] = id.split(':') as [string, string];
+  const table = (resources[lang] as unknown as Record<string, Record<string, unknown>>)[ns];
+  return table?.[key];
+}
+
+describe('Keep wording', () => {
+  for (const [id, [en, pt]] of Object.entries(KEEP)) {
+    it(`${id} reads as Keep's`, () => {
+      expect(lookup('en', id)).toBe(en);
+      expect(lookup('pt-BR', id)).toBe(pt);
+    });
+  }
+});

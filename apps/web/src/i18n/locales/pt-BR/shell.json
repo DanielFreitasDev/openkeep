@@ -42,5 +42,9 @@
   "help": "Ajuda",
   "appDownloads": "Downloads do app",
   "openkeepExtras": "Recursos extras do OpenKeep",
-  "openSourceLicenses": "Licenças de código aberto"
+  "openSourceLicenses": "Licenças de código aberto",
+  "goBack": "Voltar",
+  "editLabelsTip": "Editar marcadores",
+  "navArchiveTip": "Arquivadas",
+  "searchLabel": "Pesquisa"
 }

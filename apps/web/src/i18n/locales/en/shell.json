@@ -42,5 +42,9 @@
   "help": "Help",
   "appDownloads": "App downloads",
   "openkeepExtras": "OpenKeep extras",
-  "openSourceLicenses": "Open-source licenses"
+  "openSourceLicenses": "Open-source licenses",
+  "goBack": "Go back",
+  "editLabelsTip": "Edit Labels",
+  "navArchiveTip": "Archive",
+  "searchLabel": "Search"
 }

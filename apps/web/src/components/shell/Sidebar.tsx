@@ -32,12 +32,14 @@ interface NavItem {
   to: string;
   svg: string;
   labelKey: string;
+  /** Keep names some rows differently in their tooltip and label ("Arquivadas"). */
+  tipKey?: string;
 }
 
 const NAV_ITEMS: NavItem[] = [
   { to: '/', svg: lightbulbSvg, labelKey: 'navNotes' },
   { to: '/reminders', svg: notificationsSvg, labelKey: 'navReminders' },
-  { to: '/archive', svg: archiveSvg, labelKey: 'navArchive' },
+  { to: '/archive', svg: archiveSvg, labelKey: 'navArchive', tipKey: 'navArchiveTip' },
   { to: '/trash', svg: deleteSvg, labelKey: 'navTrash' },
 ];
 
@@ -179,7 +181,8 @@ export function Sidebar() {
             to={item.to}
             activeOptions={{ exact: item.to === '/' }}
             className={itemClass(expanded)}
-            data-tooltip={railTips ? t(item.labelKey) : undefined}
+            aria-label={item.tipKey ? t(item.tipKey) : undefined}
+            data-tooltip={railTips ? t(item.tipKey ?? item.labelKey) : undefined}
             onClick={closeDrawer}
             activeProps={{
               className: 'bg-accent-container hover:bg-accent-container',
@@ -265,7 +268,8 @@ export function Sidebar() {
           // `w-full` only while expanded: on the rail it would beat the item's
           // own `w-12` and push the icon off the column the links sit on.
           className={`${expanded ? 'max-md:w-[calc(100%-1.5rem)] md:w-full' : ''} ${itemClass(expanded)}`}
-          data-tooltip={railTips ? t('editLabels') : undefined}
+          aria-label={t('editLabelsTip')}
+          data-tooltip={railTips ? t('editLabelsTip') : undefined}
         >
           {navIcon(editSvg)}
           {navText(t('editLabels'))}
@@ -304,7 +308,8 @@ export function Sidebar() {
             to={item.to}
             activeOptions={{ exact: item.to === '/' }}
             className={itemClass(expanded)}
-            data-tooltip={railTips ? t(item.labelKey) : undefined}
+            aria-label={item.tipKey ? t(item.tipKey) : undefined}
+            data-tooltip={railTips ? t(item.tipKey ?? item.labelKey) : undefined}
             onClick={closeDrawer}
             activeProps={{
               className: 'bg-accent-container hover:bg-accent-container',

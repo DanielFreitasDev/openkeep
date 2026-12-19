@@ -92,6 +92,12 @@ export const NoteCard = memo(function NoteCard({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const toggleSelect = useSelectionStore((s) => s.toggle);
   const isSelected = useSelectionStore((s) => s.selected.has(note.id));
+  // Keep tells a pinned note's mark apart ("Select pinned note").
+  const selectLabel = isSelected
+    ? t('deselectNote')
+    : note.pinned
+      ? t('selectPinnedNote')
+      : t('selectNote');
   const selectionActive = useSelectionStore((s) => s.selected.size > 0);
   const isFocused = useUiStore((s) => s.focusedNoteId === note.id);
   const setFocusedNoteId = useUiStore((s) => s.setFocusedNoteId);
@@ -206,8 +212,8 @@ export const NoteCard = memo(function NoteCard({
         // check reads grey).
         <button
           type="button"
-          aria-label={isSelected ? t('deselectNote') : t('selectNote')}
-          data-tooltip={isSelected ? t('deselectNote') : t('selectNote')}
+          aria-label={selectLabel}
+          data-tooltip={selectLabel}
           style={{
             backgroundColor: isSelected
               ? 'var(--k-select-mark-selected)'

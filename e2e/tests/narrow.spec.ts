@@ -87,7 +87,7 @@ test('the search icon leads to the search page, then opens the field there', asy
   await expect(cardByTitle(page, 'Narrow note')).toBeVisible();
 
   // The back arrow folds the field again and stays on the search page.
-  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'Go back', exact: true }).click();
   await expect(field).toBeHidden();
   await expect(icon).toBeVisible();
   await expect(page).toHaveURL(/\/search/);

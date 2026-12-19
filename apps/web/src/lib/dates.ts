@@ -40,8 +40,8 @@ export function formatSearchDay(day: string, lang: string): string {
 }
 
 export function formatCreatedTooltip(iso: string, lang: string): string {
-  const date = new Date(iso);
-  const locale = localeFor(lang);
-  const label = lang.startsWith('pt') ? 'Criada em' : 'Created';
-  return `${label} ${format(date, 'PPp', { locale })}`;
+  // Keep stamps creation the way it stamps edits: "Created yesterday,
+  // 7:11 PM", "Criação: ontem, 19:11".
+  const stamp = formatEdited(iso, lang);
+  return lang.startsWith('pt') ? `Criação: ${stamp}` : `Created ${stamp}`;
 }

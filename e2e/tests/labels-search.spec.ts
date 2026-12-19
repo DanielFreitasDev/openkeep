@@ -80,7 +80,7 @@ test('search: live text, color filter, archive grouping, no-results', async ({ p
   await cardRootByTitle(page, 'Coral colored')
     .getByRole('button', { name: 'Background options' })
     .click();
-  await page.getByRole('radio', { name: 'Red' }).click();
+  await page.getByRole('radio', { name: 'Coral' }).click();
   await page.keyboard.press('Escape');
 
   // Archive the third.
@@ -104,7 +104,7 @@ test('search: live text, color filter, archive grouping, no-results', async ({ p
 
   // Combine with color filter → no banana+coral notes.
   await page.getByRole('textbox', { name: 'Search' }).fill('');
-  await page.getByRole('button', { name: 'Red', exact: true }).click();
+  await page.getByRole('button', { name: 'Coral', exact: true }).click();
   await expect(cardByTitle(page, 'Coral colored')).toBeVisible();
   await page.getByRole('textbox', { name: 'Search' }).fill('banana');
   await expect(page.getByText('No matching results.')).toBeVisible();
@@ -237,7 +237,7 @@ test('labels carry a colour and an emoji, and the manual order is draggable', as
 
   // Colour + emoji for the first one.
   await page.getByRole('button', { name: 'Colour and emoji for Zebra' }).click();
-  await page.getByRole('button', { name: 'Green', exact: true }).click();
+  await page.getByRole('button', { name: 'Mint', exact: true }).click();
   await page.getByRole('button', { name: '⭐', exact: true }).click();
   await page.keyboard.press('Escape');
 

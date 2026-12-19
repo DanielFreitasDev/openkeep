@@ -58,9 +58,11 @@ describe('formatReminderTime', () => {
 });
 
 describe('formatCreatedTooltip', () => {
-  it('localizes the label and the full date', () => {
-    const created = new Date(2026, 6, 1, 14, 30);
-    expect(formatCreatedTooltip(iso(created), 'en')).toMatch(/^Created Jul 1, 2026/);
-    expect(formatCreatedTooltip(iso(created), 'pt-BR')).toMatch(/^Criada em 1 jul 2026/);
+  it('stamps creation the way Keep stamps edits', () => {
+    const yesterday = new Date(2026, 6, 27, 19, 11);
+    expect(formatCreatedTooltip(iso(yesterday), 'en')).toBe('Created yesterday, 7:11 PM');
+    expect(formatCreatedTooltip(iso(yesterday), 'pt-BR')).toBe('Criação: ontem, 19:11');
+    const march = new Date(2026, 2, 14, 10, 0);
+    expect(formatCreatedTooltip(iso(march), 'pt-BR')).toBe('Criação: 14 mar');
   });
 });

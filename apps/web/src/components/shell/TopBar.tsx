@@ -159,8 +159,8 @@ export function TopBar() {
               <div className="search-elevated relative h-12 max-w-[722px] overflow-hidden rounded-lg border border-transparent bg-(--k-search-bg) transition-[background] duration-100 ease-in">
                 <button
                   type="button"
-                  aria-label={t('searchPlaceholder')}
-                  data-tooltip={t('searchPlaceholder')}
+                  aria-label={t('searchLabel')}
+                  data-tooltip={t('searchLabel')}
                   className="absolute top-0 left-0 flex h-[46px] w-14 items-center justify-center px-[5px] text-(--k-icon) outline-none [&:focus-visible_.msym]:bg-(--k-hover) [&:hover_.msym]:bg-(--k-hover)"
                   onClick={() => goSearch(searchValue)}
                 >
@@ -170,7 +170,7 @@ export function TopBar() {
                   type="text"
                   value={searchValue}
                   placeholder={t('searchPlaceholder')}
-                  aria-label={t('searchPlaceholder')}
+                  aria-label={t('searchLabel')}
                   enterKeyHint="search"
                   className="ml-14 h-[46px] w-[calc(100%-56px)] min-w-0 bg-transparent py-[11px] pr-12 font-display text-(--k-search-text) text-base outline-none placeholder:text-(--k-icon)"
                   onFocus={() => {
@@ -205,8 +205,8 @@ export function TopBar() {
               <div className="ml-auto hidden h-12 w-11 flex-none border border-transparent @max-[796px]/topbar:block">
                 <button
                   type="button"
-                  aria-label={t('searchPlaceholder')}
-                  data-tooltip={t('searchPlaceholder')}
+                  aria-label={t('searchLabel')}
+                  data-tooltip={t('searchLabel')}
                   className="flex h-[46px] w-[42px] text-(--k-icon) outline-none [&:focus-visible_.msym]:bg-(--k-hover) [&:hover_.msym]:bg-(--k-hover)"
                   onClick={() => (onSearchRoute ? setFieldOpen(true) : goSearch(''))}
                 >
@@ -330,8 +330,8 @@ function NarrowSearchField({
     <search className="relative -top-px -ml-px flex h-12 min-w-0 flex-1 rounded-lg border border-transparent bg-(--k-search-open-bg) shadow-(--k-search-raised) @min-[796px]/topbar:hidden">
       <button
         type="button"
-        aria-label={t('common:back')}
-        data-tooltip={t('common:back')}
+        aria-label={t('goBack')}
+        data-tooltip={t('goBack')}
         className={`${buttonClass} left-0`}
         onClick={onBack}
       >
@@ -341,7 +341,7 @@ function NarrowSearchField({
         type="text"
         value={value}
         placeholder={t('searchPlaceholder')}
-        aria-label={t('searchPlaceholder')}
+        aria-label={t('searchLabel')}
         enterKeyHint="search"
         // biome-ignore lint/a11y/noAutofocus: the field opens because it was asked for; typing goes straight in (Keep)
         autoFocus

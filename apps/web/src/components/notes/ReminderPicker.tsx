@@ -254,8 +254,8 @@ function ReminderPick({
     <div className="relative w-[300px] bg-(--k-menu-bg) text-left font-sans shadow-(--k-menu-shadow)">
       <button
         type="button"
-        aria-label={t('common:back')}
-        data-tooltip={t('common:back')}
+        aria-label={t('shell:goBack')}
+        data-tooltip={t('shell:goBack')}
         onClick={onBack}
         className="absolute top-[10px] left-[10px] flex h-[26px] w-[26px] items-center justify-center rounded-full text-(--k-glyph) opacity-54 outline-none hover:opacity-87 focus-visible:bg-(--k-hover-strong)"
       >
