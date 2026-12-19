@@ -68,6 +68,8 @@
   --k-snackbar-action: #ffbb00;
   --k-select-mark-selected: #6f6f6f;
   /* Keep's reminder menu. */
+  --k-header-raised:
+    0 4px 5px 0 rgba(0, 0, 0, 0.14), 0 1px 10px 0 rgba(0, 0, 0, 0.12), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
   --k-reminder-border: rgba(0, 0, 0, 0.2);
   --k-reminder-title: #202124;
   --k-reminder-item: #3c4043;
@@ -185,6 +187,8 @@
   --k-snackbar-text: #fff;
   --k-snackbar-action: #ffbb00;
   --k-select-mark-selected: #9aa0a6;
+  --k-header-raised:
+    0 4px 5px 0 rgba(0, 0, 0, 0.14), 0 1px 10px 0 rgba(0, 0, 0, 0.12), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
   --k-reminder-border: rgba(255, 255, 255, 0.2);
   --k-reminder-title: #e8eaed;
   --k-reminder-item: #e8eaed;

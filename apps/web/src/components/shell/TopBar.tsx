@@ -25,6 +25,17 @@ import { SortMenu } from './SortMenu.js';
 export function TopBar() {
   const { t } = useTranslation('shell');
   const selecting = useSelectionStore((s) => s.selected.size > 0);
+  // Keep's header trades its hairline for a raised shadow once the page scrolls.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () =>
+      setScrolled(
+        Math.max(window.scrollY, document.documentElement.scrollTop, document.body.scrollTop) > 0,
+      );
+    onScroll();
+    window.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => window.removeEventListener('scroll', onScroll, { capture: true });
+  }, []);
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
   const setDrawerOpen = useUiStore((s) => s.setMobileDrawerOpen);
   const queryClient = useQueryClient();
@@ -94,9 +105,11 @@ export function TopBar() {
           as in Keep. Leaving the header painted underneath would also force
           the bar's text off subpixel antialiasing (an overlapped layer). */}
       <header
-        className={`fixed inset-x-0 top-0 z-30 hidden h-(--topbar-h) bg-surface shadow-[inset_0_-1px_0_0_var(--outline-variant)] ${
-          selecting ? '' : 'md:block'
-        }`}
+        className={`fixed inset-x-0 top-0 z-30 hidden h-(--topbar-h) bg-surface ${
+          scrolled
+            ? 'shadow-(--k-header-raised)'
+            : 'shadow-[inset_0_-1px_0_0_var(--outline-variant)]'
+        } ${selecting ? '' : 'md:block'}`}
       >
         <div className="flex h-full justify-between p-2">
           <div className="flex w-[232px] shrink-0 items-center pr-[25px]">
