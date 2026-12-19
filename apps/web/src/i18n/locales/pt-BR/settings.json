@@ -1,9 +1,9 @@
 {
   "title": "Configurações",
   "notesAndLists": "Notas e listas",
-  "addToBottom": "Adicionar novos itens ao final",
-  "moveChecked": "Mover itens marcados para o fim da lista",
-  "richPreviews": "Exibir visualizações avançadas de links",
+  "addToBottom": "Adicionar novos itens ao fim da lista",
+  "moveChecked": "Mover os itens marcados para o fim da lista",
+  "richPreviews": "Exibir visualizações de links avançadas",
   "themeLabel": "Tema",
   "themeSystem": "Seguir o sistema",
   "themeLight": "Claro",

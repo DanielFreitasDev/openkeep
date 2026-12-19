@@ -105,9 +105,10 @@ test('a PIN unlocks in place of the password, and Lock now closes the curtain ag
   await settings.getByRole('button', { name: 'Set a PIN' }).click();
   await settings.getByLabel('Account password').fill(PASSWORD);
   await settings.getByLabel('PIN (4 to 8 digits)').fill('2468');
-  await settings.getByRole('button', { name: 'Save' }).click();
+  // The PIN form's Save comes before the dialog's own (Keep's Cancel/Save).
+  await settings.getByRole('button', { name: 'Save' }).first().click();
   await expect(settings.getByRole('button', { name: 'Change PIN' })).toBeVisible();
-  await settings.getByRole('button', { name: 'Done' }).click();
+  await settings.getByRole('button', { name: 'Cancel' }).click();
 
   await protectedCard(page).click();
   const prompt = page.getByRole('dialog');
@@ -125,7 +126,7 @@ test('a PIN unlocks in place of the password, and Lock now closes the curtain ag
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('menuitem', { name: 'Settings' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Lock now' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
 
   await expect(cardByTitle(page, 'Diary')).toHaveCount(0);
   await expect(protectedCard(page)).toBeVisible();

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { cardByTitle, composeNote, signUpFreshUser } from './helpers.js';
+import { cardByTitle, composeNote, enableExtras, signUpFreshUser } from './helpers.js';
 
 // 1x1 red PNG.
 const PNG = Buffer.from(
@@ -16,6 +16,8 @@ const PNG = Buffer.from(
  */
 test('Settings reports storage, and an upload moves the number', async ({ context, page }) => {
   await signUpFreshUser(context);
+  // The storage line in Settings is an OpenKeep extra.
+  await enableExtras(context);
   await page.goto('/');
   await expect(page.getByLabel('Take a note…')).toBeVisible();
 

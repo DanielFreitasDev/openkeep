@@ -350,7 +350,8 @@ test('settings dialog toggles move-checked behavior', async ({ page }) => {
   });
   await expect(moveChecked).toBeChecked();
   await moveChecked.uncheck();
-  await dialog.getByRole('button', { name: 'Done' }).click();
+  // Keep applies nothing until Save.
+  await dialog.getByRole('button', { name: 'Save' }).click();
 
   // With the setting off, checked items stay inline (no Completed section).
   await page.getByRole('button', { name: 'New list' }).click();
@@ -452,4 +453,31 @@ test('hiding checkboxes and choosing Delete drops the ticked items', async ({ pa
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(cardRootByTitle(page, 'Drop ticked').getByRole('checkbox')).toHaveCount(0);
   await expect(cardByTitle(page, 'Drop ticked').locator('.note-body p')).toHaveText(['keep me']);
+});
+
+test('settings apply on Save and Cancel throws the changes away, as in Keep', async ({ page }) => {
+  const open = async () => {
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('menuitem', { name: 'Settings' }).click();
+    return page.getByRole('dialog');
+  };
+  let dialog = await open();
+  const addToBottom = () => dialog.getByRole('checkbox', { name: 'Add new items to the bottom' });
+  await expect(addToBottom()).toBeChecked();
+  await addToBottom().click();
+  await expect(addToBottom()).not.toBeChecked();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+  dialog = await open();
+  await expect(addToBottom()).toBeChecked();
+  await addToBottom().click();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+
+  dialog = await open();
+  await expect(addToBottom()).not.toBeChecked();
+  // Keep's list of boxes, and none of OpenKeep's own sections without extras.
+  await expect(dialog.getByRole('checkbox', { name: 'Enable dark theme' })).toBeVisible();
+  await expect(dialog.getByText('Danger zone')).toHaveCount(0);
+  await expect(dialog.getByText('Reminder defaults')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
 });

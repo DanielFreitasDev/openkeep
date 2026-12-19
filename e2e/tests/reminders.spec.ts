@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { cardByTitle, cardRootByTitle, composeNote, signUpFreshUser } from './helpers.js';
+import {
+  cardByTitle,
+  cardRootByTitle,
+  composeNote,
+  enableExtras,
+  signUpFreshUser,
+} from './helpers.js';
 
 test.beforeEach(async ({ context, page }) => {
   await signUpFreshUser(context);
@@ -58,9 +64,13 @@ test('custom date & time with recurrence shows recurring chip in editor', async 
 });
 
 test('calendar feed: create the link, it serves the reminder, revoking kills it', async ({
+  context,
   page,
   playwright,
 }) => {
+  // The calendar feed is an OpenKeep extra.
+  await enableExtras(context);
+  await page.reload();
   await composeNote(page, { title: 'Dentist', body: 'bring the card' });
   await cardRootByTitle(page, 'Dentist').hover();
   await cardRootByTitle(page, 'Dentist').getByRole('button', { name: 'Remind me' }).click();

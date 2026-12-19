@@ -86,9 +86,9 @@ test('axe: grid, editor, search, settings and trash pass in light and dark', asy
 
     await page.getByRole('button', { name: 'Settings' }).click();
     await page.getByRole('menuitem', { name: 'Settings' }).click();
-    await expect(page.getByRole('button', { name: 'Done' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Save' })).toBeVisible();
     await expectNoSeriousViolations(page, `settings ${theme}`);
-    await page.getByRole('button', { name: 'Done' }).click();
+    await page.getByRole('button', { name: 'Cancel' }).click();
 
     await page.getByRole('link', { name: 'Trash' }).click();
     await expect(page.getByText(/Notes in Trash are deleted/)).toBeVisible();
