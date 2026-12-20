@@ -208,4 +208,53 @@ class SyncTest {
         )
         assertFalse(restored.db.pending().any { it.local.id == draft.id })
     }
+
+    @Test
+    fun preserveBothChecklistEditsAndRejectStaleDecision(): Unit = runBlocking {
+        val a = login()
+        val n = newNote(true).put("title", "Conflict " + UUID.randomUUID().toString().take(8))
+        val item =
+            obj(
+                "id" to UUID.randomUUID().toString(),
+                "text" to "Tea",
+                "checked" to false,
+                "indent" to 0,
+            )
+        a.db.save(n.put("items", JSONArray().put(item)))
+        a.sync()
+        val path = "/api/notes/" + n.id
+        fun read(id: String) =
+            JSONObject(a.request("GET", "/api/notes/$id")).rows("items").single().getString("text")
+        val local = a.db.notes().single { it.id == n.id }
+        val row = local.rows("items").single()
+        row.put("text", "Green tea")
+        a.db.save(local)
+        a.request("PATCH", "$path/items/" + row.id, obj("text" to "Black tea"))
+        suspend fun conflict(): ChecklistConflict {
+            try {
+                a.sync()
+            } catch (e: ChecklistConflict) {
+                assertEquals(n.id, e.change.local.id)
+                return e
+            }
+            error("Expected a conflict")
+        }
+        val first = conflict()
+        assertEquals("Black tea", read(n.id))
+        row.put("text", "White tea")
+        a.db.save(local)
+        try {
+            a.keepBoth(first)
+            fail("An outdated decision must not replace a newer edit")
+        } catch (e: ApiFailure) {
+            assertEquals(409, e.status)
+        }
+        val second = conflict()
+        val copy = a.keepBoth(second)
+        assertNotEquals(n.id, copy)
+        a.sync()
+        assertEquals("Black tea", read(n.id))
+        assertEquals("White tea", read(copy))
+        assertEquals(2, a.db.notes().count { it.optString("title") == n.getString("title") })
+    }
 }

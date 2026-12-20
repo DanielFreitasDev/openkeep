@@ -97,6 +97,27 @@ class Store(c: Context, key: String) : SQLiteOpenHelper(c, "notes-$key.db", null
         }
     }
 
+    // Replace only the reviewed revision. If a second window edited it, roll back both writes.
+    fun keepBoth(conflict: ChecklistConflict, copy: JSONObject) = transaction {
+        val change = conflict.change
+        val removed =
+            delete(
+                "notes",
+                "id=? AND dirty=1 AND rev=? AND value=?",
+                arrayOf(change.local.id, change.revision.toString(), change.local.toString()),
+            )
+        if (removed != 1) throw ApiFailure(409)
+        val canonical = conflict.remote.toString()
+        execSQL(
+            "INSERT INTO notes(id,value,base) VALUES(?,?,?)",
+            arrayOf(change.local.id, canonical, canonical),
+        )
+        execSQL(
+            "INSERT INTO notes(id,value,rev,dirty) VALUES(?,?,1,1)",
+            arrayOf(copy.id, copy.toString()),
+        )
+    }
+
     fun refresh(notes: List<JSONObject>, labels: List<JSONObject>) = transaction {
         delete("labels", null, null)
         for (label in labels) execSQL(

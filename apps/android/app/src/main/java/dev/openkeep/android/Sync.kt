@@ -54,6 +54,44 @@ private fun Account.fetch(id: String): JSONObject? =
         if (e.status == 404) null else throw e
     }
 
+class ChecklistConflict(val change: Change, val remote: JSONObject) : ApiFailure(409)
+
+suspend fun Account.keepBoth(conflict: ChecklistConflict): String =
+    withContext(Dispatchers.IO) {
+        lock.withLock {
+            val local = conflict.change.local
+            if (Account.active(context) != key) throw ApiFailure(401)
+            // Never publish a stale snapshot as the original. Recheck access and the reviewed list.
+            val fresh = fetch(local.id) ?: throw ApiFailure(409)
+            if (
+                fresh.rows("items").toString() != conflict.remote.rows("items").toString() ||
+                    fresh.optBoolean("locked") ||
+                    !fresh.isNull("trashedAt") ||
+                    fresh.optString("role") == "viewer" ||
+                    fresh.optString("type") != "list"
+            )
+                throw ApiFailure(409)
+            val copy = newNote(true)
+            for (field in
+                listOf(
+                    "title",
+                    "bodyHtml",
+                    "color",
+                    "background",
+                    "labelIds",
+                    "pinned",
+                    "archived",
+                    "reminder",
+                    "items",
+                )) if (local.has(field)) copy.put(field, local.opt(field))
+            val draft = copy.cloneNote()
+            draft.rows("items").forEach { it.put("id", java.util.UUID.randomUUID().toString()) }
+            db.keepBoth(ChecklistConflict(conflict.change, fresh), draft)
+            schedule(context)
+            draft.id
+        }
+    }
+
 private fun Account.push(change: Change) {
     val n = change.local
     val path = "/api/notes/${n.id}"
@@ -126,7 +164,7 @@ private fun Account.push(change: Change) {
     if (
         n.optString("type") == "list" && n.rows("items").toString() != base.rows("items").toString()
     )
-        syncItems(path, base, n, fetch(n.id) ?: throw ApiFailure(409))
+        syncItems(path, change, base, n, fetch(n.id) ?: throw ApiFailure(409))
     for (id in base.ids() - n.ids()) request("DELETE", "$path/labels/$id")
     for (id in n.ids() - base.ids()) request("PUT", "$path/labels/$id")
     if (base.optJSONObject("reminder")?.toString() != n.optJSONObject("reminder")?.toString()) {
@@ -140,6 +178,7 @@ private fun Account.push(change: Change) {
 
 private fun Account.syncItems(
     path: String,
+    change: Change,
     base: JSONObject,
     next: JSONObject,
     remote: JSONObject,
@@ -151,9 +190,36 @@ private fun Account.syncItems(
     val items = next.rows("items")
     val ids = items.map { resolved(it.id) }
     val reordered = ids != before.keys.toList()
+    // Check the entire list before deleting or reordering a single item.
+    val local = ids.zip(items).toMap()
+    if (
+        remote.optString("type") != "list" ||
+            remote.optBoolean("locked") ||
+            !remote.isNull("trashedAt") ||
+            remote.optString("role") == "viewer"
+    )
+        throw ApiFailure(409)
+    for ((id, original) in before) {
+        val theirs = current[id]
+        val ours = local[id]
+        val conflict =
+            when {
+                theirs == null -> ours != null
+                ours == null ->
+                    listOf("text", "html", "checked", "indent").any {
+                        theirs.opt(it) != original.opt(it)
+                    }
+                else ->
+                    listOf("text", "html", "checked", "indent").any {
+                        ours.opt(it) != original.opt(it) &&
+                            theirs.opt(it) != original.opt(it) &&
+                            theirs.opt(it) != ours.opt(it)
+                    }
+            }
+        if (conflict) throw ChecklistConflict(change, remote)
+    }
     for (id in before.keys - ids.toSet()) {
-        val item = current[id] ?: continue
-        if (item.optString("text") != before[id]?.optString("text")) throw ApiFailure(409)
+        if (id !in current) continue
         request("DELETE", "$path/items/$id")
     }
     items.forEachIndexed { i, item ->
@@ -167,13 +233,6 @@ private fun Account.syncItems(
             data.put("html", item.optString("html"))
         if (reordered) data.put("position", "a0" + i.toString().padStart(6, '0') + "V")
         if (id in current) {
-            if (
-                data.has("text") &&
-                    before.containsKey(id) &&
-                    current.getValue(id).optString("text") !in
-                        listOf(original.optString("text"), item.optString("text"))
-            )
-                throw ApiFailure(409)
             if (data.length() > 0) request("PATCH", "$path/items/$id", data)
         } else {
             if (id in before) throw ApiFailure(409)
@@ -240,12 +299,12 @@ suspend fun Account.sync() =
                 push(entry)
             } catch (e: ApiFailure) {
                 if (e.status == 401 || e.status >= 500) throw e
-                failure = e
+                if (failure !is ChecklistConflict) failure = e
             }
             for (data in db.uploads()) try {
                 transfer(data)
             } catch (e: ApiFailure) {
-                failure = e
+                if (failure !is ChecklistConflict) failure = e
             }
             val notes =
                 listOf("active", "archived", "trash", "templates")

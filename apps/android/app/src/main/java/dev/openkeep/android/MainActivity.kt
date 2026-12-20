@@ -183,6 +183,8 @@ private fun Workspace(
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     var launch by rememberSaveable { mutableStateOf<String?>(null) }
     var menu by remember { mutableStateOf("") }
+    var conflict by remember { mutableStateOf<ChecklistConflict?>(null) }
+    var reviewing by remember { mutableStateOf(false) }
     var status by remember { mutableIntStateOf(0) }
     var revision by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
@@ -213,12 +215,15 @@ private fun Workspace(
         busy = true
         try {
             account.sync()
+            conflict = null
             status = 0
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            conflict = e as? ChecklistConflict
             status =
                 when (e) {
+                    is ChecklistConflict -> R.string.review_list
                     is ApiFailure -> if (e.status == 401) R.string.expired else R.string.conflict
                     is java.io.IOException -> R.string.offline
                     else -> R.string.conflict
@@ -381,9 +386,64 @@ private fun Workspace(
                 { menu = it },
                 busy,
                 status,
-                { scope.launch { refresh() } },
+                { if (conflict != null) reviewing = true else scope.launch { refresh() } },
             )
         SnackbarHost(messages, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+    }
+    val problem = conflict
+    if (reviewing && problem != null) {
+        AlertDialog(
+            onDismissRequest = { reviewing = false },
+            title = { Text(stringResource(R.string.review_list)) },
+            text = {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(stringResource(R.string.keep_both_hint))
+                    for ((label, note) in
+                        listOf(
+                            R.string.on_device to problem.change.local,
+                            R.string.on_server to problem.remote,
+                        )) {
+                        Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
+                        Text(note.optString("title"))
+                        for (item in note.rows("items")) {
+                            Text(
+                                (if (item.optBoolean("checked")) "☑ " else "☐ ") +
+                                    item.optString("text")
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !busy,
+                    onClick = {
+                        reviewing = false
+                        scope.launch {
+                            busy = true
+                            try {
+                                account.keepBoth(problem)
+                                conflict = null
+                                reload()
+                            } catch (e: java.io.IOException) {
+                                status = R.string.conflict
+                            } finally {
+                                busy = false
+                            }
+                            refresh()
+                        }
+                    },
+                ) {
+                    Text(stringResource(R.string.keep_both))
+                }
+            },
+            dismissButton = {
+                TextButton({ reviewing = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
     }
     if (widget != -1) {
         fun pick(target: String?) {

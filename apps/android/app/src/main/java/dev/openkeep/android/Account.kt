@@ -20,7 +20,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 
-class ApiFailure(val status: Int) : IOException("HTTP $status")
+open class ApiFailure(val status: Int) : IOException("HTTP $status")
 
 fun origin(value: String): String {
     val url = value.trim().toHttpUrl()
