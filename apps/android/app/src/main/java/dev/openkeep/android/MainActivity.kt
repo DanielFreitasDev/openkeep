@@ -336,11 +336,10 @@ private fun Workspace(
                 }
             }
             Intent.ACTION_VIEW -> opened = intent.data?.lastPathSegment
-            "dev.openkeep.NEW" ->
-                create(
-                    newNote(intent.getStringExtra("kind") == "list"),
-                    intent.getStringExtra("kind"),
-                )
+            "dev.openkeep.NEW" -> {
+                val kind = intent.getStringExtra("kind")
+                create(newNote(kind == "list"), kind.takeUnless { it == "text" || it == "list" })
+            }
         }
     }
     Box(Modifier.fillMaxSize()) {
