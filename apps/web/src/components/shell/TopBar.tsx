@@ -198,7 +198,12 @@ export function TopBar() {
                 data-tooltip-kind="bar"
                 className={`flex items-center outline-(--primary) ${compact ? 'min-w-0' : 'shrink-0'}`}
               >
-                <img src="/favicon.svg" alt="" className="h-10 w-11 flex-none object-contain" />
+                <img
+                  src="/keep.png"
+                  srcSet="/keep.png 1x, /keep@2x.png 2x"
+                  alt=""
+                  className="h-10 w-11 flex-none pr-1"
+                />
                 <span
                   className={`font-display text-(--k-wordmark) text-[22px] leading-[48px] ${compact ? 'truncate' : 'whitespace-nowrap'}`}
                 >
