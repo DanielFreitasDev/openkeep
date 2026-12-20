@@ -40,12 +40,17 @@ class Store(c: Context, key: String) : SQLiteOpenHelper(c, "notes-$key.db", null
         execSQL("INSERT OR IGNORE INTO notes(id,value) VALUES(?,?)", arrayOf(n.id,n.toString()))
         execSQL("UPDATE notes SET value=?,rev=rev+1,dirty=1 WHERE id=?", arrayOf(n.toString(), n.id))
     }
+    // Persist exactly what the first POST will send before it can reach the server.
+    fun startCreate(n: JSONObject, sent: JSONObject) {
+        writableDatabase.execSQL("UPDATE notes SET base=? WHERE id=? AND base IS NULL",
+            arrayOf(sent.cloneNote().put("_creating",true).toString(),n.id))
+    }
     fun ack(change: Change, canonical: JSONObject?) = transaction {
         val id = change.local.id
         if (canonical == null) delete("notes", "id=? AND rev=?", arrayOf(id,change.revision.toString()))
         else {
             execSQL("UPDATE notes SET base=? WHERE id=?", arrayOf(canonical.toString(), id))
-            execSQL("UPDATE notes SET value=?,dirty=0 WHERE id=? AND rev=?", arrayOf(canonical.toString(),id,change.revision))
+            execSQL("UPDATE notes SET value=?,dirty=0 WHERE id=? AND rev=?", arrayOf<Any>(canonical.toString(),id,change.revision))
         }
     }
     fun refresh(notes: List<JSONObject>, labels: List<JSONObject>) = transaction {

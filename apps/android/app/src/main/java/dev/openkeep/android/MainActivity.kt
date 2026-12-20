@@ -1,0 +1,235 @@
+package dev.openkeep.android
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.*
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.*
+import androidx.compose.ui.text.input.*
+import androidx.compose.ui.unit.dp
+import androidx.core.text.htmlEncode
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.*
+import org.json.JSONObject
+import java.io.File
+import java.time.Instant
+import java.util.UUID
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            val prefs = Account.prefs(this)
+            var mode by remember { mutableIntStateOf(prefs.getInt("mode",0)) }
+            val dark = if (mode == 0) isSystemInDarkTheme() else mode == 2
+            val scheme = if (dark) darkColorScheme(surface = Color(0xff131314), background = Color(0xff131314),
+                onSurface = Color(0xffe3e3e3), primaryContainer = Color(0xff0842a0), surfaceContainer = Color(0xff282a2c))
+            else lightColorScheme(surface = Color.White, background = Color.White, onSurface = Color(0xff1f1f1f),
+                primaryContainer = Color(0xffd3e3fd), surfaceContainer = Color(0xfff0f4f9))
+            SideEffect {
+                androidx.core.view.WindowCompat.getInsetsController(window,window.decorView).isAppearanceLightStatusBars = !dark
+            }
+            MaterialTheme(colorScheme = scheme) {
+                var account by remember { mutableStateOf(runCatching { Account.restore(this) }.getOrNull()) }
+                Surface(Modifier.fillMaxSize()) {
+                    val current = account
+                    if (current == null) Login { account = it }
+                    else key(current.key) {
+                        Workspace(current,intent,mode,{ mode = it; prefs.edit().putInt("mode",it).apply() }) {
+                            current.logout()
+                            account = null
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable private fun Login(done: (Account) -> Unit) {
+    val c = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val prefs = Account.prefs(c)
+    var url by rememberSaveable { mutableStateOf(prefs.getString("url","")!!) }
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp,Alignment.CenterVertically)) {
+        Image(painterResource(R.drawable.bulb),null,Modifier.size(88.dp))
+        Text("OpenKeep",style = MaterialTheme.typography.headlineLarge)
+        OutlinedTextField(url,{url=it},label={Text(stringResource(R.string.url))},singleLine=true,
+            keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Uri))
+        OutlinedTextField(email,{email=it},label={Text(stringResource(R.string.email))},singleLine=true,
+            keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Email))
+        OutlinedTextField(password,{password=it},label={Text(stringResource(R.string.password))},singleLine=true,
+            keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password),visualTransformation=PasswordVisualTransformation())
+        if (error) Text(stringResource(R.string.failure),color=MaterialTheme.colorScheme.error)
+        if (busy) CircularProgressIndicator()
+        else Button(onClick={
+            busy=true
+            scope.launch {
+                try {
+                    val result=withContext(Dispatchers.IO) { Account.signIn(c,url,email,password) }
+                    prefs.edit().putString("url",result.url).apply()
+                    done(result)
+                } catch (e: Exception) { error=true } finally { busy=false }
+            }
+        }, enabled=email.isNotBlank() && password.isNotEmpty()) { Text(stringResource(R.string.login)) }
+    }
+}
+
+@Composable private fun Workspace(account: Account,intent: Intent,mode:Int,theme:(Int)->Unit,logout:()->Unit) {
+    val c=LocalContext.current
+    val scope=rememberCoroutineScope()
+    val lifecycle=LocalLifecycleOwner.current
+    var notes by remember { mutableStateOf(account.db.notes()) }
+    var labels by remember { mutableStateOf(account.db.labels()) }
+    var selected by remember { mutableStateOf(setOf<String>()) }
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    var launch by rememberSaveable { mutableStateOf<String?>(null) }
+    var menu by remember { mutableStateOf("") }
+    var status by remember { mutableIntStateOf(0) }
+    var revision by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    val messages=remember { SnackbarHostState() }
+    val current=notes.find { it.id == opened }
+    val targets=if (current != null) listOf(current) else notes.filter { it.id in selected }
+    fun reload() {
+        notes=account.db.notes().filterNot { it.optBoolean("purge") }
+        labels=account.db.labels()
+    }
+    suspend fun refresh() {
+        if (busy) return
+        busy=true
+        try {
+            account.sync()
+            status=0
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            status=when(e) {
+                is ApiFailure -> if (e.status==401) R.string.expired else R.string.conflict
+                is java.io.IOException -> R.string.offline
+                else -> R.string.conflict
+            }
+        } finally { reload(); busy=false }
+    }
+    fun save(n:JSONObject) {
+        account.db.save(n)
+        notes=listOf(n)+notes.filterNot { it.id==n.id }
+        revision++
+    }
+    fun close() {
+        opened=null
+        launch=null
+        menu=""
+        selected=emptySet()
+    }
+    fun create(n:JSONObject,kind:String?=null) {
+        save(n)
+        opened=n.id
+        launch=kind
+    }
+    fun mutate(action:String) {
+        val old=targets
+        old.forEach { item ->
+            val n=item.cloneNote()
+            when(action) {
+                "pin" -> n.put("pinned",!old.all { it.optBoolean("pinned") })
+                "archive" -> n.put("archived",!item.optBoolean("archived"))
+                "trash" -> n.put("trashedAt",Instant.now().toString())
+                "restore" -> n.put("trashedAt",JSONObject.NULL)
+                "purge" -> n.put("purge",true)
+                "accept" -> n.put("pendingShareAt",JSONObject.NULL)
+            }
+            save(n)
+        }
+        close()
+        if(action=="trash" || action=="archive") scope.launch {
+            val result=messages.showSnackbar(c.getString(if(action=="trash") R.string.removed else R.string.archived),c.getString(R.string.ed_undo))
+            if(result==SnackbarResult.ActionPerformed) old.forEach { prior ->
+                notes.find { it.id==prior.id }?.cloneNote()?.let {
+                    val field=if(action=="trash") "trashedAt" else "archived"
+                    save(it.put(field,prior.opt(field) ?: JSONObject.NULL))
+                }
+            }
+        }
+    }
+    LaunchedEffect(revision) {
+        if (revision>0) {
+            schedule(c)
+            delay(950)
+            refresh()
+        }
+    }
+    LaunchedEffect(lifecycle) {
+        lifecycle.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (isActive) {
+                refresh()
+                delay(15000)
+            }
+        }
+    }
+    var handled by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(intent) {
+        if (handled) return@LaunchedEffect
+        handled=true
+        when(intent.action) {
+            Intent.ACTION_SEND -> {
+                val n=newNote().put("title",intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty())
+                val text=intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty()
+                n.put("bodyHtml","<p>"+text.htmlEncode().replace("\n","<br>")+"</p>")
+                create(n)
+                @Suppress("DEPRECATION")
+                val uri=intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+                if (uri?.scheme=="content" && intent.type?.startsWith("image/")==true) {
+                    try {
+                        withContext(Dispatchers.IO) {
+                            val tmp=File.createTempFile("share",".img",c.cacheDir)
+                            try {
+                                requireNotNull(c.contentResolver.openInputStream(uri)).use { input ->
+                                    tmp.outputStream().use { input.copyTo(it) }
+                                }
+                                account.attach(n.id,tmp,"attachments",intent.type!!)
+                            } finally { tmp.delete() }
+                        }
+                        revision++
+                    } catch (_:Exception) { status=R.string.conflict }
+                }
+            }
+            Intent.ACTION_VIEW -> opened=intent.data?.lastPathSegment
+            "dev.openkeep.NEW" -> create(newNote(intent.getStringExtra("kind")=="list"),intent.getStringExtra("kind"))
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
+        if(current!=null) Editor(current,account,::save,::close,{menu="more"},{menu="palette"},{menu="reminder"},launch)
+        else Board(account,notes.filterNot { it.optBoolean("purge") },labels,selected,{selected=it},
+            { opened=it },::create,::save,::mutate,{menu=it},busy,status,{ scope.launch { refresh() } })
+        SnackbarHost(messages, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+    }
+    if(menu.isNotEmpty()) Options(menu,account,targets,labels,mode,theme,logout,::save,::mutate,{menu=it}) { work ->
+        menu=""
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) { account.sync(); work() }
+                refresh()
+            } catch (_:Exception) { messages.showSnackbar(c.getString(R.string.conflict)) }
+        }
+    }
+}

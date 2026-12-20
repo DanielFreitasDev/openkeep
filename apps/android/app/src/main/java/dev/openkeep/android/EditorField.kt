@@ -47,7 +47,7 @@ internal fun decodeBody(html: String): SpannableStringBuilder {
         val start = out.length
         node.childNodes().forEach(::read)
         if (name != "p" && out.length > start) {
-            out.setSpan(Mark(tag), start, out.length, Spanned.SPAN_EXCLUSIVE_INCLUSIVE)
+            out.setSpan(Mark(tag), start, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
     }
     Jsoup.parseBodyFragment(html).body().childNodes().forEachIndexed { i, node ->
@@ -109,7 +109,7 @@ internal class EditorField(context: Context, val rich: Boolean) : EditText(conte
         val start = if (block) text.substring(0, a).lastIndexOf('\n') + 1 else a
         val end = if (block) text.indexOf('\n', b).takeIf { it >= 0 } ?: length() else b
         fun add(value: String, from: Int, to: Int) {
-            text.setSpan(Mark(value), from, to, if (from == to) Spanned.SPAN_INCLUSIVE_INCLUSIVE else Spanned.SPAN_EXCLUSIVE_INCLUSIVE)
+            text.setSpan(Mark(value), from, to, if (from == to) Spanned.SPAN_INCLUSIVE_INCLUSIVE else Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         var remove = false
         for (mark in text.getSpans(start, end, Mark::class.java)) {

@@ -55,25 +55,33 @@ private fun Account.push(change: Change) {
         db.ack(change,null)
         return
     }
-    if (remote == null && change.base != null) throw ApiFailure(409)
+    var base = change.base
     if (remote == null) {
-        val create = n.delta(JSONObject(),"id","type","title","bodyHtml","pinned","color","background")
+        if (base != null && !base.optBoolean("_creating")) throw ApiFailure(409)
+        val create = (base ?: n).delta(JSONObject(),"id","type","title","bodyHtml","pinned","color","background")
+        if (base == null) db.startCreate(n,create)
         request("POST", "/api/notes", create)
+        base = create
     }
-    val base = change.base ?: newNote(n.optString("type") == "list")
+    base = base ?: throw ApiFailure(409)
     if (!base.isNull("trashedAt") && n.isNull("trashedAt") && remote?.isNull("trashedAt") == false)
         request("POST", "$path/restore")
+    if (base.optString("type") != n.optString("type") && remote?.optString("type") != n.optString("type")) {
+        val before = remote ?: fetch(n.id) ?: throw ApiFailure(409)
+        if (n.optString("type") == "text" && (before.optString("bodyHtml") != base.optString("bodyHtml") ||
+                before.rows("items").toString() != base.rows("items").toString())) throw ApiFailure(409)
+        val converted = JSONObject(request("POST","$path/convert",obj("to" to n.getString("type"),"keepText" to true)))
+        if (n.optString("type") == "text") base = base.cloneNote().put("bodyHtml",converted.optString("bodyHtml"))
+    }
     val patch = contentPatch(base,n)
-    if (patch.length() > 0 && change.base != null) request("PATCH",path,patch)
+    if (patch.length() > 0) request("PATCH",path,patch)
     val state = n.delta(base,"color","pinned","archived","background","position","isTemplate","pendingShareAt")
     if (state.length() > 0) request("PATCH","$path/state",state)
-    if (base.optString("type") != n.optString("type") && remote?.optString("type") != n.optString("type"))
-        request("POST","$path/convert",obj("to" to n.getString("type"),"keepText" to true))
-    if (n.optString("type") == "list" && n.opt("items").toString() != base.opt("items").toString())
+    if (n.optString("type") == "list" && n.rows("items").toString() != base.rows("items").toString())
         syncItems(path,base,n,fetch(n.id) ?: throw ApiFailure(409))
     for (id in base.ids() - n.ids()) request("DELETE","$path/labels/$id")
     for (id in n.ids() - base.ids()) request("PUT","$path/labels/$id")
-    if (base.optJSONObject("reminder").toString() != n.optJSONObject("reminder").toString()) {
+    if (base.optJSONObject("reminder")?.toString() != n.optJSONObject("reminder")?.toString()) {
         val reminder = n.optJSONObject("reminder")
         if (reminder == null) request("DELETE","$path/reminder")
         else request("PUT","$path/reminder",reminder)
