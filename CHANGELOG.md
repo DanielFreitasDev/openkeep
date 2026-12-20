@@ -1,3 +1,21 @@
+## [1.57.1](https://github.com/DanielFreitasDev/openKeep/compare/v1.57.0...v1.57.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **web:** match Google Keep’s lightbulb in the header and browser tab ([9f1513d](https://github.com/DanielFreitasDev/openKeep/commit/9f1513df9c5a01c85bb7f0a708533f53f5db3f60))
+
+
+### Run it
+
+```sh
+docker pull ghcr.io/danielfreitasdev/openkeep:1.57.1
+```
+
+Or download `compose.yml` below (image pinned to `1.57.1`), set the env vars it lists,
+and `docker compose up -d`. Deployment guide:
+[docs/DEPLOYMENT.md](https://github.com/DanielFreitasDev/openkeep/blob/v1.57.1/docs/DEPLOYMENT.md).
+
 # [1.57.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.56.1...v1.57.0) (2026-12-20)
 
 

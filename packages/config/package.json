@@ -1,6 +1,6 @@
 {
   "name": "@openkeep/config",
-  "version": "1.57.0",
+  "version": "1.57.1",
   "private": true,
   "description": "Shared tsconfig presets for OpenKeep packages",
   "license": "MIT",
