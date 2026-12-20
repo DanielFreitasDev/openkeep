@@ -15,9 +15,23 @@ import org.junit.Test
 class SyncTest {
     private val c = InstrumentationRegistry.getInstrumentation().targetContext
 
-    private fun login(): Account {
+    private fun login(index: Int = 2, fresh: Boolean = false): Account {
         assumeTrue(InstrumentationRegistry.getArguments().getString("lab") == "true")
-        val data = JSONObject(File(c.filesDir, "account2.json").readText())
+        val data = JSONObject(File(c.filesDir, "account$index.json").readText())
+        if (!fresh)
+            Account.restore(c)?.let {
+                if (
+                    it.url == "http://127.0.0.1:18760" &&
+                        it.email == data.getString("email") &&
+                        runCatching {
+                                JSONObject(it.request("GET", "/api/auth/get-session"))
+                                    .getJSONObject("user")
+                                    .getString("id") == it.user
+                            }
+                            .getOrDefault(false)
+                )
+                    return it
+            }
         return Account.signIn(
             c,
             "http://127.0.0.1:18760",
@@ -165,5 +179,33 @@ class SyncTest {
         assertEquals(setOf("image", "drawing", "audio"), files.map { it.getString("kind") }.toSet())
         assertTrue(files.all { a.file(it.id).length() > 0 })
         assertTrue(a.db.uploads().isEmpty())
+    }
+
+    @Test
+    fun revokedSessionKeepsDraftPrivateUntilSameUserSignsIn(): Unit = runBlocking {
+        val first = login()
+        val draft = newNote().put("title", "Reauth " + UUID.randomUUID().toString().take(8))
+        first.request("POST", "/api/auth/sign-out", JSONObject())
+        first.db.save(draft)
+        try {
+            first.sync()
+            fail("Revoked session should not write")
+        } catch (e: ApiFailure) {
+            assertEquals(401, e.status)
+        }
+        assertTrue(first.db.pending().any { it.local.id == draft.id })
+        first.logout()
+        val other = login(1)
+        assertNotEquals(other.key, first.key)
+        assertTrue(other.db.notes().none { it.id == draft.id })
+        assertTrue(other.db.pending().none { it.local.id == draft.id })
+        other.logout()
+        val restored = login(fresh = true)
+        restored.sync()
+        assertEquals(
+            draft.getString("title"),
+            JSONObject(restored.request("GET", "/api/notes/" + draft.id)).getString("title"),
+        )
+        assertFalse(restored.db.pending().any { it.local.id == draft.id })
     }
 }

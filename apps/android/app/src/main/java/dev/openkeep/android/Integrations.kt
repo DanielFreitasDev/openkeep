@@ -117,7 +117,7 @@ class ReminderWorker(c: Context, params: WorkerParameters) : Worker(c, params) {
                 )
                 .setContentText(note.plain().take(256))
                 .setVisibility(Notification.VISIBILITY_PRIVATE)
-                .setSmallIcon(R.drawable.bulb)
+                .setSmallIcon(R.drawable.bulb_mask)
                 .setContentIntent(openNote(c, note.id))
                 .setAutoCancel(true)
                 .build(),
@@ -190,7 +190,7 @@ class NotesWidget : AppWidgetProvider() {
                         R.id.body,
                         lines.filter { it.isNotBlank() }.joinToString("\n").take(600),
                     )
-                    row.setInt(R.id.body, "setMaxLines", if (pinned == null) 2 else 14)
+                    row.setInt(R.id.body, "setMaxLines", if (pinned == null) 3 else 14)
                     row.setOnClickPendingIntent(R.id.body, openNote(c, n.id))
                     root.addView(R.id.rows, row)
                 }

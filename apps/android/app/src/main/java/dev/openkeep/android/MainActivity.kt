@@ -31,7 +31,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        shortcuts(this)
         setContent {
             val prefs = Account.prefs(this)
             var mode by remember { mutableIntStateOf(prefs.getInt("mode", 0)) }
@@ -58,12 +57,23 @@ class MainActivity : ComponentActivity() {
                     .isAppearanceLightStatusBars = !dark
             }
             MaterialTheme(colorScheme = scheme) {
-                var account by remember {
-                    mutableStateOf(runCatching { Account.restore(this) }.getOrNull())
+                var account by remember { mutableStateOf<Account?>(null) }
+                var ready by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) {
+                    account =
+                        withContext(Dispatchers.IO) {
+                            runCatching { Account.restore(applicationContext) }.getOrNull()
+                        }
+                    ready = true
+                    withContext(Dispatchers.IO) { runCatching { shortcuts(applicationContext) } }
                 }
                 Surface(Modifier.fillMaxSize()) {
                     val current = account
-                    if (current == null) Login { account = it }
+                    if (!ready)
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
+                    else if (current == null) Login { account = it }
                     else
                         key(current.key) {
                             Workspace(
@@ -167,8 +177,8 @@ private fun Workspace(
     val c = LocalContext.current
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current
-    var notes by remember { mutableStateOf(account.db.notes()) }
-    var labels by remember { mutableStateOf(account.db.labels()) }
+    var notes by remember { mutableStateOf(emptyList<JSONObject>()) }
+    var labels by remember { mutableStateOf(emptyList<JSONObject>()) }
     var selected by remember { mutableStateOf(setOf<String>()) }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     var launch by rememberSaveable { mutableStateOf<String?>(null) }
@@ -189,9 +199,14 @@ private fun Workspace(
     val messages = remember { SnackbarHostState() }
     val current = notes.find { it.id == opened }
     val targets = if (current != null) listOf(current) else notes.filter { it.id in selected }
-    fun reload() {
-        notes = account.db.notes().filterNot { it.optBoolean("purge") }
-        labels = account.db.labels()
+    suspend fun reload() {
+        val start = revision
+        val (fresh, tags) =
+            withContext(Dispatchers.IO) {
+                account.db.notes().filterNot { it.optBoolean("purge") } to account.db.labels()
+            }
+        if (revision == start) notes = fresh
+        labels = tags
     }
     suspend fun refresh() {
         if (busy) return
@@ -209,8 +224,11 @@ private fun Workspace(
                     else -> R.string.conflict
                 }
         } finally {
-            reload()
-            busy = false
+            try {
+                reload()
+            } finally {
+                busy = false
+            }
         }
     }
     fun save(n: JSONObject) {
@@ -267,8 +285,8 @@ private fun Workspace(
     LaunchedEffect(revision) {
         if (revision > 0) {
             schedule(c)
-            NotesWidget.refresh(c)
             delay(950)
+            withContext(Dispatchers.IO) { NotesWidget.refresh(c) }
             refresh()
         }
     }
@@ -278,6 +296,7 @@ private fun Workspace(
                 (c as? android.app.Activity)?.finish()
                 return@repeatOnLifecycle
             }
+            reload()
             launch {
                 while (isActive) {
                     account.events().collect {

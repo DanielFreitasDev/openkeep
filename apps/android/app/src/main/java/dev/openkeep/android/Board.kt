@@ -15,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
@@ -62,9 +63,17 @@ private fun JSONObject.matches(query: String) =
         }
     }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Action(icon: ImageVector, label: Int, click: () -> Unit) {
-    IconButton(onClick = click) { Icon(icon, stringResource(label)) }
+    val description = stringResource(label)
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+        tooltip = { PlainTooltip { Text(description) } },
+        state = rememberTooltipState(),
+    ) {
+        IconButton(onClick = click) { Icon(icon, description) }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -165,9 +174,10 @@ fun Board(
                             icon = { Icon(icon, null) },
                             selected = section == id && label == tag?.id.orEmpty(),
                             badge = {
-                                if (tag != null) Action(Icons.Outlined.Edit, R.string.edit_label) {
-                                    menu("label/" + tag.id)
-                                }
+                                if (tag != null)
+                                    Action(Icons.Outlined.Edit, R.string.edit_label) {
+                                        menu("label/" + tag.id)
+                                    }
                             },
                             onClick = click,
                         )
@@ -381,6 +391,32 @@ fun Board(
                 else
                     LazyVerticalStaggeredGrid(
                         state = gridState,
+                        modifier =
+                            Modifier.drawWithContent {
+                                drawContent()
+                                val info = gridState.layoutInfo
+                                if (
+                                    gridState.isScrollInProgress &&
+                                        info.totalItemsCount > info.visibleItemsInfo.size
+                                ) {
+                                    val unit = size.height / info.totalItemsCount
+                                    val start = gridState.firstVisibleItemIndex * unit
+                                    val end =
+                                        (start + unit * info.visibleItemsInfo.size).coerceAtMost(
+                                            size.height
+                                        )
+                                    val edge =
+                                        if (layoutDirection == LayoutDirection.Rtl) 2.dp.toPx()
+                                        else size.width - 2.dp.toPx()
+                                    drawLine(
+                                        theme.onSurface.copy(alpha = .44f),
+                                        Offset(edge, start),
+                                        Offset(edge, end),
+                                        3.dp.toPx(),
+                                        StrokeCap.Round,
+                                    )
+                                }
+                            },
                         columns =
                             if (grid) StaggeredGridCells.Adaptive(156.dp)
                             else StaggeredGridCells.Fixed(1),
