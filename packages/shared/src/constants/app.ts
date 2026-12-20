@@ -1,2 +1,2 @@
 /** Release version — single source for package stamps and the OpenAPI info. */
-export const APP_VERSION = '1.56.1';
+export const APP_VERSION = '1.57.0';

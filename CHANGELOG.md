@@ -1,3 +1,58 @@
+# [1.57.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.56.1...v1.57.0) (2026-12-20)
+
+
+### Bug Fixes
+
+* close the gaps an audit found in the delivered roadmap items ([9c903d5](https://github.com/DanielFreitasDev/openKeep/commit/9c903d5226450a61c4d06c32109bd95d8c367bdf)), closes [#68](https://github.com/DanielFreitasDev/openKeep/issues/68)
+* **db:** destroy a pooled connection a transaction left in an unknown state ([aa5fa02](https://github.com/DanielFreitasDev/openKeep/commit/aa5fa020e4d63738b116ac8b8b9cb5e7d3709319))
+* **editor:** announce the checkbox toggle once the note has turned ([4618642](https://github.com/DanielFreitasDev/openKeep/commit/4618642e329e68bbd1623d7023294efe791b7b85))
+* **labels:** keep labels created together in order and under the cap ([c01ac6f](https://github.com/DanielFreitasDev/openKeep/commit/c01ac6fee774ea882e490071dea6500db8fab1ca))
+* match Keep's reminder chip, shared-note band and share email ([f668143](https://github.com/DanielFreitasDev/openKeep/commit/f66814310da217260bc95ea62fc3cbe9ab5b097c))
+* **reminders:** fire a reminder set inside a DST gap after the gap, not before ([8ddfe2c](https://github.com/DanielFreitasDev/openKeep/commit/8ddfe2cd32ef8dd4ad8ae48dc8ff211b72107aa1))
+* **search:** order results by last edit and set archived ones apart ([ce209e5](https://github.com/DanielFreitasDev/openKeep/commit/ce209e59f5f05b9b1b538db23d7471b45d9e7207))
+* **server:** keep OAuth callback codes out of the request log ([976fa00](https://github.com/DanielFreitasDev/openKeep/commit/976fa0046ec0b2a589b2a04644263327e132a565))
+* **web:** close the visual gaps measured against Keep ([f5f6abe](https://github.com/DanielFreitasDev/openKeep/commit/f5f6abeaaf34f85c49e332c08b4c90919c94d940))
+* **web:** draw the composer's hint subpixel-antialiased, as Keep does ([a22f819](https://github.com/DanielFreitasDev/openKeep/commit/a22f8199e10d07e3e4452a70d6e324362f0cfc5f))
+* **web:** match Keep's card focus, touch reveal and search tiles ([02b4f96](https://github.com/DanielFreitasDev/openKeep/commit/02b4f96731fd6d6c3211553911b1cbeacabed492))
+* **web:** open and close the drawer at Keep's pace ([ec1e031](https://github.com/DanielFreitasDev/openKeep/commit/ec1e03109f0321adf9e81dd86dc2a953c4b8ba7f))
+* **web:** revalidate the instance settings restored at boot ([b2a3604](https://github.com/DanielFreitasDev/openKeep/commit/b2a3604d8529af6bfb469b0b9b7eb3b7c23d3510))
+* **web:** use Keep's English tips and show the list tip from the second row ([41ca8cf](https://github.com/DanielFreitasDev/openKeep/commit/41ca8cf57394df0d18396400da27be3fb0119b39))
+
+
+### Features
+
+* **a11y:** give note cards Keep's keyboard and screen-reader model ([66bd93d](https://github.com/DanielFreitasDev/openKeep/commit/66bd93de6bf525e596c7c29d19a5fa3be7b79fb3)), closes [59-#62](https://github.com/59-/issues/62)
+* add Keep's shared-note check, share emails and reminder follow-up ([68aa895](https://github.com/DanielFreitasDev/openKeep/commit/68aa895dbab8e6f68270f8ff6d5d64e43ba4deda)), closes [74-#76](https://github.com/74-/issues/76)
+* **ai:** add opt-in AI search by meaning, label suggestions, summaries and lists ([7bf6953](https://github.com/DanielFreitasDev/openKeep/commit/7bf6953f6356e352a846c19d278f9cae19868cf8)), closes [#58](https://github.com/DanielFreitasDev/openKeep/issues/58)
+* **auth:** move to Better Auth 1.7 and add OIDC sign-in, passkeys and 2FA ([b180786](https://github.com/DanielFreitasDev/openKeep/commit/b18078611a7af16935c60a6841eb41c626813510)), closes [#40](https://github.com/DanielFreitasDev/openKeep/issues/40) [#38](https://github.com/DanielFreitasDev/openKeep/issues/38) [#49](https://github.com/DanielFreitasDev/openKeep/issues/49)
+* **drawing:** match Keep's drawing editor and picture viewer ([19c401a](https://github.com/DanielFreitasDev/openKeep/commit/19c401a837e3cdcfef332a658d7890d172bcae45)), closes [#70](https://github.com/DanielFreitasDev/openKeep/issues/70)
+* **email:** turn an email sent to a private address into a note ([07d334b](https://github.com/DanielFreitasDev/openKeep/commit/07d334bf75c67ec4e8ef3493c309fe71165d1876))
+* **extension:** save pages and selections to OpenKeep from the browser ([95cf80f](https://github.com/DanielFreitasDev/openKeep/commit/95cf80fa68164303b0efe56a28890d336f072410))
+* **google:** copy notes to Google Docs and sync reminders to Google Tasks ([eb22390](https://github.com/DanielFreitasDev/openKeep/commit/eb22390708c97690164b4965b0221f1d8580da39)), closes [#54](https://github.com/DanielFreitasDev/openKeep/issues/54)
+* **i18n:** add Spanish and check every locale against English ([800709b](https://github.com/DanielFreitasDev/openKeep/commit/800709b4ef45b147bfce181efa1ebc0756f1e2f1))
+* **i18n:** match Keep's wording character by character ([9e22257](https://github.com/DanielFreitasDev/openKeep/commit/9e22257d27a85ac72e948f2af9d547ca925d381c))
+* keep Takeout's sharing and link data, and add opt-in error reports ([e3be8b7](https://github.com/DanielFreitasDev/openKeep/commit/e3be8b788119112f0455b7d4541cedb0c8a1b701)), closes [65-#67](https://github.com/65-/issues/67)
+* **lists:** format list items and mix text with a checklist ([f3964c5](https://github.com/DanielFreitasDev/openKeep/commit/f3964c521db53608a8ad86d548ea46d6565883c2)), closes [71-#73](https://github.com/71-/issues/73)
+* **media:** grab image text and search inside pictures, transcribe audio ([b8863ef](https://github.com/DanielFreitasDev/openKeep/commit/b8863ef49ea5a4ac3ca8678d497c259366dcde60)), closes [#51](https://github.com/DanielFreitasDev/openKeep/issues/51)
+* **narrow:** keep Keep's 440px page in narrow windows, with a reflow option ([9e57d64](https://github.com/DanielFreitasDev/openKeep/commit/9e57d64afd4792beed5d44c42fa21da310ba82ec)), closes [#69](https://github.com/DanielFreitasDev/openKeep/issues/69)
+* **offline:** keep the whole board in the browser and queue writes and media offline ([ad62b72](https://github.com/DanielFreitasDev/openKeep/commit/ad62b722d8014f7104f6e1eaf009ead138bc6945)), closes [#63](https://github.com/DanielFreitasDev/openKeep/issues/63)
+* **reminders:** add a month calendar to the Reminders page as an extra ([1a9c059](https://github.com/DanielFreitasDev/openKeep/commit/1a9c05906e25c246e6095efc95ffc85c02f6bdc5))
+* **routes:** use Keep's address bar: #home, #NOTE/<id>, #search/… ([a971120](https://github.com/DanielFreitasDev/openKeep/commit/a97112055894520a9a66a70a6f7e8b7156bbde57)), closes [#home](https://github.com/DanielFreitasDev/openKeep/issues/home) [#home](https://github.com/DanielFreitasDev/openKeep/issues/home) [#reminders](https://github.com/DanielFreitasDev/openKeep/issues/reminders) [#archive](https://github.com/DanielFreitasDev/openKeep/issues/archive) [#trash](https://github.com/DanielFreitasDev/openKeep/issues/trash) [#64](https://github.com/DanielFreitasDev/openKeep/issues/64)
+* **search:** sort notes into Keep's "Things" on the search screen ([ff38691](https://github.com/DanielFreitasDev/openKeep/commit/ff38691cb3c44b9876a3b73e99b3b3c8792ef324)), closes [#53](https://github.com/DanielFreitasDev/openKeep/issues/53)
+* **storage:** keep attachments on S3-compatible storage as an option ([b89cf43](https://github.com/DanielFreitasDev/openKeep/commit/b89cf438a1272618911d5f8de9602c98396dae2d))
+* **trash:** select trashed notes to restore or delete them ([0e1d164](https://github.com/DanielFreitasDev/openKeep/commit/0e1d164fd3ea415a872eb89c720e7980aaf53dcd))
+
+
+### Run it
+
+```sh
+docker pull ghcr.io/danielfreitasdev/openkeep:1.57.0
+```
+
+Or download `compose.yml` below (image pinned to `1.57.0`), set the env vars it lists,
+and `docker compose up -d`. Deployment guide:
+[docs/DEPLOYMENT.md](https://github.com/DanielFreitasDev/openkeep/blob/v1.57.0/docs/DEPLOYMENT.md).
+
 ## [1.56.1](https://github.com/DanielFreitasDev/openKeep/compare/v1.56.0...v1.56.1) (2026-12-19)
 
 
