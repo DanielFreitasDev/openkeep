@@ -27,7 +27,8 @@ scripts/test-lab.sh "$LAB"
 |Parity tools|44 Web verifier tests passed. Web parity:verify passed. Those figures do not establish Android coverage.|
 |Publication|4 release script tests passed. A disposable local Git remote produced a common version and tag. No public release or deployment verified.|
 |Dependency audit|pnpm audit --prod --audit-level high found 10 moderate findings. No dependency changes made to Web.|
-|Accessibility|Compose test covers labeled controls, selected state and actions. Manual TalkBack, switch control and large-text traversal remain open.|
+|Accessibility|Compose test covers labeled controls, selected state and actions. A manual TalkBack gesture brought accessibility focus to the account control. Speech, switch control and complete traversal still need validation.|
+|Widget|Added the widget via the launcher, opened an existing checklist and configured the widget to display that one note. Quick list creation opened the text editor before the intent fix. Repeating the action after the fix opened the checklist editor. Raw widget captures are in the lab.|
 |Performance|The final candidate on API 35 with software rendering measured 495 ms cold launch, 56,614 KiB PSS and 6 janky frames out of 9. Frame counts and memory here are emulator samples. Physical-device performance and a battery discharge cycle remain unverified.|
 |Visual|See [PARITY.md](PARITY.md). The reference runtime reached the account gate. The native app uses an original interface.|
 

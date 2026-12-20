@@ -31,7 +31,7 @@ Use the same resolution and density, both app locales, theme and font scale to c
 
 ### Signed 1.58.0 startup
 
-Each pair uses frame 1 from both launches, inspected to confirm that both show their splash artwork. The exact pixel count includes system bars and transition borders. The intentional colors dominate the metric. Light backgrounds are #FFFFFF and #F0F1E8. Dark backgrounds are #131314 and #182220. The brighter note card colors in later frames are synthetic lab attachments. Those later board frames have no original counterpart.
+The screenshots were captured before the quick-entry checklist fix. That fix changed shortcut intent handling only. Each pair uses frame 1 from both launches, inspected to confirm that both show their splash artwork. The exact pixel count includes system bars and transition borders. The intentional colors dominate the metric. Light backgrounds are #FFFFFF and #F0F1E8. Dark backgrounds are #131314 and #182220. The brighter note card colors in later frames are synthetic lab attachments. Those later board frames have no original counterpart.
 
 |Profile|Locale|Theme|Different pixels|Total pixels|Percent|
 |---|---|---|---:|---:|---:|
@@ -52,7 +52,7 @@ The `signed-native/` subdirectories hold the source frames, differences and devi
 
 ## Gaps
 
-- The original has separate providers for a collection, a single note and quick actions. OpenKeep provides one configurable widget. Validate resizing, scheduling, notification taps and launcher behavior on a physical device.
+- The original has separate providers for a collection, a single note and quick actions. OpenKeep provides one configurable widget. The collection, single checklist and quick creation actions worked on the API 35 emulator. Verify resizing, scheduling and launcher behavior on a physical device.
 - Google-only integrations and restricted lock-screen entry points require applicability review. OpenKeep email and password login is available. An official browser-based OAuth hand-off for OAuth-only OpenKeep accounts needs a mobile session contract.
 - The editor preserves basic HTML, checklists and vector drawings. Complex rich text round trips, selection gestures, full-scale drawing, audio permissions and accessibility need more device coverage. Preview hiding is local to the device.
 - Concurrent checklist edits can be reviewed and preserved in separate notes. Other 409 cases retain the draft and need individual recovery workflows. See [offline recovery](OFFLINE.md).

@@ -101,15 +101,15 @@ See [the inventory](inventory.json) for source files, evidence references, known
 |Share.Receivetext|Receive text|V2 §5–6 / Share|implemented|partially validated|untested|
 |Share.Receivelinks|Receive links|V2 §5–6 / Share|implemented|untested|untested|
 |Share.Receiveimages|Receive images|V2 §5–6 / Share|partial|untested|untested|
-|Android.Widgetlist|Widget list|V2 §5–6 / Android|partial|untested|untested|
-|Android.Widgetsingle|Widget single|V2 §5–6 / Android|partial|untested|untested|
-|Android.Widgetquick|Widget quick|V2 §5–6 / Android|partial|untested|untested|
+|Android.Widgetlist|Widget list|V2 §5–6 / Android|partial|partially validated|untested|
+|Android.Widgetsingle|Widget single|V2 §5–6 / Android|partial|partially validated|untested|
+|Android.Widgetquick|Widget quick|V2 §5–6 / Android|partial|partially validated|untested|
 |Android.Shortcuts|Shortcuts|V2 §5–6 / Android|implemented|untested|untested|
 |Android.Notifications|Notifications|V2 §5–6 / Android|partial|partially validated|untested|
 |Android.Deeplinks|Deep links|V2 §5–6 / Android|partial|partially validated|untested|
 |Android.Rotation|Rotation|V2 §5–6 / Android|implemented|untested|untested|
 |Android.Back|Back|V2 §5–6 / Android|implemented|untested|untested|
-|Android.TalkBack|TalkBack|V2 §5–6 / Android|partial|untested|untested|
+|Android.TalkBack|TalkBack|V2 §5–6 / Android|partial|partially validated|untested|
 |Android.Light|Light|V2 §5–6 / Android|implemented|partially validated|untested|
 |Android.Dark|Dark|V2 §5–6 / Android|implemented|partially validated|untested|
 |Android.System|System|V2 §5–6 / Android|implemented|partially validated|untested|
