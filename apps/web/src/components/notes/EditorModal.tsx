@@ -1351,11 +1351,11 @@ function EditorBody({
               // Keep toggles note ↔ list with Ctrl+Shift+8 or Ctrl+Shift+9 and
               // confirms it aloud ("Checkboxes shown" / "Checkboxes hidden").
               e.preventDefault();
+              // The announcement waits for the real flip (the effect on `isList`):
+              // said up front, it raced the conversion and a quick second press
+              // read the stale type and converted to a list again.
               if (isList) hideCheckboxes.request();
-              else {
-                m.convert.mutate({ id: note.id, to: 'list' });
-                announce(t('checkboxesShown'));
-              }
+              else m.convert.mutate({ id: note.id, to: 'list' });
             } else if ((e.ctrlKey || e.metaKey) && e.key === '\\' && canEdit && editor) {
               // Keep's Ctrl+\: clear the formatting where the caret is.
               e.preventDefault();
