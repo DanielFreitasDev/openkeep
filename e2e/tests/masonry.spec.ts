@@ -104,7 +104,7 @@ test('the board follows Keep’s flow, and keeps it through edits, keys and drag
   await page.getByRole('button', { name: 'Refresh' }).focus();
   for (const title of ['A', 'B', 'C', 'D']) {
     await page.keyboard.press('j');
-    await expect(cardRootByTitle(page, title).locator('> div').first()).toHaveClass(/ring-2/);
+    await expect(cardByTitle(page, title)).toBeFocused();
   }
 
   // A card that grows pushes the cards under it, and the flow is redone.

@@ -34,7 +34,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Measure Keep's layout scrolled to the top, with scrollbars hidden](docs/learning/gotcha-measuring-keep-layout.md) — restored scroll offsets and window-sized boxes skew side-by-side numbers.
 - [Restart Vite when a new CSS variable will not apply in dev](docs/learning/gotcha-vite-stale-tailwind-css.md) — the JS-wrapped app.css can go stale under HMR churn; never edit web files during an e2e run.
 - [Repeated local e2e runs trip the export rate limit](docs/learning/gotcha-e2e-export-rate-limit.md) — five exports a day per IP, in the API's memory; a 429 makes the export test time out, so restart the API.
-- [Chrome keeps subpixel text in a popup only over an opaque background of its own](docs/learning/gotcha-chrome-subpixel-text-layers.md) — modal backdrops, shadows, round clips and half pixels turn Keep-matching text greyscale.
+- [Chrome keeps subpixel text in a popup only over an opaque background of its own](docs/learning/gotcha-chrome-subpixel-text-layers.md) — modal backdrops, shadows, round clips, a rounded background box and half pixels turn Keep-matching text greyscale.
 - [Adding smtp-server and mailparser has three traps](docs/learning/gotcha-inbound-email-dependencies.md) — pnpm whitelists brand-new releases past the age gate, the default STARTTLS certificate's key is public, and both ship their own types.
 - [Tailwind 4's `leading-normal` is 1.5, not CSS `normal`](docs/learning/gotcha-tailwind-leading-normal.md) — use `leading-[normal]` where Keep's line-height reads normal.
 - [A value returned from a Vitest hook is called as its teardown](docs/learning/gotcha-vitest-beforeeach-return-is-teardown.md) — `beforeEach(() => mock.mockReset())` calls the mock after each test; use a block body.
@@ -70,6 +70,9 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [A process listener for crashes replaces Node's exit-on-crash default](docs/learning/gotcha-node-crash-listeners.md) — flush briefly and `exit(1)` by hand; install only with reporting on.
 - [Keep's 440px page, scrollbars and the viewport meta in tests](docs/learning/gotcha-narrow-440-viewport-and-scrollbars.md) — a Keep viewport of V is V − 12 headless; the meta already matches Keep's on phones.
 - [Two tip bands can share one editor, each with "Got it"](docs/learning/gotcha-two-tip-bands-share-got-it.md) — scope its button to its band; wait for a menu before asserting what it lacks, or Escape closes the note.
+- [A hover shadow cast by an opaque box darkens its rounded corners](docs/learning/gotcha-shadow-corners-opaque-box.md) — Keep casts the card's from a transparent box under it; so does the grid's wrapper (`cardShadowClass`).
+- [Measure Keep on touch with emulation on before load and a CDP touch hold](docs/learning/gotcha-keep-touch-measurement.md) — Keep hides card controls until focus; a tap and a long press both open the note.
+- [Keep's Things need a named work for Books, Movies, Music and TV](docs/learning/gotcha-keep-things-named-works.md) — medium-only notes get nothing on Keep; the held-out set disagrees word for word, so it stays a declared deviation.
 
 ## Architecture decisions
 

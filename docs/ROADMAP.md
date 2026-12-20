@@ -376,6 +376,9 @@ and more. These remain, because each one changes structure or design:
   Keep's reveal. Long-press already selected at every width; it now sits on the open control that covers the
   card. The label chip's ✕ uses the opposite `no-hover` variant. `touch-cards.spec.ts` covers touch emulation
   at 1024 and 1366px (tap select, tap archive, long-press) and a mouse at 1366px. DECISIONS #61.
+  **Reversed the same day** once Keep was measured on a touch screen: Keep hides the three controls there too,
+  until the card holds the focus, and a long press opens the note. OpenKeep now does the same; long-press
+  selection is the phone layout's gesture only (DECISIONS #61, MATRIX CARD-10).
 
 - [x] **Text alternatives for note images** *(impact low · effort S)* — done on 2026-12-19
   Note photos render with `alt=""` (`NoteImages`, `PhotoViewer`, the public page), so screen readers skip

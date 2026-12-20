@@ -257,7 +257,23 @@
     "sharedNote.question.open": "Open note",
     "sharedNote.question.cancel": "Cancel",
     "reminderChip.taskSetFor": "Task set for Tomorrow, 8:00 AM",
-    "reminderChip.delete": "Delete task"
+    "reminderChip.delete": "Delete task",
+    "search.things": "Things",
+    "search.thingsRegion": "Things Search Filters",
+    "search.thing.BOOKS": "Books",
+    "search.thing.FOOD": "Food",
+    "search.thing.MOVIES": "Movies",
+    "search.thing.MUSIC": "Music",
+    "search.thing.PLACES": "Places",
+    "search.thing.TRAVEL": "Travel",
+    "search.thing.TV": "TV",
+    "search.more": "More",
+    "search.less": "Less",
+    "search.type.reminder": "Reminders",
+    "search.colors": "Colors",
+    "search.colorsRegion": "Colors Search Filters",
+    "search.people": "People",
+    "search.peopleRegion": "People Search Filters"
   },
   "provenance": {
     "card.selectPinned": "keep-wording (read off keep.google.com, 2026-12; formerly apps/web/src/i18n/keep-wording.test.ts)",
@@ -288,6 +304,22 @@
     "sharedNote.question.open": "SHARE-02 / REM-02 probes (keep-help), 2026-12-19; formerly pinned by keep-wording.test.ts",
     "sharedNote.question.cancel": "SHARE-02 / REM-02 probes (keep-help), 2026-12-19; formerly pinned by keep-wording.test.ts",
     "reminderChip.taskSetFor": "SHARE-02 / REM-02 probes (keep-help), 2026-12-19; formerly pinned by keep-wording.test.ts",
-    "reminderChip.delete": "SHARE-02 / REM-02 probes (keep-help), 2026-12-19; formerly pinned by keep-wording.test.ts"
+    "reminderChip.delete": "SHARE-02 / REM-02 probes (keep-help), 2026-12-19; formerly pinned by keep-wording.test.ts",
+    "search.things": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "search.thingsRegion": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "search.thing.BOOKS": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "search.thing.FOOD": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "search.thing.MOVIES": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "search.thing.MUSIC": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "search.thing.PLACES": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "search.thing.TRAVEL": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "search.thing.TV": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "search.more": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "search.less": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "search.type.reminder": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "search.colors": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "search.colorsRegion": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "search.people": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "search.peopleRegion": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19"
   }
 }

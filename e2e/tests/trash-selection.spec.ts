@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { BrowserContext } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { cardRootByTitle, signUpFreshUser } from './helpers.js';
+import { cardByTitle, cardRootByTitle, signUpFreshUser } from './helpers.js';
 
 /**
  * Keep's Trash selects notes like the board does (observed on keep.google.com,
@@ -50,11 +50,12 @@ test('select trashed notes by their mark and with x, then restore them all', asy
   await expect(bar.getByRole('button', { name: 'Archive' })).toHaveCount(0);
 
   // The keyboard adds another one: j walks the Trash's cards, x selects.
-  const betaRing = cardRootByTitle(page, 'Trash beta').locator('> div').first();
-  for (let i = 0; i < 3 && !/ring-2/.test((await betaRing.getAttribute('class')) ?? ''); i++) {
+  const beta = cardByTitle(page, 'Trash beta');
+  const betaFocused = () => beta.evaluate((el) => el.ownerDocument.activeElement === el);
+  for (let i = 0; i < 3 && !(await betaFocused()); i++) {
     await page.keyboard.press('j');
   }
-  await expect(betaRing).toHaveClass(/ring-2/);
+  await expect(beta).toBeFocused();
   await page.keyboard.press('x');
   await expect(bar).toContainText('2 selected');
 

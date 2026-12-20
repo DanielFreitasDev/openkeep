@@ -6,16 +6,9 @@
    @media (hover: hover), which drops them wherever the primary pointer cannot
    hover (a touchscreen laptop, a pointerless renderer) — match Keep instead. */
 @custom-variant hover (&:hover);
-/* Where the primary pointer can hover (a mouse, a trackpad). The card's pin,
-   select mark and toolbar hide until hover only here: a touch tablet or a
-   touch-first hybrid has no hover to reveal them, so it shows them. */
-@custom-variant can-hover {
-  @media (hover: hover) {
-    @slot;
-  }
-}
-/* Its opposite: a primary pointer with no hover, where a hover-only control
-   has to show by itself. */
+/* A primary pointer with no hover, where a hover-only control has to show by
+   itself. (The note card does not use it: Keep hides its controls on a touch
+   screen too, until the card holds the focus.) */
 @custom-variant no-hover {
   @media (hover: none) {
     @slot;
@@ -114,9 +107,14 @@
   --k-search-tile-bg: #f5f5f5;
   --k-search-tile-fg: #202124;
   --k-search-label-icon: rgba(0, 0, 0, 0.54);
+  /* The Things tiles' icons: Google blue in both themes. */
+  --k-search-thing-icon: #4285f4;
   --k-search-swatch-border: rgba(0, 0, 0, 0.42);
   --k-search-swatch-hover: rgba(0, 0, 0, 0.87);
   --k-search-focus: #1a73e8;
+  /* "More"/"Less" while Keep's hover or focus wash is under it: Keep keeps
+     #1a73e8, which falls to 3.6:1 there; a step darker keeps 4.5:1. */
+  --k-search-more-active: #185abc;
   --k-search-none: #202124;
   /* Keep's version history. */
   --k-history-bg: #fff;
@@ -228,6 +226,10 @@
   --k-edited-text: rgba(0, 0, 0, 0.8);
   --k-close-text: rgba(0, 0, 0, 0.87);
   --k-close-hover: rgba(95, 99, 104, 0.157);
+  /* A Material text button's washes (the search screen's "More"): hover,
+     focus, and both at once (measured 2026-12-19). */
+  --k-text-button-hover: rgba(95, 99, 104, 0.04);
+  --k-text-button-focus: rgba(95, 99, 104, 0.12);
   --k-editor-scrim: rgba(32, 33, 36, 0.6);
 
   --card-w: 240px;
@@ -338,6 +340,7 @@
   --k-search-swatch-border: rgba(255, 255, 255, 0.46);
   --k-search-swatch-hover: rgba(255, 255, 255, 0.87);
   --k-search-focus: #8ab4f8;
+  --k-search-more-active: #a8c7fa;
   --k-search-none: #e8eaed;
   --k-history-bg: #202124;
   --k-history-text: #e8eaed;
@@ -427,6 +430,8 @@
   --k-edited-text: rgba(255, 255, 255, 0.8);
   --k-close-text: #dadce0;
   --k-close-hover: rgba(232, 234, 237, 0.157);
+  --k-text-button-hover: rgba(232, 234, 237, 0.04);
+  --k-text-button-focus: rgba(232, 234, 237, 0.12);
   --k-editor-scrim: rgba(32, 33, 36, 0.75);
 }
 

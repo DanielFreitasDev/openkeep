@@ -147,3 +147,100 @@ test('Things: the tiles follow the notes as they are deleted', async ({ page }) 
     .poll(() => tiles(page.getByRole('region', { name: 'Things' })))
     .toEqual(['Music', 'Places', 'TV']);
 });
+
+test('search tiles: Keep’s blue Things icons, and More as Keep’s text button', async ({ page }) => {
+  await seed(page);
+  await page.getByRole('textbox', { name: 'Search' }).click();
+  const things = page.getByRole('region', { name: 'Things' });
+  await expect.poll(() => tiles(things)).toEqual(TILES.slice(0, 4));
+
+  // The icon is painted in Google blue on the grey tile (keep.google.com).
+  const iconColors = await things
+    .getByRole('button', { name: /^(Books|Food|Movies|Music)$/ })
+    .evaluateAll((els) =>
+      els.map((el) => {
+        const icon = el.querySelector('[aria-hidden="true"]');
+        const win = globalThis as unknown as {
+          getComputedStyle(n: unknown): { backgroundColor: string };
+        };
+        return icon ? win.getComputedStyle(icon).backgroundColor : null;
+      }),
+    );
+  expect(iconColors).toEqual(Array(4).fill('rgb(66, 133, 244)'));
+
+  // "More": 36px tall, 2px under the card's top and 4px in from its side
+  // (read once the cards have finished sliding in).
+  const more = things.getByRole('button', { name: 'More' });
+  const offsets = await things.evaluate(async (card) => {
+    type Box = { top: number; right: number; height: number };
+    type El = {
+      getAnimations(o: { subtree: boolean }): { finished: Promise<unknown> }[];
+      getBoundingClientRect(): Box;
+      querySelector(s: string): El | null;
+    };
+    const el = card as unknown as El;
+    await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished));
+    const c = el.getBoundingClientRect();
+    const b = el.querySelector('button[aria-expanded]')?.getBoundingClientRect();
+    return b ? [b.height, b.top - c.top, c.right - b.right] : null;
+  });
+  expect(offsets).toEqual([36, 2, 4]);
+  await expect(more).toHaveCSS('font-size', '14px');
+  await more.hover();
+  await expect(more).toHaveCSS('background-color', 'rgba(95, 99, 104, 0.04)');
+  await more.click();
+  await page.mouse.move(5, 5);
+  // Still holding the focus, as Less: Keep's 12% wash.
+  await expect(things.getByRole('button', { name: 'Less' })).toHaveCSS(
+    'background-color',
+    'rgba(95, 99, 104, 0.12)',
+  );
+});
+
+test('search tiles write Keep’s addresses, and those addresses open the same filters', async ({
+  context,
+  page,
+}) => {
+  const work = await (await context.request.post('/api/labels', { data: { name: 'Work' } })).json();
+  const plain = await (
+    await context.request.post('/api/notes', {
+      data: { title: 'Plain note', bodyHtml: '<p>a b</p>' },
+    })
+  ).json();
+  const mint = await (
+    await context.request.post('/api/notes', {
+      data: { title: 'Mint note', bodyHtml: '<p>a b</p>', color: 'mint' },
+    })
+  ).json();
+  expect((await context.request.put(`/api/notes/${plain.id}/labels/${work.id}`)).ok()).toBe(true);
+  expect(mint.color).toBe('mint');
+  await page.reload();
+  await page.goto('/#search');
+
+  // The label tile: `tags=<name>`, and typed text goes first (Keep).
+  await page.getByRole('region', { name: 'Labels' }).getByRole('button', { name: 'Work' }).click();
+  await expect(page).toHaveURL(/\/#search\/tags%253DWork$/);
+  await expect(cardByTitle(page, 'Plain note')).toBeVisible();
+  await page.getByRole('textbox', { name: 'Search' }).fill('a b');
+  await expect(page).toHaveURL(/\/#search\/text%253Da%252Cb%2526tags%253DWork$/);
+
+  // The colour tile: Keep's word for the colour, Mint is "green".
+  await page.goto('/#search');
+  await page.getByRole('region', { name: 'Colors' }).getByRole('button', { name: 'Mint' }).click();
+  await expect(page).toHaveURL(/\/#search\/color%253Dgreen$/);
+  await expect(cardByTitle(page, 'Mint note')).toBeVisible();
+  await expect(cardByTitle(page, 'Plain note')).toHaveCount(0);
+
+  // And the other way: Keep's addresses, typed or followed, open the filters.
+  await page.goto('/#search/text%253Da%252Cb%2526color%253Dgreen');
+  await expect(page.getByRole('button', { name: '× Mint' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Search' })).toHaveValue('a b');
+  await expect(cardByTitle(page, 'Mint note')).toBeVisible();
+  await expect(cardByTitle(page, 'Plain note')).toHaveCount(0);
+  // A fresh load of an address as Keep writes it.
+  await page.goto('/#search/tags%253DWork');
+  await page.reload();
+  await expect(page.getByRole('button', { name: '× Work' })).toBeVisible();
+  await expect(cardByTitle(page, 'Plain note')).toBeVisible();
+  await expect(cardByTitle(page, 'Mint note')).toHaveCount(0);
+});

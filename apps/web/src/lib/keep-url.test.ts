@@ -220,7 +220,8 @@ describe('round trips', () => {
       type: 'list',
       thing: 'FOOD',
       label: 'Work/Clients',
-      color: 'blue',
+      // An OpenKeep colour id: the address carries Keep's word for it ("blue").
+      color: 'fog',
       collaborator: 'u1',
     };
     expect(parseSearchSegment(searchFragment(search).slice('search/'.length))).toEqual(search);
@@ -261,6 +262,30 @@ const KEEP_FRAGMENTS: Array<[Record<string, string>, string]> = [
   [{ thing: 'MOVIES' }, '#search/categories%253DMOVIES'],
   [{ thing: 'MUSIC' }, '#search/categories%253DMUSIC'],
   [{ q: 'a b', type: 'reminder' }, '#search/text%253Da%252Cb%2526reminder'],
+  // The label, colour, Things and type tiles, alone and then with "a b" typed
+  // (measured on keep.google.com, 2026-12-19).
+  [{ label: 'okp-teste' }, '#search/tags%253Dokp-teste'],
+  [{ q: 'a b', label: 'okp-teste' }, '#search/text%253Da%252Cb%2526tags%253Dokp-teste'],
+  [{ color: 'mint' }, '#search/color%253Dgreen'],
+  [{ q: 'a b', color: 'mint' }, '#search/text%253Da%252Cb%2526color%253Dgreen'],
+  [{ q: 'a b', thing: 'FOOD' }, '#search/text%253Da%252Cb%2526categories%253DFOOD'],
+  [{ q: 'a b', type: 'list' }, '#search/text%253Da%252Cb%2526list'],
+];
+
+/** Keep's word for every colour, each read back by its search field (2026-12-19). */
+const KEEP_COLOR_WORDS: Array<[string, string]> = [
+  ['default', 'default'],
+  ['coral', 'red'],
+  ['peach', 'orange'],
+  ['sand', 'yellow'],
+  ['mint', 'green'],
+  ['sage', 'teal'],
+  ['fog', 'blue'],
+  ['storm', 'cerulean'],
+  ['dusk', 'purple'],
+  ['blossom', 'pink'],
+  ['clay', 'brown'],
+  ['chalk', 'gray'],
 ];
 
 describe('the search fragment, as Keep writes it', () => {
@@ -277,6 +302,28 @@ describe('the search fragment, as Keep writes it', () => {
   it('joins text, a type and a Things tile in Keep’s order', () => {
     expect(searchFragment({ thing: 'TV', type: 'list', q: 'x' })).toBe(
       `search/${encodeURIComponent(encodeURIComponent('text=x&list&categories=TV'))}`,
+    );
+  });
+
+  it.each(KEEP_COLOR_WORDS)(
+    'writes the colour %s as Keep’s %s, and reads it back',
+    (color, word) => {
+      const fragment = `search/${encodeURIComponent(encodeURIComponent(`color=${word}`))}`;
+      expect(searchFragment({ color })).toBe(fragment);
+      expect(parseSearchSegment(fragment.slice('search/'.length))).toEqual({ color });
+    },
+  );
+
+  it('reads Keep’s "white" as the default colour, and OpenKeep’s own ids and label= too', () => {
+    expect(parseSearchSegment('color%253Dwhite')).toEqual({ color: 'default' });
+    expect(parseSearchSegment('color%3Dmint')).toEqual({ color: 'mint' });
+    expect(parseSearchSegment('label%3Dwork')).toEqual({ label: 'work' });
+    expect(parseSearchSegment('color%3Dnope')).toEqual({});
+  });
+
+  it('joins text, then the filters, in Keep’s order', () => {
+    expect(searchFragment({ color: 'fog', label: 'Work', thing: 'TV', type: 'list', q: 'x' })).toBe(
+      `search/${encodeURIComponent(encodeURIComponent('text=x&list&categories=TV&tags=Work&color=blue'))}`,
     );
   });
 

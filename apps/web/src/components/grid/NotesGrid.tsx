@@ -10,7 +10,7 @@ import { useExtras } from '../../hooks/use-extras.js';
 import { useKeepCompact, usePhoneLayout } from '../../hooks/use-layout.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
 import { useUiStore } from '../../stores/ui.js';
-import { NoteCard } from '../notes/NoteCard.js';
+import { cardShadowClass, NoteCard } from '../notes/NoteCard.js';
 import type { DragCard, DragSnapshot, DropTarget } from './drag.js';
 import {
   buildDragSnapshot,
@@ -529,7 +529,8 @@ export function NotesGrid({ notes, viewMode, dndSection, label, lead }: NotesGri
               // Every card can be selected, trashed ones included (Keep's Trash).
               data-selectable=""
               ref={cardRef}
-              className={`${
+              // The wrapper casts the card's hover shadow (see cardShadowClass).
+              className={`${cardShadowClass} ${
                 animate
                   ? 'transition-transform duration-[180ms] ease-out motion-reduce:transition-none'
                   : ''

@@ -50,14 +50,22 @@ function agreement(rows: { want: ThingCategory[]; got: ThingCategory[] }[]) {
   };
 }
 
-describe('the 14 notes Keep classified (reference)', () => {
-  // Keep's labels for these two are not what a reader would say, and the
-  // classifier does not imitate them: the first is a cookbook about a trip
-  // that Keep reads as places only; the second a week of errands in which
-  // Keep sees food and misses the cinema the note plans.
+describe('the 18 notes Keep classified (reference)', () => {
+  // Where the classifier and Keep part ways, pinned rather than hidden. Keep's
+  // model gives Books, Movies, Music and TV only to a note that names a work
+  // or an artist (a title, an author, a band): a medium named on its own —
+  // a book, a film, the cinema — never made one in six tries, even with
+  // context a reader would call conclusive ("return the book to the
+  // library"). The classifier follows the reader there, as the held-out set
+  // asks, so these six stay disagreements: a rule that matched Keep would
+  // have to drop held-out notes word for word the same as tries 2 and 4.
   const DISAGREEMENTS: Record<string, ThingCategory[]> = {
     'OKP Coisas ambígua': ['BOOKS', 'PLACES', 'TRAVEL'],
     'Planejamento da semana': ['FOOD', 'MOVIES'],
+    'OKP Coisas teste 1': ['MOVIES'],
+    'OKP Coisas teste 2': ['BOOKS'],
+    'OKP Coisas teste 3': ['BOOKS'],
+    'OKP Coisas teste 4': ['MOVIES'],
   };
 
   for (const note of REFERENCE) {
@@ -68,14 +76,26 @@ describe('the 14 notes Keep classified (reference)', () => {
     });
   }
 
-  it('agrees with Keep on all but the two pinned notes, with every Keep label found', () => {
+  it('agrees with Keep on all but the pinned notes, with every Keep label found', () => {
     const rows = REFERENCE.map((n) => ({ want: n.keep, got: classify(n) }));
     const a = agreement(rows);
     expect(a.exact).toBe(12);
-    expect(a.total).toBe(14);
+    expect(a.total).toBe(18);
     expect(a.recall).toBe(1);
-    // 17 labels from Keep, 19 given: the two extras are the pinned notes' BOOKS and MOVIES.
-    expect(a.precision).toBeCloseTo(17 / 19);
+    // 17 labels from Keep, 23 given: the six extras are the pinned notes' media labels.
+    expect(a.precision).toBeCloseTo(17 / 23);
+  });
+
+  it('pins the held-out notes Keep contradicts word for word', () => {
+    // The same text Keep left without a category is, in the held-out set, a
+    // reader's Books and Movies: the classifier keeps the reader's answer.
+    for (const text of ['Devolver o livro na biblioteca.', 'A cena do filme foi linda.']) {
+      const keep = REFERENCE.find((n) => n.text === text);
+      const heldOut = HELD_OUT.find((n) => n.body === text);
+      expect(keep?.keep).toEqual([]);
+      expect(heldOut?.expect.length).toBe(1);
+      expect(classifyThings({ body: text })).toEqual(heldOut?.expect);
+    }
   });
 });
 

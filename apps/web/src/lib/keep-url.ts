@@ -1,4 +1,6 @@
 import {
+  NOTE_COLORS,
+  type NoteColor,
   SEARCH_TYPES,
   type SearchType,
   THING_CATEGORIES,
@@ -14,6 +16,7 @@ import { defaultParseSearch, defaultStringifySearch } from '@tanstack/react-rout
  *
  *   /#home  /#reminders  /#archive  /#trash  /#templates
  *   /#label/<name>        /#search  /#search/text%253Dmilk  /#search/list
+ *   /#search/categories%253DFOOD  /#search/tags%253Dwork  /#search/color%253Dgreen
  *   /#NOTE/<id>           /#LIST/<id>     (an open text note / list note)
  *
  * Everything here is pure: `keep-history.ts` wires it to the browser. "Internal"
@@ -36,8 +39,33 @@ const FRAGMENT_VIEWS: Record<string, string> = Object.fromEntries(
 
 /** The search screen's own parameters; they travel in the fragment. */
 const SEARCH_KEYS = ['q', 'type', 'thing', 'label', 'color', 'collaborator'] as const;
-/** Parameters Keep has no fragment word for, written as `name=value` in this order. */
-const EXTRA_KEYS = ['label', 'color', 'collaborator'] as const;
+
+/**
+ * The word Keep writes for each note colour in a search address: its Colours
+ * tiles give `color=green` for Mint, and its search field reads every one of
+ * these back ("white" too, as the default), measured on keep.google.com on
+ * 2026-12-19.
+ */
+const KEEP_COLOR_WORDS: Record<NoteColor, string> = {
+  default: 'default',
+  coral: 'red',
+  peach: 'orange',
+  sand: 'yellow',
+  mint: 'green',
+  sage: 'teal',
+  fog: 'blue',
+  storm: 'cerulean',
+  dusk: 'purple',
+  blossom: 'pink',
+  clay: 'brown',
+  chalk: 'gray',
+};
+const COLOR_BY_KEEP_WORD: Record<string, NoteColor> = {
+  ...Object.fromEntries(Object.entries(KEEP_COLOR_WORDS).map(([color, word]) => [word, color])),
+  white: 'default',
+};
+const isNoteColor = (value: string): value is NoteColor =>
+  (NOTE_COLORS as readonly string[]).includes(value);
 
 /** `/u/0/` is the account index Keep puts in front of everything. */
 const ACCOUNT_PREFIX = /^\/u\/\d+(?=\/|$)/;
@@ -104,16 +132,18 @@ const isThing = (value: string): value is ThingCategory =>
   (THING_CATEGORIES as readonly string[]).includes(value);
 
 /**
- * The search fragment, byte for byte as Keep writes it (measured 2026-12-19,
- * search-encoding-2026-12-19.json): a parameter list joined by `&` — the
- * free text as `text=` with its terms (split on whitespace, each
- * percent-encoded) joined by `,`, then a content type as a bare word
- * (`reminder`, `list`, `image`, …), then a Things tile as `categories=FOOD` —
- * and the whole list percent-encoded twice. "queijo fresco" is
+ * The search fragment, byte for byte as Keep writes it (measured 2026-12-19:
+ * search-encoding and the filter tiles): a parameter list joined by `&` —
+ * the free text as `text=` with its terms (split on whitespace, each
+ * percent-encoded) joined by `,`, then the filter: a content type as a bare
+ * word (`reminder`, `list`, `image`, …), a Things tile as `categories=FOOD`,
+ * a label as `tags=<name>`, a colour as `color=<Keep's word>` — and the whole
+ * list percent-encoded twice. "queijo fresco" is
  * `#search/text%253Dqueijo%252Cfresco`; the Lists tile alone is `#search/list`;
- * Reminders then "a b" is `#search/text%253Da%252Cb%2526reminder`. Nothing at
- * all is `#search`. OpenKeep's other filters (label, color, collaborator) have
- * no Keep word and follow as `name=value` in the same list.
+ * Reminders then "a b" is `#search/text%253Da%252Cb%2526reminder`; the label
+ * "work" then "a b" is `#search/text%253Da%252Cb%2526tags%253Dwork`. Nothing at
+ * all is `#search`. The collaborator filter is OpenKeep's own (Keep's People
+ * tiles were not read) and follows as `collaborator=<id>`.
  */
 export function searchFragment(search: SearchObject): string {
   const text = (key: string) => {
@@ -127,8 +157,15 @@ export function searchFragment(search: SearchObject): string {
   if (terms.length > 0) params.push(`text=${terms.map(encodeURIComponent).join(',')}`);
   if (isSearchType(text('type'))) params.push(text('type'));
   if (isThing(text('thing'))) params.push(`categories=${text('thing')}`);
-  for (const key of EXTRA_KEYS) {
-    if (text(key) !== '') params.push(`${key}=${encodeURIComponent(text(key))}`);
+  if (text('label') !== '') params.push(`tags=${encodeURIComponent(text('label'))}`);
+  const color = text('color');
+  if (color !== '') {
+    params.push(
+      `color=${encodeURIComponent(isNoteColor(color) ? KEEP_COLOR_WORDS[color] : color)}`,
+    );
+  }
+  if (text('collaborator') !== '') {
+    params.push(`collaborator=${encodeURIComponent(text('collaborator'))}`);
   }
   if (params.length === 0) return 'search';
   return `search/${encodeURIComponent(encodeURIComponent(params.join('&')))}`;
@@ -136,9 +173,9 @@ export function searchFragment(search: SearchObject): string {
 
 /**
  * The inverse. Reads Keep's double-encoded list, the single-encoded form a
- * person may type (`#search/text%3Dmilk`, which Keep accepts too) and the
- * `text=…&type=list` form OpenKeep wrote before; what it does not know it
- * ignores.
+ * person may type (`#search/text%3Dmilk`, which Keep accepts too), Keep's
+ * colour words and OpenKeep's own colour ids, and the `text=…&type=list` and
+ * `label=` forms OpenKeep wrote before; what it does not know it ignores.
  */
 export function parseSearchSegment(segment: string): SearchObject {
   let list = safeDecode(segment);
@@ -153,6 +190,7 @@ export function parseSearchSegment(segment: string): SearchObject {
       if (isSearchType(name) && out.type === undefined) out.type = name;
       continue;
     }
+    const value = safeDecode(raw);
     if (name === 'text') {
       const q = raw
         .split(',')
@@ -161,14 +199,18 @@ export function parseSearchSegment(segment: string): SearchObject {
         .join(' ');
       if (q !== '') out.q = q;
     } else if (name === 'categories') {
-      const thing = safeDecode(raw).split(',')[0] ?? '';
+      const thing = value.split(',')[0] ?? '';
       if (isThing(thing) && out.thing === undefined) out.thing = thing;
     } else if (name === 'type') {
-      const type = safeDecode(raw);
-      if (isSearchType(type) && out.type === undefined) out.type = type;
-    } else if ((EXTRA_KEYS as readonly string[]).includes(name)) {
-      const value = safeDecode(raw);
-      if (value !== '') out[name] = value;
+      if (isSearchType(value) && out.type === undefined) out.type = value;
+    } else if (name === 'tags' || name === 'label') {
+      if (value !== '' && out.label === undefined) out.label = value;
+    } else if (name === 'color') {
+      const color =
+        COLOR_BY_KEEP_WORD[value.toLowerCase()] ?? (isNoteColor(value) ? value : undefined);
+      if (color && out.color === undefined) out.color = color;
+    } else if (name === 'collaborator') {
+      if (value !== '') out.collaborator = value;
     }
   }
   return out;

@@ -2,10 +2,12 @@ import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { cardByTitle, cardRootByTitle, signUpFreshUser } from './helpers.js';
 
 /**
- * A touch screen wider than 768px (a tablet, a touch-first hybrid) has no
- * hover, so the card's pin, select mark and toolbar cannot wait for one: they
- * show. A mouse keeps Keep's hover reveal. Chromium's touch emulation reports
- * `(hover: none)`, which is what the reveal is gated on.
+ * Keep web hides a card's pin, select mark and toolbar until the card is
+ * hovered or holds the focus, on a touch screen too (keep.google.com under
+ * touch emulation at 1280 and 1440px, 2026-12-19): a tap opens the note, a
+ * long press opens it as well, and the card shows its actions once the note
+ * is closed and the focus is back on it. Selecting by a long press is the
+ * phone layout's gesture (an OpenKeep extra, `mobile.spec.ts`).
  */
 
 const bar = (page: Page) => page.getByTestId('selection-bar');
@@ -39,51 +41,64 @@ const opacityOf = (page: Page, title: string, name: string) =>
       return Math.round(shown * 100) / 100;
     });
 
+/** A real touch, held for `ms`: the browser's own tap or long-press handling decides what follows. */
+async function touchHold(page: Page, x: number, y: number, ms: number) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  await page.waitForTimeout(ms);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+}
+
 for (const width of [1024, 1366]) {
   test.describe(`touch screen at ${width}px`, () => {
     test.use({ hasTouch: true, isMobile: false, viewport: { width, height: 800 } });
 
-    test('the card actions show without a hover, and a tap uses them', async ({
+    test('the card actions wait for the focus, and a tap opens the note (Keep)', async ({
       context,
       page,
     }) => {
       await seed(context, page, 'Tablet note');
       expect(await page.evaluate("matchMedia('(hover: hover)').matches")).toBe(false);
 
-      // No hover has happened: the select mark, the pin (its glyph at 38%, as
-      // on a hover) and the toolbar show.
-      expect(await opacityOf(page, 'Tablet note', 'Select note')).toBe(1);
-      expect(await opacityOf(page, 'Tablet note', 'Pin')).toBe(0.38);
-      // Keep's toolbar glyphs sit at 71%.
-      expect(await opacityOf(page, 'Tablet note', 'Archive')).toBe(0.71);
-      expect(await opacityOf(page, 'Tablet note', 'More')).toBe(0.71);
+      // No hover and no focus: Keep shows none of the card's actions.
+      expect(await opacityOf(page, 'Tablet note', 'Select note')).toBe(0);
+      expect(await opacityOf(page, 'Tablet note', 'Pin')).toBe(0);
+      expect(await opacityOf(page, 'Tablet note', 'Archive')).toBe(0);
 
-      // A tap on the select mark selects; one on the card then toggles it off.
+      await cardByTitle(page, 'Tablet note').tap();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+
+      // Back on the card, the focus shows them: the mark, the pin's glyph at
+      // 38% (as on a hover) and Keep's toolbar glyphs at 71%.
+      await expect(cardByTitle(page, 'Tablet note')).toBeFocused();
+      await expect.poll(() => opacityOf(page, 'Tablet note', 'Select note')).toBe(1);
+      await expect.poll(() => opacityOf(page, 'Tablet note', 'Pin')).toBe(0.38);
+      await expect.poll(() => opacityOf(page, 'Tablet note', 'Archive')).toBe(0.71);
+
+      // Shown, they work by touch: the mark selects, a tap on the card
+      // toggles it off, Archive archives.
       await cardRootByTitle(page, 'Tablet note').getByRole('button', { name: 'Select note' }).tap();
       await expect(bar(page)).toBeVisible();
       await expect(page.getByText('1 selected')).toBeVisible();
       await cardByTitle(page, 'Tablet note').tap();
       await expect(bar(page)).toBeHidden();
       await expect(page.getByRole('dialog')).toHaveCount(0);
-
-      // A tap on Archive archives, no hover needed.
+      await expect.poll(() => opacityOf(page, 'Tablet note', 'Archive')).toBe(0.71);
       await cardRootByTitle(page, 'Tablet note').getByRole('button', { name: 'Archive' }).tap();
       await expect(page.getByText('Note archived')).toBeVisible();
       await expect(cardByTitle(page, 'Tablet note')).toHaveCount(0);
     });
 
-    test('a long press selects the card', async ({ context, page }) => {
+    test('a long press opens the note, as a tap does (Keep)', async ({ context, page }) => {
       await seed(context, page, 'Press me');
-      const card = cardByTitle(page, 'Press me');
-      const box = await card.boundingBox();
+      const box = await cardByTitle(page, 'Press me').boundingBox();
       if (!box) throw new Error('card has no box');
-      const at = { clientX: box.x + 40, clientY: box.y + 20 };
-      await card.dispatchEvent('pointerdown', { pointerType: 'touch', isPrimary: true, ...at });
-      await page.waitForTimeout(700);
-      await card.dispatchEvent('pointerup', { pointerType: 'touch', isPrimary: true, ...at });
-      await expect(bar(page)).toBeVisible();
-      await expect(page.getByText('1 selected')).toBeVisible();
-      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await touchHold(page, box.x + 40, box.y + 20, 1000);
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await expect(bar(page)).toBeHidden();
     });
   });
 }
@@ -91,7 +106,10 @@ for (const width of [1024, 1366]) {
 test.describe('mouse at 1366px', () => {
   test.use({ viewport: { width: 1366, height: 800 } });
 
-  test('the card actions still wait for the hover (Keep)', async ({ context, page }) => {
+  test('the card actions wait for the hover, and the shadow is not animated (Keep)', async ({
+    context,
+    page,
+  }) => {
     await seed(context, page, 'Mouse note');
     expect(await page.evaluate("matchMedia('(hover: hover)').matches")).toBe(true);
     await page.mouse.move(5, 5);
@@ -99,25 +117,34 @@ test.describe('mouse at 1366px', () => {
     expect(await opacityOf(page, 'Mouse note', 'Select note')).toBe(0);
     expect(await opacityOf(page, 'Mouse note', 'Pin')).toBe(0);
 
-    await cardRootByTitle(page, 'Mouse note').hover();
+    // Keep's hover shadow is cast by a transparent box under the card (the
+    // grid's wrapper here), so the card's own edge and paper never change;
+    // and it is not animated: full on the first frame of the hover, gone on
+    // the first frame after (read at once, a fade would still be under way).
+    const wrapper = cardRootByTitle(page, 'Mouse note');
+    const card = wrapper.locator('> div').first();
+    const shadowNow = () =>
+      wrapper.evaluate((el) => {
+        const win = globalThis as unknown as {
+          getComputedStyle(n: unknown): { boxShadow: string };
+        };
+        return win.getComputedStyle(el).boxShadow;
+      });
+    await wrapper.hover();
+    expect(await shadowNow()).toBe(
+      'rgba(60, 64, 67, 0.3) 0px 1px 2px 0px, rgba(60, 64, 67, 0.15) 0px 1px 3px 1px',
+    );
+    await expect(card).toHaveCSS('box-shadow', 'none');
+    expect(await wrapper.boundingBox()).toEqual(await card.boundingBox());
+    await expect(wrapper).toHaveCSS('border-radius', '8px');
+
+    // The actions fade in.
     await expect.poll(() => opacityOf(page, 'Mouse note', 'Archive')).toBe(0.71);
     await expect.poll(() => opacityOf(page, 'Mouse note', 'Select note')).toBe(1);
     await expect.poll(() => opacityOf(page, 'Mouse note', 'Pin')).toBe(0.38);
 
-    // Keep's hover shadow is a layer of its own that fades in; the card's own
-    // box keeps no shadow, so its edge and paper never change.
-    const card = cardRootByTitle(page, 'Mouse note').locator('> div').first();
-    const shadowLayer = card.locator('> div[aria-hidden="true"]').first();
-    await expect(card).toHaveCSS('box-shadow', 'none');
-    await expect(shadowLayer).toHaveCSS('opacity', '1');
-    await expect(shadowLayer).toHaveCSS(
-      'box-shadow',
-      'rgba(60, 64, 67, 0.3) 0px 1px 2px 0px, rgba(60, 64, 67, 0.15) 0px 1px 3px 1px',
-    );
-    const [cardBox, layerBox] = [await card.boundingBox(), await shadowLayer.boundingBox()];
-    expect(layerBox).toEqual(cardBox);
     await page.mouse.move(5, 5);
-    await expect(shadowLayer).toHaveCSS('opacity', '0');
+    expect(await shadowNow()).toBe('none');
   });
 });
 

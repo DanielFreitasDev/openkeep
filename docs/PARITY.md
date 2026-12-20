@@ -29,13 +29,14 @@ Side-by-side verification against keep.google.com. Updated at the end of every m
 > **Cards and accessibility (December 2026).** The note card now has Keep's
 > structure: no single control, the card itself first in the Tab order (an open
 > control stretched over it), then select, pin, the item checkboxes, the
-> completed-items toggle and the toolbar (MATRIX CARD-06/07). Deliberate
-> deviations, all for WCAG 2.2 AA and none visible with a mouse on a default
-> note: secondary text and the completed-item fade are a step stronger on the
-> note colors where Keep's fall under 4.5:1 (CARD-11); on a screen that cannot
-> hover the card's actions show without one (CARD-10); pictures have a text
-> alternative, every view a hidden h1, and checklist boxes a 24px target
-> (CARD-12, A11Y-01..04). Where the browser has `display: grid-lanes` the board
+> completed-items toggle and the toolbar (MATRIX CARD-06/07). As on Keep, a
+> card draws no focus ring: while it holds the focus it shows its select
+> mark, pin and toolbar, and on a touch screen they wait for that focus too
+> (CARD-09, CARD-10, measured December 2026). Deliberate deviations, all for
+> WCAG 2.2 AA and none visible with a mouse on a default note: secondary text
+> and the completed-item fade are a step stronger on the note colors where
+> Keep's fall under 4.5:1 (CARD-11); pictures have a text alternative, every
+> view a hidden h1, and checklist boxes a 24px target (CARD-12, A11Y-01..04). Where the browser has `display: grid-lanes` the board
 > uses it, at the same positions (GRID-06).
 
 > **Measured visual audit (December 2026, phase 2).** A side-by-side capture of
@@ -147,6 +148,21 @@ Legend: ✅ verified parity · 🚧 in progress · ⬜ not started · 🔀 delib
 | Storage quota per account | Keep has one Drive quota, not one per note-taker | ✅ 🔀 `USER_STORAGE_QUOTA_MB` caps attachment bytes per account (trash included), charged to the note's **owner** so it matches the panel's accounting; Settings shows usage against it and an upload past it is refused with `storage_quota_exceeded` (DECISIONS #33) | post-1.0 |
 | Single sign-on with your own identity provider | Keep has Google accounts only | ✅ 🔀 any OpenID Connect provider (Authentik, Keycloak, Pocket ID) via `OIDC_*`: "Continue with <label>" on the login page, linking policy `off`/`verified-email`, `DISABLE_PASSWORD_SIGNUP` (DECISIONS, R17 entry) | post-1.0 |
 | Passkeys and 2-Step Verification | In the Google account, not in Keep | ✅ 🔀 account menu → Security: passkeys (add, rename, remove, sign in) and TOTP with backup codes and trusted devices (DECISIONS, R18 entry) | post-1.0 |
+
+## Unavoidable deviations (December 2026)
+
+Differences that stay by design after measuring keep.google.com side by side
+(same Chrome, 1440×900, device pixel ratio 1). The geometry around each one is
+identical; the numbers are the pixels that still differ, with the area they
+were counted over.
+
+| Row | What differs | Why it stays | Measured |
+|---|---|---|---|
+| PAL-04 | The palette's nine background thumbnails | Google's illustrations are not reused; OpenKeep draws its own on a theme tint | Per 40×40 thumbnail (1,600 px): light 1,304–1,332 px (228–1,281 above 40 levels), dark 1,304–1,332 (131–1,244); the default "no image" thumbnail 76 (4) light and 73 (0) dark; the popup and its 22 option boxes otherwise identical |
+| CARD-11 | Secondary text and the completed-item fade on the note colors where Keep's grey falls under 4.5:1 | WCAG 2.2 AA 1.4.3 (contrast) | Per colour, the list card plus 6px (64,008 px): the completed rows differ by 851–1,232 px (up to 39 levels) on the 8 adjusted light colours and 890–1,257 (up to 77) on the 10 adjusted dark ones, against 104–127 and 114 on the unadjusted; every other pixel is within 22 levels (FONT-02's declared font) |
+| SRCH-08 | Which notes fall in Books, Movies, Music and TV | Keep classifies with Google's private model, which gives those four only to a note naming a work or an artist; OpenKeep's lexicons follow a reader, who also files "return the book to the library" under Books | 18 notes Keep classified: 12 exact, every one of Keep's 17 labels found, 6 extra (precision 74%); none of the 6 notes naming only the medium got a media label on Keep |
+| SRCH-09 | The search screen's "More"/"Less" words while Keep's hover or focus wash is under them | WCAG 2.2 AA 1.4.3: Keep's #1a73e8 falls to 3.6:1 on its 15.7% wash (4.3:1 on hover alone); OpenKeep's go to #185abc there (#a8c7fa dark) | At rest identical; the focused "Less" differs by 191 px (up to 44 levels) of the expanded card's 235,872 |
+| A11Y-03 | The cutout strips of an installed app on a notched phone held sideways | Keep's viewport leaves the page letterboxed by the browser; OpenKeep goes edge to edge for its phone layout and pads its bars by the safe-area insets, so the controls stay clear of the notch on both | Keep's header controls do not move under emulated 47px side insets; OpenKeep's move in by exactly the inset (`safe-area.spec.ts`) |
 
 ## Text parity (December 2026)
 

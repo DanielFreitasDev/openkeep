@@ -4,6 +4,7 @@ description: Keep's menus and dialogs show colour-fringed (subpixel) text, and O
 type: project
 category: gotcha
 date: 2026-12-19
+updated: 2026-12-19
 ---
 In pixel diffs against keep.google.com, a popup's text can differ by up to about 40 levels everywhere while sitting at the same place. Keep's text is subpixel-antialiased, with colour fringes. OpenKeep's came out greyscale.
 
@@ -28,5 +29,7 @@ In pixel diffs against keep.google.com, a popup's text can differ by up to about
 **Evidence:** on 2026-12-19, the card menu's rows went from 13% of pixels differing (up to 40 levels) to 0.00% once menus were non-modal. The history's title and subtitle went to 0.00% in both themes after the opaque-background and half-pixel changes.
 
 **Correction (2026-12-19, audit phase 2):** the composer's collapsed hint is the exception that cuts the other way. An earlier probe read Keep's hint as subpixel (709 fringed pixels) and OpenKeep's hint layer got its own opaque background to match. The phase-2 audit, which captured both apps with the same tool, found Keep's hint greyscale in every capture (0 fringed pixels in all four combinations, both runs) and OpenKeep's subpixel (546). The background was removed again. When two Keep measurements disagree, trust the capture made with the same tool, viewport and mouse position as OpenKeep's, and record the other.
+
+**Addition (2026-12-19, the pin tip band):** a rounded corner on the box that paints the text's own background is enough to turn the text greyscale, even with no shadow, clip or backdrop in play. The band atop the open note had `rounded-t-lg` and its words came out greyscale (937 coloured pixels, channel spread 0.002) where Keep's are subpixel (1,311, spread 0.151). Painting the blue as a separate rounded layer behind the words, on a band box with square corners, gave exactly Keep's 1,311 pixels and spread; a `clip-path` gave the same words but clipped the band's fractional top edge with antialiasing. The other way round, Keep draws the band's "Got it" greyscale: `opacity: 0.999` on the button reproduces it pixel for pixel (206 pixels), `will-change: transform` nearly (199). Measure the mode per text run (each channel's coverage against the background) before choosing.
 
 Still open: text inside the history's scrolling list stays greyscale. Its icons and scroller get their own overlap layers, and none of the variants tried made them fringe as Keep's do.

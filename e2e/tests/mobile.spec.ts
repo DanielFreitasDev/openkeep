@@ -110,6 +110,18 @@ test('long-press (touch) selects a card', async ({ context, page }) => {
   await expect(page.getByText('1 selected')).toBeVisible();
 });
 
+test('a card focused from the keyboard keeps its ring here, where it shows no actions', async ({
+  context,
+  page,
+}) => {
+  await seedNote(context, { title: 'Focus me', bodyHtml: '<p>ring</p>' });
+  await page.reload();
+  const card = cardByTitle(page, 'Focus me');
+  await card.focus();
+  await expect(card).toBeFocused();
+  await expect(card).not.toHaveCSS('box-shadow', 'none');
+});
+
 test('editor bottom bar: more sheet shows Edited and deletes the note', async ({
   context,
   page,

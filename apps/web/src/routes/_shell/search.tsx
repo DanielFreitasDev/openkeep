@@ -370,7 +370,7 @@ function SearchView() {
               {facets.things.map((thing) => (
                 <SearchTile
                   key={thing}
-                  tone="plain"
+                  tone="thing"
                   label={t(`thing_${thing}`)}
                   icon={THING_ICONS[thing]}
                   onClick={() => setParam({ thing })}
@@ -468,8 +468,9 @@ interface TileIcon {
 }
 
 /**
- * Keep's type icons. "Lists" is read off keep.google.com; the others are the
- * same Material Icons set, as on Keep's Android search screen.
+ * Keep's type icons, as its tiles carry them (inline SVG backgrounds read off
+ * keep.google.com, 2026-12-19: reminder, list, image and drawing). The rest
+ * are the same Material Icons set; Keep's own were not seen.
  */
 const TYPE_ICONS: Record<SearchType, TileIcon> = {
   list: {
@@ -478,15 +479,15 @@ const TYPE_ICONS: Record<SearchType, TileIcon> = {
   },
   reminder: {
     viewBox: '0 0 24 24',
-    d: 'M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z',
+    d: 'M18 17v-6c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v6H4v2h16v-2zm-2 0H8v-6c0-2.48 1.51-4.5 4-4.5s4 2.02 4 4.5zm-4 5c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2',
   },
   image: {
-    viewBox: '0 0 24 24',
-    d: 'M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z',
+    viewBox: '0 0 48 48',
+    d: 'M42 38V10c0-2.21-1.79-4-4-4H10c-2.21 0-4 1.79-4 4v28c0 2.21 1.79 4 4 4h28c2.21 0 4-1.79 4-4M17 27l5 6.01L29 24l9 12H10z',
   },
   drawing: {
-    viewBox: '0 0 24 24',
-    d: 'M7 14c-1.66 0-3 1.34-3 3 0 1.31-1.16 2-2 2 .92 1.22 2.49 2 4 2 2.21 0 4-1.79 4-4 0-1.66-1.34-3-3-3zm13.71-9.37-1.34-1.34a.996.996 0 0 0-1.41 0L9 12.25 11.75 15l8.96-8.96a.996.996 0 0 0 0-1.41z',
+    viewBox: '0 0 48 48',
+    d: 'M6 34.49V42h7.48l15.08-15.07-7.5-7.5zm30.74-27.9 4.67 4.67c.78.78.8 2.07.02 2.85L30.69 24.83l-7.52-7.52 5.07-5.07-1.46-1.46L15.46 22.1l-2.81-2.8L25.4 6.57c.78-.78 2.07-.76 2.85.02l2.83 2.83 2.83-2.83c.77-.78 2.05-.78 2.83 0',
   },
   url: {
     viewBox: '0 0 24 24',
@@ -503,38 +504,39 @@ const TYPE_ICONS: Record<SearchType, TileIcon> = {
 };
 
 /**
- * The "Things" tiles' icons: Material Icons, filled, the set Keep draws from
- * (book, restaurant, movie, music_note, place, flight, tv). Keep's own
- * glyphs for these were not read off its page (only the labels' were).
+ * Keep's "Things" tile icons, Material Icons it inlines as SVG backgrounds
+ * (book, restaurant, theaters, headset, place, flight, tv; read off
+ * keep.google.com, 2026-12-19), drawn in #4285f4 on the grey tile in both
+ * themes.
  */
 const THING_ICONS: Record<ThingCategory, TileIcon> = {
   BOOKS: {
     viewBox: '0 0 24 24',
-    d: 'M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z',
+    d: 'M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2M6 4h5v8l-2.5-1.5L6 12z',
   },
   FOOD: {
-    viewBox: '0 0 24 24',
-    d: 'M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z',
+    viewBox: '0 0 48 48',
+    d: 'M22 18h-4V4h-4v14h-4V4H6v14c0 4.25 3.32 7.69 7.5 7.95V44h5V25.95c4.18-.26 7.5-3.7 7.5-7.95V4h-4zm10-6v16h5v16h5V4c-5.52 0-10 4.48-10 8',
   },
   MOVIES: {
-    viewBox: '0 0 24 24',
-    d: 'M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z',
+    viewBox: '0 0 48 48',
+    d: 'M36 6v4h-4V6H16v4h-4V6H8v36h4v-4h4v4h16v-4h4v4h4V6zM16 34h-4v-4h4zm0-8h-4v-4h4zm0-8h-4v-4h4zm20 16h-4v-4h4zm0-8h-4v-4h4zm0-8h-4v-4h4z',
   },
   MUSIC: {
-    viewBox: '0 0 24 24',
-    d: 'M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z',
+    viewBox: '0 0 48 48',
+    d: 'M24 2C14.06 2 6 10.06 6 20v14c0 3.31 2.69 6 6 6h6V24h-8v-4c0-7.73 6.27-14 14-14s14 6.27 14 14v4h-8v16h6c3.31 0 6-2.69 6-6V20c0-9.94-8.06-18-18-18',
   },
   PLACES: {
     viewBox: '0 0 24 24',
-    d: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z',
+    d: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7m0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5',
   },
   TRAVEL: {
-    viewBox: '0 0 24 24',
-    d: 'M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z',
+    viewBox: '0 0 48 48',
+    d: 'm34.36 42 2.98-2.98-4.48-19.4 8.21-8.21c1.24-1.24 1.24-3.24 0-4.48s-3.24-1.24-4.48 0l-8.21 8.21-19.4-4.48L6 13.64l15.67 8.21-8.21 8.21-5.22-.75L6 31.55l6.72 3.73L16.45 42l2.24-2.24-.75-5.22 8.21-8.21z',
   },
   TV: {
-    viewBox: '0 0 24 24',
-    d: 'M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z',
+    viewBox: '0 0 48 48',
+    d: 'M42 6H6c-2.21 0-4 1.79-4 4v24c0 2.21 1.79 4 4 4h10v4h16v-4h10c2.21 0 3.98-1.79 3.98-4L46 10c0-2.21-1.79-4-4-4m0 28H6V10h36z',
   },
 };
 
@@ -577,9 +579,11 @@ function FilterCard({
   const overflows = items.length > perRow;
   return (
     // Keep names each card's region "Filtros de pesquisa Tipos" ("Types Search Filters").
+    // The tiles reach 2px past the card on three sides, and the card clips
+    // them, so its shadow shows under their white rims (as on Keep).
     <section
       aria-label={t('filtersRegion', { section: title })}
-      className="my-4 flow-root bg-(--k-search-card-bg) shadow-(--k-search-card-shadow)"
+      className="my-4 overflow-hidden bg-(--k-search-card-bg) shadow-(--k-search-card-shadow)"
     >
       <div className="flex items-start justify-between">
         <h2
@@ -595,7 +599,11 @@ function FilterCard({
             aria-controls={bodyId}
             aria-describedby={titleId}
             onClick={() => setExpanded((open) => !open)}
-            className="h-10 px-4 font-medium font-sans text-(--k-search-focus) text-[13px] leading-[normal] outline-none hover:underline focus-visible:outline-2 focus-visible:outline-(--k-search-focus) focus-visible:-outline-offset-2"
+            // Keep's text button: 36px tall, 2px under the card's top and 4px
+            // in from its side, a 4% wash on hover, 12% while it holds the
+            // focus and 15.7% for both (measured 2026-12-19). Over a wash the
+            // words go a step darker than Keep's to keep 4.5:1 (WCAG 1.4.3).
+            className="mt-0.5 mr-1 h-9 rounded-[4px] px-6 py-2 font-display font-medium text-(--k-search-focus) text-sm leading-5 tracking-[0.25px] outline-none hover:bg-(--k-text-button-hover) hover:text-(--k-search-more-active) focus:bg-(--k-text-button-focus) focus:text-(--k-search-more-active) focus:hover:bg-(--k-close-hover)"
           >
             {expanded ? t('less') : t('more')}
           </button>
@@ -620,7 +628,7 @@ function SearchTile({
   tooltip,
   onClick,
 }: {
-  tone: 'type' | 'plain';
+  tone: 'type' | 'plain' | 'thing';
   label: string;
   icon?: TileIcon;
   avatar?: string;
@@ -646,7 +654,13 @@ function SearchTile({
           // centred; a mask of the same picture keeps the theme's colour.
           <span
             aria-hidden="true"
-            className={`absolute inset-0 bg-current ${tone === 'plain' ? 'text-(--k-search-label-icon)' : ''}`}
+            className={`absolute inset-0 bg-current ${
+              tone === 'plain'
+                ? 'text-(--k-search-label-icon)'
+                : tone === 'thing'
+                  ? 'text-(--k-search-thing-icon)'
+                  : ''
+            }`}
             style={{
               maskImage: `url("${tileIconUrl(icon)}")`,
               maskPosition: '50% 50%',

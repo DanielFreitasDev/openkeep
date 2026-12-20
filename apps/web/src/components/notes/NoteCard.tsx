@@ -28,6 +28,7 @@ import { useProtectionMutations, useRevealed } from '../../hooks/use-protection.
 import { formatEdited } from '../../lib/dates.js';
 import { downloadNoteMarkdown } from '../../lib/download-markdown.js';
 import { setEditorOrigin } from '../../lib/editor-origin.js';
+import { isPhoneLayout } from '../../lib/layout.js';
 import { focusNoteCard, noteCardRects } from '../../lib/note-focus.js';
 import { canEditContent } from '../../lib/note-permissions.js';
 import { useSelectionStore } from '../../stores/selection.js';
@@ -73,6 +74,17 @@ function ReminderPickerPop({ note }: { note: FullNote }) {
 }
 
 /**
+ * Keep's hover shadow, for the transparent box the grid wraps around each
+ * card: the elevation-2 shadow of the card's border box, on a box with no
+ * paper or edge of its own, painted under the card. Chrome blends a shadow's
+ * rounded corners differently when the box that casts it is opaque or paints
+ * after the edge, which darkened the corners by up to 15 levels. It is not
+ * animated: there on the first frame of the hover, gone on the first frame
+ * after (keep.google.com, three cycles, 2026-12-19); only the controls fade.
+ */
+export const cardShadowClass = 'rounded-lg hover:[box-shadow:var(--elevation-2)] max-md:rounded-xl';
+
+/**
  * Memoized: the grid re-renders on every measurement and every scroll step,
  * and a card only depends on its own note. Store reads are narrowed to
  * booleans for the same reason — subscribing to the selection Set itself would
@@ -107,7 +119,6 @@ export const NoteCard = memo(function NoteCard({
           ? t('selectPinnedNote')
           : t('selectNote');
   const selectionActive = useSelectionStore((s) => s.selected.size > 0);
-  const isFocused = useUiStore((s) => s.focusedNoteId === note.id);
   const setFocusedNoteId = useUiStore((s) => s.setFocusedNoteId);
   const setUnlockPrompt = useUiStore((s) => s.setUnlockPrompt);
   const setPendingSharePrompt = useUiStore((s) => s.setPendingSharePrompt);
@@ -145,15 +156,17 @@ export const NoteCard = memo(function NoteCard({
   const canEdit = canEditContent(note) && !hidden;
 
   /**
-   * Long-press (touch) toggles selection — the Keep-app gesture; mobile cards
-   * carry no hover toolbar or checkbox. Any real movement cancels (scroll and
+   * Long-press (touch) toggles selection in the phone layout — the Keep-app
+   * gesture; its cards carry no hover toolbar or checkbox. In Keep web's own
+   * layout a long press opens the note, like a tap (keep.google.com under
+   * touch emulation, 1280 and 1440px). Any real movement cancels (scroll and
    * drag win), and the click the browser fires after the press is swallowed
    * by timestamp so it cannot also open the note.
    */
   const longPress = useRef({ timer: 0, firedAt: 0, x: 0, y: 0 });
   const cancelLongPress = () => window.clearTimeout(longPress.current.timer);
   const armLongPress = (e: React.PointerEvent) => {
-    if (e.pointerType !== 'touch') return;
+    if (e.pointerType !== 'touch' || !isPhoneLayout()) return;
     longPress.current.x = e.clientX;
     longPress.current.y = e.clientY;
     window.clearTimeout(longPress.current.timer);
@@ -213,14 +226,12 @@ export const NoteCard = memo(function NoteCard({
       data-selected={isSelected || undefined}
       data-editor-open={isOpenInEditor || undefined}
       data-note-color={note.color}
-      className={`group/card group relative flex flex-col rounded-lg border ${pendingShare ? 'min-h-[178px]' : ''} transition-[background,border,opacity,box-shadow,transform] duration-[218ms] ease-[ease] max-md:select-none max-md:rounded-xl ${
+      // The hover shadow is not drawn here but by the grid's wrapper around
+      // the card (NotesGrid), as Keep draws it: see `cardShadowClass`.
+      className={`group/card group relative flex flex-col rounded-lg border ${pendingShare ? 'min-h-[178px]' : ''} transition-[background,border,opacity,transform] duration-[218ms] ease-[ease] max-md:select-none max-md:rounded-xl ${
         // Keep marks a selected card with a 2px dark edge inside its own box:
         // the border turns dark and an outline doubles it from within.
-        isSelected
-          ? 'outline-1 outline-(--on-surface) -outline-offset-2'
-          : isFocused
-            ? 'ring-2 ring-(--primary)'
-            : ''
+        isSelected ? 'outline-1 outline-(--on-surface) -outline-offset-2' : ''
       }`}
       style={{
         background: `var(--note-${note.color})`,
@@ -231,18 +242,6 @@ export const NoteCard = memo(function NoteCard({
             : 'transparent',
       }}
     >
-      {/*
-        Keep's hover shadow is not the card's: a layer of the card's own box
-        (border included, no border or paper of its own) carries it and fades
-        in by opacity, so the card's edge and paper never animate.
-      */}
-      <div
-        aria-hidden="true"
-        // Inline rather than `shadow-*`: Tailwind pads a shadow with four
-        // transparent ring layers, and Keep's computed value has two.
-        style={{ boxShadow: 'var(--elevation-2)' }}
-        className="pointer-events-none absolute -inset-px rounded-[inherit] opacity-0 transition-[opacity,transform] duration-[218ms] ease-[ease] group-hover:opacity-100"
-      />
       {/*
         The card is no single control (Keep): its open action is the control
         stretched over the whole card, first in the Tab order like Keep's
@@ -259,8 +258,7 @@ export const NoteCard = memo(function NoteCard({
         aria-label={hidden ? t('protectedNote') : note.title || t('openNote')}
         aria-describedby={pendingShareLabel ? `shared-from-${note.id}` : undefined}
         onClick={openEditor}
-        // Tab into the grid adopts the tab stop; a mouse click must not, or
-        // every closed editor would leave its card wearing the focus ring.
+        // Tab into the grid adopts the tab stop; a mouse click does not.
         onFocus={(e) => {
           if (e.target.matches(':focus-visible')) setFocusedNoteId(note.id);
         }}
@@ -288,9 +286,13 @@ export const NoteCard = memo(function NoteCard({
           if (justLongPressed()) e.preventDefault();
         }}
         // The card's whole box, border included (Keep focuses the card
-        // itself, so its ring wraps the 8px-rounded card). Painted over the
-        // static text, under the controls, which are raised over it.
-        className="absolute -inset-px cursor-default rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-(--primary)"
+        // itself). Keep draws no ring around a focused card, in either
+        // theme, after a keyboard or a pointer: the card shows its select
+        // mark, pin and toolbar instead, as on a hover but without the
+        // shadow (keep.google.com, 2026-12-19). The phone layout hides those
+        // controls, so there the keyboard focus keeps a ring. Painted over
+        // the static text, under the controls, which are raised over it.
+        className="absolute -inset-px cursor-default rounded-[inherit] outline-none max-md:focus-visible:ring-2 max-md:focus-visible:ring-(--primary)"
       />
 
       <NoteBackgroundArt background={note.background} />
@@ -313,11 +315,13 @@ export const NoteCard = memo(function NoteCard({
         {
           // Keep's select mark: a 20px disc 7px outside the card's outer corner
           // (8px from the padding box this is positioned in), the 24px
-          // check-circle glyph filling it, shown on hover. The disc wears the
-          // note's colour, and turns #6f6f6f once the note is selected (so the
-          // check reads grey). A menu or picker opened from the card keeps the
-          // mark, the pin (a step stronger, at 71%) and the toolbar showing,
-          // without the hover shadow (Keep, measured with the More menu open).
+          // check-circle glyph filling it, shown on hover and while the card
+          // holds the focus. The disc wears the note's colour, and turns
+          // #6f6f6f once the note is selected (so the check reads grey). A
+          // menu or picker opened from the card keeps the mark, the pin (a
+          // step stronger, at 71%) and the toolbar showing, without the hover
+          // shadow (Keep, measured with the More menu open). Keep hides all
+          // three on a touch screen too, until the card is focused.
           <button
             type="button"
             aria-label={selectLabel}
@@ -327,10 +331,10 @@ export const NoteCard = memo(function NoteCard({
                 ? 'var(--k-select-mark-selected)'
                 : `var(--note-${note.color})`,
             }}
-            className={`pointer-events-auto absolute -top-[8px] -left-[8px] z-20 flex h-5 w-5 items-center justify-center overflow-hidden rounded-full text-(--k-glyph) outline-none transition-[opacity,background-color] duration-[218ms] ease-linear focus-visible:opacity-100 max-md:hidden ${
+            className={`pointer-events-auto absolute -top-[8px] -left-[8px] z-20 flex h-5 w-5 items-center justify-center overflow-hidden rounded-full text-(--k-glyph) outline-none transition-[opacity,background-color] duration-[218ms] ease-linear max-md:hidden ${
               isSelected || selectionActive
                 ? 'opacity-100'
-                : 'can-hover:opacity-0 group-hover:opacity-100 group-has-[[data-popup-open]]/card:opacity-100'
+                : 'opacity-0 group-focus-within/card:opacity-100 group-hover:opacity-100 group-has-[[data-popup-open]]/card:opacity-100'
             }`}
             onClick={() => toggleSelect(note.id)}
           >
@@ -346,7 +350,7 @@ export const NoteCard = memo(function NoteCard({
               // A selected card keeps its pin in view, a shade stronger than on hover.
               isSelected
                 ? 'opacity-71'
-                : 'opacity-54 can-hover:opacity-0 group-hover:opacity-54 group-has-[[data-popup-open]]/card:opacity-71'
+                : 'opacity-0 group-focus-within/card:opacity-54 group-hover:opacity-54 group-has-[[data-popup-open]]/card:opacity-71'
             }`}
           >
             <IconButton
@@ -443,7 +447,7 @@ export const NoteCard = memo(function NoteCard({
 
       {/* Painted over the open control: the gaps between the buttons still
           open the note, as anywhere else on the card. */}
-      <div className="pointer-events-none relative my-1 flex min-h-[34px] flex-wrap can-hover:opacity-0 [&_button]:pointer-events-auto transition-opacity duration-[218ms] ease-in focus-within:opacity-100 group-hover:opacity-100 group-has-[[data-popup-open]]/card:opacity-100 max-md:hidden">
+      <div className="pointer-events-none relative my-1 flex min-h-[34px] flex-wrap opacity-0 [&_button]:pointer-events-auto transition-opacity duration-[218ms] ease-in group-focus-within/card:opacity-100 group-hover:opacity-100 group-has-[[data-popup-open]]/card:opacity-100 max-md:hidden">
         {trashed ? (
           <>
             <IconButton

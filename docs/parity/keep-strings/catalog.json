@@ -1203,6 +1203,75 @@
       }
     },
     {
+      "id": "search.labels",
+      "surface": "Search",
+      "state": "11-search-landing (with a labelled note)",
+      "selector": "filter card title",
+      "channel": "text",
+      "openkeep": {
+        "key": "search:labelsSection"
+      }
+    },
+    {
+      "id": "search.labelsRegion",
+      "surface": "Search",
+      "state": "11-search-landing (with a labelled note)",
+      "selector": "role=region",
+      "channel": "name",
+      "openkeep": {
+        "key": "search:filtersRegion",
+        "params": {
+          "section": "@search:labelsSection"
+        }
+      }
+    },
+    {
+      "id": "search.colors",
+      "surface": "Search",
+      "state": "11-search-landing (with a coloured note)",
+      "selector": "filter card title",
+      "channel": "text",
+      "openkeep": {
+        "key": "search:colorsSection"
+      }
+    },
+    {
+      "id": "search.colorsRegion",
+      "surface": "Search",
+      "state": "11-search-landing (with a coloured note)",
+      "selector": "role=region",
+      "channel": "name",
+      "openkeep": {
+        "key": "search:filtersRegion",
+        "params": {
+          "section": "@search:colorsSection"
+        }
+      }
+    },
+    {
+      "id": "search.people",
+      "surface": "Search",
+      "state": "11-search-landing (with a shared note)",
+      "selector": "filter card title",
+      "channel": "text",
+      "openkeep": {
+        "key": "search:peopleSection"
+      }
+    },
+    {
+      "id": "search.peopleRegion",
+      "surface": "Search",
+      "state": "11-search-landing (with a shared note)",
+      "selector": "role=region",
+      "channel": "name",
+      "openkeep": {
+        "key": "search:filtersRegion",
+        "params": {
+          "section": "@search:peopleSection"
+        }
+      }
+    },
+    {
       "id": "search.type.list",
       "surface": "Search",
       "state": "11-search-landing",

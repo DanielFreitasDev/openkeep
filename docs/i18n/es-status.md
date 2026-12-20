@@ -10,9 +10,9 @@ Read off Keep in Spanish and matched literally:
 
 - **shell**: `mainMenu`, `searchLabel` ("Búsqueda"), `searchPlaceholder` ("Busca lo que quieras"), `clearSearch`, `refresh`, `listView`, `settingsMenu`/`settings` ("Ajustes"), `navNotes`, `navReminders`, `editLabels`/`editLabelsTip`, `navArchive` ("Notas archivadas", the drawer row and the view's name), `navArchiveTip` ("Archivadas", its accessible name), `navTrash`, `openSourceLicenses` ("Licencias de software libre"), `enableDarkTheme` ("Habilitar tema oscuro"), `sendFeedback`, `help`, `appDownloads` ("Descargas de la aplicación"), `keyboardShortcuts` ("Combinaciones de teclas"), `switchedToView` ("Se ha cambiado a la vista …").
 - **notes**: `takeANote` ("Añade una nota…"), `title`, `newList` ("Nueva lista"), `newNoteWithDrawing` ("Nota nueva con dibujo" — Keep's own word order), `newNoteWithImage` ("Nueva nota con imagen"), `selectNote`, `selectArchivedNote` ("Seleccionar la nota archivada"), `selectTrashedNote` ("Seleccionar la nota enviada a la papelera"), `pinNote` ("Fijar"), `backgroundOptions`, `addImage`, `archiveNote`, `unarchiveNote`, `more`, `makeACopy` ("Crear una copia"), `deleteNote` ("Eliminar la nota"), `paletteLabel`, `colorGroup`, `backgroundGroup`, every `color_*` (Predeterminado, Coral, Melocotón, Arena, Menta, Salvia, Gris niebla, Azul oscuro, Azul purpúreo, Salmón, Arcilla, Tiza) and every `background_*` (Supermercados, Comida, Música, Recetas, Notas, Sitios, Viajes, Vídeo, Celebración).
-- **editor**: `formattingOptions`, `undo`, `redo`, `listItemName` ("elemento de lista"), `listItemPlaceholder`, `deleteItem` ("Eliminar"), `addListItem`, `convertedToList`, `addDrawing`, `hideCheckboxes`, `copyToGoogleDocs`, `versionHistory`, `tipIndent`, `tipGotIt` ("Entendido").
+- **editor**: `formattingOptions`, `undo`, `redo`, `listItemName` ("elemento de lista"), `listItemPlaceholder`, `deleteItem` ("Eliminar"), `addListItem`, `convertedToList`, `addDrawing`, `hideCheckboxes`, `copyToGoogleDocs`, `versionHistory`, `tipIndent`, `tipGotIt` ("Entendido"), `tipPin` ("Fija tus notas importantes en la parte superior.").
 - **reminders**: `addReminder` ("Recordármelo"), `remindLater`, `savedInGoogleTasks` ("Tus recordatorios se guardan en Google Tasks"), `laterToday` ("Hoy más tarde"), `tomorrow`, `nextWeek` ("Próxima semana"), `pickDateTime`, `emptyState` ("Las notas con próximos recordatorios aparecerán aquí").
-- **search**: `typesSection`, `filtersRegion` ("Filtros de búsqueda de Tipos"), `type_list`, `type_image`, `type_drawing`.
+- **search**: `typesSection`, `filtersRegion` ("Filtros de búsqueda de Tipos"), `type_list`, `type_image`, `type_drawing`, `type_reminder` ("Recordatorios"), `thingsSection` ("Cosas"), every `thing_*` (Libros, Comida, Películas, Música, Sitios, Viajes, Televisión), `more`/`less` ("Más"/"Menos"), `peopleSection` ("Personas"), `colorsSection` ("Colores").
 - **labels**: `editLabelsTitle`, `createLabel` ("Crear etiqueta"), `createLabelAction`, `addLabel`.
 - **trash**: `bannerWeek`, `emptyTrashAction`, `deleteForever` ("Eliminar definitivamente"), `restore`.
 - **settings**: `title`, `notesAndLists`, `addToBottom`, `moveChecked` ("Mover elementos marcados al final"), `richPreviews` ("Vistas previas enriquecidas de enlaces"), `sharing` ("Compartida con" — Keep's heading, odd as it is), `enableSharing` ("Habilitar opción para compartir").
@@ -23,7 +23,7 @@ Read off Keep in Spanish and matched literally:
 
 ## Not yet captured in Spanish (still unverified)
 
-No capture shows these surfaces in Spanish (most are not captured in any language; see the catalog for English and Portuguese): snackbars and undo messages; error, offline and permission messages (the offline announcement was read in English only); the label picker, the format bar, the collaborators dialog and its owner line, version history, the reminder date/time picker and its times ("6:00 PM" style rules are verified for English and Portuguese only); the reminder chip; the unpin name (`unpinNote` "Dejar de fijar" and `disableDarkTheme` "Inhabilitar tema oscuro" are inferred from their verified twins); the pin tip (`tipPin`); the selected-note names; the Things tiles and More/Less on the search screen; the label view's empty state; the archive and trash empty states; the dark-theme card; the drawing editor and image viewer; Keep's mobile layer.
+No capture shows these surfaces in Spanish (most are not captured in any language; see the catalog for English and Portuguese): snackbars and undo messages; error, offline and permission messages (the offline announcement was read in English only); the label picker, the format bar, the collaborators dialog and its owner line, version history, the reminder date/time picker and its times ("6:00 PM" style rules are verified for English and Portuguese only); the reminder chip; the unpin name (`unpinNote` "Dejar de fijar" and `disableDarkTheme` "Inhabilitar tema oscuro" are inferred from their verified twins); the selected-note names; the label view's empty state; the archive and trash empty states; the dark-theme card; the drawing editor and image viewer; Keep's mobile layer.
 
 ## Unverified, by namespace
 
@@ -45,7 +45,7 @@ Keys already listed under "Verified" are left out here.
 - **F**: all. Keep delegates sign-in to Google, so no Keep reference exists.
 
 ### editor
-- **K**: `titlePlaceholder` "Título", `notePlaceholder` "Nota", `formatH1`…`formatH3` "Encabezado N" (Keep's shortcut help says "Título 1"/"Título 2"; the format bar itself was not captured in Spanish), `formatNormal`, `formatBold` "Negrita", `formatItalic` "Cursiva", `formatUnderline`, `formatStrike`, `formatClear` "Borrar formato", `versionHistoryHint`, `currentVersion`, `dismiss`, `completedItems_*`, `addToNote`, `takePhoto`, `recordAudio`, `showCheckboxes`, `uncheckAllItems`, `deleteCheckedItems`, `dragItem`, `tipPin` (Keep's English only), `micDenied`, `recordingFailed`.
+- **K**: `titlePlaceholder` "Título", `notePlaceholder` "Nota", `formatH1`…`formatH3` "Encabezado N" (Keep's shortcut help says "Título 1"/"Título 2"; the format bar itself was not captured in Spanish), `formatNormal`, `formatBold` "Negrita", `formatItalic` "Cursiva", `formatUnderline`, `formatStrike`, `formatClear` "Borrar formato", `versionHistoryHint`, `currentVersion`, `dismiss`, `completedItems_*`, `addToNote`, `takePhoto`, `recordAudio`, `showCheckboxes`, `uncheckAllItems`, `deleteCheckedItems`, `dragItem`, `micDenied`, `recordingFailed`.
 - **F**: tables, find in note, markdown download, print, note linking and mentions, word/character counts, `keepCheckedItems`.
 
 ### labels
@@ -58,7 +58,7 @@ Keys already listed under "Verified" are left out here.
 - **F**: `savedHere` ("Tus recordatorios se guardan en OpenKeep", shaped like Keep's line), `slotNight` "Madrugada", `firedToast`, `repeatInterval`/`repeatUnit`, `previousMonth`/`nextMonth`, `unit*`. The calendar view (an OpenKeep extra, `view*` and `calendar*`) is a free translation too.
 
 ### search
-- **K**: `labelsSection`, `peopleSection` "Personas", `colorsSection`, `thingsSection`, `thing_*`, `more`/`less`, `type_url`, `type_audio`, `type_reminder`, `noResults`.
+- **K**: `labelsSection`, `type_url`, `type_audio`, `noResults`.
 - **F**: operators (`op_*`), chips, saved searches, `type_file`.
 
 ### settings

@@ -40,11 +40,11 @@ test('keyboard-only journey: ? help, j/k focus, Enter open, Ctrl+Enter close, e 
 
   // j focuses newest (Second), j again → First; k back up.
   await page.keyboard.press('j');
-  await expect(cardRootByTitle(page, 'Second note').locator('> div').first()).toHaveClass(/ring-2/);
+  await expect(cardByTitle(page, 'Second note')).toBeFocused();
   await page.keyboard.press('j');
-  await expect(cardRootByTitle(page, 'First note').locator('> div').first()).toHaveClass(/ring-2/);
+  await expect(cardByTitle(page, 'First note')).toBeFocused();
   await page.keyboard.press('k');
-  await expect(cardRootByTitle(page, 'Second note').locator('> div').first()).toHaveClass(/ring-2/);
+  await expect(cardByTitle(page, 'Second note')).toBeFocused();
 
   // Enter opens the focused note; Ctrl+Enter closes it.
   await page.keyboard.press('Enter');
@@ -146,7 +146,7 @@ test('multi-select: x + Ctrl+A + bulk archive via the selection bar', async ({ p
 
   // x toggles selection on the keyboard-focused card.
   await page.keyboard.press('j');
-  await expect(cardRootByTitle(page, 'Bulk two').locator('> div').first()).toHaveClass(/ring-2/);
+  await expect(cardByTitle(page, 'Bulk two')).toBeFocused();
   await page.keyboard.press('x');
   await expect(page.getByText('1 selected')).toBeVisible();
   await page.keyboard.press('x');
@@ -281,11 +281,16 @@ test('a mouse click does not move the roving stop or leave a focus ring; the key
   await expect(stops).toHaveAttribute('aria-label', 'Click two');
   await expect(cardByTitle(page, 'Click one')).not.toHaveCSS('box-shadow', /rgb/);
 
-  // Keyboard focus does adopt the stop, and shows it.
+  // Keyboard focus does adopt the stop, and shows it as Keep does: the card
+  // shows its select mark and toolbar, no ring.
   await page.evaluate('document.activeElement && document.activeElement.blur()');
   await page.keyboard.press('j');
   await page.keyboard.press('j');
   await expect(cardByTitle(page, 'Click one')).toBeFocused();
   await expect(stops).toHaveAttribute('aria-label', 'Click one');
-  await expect(cardByTitle(page, 'Click one')).toHaveCSS('box-shadow', /rgb/);
+  await expect(cardByTitle(page, 'Click one')).not.toHaveCSS('box-shadow', /rgb/);
+  await page.mouse.move(5, 5);
+  await expect(
+    cardRootByTitle(page, 'Click one').getByRole('button', { name: 'Select note' }),
+  ).toHaveCSS('opacity', '1');
 });

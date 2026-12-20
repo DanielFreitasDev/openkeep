@@ -277,7 +277,15 @@
     "trashSelection.clear": "Limpar seleção",
     "trashSelection.count": "1 nota selecionada",
     "trashSelection.deleteForever": "Excluir definitivamente",
-    "trashSelection.restore": "Restaurar"
+    "trashSelection.restore": "Restaurar",
+    "search.labels": "Marcadores",
+    "search.labelsRegion": "Filtros de pesquisa Marcadores",
+    "search.colors": "Cores",
+    "search.colorsRegion": "Filtros de pesquisa Cores",
+    "search.people": "Pessoas",
+    "search.peopleRegion": "Filtros de pesquisa Pessoas",
+    "search.type.drawing": "Desenhos",
+    "editor.tipPin": "Marque suas notas importantes na parte superior."
   },
   "provenance": {
     "editor.tipIndent": "keep-wording (read off keep.google.com, 2026-12; formerly apps/web/src/i18n/keep-wording.test.ts)",
@@ -318,6 +326,14 @@
     "trashSelection.clear": "trash selection probe (keep-help), 2026-12-19",
     "trashSelection.count": "trash selection probe (keep-help), 2026-12-19",
     "trashSelection.deleteForever": "trash selection probe (keep-help), 2026-12-19",
-    "trashSelection.restore": "trash selection probe (keep-help), 2026-12-19"
+    "trashSelection.restore": "trash selection probe (keep-help), 2026-12-19",
+    "search.labels": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "search.labelsRegion": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "search.colors": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "search.colorsRegion": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "search.people": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "search.peopleRegion": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "search.type.drawing": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "editor.tipPin": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19"
   }
 }

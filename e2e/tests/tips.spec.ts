@@ -100,6 +100,17 @@ test("a text note shows Keep's pin tip until it is dismissed", async ({ page }) 
       return band && field ? Math.round(field.y - (band.y + band.height)) >= 0 : null;
     })
     .toBe(true);
+  // Keep's band covers the editor's 1px edge: the editor's full width from its
+  // outer top, with the card's own top edge as a 1px line under it.
+  const band = tip.locator('xpath=..');
+  await expect
+    .poll(async () => {
+      const [b, d] = [await band.boundingBox(), await dialog.boundingBox()];
+      return b && d ? [b.x - d.x, b.y - d.y, b.width - d.width, b.height] : null;
+    })
+    .toEqual([0, 0, 0, 51]);
+  await expect(band).toHaveCSS('border-bottom-width', '1px');
+  await expect(band).toHaveCSS('border-bottom-color', 'rgb(224, 224, 224)');
   await tip.locator('xpath=..').getByRole('button', { name: 'Got it' }).click();
   await expect(tip).toHaveCount(0);
   await page.keyboard.press('Escape');
