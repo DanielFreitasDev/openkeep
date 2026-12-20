@@ -105,8 +105,8 @@ See [the inventory](inventory.json) for source files, evidence references, known
 |Android.Widgetsingle|Widget single|V2 §5–6 / Android|partial|untested|untested|
 |Android.Widgetquick|Widget quick|V2 §5–6 / Android|partial|untested|untested|
 |Android.Shortcuts|Shortcuts|V2 §5–6 / Android|implemented|untested|untested|
-|Android.Notifications|Notifications|V2 §5–6 / Android|partial|untested|untested|
-|Android.Deeplinks|Deep links|V2 §5–6 / Android|partial|untested|untested|
+|Android.Notifications|Notifications|V2 §5–6 / Android|partial|partially validated|untested|
+|Android.Deeplinks|Deep links|V2 §5–6 / Android|partial|partially validated|untested|
 |Android.Rotation|Rotation|V2 §5–6 / Android|implemented|untested|untested|
 |Android.Back|Back|V2 §5–6 / Android|implemented|untested|untested|
 |Android.TalkBack|TalkBack|V2 §5–6 / Android|partial|untested|untested|

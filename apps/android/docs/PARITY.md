@@ -29,6 +29,27 @@ Raw artifacts live in `~/.local/share/openkeep-android-lab`. Preserve the captur
 
 Use the same resolution and density, both app locales, theme and font scale to compare comparable screens. Capture at the same point in the transition. For complete-screen evidence use `scripts/compare-screens.sh ORIGINAL CANDIDATE LAB_DIRECTORY`. It rejects unequal frame dimensions and compares every pixel without tolerance. Report intentional differences separately from timing, bars and account-dependent content.
 
+### Signed 1.58.0 startup
+
+Each pair uses frame 1 from both launches, inspected to confirm that both show their splash artwork. The exact pixel count includes system bars and transition borders. The intentional colors dominate the metric. Light backgrounds are #FFFFFF and #F0F1E8. Dark backgrounds are #131314 and #182220. The brighter note card colors in later frames are synthetic lab attachments. Those later board frames have no original counterpart.
+
+|Profile|Locale|Theme|Different pixels|Total pixels|Percent|
+|---|---|---|---:|---:|---:|
+|1080 × 2400|pt-BR|Light|2592000|2592000|100.000000%|
+|1080 × 2400|pt-BR|Dark|2589907|2592000|99.919252%|
+|1080 × 2400|en-US|Light|2592000|2592000|100.000000%|
+|1080 × 2400|en-US|Dark|2590024|2592000|99.923765%|
+|1080 × 2400|es-ES|Light|2592000|2592000|100.000000%|
+|1080 × 2400|es-ES|Dark|2589907|2592000|99.919252%|
+|1440 × 3120|pt-BR|Light|4492800|4492800|100.000000%|
+|1440 × 3120|pt-BR|Dark|4487216|4492800|99.875712%|
+|1440 × 3120|en-US|Light|4492800|4492800|100.000000%|
+|1440 × 3120|en-US|Dark|4487216|4492800|99.875712%|
+|1440 × 3120|es-ES|Light|4492800|4492800|100.000000%|
+|1440 × 3120|es-ES|Dark|4487216|4492800|99.875712%|
+
+The `signed-native/` subdirectories hold the source frames, differences and device configuration. `signed-comparisons.jpg` contains reduced previews. The signed editor also rendered in pt-BR at 1600 × 720 landscape, 320 dpi and 1.3 font scale (`native-landscape.png`). That capture verifies the layout of one editor state.
+
 ## Gaps
 
 - The original has separate providers for a collection, a single note and quick actions. OpenKeep provides one configurable widget. Validate resizing, scheduling, notification taps and launcher behavior on a physical device.

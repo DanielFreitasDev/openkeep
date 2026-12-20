@@ -775,7 +775,12 @@
     "implementation": "partial",
     "functional": "partially validated",
     "visual": "untested",
-    "evidence": ["SyncTest"],
+    "evidence": [
+      "SyncTest",
+      "native-notification.png",
+      "native-notification-note.png",
+      "notification-lab.log"
+    ],
     "divergence": "Open scope in PARITY.md. Verify this behavior on both clients.",
     "source": "Options.kt, Board.kt",
     "next": "Confirm availability and exercise on synthetic data. Check the native UI across display profiles where applicable."
@@ -974,9 +979,9 @@
     "description": "Notifications",
     "reference": "V2 §5–6 / Android",
     "implementation": "partial",
-    "functional": "untested",
+    "functional": "partially validated",
     "visual": "untested",
-    "evidence": [],
+    "evidence": ["native-notification.png", "native-notification-note.png", "notification-lab.log"],
     "divergence": "Open scope in PARITY.md. Verify this behavior on both clients.",
     "source": "AndroidManifest.xml, Integrations.kt",
     "next": "Confirm availability and exercise on synthetic data. Check the native UI across display profiles where applicable."
@@ -985,9 +990,9 @@
     "description": "Deep links",
     "reference": "V2 §5–6 / Android",
     "implementation": "partial",
-    "functional": "untested",
+    "functional": "partially validated",
     "visual": "untested",
-    "evidence": [],
+    "evidence": ["native-notification.png", "native-notification-note.png", "notification-lab.log"],
     "divergence": "Open scope in PARITY.md. Verify this behavior on both clients.",
     "source": "AndroidManifest.xml, Integrations.kt",
     "next": "Confirm availability and exercise on synthetic data. Check the native UI across display profiles where applicable."
