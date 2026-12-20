@@ -21,7 +21,10 @@ export const sessionQuery = queryOptions({
 export const metaQuery = queryOptions({
   queryKey: ['meta'],
   queryFn: () => api<InstanceMeta>('/api/meta'),
-  staleTime: Number.POSITIVE_INFINITY,
+  // Finite on purpose: the local copy restored at boot is hydrated with
+  // updatedAt 0 so it revalidates, which an infinite staleTime would defeat;
+  // a changed instance setting (say, the Trash retention) then never showed.
+  staleTime: 60 * 60_000,
 });
 
 export const settingsQuery = queryOptions({
