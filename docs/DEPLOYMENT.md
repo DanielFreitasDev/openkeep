@@ -4,6 +4,8 @@ OpenKeep ships as **one app container** (API + built SPA served same-origin — 
 
 ## Quick start (Docker Compose)
 
+For the signed Android installer, shared versioning and recovery instructions, see [Android releases](../apps/android/docs/RELEASE.md). Android connects to this same instance and requires no extra server.
+
 Every tagged release publishes a multi-arch image (`linux/amd64`, `linux/arm64`) to `ghcr.io/danielfreitasdev/openkeep` and attaches a ready `compose.yml` pinned to that version:
 
 ```sh
