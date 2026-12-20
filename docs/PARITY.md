@@ -58,8 +58,6 @@ Side-by-side verification against keep.google.com. Updated at the end of every m
 >   itself; Keep splits them into two layers. The difference is at Keep's own
 >   capture-to-capture noise (≤2 levels) except a handful of corner pixels
 >   (COMP-01, EDIT-10).
-> - Search results keep the board's order; Keep's order for the same query
->   was different once and is not explained yet (unverified, SRCH-02).
 
 Legend: ✅ verified parity · 🚧 in progress · ⬜ not started · 🔀 deliberate divergence (see DECISIONS.md)
 
@@ -108,7 +106,7 @@ Legend: ✅ verified parity · 🚧 in progress · ⬜ not started · 🔀 delib
 | `#` quick-labeling in body | ✓ | ✅ opens picker w/ filter (popover variant) | M4 |
 | Search: instant, filter tiles (Types/Labels/Things/People/Colors) | ✓ | ✅ client-side instant + server FTS endpoint (ts_headline snippet); all six type tiles, People tiles built from the corpus, every filter combinable | M4 |
 | Search: "Things" (Books, Food, Movies, Music, Places, Travel, TV) and More/Less on cards with more than a row | ✓ (Google's classifier) | ✅ 🔀 keyword/name lexicons in pt, en and es run on the client; same seven ids and tile order, a tile only when a live note has the category; `?thing=` filters and combines with the other filters. Approximate by nature (12 of 14 reference notes carry exactly Keep's labels), English names unverified, no Things tile in a saved search | R10 |
-| Search: archive grouping, "No matching results." | ✓ | ✅ | M4 |
+| Search: archive grouping, "No matching results." | ✓ | ✅ results ordered by last edit, newest first, pinned in line, then the archived matches under "Archive" (SRCH-11) | M4 |
 | Search operators | Keep has none | ✅ 🔀 `label:`, `color:` (palette name or everyday word), `has:`, `is:pinned\|unpinned\|archived\|unarchived`, `before:`/`after:YYYY-MM-DD` (edited day, UTC) and `-` to exclude a word or a filter; quoted values for names with spaces. One parser in `@openkeep/shared` runs in the browser over the corpus and inside `/api/search` as SQL, so the box, the API and the MCP `search_notes` all read a query the same way; each operator shows as a chip that rewrites the query when dismissed | post-1.0 |
 | Saved searches | Keep has none | ✅ 🔀 "Save search" on the search screen turns the screen into a sidebar shortcut, next to the labels. The tile filters (type, label, color) are folded into the query language, so a saved search is a name plus the one string the box, `/api/search` and MCP `search_notes` all accept; the People filter, being a user id, rides alongside it. The same control removes it, and the list roams in `settings.savedSearches` (cap 20) | post-1.0 |
 | Linking one note to another (`[[`) | Keep has none (every note is an isolated post-it) | ✅ 🔀 `[[` opens a note picker in the body and inserts a link labelled with the target's title; the editor follows it in the same tab, and the target lists a "Mentioned in N notes" panel nobody has to maintain. The link is an ordinary anchor carrying the app's deep link (`?note=<uuid>`, DECISIONS #29), so it round-trips through the sanitizer, `.md` export/import, versions, print and the MCP | post-1.0 |

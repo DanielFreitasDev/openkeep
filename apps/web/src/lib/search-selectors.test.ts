@@ -158,6 +158,56 @@ describe('selectSearch', () => {
     expect(selectSearch(corpus, { q: '', collaboratorId: 'nobody' }).active).toHaveLength(0);
   });
 
+  describe('order (Keep)', () => {
+    // Created alpha, beta, gamma in that order (positions a, b, c on the board),
+    // then edited alpha: Keep lists alpha, gamma, beta.
+    const ordered = [
+      note({ title: 'okpx alpha', position: 'c', updatedAt: '2026-12-19T10:05:00.000Z' }),
+      note({ title: 'okpx beta', position: 'b', updatedAt: '2026-12-19T10:01:00.000Z' }),
+      note({ title: 'okpx gamma', position: 'a', updatedAt: '2026-12-19T10:02:00.000Z' }),
+      note({
+        title: 'okpx pinned',
+        pinned: true,
+        position: 'a0',
+        updatedAt: '2026-12-19T10:00:00.000Z',
+      }),
+      note({ title: 'okpx old archive', archived: true, updatedAt: '2026-12-19T09:00:00.000Z' }),
+      note({ title: 'okpx new archive', archived: true, updatedAt: '2026-12-19T11:00:00.000Z' }),
+      note({ title: 'okpx trashed', trashedAt: '2026-12-19T12:00:00.000Z' }),
+    ];
+
+    it('lists matches by last edit, newest first, with pinned notes in line', () => {
+      const r = selectSearch(ordered, { q: 'okpx' });
+      expect(r.active.map((n) => n.title)).toEqual([
+        'okpx alpha',
+        'okpx gamma',
+        'okpx beta',
+        'okpx pinned',
+      ]);
+      expect(r.archived.map((n) => n.title)).toEqual(['okpx new archive', 'okpx old archive']);
+    });
+
+    it('orders the same way under the default manual sort', () => {
+      const r = selectSearch(ordered, { q: 'okpx' }, 'manual');
+      expect(r.active.map((n) => n.title)).toEqual([
+        'okpx alpha',
+        'okpx gamma',
+        'okpx beta',
+        'okpx pinned',
+      ]);
+    });
+
+    it('still honors a sort chosen in the extras', () => {
+      const r = selectSearch(ordered, { q: 'okpx' }, 'title');
+      expect(r.active.map((n) => n.title)).toEqual([
+        'okpx alpha',
+        'okpx beta',
+        'okpx gamma',
+        'okpx pinned',
+      ]);
+    });
+  });
+
   describe('operators', () => {
     const opCorpus = [
       note({ title: 'Pinned note', bodyHtml: '<p>hello</p>', pinned: true }),
@@ -171,11 +221,11 @@ describe('selectSearch', () => {
 
     it('filters by is:, has: and color:', () => {
       expect(titles('is:pinned')).toEqual(['Pinned note']);
-      expect(titles('-is:pinned')).toEqual(['Coral list', 'Old edit', 'Tagged']);
+      expect(titles('-is:pinned')).toEqual(['Coral list', 'Tagged', 'Old edit']);
       expect(titles('has:list')).toEqual(['Coral list']);
       expect(titles('color:coral')).toEqual(['Coral list']);
       expect(titles('color:red')).toEqual(['Coral list']); // everyday color word
-      expect(titles('-color:coral')).toEqual(['Pinned note', 'Old edit', 'Tagged']);
+      expect(titles('-color:coral')).toEqual(['Pinned note', 'Tagged', 'Old edit']);
     });
 
     it('sends is:archived to the archived section, not the active one', () => {
@@ -207,7 +257,7 @@ describe('selectSearch', () => {
 
     it('excludes words with -, combined with text and operators', () => {
       expect(titles('hello -tagged')).toEqual(['Pinned note', 'Old edit']);
-      expect(titles('hello -pinned is:unpinned')).toEqual(['Old edit', 'Tagged']);
+      expect(titles('hello -pinned is:unpinned')).toEqual(['Tagged', 'Old edit']);
     });
 
     it('treats an unparseable operator as text', () => {

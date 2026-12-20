@@ -432,7 +432,10 @@ export function selectSearchFacets(notes: FullNote[], revealed = false): SearchF
 const editedDay = (n: FullNote) => n.updatedAt.slice(0, 10);
 
 /**
- * Instant client-side search over the corpus (Keep behavior).
+ * Instant client-side search over the corpus (Keep behavior): one section of
+ * matching notes, pinned ones not set apart, then the archived matches. Both
+ * are ordered by last edit, most recent first, unless an explicit sort says
+ * otherwise; the trash is never searched.
  *
  * `revealed` is the session's curtain, and it is a parameter rather than a
  * guess from the note's shape: a protected note is skipped entirely while the
@@ -487,7 +490,10 @@ export function selectSearch(
     return matchesWords(n, words);
   });
 
-  const cmp = noteComparator(sort);
+  // Keep lists search results by last edit, newest first, whatever the board's
+  // order: the board's hand-made order says nothing about what you are looking
+  // for. An explicit sort chosen in the extras still applies.
+  const cmp = !sort || sort === 'manual' ? byNewest('updatedAt') : noteComparator(sort);
   return {
     active: matched.filter((n) => !n.archived).sort(cmp),
     archived: matched.filter((n) => n.archived).sort(cmp),
