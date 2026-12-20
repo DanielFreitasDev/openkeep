@@ -3,7 +3,7 @@
   "generator": "scripts/parity/generate.mjs",
   "sources": {
     "docs/parity/MATRIX.md": {
-      "sha256": "60a60bde4dedd60836b3b749a644c924fff284f16762c30cf2b33d342207aaad",
+      "sha256": "da37a765e5035d388308e467d087036fa2ddf1137efd6a55f2a6f9b4e1f34ccd",
       "revision": "ec1e03109f0321adf9e81dd86dc2a953c4b8ba7f"
     },
     "docs/ROADMAP.md": {
@@ -12949,7 +12949,7 @@
       ],
       "manualProofs": [],
       "genericTestClaims": [],
-      "testRaw": "`extras.spec.ts`, `auth-settings.test.ts`",
+      "testRaw": "`extras.spec.ts` (incl. the EXTRA-01 sweep: every screen, menu and extras-only shortcut with the switch off and on), `auth-settings.test.ts`",
       "overlaps": [],
       "notes": null
     },
@@ -13051,7 +13051,7 @@
       ],
       "manualProofs": [],
       "genericTestClaims": [],
-      "testRaw": "`extras.spec.ts`, `sort.spec.ts`, `notes-core.spec.ts`, `keep-keys.spec.ts`, `keyboard-multiselect.spec.ts`, `reminders-calendar.spec.ts`, `narrow.spec.ts`, `templates.spec.ts`, `labels-search.spec.ts`, `search-selectors.test.ts`",
+      "testRaw": "`extras.spec.ts` (EXTRA-01 sweep, extras off: board, card and editor menus, format bar, word counts, Ctrl+F, composer, Reminders, search, Edit labels, Settings, shortcuts), `sort.spec.ts`, `notes-core.spec.ts`, `keep-keys.spec.ts`, `keyboard-multiselect.spec.ts`, `reminders-calendar.spec.ts`, `narrow.spec.ts`, `templates.spec.ts`, `labels-search.spec.ts`, `search-selectors.test.ts`",
       "overlaps": ["RD30"],
       "notes": null
     },
