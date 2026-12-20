@@ -1,3 +1,21 @@
+## [1.57.2](https://github.com/DanielFreitasDev/openKeep/compare/v1.57.1...v1.57.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* **web:** match Keep’s vertical page scrollbar in dark mode and while dragging ([8ef5ef5](https://github.com/DanielFreitasDev/openKeep/commit/8ef5ef536fd2f00f6af585b2c4dc8871d46dd3dd))
+
+
+### Run it
+
+```sh
+docker pull ghcr.io/danielfreitasdev/openkeep:1.57.2
+```
+
+Or download `compose.yml` below (image pinned to `1.57.2`), set the env vars it lists,
+and `docker compose up -d`. Deployment guide:
+[docs/DEPLOYMENT.md](https://github.com/DanielFreitasDev/openkeep/blob/v1.57.2/docs/DEPLOYMENT.md).
+
 ## [1.57.1](https://github.com/DanielFreitasDev/openKeep/compare/v1.57.0...v1.57.1) (2026-12-20)
 
 

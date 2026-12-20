@@ -1,6 +1,6 @@
 {
   "name": "@openkeep/server",
-  "version": "1.57.1",
+  "version": "1.57.2",
   "private": true,
   "description": "OpenKeep API server (Fastify + Drizzle + pg-boss)",
   "license": "MIT",
