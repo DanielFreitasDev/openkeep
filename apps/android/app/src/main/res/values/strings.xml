@@ -77,4 +77,13 @@
     <string name="keep_both_hint">Your list will be saved as a private copy. Attachments and collaborators stay with the original.</string>
     <string name="on_device">On this device</string>
     <string name="on_server">On the server</string>
+    <string name="once">Does not repeat</string>
+    <string name="daily">Daily</string>
+    <string name="weekly">Weekly</string>
+    <string name="monthly">Monthly</string>
+    <string name="yearly">Yearly</string>
+    <string name="snooze_hour">Snooze for an hour</string>
+    <string name="copy_url">Copy URL</string>
+    <string name="hide_preview">Hide preview on this device</string>
+    <string name="copy_image">Copy image</string>
 </resources>

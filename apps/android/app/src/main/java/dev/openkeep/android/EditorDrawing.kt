@@ -1,5 +1,7 @@
 package dev.openkeep.android
 
+import android.content.ClipData
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -20,13 +22,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.FileProvider
 import java.io.File
+import kotlinx.coroutines.*
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -168,6 +173,82 @@ internal fun EditorDrawing(
         undo.add(before)
         redo.clear()
     }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var sharing by remember { mutableStateOf(false) }
+    var actions by remember { mutableStateOf(false) }
+    fun render(snapshot: Page, file: File) {
+        val scale = minOf(1f, 2560f / maxOf(width, height))
+        val bitmap =
+            Bitmap.createBitmap(
+                (width * scale).toInt().coerceAtLeast(1),
+                (height * scale).toInt().coerceAtLeast(1),
+                Bitmap.Config.ARGB_8888,
+            )
+        try {
+            val canvas = Canvas(bitmap)
+            canvas.scale(scale, scale)
+            snapshot.draw(canvas, width, height)
+            file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        } finally {
+            bitmap.recycle()
+        }
+    }
+    fun share(clipboard: Boolean) {
+        actions = false
+        if (sharing) return
+        sharing = true
+        val snapshot = page
+        scope.launch {
+            try {
+                val file =
+                    withContext(Dispatchers.IO) {
+                        val directory = File(context.cacheDir, "shared-drawings").apply { mkdirs() }
+                        directory
+                            .listFiles()
+                            ?.filter { it.lastModified() < System.currentTimeMillis() - 86400000L }
+                            ?.forEach { it.delete() }
+                        File.createTempFile("drawing-", ".png", directory).also {
+                            render(snapshot, it)
+                        }
+                    }
+                val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
+                val clip =
+                    ClipData.newUri(
+                        context.contentResolver,
+                        context.getString(R.string.ed_draw),
+                        uri,
+                    )
+                if (clipboard)
+                    context
+                        .getSystemService(android.content.ClipboardManager::class.java)
+                        .setPrimaryClip(clip)
+                else
+                    context.startActivity(
+                        Intent.createChooser(
+                            Intent(Intent.ACTION_SEND).apply {
+                                type = "image/png"
+                                clipData = clip
+                                putExtra(Intent.EXTRA_STREAM, uri)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            },
+                            null,
+                        )
+                    )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                android.widget.Toast.makeText(
+                        context,
+                        R.string.ed_error,
+                        android.widget.Toast.LENGTH_SHORT,
+                    )
+                    .show()
+            } finally {
+                sharing = false
+            }
+        }
+    }
     fun export() {
         val snapshot = page
         val vector =
@@ -178,25 +259,7 @@ internal fun EditorDrawing(
                 "background" to snapshot.background,
                 "strokes" to JSONArray(snapshot.strokes.map { it.encode() }),
             )
-        save(vector.toString()) { file ->
-            val scale = minOf(1f, 2560f / maxOf(width, height))
-            val bitmap =
-                Bitmap.createBitmap(
-                    (width * scale).toInt(),
-                    (height * scale).toInt(),
-                    Bitmap.Config.ARGB_8888,
-                )
-            try {
-                val canvas = Canvas(bitmap)
-                canvas.scale(scale, scale)
-                snapshot.draw(canvas, width, height)
-                file.outputStream().use {
-                    check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
-                }
-            } finally {
-                bitmap.recycle()
-            }
-        }
+        save(vector.toString()) { file -> render(snapshot, file) }
     }
     Dialog(::back, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
@@ -231,6 +294,21 @@ internal fun EditorDrawing(
                                             backgrounds.size]
                             )
                         checkpoint(before)
+                    }
+                    Box {
+                        EdAction(Icons.Outlined.MoreVert, R.string.ed_more, !sharing && !busy) {
+                            actions = true
+                        }
+                        DropdownMenu(actions, { actions = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.copy_image)) },
+                                onClick = { share(true) },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.share)) },
+                                onClick = { share(false) },
+                            )
+                        }
                     }
                     Spacer(Modifier.weight(1f))
                     TextButton(::export, enabled = !busy && page != original) {

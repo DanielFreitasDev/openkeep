@@ -232,8 +232,51 @@ fun Options(
                     }
                 }
                 "reminder" -> {
+                    val current = n?.optJSONObject("reminder")
+                    var rule by
+                        remember(n?.id) {
+                            mutableStateOf(
+                                current
+                                    ?.optString("rrule")
+                                    .orEmpty()
+                                    .takeUnless { it == "null" }
+                                    .orEmpty()
+                            )
+                        }
+                    val rules =
+                        listOf(
+                            "" to R.string.once,
+                            "FREQ=DAILY" to R.string.daily,
+                            "FREQ=WEEKLY" to R.string.weekly,
+                            "FREQ=MONTHLY" to R.string.monthly,
+                            "FREQ=YEARLY" to R.string.yearly,
+                        )
+                    var selecting by remember { mutableStateOf(false) }
+                    Box {
+                        OutlinedButton({ selecting = true }) {
+                            Text(
+                                rules.find { it.first == rule }?.let { stringResource(it.second) }
+                                    ?: rule
+                            )
+                        }
+                        DropdownMenu(selecting, { selecting = false }) {
+                            rules.forEach { (value, title) ->
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(title)) },
+                                    onClick = {
+                                        rule = value
+                                        selecting = false
+                                    },
+                                )
+                            }
+                        }
+                    }
                     option(R.string.ed_reminder) {
-                        val now = ZonedDateTime.now().plusHours(1)
+                        val now =
+                            current?.let {
+                                java.time.Instant.parse(it.getString("remindAt"))
+                                    .atZone(java.time.ZoneId.systemDefault())
+                            } ?: ZonedDateTime.now().plusHours(1)
                         DatePickerDialog(
                                 c,
                                 { _, y, m, d ->
@@ -261,6 +304,7 @@ fun Options(
                                                     obj(
                                                         "remindAt" to date.toInstant().toString(),
                                                         "timezone" to now.zone.id,
+                                                        "rrule" to rule.ifBlank { null },
                                                     ),
                                                 )
                                             },
@@ -277,6 +321,19 @@ fun Options(
                             .show()
                     }
                     if (n != null && !n.isNull("reminder")) {
+                        if (notes.size == 1)
+                            option(R.string.snooze_hour) {
+                                runRemote {
+                                    account.request(
+                                        "POST",
+                                        "$path/reminder/snooze",
+                                        obj(
+                                            "until" to
+                                                java.time.Instant.now().plusSeconds(3600).toString()
+                                        ),
+                                    )
+                                }
+                            }
                         option(R.string.remove) { update("reminder", JSONObject.NULL) }
                         val calendar =
                             Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
@@ -288,6 +345,14 @@ fun Options(
                                         )
                                         .toEpochMilli(),
                                 )
+                        if (
+                            !current?.optString("rrule").isNullOrBlank() &&
+                                !current!!.isNull("rrule")
+                        )
+                            calendar.putExtra(
+                                CalendarContract.Events.RRULE,
+                                current.getString("rrule"),
+                            )
                         if (calendar.resolveActivity(c.packageManager) != null)
                             option(R.string.calendar) { c.startActivity(calendar) }
                     }

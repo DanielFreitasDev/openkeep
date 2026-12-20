@@ -39,7 +39,7 @@ import org.json.JSONObject
 private val links = Regex("""https?://[^\s<>"')\]]+""", RegexOption.IGNORE_CASE)
 
 @Composable
-internal fun LinkPreviews(account: Account, html: String) {
+internal fun LinkPreviews(account: Account, noteId: String, html: String) {
     val context = LocalContext.current
     val urls =
         remember(html) {
@@ -51,55 +51,96 @@ internal fun LinkPreviews(account: Account, html: String) {
                 .toList()
         }
     urls.forEach { url ->
-        key(url) {
-            var label by remember { mutableStateOf(Uri.parse(url).host ?: url) }
-            LaunchedEffect(url) {
-                delay(800)
-                repeat(3) {
-                    val json =
-                        withContext(Dispatchers.IO) {
-                            runCatching {
-                                    JSONObject(
-                                        account.request(
-                                            "GET",
-                                            "/api/link-previews?url=${Uri.encode(url)}",
-                                        )
-                                    )
-                                }
-                                .getOrNull()
-                        } ?: return@LaunchedEffect
-                    if (!json.isNull("title")) label = json.getString("title")
-                    if (json.optString("status") != "pending") return@LaunchedEffect
-                    delay(2200)
+        key(noteId, url) {
+            val prefs =
+                context.getSharedPreferences(account.key, android.content.Context.MODE_PRIVATE)
+            val hide =
+                remember(noteId, url) {
+                    "hidden-" + java.util.UUID.nameUUIDFromBytes("$noteId/$url".toByteArray())
                 }
-            }
-            OutlinedCard(
-                onClick = {
-                    runCatching {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                                    .addCategory(Intent.CATEGORY_BROWSABLE)
+            var hidden by remember { mutableStateOf(prefs.getBoolean(hide, false)) }
+            if (!hidden) {
+                var expanded by remember { mutableStateOf(false) }
+                var label by remember { mutableStateOf(Uri.parse(url).host ?: url) }
+                LaunchedEffect(url) {
+                    delay(800)
+                    repeat(3) {
+                        val json =
+                            withContext(Dispatchers.IO) {
+                                runCatching {
+                                        JSONObject(
+                                            account.request(
+                                                "GET",
+                                                "/api/link-previews?url=${Uri.encode(url)}",
+                                            )
+                                        )
+                                    }
+                                    .getOrNull()
+                            } ?: return@LaunchedEffect
+                        if (!json.isNull("title")) label = json.getString("title")
+                        if (json.optString("status") != "pending") return@LaunchedEffect
+                        delay(2200)
+                    }
+                }
+                OutlinedCard(
+                    onClick = {
+                        runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                        .addCategory(Intent.CATEGORY_BROWSABLE)
+                                )
+                            }
+                            .onFailure {
+                                Toast.makeText(context, R.string.ed_error, Toast.LENGTH_SHORT)
+                                    .show()
+                            }
+                    },
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp).fillMaxWidth(),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).padding(12.dp)) {
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.titleSmall,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                url,
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        .onFailure {
-                            Toast.makeText(context, R.string.ed_error, Toast.LENGTH_SHORT).show()
+                        Box {
+                            EdAction(Icons.Outlined.MoreVert, R.string.ed_more, true) {
+                                expanded = true
+                            }
+                            DropdownMenu(expanded, { expanded = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.copy_url)) },
+                                    onClick = {
+                                        context
+                                            .getSystemService(
+                                                android.content.ClipboardManager::class.java
+                                            )
+                                            .setPrimaryClip(
+                                                android.content.ClipData.newPlainText("URL", url)
+                                            )
+                                        expanded = false
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.hide_preview)) },
+                                    onClick = {
+                                        prefs.edit().putBoolean(hide, true).apply()
+                                        expanded = false
+                                        hidden = true
+                                    },
+                                )
+                            }
                         }
-                },
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp).fillMaxWidth(),
-            ) {
-                Column(Modifier.padding(12.dp)) {
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        url,
-                        style = MaterialTheme.typography.bodySmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    }
                 }
             }
         }

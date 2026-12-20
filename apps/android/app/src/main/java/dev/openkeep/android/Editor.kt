@@ -265,7 +265,7 @@ fun Editor(
                                 }
                         }
                         if (list) CheckItems(items, draft, canEdit, fresh)
-                        LinkPreviews(account, body)
+                        LinkPreviews(account, n.id, body)
                         Spacer(Modifier.height(72.dp))
                     }
                     if (format && canEdit) FormattingBar(draft.active) { format = false }

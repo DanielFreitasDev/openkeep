@@ -77,4 +77,13 @@
     <string name="keep_both_hint">Tu lista se guardará como copia privada. Los archivos adjuntos y colaboradores permanecerán en la original.</string>
     <string name="on_device">En este dispositivo</string>
     <string name="on_server">En el servidor</string>
+    <string name="once">No se repite</string>
+    <string name="daily">Cada día</string>
+    <string name="weekly">Cada semana</string>
+    <string name="monthly">Cada mes</string>
+    <string name="yearly">Cada año</string>
+    <string name="snooze_hour">Posponer una hora</string>
+    <string name="copy_url">Copiar URL</string>
+    <string name="hide_preview">Ocultar vista previa en este dispositivo</string>
+    <string name="copy_image">Copiar imagen</string>
 </resources>

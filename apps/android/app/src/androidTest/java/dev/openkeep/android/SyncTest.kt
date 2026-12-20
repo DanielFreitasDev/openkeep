@@ -116,6 +116,22 @@ class SyncTest {
         assertEquals("fog", updated.getString("color"))
         assertTrue(tag.id in updated.ids())
         assertFalse(updated.isNull("reminder"))
+        a.db.save(read().put("reminder", reminder.put("rrule", "FREQ=WEEKLY")))
+        a.sync()
+        assertEquals("FREQ=WEEKLY", read().getJSONObject("reminder").getString("rrule"))
+        val until = Instant.ofEpochMilli(System.currentTimeMillis() + 7200000)
+        a.request("POST", "$path/reminder/snooze", obj("until" to until.toString()))
+        a.sync()
+        assertEquals(
+            until,
+            Instant.parse(
+                a.db
+                    .notes()
+                    .single { it.id == draft.id }
+                    .getJSONObject("reminder")
+                    .getString("snoozedUntil")
+            ),
+        )
         a.db.save(updated.put("archived", false).put("reminder", JSONObject.NULL))
         a.sync()
         assertFalse(read().getBoolean("archived"))
