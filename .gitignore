@@ -27,3 +27,10 @@ CLAUDE.local.md
 .claude/skills/*-workspace/*
 !.claude/skills/*-workspace/evals/
 dist-e2e/
+
+# Release signing material
+*.jks
+*.keystore
+*.p12
+*.pfx
+**/keystore.properties

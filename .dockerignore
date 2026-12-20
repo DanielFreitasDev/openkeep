@@ -13,3 +13,11 @@ docs
 *.md
 .turbo
 **/.turbo
+
+# The APK is built independently of the server image.
+apps/android
+dist-release
+**/*.jks
+**/*.keystore
+**/*.p12
+**/*.pfx
