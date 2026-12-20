@@ -54,4 +54,11 @@
     <string name="links">Links</string>
     <string name="shared">Shared</string>
     <string name="accept">Open note</string>
+    <string name="extras">OpenKeep extras</string>
+    <string name="summary">Summarize</string>
+    <string name="suggest_title">Suggest a title</string>
+    <string name="doc_copy">Copy to Google Docs</string>
+    <string name="service">This service is unavailable. Check the settings on the web.</string>
+    <string name="search_note">Find in note</string>
+    <string name="viewer">View only</string>
 </resources>

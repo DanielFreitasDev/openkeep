@@ -54,4 +54,11 @@
     <string name="links">Enlaces</string>
     <string name="shared">Compartidas</string>
     <string name="accept">Abrir nota</string>
+    <string name="extras">Extras de OpenKeep</string>
+    <string name="summary">Resumir</string>
+    <string name="suggest_title">Sugerir título</string>
+    <string name="doc_copy">Copiar a Documentos de Google</string>
+    <string name="service">Servicio no disponible. Revisa la configuración en la Web.</string>
+    <string name="search_note">Buscar en la nota</string>
+    <string name="viewer">Solo lectura</string>
 </resources>

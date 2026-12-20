@@ -56,11 +56,16 @@ import java.time.ZonedDateTime
                 }
                 "newLabel","collab" -> {
                     val collaboration=page=="collab"
+                    var viewer by remember { mutableStateOf(false) }
+                    if(collaboration) Row(verticalAlignment=Alignment.CenterVertically) {
+                        Checkbox(viewer,{viewer=it})
+                        Text(stringResource(R.string.viewer))
+                    }
                     val label=if(collaboration) R.string.email else R.string.new_label
                     OutlinedTextField(value,{value=it},singleLine=true,label={Text(stringResource(label))})
                     Button(enabled=value.isNotBlank(),onClick={
                         runRemote {
-                            if(collaboration) account.request("POST","$path/collaborators",obj("email" to value.trim()))
+                            if(collaboration) account.request("POST","$path/collaborators",obj("email" to value.trim(),"role" to if(viewer) "viewer" else "collaborator"))
                             else account.request("POST","/api/labels",obj("name" to value.trim()))
                         }
                     }) {Text(stringResource(R.string.save))}
@@ -118,6 +123,43 @@ import java.time.ZonedDateTime
                         if(calendar.resolveActivity(c.packageManager)!=null) option(R.string.calendar){ c.startActivity(calendar) }
                     }
                 }
+                "extras" -> {
+                    option(R.string.summary){ menu("summarize") }
+                    option(R.string.suggest_title){ menu("title") }
+                    option(R.string.doc_copy){ menu("docs") }
+                }
+                "find" -> if(n!=null) {
+                    OutlinedTextField(value,{value=it},label={Text(stringResource(R.string.search_note))})
+                    val lines=listOf(n.optString("title"))+n.plain().lines()+n.rows("items").map { it.optString("text") }
+                    val found=lines.filter { it.isNotBlank() && it.contains(value,true) }
+                    if(found.isEmpty()) Text(stringResource(R.string.none))
+                    found.forEach { Text(it,Modifier.padding(vertical=8.dp)) }
+                }
+                "summarize","title","docs" -> if(n!=null) {
+                    var error by remember {mutableStateOf(false)}
+                    LaunchedEffect(path,page) {
+                        try {
+                            value=withContext(Dispatchers.IO) {
+                                account.sync()
+                                if(page=="docs") JSONObject(account.request("POST","$path/google-docs")).getString("url")
+                                else JSONObject(account.request("POST","$path/ai",obj("action" to page))).getString("text")
+                            }
+                        } catch(e:Exception) {error=true}
+                    }
+                    if(error) Text(stringResource(R.string.service))
+                    else if(value.isBlank()) CircularProgressIndicator()
+                    else {
+                        Text(value)
+                        if(page=="docs") {
+                            val uri=android.net.Uri.parse(value)
+                            if(uri.scheme=="https" && uri.host=="docs.google.com")
+                                option(R.string.ed_open){ c.startActivity(Intent(Intent.ACTION_VIEW,uri));dismiss() }
+                        } else option(R.string.save) {
+                            if(page=="title") update("title",value)
+                            else update("bodyHtml",n.optString("bodyHtml")+"<p>"+android.text.Html.escapeHtml(value)+"</p>")
+                        }
+                    }
+                }
                 "history" -> {
                     var versions by remember {mutableStateOf<List<JSONObject>?>(null)}
                     var chosen by remember { mutableStateOf("") }
@@ -146,6 +188,8 @@ import java.time.ZonedDateTime
                         option(R.string.palette){menu("palette")}
                         option(R.string.ed_reminder){menu("reminder")}
                         if(notes.size==1 && !n.optBoolean("locked")) {
+                            option(R.string.search_note){menu("find")}
+                            if(n.optString("role")!="viewer") option(R.string.extras){menu("extras")}
                             option(R.string.copy) {
                                 val copy=n.cloneNote().put("id",java.util.UUID.randomUUID().toString())
                                 if(n.rows("attachments").isEmpty()) {
