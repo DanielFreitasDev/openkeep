@@ -111,7 +111,7 @@ private fun Account.syncItems(path: String, base: JSONObject, next: JSONObject, 
             data.put("html",item.optString("html"))
         if (reordered) data.put("position","a0"+i.toString().padStart(6,'0')+"V")
         if (id in current) {
-            if (data.has("text") && before.containsKey(id) && current[id]?.optString("text") !in
+            if (data.has("text") && before.containsKey(id) && current.getValue(id).optString("text") !in
                 listOf(original.optString("text"),item.optString("text"))) throw ApiFailure(409)
             if (data.length() > 0) request("PATCH","$path/items/$id",data)
         } else {
@@ -176,6 +176,10 @@ suspend fun Account.sync() = withContext(Dispatchers.IO) {
         }.distinctBy { it.id }
         val labels = JSONArray(request("GET","/api/labels")).entriesList()
         db.refresh(notes,labels)
+        if (Account.active(context) == key) {
+            notes.forEach { updateAlarm(it) }
+            NotesWidget.refresh(context)
+        }
         val prefs = context.getSharedPreferences(key, Context.MODE_PRIVATE)
         for (a in notes.flatMap { it.rows("attachments") }) {
             val file = file(a.id)

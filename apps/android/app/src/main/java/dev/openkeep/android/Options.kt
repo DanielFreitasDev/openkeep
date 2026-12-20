@@ -23,6 +23,8 @@ import java.time.ZonedDateTime
     theme:(Int)->Unit,logout:()->Unit,save:(JSONObject)->Unit,mutate:(String)->Unit,
     menu:(String)->Unit,runRemote:(()->Unit)->Unit) {
     val c=LocalContext.current
+    val permission=androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
     val n=notes.firstOrNull()
     val path="/api/notes/"+n?.id
     var value by remember(page){mutableStateOf("")}
@@ -103,6 +105,7 @@ import java.time.ZonedDateTime
                         DatePickerDialog(c,{_,y,m,d ->
                             TimePickerDialog(c,{_,h,min ->
                                 val date=ZonedDateTime.of(y,m+1,d,h,min,0,0,now.zone)
+                                if(android.os.Build.VERSION.SDK_INT>=33) permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                                 update("reminder",obj("remindAt" to date.toInstant().toString(),"timezone" to now.zone.id))
                             },now.hour,now.minute,android.text.format.DateFormat.is24HourFormat(c)).show()
                         },now.year,now.monthValue-1,now.dayOfMonth).show()

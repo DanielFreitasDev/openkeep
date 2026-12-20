@@ -33,6 +33,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        shortcuts(this)
         setContent {
             val prefs = Account.prefs(this)
             var mode by remember { mutableIntStateOf(prefs.getInt("mode",0)) }
@@ -108,6 +109,14 @@ class MainActivity : ComponentActivity() {
     var status by remember { mutableIntStateOf(0) }
     var revision by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
+    DisposableEffect(account) {
+        val listener=android.content.SharedPreferences.OnSharedPreferenceChangeListener { _,k ->
+            if (k=="active" && Account.active(c)!=null && Account.active(c)!=account.key) (c as? android.app.Activity)?.finish()
+        }
+        val prefs=Account.prefs(c)
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     val messages=remember { SnackbarHostState() }
     val current=notes.find { it.id == opened }
     val targets=if (current != null) listOf(current) else notes.filter { it.id in selected }
@@ -132,6 +141,7 @@ class MainActivity : ComponentActivity() {
     }
     fun save(n:JSONObject) {
         account.db.save(n)
+        account.updateAlarm(n)
         notes=listOf(n)+notes.filterNot { it.id==n.id }
         revision++
     }
@@ -174,23 +184,39 @@ class MainActivity : ComponentActivity() {
     LaunchedEffect(revision) {
         if (revision>0) {
             schedule(c)
+            NotesWidget.refresh(c)
             delay(950)
             refresh()
         }
     }
     LaunchedEffect(lifecycle) {
         lifecycle.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            if (Account.active(c)!=account.key) {
+                (c as? android.app.Activity)?.finish()
+                return@repeatOnLifecycle
+            }
+            launch {
+                while (isActive) {
+                    account.events().collect {
+                        delay(250)
+                        refresh()
+                    }
+                    delay(15000)
+                }
+            }
             while (isActive) {
                 refresh()
-                delay(15000)
+                delay(if(status==0) 60000 else 15000)
             }
         }
     }
+    var widget by rememberSaveable { mutableIntStateOf(-1) }
     var handled by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(intent) {
         if (handled) return@LaunchedEffect
         handled=true
         when(intent.action) {
+            "dev.openkeep.WIDGET" -> widget=intent.getIntExtra("widget",-1)
             Intent.ACTION_SEND -> {
                 val n=newNote().put("title",intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty())
                 val text=intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty()
@@ -222,6 +248,21 @@ class MainActivity : ComponentActivity() {
         else Board(account,notes.filterNot { it.optBoolean("purge") },labels,selected,{selected=it},
             { opened=it },::create,::save,::mutate,{menu=it},busy,status,{ scope.launch { refresh() } })
         SnackbarHost(messages, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+    }
+    if(widget!=-1) {
+        fun pick(target:String?) {
+            Account.prefs(c).edit().putString("widget-$widget",target).apply()
+            NotesWidget.refresh(c)
+            widget=-1
+        }
+        AlertDialog(onDismissRequest={widget=-1},title={Text(stringResource(R.string.notes))},text={
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                notes.filter { !it.optBoolean("locked") && it.isNull("trashedAt") }.forEach { note ->
+                    Text(note.optString("title").ifBlank { note.plain().take(60) }.ifBlank { c.getString(R.string.untitled) },
+                        Modifier.fillMaxWidth().clickable {pick(account.key+"/"+note.id)}.padding(14.dp))
+                }
+            }
+        },confirmButton={TextButton({pick(null)}){Text(stringResource(R.string.grid))}})
     }
     if(menu.isNotEmpty()) Options(menu,account,targets,labels,mode,theme,logout,::save,::mutate,{menu=it}) { work ->
         menu=""

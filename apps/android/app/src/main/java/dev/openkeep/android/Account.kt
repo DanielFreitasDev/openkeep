@@ -5,6 +5,8 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import okhttp3.*
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.conflate
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -54,6 +56,7 @@ class Account private constructor(val context: Context, val url: String, val use
     val key = UUID.nameUUIDFromBytes("$url/$user".toByteArray()).toString()
     private val directory = File(context.filesDir, key).apply { mkdirs() }
     val db by lazy { Store(context, key) }
+    private val clientId = UUID.randomUUID().toString()
     private val client = OkHttpClient.Builder().followRedirects(false).retryOnConnectionFailure(false)
         .cookieJar(object : CookieJar {
             override fun loadForRequest(url: HttpUrl) = synchronized(cookies) {
@@ -70,18 +73,33 @@ class Account private constructor(val context: Context, val url: String, val use
             }
         }).build()
 
+    // Treat events as invalidations. Reconciliation always checks pending edits.
+    fun events() = kotlinx.coroutines.flow.callbackFlow<Unit> {
+        val socket = client.newWebSocket(Request.Builder().url("$url/api/ws").header("Origin",url).build(),
+            object: WebSocketListener() {
+                override fun onMessage(webSocket: WebSocket, text: String) {
+                    if (runCatching { JSONObject(text).optString("origin") }.getOrNull() != clientId) trySend(Unit)
+                }
+                override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { channel.close() }
+                override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { channel.close() }
+            })
+        awaitClose { socket.cancel() }
+    }.conflate()
+
     private fun persist() {
         val data = obj("url" to url, "user" to user, "email" to email, "cookies" to JSONObject(cookies))
         check(prefs(context).edit().putString("session", Vault.seal(data.toString())).putString("active", key).commit())
     }
     fun logout() {
         prefs(context).edit().remove("active").remove("session").commit()
+        context.getSystemService(android.app.NotificationManager::class.java).cancelAll()
+        NotesWidget.refresh(context)
         client.dispatcher.cancelAll()
         synchronized(cookies) { cookies.clear() }
     }
     internal fun <T> send(method: String, path: String, payload: RequestBody?, read: (ResponseBody) -> T): T {
         require(path.startsWith("/api/"))
-        val req = Request.Builder().url(url + path).header("Origin", url)
+        val req = Request.Builder().url(url + path).header("Origin", url).header("X-Client-Id",clientId)
             .method(method, payload ?: if (method in listOf("POST","PUT","PATCH")) ByteArray(0).toRequestBody() else null)
             .build()
         return client.newCall(req).execute().use {
