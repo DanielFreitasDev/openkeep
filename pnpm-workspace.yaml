@@ -46,17 +46,5 @@ overrides:
   # constrained collections. The MCP SDK resolves a copy of its own; keep it
   # on the patched line with ours.
   zod@4: '>=4.6.6 <5'
-minimumReleaseAgeExclude:
-  - '@better-auth/core@1.7.31'
-  - '@better-auth/drizzle-adapter@1.7.31'
-  - '@better-auth/kysely-adapter@1.7.31'
-  - '@better-auth/mcp@1.7.31'
-  - '@better-auth/memory-adapter@1.7.31'
-  - '@better-auth/mongo-adapter@1.7.31'
-  - '@better-auth/oauth-provider@1.7.31'
-  - '@better-auth/prisma-adapter@1.7.31'
-  - '@better-auth/telemetry@1.7.31'
-  - better-auth@1.7.31
-  - '@better-auth/passkey@1.7.31'
 patchedDependencies:
   drizzle-orm@0.45.2: patches/drizzle-orm@0.45.2.patch
