@@ -694,6 +694,36 @@ body::-webkit-scrollbar-thumb:horizontal {
   box-shadow: inset 1px 1px 1px rgba(255, 255, 255, 0.37);
 }
 
+/* Keep's vertical page scrollbar retains black inset shadows in both themes. */
+.dark body::-webkit-scrollbar-track-piece:vertical {
+  background-color: var(--surface);
+  border-color: #5f6368;
+}
+.dark body::-webkit-scrollbar-track:vertical:hover {
+  box-shadow: inset 1px 0 0 rgba(0, 0, 0, 0.1);
+}
+.dark body::-webkit-scrollbar-track:vertical:active {
+  box-shadow:
+    inset 1px 0 0 rgba(0, 0, 0, 0.14),
+    inset -1px 0 0 rgba(0, 0, 0, 0.07);
+}
+.dark body::-webkit-scrollbar-thumb:vertical {
+  box-shadow:
+    inset 1px 1px 0 rgba(0, 0, 0, 0.1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.07);
+}
+.dark body::-webkit-scrollbar-thumb:vertical:hover {
+  box-shadow: inset 1px 1px 1px rgba(0, 0, 0, 0.25);
+}
+body::-webkit-scrollbar-thumb:vertical:active {
+  background-color: rgba(0, 0, 0, 0.5);
+  box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.35);
+}
+.dark body::-webkit-scrollbar-thumb:vertical:active {
+  background-color: rgba(255, 255, 255, 0.75);
+  box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.35);
+}
+
 /* A checklist item's text (COMP-02): one block whose format is the item's —
    Keep draws Heading 1 in Google Sans 15pt (20px) and keeps the weight
    regular; Normal stays the list's 11pt Google Sans Text. Spaces are kept as
