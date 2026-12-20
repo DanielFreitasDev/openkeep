@@ -11,6 +11,11 @@ const image = `ghcr.io/${repo.toLowerCase()}`;
 console.info(
   [
     '',
+    `### Android ${version}`,
+    '',
+    `[Download the signed APK](https://github.com/${repo}/releases/download/v${version}/OpenKeep-Android.apk)`,
+    `and [verify the checksum](https://github.com/${repo}/releases/download/v${version}/OpenKeep-Android.apk.sha256).`,
+    '',
     '### Run it',
     '',
     '```sh',

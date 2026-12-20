@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-  # Release re-runs this same gate against the tagged commit.
+  # Release reuses this gate before preparing the version commit.
   workflow_call:
 
 concurrency:
@@ -107,3 +107,28 @@ jobs:
           node-version: 24
       - name: Audit production dependencies
         run: pnpm audit --prod --audit-level high
+
+  android:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install Android platform and signing tools
+        run: sdkmanager "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0"
+      - name: Check version ordering and release recovery
+        run: node --test scripts/android-release.test.mjs
+      - name: Lint, test and build without signing secrets
+        working-directory: apps/android
+        run: ./gradlew --no-daemon lintDebug lintRelease testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease bundleRelease

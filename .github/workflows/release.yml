@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   ci:
+    if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/ci.yml
 
   # Dry run: learn the next version before building anything, so the image can
@@ -164,12 +165,14 @@ jobs:
           IMAGE: ${{ needs.plan.outputs.image }}
           VERSION: ${{ needs.plan.outputs.version }}
         run: |
+          digests=()
+          for file in *; do digests+=("${IMAGE}@sha256:$file"); done
           docker buildx imagetools create \
             -t "${IMAGE}:${VERSION}" \
             -t "${IMAGE}:${VERSION%.*}" \
             -t "${IMAGE}:${VERSION%%.*}" \
             -t "${IMAGE}:latest" \
-            $(printf "${IMAGE}@sha256:%s " *)
+            "${digests[@]}"
 
       - name: Inspect manifest
         id: inspect
@@ -191,6 +194,8 @@ jobs:
   # spec, commits, tags, and publishes the GitHub Release with its assets.
   release:
     needs: [plan, merge]
+    environment: android-release
+    timeout-minutes: 45
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -207,8 +212,58 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
-      # Regenerating the OpenAPI spec during prepare needs the integration
-      # harness, which spins a throwaway Postgres via Testcontainers.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: sdkmanager "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0"
+
+      - name: Restore the distribution key outside the checkout
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+        run: |
+          umask 077
+          mkdir "$RUNNER_TEMP/signing"
+          printf %s "${KEYSTORE:?}" | base64 --decode > "$RUNNER_TEMP/signing/release.p12"
+          printf '%s\n' "${PASSWORD:?}" > "$RUNNER_TEMP/signing/password"
+
+      # The prepare plugin builds from the local release commit and pushes it
+      # only after the version, signatures and checksums pass verification.
       - run: pnpm exec semantic-release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENKEEP_SIGNING_DIR: ${{ runner.temp }}/signing
+          PLANNED_VERSION: ${{ needs.plan.outputs.version }}
+
+      - name: Remove signing material
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/signing"
+
+      - name: Verify the installer downloaded from the Web release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "v$VERSION^{commit}")"
+          gh release download "v$VERSION" --pattern 'OpenKeep-Android.apk*' --dir "$RUNNER_TEMP/published"
+          apps/android/scripts/verify-apk.sh "$VERSION" "$RUNNER_TEMP/published"
+          cmp dist-release/OpenKeep-Android.apk "$RUNNER_TEMP/published/OpenKeep-Android.apk"
+
+      - name: Retain the signed bundle for distribution
+        if: always() && hashFiles('dist-release/OpenKeep-Android.aab') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: OpenKeep-${{ needs.plan.outputs.version }}-bundle
+          path: dist-release/OpenKeep-Android.aab
+          if-no-files-found: error
+
+      - name: Preserve the exact signed installer for recovery after a failed publish
+        if: failure() && hashFiles('dist-release/OpenKeep-Android.apk') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer-recovery-${{ needs.plan.outputs.version }}
+          path: |
+            dist-release/OpenKeep-Android.apk
+            dist-release/OpenKeep-Android.apk.sha256
+          if-no-files-found: error
