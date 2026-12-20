@@ -23,6 +23,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 
 ## Environment, dependency and library gotchas
 
+- [GitHub can skip missing release files](docs/learning/gotcha-missing-release-assets.md) — verify required assets before pushing the version commit.
 - [`pnpm test -- <pattern>` runs the whole suite](docs/learning/gotcha-pnpm-test-double-dash.md) — pass the Vitest pattern without `--`.
 - [Running a production build locally](docs/learning/gotcha-local-production-run.md) — restart after rebuilds, use localhost, pin the locale; e2e with port 3000 taken.
 - [The strict CSP exists only in production](docs/learning/gotcha-production-csp-not-in-dev.md) — inline scripts, `blob:` and inlined `data:` fonts work in Vite dev and break in the served build.
