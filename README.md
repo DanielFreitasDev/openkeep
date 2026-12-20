@@ -1,12 +1,14 @@
 <div align="center">
 
-<img src="apps/web/public/favicon.svg" width="88" height="88" alt="OpenKeep logo">
+<img src="apps/web/public/keep@2x.png" width="80" height="80" alt="OpenKeep logo">
 
 # OpenKeep
 
-**The Google Keep experience — self-hosted and open source.**
+**Your notes on the web and Android, hosted on your own server.**
 
-Notes, checklists, labels, reminders, drawings and real-time sharing, on your own server and in your own PostgreSQL.
+Use one OpenKeep account in your browser and the native Android app. Make a shopping list at your desk and open it at the market. Your instance stores the notes, attachments and accounts. The [Web app keeps a local copy](docs/FEATURES.md#offline-divergence--keep-web-has-no-offline-mode) for offline edits and syncs them when you reconnect.
+
+[**Download the Android APK**](https://github.com/DanielFreitasDev/openkeep/releases/latest/download/OpenKeep-Android.apk) · [Installation](#android) · [Release history](https://github.com/DanielFreitasDev/openkeep/releases)
 
 [![CI](https://github.com/DanielFreitasDev/openkeep/actions/workflows/ci.yml/badge.svg)](https://github.com/DanielFreitasDev/openkeep/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/DanielFreitasDev/openkeep?sort=semver)](https://github.com/DanielFreitasDev/openkeep/releases/latest)
@@ -21,47 +23,58 @@ Notes, checklists, labels, reminders, drawings and real-time sharing, on your ow
 </div>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/board-dark.png">
-  <img alt="The OpenKeep board: pinned and other notes in a masonry grid, with colors, labels, checklists and images" src="docs/images/board-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/openkeep-dark.webp">
+  <img src="docs/images/openkeep.webp" alt="Saturday market and Blue hour pinned on the web and Android boards">
 </picture>
 
 > [!NOTE]
-> OpenKeep is an independent open-source project. It is **not affiliated with, endorsed by, or sponsored by Google**. "Google Keep" is a trademark of Google LLC. All UI artwork in this repository is original.
+> OpenKeep is an independent open-source project. Google does not sponsor, endorse or operate it. Google Keep is a trademark of Google LLC.
 
-## ✨ Why OpenKeep
+## Android
 
-Google Keep is loved for its speed and simplicity, yet it has no credible self-hosted twin. OpenKeep reproduces the Keep **web app** as faithfully as practical (the masonry grid, pinned and other sections, checklists with indenting, the 12 note colors with their dark-theme palettes, labels, archive, a 7-day trash, keyboard shortcuts, undo snackbars) with original code and a modern architecture.
+**Already have an account?** Use the HTTPS address that opens OpenKeep in your browser, such as `https://keep.example.com`. **Setting up your own instance?** Follow the [quick start](#-quick-start), configure HTTPS and create an account on the web first.
 
-Where Google removed a feature, OpenKeep keeps the classic behavior: native reminders with recurrence and push notifications are still here. And where Keep stops, OpenKeep goes a step further, with view-only sharing, public links, Markdown, file attachments, webhooks and first-class support for AI assistants.
+1. On **Android 8.0 or later**, download the APK and its [SHA-256 file](https://github.com/DanielFreitasDev/openkeep/releases/latest/download/OpenKeep-Android.apk.sha256) from the same [stable release](https://github.com/DanielFreitasDev/openkeep/releases/latest). Check the download before installation.
+2. Open the APK. If prompted, allow installs from that browser or file manager. Turn the permission off again after installation.
+3. Enter your instance URL without `/api`. Sign in with your OpenKeep email and password. Stay online until the notes appear. To check sync, create a test note in the browser and look for it on the phone.
+4. To update, install the latest APK over your existing app. Keep the app installed and confirm pending edits reached the web before updating. If Android rejects a signature, stop and verify the source of the file.
 
-## 🎬 See it in action
+<details>
+<summary>Check the APK on a computer</summary>
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/images/demo-compose.gif" alt="Creating a checklist from the composer, then ticking an item on its card"></td>
-    <td width="50%"><img src="docs/images/demo-search.gif" alt="Opening search with its filter tiles, searching for a word, then filtering by lists"></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Capture in seconds</b><br>Notes and checklists save as you type.</td>
-    <td align="center"><b>Find anything</b><br>Instant full-text search with filter tiles and operators.</td>
-  </tr>
-</table>
+Run these commands in the download folder using GNU Coreutils and Android SDK Build Tools. Check the SHA-256 result and compare the certificate SHA-256 fingerprint with the [release fingerprint](apps/android/scripts/release-cert.sha256) or a trusted earlier release.
+
+```sh
+sha256sum --check OpenKeep-Android.apk.sha256
+apksigner verify --verbose --print-certs OpenKeep-Android.apk
+```
+
+</details>
+
+[Android builds and limitations](apps/android/README.md) · [Android parity matrix](apps/android/docs/parity/MATRIX.md)
+
+## From browser to phone
+
+The **Saturday market** list is open on both devices. Checking **Lemons** in the browser updates the phone. The GIF alternates between the two snapshots.
+
+![Shopping list before and after checking Lemons in the browser and syncing to Android](docs/images/sync.gif)
 
 <p align="center">
-  <img src="docs/images/demo-organize.gif" width="80%" alt="Coloring and pinning a note, then switching to the dark theme">
-  <br>
-  <b>Organize your way</b>: colors, pins, labels, and a dark theme that follows your system.
+  <img src="docs/images/android-grid.webp" width="23%" alt="Android notes grid">
+  <img src="docs/images/android-editor.webp" width="23%" alt="Blue hour in the Android editor">
+  <img src="docs/images/android-list.webp" width="23%" alt="Saturday market checklist on Android">
+  <img src="docs/images/android-dark.webp" width="23%" alt="Android board in dark mode">
 </p>
 
-### 📱 Made for your phone, too
+### On the web
 
-Install it as an app (PWA). A narrow window keeps Keep's own web layout; turn on OpenKeep extras for a phone layout of its own: a search pill, a floating action button, a full-screen editor and bottom sheets.
+![Browser tour of the notes grid, text editor, shopping list and dark theme](docs/images/tour.gif)
 
-<p align="center">
-  <img src="docs/images/phones.png" width="900" alt="OpenKeep on a phone: the board, a checklist open in the editor, and the dark theme">
-</p>
+[Grid](docs/images/web-grid.webp) · [Editor](docs/images/web-editor.webp) · [Checklist](docs/images/web-list.webp) · [Dark theme](docs/images/web-dark.webp) · [Regenerate the gallery](docs/images/README.md)
 
 ## 🚀 Features
+
+The catalog below covers the Web app and server. See the [Android matrix](apps/android/docs/parity/MATRIX.md) for mobile coverage.
 
 <table>
 <tr>
@@ -165,6 +178,7 @@ Save the page you are reading, or the text you selected, to your own instance fr
 flowchart LR
   subgraph Clients
     SPA["Web app<br/>React 19 PWA"]
+    Android["Android<br/>Kotlin"]
     AI["AI assistants<br/>MCP clients"]
   end
   subgraph Server["Fastify 5 server, one origin"]
@@ -173,6 +187,7 @@ flowchart LR
     Jobs["pg-boss jobs<br/>reminders, imports, trash"]
   end
   SPA -->|HTTPS and WebSocket| API
+  Android -->|HTTPS| API
   AI -->|Streamable HTTP, OAuth 2.1| MCP
   MCP -->|same REST layer| API
   API --> DB[("PostgreSQL 18<br/>full-text search")]
@@ -180,8 +195,9 @@ flowchart LR
   API --> Files[("Attachment storage")]
 ```
 
-A pnpm + Turborepo monorepo in strict TypeScript:
+The Gradle Android project shares this repository with the TypeScript workspaces managed by pnpm and Turborepo.
 
+- [`apps/android`](apps/android/README.md) — Kotlin, Jetpack Compose, Gradle
 - `apps/web` — React 19, Vite, TanStack Router and Query, Zustand, Tailwind 4, TipTap
 - `apps/server` — Fastify 5, Drizzle ORM, Better Auth, pg-boss
 - `packages/mcp` and `packages/shared`, plus a Playwright `e2e` suite
@@ -205,7 +221,7 @@ A pnpm + Turborepo monorepo in strict TypeScript:
 
 ## 🗺 Roadmap
 
-Next up: automatic classification, an optional AI list assistant, native CSS masonry once browsers ship it, and full local-first offline editing. The living backlog is in [`docs/ROADMAP.md`](docs/ROADMAP.md).
+Track the [Web roadmap](docs/ROADMAP.md) and [Android progress](apps/android/docs/PROGRESS.md).
 
 ## 🤝 Contributing
 

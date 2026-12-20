@@ -1,12 +1,14 @@
 <div align="center">
 
-<img src="apps/web/public/favicon.svg" width="88" height="88" alt="Logo do OpenKeep">
+<img src="apps/web/public/keep@2x.png" width="80" height="80" alt="Logo do OpenKeep">
 
 # OpenKeep
 
-**A experiência do Google Keep — auto-hospedada e de código aberto.**
+**Suas notas no navegador e no Android, no servidor que você escolheu.**
 
-Notas, listas, marcadores, lembretes, desenhos e compartilhamento em tempo real, no seu próprio servidor e no seu próprio PostgreSQL.
+Entre com a mesma conta do OpenKeep nos dois dispositivos. Faça a lista de compras na Web e abra a lista no app Android nativo. A instância que você hospeda guarda as notas, os anexos e as contas. A [versão Web guarda uma cópia local](docs/FEATURES.md#offline-divergence--keep-web-has-no-offline-mode) para editar sem internet e sincroniza ao reconectar.
+
+[**Baixar APK para Android**](https://github.com/DanielFreitasDev/openkeep/releases/latest/download/OpenKeep-Android.apk) · [Instalação](#android) · [Histórico de versões](https://github.com/DanielFreitasDev/openkeep/releases)
 
 [![CI](https://github.com/DanielFreitasDev/openkeep/actions/workflows/ci.yml/badge.svg)](https://github.com/DanielFreitasDev/openkeep/actions/workflows/ci.yml)
 [![Última versão](https://img.shields.io/github/v/release/DanielFreitasDev/openkeep?sort=semver&label=vers%C3%A3o)](https://github.com/DanielFreitasDev/openkeep/releases/latest)
@@ -21,50 +23,58 @@ Notas, listas, marcadores, lembretes, desenhos e compartilhamento em tempo real,
 </div>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/board-dark.png">
-  <img alt="O quadro do OpenKeep: notas fixadas e outras notas em grade, com cores, marcadores, listas e imagens" src="docs/images/board-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/openkeep-dark.webp">
+  <img src="docs/images/openkeep.webp" alt="A lista Saturday market fixada ao lado de Blue hour na Web e no Android">
 </picture>
 
 > [!NOTE]
-> O OpenKeep é um projeto independente de código aberto. Ele **não é afiliado, endossado nem patrocinado pelo Google**. "Google Keep" é marca registrada da Google LLC. Toda a arte da interface neste repositório é original.
+> O OpenKeep é um projeto de código aberto independente, sem afiliação, patrocínio ou endosso do Google. Google Keep é marca registrada da Google LLC.
 
-> [!TIP]
-> Este arquivo é uma tradução. A versão de referência é o [README em inglês](README.md), e toda a documentação do projeto está em inglês. A interface do app vem em inglês, em português do Brasil e em espanhol.
+## Android
 
-## ✨ Por que o OpenKeep
+**Já tem uma conta?** Use o endereço HTTPS que abre o OpenKeep no navegador, por exemplo `https://keep.example.com`. **Vai hospedar seu próprio servidor?** Siga o [começo rápido](#-começo-rápido), configure o HTTPS e crie sua conta na Web antes de conectar o celular.
 
-O Google Keep é querido pela rapidez e pela simplicidade, mas não tem um gêmeo auto-hospedado à altura. O OpenKeep reproduz o **app web** do Keep da forma mais fiel possível (a grade em mosaico, as seções de fixadas e outras, listas com recuo, as 12 cores de nota com paletas próprias no tema escuro, marcadores, arquivo, lixeira de 7 dias, atalhos de teclado, avisos com "Desfazer"), com código original e arquitetura moderna.
+1. Em um aparelho com **Android 8.0 ou superior**, baixe o APK e o [arquivo SHA-256](https://github.com/DanielFreitasDev/openkeep/releases/latest/download/OpenKeep-Android.apk.sha256) da mesma [versão estável](https://github.com/DanielFreitasDev/openkeep/releases/latest). Confirme a integridade antes de instalar.
+2. Abra o APK. Se o Android pedir, permita a instalação por esse navegador ou gerenciador de arquivos. Após instalar, retire a permissão.
+3. Informe a URL da instância, sem `/api`. Entre com e-mail e senha do OpenKeep. Mantenha a conexão até ver as notas. Para confirmar a sincronização, crie uma nota de teste no navegador e confira no celular.
+4. Para atualizar, instale o APK mais recente sobre o anterior. Mantenha o aplicativo instalado e confira na Web se as edições pendentes chegaram ao servidor. Se o Android rejeitar a assinatura, pare e verifique a origem do arquivo.
 
-Quando o Google remove um recurso, o OpenKeep mantém o comportamento clássico: lembretes nativos com recorrência e notificações push continuam aqui. E onde o Keep para, o OpenKeep vai um pouco além, com compartilhamento só para leitura, links públicos, Markdown, anexos de qualquer arquivo, webhooks e suporte de primeira classe a assistentes de IA.
+<details>
+<summary>Como verificar o APK no computador</summary>
 
-## 🎬 Veja funcionando
+Na pasta dos dois arquivos, rode os comandos abaixo com GNU Coreutils e o Android SDK Build Tools. Confira o resultado do SHA-256 e compare a impressão digital SHA-256 do certificado com a [referência de distribuição](apps/android/scripts/release-cert.sha256) ou com a de uma versão de confiança.
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/images/demo-compose.gif" alt="Criando uma lista pelo campo de nova nota e marcando um item no cartão"></td>
-    <td width="50%"><img src="docs/images/demo-search.gif" alt="Abrindo a busca com os filtros, buscando uma palavra e depois filtrando por listas"></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Anote em segundos</b><br>Notas e listas são salvas enquanto você digita.</td>
-    <td align="center"><b>Encontre tudo</b><br>Busca instantânea em todo o texto, com filtros e operadores.</td>
-  </tr>
-</table>
+```sh
+sha256sum --check OpenKeep-Android.apk.sha256
+apksigner verify --verbose --print-certs OpenKeep-Android.apk
+```
 
-<p align="center">
-  <img src="docs/images/demo-organize.gif" width="80%" alt="Mudando a cor de uma nota, fixando-a e ativando o tema escuro">
-  <br>
-  <b>Organize do seu jeito</b>: cores, notas fixadas, marcadores e um tema escuro que acompanha o sistema.
-</p>
+</details>
 
-### 📱 Feito também para o celular
+[Compilação e limites do Android](apps/android/README.md) · [Matriz de paridade do Android](apps/android/docs/parity/MATRIX.md)
 
-Instale como app (PWA). Em janelas estreitas, ele mantém o layout web do próprio Keep; ative os extras do OpenKeep para ter um layout de celular próprio: busca em formato de pílula, botão flutuante, editor em tela cheia e painéis que sobem da parte de baixo.
+## Do navegador ao celular
+
+A lista **Saturday market** aparece nos dois dispositivos. Ao marcar **Lemons** na Web, o celular recebe a alteração. O GIF alterna entre o antes e o depois.
+
+![A lista de compras antes e depois de marcar Lemons no navegador e sincronizar com o celular](docs/images/sync.gif)
 
 <p align="center">
-  <img src="docs/images/phones.png" width="900" alt="O OpenKeep no celular: o quadro, uma lista aberta no editor e o tema escuro">
+  <img src="docs/images/android-grid.webp" width="23%" alt="Notas em grade no Android">
+  <img src="docs/images/android-editor.webp" width="23%" alt="Nota Blue hour no editor Android">
+  <img src="docs/images/android-list.webp" width="23%" alt="Lista Saturday market no Android">
+  <img src="docs/images/android-dark.webp" width="23%" alt="Quadro escuro no Android">
 </p>
+
+### Na Web
+
+![Quadro de notas, editor de texto, lista de compras e tema escuro no navegador](docs/images/tour.gif)
+
+[Grade](docs/images/web-grid.webp) · [Editor](docs/images/web-editor.webp) · [Lista](docs/images/web-list.webp) · [Tema escuro](docs/images/web-dark.webp) · [Como gerar as imagens](docs/images/README.md)
 
 ## 🚀 Funcionalidades
+
+O catálogo abaixo cobre o app Web e o servidor. A [matriz do Android](apps/android/docs/parity/MATRIX.md) detalha a cobertura no celular.
 
 <table>
 <tr>
@@ -168,6 +178,7 @@ Salve a página que você está lendo, ou o texto que selecionou, na sua própri
 flowchart LR
   subgraph Clientes
     SPA["App web<br/>PWA em React 19"]
+    Android["Android<br/>Kotlin"]
     AI["Assistentes de IA<br/>clientes MCP"]
   end
   subgraph Server["Servidor Fastify 5, uma única origem"]
@@ -176,6 +187,7 @@ flowchart LR
     Jobs["Jobs do pg-boss<br/>lembretes, importações, lixeira"]
   end
   SPA -->|HTTPS e WebSocket| API
+  Android -->|HTTPS| API
   AI -->|Streamable HTTP, OAuth 2.1| MCP
   MCP -->|mesma camada REST| API
   API --> DB[("PostgreSQL 18<br/>busca em texto")]
@@ -183,8 +195,9 @@ flowchart LR
   API --> Files[("Armazenamento de anexos")]
 ```
 
-Um monorepo pnpm + Turborepo em TypeScript estrito:
+O projeto Gradle do Android compartilha este repositório com os pacotes TypeScript gerenciados pelo pnpm e pelo Turborepo.
 
+- [`apps/android`](apps/android/README.md) — Kotlin, Jetpack Compose, Gradle
 - `apps/web` — React 19, Vite, TanStack Router e Query, Zustand, Tailwind 4, TipTap
 - `apps/server` — Fastify 5, Drizzle ORM, Better Auth, pg-boss
 - `packages/mcp` e `packages/shared`, além da suíte `e2e` em Playwright
@@ -210,7 +223,7 @@ A documentação do projeto está em inglês.
 
 ## 🗺 Próximos passos
 
-Na fila: classificação automática, um assistente de listas opcional com IA, mosaico nativo em CSS quando os navegadores suportarem, e edição offline completa (local-first). O backlog vivo está em [`docs/ROADMAP.md`](docs/ROADMAP.md).
+Acompanhe o [roteiro da Web](docs/ROADMAP.md) e o [progresso do Android](apps/android/docs/PROGRESS.md).
 
 ## 🤝 Como contribuir
 
