@@ -285,7 +285,11 @@
     "search.people": "Pessoas",
     "search.peopleRegion": "Filtros de pesquisa Pessoas",
     "search.type.drawing": "Desenhos",
-    "editor.tipPin": "Marque suas notas importantes na parte superior."
+    "editor.tipPin": "Marque suas notas importantes na parte superior.",
+    "snackbar.copyingToDocs": "Copiando para o Google Docs",
+    "snackbar.copiedToDocs": "Copiada para o Google Docs",
+    "snackbar.openDoc": "Abrir documento",
+    "snackbar.copyToDocsFailed": "Falha ao copiar para o Google Docs"
   },
   "provenance": {
     "editor.tipIndent": "keep-wording (read off keep.google.com, 2026-12; formerly apps/web/src/i18n/keep-wording.test.ts)",
@@ -334,6 +338,10 @@
     "search.people": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
     "search.peopleRegion": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
     "search.type.drawing": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
-    "editor.tipPin": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19"
+    "editor.tipPin": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "snackbar.copyingToDocs": "keep-google Copy to Google Docs capture, 2026-12-19",
+    "snackbar.copiedToDocs": "keep-google Copy to Google Docs capture, 2026-12-19",
+    "snackbar.openDoc": "keep-google Copy to Google Docs capture, 2026-12-19",
+    "snackbar.copyToDocsFailed": "residual-share Copy to Google Docs probe in pt-BR (online, then offline through the DevTools protocol), 2026-12-19"
   }
 }

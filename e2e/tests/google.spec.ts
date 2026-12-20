@@ -118,7 +118,7 @@ test('a copy Google cannot make ends in an error snackbar, and the card menu off
   await card.hover();
   await card.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Copy to Google Docs' }).click();
-  await expect(page.getByText("Couldn't copy to Google Docs. Try again later.")).toBeVisible();
+  await expect(page.getByText('Copy to Google Docs failed', { exact: true })).toBeVisible();
 });
 
 test('reminders go to Google Tasks once switched on, and the reminder menu says so', async ({

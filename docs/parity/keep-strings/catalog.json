@@ -2946,6 +2946,46 @@
       "openkeep": {
         "key": "trash:restore"
       }
+    },
+    {
+      "id": "snackbar.copyingToDocs",
+      "surface": "Snackbar",
+      "state": "Copy to Google Docs, while Drive works (GOOG-02)",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:copyingToGoogleDocs"
+      }
+    },
+    {
+      "id": "snackbar.copiedToDocs",
+      "surface": "Snackbar",
+      "state": "Copy to Google Docs, done (GOOG-02)",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:copiedToGoogleDocs"
+      }
+    },
+    {
+      "id": "snackbar.openDoc",
+      "surface": "Snackbar",
+      "state": "Copy to Google Docs, done: the action (GOOG-02)",
+      "selector": "snackbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:openDoc"
+      }
+    },
+    {
+      "id": "snackbar.copyToDocsFailed",
+      "surface": "Snackbar",
+      "state": "Copy to Google Docs while offline (GOOG-02)",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:copyToGoogleDocsFailed"
+      }
     }
   ],
   "dynamic": [
@@ -3026,24 +3066,24 @@
     {
       "id": "reminderChip.text",
       "surface": "Note card",
-      "state": "12-archive; keep-help/rem-chip.json (EN)",
+      "state": "12-archive; keep-help/rem-chip.json (EN); residual-share rem probes (both languages), 2026-12-19",
       "selector": "reminder chip",
       "channel": "text",
       "format": "reminderStamp",
       "now": "2026-12-19T12:00:00",
-      "at": "2026-12-20T08:00:00",
-      "pending": "The reminder chip belongs to another work package (REM-02); recorded here, asserted there."
+      "at": "2026-12-20T08:00:00"
     },
     {
       "id": "reminderChip.name",
       "surface": "Note card",
-      "state": "12-archive; keep-help/rem-chip.json (EN)",
+      "state": "12-archive; keep-help/rem-chip.json (EN); residual-share rem probes (both languages), 2026-12-19",
       "selector": "reminder chip role=button",
       "channel": "name",
       "format": "reminderStamp",
       "now": "2026-12-19T12:00:00",
       "at": "2026-12-20T08:00:00",
-      "pending": "The reminder chip belongs to another work package (REM-02); recorded here, asserted there."
+      "key": "reminders:taskSetFor",
+      "param": "when"
     },
     {
       "id": "versionHistory.stamp.today",

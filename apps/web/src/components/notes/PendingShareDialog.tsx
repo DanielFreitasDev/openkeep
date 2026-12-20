@@ -1,6 +1,7 @@
 import { AlertDialog } from '@base-ui/react/alert-dialog';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import closeSvg from '../../assets/icons/close.svg?raw';
 import { useCollaboratorMutations } from '../../hooks/use-collaborator-mutations.js';
@@ -10,8 +11,9 @@ import { sessionQuery } from '../../lib/queries.js';
 import { useUiStore } from '../../stores/ui.js';
 import { Icon } from '../Icon.js';
 
+// Keep's text buttons: 8px 24px, Google Sans 14px medium, a 4% wash on hover.
 const buttonClass =
-  'rounded-[4px] px-6 py-2 font-display font-medium text-sm leading-5 tracking-[0.25px] outline-none hover:bg-(--k-close-hover) focus-visible:bg-(--k-close-hover)';
+  'rounded-[4px] px-6 py-2 font-display font-medium text-sm leading-5 tracking-[0.25px] outline-none focus-visible:ring-2 focus-visible:ring-(--primary)';
 
 /**
  * Keep's safety question on the first open of a note someone shared (SHARE-02,
@@ -24,6 +26,8 @@ const buttonClass =
  */
 export function PendingShareDialog() {
   const { t } = useTranslation('sharing');
+  // Keep focuses the question itself, not one of its answers.
+  const popupRef = useRef<HTMLDivElement>(null);
   const noteId = useUiStore((s) => s.pendingSharePrompt);
   const setPrompt = useUiStore((s) => s.setPendingSharePrompt);
   const navigate = useNavigate();
@@ -37,21 +41,30 @@ export function PendingShareDialog() {
 
   const close = () => setPrompt(null);
 
+  // Measured on keep.google.com 2026-12-19 (English and pt-BR): 430px wide,
+  // 24px in, centred on whole pixels; the title Google Sans 16px medium with
+  // 16px under it, the text Roboto 14px with 24px under it; the answers on a
+  // 40px row that eats 16px of the bottom padding, 16px apart; the × 26px,
+  // 8px from the corner; the page under a 45% veil.
   return (
     <AlertDialog.Root open={open} onOpenChange={(next) => !next && close()}>
       <AlertDialog.Portal>
-        <AlertDialog.Backdrop className="fixed inset-0 z-50 bg-(--scrim)" />
-        <AlertDialog.Popup className="-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 w-[480px] max-w-[calc(100vw-32px)] rounded-lg bg-surface px-6 pt-6 pb-2 shadow-(--elevation-3) outline-none">
-          <AlertDialog.Title className="pr-8 pb-4 font-display text-(--k-menu-text) text-lg leading-6">
+        <AlertDialog.Backdrop className="fixed inset-0 z-50 bg-(--k-dialog-scrim)" />
+        <AlertDialog.Popup
+          ref={popupRef}
+          initialFocus={popupRef}
+          className="-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 w-[430px] max-w-[calc(100vw-32px)] rounded-lg bg-surface p-6 shadow-(--elevation-3) outline-none"
+        >
+          <AlertDialog.Title className="pr-2 pb-4 font-display font-medium text-(--k-menu-text) text-base leading-6 tracking-[0.1px]">
             {t('pendingTitle')}
           </AlertDialog.Title>
           <AlertDialog.Description className="pb-6 font-sans text-(--k-menu-text) text-sm leading-5 tracking-[0.2px]">
             {t('pendingBody', { email: owner?.email ?? '' })}
           </AlertDialog.Description>
-          <div className="-mr-2 flex h-12 items-start justify-end gap-2">
+          <div className="-mb-4 flex h-10 items-start justify-end">
             <button
               type="button"
-              className={`${buttonClass} text-(--k-close-text)`}
+              className={`${buttonClass} mr-4 text-(--k-close-text) hover:bg-(--k-alert-button-hover)`}
               onClick={() => {
                 if (!note || !session) return;
                 close();
@@ -62,7 +75,7 @@ export function PendingShareDialog() {
             </button>
             <button
               type="button"
-              className={`${buttonClass} text-primary`}
+              className={`${buttonClass} text-primary hover:bg-(--k-alert-primary-hover)`}
               onClick={() => {
                 if (!note) return;
                 close();
@@ -79,7 +92,8 @@ export function PendingShareDialog() {
           </div>
           <AlertDialog.Close
             aria-label={t('pendingCancel')}
-            className="absolute top-2 right-2 flex h-[26px] w-[26px] items-center justify-center rounded-full text-(--k-glyph) opacity-54 outline-none hover:bg-(--k-hover) focus-visible:bg-(--k-hover)"
+            data-tooltip={t('pendingCancel')}
+            className="absolute top-2 right-2 flex h-[26px] w-[26px] items-center justify-center rounded-full text-(--k-glyph) opacity-54 outline-none hover:bg-(--k-hover-strong) hover:opacity-87 focus-visible:bg-(--k-hover-strong) focus-visible:opacity-87"
           >
             <Icon svg={closeSvg} size={18} />
           </AlertDialog.Close>

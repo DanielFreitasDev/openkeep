@@ -77,7 +77,7 @@ Real Keep migrated reminders to Google Tasks (Oct 2025). OpenKeep implements the
 
 ## Sharing & collaboration
 
-- Invite by email (registered instance users only; Keep-style "person not found" otherwise). With outbound mail configured, the person also gets Keep's "Note shared with you" email, in their language, with the note's text and an "Open in OpenKeep" button (DEPLOYMENT, "Sending email").
+- Invite by email (registered instance users only; Keep-style "person not found" otherwise). With outbound mail configured, the person also gets Keep's "Note shared with you" email, in their language, with the note's title (or first line) and an "Open in OpenKeep" button; replying writes to the owner (DEPLOYMENT, "Sending email").
 - A note just shared with you shows on your board under a dark "Shared from <owner>" band; opening it first asks Keep's "This note has been shared with you" — **Open note** accepts it (the band goes), **Delete note** takes it off your board only, × decides later. A link to the note asks the same.
 - A collaborator who was removed and opens the note's link sees their board, as on Keep web (no "Request access").
 - Two permission levels 🔀 (Keep has only the first): **Can edit** and **Can view**. View-only freezes the shared content — title, body, checklist items, attachments, note type, version restore — while the viewer keeps their own pin, colour, labels, reminder and board order. The owner changes the level of an existing member at any time and it takes effect live.

@@ -60,6 +60,33 @@ Side-by-side verification against keep.google.com. Updated at the end of every m
 >   capture-to-capture noise (≤2 levels) except a handful of corner pixels
 >   (COMP-01, EDIT-10).
 
+> **Reminder chip, shared notes and Google (December 2026).** Measured on
+> keep.google.com with two accounts, sharing both ways, and matched: the
+> reminder chip's 30px pill on cards, in the composer and in the open note's
+> "Edited" row (REM-02); the "Shared from" band, the shared card's 180px and
+> its people's discs, and the "This note has been shared with you" question
+> (SHARE-02); the share email's template and language rule (SHARE-04); the
+> Copy to Google Docs snackbars, "Copy to Google Docs failed" included
+> (GOOG-02). Unavoidable deviations, each with its reason:
+> - The chip's task icon is Google Tasks' own art; OpenKeep draws Material's
+>   filled check circle at its size, place and 54% (brand, REM-02).
+> - The owner's avatar on the band and on the card is their Google photo;
+>   OpenKeep has no profile photos and shows the initial (brand, SHARE-02).
+> - Keep draws the band's words greyscale or subpixel depending on its own
+>   compositing: greyscale on the English account's board, subpixel on the
+>   Portuguese one's on 2026-12-19. OpenKeep puts the band on its own layer and
+>   draws them greyscale everywhere (SHARE-02).
+> - The share email says OpenKeep and shows its icon where Keep says Google
+>   Keep and shows Google's logo; it comes from the instance's `SMTP_FROM`
+>   rather than Google's no-reply address; and it names the owner by their one
+>   display name where Keep writes the Google account's given name (brand and
+>   data model, SHARE-04).
+> - Google Tasks: the public Tasks API stores a due date without a time of
+>   day, so the task shows the day only while OpenKeep keeps the time and
+>   notifies at it; and it cannot attach the link chip Keep's own tasks carry,
+>   so the note's link goes in the task's notes. Completing the task in Google
+>   does not finish the reminder (one-way). Integration (GOOG-03).
+
 Legend: ✅ verified parity · 🚧 in progress · ⬜ not started · 🔀 deliberate divergence (see DECISIONS.md)
 
 | Area | Keep web behavior | Status | Milestone |
@@ -123,7 +150,7 @@ Legend: ✅ verified parity · 🚧 in progress · ⬜ not started · 🔀 delib
 | Link preview chips + setting | ✓ | ✅ SSRF-safe pinned-IP fetch; browser loads images | M5 |
 | Reminders: presets, custom, recurrence, view, chips | classic Keep UX | ✅ 🔀 native (per-user; DST-correct wall-clock recurrence incl. custom "every N days/weeks/months/years") | M6 |
 | Web push + in-app notifications | classic Keep UX | ✅ 🔀 VAPID push (opt-in on first reminder) + in-app toasts; a second notice 24 hours later unless dismissed (Help Center; DECISIONS #76) | M6 |
-| Sharing: invite by email, single permission level | ✓ | ✅ registered users; both-side sharing setting; 20 cap; Keep's "Shared from" band and "This note has been shared with you" question on the first open (Open note / Delete note); Keep's "Note shared with you" email when the instance has SMTP (sender "… (via OpenKeep)": brand) | M7 |
+| Sharing: invite by email, single permission level | ✓ | ✅ registered users; both-side sharing setting; 20 cap; Keep's "Shared from" band and "This note has been shared with you" question on the first open (Open note / Delete note); Keep's "Note shared with you" email when the instance has SMTP, in the recipient's language with the sender's "via" in theirs and the owner as Reply-To (sender "… (via OpenKeep)": brand) | M7 |
 | Sharing permission levels | Keep has only "can edit" | ✅ 🔀 "Can edit" / "Can view" per member, changeable after the fact; view-only freezes the shared content (title, body, items, attachments, type, version restore) but not the viewer's own pin, colour, labels, reminder or board order | post-1.0 |
 | Public read-only link | Keep has none (sharing needs a Google account) | ✅ 🔀 the owner mints one address per note in the Share dialog (optional 7/30-day expiry); `/s/<token>` renders the note — title, body or checklist, images, drawings, audio — with no session anywhere on the path, `noindex` in the response and in robots.txt. Only shared content travels: no labels, reminder, pin or anyone's name. Re-issuing replaces the address, revoking deletes it, and trashing the note takes it dark until the note is restored (DECISIONS #30) | post-1.0 |
 | Per-user pin/archive/color/labels/reminders/order on shared notes | ✓ | ✅ WS isolation integration-tested | M7 |

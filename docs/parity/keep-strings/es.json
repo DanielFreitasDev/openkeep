@@ -247,7 +247,11 @@
     "search.colorsRegion": "Filtros de búsqueda de Colores",
     "search.people": "Personas",
     "search.peopleRegion": "Filtros de búsqueda de Personas",
-    "editor.tipPin": "Fija tus notas importantes en la parte superior."
+    "editor.tipPin": "Fija tus notas importantes en la parte superior.",
+    "snackbar.copyingToDocs": "Copiando a Documentos de Google",
+    "snackbar.copiedToDocs": "Copiado a Documentos de Google",
+    "snackbar.openDoc": "Abrir documento",
+    "snackbar.copyToDocsFailed": "No se ha podido copiar a Documentos de Google"
   },
   "provenance": {
     "editor.checkboxesShown": "Help Center 16914649 (hl=es), read 2026-12-19",
@@ -286,6 +290,10 @@
     "search.colorsRegion": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
     "search.people": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
     "search.peopleRegion": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
-    "editor.tipPin": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19"
+    "editor.tipPin": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "snackbar.copyingToDocs": "residual-share Copy to Google Docs probe with the account in Spanish (Spain) (online, then offline through the DevTools protocol), 2026-12-19",
+    "snackbar.copiedToDocs": "residual-share Copy to Google Docs probe with the account in Spanish (Spain) (online, then offline through the DevTools protocol), 2026-12-19",
+    "snackbar.openDoc": "residual-share Copy to Google Docs probe with the account in Spanish (Spain) (online, then offline through the DevTools protocol), 2026-12-19",
+    "snackbar.copyToDocsFailed": "residual-share Copy to Google Docs probe with the account in Spanish (Spain) (online, then offline through the DevTools protocol), 2026-12-19"
   }
 }

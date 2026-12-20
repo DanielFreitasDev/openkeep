@@ -234,7 +234,12 @@ describe('dates and times follow Keep (frozen clock, America/Sao_Paulo)', () => 
       it(`${lang} ${d.id}`, () => {
         vi.useFakeTimers();
         vi.setSystemTime(new Date(d.now));
-        const stamp = STAMPS[d.format](new Date(d.at).toISOString(), lang);
+        const iso = new Date(d.at).toISOString();
+        // The reminder chip says "Tomorrow" in the interface's words (REM-02).
+        const stamp =
+          d.format === 'reminderStamp'
+            ? formatReminderTime(iso, lang, translator(lang)('reminders:tomorrow'))
+            : STAMPS[d.format](iso, lang);
         const received = d.key && d.param ? translator(lang)(d.key, { [d.param]: stamp }) : stamp;
         const report = literalReport({
           scenario: d.state,

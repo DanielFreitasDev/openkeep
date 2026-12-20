@@ -3,15 +3,19 @@ import { Popover } from '@base-ui/react/popover';
 import lockSvg from '@material-symbols/svg-700/outlined/lock.svg?raw';
 import lockOpenSvg from '@material-symbols/svg-700/outlined/lock_open.svg?raw';
 import type { FullNote } from '@openkeep/shared';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { memo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import addAlertSvg from '../../assets/icons/add-alert.svg?raw';
 import archiveSvg from '../../assets/icons/archive.svg?raw';
+import archiveFilledSvg from '../../assets/icons/archive-filled.svg?raw';
 import checkCircleSvg from '../../assets/icons/check-circle.svg?raw';
 import deleteForeverSvg from '../../assets/icons/delete-forever.svg?raw';
 import imageSvg from '../../assets/icons/image.svg?raw';
+import imageFilledSvg from '../../assets/icons/image-filled.svg?raw';
 import moreSvg from '../../assets/icons/more-vert.svg?raw';
+import paletteFilledSvg from '../../assets/icons/palette-filled.svg?raw';
 import personAddSvg from '../../assets/icons/person-add.svg?raw';
 import pinSvg from '../../assets/icons/pin.svg?raw';
 import pinFilledSvg from '../../assets/icons/pin-filled.svg?raw';
@@ -31,6 +35,7 @@ import { setEditorOrigin } from '../../lib/editor-origin.js';
 import { isPhoneLayout } from '../../lib/layout.js';
 import { focusNoteCard, noteCardRects } from '../../lib/note-focus.js';
 import { canEditContent } from '../../lib/note-permissions.js';
+import { sessionQuery } from '../../lib/queries.js';
 import { useSelectionStore } from '../../stores/selection.js';
 import { useUiStore } from '../../stores/ui.js';
 import type { Direction } from '../grid/focus.js';
@@ -145,6 +150,11 @@ export const NoteCard = memo(function NoteCard({
    */
   const hidden = note.locked && !revealed;
   const pendingShare = isPendingShare(note);
+  const { data: session } = useQuery(sessionQuery);
+  const others =
+    note.collaborators.length > 1
+      ? note.collaborators.filter((c) => c.userId !== session?.user.id)
+      : [];
   const pendingShareLabel =
     pendingShare && note.pendingShareAt
       ? t('sharing:sharedFromLabel', {
@@ -228,7 +238,7 @@ export const NoteCard = memo(function NoteCard({
       data-note-color={note.color}
       // The hover shadow is not drawn here but by the grid's wrapper around
       // the card (NotesGrid), as Keep draws it: see `cardShadowClass`.
-      className={`group/card group relative flex flex-col rounded-lg border ${pendingShare ? 'min-h-[178px]' : ''} transition-[background,border,opacity,transform] duration-[218ms] ease-[ease] max-md:select-none max-md:rounded-xl ${
+      className={`group/card group relative flex flex-col rounded-lg border ${pendingShare ? 'min-h-[180px]' : 'md:min-h-[104px]'} transition-[background,border,opacity,transform] duration-[218ms] ease-[ease] max-md:select-none max-md:rounded-xl ${
         // Keep marks a selected card with a 2px dark edge inside its own box:
         // the border turns dark and an outline doubles it from within.
         isSelected ? 'outline-1 outline-(--on-surface) -outline-offset-2' : ''
@@ -304,11 +314,15 @@ export const NoteCard = memo(function NoteCard({
       )}
 
       {/* Lets the pointer through to the open control; its controls take it back. */}
-      {/* Keep's list cards are never shorter than 104px (a one-item list
-          without a title: 60px of content over the toolbar's row). */}
+      {/* Keep's cards are never shorter than 104px: at least 60px of content
+          and chips together over the toolbar's row (a one-item list, a
+          one-line note: 2026-12-19). The card holds the minimum and the chip
+          block under this one takes the slack, so a chip row adds to the
+          content rather than sitting under a padded body; a shared card's
+          180px puts the toolbar at its foot. */}
       <div
         className={`pointer-events-none relative rounded-t-lg max-md:rounded-t-xl ${
-          note.type === 'list' ? 'min-h-[60px]' : 'min-h-[56px]'
+          note.type === 'list' ? 'max-md:min-h-[60px]' : 'max-md:min-h-[56px]'
         }`}
       >
         {/* Trashed cards are selected too, as in Keep's Trash ("Selecionar nota na lixeira"). */}
@@ -403,10 +417,12 @@ export const NoteCard = memo(function NoteCard({
                   <HighlightedText text={note.title} />
                 </div>
               )}
-              {/* A list sits 12px under the card's top edge even without a
-                  title (Keep: the first item 19.5px down); untitled text
-                  keeps 16px. */}
-              <div className={`px-4 pb-3 ${note.title || note.type === 'list' ? 'pt-3' : 'pt-4'}`}>
+              {/* Body text and lists sit 12px under the card's top edge, with
+                  a title or without (Keep 2026-12-19: an untitled text note's
+                  first line box starts 12px in; a list's first item runs at
+                  19.5px). The "Empty note" placeholder was not measured and
+                  keeps its place. */}
+              <div className={`px-4 pb-3 ${isEmpty ? 'pt-4' : 'pt-3'}`}>
                 {isEmpty ? (
                   <div className="py-3 text-[1rem] text-on-surface-variant">{t('emptyNote')}</div>
                 ) : (
@@ -425,29 +441,44 @@ export const NoteCard = memo(function NoteCard({
 
       {/* Over the open control; the gaps between chips let the pointer
           through to it, the chips themselves take it back. */}
-      <div className="pointer-events-none relative flex flex-col [&_[data-tooltip]]:pointer-events-auto [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
+      <div className="pointer-events-none relative flex flex-col md:grow [&_[data-tooltip]]:pointer-events-auto [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
         <NoteFileChips note={note} />
         <LinkPreviewChips note={note} />
-        <NoteReminderChip note={note} />
-        <NoteLabelChips note={note} />
-        {note.collaborators.length > 1 && !pendingShare && (
-          <ul className="flex gap-1 px-3 pb-1.5" aria-label={t('sharing:sharedWith')}>
-            {note.collaborators.slice(0, 4).map((c) => (
-              <li
-                key={c.userId}
-                data-tooltip={`${c.name} <${c.email}>`}
-                className="flex h-6 w-6 items-center justify-center rounded-full bg-primary font-medium text-[0.625rem] text-on-primary"
-              >
-                {(c.name || c.email).charAt(0).toUpperCase()}
-              </li>
-            ))}
-          </ul>
+        {/* Keep's chip row (2026-12-19): the reminder, then the people the
+            note is shared with — everyone but me, each a 24px disc in a 2px
+            white rim — 6px under the row's top, 5px 10px around them. A
+            shared note still waiting under its band shows its owner there. */}
+        {(note.reminder || others.length > 0) && (
+          <div className="flex flex-wrap px-[10px] py-[5px]">
+            <NoteReminderChip note={note} bare />
+            {others.length > 0 && (
+              <ul className="flex" aria-label={t('sharing:sharedWith')}>
+                {others.slice(0, 4).map((c) => (
+                  <li
+                    key={c.userId}
+                    data-tooltip={`${c.name} <${c.email}>`}
+                    className="mt-[6px] mr-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-primary font-medium text-[0.625rem] text-on-primary shadow-[0_1px_1px_1px_rgba(0,0,0,0.1)]"
+                  >
+                    {(c.name || c.email).charAt(0).toUpperCase()}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
+        <NoteLabelChips note={note} />
       </div>
 
       {/* Painted over the open control: the gaps between the buttons still
           open the note, as anywhere else on the card. */}
-      <div className="pointer-events-none relative my-1 flex min-h-[34px] flex-wrap opacity-0 [&_button]:pointer-events-auto transition-opacity duration-[218ms] ease-in group-focus-within/card:opacity-100 group-hover:opacity-100 group-has-[[data-popup-open]]/card:opacity-100 max-md:hidden">
+      {/* Over a shared card's band, Keep raises its toolbar above the wash
+          and draws its glyphs white, the palette, picture and archive ones
+          filled (2026-12-19). */}
+      <div
+        className={`pointer-events-none relative my-1 flex min-h-[34px] flex-wrap opacity-0 [&_button]:pointer-events-auto transition-opacity duration-[218ms] ease-in group-focus-within/card:opacity-100 group-hover:opacity-100 group-has-[[data-popup-open]]/card:opacity-100 max-md:hidden ${
+          pendingShare ? 'z-[6] [--k-glyph:#fff]' : ''
+        }`}
+      >
         {trashed ? (
           <>
             <IconButton
@@ -473,6 +504,7 @@ export const NoteCard = memo(function NoteCard({
           <>
             {/* Keep's order: background, remind, collaborator, image, archive, more. */}
             <PalettePopover
+              triggerSvg={pendingShare ? paletteFilledSvg : undefined}
               color={note.color}
               background={note.background}
               onColor={(color) => m.patchState.mutate({ id: note.id, patch: { color } })}
@@ -526,7 +558,7 @@ export const NoteCard = memo(function NoteCard({
                 />
 
                 <IconButton
-                  svg={imageSvg}
+                  svg={pendingShare ? imageFilledSvg : imageSvg}
                   label={t('addImage')}
                   size={34}
                   iconSize={18}
@@ -550,7 +582,7 @@ export const NoteCard = memo(function NoteCard({
             )}
 
             <IconButton
-              svg={note.archived ? unarchiveSvg : archiveSvg}
+              svg={note.archived ? unarchiveSvg : pendingShare ? archiveFilledSvg : archiveSvg}
               label={note.archived ? t('unarchiveNote') : t('archiveNote')}
               size={34}
               iconSize={18}

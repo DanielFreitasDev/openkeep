@@ -104,8 +104,8 @@
   "grabImageTextFailed": "No se ha podido capturar el texto de la imagen",
   "tipUndoRedo": "Puedes deshacer y rehacer los cambios con Ctrl + Z y Ctrl + Y.",
   "copyToGoogleDocs": "Copiar en Documentos de Google",
-  "copyingToGoogleDocs": "Copiando en Documentos de Google",
-  "copiedToGoogleDocs": "Copiada en Documentos de Google",
+  "copyingToGoogleDocs": "Copiando a Documentos de Google",
+  "copiedToGoogleDocs": "Copiado a Documentos de Google",
   "openDoc": "Abrir documento",
-  "copyToGoogleDocsFailed": "No se ha podido copiar en Documentos de Google. Inténtalo de nuevo más tarde."
+  "copyToGoogleDocsFailed": "No se ha podido copiar a Documentos de Google"
 }

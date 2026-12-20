@@ -184,6 +184,14 @@
   --k-search-open-icon: #5f6368;
   --k-search-open-text: #444746;
   --k-search-open-placeholder: #1f1f1f;
+  /* Keep's reminder chip (REM-02): the pill, its time and the task icon's
+     stand-in (Keep draws Google Tasks' own art there). */
+  --k-chip-bg: rgba(0, 0, 0, 0.08);
+  --k-chip-text: #3c4043;
+  --k-chip-task: #3186ff;
+  /* Keep's alert dialogs (SHARE-02): the 4% wash under a text button. */
+  --k-alert-button-hover: rgba(95, 99, 104, 0.04);
+  --k-alert-primary-hover: rgba(66, 133, 244, 0.04);
   /* Keep's reminder menu. */
   --k-reminder-border: rgba(0, 0, 0, 0.2);
   --k-reminder-title: #202124;
@@ -283,6 +291,11 @@
   --surface-hover: rgba(232, 234, 237, 0.08);
   --on-surface: #e8eaed;
   --on-surface-variant: #9aa0a6;
+  /* Not measured on Keep's dark theme: the chip keeps the look it had. */
+  --k-chip-bg: rgba(232, 234, 237, 0.08);
+  --k-chip-text: #9aa0a6;
+  --k-alert-button-hover: rgba(232, 234, 237, 0.04);
+  --k-alert-primary-hover: rgba(138, 180, 248, 0.04);
   --outline: #5f6368;
   --outline-variant: #3c4043;
   --primary: #8ab4f8;

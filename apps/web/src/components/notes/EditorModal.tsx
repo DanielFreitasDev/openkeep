@@ -1549,18 +1549,26 @@ function EditorBody({
           <NoteFileChips note={note} editable={canEdit && !trashed} />
           <LinkPreviewChips note={note} />
           <NoteBacklinks note={note} onOpen={openNote} />
-          <NoteReminderChip note={note} />
           <NoteLabelChips note={note} removable />
           <LabelSuggestions note={note} text={`${note.title}\n${trimmed}`} />
 
-          <div className="flex h-[35px] items-start justify-end gap-2 px-[10px] py-[5px] text-right max-md:hidden">
-            {extras && <BodyCounts words={words} chars={counted.length} lang={lang} />}
-            <span
-              className="mt-1.5 mr-1.5 cursor-default font-sans text-(--k-edited-text) text-xs leading-4 tracking-[0.3px]"
-              data-tooltip={formatCreatedTooltip(note.createdAt, lang)}
-            >
-              {t('edited', { time: formatEdited(note.updatedAt, lang) })}
-            </span>
+          {/* Keep's last row (REM-02, measured 2026-12-19): the reminder chip
+              at the left and "Edited" at the right, centred on one line, 5px
+              10px around a line at least 25px high. A phone shows "Edited"
+              elsewhere, so there the row only holds a chip. */}
+          <div
+            className={`flex min-h-[35px] items-center px-[10px] py-[5px] ${note.reminder ? '' : 'max-md:hidden'}`}
+          >
+            <NoteReminderChip note={note} bare />
+            <div className="ml-auto flex items-start gap-2 text-right max-md:hidden">
+              {extras && <BodyCounts words={words} chars={counted.length} lang={lang} />}
+              <span
+                className="mt-1.5 mr-1.5 cursor-default font-sans text-(--k-edited-text) text-xs leading-4 tracking-[0.3px]"
+                data-tooltip={formatCreatedTooltip(note.createdAt, lang)}
+              >
+                {t('edited', { time: formatEdited(note.updatedAt, lang) })}
+              </span>
+            </div>
           </div>
 
           {/* The phone layer's bar runs inline above its bottom bar. */}

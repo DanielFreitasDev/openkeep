@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, test } from '@playwright/test';
 import {
   cardByTitle,
   cardRootByTitle,
@@ -73,6 +73,97 @@ test("REM-02: Keep's task chip — its name, the prefilled picker on click, and 
   await card.hover();
   await card.getByRole('button', { name: 'Delete task for Call mom' }).click();
   await expect(chip).toHaveCount(0);
+});
+
+/**
+ * REM-02's box, measured on keep.google.com on 2026-12-19 (an untitled one-line
+ * note at 1440px, English and pt-BR alike): the card is 104px tall without a
+ * chip and 138px with one; the text's line starts 12px under the card's top
+ * edge; the pill is 30px high, 11px in and 60px down, with 12px corners at 8%
+ * black and its time in Google Sans 11px medium #3c4043; hovering it narrows
+ * the button by 5px and shows a 20px × 2px from the pill's end, at 54%, 87%
+ * over a grey disc when pointed at. In the open note the chip and "Edited"
+ * share the last row, centred on one line.
+ */
+test("REM-02: the chip's box and place are Keep's, on the card and in the note", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const make = async (text: string) => {
+    const res = await context.request.post('/api/notes', {
+      data: { type: 'text', bodyHtml: `<p>${text}</p>` },
+    });
+    expect(res.ok()).toBeTruthy();
+    return (await res.json()) as { id: string };
+  };
+  await make('Plain line');
+  const timed = await make('Timed line');
+  const reminder = await context.request.put(`/api/notes/${timed.id}/reminder`, {
+    data: { remindAt: new Date(Date.now() + 3 * 86_400_000).toISOString(), timezone: 'UTC' },
+  });
+  expect(reminder.ok()).toBeTruthy();
+  await page.reload();
+  await page.mouse.move(1400, 880);
+
+  const cardOf = (text: string) => page.locator('[data-note-id]').filter({ hasText: text });
+  const box = async (l: Locator) => {
+    const b = await l.boundingBox();
+    if (!b) throw new Error('not laid out');
+    return b;
+  };
+  const plain = await box(cardOf('Plain line'));
+  expect(plain.height).toBeCloseTo(104, 0);
+  const card = await box(cardOf('Timed line'));
+  expect(card.height).toBeCloseTo(138, 0);
+  const line = await box(cardOf('Timed line').locator('p', { hasText: 'Timed line' }));
+  expect(line.y - card.y).toBeCloseTo(13, 0); // the 1px edge, then 12px
+
+  const pillLocator = cardOf('Timed line').locator('[data-reminder-chip]');
+  const pill = await box(pillLocator);
+  expect(pill.x - card.x).toBeCloseTo(11, 0);
+  expect(pill.y - card.y).toBeCloseTo(60, 0);
+  expect(pill.height).toBeCloseTo(30, 0);
+  await expect(pillLocator).toHaveCSS('border-radius', '12px');
+  await expect(pillLocator).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.08)');
+  const trigger = cardOf('Timed line').getByRole('button', { name: /^Task set for / });
+  const rest = await box(trigger);
+  expect(rest.height).toBeCloseTo(24, 0);
+  expect(rest.width).toBeCloseTo(pill.width - 6, 0);
+  const time = trigger.locator('span').last();
+  await expect(time).toHaveCSS('font-size', '11px');
+  await expect(time).toHaveCSS('font-weight', '500');
+  await expect(time).toHaveCSS('color', 'rgb(60, 64, 67)');
+
+  await trigger.hover();
+  await expect.poll(async () => (await box(trigger)).width).toBeCloseTo(pill.width - 11, 0);
+  const x = cardOf('Timed line').getByRole('button', { name: /^Delete task for Timed line$/ });
+  await expect(x).toHaveCSS('opacity', '0.54');
+  const xb = await box(x);
+  expect(xb.width).toBeCloseTo(20, 0);
+  expect(xb.x + xb.width).toBeCloseTo(pill.x + pill.width - 2, 0);
+  expect(xb.y - pill.y).toBeCloseTo(5, 0);
+  await x.hover();
+  await expect(x).toHaveCSS('opacity', '0.87');
+  await expect(x).toHaveCSS('background-color', 'rgba(95, 99, 104, 0.157)');
+  await expect(x).toHaveAttribute('data-tooltip', 'Delete task');
+
+  // In the note: one row with "Edited", 10px in, the toolbar 10px under the pill.
+  await page.mouse.move(1400, 880);
+  await cardOf('Timed line')
+    .getByRole('button', { name: 'Open note' })
+    .click({ position: { x: 40, y: 20 } });
+  const dialog = page.getByRole('dialog');
+  // Measured once the note has finished growing out of its card.
+  await expect.poll(async () => (await box(dialog)).width).toBeCloseTo(600, 0);
+  await page.waitForTimeout(400);
+  const edPill = await box(dialog.locator('[data-reminder-chip]'));
+  const frame = await box(dialog);
+  expect(edPill.x - frame.x).toBeCloseTo(11, 0);
+  const edited = await box(dialog.getByText(/^Edited /));
+  expect(edited.y + edited.height / 2).toBeCloseTo(edPill.y + edPill.height / 2, 0);
+  const tools = await box(dialog.getByRole('button', { name: 'Formatting options' }));
+  expect(tools.y - (edPill.y + edPill.height)).toBeCloseTo(10, 0);
 });
 
 test('custom date & time with recurrence shows recurring chip in editor', async ({ page }) => {

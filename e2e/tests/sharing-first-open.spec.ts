@@ -195,3 +195,70 @@ test('SHARE-06: a removed collaborator opening the note’s address sees the boa
   await ownerCtx.close();
   await friendCtx.close();
 });
+
+/**
+ * SHARE-02's boxes, measured on keep.google.com on 2026-12-19 (1440px, both
+ * languages): the waiting card is at least 180px tall; its band covers the
+ * whole card, clear for the first 10% and 75% #202124 from half way down; at
+ * its foot, 45px up and 15px in, a 30px avatar, then "Shared from" and the
+ * address (Roboto 15px, the address bold) and the time (11px), 3px apart.
+ * The card shows the people it is shared with but me — here, the owner. The
+ * question is 430px wide, centred, focused itself; its title Google Sans 16px
+ * medium; "Delete note" 16px left of "Open note"; a 26px × 8px from the corner
+ * that says "Cancel" on hover.
+ */
+test('SHARE-02: the band and the question have Keep’s boxes', async ({ browser }) => {
+  const { ownerCtx, friendCtx, friend, ownerEmail } = await sharedPair(browser, 'Band box');
+  await friend.setViewportSize({ width: 1440, height: 900 });
+  await friend.goto('/');
+  const card = cardRootByTitle(friend, 'Band box');
+  await expect(card).toBeVisible();
+  await friend.mouse.move(1400, 880);
+  const c = (await card.boundingBox())!;
+  expect(c.height).toBeCloseTo(180, 0);
+
+  const b = band(friend, 'Band box');
+  await expect(b).toHaveCSS(
+    'background-image',
+    'linear-gradient(rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0) 10%, rgba(32, 33, 36, 0.75) 50%, rgba(32, 33, 36, 0.75) 100%)',
+  );
+  const bb = (await b.boundingBox())!;
+  expect(bb.y - c.y).toBeCloseTo(-1, 0);
+  expect(bb.height).toBeCloseTo(c.height, 0);
+  const parts = b.locator(':scope > span');
+  const avatar = (await parts.nth(0).boundingBox())!;
+  expect(avatar.width).toBeCloseTo(30, 0);
+  expect(avatar.x - c.x).toBeCloseTo(16, 0);
+  expect(avatar.y - c.y).toBeCloseTo(46, 0);
+  await expect(parts.nth(1)).toHaveText('Shared from');
+  await expect(parts.nth(1)).toHaveCSS('font-size', '15px');
+  await expect(parts.nth(2)).toHaveText(ownerEmail);
+  await expect(parts.nth(2)).toHaveCSS('font-weight', '700');
+  await expect(parts.nth(3)).toHaveCSS('font-size', '11px');
+  const time = (await parts.nth(3).boundingBox())!;
+  expect(c.y + c.height - 1 - (time.y + time.height)).toBeCloseTo(45, 0);
+  // The owner's disc in the card's chip row; not mine.
+  const people = card.getByRole('list', { name: 'Shared with' }).getByRole('listitem');
+  await expect(people).toHaveCount(1);
+  await expect(people.first()).toHaveAttribute('data-tooltip', new RegExp(`<${ownerEmail}>`));
+
+  await cardByTitle(friend, 'Band box').click();
+  const question = friend.getByRole('alertdialog', { name: 'This note has been shared with you' });
+  await expect(question).toBeFocused();
+  const q = (await question.boundingBox())!;
+  expect(q.width).toBeCloseTo(430, 0);
+  expect(q.x).toBeCloseTo((1440 - 430) / 2, 0);
+  await expect(question.getByRole('heading')).toHaveCSS('font-size', '16px');
+  const del = (await question.getByRole('button', { name: 'Delete note' }).boundingBox())!;
+  const open = (await question.getByRole('button', { name: 'Open note' }).boundingBox())!;
+  expect(open.x - (del.x + del.width)).toBeCloseTo(16, 0);
+  expect(q.x + q.width - 24 - (open.x + open.width)).toBeCloseTo(0, 0);
+  const x = question.getByRole('button', { name: 'Cancel' });
+  const xb = (await x.boundingBox())!;
+  expect(xb.width).toBeCloseTo(26, 0);
+  expect(q.x + q.width - (xb.x + xb.width)).toBeCloseTo(8, 0);
+  expect(xb.y - q.y).toBeCloseTo(8, 0);
+  await expect(x).toHaveAttribute('data-tooltip', 'Cancel');
+  await ownerCtx.close();
+  await friendCtx.close();
+});

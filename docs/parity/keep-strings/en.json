@@ -273,7 +273,11 @@
     "search.colors": "Colors",
     "search.colorsRegion": "Colors Search Filters",
     "search.people": "People",
-    "search.peopleRegion": "People Search Filters"
+    "search.peopleRegion": "People Search Filters",
+    "snackbar.copyingToDocs": "Copying to Google Docs",
+    "snackbar.copiedToDocs": "Copied to Google Docs",
+    "snackbar.openDoc": "Open Doc",
+    "snackbar.copyToDocsFailed": "Copy to Google Docs failed"
   },
   "provenance": {
     "card.selectPinned": "keep-wording (read off keep.google.com, 2026-12; formerly apps/web/src/i18n/keep-wording.test.ts)",
@@ -320,6 +324,10 @@
     "search.colors": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
     "search.colorsRegion": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
     "search.people": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
-    "search.peopleRegion": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19"
+    "search.peopleRegion": "keep.google.com search screen and pin tip, read with the English account temporarily set to Portuguese (Brazil) and to Spanish (Spain), 2026-12-19",
+    "snackbar.copyingToDocs": "residual-share Copy to Google Docs probe (online, then offline through the DevTools protocol), 2026-12-19",
+    "snackbar.copiedToDocs": "residual-share Copy to Google Docs probe (online, then offline through the DevTools protocol), 2026-12-19",
+    "snackbar.openDoc": "residual-share Copy to Google Docs probe (online, then offline through the DevTools protocol), 2026-12-19",
+    "snackbar.copyToDocsFailed": "residual-share Copy to Google Docs probe (online, then offline through the DevTools protocol), 2026-12-19"
   }
 }

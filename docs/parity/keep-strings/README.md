@@ -23,7 +23,8 @@ Read off keep.google.com on 2026-12-19 in Chrome, with the test accounts' langua
 - the keyboard-shortcuts dialog verbatim, per language;
 - the visual audit's extra states in English and Portuguese (label picker, format bar, collaborators dialog,
   search with a query, label view);
-- later probes: version history (`keep-details`), the reminder chip and the offline announcement (`keep-help`);
+- later probes: version history (`keep-details`), the reminder chip and the offline announcement (`keep-help`), the
+  Copy to Google Docs snackbars, read online and offline (residual-share);
 - the Help Center article on screen readers (16914649) for "Checkboxes shown/hidden", which no capture shows;
 - strings read earlier in December and pinned by the old `keep-wording.test.ts`, folded in here.
 
@@ -42,7 +43,7 @@ The captures themselves are private evidence and stay out of the repository.
   comparator (`scripts/parity/text-compare.mjs`), plus visible texts, placeholders, the live region and the
   shortcut keys.
 
-An entry marked `pending` is another work package's surface (the reminder chip): recorded, not asserted here.
+An entry marked `pending` is recorded, not asserted (none at the moment: the reminder chip's stamps are asserted with the interface's own "Tomorrow").
 
 ## Adding or correcting a string
 

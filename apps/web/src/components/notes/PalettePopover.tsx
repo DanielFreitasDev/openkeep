@@ -24,6 +24,8 @@ interface PalettePopoverProps {
    * 479,332.88). The selection bar: its right edge at the button's centre.
    */
   placement?: 'card' | 'editor' | 'bar';
+  /** Another glyph for the button (Keep's filled one over a shared card's band). */
+  triggerSvg?: string;
 }
 
 /**
@@ -41,6 +43,7 @@ export function PalettePopover({
   inComposer,
   iconSize = 18,
   placement = 'card',
+  triggerSvg = paletteSvg,
 }: PalettePopoverProps) {
   const { t } = useTranslation('notes');
   return (
@@ -51,7 +54,7 @@ export function PalettePopover({
         className={triggerClassName}
         style={triggerStyle}
       >
-        <Icon svg={paletteSvg} size={iconSize} />
+        <Icon svg={triggerSvg} size={iconSize} />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner
