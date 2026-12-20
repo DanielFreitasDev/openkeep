@@ -61,4 +61,15 @@
     <string name="service">Serviço indisponível. Verifique as configurações na Web.</string>
     <string name="search_note">Encontrar na nota</string>
     <string name="viewer">Somente leitura</string>
+    <string name="edit_label">Editar marcador</string>
+    <string name="empty_trash">Esvaziar lixeira</string>
+    <string name="empty_confirm">Excluir definitivamente todas as notas da lixeira?</string>
+    <string name="rename">Renomear</string>
+    <string name="new_window">Abrir em outra janela</string>
+    <string name="markdown">Copiar como Markdown</string>
+    <string name="sort">Ordenar</string>
+    <string name="manual">Ordem manual</string>
+    <string name="edited">Última edição</string>
+    <string name="created">Data de criação</string>
+    <string name="delete_label">Excluir marcador e submarcadores?</string>
 </resources>

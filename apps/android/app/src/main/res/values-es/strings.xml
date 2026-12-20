@@ -61,4 +61,15 @@
     <string name="service">Servicio no disponible. Revisa la configuración en la Web.</string>
     <string name="search_note">Buscar en la nota</string>
     <string name="viewer">Solo lectura</string>
+    <string name="edit_label">Editar etiqueta</string>
+    <string name="empty_trash">Vaciar papelera</string>
+    <string name="empty_confirm">¿Eliminar todas las notas de la papelera para siempre?</string>
+    <string name="rename">Cambiar nombre</string>
+    <string name="new_window">Abrir en otra ventana</string>
+    <string name="markdown">Copiar como Markdown</string>
+    <string name="sort">Ordenar</string>
+    <string name="manual">Orden manual</string>
+    <string name="edited">Última edición</string>
+    <string name="created">Fecha de creación</string>
+    <string name="delete_label">¿Eliminar etiqueta y subetiquetas?</string>
 </resources>

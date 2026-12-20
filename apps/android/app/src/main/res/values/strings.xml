@@ -61,4 +61,15 @@
     <string name="service">This service is unavailable. Check the settings on the web.</string>
     <string name="search_note">Find in note</string>
     <string name="viewer">View only</string>
+    <string name="edit_label">Edit label</string>
+    <string name="empty_trash">Empty trash</string>
+    <string name="empty_confirm">Delete all trashed notes forever?</string>
+    <string name="rename">Rename</string>
+    <string name="new_window">Open in new window</string>
+    <string name="markdown">Copy as Markdown</string>
+    <string name="sort">Sort</string>
+    <string name="manual">Manual order</string>
+    <string name="edited">Last edited</string>
+    <string name="created">Date created</string>
+    <string name="delete_label">Delete label and sublabels?</string>
 </resources>

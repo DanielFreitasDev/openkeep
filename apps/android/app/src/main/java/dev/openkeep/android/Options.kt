@@ -60,7 +60,45 @@ fun Options(
                     Modifier.fillMaxWidth().clickable(onClick = action).padding(vertical = 15.dp),
                 )
             }
-            when (page) {
+            when (page.substringBefore("/")) {
+                "emptyTrash" -> {
+                    Text(stringResource(R.string.empty_confirm))
+                    option(R.string.purge) {
+                        runRemote { account.request("POST", "/api/notes/trash/empty") }
+                    }
+                    option(R.string.cancel, ::dismiss)
+                }
+                "label",
+                "deleteLabel" -> {
+                    val label = labels.find { it.id == page.substringAfter("/") }
+                    if (label != null) {
+                        if (page.startsWith("label/")) {
+                            var title by
+                                remember(label.id) { mutableStateOf(label.getString("name")) }
+                            OutlinedTextField(
+                                title,
+                                { title = it },
+                                label = { Text(stringResource(R.string.edit_label)) },
+                            )
+                            option(R.string.rename) {
+                                runRemote {
+                                    account.request(
+                                        "PATCH",
+                                        "/api/labels/" + label.id,
+                                        obj("name" to title.trim()),
+                                    )
+                                }
+                            }
+                            option(R.string.delete) { menu("deleteLabel/" + label.id) }
+                        } else {
+                            Text(stringResource(R.string.delete_label))
+                            option(R.string.delete) {
+                                runRemote { account.request("DELETE", "/api/labels/" + label.id) }
+                            }
+                            option(R.string.cancel, ::dismiss)
+                        }
+                    }
+                }
                 "account" -> {
                     Text(account.email, style = MaterialTheme.typography.titleMedium)
                     Text(account.url)
@@ -307,11 +345,12 @@ fun Options(
                             Text(value)
                             if (page == "docs") {
                                 val uri = android.net.Uri.parse(value)
-                                if (uri.scheme == "https" && uri.host == "docs.google.com")
+                                if (uri.scheme == "https" && uri.host == "docs.google.com") {
                                     option(R.string.ed_open) {
                                         c.startActivity(Intent(Intent.ACTION_VIEW, uri))
                                         dismiss()
                                     }
+                                }
                             } else
                                 option(R.string.save) {
                                     if (page == "title") update("title", value)
@@ -372,6 +411,41 @@ fun Options(
                             option(R.string.ed_reminder) { menu("reminder") }
                             if (notes.size == 1 && !n.optBoolean("locked")) {
                                 option(R.string.search_note) { menu("find") }
+                                option(R.string.new_window) {
+                                    c.startActivity(
+                                        Intent(c, MainActivity::class.java)
+                                            .setAction(Intent.ACTION_VIEW)
+                                            .setData(
+                                                android.net.Uri.parse("openkeep://note/" + n.id)
+                                            )
+                                            .addFlags(
+                                                Intent.FLAG_ACTIVITY_NEW_DOCUMENT or
+                                                    Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
+                                                    Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
+                                            )
+                                    )
+                                    dismiss()
+                                }
+                                option(R.string.markdown) {
+                                    val text = buildString {
+                                        if (n.optString("title").isNotEmpty())
+                                            appendLine("# " + n.optString("title"))
+                                        appendLine(n.plain())
+                                        n.rows("items").forEach { row ->
+                                            if (row.optInt("indent") == 1) append("  ")
+                                            append(
+                                                if (row.optBoolean("checked")) "- [x] "
+                                                else "- [ ] "
+                                            )
+                                            appendLine(row.optString("text"))
+                                        }
+                                    }
+                                    c.getSystemService(android.content.ClipboardManager::class.java)
+                                        .setPrimaryClip(
+                                            android.content.ClipData.newPlainText("OpenKeep", text)
+                                        )
+                                    dismiss()
+                                }
                                 if (n.optString("role") != "viewer")
                                     option(R.string.extras) { menu("extras") }
                                 option(R.string.copy) {

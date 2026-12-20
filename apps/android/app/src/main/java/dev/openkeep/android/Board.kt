@@ -86,6 +86,8 @@ fun Board(
 ) {
     val prefs = Account.prefs(LocalContext.current)
     var grid by remember { mutableStateOf(prefs.getBoolean("grid", true)) }
+    var order by remember { mutableIntStateOf(prefs.getInt("order", 0)) }
+    var sorting by remember { mutableStateOf(false) }
     var section by rememberSaveable { mutableStateOf(R.string.notes) }
     var label by rememberSaveable { mutableStateOf("") }
     var query by rememberSaveable { mutableStateOf("") }
@@ -94,7 +96,7 @@ fun Board(
     val scope = rememberCoroutineScope()
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val visible =
-        remember(notes, section, label, query) {
+        remember(notes, section, label, query, order) {
             notes
                 .filter { n ->
                     when {
@@ -108,7 +110,14 @@ fun Board(
                         else -> query.isNotEmpty() || !n.optBoolean("archived")
                     } && (query.isEmpty() || n.matches(query))
                 }
-                .sortedBy { it.optString("position") }
+                .let { list ->
+                    when (order) {
+                        1 -> list.sortedByDescending { it.optString("updatedAt") }
+                        2 -> list.sortedByDescending { it.optString("createdAt") }
+                        3 -> list.sortedBy { it.optString("title").lowercase() }
+                        else -> list.sortedBy { it.optString("position") }
+                    }
+                }
         }
     val gridState = rememberLazyStaggeredGridState()
     val feedback = LocalHapticFeedback.current
@@ -155,6 +164,11 @@ fun Board(
                             label = { Text(tag?.optString("name") ?: stringResource(id)) },
                             icon = { Icon(icon, null) },
                             selected = section == id && label == tag?.id.orEmpty(),
+                            badge = {
+                                if (tag != null) Action(Icons.Outlined.Edit, R.string.edit_label) {
+                                    menu("label/" + tag.id)
+                                }
+                            },
                             onClick = click,
                         )
                     }
@@ -168,6 +182,28 @@ fun Board(
                     row(R.string.trash, Icons.Outlined.Delete)
                     row(R.string.templates, Icons.Outlined.Description)
                     row(R.string.settings, Icons.Outlined.Settings) { menu("account") }
+                    Box {
+                        row(R.string.sort, Icons.AutoMirrored.Outlined.Sort) { sorting = true }
+                        DropdownMenu(sorting, { sorting = false }) {
+                            listOf(
+                                    R.string.manual,
+                                    R.string.edited,
+                                    R.string.created,
+                                    R.string.ed_title,
+                                )
+                                .forEachIndexed { i, name ->
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(name)) },
+                                        onClick = {
+                                            order = i
+                                            prefs.edit().putInt("order", i).apply()
+                                            sorting = false
+                                            scope.launch { drawer.close() }
+                                        },
+                                    )
+                                }
+                        }
+                    }
                     row(R.string.sync, Icons.Outlined.Refresh) {
                         sync()
                         scope.launch { drawer.close() }
@@ -279,6 +315,11 @@ fun Board(
                         }
                     }
                 }
+                if (section == R.string.trash && visible.isNotEmpty()) {
+                    TextButton({ menu("emptyTrash") }) {
+                        Text(stringResource(R.string.empty_trash))
+                    }
+                }
                 if (status != 0)
                     Text(
                         stringResource(status),
@@ -378,7 +419,8 @@ fun Board(
                                             shadowElevation = if (moving) 8.dp.toPx() else 0f
                                             shape = RoundedCornerShape(16.dp)
                                         }
-                                        .pointerInput(n.id) {
+                                        .pointerInput(n.id, order) {
+                                            if (order != 0) return@pointerInput
                                             detectDragGesturesAfterLongPress(
                                                 onDragCancel = { offset = Offset.Zero },
                                                 onDragEnd = {

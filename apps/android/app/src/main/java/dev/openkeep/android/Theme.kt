@@ -2,6 +2,7 @@ package dev.openkeep.android
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -19,8 +20,8 @@ val art =
         "groceries" to Icons.Outlined.ShoppingCart,
         "food" to Icons.Outlined.Restaurant,
         "music" to Icons.Outlined.MusicNote,
-        "recipes" to Icons.Outlined.MenuBook,
-        "notes" to Icons.Outlined.Notes,
+        "recipes" to Icons.AutoMirrored.Outlined.MenuBook,
+        "notes" to Icons.AutoMirrored.Outlined.Notes,
         "places" to Icons.Outlined.Place,
         "travel" to Icons.Outlined.Flight,
         "video" to Icons.Outlined.Movie,
