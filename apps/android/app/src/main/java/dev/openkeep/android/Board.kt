@@ -182,7 +182,7 @@ fun Board(
                             onClick = click,
                         )
                     }
-                    row(R.string.notes, Icons.Outlined.Lightbulb)
+                    row(R.string.notes, Icons.AutoMirrored.Outlined.Notes)
                     row(R.string.reminders, Icons.Outlined.Notifications)
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
                     labels.forEach { row(R.string.labels, Icons.AutoMirrored.Outlined.Label, it) }
@@ -222,11 +222,33 @@ fun Board(
             }
         },
     ) {
-        Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+        Box(Modifier.fillMaxSize().background(theme.background).safeDrawingPadding()) {
             Column {
+                if (selected.isEmpty() && !searching)
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Image(
+                            androidx.compose.ui.res.painterResource(R.drawable.notebook),
+                            null,
+                            Modifier.size(33.dp),
+                        )
+                        Text(
+                            "OpenKeep",
+                            Modifier.weight(1f),
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = theme.primary,
+                        )
+                        Action(Icons.Outlined.AccountCircle, R.string.account) { menu("account") }
+                    }
                 Surface(
-                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                    shape = CircleShape,
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, theme.outlineVariant),
                     color = theme.surfaceContainer,
                 ) {
                     Row(
@@ -307,20 +329,6 @@ fun Board(
                                     grid = !grid
                                     prefs.edit().putBoolean("grid", grid).apply()
                                 }
-                                Box(
-                                    Modifier.size(48.dp).clickable { menu("account") },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    val desc = stringResource(R.string.account)
-                                    Box(
-                                        Modifier.size(32.dp)
-                                            .background(Color(0xff137882), CircleShape)
-                                            .semantics { contentDescription = desc },
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(account.email.take(1).uppercase(), color = Color.White)
-                                    }
-                                }
                             }
                         }
                     }
@@ -374,7 +382,7 @@ fun Board(
                         if (busy) CircularProgressIndicator()
                         else {
                             Icon(
-                                Icons.Outlined.Lightbulb,
+                                Icons.AutoMirrored.Outlined.Notes,
                                 null,
                                 Modifier.size(116.dp),
                                 tint = Color(0xfffbbc04),
@@ -421,9 +429,9 @@ fun Board(
                             if (grid) StaggeredGridCells.Adaptive(156.dp)
                             else StaggeredGridCells.Fixed(1),
                         contentPadding =
-                            PaddingValues(start = 8.dp, end = 8.dp, bottom = 110.dp, top = 8.dp),
-                        verticalItemSpacing = 8.dp,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            PaddingValues(start = 16.dp, end = 16.dp, bottom = 110.dp, top = 8.dp),
+                        verticalItemSpacing = 12.dp,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         listOf(groups.first, groups.second).forEachIndexed { index, group ->
                             if (group.isNotEmpty() && groups.first.isNotEmpty())
@@ -579,17 +587,21 @@ fun Board(
                                     shape = CircleShape,
                                 )
                             }
-                    FloatingActionButton(
+                    ExtendedFloatingActionButton(
                         onClick = { fab = !fab },
-                        modifier = Modifier.size(72.dp),
-                        shape = RoundedCornerShape(22.dp),
-                    ) {
-                        Icon(
-                            if (fab) Icons.Outlined.Close else Icons.Outlined.Add,
-                            stringResource(R.string.create),
-                            Modifier.size(36.dp),
-                        )
-                    }
+                        icon = {
+                            Icon(
+                                if (fab) Icons.Outlined.Close else Icons.Outlined.Add,
+                                stringResource(R.string.create),
+                            )
+                        },
+                        text = {
+                            Text(stringResource(if (fab) R.string.cancel else R.string.create))
+                        },
+                        containerColor = theme.primary,
+                        contentColor = theme.onPrimary,
+                        shape = RoundedCornerShape(12.dp),
+                    )
                 }
             }
         }
@@ -606,7 +618,7 @@ private fun Tile(
     hold: () -> Unit,
 ) {
     val theme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(10.dp)
     val title = n.optString("title")
     val text = remember(n) { n.plain() }
     val items = n.rows("items")
@@ -626,6 +638,14 @@ private fun Tile(
     ) {
         Box(Modifier.matchParentSize()) { Background(n) }
         Column {
+            Box(
+                Modifier.fillMaxWidth()
+                    .height(4.dp)
+                    .background(
+                        if (chosen || n.optBoolean("pinned")) theme.primary
+                        else theme.primaryContainer
+                    )
+            )
             if (image != null)
                 AsyncImage(
                     account.file(image.id),
@@ -638,7 +658,7 @@ private fun Tile(
                         title,
                         fontSize = 16.sp,
                         lineHeight = 22.sp,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )

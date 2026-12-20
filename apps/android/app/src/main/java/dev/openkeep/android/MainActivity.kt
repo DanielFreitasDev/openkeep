@@ -13,7 +13,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.*
 import androidx.compose.ui.text.input.*
@@ -35,23 +34,7 @@ class MainActivity : ComponentActivity() {
             val prefs = Account.prefs(this)
             var mode by remember { mutableIntStateOf(prefs.getInt("mode", 0)) }
             val dark = if (mode == 0) isSystemInDarkTheme() else mode == 2
-            val scheme =
-                if (dark)
-                    darkColorScheme(
-                        surface = Color(0xff131314),
-                        background = Color(0xff131314),
-                        onSurface = Color(0xffe3e3e3),
-                        primaryContainer = Color(0xff0842a0),
-                        surfaceContainer = Color(0xff282a2c),
-                    )
-                else
-                    lightColorScheme(
-                        surface = Color.White,
-                        background = Color.White,
-                        onSurface = Color(0xff1f1f1f),
-                        primaryContainer = Color(0xffd3e3fd),
-                        surfaceContainer = Color(0xfff0f4f9),
-                    )
+            val scheme = openKeepColors(dark)
             SideEffect {
                 androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
                     .isAppearanceLightStatusBars = !dark
@@ -114,7 +97,7 @@ private fun Login(done: (Account) -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
-        Image(painterResource(R.drawable.bulb), null, Modifier.size(88.dp))
+        Image(painterResource(R.drawable.notebook), null, Modifier.size(88.dp))
         Text("OpenKeep", style = MaterialTheme.typography.headlineLarge)
         OutlinedTextField(
             url,

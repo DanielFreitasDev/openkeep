@@ -37,7 +37,7 @@ fun shortcuts(c: Context) {
         types.entries.take(manager.maxShortcutCountPerActivity).map { (kind, label) ->
             ShortcutInfo.Builder(c, kind)
                 .setShortLabel(c.getString(label))
-                .setIcon(Icon.createWithResource(c, R.drawable.bulb))
+                .setIcon(Icon.createWithResource(c, R.drawable.notebook))
                 .setIntent(capture(c, kind))
                 .build()
         }
@@ -117,7 +117,7 @@ class ReminderWorker(c: Context, params: WorkerParameters) : Worker(c, params) {
                 )
                 .setContentText(note.plain().take(256))
                 .setVisibility(Notification.VISIBILITY_PRIVATE)
-                .setSmallIcon(R.drawable.bulb_mask)
+                .setSmallIcon(R.drawable.notebook_mask)
                 .setContentIntent(openNote(c, note.id))
                 .setAutoCancel(true)
                 .build(),

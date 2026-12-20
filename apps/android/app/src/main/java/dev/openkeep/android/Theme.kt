@@ -13,6 +13,35 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import org.json.JSONObject
 
+internal fun openKeepColors(dark: Boolean): ColorScheme =
+    if (dark)
+        darkColorScheme(
+            primary = Color(0xff97ddcc),
+            onPrimary = Color(0xff143b34),
+            primaryContainer = Color(0xff245349),
+            onPrimaryContainer = Color(0xffbcf1e1),
+            surface = Color(0xff232c2a),
+            onSurface = Color(0xffe6ede9),
+            onSurfaceVariant = Color(0xffb9c9c3),
+            surfaceContainer = Color(0xff293936),
+            background = Color(0xff182220),
+            outlineVariant = Color(0xff465850),
+        )
+    else
+        lightColorScheme(
+            primary = Color(0xff226452),
+            onPrimary = Color.White,
+            primaryContainer = Color(0xffcaeadd),
+            onPrimaryContainer = Color(0xff123b30),
+            surface = Color(0xfffffdf6),
+            onSurface = Color(0xff243b33),
+            onSurfaceVariant = Color(0xff50655e),
+            surfaceContainer = Color(0xffe8eee3),
+            background = Color(0xfff0f1e8),
+            outline = Color(0xff677b73),
+            outlineVariant = Color(0xffccd8ce),
+        )
+
 val colors = "default coral peach sand mint sage fog storm dusk blossom clay chalk".split(" ")
 val art =
     mapOf(

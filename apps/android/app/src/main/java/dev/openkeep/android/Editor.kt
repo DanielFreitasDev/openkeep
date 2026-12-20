@@ -156,7 +156,10 @@ fun Editor(
                 Background(n)
                 Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
                     Row(
-                        Modifier.fillMaxWidth().padding(start = 4.dp, end = 20.dp).height(64.dp),
+                        Modifier.fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                            .padding(start = 4.dp, end = 12.dp)
+                            .height(60.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         EdAction(
@@ -164,7 +167,13 @@ fun Editor(
                             R.string.ed_back,
                             action = close,
                         )
-                        Spacer(Modifier.weight(1f))
+                        Text(
+                            stringResource(if (list) R.string.checklist else R.string.text),
+                            Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.titleSmall,
+                        )
                         EdAction(
                             if (pinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
                             if (pinned) R.string.ed_unpin else R.string.ed_pin,
@@ -187,6 +196,7 @@ fun Editor(
                             close()
                         }
                     }
+                    HorizontalDivider()
                     Column(
                         Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
                     ) {
