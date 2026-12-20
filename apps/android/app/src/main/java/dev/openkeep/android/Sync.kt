@@ -1,0 +1,185 @@
+package dev.openkeep.android
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.work.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.asRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+private val lock = Mutex()
+
+fun schedule(c: Context) {
+    val network = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+    val work = WorkManager.getInstance(c)
+    work.enqueueUniquePeriodicWork("refresh", ExistingPeriodicWorkPolicy.KEEP,
+        PeriodicWorkRequestBuilder<SyncWorker>(15,TimeUnit.MINUTES).setConstraints(network).build())
+    work.enqueueUniqueWork("changes", ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<SyncWorker>()
+        .setInitialDelay(3,TimeUnit.SECONDS).setConstraints(network).build())
+}
+
+class SyncWorker(c: Context, params: WorkerParameters) : CoroutineWorker(c, params) {
+    override suspend fun doWork(): Result {
+        val account = Account.restore(applicationContext) ?: return Result.success()
+        return try {
+            account.sync()
+            Result.success()
+        } catch (e: ApiFailure) {
+            if (e.status == 429 || e.status >= 500) Result.retry() else Result.failure()
+        } catch (_: IOException) { Result.retry() }
+    }
+}
+
+private fun Account.fetch(id: String): JSONObject? = try {
+    JSONObject(request("GET","/api/notes/$id"))
+} catch (e: ApiFailure) {
+    if (e.status == 404) null else throw e
+}
+
+private fun Account.push(change: Change) {
+    val n = change.local
+    val path = "/api/notes/${n.id}"
+    val remote = fetch(n.id)
+    if (n.optBoolean("purge")) {
+        if (remote != null) {
+            if (remote.isNull("trashedAt")) throw ApiFailure(409)
+            request("DELETE", path)
+        }
+        db.ack(change,null)
+        return
+    }
+    if (remote == null && change.base != null) throw ApiFailure(409)
+    if (remote == null) {
+        val create = n.delta(JSONObject(),"id","type","title","bodyHtml","pinned","color","background")
+        request("POST", "/api/notes", create)
+    }
+    val base = change.base ?: newNote(n.optString("type") == "list")
+    if (!base.isNull("trashedAt") && n.isNull("trashedAt") && remote?.isNull("trashedAt") == false)
+        request("POST", "$path/restore")
+    val patch = contentPatch(base,n)
+    if (patch.length() > 0 && change.base != null) request("PATCH",path,patch)
+    val state = n.delta(base,"color","pinned","archived","background","position","isTemplate","pendingShareAt")
+    if (state.length() > 0) request("PATCH","$path/state",state)
+    if (base.optString("type") != n.optString("type") && remote?.optString("type") != n.optString("type"))
+        request("POST","$path/convert",obj("to" to n.getString("type"),"keepText" to true))
+    if (n.optString("type") == "list" && n.opt("items").toString() != base.opt("items").toString())
+        syncItems(path,base,n,fetch(n.id) ?: throw ApiFailure(409))
+    for (id in base.ids() - n.ids()) request("DELETE","$path/labels/$id")
+    for (id in n.ids() - base.ids()) request("PUT","$path/labels/$id")
+    if (base.optJSONObject("reminder").toString() != n.optJSONObject("reminder").toString()) {
+        val reminder = n.optJSONObject("reminder")
+        if (reminder == null) request("DELETE","$path/reminder")
+        else request("PUT","$path/reminder",reminder)
+    }
+    if (!n.isNull("trashedAt") && base.isNull("trashedAt")) request("POST","$path/trash")
+    db.ack(change,fetch(n.id) ?: throw ApiFailure(409))
+}
+
+private fun Account.syncItems(path: String, base: JSONObject, next: JSONObject, remote: JSONObject) {
+    val prefs = context.getSharedPreferences(key,Context.MODE_PRIVATE)
+    fun resolved(id: String) = prefs.getString(id,id)!!
+    val before = base.rows("items").associateBy { it.id }
+    val current = remote.rows("items").associateBy { it.id }
+    val items = next.rows("items")
+    val ids = items.map { resolved(it.id) }
+    val reordered = ids != before.keys.toList()
+    for (id in before.keys - ids.toSet()) {
+        val item = current[id] ?: continue
+        if (item.optString("text") != before[id]?.optString("text")) throw ApiFailure(409)
+        request("DELETE","$path/items/$id")
+    }
+    items.forEachIndexed { i, item ->
+        val id = resolved(item.id)
+        val original = before[id] ?: JSONObject()
+        val data = item.delta(original,"text","checked","indent")
+        if (item.optString("html").isNotEmpty() && item.optString("html") != original.optString("html"))
+            data.put("html",item.optString("html"))
+        if (reordered) data.put("position","a0"+i.toString().padStart(6,'0')+"V")
+        if (id in current) {
+            if (data.has("text") && before.containsKey(id) && current[id]?.optString("text") !in
+                listOf(original.optString("text"),item.optString("text"))) throw ApiFailure(409)
+            if (data.length() > 0) request("PATCH","$path/items/$id",data)
+        } else {
+            if (id in before) throw ApiFailure(409)
+            val position = "a0"+i.toString().padStart(6,'0')+"V"+id.replace("-","")+"V"
+            data.put("position",position)
+            val added = current.values.singleOrNull { it.optString("position") == position }
+                ?: JSONObject(request("POST","$path/items",data))
+            check(prefs.edit().putString(id,added.id).commit())
+        }
+    }
+}
+
+private fun Account.transfer(data: JSONObject) {
+    val id = data.id
+    val kind = data.getString("kind")
+    val target = data.getString("note")
+    val replacing = data.has("replace")
+    val path = if (replacing) "/api/attachments/${data.getString("replace")}/drawing"
+        else "/api/notes/$target/$kind" + if (kind == "drawings") "" else "?id=$id"
+    val form = MultipartBody.Builder().setType(MultipartBody.FORM)
+    if (data.has("drawing")) form.addFormDataPart("drawing",data.getString("drawing"))
+    form.addFormDataPart("file",data.getString("name"),file(id).asRequestBody(data.getString("mime").toMediaType()))
+    val prefs = context.getSharedPreferences(key,Context.MODE_PRIVATE)
+    val pending = "sending-$id"
+    if (kind == "drawings" && !replacing) {
+        if (prefs.contains(pending)) {
+            val previous = prefs.getStringSet(pending,emptySet())!!
+            val matches = fetch(target)?.rows("attachments").orEmpty().filter {
+                it.optString("kind") == "drawing" && it.id !in previous
+            }
+            if (matches.any { request("GET","/api/attachments/${it.id}/drawing").contains(data.getString("drawing")) }) {
+                db.uploaded(id)
+                return
+            }
+            if (matches.isNotEmpty()) throw ApiFailure(409)
+        }
+        val prior = fetch(target)?.rows("attachments") ?: throw ApiFailure(409)
+        check(prefs.edit().putStringSet(pending,prior.map { it.id }.toSet()).commit())
+    }
+    send(if (replacing) "PUT" else "POST",path,form.build()) { it.string() }
+    db.uploaded(id)
+    prefs.edit().remove(pending).apply()
+    file(id).delete()
+}
+
+suspend fun Account.sync() = withContext(Dispatchers.IO) {
+    lock.withLock {
+        if (Account.active(context) != key) return@withLock
+        var failure: IOException? = null
+        for (entry in db.pending()) try {
+            push(entry)
+        } catch (e: ApiFailure) {
+            if (e.status == 401 || e.status >= 500) throw e
+            failure = e
+        }
+        for (data in db.uploads()) try {
+            transfer(data)
+        } catch (e: ApiFailure) { failure = e }
+        val notes = listOf("active","archived","trash","templates").flatMap {
+            JSONArray(request("GET","/api/notes?view=$it")).entriesList()
+        }.distinctBy { it.id }
+        val labels = JSONArray(request("GET","/api/labels")).entriesList()
+        db.refresh(notes,labels)
+        val prefs = context.getSharedPreferences(key, Context.MODE_PRIVATE)
+        for (a in notes.flatMap { it.rows("attachments") }) {
+            val file = file(a.id)
+            val stamp = a.optString("updatedAt")
+            if (file.exists() && prefs.getString("cache-"+a.id,null) == stamp) continue
+            val temp = java.io.File(file.parentFile, file.name+".part")
+            send("GET","/api/attachments/${a.id}/file",null) { body ->
+                temp.outputStream().use { body.byteStream().copyTo(it) }
+            }
+            if (!temp.renameTo(file)) throw IOException()
+            prefs.edit().putString("cache-"+a.id,stamp).apply()
+        }
+        failure?.let { throw it }
+    }
+}

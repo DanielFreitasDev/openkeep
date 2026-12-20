@@ -1,0 +1,48 @@
+package dev.openkeep.android
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.UUID
+
+fun obj(vararg pairs: Pair<String, Any?>) = JSONObject().apply { pairs.forEach { put(it.first, it.second) } }
+fun JSONObject.cloneNote() = JSONObject(toString())
+val JSONObject.id: String get() = getString("id")
+fun JSONObject.rows(key: String) = optJSONArray(key)?.entriesList().orEmpty()
+fun JSONArray.entriesList() = List(length()) { getJSONObject(it) }
+fun JSONObject.ids() = optJSONArray("labelIds")?.run { List(length()) { getString(it) }.toSet() }.orEmpty()
+
+fun newNote(list: Boolean = false) = obj(
+    "id" to UUID.randomUUID().toString(), "type" to if (list) "list" else "text",
+    "title" to "", "bodyHtml" to "", "items" to JSONArray(), "labelIds" to JSONArray(),
+    "attachments" to JSONArray(), "collaborators" to JSONArray(), "role" to "owner",
+    "pinned" to false, "archived" to false, "color" to "default", "background" to "none"
+)
+
+// Keep in lockstep with packages/shared/src/lib/content-hash.ts, including UTF-16 indexing.
+fun contentHash(text: String): String {
+    var a = 0x811c9dc5.toInt()
+    var b = 0x01000193 xor text.length
+    for (char in text) {
+        a = (a xor char.code) * 0x01000193
+        b = (b xor char.code) * 0x5bd1e995
+        b = b xor (b ushr 15)
+    }
+    return "%08x%08x".format(a, b)
+}
+
+fun JSONObject.delta(base: JSONObject, vararg fields: String) = JSONObject().also {
+    for (field in fields) if (has(field) && opt(field) != base.opt(field)) it.put(field, get(field))
+}
+
+fun contentPatch(base: JSONObject, next: JSONObject): JSONObject {
+    val patch = next.delta(base, "title", "bodyHtml")
+    if (patch.length() == 0) return patch
+    val hashes = JSONObject()
+    val texts = JSONObject()
+    for (field in patch.keys()) {
+        val original = base.optString(field)
+        hashes.put(field, contentHash(original))
+        texts.put(field, original)
+    }
+    return patch.put("base", hashes).put("baseText", texts)
+}
