@@ -526,8 +526,8 @@ export function NotesGrid({ notes, viewMode, dndSection, label, lead }: NotesGri
             <div
               key={note.id}
               data-note-id={note.id}
-              // Trashed cards carry no checkbox, so the marquee skips them too.
-              data-selectable={note.trashedAt === null ? '' : undefined}
+              // Every card can be selected, trashed ones included (Keep's Trash).
+              data-selectable=""
               ref={cardRef}
               className={`${
                 animate

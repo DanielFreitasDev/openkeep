@@ -273,7 +273,11 @@
     "sharedNote.question.delete": "Excluir nota",
     "sharedNote.question.open": "Abrir nota",
     "sharedNote.question.cancel": "Cancelar",
-    "reminderChip.delete": "Excluir tarefa"
+    "reminderChip.delete": "Excluir tarefa",
+    "trashSelection.clear": "Limpar seleção",
+    "trashSelection.count": "1 nota selecionada",
+    "trashSelection.deleteForever": "Excluir definitivamente",
+    "trashSelection.restore": "Restaurar"
   },
   "provenance": {
     "editor.tipIndent": "keep-wording (read off keep.google.com, 2026-12; formerly apps/web/src/i18n/keep-wording.test.ts)",
@@ -309,6 +313,11 @@
     "sharedNote.question.delete": "SHARE-02 / REM-02 probes (keep-help), 2026-12-19; formerly pinned by keep-wording.test.ts",
     "sharedNote.question.open": "SHARE-02 / REM-02 probes (keep-help), 2026-12-19; formerly pinned by keep-wording.test.ts",
     "sharedNote.question.cancel": "SHARE-02 / REM-02 probes (keep-help), 2026-12-19; formerly pinned by keep-wording.test.ts",
-    "reminderChip.delete": "SHARE-02 / REM-02 probes (keep-help), 2026-12-19; formerly pinned by keep-wording.test.ts"
+    "reminderChip.delete": "SHARE-02 / REM-02 probes (keep-help), 2026-12-19; formerly pinned by keep-wording.test.ts",
+    "card.selectTrashed": "trash selection probe (keep-help), 2026-12-19",
+    "trashSelection.clear": "trash selection probe (keep-help), 2026-12-19",
+    "trashSelection.count": "trash selection probe (keep-help), 2026-12-19",
+    "trashSelection.deleteForever": "trash selection probe (keep-help), 2026-12-19",
+    "trashSelection.restore": "trash selection probe (keep-help), 2026-12-19"
   }
 }

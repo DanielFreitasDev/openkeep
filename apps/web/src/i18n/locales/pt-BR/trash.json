@@ -7,6 +7,8 @@
   "restore": "Restaurar",
   "deleteForever": "Excluir definitivamente",
   "confirmDeleteForever": "Excluir a nota definitivamente? Isso não pode ser desfeito.",
+  "confirmDeleteForeverNotes_one": "Excluir {{count}} nota definitivamente? Isso não pode ser desfeito.",
+  "confirmDeleteForeverNotes_other": "Excluir {{count}} notas definitivamente? Isso não pode ser desfeito.",
   "confirmEmptyTrash": "Esvaziar a Lixeira? Todas as notas na Lixeira serão excluídas permanentemente.",
   "emptyStateTrash": "Nenhuma nota na Lixeira."
 }

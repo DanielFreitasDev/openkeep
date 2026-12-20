@@ -7,9 +7,11 @@ import { useTranslation } from 'react-i18next';
 import addAlertSvg from '../../assets/icons/add-alert.svg?raw';
 import archiveSvg from '../../assets/icons/archive.svg?raw';
 import closeSvg from '../../assets/icons/close.svg?raw';
+import deleteForeverSvg from '../../assets/icons/delete-forever.svg?raw';
 import moreSvg from '../../assets/icons/more-vert-24.svg?raw';
 import pinSvg from '../../assets/icons/pin.svg?raw';
 import pinFilledSvg from '../../assets/icons/pin-filled.svg?raw';
+import restoreSvg from '../../assets/icons/restore-from-trash.svg?raw';
 import { useCollaboratorMutations } from '../../hooks/use-collaborator-mutations.js';
 import { useExtras } from '../../hooks/use-extras.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
@@ -20,6 +22,7 @@ import { useUiStore } from '../../stores/ui.js';
 import { Icon } from '../Icon.js';
 import { headerButtonClass } from '../IconButton.js';
 import { BulkLabelPicker, labelPickerPopupClass } from '../labels/LabelPicker.js';
+import { ConfirmDialog } from '../notes/ConfirmDialog.js';
 import { PalettePopover } from '../notes/PalettePopover.js';
 import { ReminderPicker } from '../notes/ReminderPicker.js';
 import { ShareDialog } from '../notes/ShareDialog.js';
@@ -66,9 +69,12 @@ export function SelectionBar() {
   // a popover of its own).
   const [panel, setPanel] = useState<'labels' | 'reminder' | null>(null);
   const [showShare, setShowShare] = useState(false);
+  const [confirmDeleteForever, setConfirmDeleteForever] = useState(false);
 
   if (selected.size === 0) return null;
   const picked = (notes ?? []).filter((n) => selected.has(n.id));
+  // Keep's Trash: a selection of trashed notes is restored or deleted forever.
+  const inTrash = picked.length > 0 && picked.every((n) => n.trashedAt !== null);
   // Only the owner may invite, so a mixed selection shares the notes it can.
   const owned = picked.filter((n) => n.role === 'owner');
   /**
@@ -146,98 +152,138 @@ export function SelectionBar() {
       <span className="ml-[17px] truncate font-display text-(--k-menu-text) text-[22px] leading-7">
         {t('selectedCount', { count: selected.size })}
       </span>
-      <div className="ml-auto flex flex-none items-center pr-[12px]">
-        <button
-          type="button"
-          aria-label={allPinned ? t('bulkUnpin') : t('bulkPin')}
-          data-tooltip={allPinned ? t('bulkUnpin') : t('bulkPin')}
-          className={barButtonClass}
-          onClick={bulk.pin}
-        >
-          <Icon svg={allPinned ? pinFilledSvg : pinSvg} size={24} />
-        </button>
-        <PalettePopover
-          color={sharedColor}
-          background={sharedBackground}
-          onColor={bulk.color}
-          onBackground={bulk.background}
-          triggerClassName={barButtonClass}
-          triggerStyle={{ width: 44, height: 44 }}
-          iconSize={24}
-          placement="bar"
-        />
-        {/* Five 44px targets crowd a 360px phone: there the reminder lives in
-            the overflow menu instead. */}
-        <Popover.Root>
-          <Popover.Trigger
-            aria-label={t('reminders:addReminder')}
-            data-tooltip={t('reminders:addReminder')}
-            className={`${barButtonClass} max-md:hidden`}
-            style={{ width: 44, height: 44 }}
-          >
-            <Icon svg={addAlertSvg} size={24} />
-          </Popover.Trigger>
-          <Popover.Portal>
-            <Popover.Positioner className="z-50" sideOffset={0} align="end">
-              <Popover.Popup className="outline-none">
-                <BulkReminderPicker picked={picked} />
-              </Popover.Popup>
-            </Popover.Positioner>
-          </Popover.Portal>
-        </Popover.Root>
-        <button
-          type="button"
-          aria-label={t('archiveNote')}
-          data-tooltip={t('archiveNote')}
-          className={barButtonClass}
-          onClick={bulk.archive}
-        >
-          <Icon svg={archiveSvg} size={24} />
-        </button>
-        <Menu.Root modal={false}>
-          <Menu.Trigger
-            aria-label={t('more')}
-            data-tooltip={t('more')}
+      {inTrash ? (
+        <div className="ml-auto flex flex-none items-center pr-[12px]">
+          <button
+            type="button"
+            aria-label={t('trash:deleteForever')}
+            data-tooltip={t('trash:deleteForever')}
             className={barButtonClass}
-            style={{ width: 44, height: 44 }}
+            onClick={() => setConfirmDeleteForever(true)}
           >
-            <Icon svg={moreSvg} size={24} />
-          </Menu.Trigger>
-          <Menu.Portal>
-            <Menu.Positioner className="z-50" sideOffset={2} align="end">
-              <Menu.Popup className="min-w-44 rounded-lg border border-(--outline-variant) bg-surface py-1.5 shadow-(--elevation-3)">
-                <Menu.Item className={menuItemClass} onClick={() => setPanel('labels')}>
-                  {t('labels:addLabel')}
-                </Menu.Item>
-                <Menu.Item className={menuItemClass} onClick={bulk.copy}>
-                  {t('makeACopy')}
-                </Menu.Item>
-                <Menu.Item
-                  className={`${menuItemClass} md:hidden`}
-                  onClick={() => setPanel('reminder')}
-                >
-                  {t('reminders:addReminder')}
-                </Menu.Item>
-                <Menu.Item className={menuItemClass} onClick={bulk.trash}>
-                  {t('deleteNote')}
-                </Menu.Item>
-                {/* Sharing several notes at once and merging them are OpenKeep
+            <Icon svg={deleteForeverSvg} size={24} />
+          </button>
+          <button
+            type="button"
+            aria-label={t('trash:restore')}
+            data-tooltip={t('trash:restore')}
+            className={barButtonClass}
+            onClick={() => {
+              for (const n of picked) m.restore.mutate(n.id);
+              clear();
+            }}
+          >
+            <Icon svg={restoreSvg} size={24} />
+          </button>
+          <ConfirmDialog
+            open={confirmDeleteForever}
+            onOpenChange={setConfirmDeleteForever}
+            text={
+              picked.length === 1
+                ? t('trash:confirmDeleteForever')
+                : t('trash:confirmDeleteForeverNotes', { count: picked.length })
+            }
+            confirmLabel={t('trash:deleteForever')}
+            onConfirm={() => {
+              for (const n of picked) m.deleteForever.mutate(n.id);
+              clear();
+            }}
+          />
+        </div>
+      ) : (
+        <div className="ml-auto flex flex-none items-center pr-[12px]">
+          <button
+            type="button"
+            aria-label={allPinned ? t('bulkUnpin') : t('bulkPin')}
+            data-tooltip={allPinned ? t('bulkUnpin') : t('bulkPin')}
+            className={barButtonClass}
+            onClick={bulk.pin}
+          >
+            <Icon svg={allPinned ? pinFilledSvg : pinSvg} size={24} />
+          </button>
+          <PalettePopover
+            color={sharedColor}
+            background={sharedBackground}
+            onColor={bulk.color}
+            onBackground={bulk.background}
+            triggerClassName={barButtonClass}
+            triggerStyle={{ width: 44, height: 44 }}
+            iconSize={24}
+            placement="bar"
+          />
+          {/* Five 44px targets crowd a 360px phone: there the reminder lives in
+            the overflow menu instead. */}
+          <Popover.Root>
+            <Popover.Trigger
+              aria-label={t('reminders:addReminder')}
+              data-tooltip={t('reminders:addReminder')}
+              className={`${barButtonClass} max-md:hidden`}
+              style={{ width: 44, height: 44 }}
+            >
+              <Icon svg={addAlertSvg} size={24} />
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Positioner className="z-50" sideOffset={0} align="end">
+                <Popover.Popup className="outline-none">
+                  <BulkReminderPicker picked={picked} />
+                </Popover.Popup>
+              </Popover.Positioner>
+            </Popover.Portal>
+          </Popover.Root>
+          <button
+            type="button"
+            aria-label={t('archiveNote')}
+            data-tooltip={t('archiveNote')}
+            className={barButtonClass}
+            onClick={bulk.archive}
+          >
+            <Icon svg={archiveSvg} size={24} />
+          </button>
+          <Menu.Root modal={false}>
+            <Menu.Trigger
+              aria-label={t('more')}
+              data-tooltip={t('more')}
+              className={barButtonClass}
+              style={{ width: 44, height: 44 }}
+            >
+              <Icon svg={moreSvg} size={24} />
+            </Menu.Trigger>
+            <Menu.Portal>
+              <Menu.Positioner className="z-50" sideOffset={2} align="end">
+                <Menu.Popup className="min-w-44 rounded-lg border border-(--outline-variant) bg-surface py-1.5 shadow-(--elevation-3)">
+                  <Menu.Item className={menuItemClass} onClick={() => setPanel('labels')}>
+                    {t('labels:addLabel')}
+                  </Menu.Item>
+                  <Menu.Item className={menuItemClass} onClick={bulk.copy}>
+                    {t('makeACopy')}
+                  </Menu.Item>
+                  <Menu.Item
+                    className={`${menuItemClass} md:hidden`}
+                    onClick={() => setPanel('reminder')}
+                  >
+                    {t('reminders:addReminder')}
+                  </Menu.Item>
+                  <Menu.Item className={menuItemClass} onClick={bulk.trash}>
+                    {t('deleteNote')}
+                  </Menu.Item>
+                  {/* Sharing several notes at once and merging them are OpenKeep
                     extras: Keep's selection menu has neither. */}
-                {extras && owned.length > 0 && (
-                  <Menu.Item className={menuItemClass} onClick={() => setShowShare(true)}>
-                    {t('sharing:collaborator')}
-                  </Menu.Item>
-                )}
-                {extras && mergeable.length > 1 && (
-                  <Menu.Item className={menuItemClass} onClick={bulk.merge}>
-                    {t('mergeNotes')}
-                  </Menu.Item>
-                )}
-              </Menu.Popup>
-            </Menu.Positioner>
-          </Menu.Portal>
-        </Menu.Root>
-      </div>
+                  {extras && owned.length > 0 && (
+                    <Menu.Item className={menuItemClass} onClick={() => setShowShare(true)}>
+                      {t('sharing:collaborator')}
+                    </Menu.Item>
+                  )}
+                  {extras && mergeable.length > 1 && (
+                    <Menu.Item className={menuItemClass} onClick={bulk.merge}>
+                      {t('mergeNotes')}
+                    </Menu.Item>
+                  )}
+                </Menu.Popup>
+              </Menu.Positioner>
+            </Menu.Portal>
+          </Menu.Root>
+        </div>
+      )}
 
       {panel && (
         <Popover.Root open onOpenChange={(o) => !o && setPanel(null)}>

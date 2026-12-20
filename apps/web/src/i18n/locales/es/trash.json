@@ -8,6 +8,9 @@
   "restore": "Restaurar",
   "deleteForever": "Eliminar definitivamente",
   "confirmDeleteForever": "¿Eliminar la nota para siempre? No se puede deshacer.",
+  "confirmDeleteForeverNotes_one": "¿Eliminar {{count}} nota para siempre? No se puede deshacer.",
+  "confirmDeleteForeverNotes_many": "¿Eliminar {{count}} de notas para siempre? No se puede deshacer.",
+  "confirmDeleteForeverNotes_other": "¿Eliminar {{count}} notas para siempre? No se puede deshacer.",
   "confirmEmptyTrash": "¿Vaciar la papelera? Todas las notas de la papelera se eliminarán definitivamente.",
   "emptyStateTrash": "No hay notas en la papelera."
 }

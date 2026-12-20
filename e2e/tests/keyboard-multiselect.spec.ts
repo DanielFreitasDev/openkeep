@@ -24,14 +24,17 @@ test('keyboard-only journey: ? help, j/k focus, Enter open, Ctrl+Enter close, e 
   // ? opens Keep's shortcuts dialog, with Keep's rows and keys.
   await page.keyboard.press('Shift+Slash');
   await expect(page.getByRole('dialog').getByText('Keyboard shortcuts')).toBeVisible();
-  await expect(
-    page.getByRole('row', { name: 'Navigate to next/previous list item Ctrl + o / p' }),
-  ).toBeVisible();
+  // Keep names each row by its title and its spoken description.
   await expect(
     page.getByRole('row', {
-      name: 'Move list item to next/previous position Ctrl + Shift + o / p',
+      name: 'Navigate to next/previous list item Press Ctrl plus p for previous and Ctrl plus o for next',
     }),
-  ).toBeVisible();
+  ).toContainText('Ctrl + o / p');
+  await expect(
+    page.getByRole('row', {
+      name: 'Move list item to next/previous position Press Ctrl plus shift plus o for previous and Ctrl plus shift plus p for next',
+    }),
+  ).toContainText('Ctrl + Shift + o / p');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 

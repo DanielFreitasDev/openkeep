@@ -383,8 +383,7 @@
       "channel": "name",
       "openkeep": {
         "key": "notes:selectTrashedNote"
-      },
-      "note": "OpenKeep has no selection in Trash yet: the key is ready, the control is missing (gap, not a wording difference)."
+      }
     },
     {
       "id": "card.pin",
@@ -2834,6 +2833,49 @@
       "channel": "name",
       "openkeep": {
         "key": "reminders:deleteTask"
+      }
+    },
+    {
+      "id": "trashSelection.clear",
+      "surface": "Trash selection bar",
+      "state": "trash selection (keep-help, pt-BR, 2026-12-19)",
+      "selector": "selection bar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:clearSelection"
+      }
+    },
+    {
+      "id": "trashSelection.count",
+      "surface": "Trash selection bar",
+      "state": "trash selection (keep-help, pt-BR, 2026-12-19)",
+      "selector": "selection bar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:selectedCount",
+        "params": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": "trashSelection.deleteForever",
+      "surface": "Trash selection bar",
+      "state": "trash selection (keep-help, pt-BR, 2026-12-19)",
+      "selector": "selection bar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "trash:deleteForever"
+      }
+    },
+    {
+      "id": "trashSelection.restore",
+      "surface": "Trash selection bar",
+      "state": "trash selection (keep-help, pt-BR, 2026-12-19)",
+      "selector": "selection bar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "trash:restore"
       }
     }
   ],

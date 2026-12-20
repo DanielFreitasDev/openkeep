@@ -153,7 +153,7 @@ export const NoteCard = memo(function NoteCard({
   const longPress = useRef({ timer: 0, firedAt: 0, x: 0, y: 0 });
   const cancelLongPress = () => window.clearTimeout(longPress.current.timer);
   const armLongPress = (e: React.PointerEvent) => {
-    if (e.pointerType !== 'touch' || trashed) return;
+    if (e.pointerType !== 'touch') return;
     longPress.current.x = e.clientX;
     longPress.current.y = e.clientY;
     window.clearTimeout(longPress.current.timer);
@@ -309,7 +309,8 @@ export const NoteCard = memo(function NoteCard({
           note.type === 'list' ? 'min-h-[60px]' : 'min-h-[56px]'
         }`}
       >
-        {!trashed && (
+        {/* Trashed cards are selected too, as in Keep's Trash ("Selecionar nota na lixeira"). */}
+        {
           // Keep's select mark: a 20px disc 7px outside the card's outer corner
           // (8px from the padding box this is positioned in), the 24px
           // check-circle glyph filling it, shown on hover. The disc wears the
@@ -335,7 +336,7 @@ export const NoteCard = memo(function NoteCard({
           >
             <Icon svg={checkCircleSvg} size={24} className="flex-none" />
           </button>
-        )}
+        }
 
         {!trashed && (
           // The pin sits 6px down and 8px in, inside Keep's top toolbar, which

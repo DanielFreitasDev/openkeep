@@ -7,6 +7,8 @@
   "restore": "Restore",
   "deleteForever": "Delete forever",
   "confirmDeleteForever": "Delete note forever? This can't be undone.",
+  "confirmDeleteForeverNotes_one": "Delete {{count}} note forever? This can't be undone.",
+  "confirmDeleteForeverNotes_other": "Delete {{count}} notes forever? This can't be undone.",
   "confirmEmptyTrash": "Empty Trash? All notes in Trash will be permanently deleted.",
   "emptyStateTrash": "No notes in Trash."
 }

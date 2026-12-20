@@ -3,7 +3,7 @@
   "generator": "scripts/parity/generate.mjs",
   "sources": {
     "docs/parity/MATRIX.md": {
-      "sha256": "64c0294b2eaa8e493da060c39e50d6e54446363a024c42f47504ca76560bc8fa",
+      "sha256": "20d378f5d3f649fe240db043510b0bb58d64d2e4b4767d4496694fc89b114039",
       "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
     },
     "docs/ROADMAP.md": {
@@ -5916,12 +5916,74 @@
       "notes": null
     },
     {
+      "uid": "PAGE-06",
+      "legacyId": "PAGE-06",
+      "source": {
+        "file": "docs/parity/MATRIX.md",
+        "section": "Pages and views",
+        "line": 196,
+        "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
+      },
+      "kind": "matrix-visual-functional",
+      "screen": "Trash",
+      "scenario": {
+        "precondition": "Notes in the Trash",
+        "action": "Select a note (its mark, x, Ctrl+A, the marquee)"
+      },
+      "expected": "Each trashed card has a select mark (\"Selecionar nota na lixeira\", es \"Seleccionar la nota enviada a la papelera\"); the selection bar shows × \"Limpar seleção\", \"1 nota selecionada\" and two icon buttons, \"Excluir definitivamente\" and \"Restaurar\" (trash selection probe, 2026-12-19)",
+      "current": "Same; Delete forever asks first, as for one note",
+      "priority": "P2",
+      "evidenceType": "observed",
+      "evidenceNote": null,
+      "evidenceRaw": "observed",
+      "evidenceRefs": [],
+      "difference": {
+        "text": "none; declared: the English count (\"1 selected\") was not captured on Keep",
+        "kind": "none",
+        "declared": null
+      },
+      "implementation": {
+        "status": "implemented",
+        "basis": "files listed"
+      },
+      "visual": {
+        "status": "validated",
+        "qualifier": null,
+        "declared": null,
+        "raw": "validated"
+      },
+      "functional": {
+        "status": "validated",
+        "qualifier": null,
+        "declared": null,
+        "raw": "validated"
+      },
+      "files": ["notes/NoteCard.tsx", "shell/SelectionBar.tsx", "grid/NotesGrid.tsx"],
+      "tests": [
+        {
+          "ref": "trash-selection.spec.ts",
+          "file": "e2e/tests/trash-selection.spec.ts",
+          "title": null
+        },
+        {
+          "ref": "keep-strings.test.ts",
+          "file": "apps/web/src/i18n/keep-strings.test.ts",
+          "title": null
+        }
+      ],
+      "manualProofs": [],
+      "genericTestClaims": ["e2e"],
+      "testRaw": "e2e `trash-selection.spec.ts`, `keep-strings.test.ts`",
+      "overlaps": [],
+      "notes": null
+    },
+    {
       "uid": "ROUTE-01",
       "legacyId": "ROUTE-01",
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
-        "line": 196,
+        "line": 197,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -5983,7 +6045,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
-        "line": 197,
+        "line": 198,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -6045,7 +6107,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
-        "line": 198,
+        "line": 199,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -6102,7 +6164,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
-        "line": 199,
+        "line": 200,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -6159,7 +6221,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pages and views",
-        "line": 200,
+        "line": 201,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -6216,7 +6278,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 206,
+        "line": 207,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -6278,7 +6340,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 207,
+        "line": 208,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -6335,7 +6397,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 208,
+        "line": 209,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -6392,7 +6454,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 209,
+        "line": 210,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -6449,7 +6511,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 210,
+        "line": 211,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -6506,7 +6568,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 211,
+        "line": 212,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -6578,7 +6640,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 212,
+        "line": 213,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -6635,7 +6697,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 213,
+        "line": 214,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -6691,7 +6753,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 214,
+        "line": 215,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -6753,7 +6815,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 215,
+        "line": 216,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -6810,7 +6872,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 216,
+        "line": 217,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -6867,7 +6929,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 217,
+        "line": 218,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -6924,7 +6986,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 218,
+        "line": 219,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -6981,7 +7043,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 219,
+        "line": 220,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -7038,7 +7100,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 220,
+        "line": 221,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -7094,7 +7156,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 221,
+        "line": 222,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -7150,7 +7212,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 222,
+        "line": 223,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -7217,7 +7279,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 223,
+        "line": 224,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -7279,7 +7341,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 224,
+        "line": 225,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -7341,7 +7403,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 225,
+        "line": 226,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -7403,7 +7465,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 226,
+        "line": 227,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -7460,7 +7522,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 227,
+        "line": 228,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -7522,7 +7584,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 228,
+        "line": 229,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -7584,7 +7646,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 229,
+        "line": 230,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -7641,7 +7703,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 230,
+        "line": 231,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -7698,7 +7760,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 231,
+        "line": 232,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -7755,7 +7817,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 232,
+        "line": 233,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -7812,7 +7874,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 233,
+        "line": 234,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -7869,7 +7931,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 234,
+        "line": 235,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -7941,7 +8003,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 235,
+        "line": 236,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -7998,7 +8060,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 236,
+        "line": 237,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -8054,7 +8116,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Keyboard shortcuts",
-        "line": 237,
+        "line": 238,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -8111,7 +8173,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
-        "line": 248,
+        "line": 249,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "wording",
@@ -8172,7 +8234,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
-        "line": 249,
+        "line": 250,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "wording",
@@ -8233,7 +8295,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
-        "line": 250,
+        "line": 251,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "wording",
@@ -8294,7 +8356,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
-        "line": 251,
+        "line": 252,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "wording",
@@ -8355,7 +8417,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
-        "line": 252,
+        "line": 253,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "wording",
@@ -8416,7 +8478,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
-        "line": 253,
+        "line": 254,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "wording",
@@ -8477,7 +8539,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
-        "line": 254,
+        "line": 255,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "wording",
@@ -8538,7 +8600,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
-        "line": 255,
+        "line": 256,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "wording",
@@ -8599,7 +8661,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
-        "line": 256,
+        "line": 257,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "wording",
@@ -8660,7 +8722,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
-        "line": 257,
+        "line": 258,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "wording",
@@ -8721,7 +8783,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
-        "line": 258,
+        "line": 259,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "wording",
@@ -8782,7 +8844,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "English wording",
-        "line": 259,
+        "line": 260,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "wording",
@@ -8843,7 +8905,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Literal text parity",
-        "line": 267,
+        "line": 268,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -8905,7 +8967,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Literal text parity",
-        "line": 268,
+        "line": 269,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -8967,7 +9029,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Literal text parity",
-        "line": 269,
+        "line": 270,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -9029,7 +9091,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Literal text parity",
-        "line": 270,
+        "line": 271,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -9091,7 +9153,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Literal text parity",
-        "line": 271,
+        "line": 272,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -9153,7 +9215,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Literal text parity",
-        "line": 272,
+        "line": 273,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -9215,7 +9277,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Literal text parity",
-        "line": 273,
+        "line": 274,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -9277,7 +9339,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Literal text parity",
-        "line": 274,
+        "line": 275,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -9339,7 +9401,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Literal text parity",
-        "line": 275,
+        "line": 276,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -9401,7 +9463,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Literal text parity",
-        "line": 276,
+        "line": 277,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -9469,7 +9531,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Literal text parity",
-        "line": 277,
+        "line": 278,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -9531,7 +9593,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Literal text parity",
-        "line": 278,
+        "line": 279,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -9598,7 +9660,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Literal text parity",
-        "line": 279,
+        "line": 280,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -9655,7 +9717,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Bugs found and fixed along the way",
-        "line": 285,
+        "line": 286,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "bug",
@@ -9712,7 +9774,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Bugs found and fixed along the way",
-        "line": 286,
+        "line": 287,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "bug",
@@ -9768,7 +9830,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Bugs found and fixed along the way",
-        "line": 287,
+        "line": 288,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "bug",
@@ -9825,7 +9887,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Bugs found and fixed along the way",
-        "line": 288,
+        "line": 289,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "bug",
@@ -9882,7 +9944,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
-        "line": 294,
+        "line": 295,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "extras-gating",
@@ -9950,7 +10012,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
-        "line": 295,
+        "line": 296,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "extras-gating",
@@ -10007,7 +10069,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
-        "line": 296,
+        "line": 297,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "extras-gating",
@@ -10070,7 +10132,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
-        "line": 297,
+        "line": 298,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "extras-gating",
@@ -10132,7 +10194,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
-        "line": 298,
+        "line": 299,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "extras-gating",
@@ -10189,7 +10251,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
-        "line": 299,
+        "line": 300,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "extras-gating",
@@ -10246,7 +10308,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
-        "line": 300,
+        "line": 301,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "extras-gating",
@@ -10307,7 +10369,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
-        "line": 301,
+        "line": 302,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "extras-gating",
@@ -10364,7 +10426,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
-        "line": 302,
+        "line": 303,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "extras-gating",
@@ -10425,7 +10487,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
-        "line": 303,
+        "line": 304,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "extras-gating",
@@ -10492,7 +10554,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras gating",
-        "line": 304,
+        "line": 305,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "extras-gating",
@@ -10543,7 +10605,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Reminders and sharing",
-        "line": 310,
+        "line": 311,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -10594,7 +10656,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Reminders and sharing",
-        "line": 311,
+        "line": 312,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -10661,7 +10723,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Reminders and sharing",
-        "line": 312,
+        "line": 313,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -10712,7 +10774,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Reminders and sharing",
-        "line": 313,
+        "line": 314,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -10769,7 +10831,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Reminders and sharing",
-        "line": 314,
+        "line": 315,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -10831,7 +10893,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Reminders and sharing",
-        "line": 315,
+        "line": 316,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -10908,7 +10970,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Reminders and sharing",
-        "line": 316,
+        "line": 317,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -10959,7 +11021,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Reminders and sharing",
-        "line": 317,
+        "line": 318,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -11016,7 +11078,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Reminders and sharing",
-        "line": 318,
+        "line": 319,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -11067,7 +11129,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Reminders and sharing",
-        "line": 319,
+        "line": 320,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -11129,7 +11191,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Google integrations",
-        "line": 327,
+        "line": 328,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -11186,7 +11248,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Google integrations",
-        "line": 328,
+        "line": 329,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -11253,7 +11315,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Google integrations",
-        "line": 329,
+        "line": 330,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -11320,7 +11382,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Google integrations",
-        "line": 330,
+        "line": 331,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -11377,7 +11439,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Google integrations",
-        "line": 331,
+        "line": 332,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -11434,7 +11496,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Google integrations",
-        "line": 332,
+        "line": 333,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -11485,7 +11547,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Google integrations",
-        "line": 333,
+        "line": 334,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -11536,7 +11598,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Browser extension",
-        "line": 341,
+        "line": 342,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -11612,7 +11674,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Browser extension",
-        "line": 342,
+        "line": 343,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -11679,7 +11741,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Onboarding and notices",
-        "line": 348,
+        "line": 349,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -11746,7 +11808,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Onboarding and notices",
-        "line": 349,
+        "line": 350,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -11803,7 +11865,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pictures and recordings (OCR, transcription)",
-        "line": 357,
+        "line": 358,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -11860,7 +11922,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pictures and recordings (OCR, transcription)",
-        "line": 358,
+        "line": 359,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -11922,7 +11984,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pictures and recordings (OCR, transcription)",
-        "line": 359,
+        "line": 360,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -11979,7 +12041,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pictures and recordings (OCR, transcription)",
-        "line": 360,
+        "line": 361,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -12041,7 +12103,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pictures and recordings (OCR, transcription)",
-        "line": 361,
+        "line": 362,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -12098,7 +12160,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pictures and recordings (OCR, transcription)",
-        "line": 362,
+        "line": 363,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -12160,7 +12222,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pictures and recordings (OCR, transcription)",
-        "line": 363,
+        "line": 364,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -12227,7 +12289,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Pictures and recordings (OCR, transcription)",
-        "line": 364,
+        "line": 365,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -12294,7 +12356,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Drawing editor and picture viewer",
-        "line": 372,
+        "line": 373,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -12366,7 +12428,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Drawing editor and picture viewer",
-        "line": 373,
+        "line": 374,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -12438,7 +12500,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Drawing editor and picture viewer",
-        "line": 374,
+        "line": 375,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -12500,7 +12562,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Drawing editor and picture viewer",
-        "line": 375,
+        "line": 376,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -12572,7 +12634,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Drawings, as the Help Center documents them",
-        "line": 383,
+        "line": 384,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -12644,7 +12706,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Drawings, as the Help Center documents them",
-        "line": 384,
+        "line": 385,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -12716,7 +12778,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "Drawings, as the Help Center documents them",
-        "line": 385,
+        "line": 386,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -12778,7 +12840,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras switch",
-        "line": 391,
+        "line": 392,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",
@@ -12840,7 +12902,7 @@
       "source": {
         "file": "docs/parity/MATRIX.md",
         "section": "OpenKeep extras switch",
-        "line": 392,
+        "line": 393,
         "revision": "f5f6abeaaf34f85c49e332c08b4c90919c94d940"
       },
       "kind": "matrix-visual-functional",

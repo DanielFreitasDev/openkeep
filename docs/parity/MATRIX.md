@@ -20,11 +20,11 @@ brackets, of pixels off by more than 40/255), same data in both apps.
 
 | Count | Total | Detail |
 |---|---|---|
-| Matrix rows | 192 | matrix-visual-functional: 192 |
-| Visual parity | 192 | validated 140, partial 15, pending 6, divergent 3, blocked 0, not stated 28 |
-| Functional parity | 192 | validated 167, partial 8, pending 1, divergent 0, blocked 0, not stated 16 |
+| Matrix rows | 193 | matrix-visual-functional: 193 |
+| Visual parity | 193 | validated 141, partial 15, pending 6, divergent 3, blocked 0, not stated 28 |
+| Functional parity | 193 | validated 168, partial 8, pending 1, divergent 0, blocked 0, not stated 16 |
 | Texts (wording rows) |  12 | fixed 12, deliberate 0, pinned by a test file 12 |
-| Tests |  92 | distinct test files cited; 152 records cite one, 39 only a manual proof, 23 only a generic claim, 5 none |
+| Tests |  93 | distinct test files cited; 153 records cite one, 39 only a manual proof, 23 only a generic claim, 5 none |
 | Roadmap |  80 | done 80, open 0 |
 
 <!-- parity:summary:end -->
@@ -205,6 +205,7 @@ Measured with fresh loads, the page scrolled to the top and overlay scrollbars
 | PAGE-03 | Label page | — | Load; compose | Composer; the note wears the label; Pinned, Others and Archived sections; "Não há notas com este marcador ainda" | Same | observed | 0.10% (label glyph) | P1 | `routes/_shell/label.$.tsx`, `lib/note-selectors.ts` | `labels-search.spec.ts`, `note-selectors.test.ts` | validated | validated |
 | PAGE-04 | Trash | — | Load | Italic banner "As notas na lixeira são excluídas após sete dias." in Roboto Italic, with "Esvaziar lixeira" | Same wording for the default week; other retentions are counted; the italic face is now loaded (Chrome slanted the upright one: 54px narrower) | observed | none for the banner; declared: the empty-trash state is not observable on Keep (it holds notes); banner width Δ −54.01 → 0.00 px | P2 | `routes/_shell/trash.tsx` | `keep-strings.test.ts` | validated (banner) | validated |
 | PAGE-05 | Address bar | Signed in | Type the view addresses | Help Center (screen-reader guide): `keep.google.com/#home`, `#reminders`, `#archive`, `#trash` and `#label/<name>` open those views; a search result address can be bookmarked | Same: Keep's fragment addresses since EDIT-07 (`/#home`, `#reminders`, `#archive`, `#trash`, `#label/<name>`, `#search/…`), typed or bookmarked, over a reload too | documented — https://support.google.com/keep/answer/16914649 (pt-BR and en, computer tab, read 2026-12-19); the address bar itself observed for EDIT-07 | none | P3 | `lib/keep-url.ts`, `lib/keep-history.ts` | `routes.spec.ts` ("PAGE-05: the Help Center’s typed addresses open their views", the label and search tests) | — | validated |
+| PAGE-06 | Trash | Notes in the Trash | Select a note (its mark, x, Ctrl+A, the marquee) | Each trashed card has a select mark ("Selecionar nota na lixeira", es "Seleccionar la nota enviada a la papelera"); the selection bar shows × "Limpar seleção", "1 nota selecionada" and two icon buttons, "Excluir definitivamente" and "Restaurar" (trash selection probe, 2026-12-19) | Same; Delete forever asks first, as for one note | observed | none; declared: the English count ("1 selected") was not captured on Keep | P2 | `notes/NoteCard.tsx`, `shell/SelectionBar.tsx`, `grid/NotesGrid.tsx` | e2e `trash-selection.spec.ts`, `keep-strings.test.ts` | validated | validated |
 | ROUTE-01 | Shell | — | Load, then switch views | `/` on first load; then `/#home`, `/#reminders`, `/#archive`, `/#trash`, `/#label/<name>` | Same (`/#templates` is an extra); the router keeps its path routes behind a history layer (DECISIONS #64) | observed | — | P2 | `lib/keep-url.ts`, `lib/keep-history.ts` | e2e `routes.spec.ts`, `keep-url.test.ts` | validated | validated |
 | ROUTE-02 | Search | — | Type a query; pick a type or Things tile | `#search`; the parameter list encoded twice, text first: `#search/text%253Dqueijo%252Cfresco` (terms joined by `,`), `#search/reminder`, `#search/list`, `#search/image`, `#search/categories%253DFOOD`, Reminders then "a b" `#search/text%253Da%252Cb%2526reminder` (search-encoding-2026-12-19.json, close-reload-filters-2026-12-19.json) | Same, byte for byte; the single-encoded `#search/text%3Dq` also loads | observed | — | P3 | `lib/keep-url.ts` | e2e `routes.spec.ts`, `keep-url.test.ts` | validated | validated |
 | ROUTE-03 | Shell | — | `/u/0/` in front of any address | `/u/0/#home` works like `/#home` | Same; the prefix is kept when the bar is rewritten | observed | — | P3 | `lib/keep-history.ts` | e2e `routes.spec.ts` | validated | validated |
