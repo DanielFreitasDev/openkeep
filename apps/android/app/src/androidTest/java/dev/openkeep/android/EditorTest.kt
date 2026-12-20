@@ -13,7 +13,8 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class EditorTest {
-    @Test fun markupRoundTripsAndCrossingSelectionsRemainWellNested() {
+    @Test
+    fun markupRoundTripsAndCrossingSelectionsRemainWellNested() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.runOnMainSync {
             val field = EditorField(instrumentation.targetContext, true)
@@ -33,7 +34,8 @@ class EditorTest {
         }
     }
 
-    @Test fun checklistToTextPreservesOfflineChangesAndUndoRetainsMetadata() {
+    @Test
+    fun checklistToTextPreservesOfflineChangesAndUndoRetainsMetadata() {
         val initial = newNote(true).put("bodyHtml", "<p>Header</p>")
         val session = Draft(initial)
         val changes = mutableListOf<JSONObject>()
@@ -42,7 +44,10 @@ class EditorTest {
         val itemId = changes.single().rows("items").single().id
         session.item(itemId) { a, i -> a[i].put("text", "Milk & honey") }
         session.convert()
-        assertEquals("Header Milk & honey", Jsoup.parse(session.current.getString("bodyHtml")).text())
+        assertEquals(
+            "Header Milk & honey",
+            Jsoup.parse(session.current.getString("bodyHtml")).text(),
+        )
         assertTrue(session.current.rows("items").isEmpty())
         session.update(false) { put("pinned", true) }
         session.step(true)
@@ -54,7 +59,8 @@ class EditorTest {
         assertEquals("", changes.first().rows("items").single().getString("text"))
     }
 
-    @Test fun vectorRoundTripAndHitTestingMatchPaintedLine() {
+    @Test
+    fun vectorRoundTripAndHitTestingMatchPaintedLine() {
         val stroke = Stroke("pen", "#202124", 6f, listOf(Offset(2f, 32f), Offset(98f, 32f)))
         val decoded = decodeStroke(JSONObject(stroke.encode().toString()))
         assertEquals(stroke, decoded)

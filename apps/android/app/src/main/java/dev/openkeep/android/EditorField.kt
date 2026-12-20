@@ -27,10 +27,17 @@ private class Mark(val tag: String) : MetricAffectingSpan() {
             tag == "u" -> p.isUnderlineText = true
             tag == "s" -> p.isStrikeThruText = true
             tag == "code" -> p.typeface = Typeface.MONOSPACE
-            tag.startsWith("a ") -> { p.isUnderlineText = true; p.color = p.linkColor }
-            tag.startsWith("h") -> { p.isFakeBoldText = true; p.textSize *= if (tag == "h1") 1.5f else 1.25f }
+            tag.startsWith("a ") -> {
+                p.isUnderlineText = true
+                p.color = p.linkColor
+            }
+            tag.startsWith("h") -> {
+                p.isFakeBoldText = true
+                p.textSize *= if (tag == "h1") 1.5f else 1.25f
+            }
         }
     }
+
     override fun updateDrawState(tp: TextPaint) = updateMeasureState(tp)
 }
 
@@ -39,10 +46,16 @@ private val headings = (1..6).map { "h$it" }
 internal fun decodeBody(html: String): SpannableStringBuilder {
     val out = SpannableStringBuilder()
     fun read(node: Node) {
-        if (node is TextNode) { out.append(node.wholeText); return }
+        if (node is TextNode) {
+            out.append(node.wholeText)
+            return
+        }
         if (node !is Element) return
         val name = node.normalName()
-        if (name == "br") { out.append('\n'); return }
+        if (name == "br") {
+            out.append('\n')
+            return
+        }
         val tag = if (name == "a") "a href=\"${escape(node.attr("href"))}\"" else name
         val start = out.length
         node.childNodes().forEach(::read)
@@ -51,13 +64,15 @@ internal fun decodeBody(html: String): SpannableStringBuilder {
         }
     }
     Jsoup.parseBodyFragment(html).body().childNodes().forEachIndexed { i, node ->
-        if (i > 0 && node is Element && (node.tagName() == "p" || node.tagName() in headings)) out.append('\n')
+        if (i > 0 && node is Element && (node.tagName() == "p" || node.tagName() in headings))
+            out.append('\n')
         read(node)
     }
     return out
 }
 
-private fun escape(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
+private fun escape(s: String) =
+    s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
 // Encode adjacent runs with a common stack prefix. Crossing marks must close
 // and reopen at the boundary to remain valid when TipTap parses them again.
@@ -66,7 +81,9 @@ internal fun encodeBody(text: Editable) = buildString {
     val raw = text.toString()
     while (start <= raw.length) {
         val end = raw.indexOf('\n', start).takeIf { it >= 0 } ?: raw.length
-        val block = text.getSpans(start, end, Mark::class.java).firstOrNull { it.tag in headings }?.tag ?: "p"
+        val block =
+            text.getSpans(start, end, Mark::class.java).firstOrNull { it.tag in headings }?.tag
+                ?: "p"
         append("<$block>")
         var active = emptyList<String>()
         fun switch(next: List<String>) {
@@ -78,7 +95,14 @@ internal fun encodeBody(text: Editable) = buildString {
         var pos = start
         while (pos < end) {
             val next = text.nextSpanTransition(pos, end, Mark::class.java)
-            switch(text.getSpans(pos, next, Mark::class.java).map { it.tag }.filterNot { it in headings }.distinct().sorted())
+            switch(
+                text
+                    .getSpans(pos, next, Mark::class.java)
+                    .map { it.tag }
+                    .filterNot { it in headings }
+                    .distinct()
+                    .sorted()
+            )
             append(escape(raw.substring(pos, next)))
             pos = next
         }
@@ -92,6 +116,7 @@ internal class EditorField(context: Context, val rich: Boolean) : EditText(conte
     var latest: String? = null
     var changing = false
     var commit: (String, String) -> Unit = { _, _ -> }
+
     fun publish() {
         if (changing) return
         val plain = text.toString()
@@ -109,17 +134,29 @@ internal class EditorField(context: Context, val rich: Boolean) : EditText(conte
         val start = if (block) text.substring(0, a).lastIndexOf('\n') + 1 else a
         val end = if (block) text.indexOf('\n', b).takeIf { it >= 0 } ?: length() else b
         fun add(value: String, from: Int, to: Int) {
-            text.setSpan(Mark(value), from, to, if (from == to) Spanned.SPAN_INCLUSIVE_INCLUSIVE else Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            text.setSpan(
+                Mark(value),
+                from,
+                to,
+                if (from == to) Spanned.SPAN_INCLUSIVE_INCLUSIVE
+                else Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
         }
         var remove = false
         for (mark in text.getSpans(start, end, Mark::class.java)) {
-            if (tag.isNotEmpty() && mark.tag != tag && !(block && mark.tag in headings) &&
-                !(tag.startsWith("a ") && mark.tag.startsWith("a "))) continue
+            if (
+                tag.isNotEmpty() &&
+                    mark.tag != tag &&
+                    !(block && mark.tag in headings) &&
+                    !(tag.startsWith("a ") && mark.tag.startsWith("a "))
+            )
+                continue
             val low = text.getSpanStart(mark)
             val high = text.getSpanEnd(mark)
             if (low <= start && high >= end && mark.tag == tag) remove = true
             text.removeSpan(mark)
-            if (low < start) text.setSpan(Mark(mark.tag), low, start, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (low < start)
+                text.setSpan(Mark(mark.tag), low, start, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             if (high > end) add(mark.tag, end, high)
         }
         if (!remove && tag.isNotEmpty() && tag != "p") add(tag, start, end)
@@ -138,7 +175,7 @@ internal fun EditField(
     checked: Boolean = false,
     active: (EditorField) -> Unit,
     next: (() -> Unit)? = null,
-    changed: (String, String) -> Unit
+    changed: (String, String) -> Unit,
 ) {
     val title = hintId == R.string.ed_title
     val item = hintId == R.string.ed_item
@@ -146,51 +183,91 @@ internal fun EditField(
     val prompt = stringResource(hintId)
     val onFocus by rememberUpdatedState(active)
     val onNext by rememberUpdatedState(next)
-    AndroidView(modifier = modifier, factory = { context ->
-        EditorField(context, rich).apply {
-            background = null
-            gravity = if (title || item) Gravity.CENTER_VERTICAL or Gravity.START else Gravity.TOP or Gravity.START
-            setPadding(0, 0, 0, 0)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
-                if (item) 0 else InputType.TYPE_TEXT_FLAG_MULTI_LINE
-            textSize = if (title) 24f else 16f
-            fontFeatureSettings = "calt off"
-            imeOptions = (if (title || item) EditorInfo.IME_ACTION_NEXT else EditorInfo.IME_ACTION_NONE) or EditorInfo.IME_FLAG_NO_EXTRACT_UI
-            setOnEditorActionListener { _, action, _ ->
-                if (action == EditorInfo.IME_ACTION_NEXT && onNext != null) { onNext?.invoke(); true } else false
+    AndroidView(
+        modifier = modifier,
+        factory = { context ->
+            EditorField(context, rich).apply {
+                background = null
+                gravity =
+                    if (title || item) Gravity.CENTER_VERTICAL or Gravity.START
+                    else Gravity.TOP or Gravity.START
+                setPadding(0, 0, 0, 0)
+                inputType =
+                    InputType.TYPE_CLASS_TEXT or
+                        InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
+                        if (item) 0 else InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                textSize = if (title) 24f else 16f
+                fontFeatureSettings = "calt off"
+                imeOptions =
+                    (if (title || item) EditorInfo.IME_ACTION_NEXT
+                    else EditorInfo.IME_ACTION_NONE) or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+                setOnEditorActionListener { _, action, _ ->
+                    if (action == EditorInfo.IME_ACTION_NEXT && onNext != null) {
+                        onNext?.invoke()
+                        true
+                    } else false
+                }
+                setOnFocusChangeListener { _, hasFocus -> if (hasFocus) onFocus(this) }
+                addTextChangedListener(
+                    object : TextWatcher {
+                        override fun beforeTextChanged(
+                            s: CharSequence?,
+                            start: Int,
+                            count: Int,
+                            after: Int,
+                        ) = Unit
+
+                        override fun onTextChanged(
+                            s: CharSequence?,
+                            start: Int,
+                            before: Int,
+                            count: Int,
+                        ) = Unit
+
+                        override fun afterTextChanged(s: Editable?) = publish()
+                    }
+                )
+                if (focus && enabled)
+                    post {
+                        if (requestFocus())
+                            context
+                                .getSystemService(
+                                    android.view.inputmethod.InputMethodManager::class.java
+                                )
+                                .showSoftInput(this, 0)
+                    }
             }
-            setOnFocusChangeListener { _, hasFocus -> if (hasFocus) onFocus(this) }
-            addTextChangedListener(object : TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-                override fun afterTextChanged(s: Editable?) = publish()
-            })
-            if (focus && enabled) post {
-                if (requestFocus()) context.getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(this, 0)
+        },
+        update = { field ->
+            field.commit = changed
+            field.hint = prompt
+            field.isEnabled = enabled
+            field.paint.isStrikeThruText = checked
+            field.setTextColor(ink.copy(alpha = if (checked) .6f else 1f).toArgb())
+            field.setHintTextColor(ink.copy(alpha = .65f).toArgb())
+            field.setLinkTextColor(ink.toArgb())
+            if (field.latest != value) {
+                val pos = field.selectionStart
+                field.changing = true
+                field.latest = value
+                field.filters = emptyArray()
+                field.setText(if (rich) decodeBody(value) else value)
+                field.setSelection(
+                    if (pos < 0) field.length() else pos.coerceAtMost(field.length())
+                )
+                field.changing = false
+                field.filters =
+                    arrayOf(
+                        InputFilter.LengthFilter(
+                            when {
+                                title -> 999
+                                item -> 1000
+                                rich -> 19999
+                                else -> 100000
+                            }
+                        )
+                    )
             }
-        }
-    }, update = { field ->
-        field.commit = changed
-        field.hint = prompt
-        field.isEnabled = enabled
-        field.paint.isStrikeThruText = checked
-        field.setTextColor(ink.copy(alpha = if (checked) .6f else 1f).toArgb())
-        field.setHintTextColor(ink.copy(alpha = .65f).toArgb())
-        field.setLinkTextColor(ink.toArgb())
-        if (field.latest != value) {
-            val pos = field.selectionStart
-            field.changing = true
-            field.latest = value
-            field.filters = emptyArray()
-            field.setText(if (rich) decodeBody(value) else value)
-            field.setSelection(if (pos < 0) field.length() else pos.coerceAtMost(field.length()))
-            field.changing = false
-            field.filters = arrayOf(InputFilter.LengthFilter(when {
-                title -> 999
-                item -> 1000
-                rich -> 19999
-                else -> 100000
-            }))
-        }
-    })
+        },
+    )
 }

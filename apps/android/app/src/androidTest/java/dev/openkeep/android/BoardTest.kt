@@ -5,26 +5,50 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.*
 import java.io.File
 import org.json.JSONObject
+import org.junit.*
 
 class BoardTest {
     @get:Rule val ui = createComposeRule()
 
-    @Test fun searchAndMultiSelectExposeLabelsAndTouchTargets() {
+    @Test
+    fun searchAndMultiSelectExposeLabelsAndTouchTargets() {
         Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("lab") == "true")
-        val c=InstrumentationRegistry.getInstrumentation().targetContext
-        val data=JSONObject(File(c.filesDir,"account2.json").readText())
-        val a=Account.signIn(c,"http://127.0.0.1:18760",data.getString("email"),data.getString("password"))
-        val notes=listOf(newNote().put("title","Blue hour"),newNote().put("title","Lemon cake"))
+        val c = InstrumentationRegistry.getInstrumentation().targetContext
+        val data = JSONObject(File(c.filesDir, "account2.json").readText())
+        val a =
+            Account.signIn(
+                c,
+                "http://127.0.0.1:18760",
+                data.getString("email"),
+                data.getString("password"),
+            )
+        val notes =
+            listOf(newNote().put("title", "Blue hour"), newNote().put("title", "Lemon cake"))
         var chosen by mutableStateOf(emptySet<String>())
         ui.setContent {
             MaterialTheme {
-                Board(a,notes,emptyList(),chosen,{chosen=it},{},{_,_->},{},{},{},false,0,{})
+                Board(
+                    a,
+                    notes,
+                    emptyList(),
+                    chosen,
+                    { chosen = it },
+                    {},
+                    { _, _ -> },
+                    {},
+                    {},
+                    {},
+                    false,
+                    0,
+                    {},
+                )
             }
         }
-        ui.onNodeWithContentDescription(c.getString(R.string.create)).assertHasClickAction().assertIsDisplayed()
+        ui.onNodeWithContentDescription(c.getString(R.string.create))
+            .assertHasClickAction()
+            .assertIsDisplayed()
         ui.onNodeWithText(c.getString(R.string.search)).performClick()
         ui.onNode(hasSetTextAction()).performTextInput("Lemon")
         ui.onNodeWithText("Blue hour").assertDoesNotExist()
@@ -33,7 +57,7 @@ class BoardTest {
         ui.onNodeWithText("Blue hour").performTouchInput { longClick() }
         ui.onNodeWithText("Blue hour").assertIsSelected()
         ui.onNodeWithText("Lemon cake").performClick()
-        ui.runOnIdle { Assert.assertEquals(2,chosen.size) }
+        ui.runOnIdle { Assert.assertEquals(2, chosen.size) }
         ui.onNodeWithContentDescription(c.getString(R.string.ed_pin)).assertHasClickAction()
     }
 }

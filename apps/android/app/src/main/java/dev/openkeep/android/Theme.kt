@@ -13,23 +13,42 @@ import androidx.compose.ui.unit.dp
 import org.json.JSONObject
 
 val colors = "default coral peach sand mint sage fog storm dusk blossom clay chalk".split(" ")
-val art = mapOf("none" to Icons.Outlined.Block, "groceries" to Icons.Outlined.ShoppingCart,
-    "food" to Icons.Outlined.Restaurant, "music" to Icons.Outlined.MusicNote, "recipes" to Icons.Outlined.MenuBook,
-    "notes" to Icons.Outlined.Notes, "places" to Icons.Outlined.Place, "travel" to Icons.Outlined.Flight,
-    "video" to Icons.Outlined.Movie, "celebration" to Icons.Outlined.Celebration)
+val art =
+    mapOf(
+        "none" to Icons.Outlined.Block,
+        "groceries" to Icons.Outlined.ShoppingCart,
+        "food" to Icons.Outlined.Restaurant,
+        "music" to Icons.Outlined.MusicNote,
+        "recipes" to Icons.Outlined.MenuBook,
+        "notes" to Icons.Outlined.Notes,
+        "places" to Icons.Outlined.Place,
+        "travel" to Icons.Outlined.Flight,
+        "video" to Icons.Outlined.Movie,
+        "celebration" to Icons.Outlined.Celebration,
+    )
 
-@Composable fun noteColor(note: JSONObject): Color {
+@Composable
+fun noteColor(note: JSONObject): Color {
     val index = colors.indexOf(note.optString("color"))
     if (index <= 0) return MaterialTheme.colorScheme.surface
-    val palette = if (MaterialTheme.colorScheme.surface.luminance() > .5f)
-        "ffffff faafa8 f39f76 fff8b8 e2f6d3 b4ddd3 d4e4ed aeccdc d3bfdb f6e2dd e9e3d4 efeff1"
-    else "202124 77172e 692b17 7c4a03 264d3b 0c625d 256377 284255 472e5b 6c394f 4b443a 232427"
-    return Color(android.graphics.Color.parseColor("#"+palette.split(" ")[index]))
+    val palette =
+        if (MaterialTheme.colorScheme.surface.luminance() > .5f)
+            "ffffff faafa8 f39f76 fff8b8 e2f6d3 b4ddd3 d4e4ed aeccdc d3bfdb f6e2dd e9e3d4 efeff1"
+        else "202124 77172e 692b17 7c4a03 264d3b 0c625d 256377 284255 472e5b 6c394f 4b443a 232427"
+    return Color(android.graphics.Color.parseColor("#" + palette.split(" ")[index]))
 }
-@Composable fun Background(note: JSONObject) {
+
+@Composable
+fun Background(note: JSONObject) {
     val background = note.optString("background")
     val icon = art[background] ?: return
-    if (background != "none") Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
-        Icon(icon, null, Modifier.size(112.dp), tint = MaterialTheme.colorScheme.onSurface.copy(alpha = .08f))
-    }
+    if (background != "none")
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
+            Icon(
+                icon,
+                null,
+                Modifier.size(112.dp),
+                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = .08f),
+            )
+        }
 }
