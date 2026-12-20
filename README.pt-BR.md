@@ -6,7 +6,7 @@
 
 **Suas notas no navegador e no Android, no servidor que você escolheu.**
 
-Entre com a mesma conta do OpenKeep nos dois dispositivos. Faça a lista de compras na Web e abra a lista no app Android nativo. A instância que você hospeda guarda as notas, os anexos e as contas. A [versão Web guarda uma cópia local](docs/FEATURES.md#offline-divergence--keep-web-has-no-offline-mode) para editar sem internet e sincroniza ao reconectar.
+Entre com a mesma conta do OpenKeep nos dois dispositivos. Faça a lista de compras na Web e abra a lista no app Android nativo. A instância que você hospeda guarda as notas, os anexos e as contas. Os dois clientes guardam uma cópia local para editar sem internet e sincronizam ao reconectar. [Recuperação no Android](apps/android/docs/OFFLINE.md) · [Uso offline na Web](docs/FEATURES.md#offline-divergence--keep-web-has-no-offline-mode)
 
 [**Baixar APK para Android**](https://github.com/DanielFreitasDev/openkeep/releases/latest/download/OpenKeep-Android.apk) · [Instalação](#android) · [Histórico de versões](https://github.com/DanielFreitasDev/openkeep/releases)
 
@@ -31,6 +31,8 @@ Entre com a mesma conta do OpenKeep nos dois dispositivos. Faça a lista de comp
 > O OpenKeep é um projeto de código aberto independente, sem afiliação, patrocínio ou endosso do Google. Google Keep é marca registrada da Google LLC.
 
 ## Android
+
+O link de download estável ficará disponível com a primeira versão conjunta para Web e Android.
 
 **Já tem uma conta?** Use o endereço HTTPS que abre o OpenKeep no navegador, por exemplo `https://keep.example.com`. **Vai hospedar seu próprio servidor?** Siga o [começo rápido](#-começo-rápido), configure o HTTPS e crie sua conta na Web antes de conectar o celular.
 

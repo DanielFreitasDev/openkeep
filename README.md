@@ -6,7 +6,7 @@
 
 **Your notes on the web and Android, hosted on your own server.**
 
-Use one OpenKeep account in your browser and the native Android app. Make a shopping list at your desk and open it at the market. Your instance stores the notes, attachments and accounts. The [Web app keeps a local copy](docs/FEATURES.md#offline-divergence--keep-web-has-no-offline-mode) for offline edits and syncs them when you reconnect.
+Use one OpenKeep account in your browser and the native Android app. Make a shopping list at your desk and open it at the market. Your instance stores the notes, attachments and accounts. Both clients keep a local copy for offline edits and sync when you reconnect. [Android recovery guide](apps/android/docs/OFFLINE.md) · [Web offline behavior](docs/FEATURES.md#offline-divergence--keep-web-has-no-offline-mode)
 
 [**Download the Android APK**](https://github.com/DanielFreitasDev/openkeep/releases/latest/download/OpenKeep-Android.apk) · [Installation](#android) · [Release history](https://github.com/DanielFreitasDev/openkeep/releases)
 
@@ -31,6 +31,8 @@ Use one OpenKeep account in your browser and the native Android app. Make a shop
 > OpenKeep is an independent open-source project. Google does not sponsor, endorse or operate it. Google Keep is a trademark of Google LLC.
 
 ## Android
+
+The stable download link becomes available with the first combined Web and Android release.
 
 **Already have an account?** Use the HTTPS address that opens OpenKeep in your browser, such as `https://keep.example.com`. **Setting up your own instance?** Follow the [quick start](#-quick-start), configure HTTPS and create an account on the web first.
 
