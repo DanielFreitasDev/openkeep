@@ -20,11 +20,11 @@ brackets, of pixels off by more than 40/255), same data in both apps.
 
 | Count | Total | Detail |
 |---|---|---|
-| Matrix rows | 193 | matrix-visual-functional: 193 |
-| Visual parity | 193 | validated 141, partial 15, pending 6, divergent 3, blocked 0, not stated 28 |
-| Functional parity | 193 | validated 168, partial 8, pending 1, divergent 0, blocked 0, not stated 16 |
+| Matrix rows | 194 | matrix-visual-functional: 194 |
+| Visual parity | 194 | validated 142, partial 15, pending 6, divergent 3, blocked 0, not stated 28 |
+| Functional parity | 194 | validated 169, partial 8, pending 1, divergent 0, blocked 0, not stated 16 |
 | Texts (wording rows) |  12 | fixed 12, deliberate 0, pinned by a test file 12 |
-| Tests |  93 | distinct test files cited; 153 records cite one, 39 only a manual proof, 23 only a generic claim, 5 none |
+| Tests |  93 | distinct test files cited; 154 records cite one, 39 only a manual proof, 23 only a generic claim, 5 none |
 | Roadmap |  80 | done 80, open 0 |
 
 <!-- parity:summary:end -->
@@ -57,6 +57,7 @@ brackets, of pixels off by more than 40/255), same data in both apps.
 | NAV-05 | Drawer | Collapsed | Rest on the rail | After 350ms slides out over the page to 280px with a 16px drop shadow; leaving folds it at once; each disc names itself in a tooltip on the rail | Same | observed | Drawer 0.08%, tooltip 0.88% (antialiasing) | P2 | `shell/Sidebar.tsx`, `Tooltip.tsx` | `drawer.spec.ts` | validated | validated |
 | NAV-06 | Drawer | Expanded | Load | "Licenças de código aberto" Roboto 12px `#5f6368`, 12px above the bottom | Same, links to OpenKeep's license | observed | target — brand | P3 | `shell/Sidebar.tsx` | pixel diff | validated | validated |
 | NAV-07 | Drawer | Labels exist | Load | Labels between Reminders and Edit labels, label glyph, A to Z | Same by default; manual order, colours and emoji are extras (EXT-07) | observed | none by default | P1 | `shell/Sidebar.tsx` | `labels-search.spec.ts` | validated | validated |
+| NAV-08 | Drawer | — | Click menu (open and close); rest on the rail | The drawer eases its width over 150ms on cubic-bezier(0.4, 0, 0.2, 1) both ways (after a 350ms rest on the rail); the page under it takes its new place in the first frame, with no transition. The audit's longer settle times (≈0.5s open, 1.1–1.25s close) were the refresh spinner and the menu button's tooltip, not the drawer (animation frames, pt-BR light 1440, 3 runs, 2026-12-19) | Same (the page used to slide its margin over 150ms) | observed | none | P3 | `shell/Sidebar.tsx`, `routes/_shell.tsx` | e2e `drawer.spec.ts` | validated | validated |
 
 ## Typography
 

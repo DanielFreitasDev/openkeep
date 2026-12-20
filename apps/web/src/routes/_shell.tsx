@@ -122,7 +122,9 @@ function ShellLayout() {
         ref={mainRef}
         id="main-content"
         tabIndex={-1}
-        className={`pt-(--topbar-h) outline-none transition-[margin] duration-150 motion-reduce:transition-none ${
+        // No transition: on Keep the page takes its new place at once while the
+        // drawer alone eases to its width (measured frame by frame, 2026-12-19).
+        className={`pt-(--topbar-h) outline-none ${
           compact ? 'ml-(--rail-w) px-2' : sidebarOpen ? 'md:ml-(--sidebar-w)' : 'md:ml-(--rail-w)'
         }`}
       >

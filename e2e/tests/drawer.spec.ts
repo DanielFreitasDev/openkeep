@@ -53,3 +53,35 @@ test('the gear menu opens from the left edge of the gear, as in Keep', async ({ 
   // flipped to end at the gear's right edge.
   expect(Math.abs((m?.x ?? 0) - (g?.x ?? 0))).toBeLessThanOrEqual(4);
 });
+
+/**
+ * Keep's timing, read off its frames (pt-BR, light, 1440px, three runs each):
+ * the drawer eases its width over 150ms on cubic-bezier(0.4, 0, 0.2, 1), both
+ * ways, and the page under it takes its new place in the first frame — no
+ * transition. The longer "settle" times of those captures were the top bar's
+ * refresh spinner and the menu button's tooltip, not the drawer.
+ */
+test('the drawer eases over 150ms like Keep’s while the page moves at once', async ({ page }) => {
+  const nav = page.getByRole('navigation', { name: 'Main menu' });
+  const main = page.locator('main#main-content');
+  await expect(nav).toHaveCSS('transition-property', /width/);
+  await expect(nav).toHaveCSS('transition-duration', /^0\.15s/);
+  await expect(nav).toHaveCSS('transition-timing-function', /^cubic-bezier\(0\.4, 0, 0\.2, 1\)/);
+  await expect(main).toHaveCSS('transition-duration', '0s');
+
+  // Both ways, the page's offset changes in one step, as on Keep.
+  const left = async () => (await main.boundingBox())?.x;
+  const before = await left();
+  await page.getByRole('button', { name: 'Main menu' }).click();
+  await page.waitForTimeout(20);
+  const during = await left();
+  expect(during).not.toBe(before);
+  await expect.poll(async () => (await nav.boundingBox())?.width).toBe(80);
+  expect(await left()).toBe(during);
+});
+
+test('with reduced motion the drawer does not animate at all', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const nav = page.getByRole('navigation', { name: 'Main menu' });
+  await expect(nav).toHaveCSS('transition-property', 'none');
+});
