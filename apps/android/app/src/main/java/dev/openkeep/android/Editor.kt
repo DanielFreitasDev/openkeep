@@ -2,23 +2,45 @@ package dev.openkeep.android
 
 import android.net.Uri
 import android.text.Html
+import android.text.SpannableStringBuilder
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.*
-import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
@@ -34,6 +56,21 @@ private val contentKeys = listOf("title", "bodyHtml", "type", "items")
 
 private fun JSONObject.snapshot() = JSONObject(this, contentKeys.toTypedArray()).toString()
 
+private val complexBody = Regex("<(?:table|ol|ul|hr|pre|blockquote)\\b", RegexOption.IGNORE_CASE)
+private val incompatibleItemMarkup = Regex("<(?:a|code|s|h[3-6])\\b", RegexOption.IGNORE_CASE)
+
+private fun listEntry(line: SpannableStringBuilder, indent: Int = 0) =
+    obj(
+        "id" to UUID.randomUUID().toString(),
+        "text" to line.toString(),
+        "html" to if (line.isEmpty()) "" else encodeBody(line),
+        "indent" to indent,
+        "checked" to false,
+    )
+
+private fun JSONObject.entryHtml() =
+    optString("html").ifEmpty { "<p>${Html.escapeHtml(optString("text"))}</p>" }
+
 internal class Draft(initial: JSONObject) {
     var current by mutableStateOf(initial)
     val undo = mutableStateListOf<String>()
@@ -41,6 +78,43 @@ internal class Draft(initial: JSONObject) {
     var active by mutableStateOf<EditorField?>(null)
     var newItem by mutableStateOf("")
     var save: (JSONObject) -> Unit = {}
+
+    // A newly inserted row has a temporary UUID until the first acknowledgement.
+    // Keep its view key stable so the IME stays attached across that transition.
+    private val viewKeys = mutableMapOf<String, String>()
+
+    fun viewKey(id: String) = viewKeys[id] ?: id
+
+    fun accept(note: JSONObject, resolved: (String) -> String) {
+        if (note === current || note.toString() == current.toString()) return
+        val before = current.rows("items")
+        val after = note.rows("items")
+        val ids = after.map { it.id }.toSet()
+        for (entry in before) {
+            if (entry.id in ids) continue
+            val canonical = resolved(entry.id)
+            if (canonical in ids) viewKeys[canonical] = viewKey(entry.id)
+        }
+        val changed =
+            current.optString("title") != note.optString("title") ||
+                current.optString("bodyHtml") != note.optString("bodyHtml") ||
+                current.optString("type") != note.optString("type") ||
+                before.size != after.size ||
+                before.indices.any { i ->
+                    val old = before[i]
+                    val next = after[i]
+                    viewKey(old.id) != viewKey(next.id) ||
+                        old.optBoolean("checked") != next.optBoolean("checked") ||
+                        old.optInt("indent") != next.optInt("indent") ||
+                        old.optString("text") != next.optString("text") ||
+                        old.entryHtml() != next.entryHtml()
+                }
+        if (changed) {
+            undo.clear()
+            redo.clear()
+        }
+        current = note
+    }
 
     fun update(content: Boolean = true, block: JSONObject.() -> Unit) {
         val next = JSONObject(current.toString()).apply(block)
@@ -62,43 +136,94 @@ internal class Draft(initial: JSONObject) {
         update(false) { contentKeys.forEach { put(it, prev.opt(it)) } }
     }
 
-    fun convert() {
-        update {
-            if (optString("type") == "list") {
-                val paragraphs =
-                    rows("items")
-                        .sortedBy { it.optBoolean("checked") }
-                        .joinToString("") {
-                            it.optString("html").ifEmpty {
-                                "<p>${Html.escapeHtml(it.optString("text"))}</p>"
-                            }
-                        }
-                put("bodyHtml", optString("bodyHtml") + paragraphs)
+    fun convert(keepChecked: Boolean = true, keepText: Boolean = false): Boolean {
+        val body = current.optString("bodyHtml")
+        if (current.optString("type") == "list") {
+            val paragraphs =
+                current
+                    .rows("items")
+                    .filter {
+                        (keepChecked || !it.optBoolean("checked")) &&
+                            it.optString("text").isNotEmpty()
+                    }
+                    .sortedBy { it.optBoolean("checked") }
+                    .joinToString("") { it.entryHtml() }
+            val combined = body + paragraphs
+            if (combined.length > 100000 || decodeBody(combined).length > 19999) return false
+            update {
+                put("bodyHtml", combined)
                 put("items", JSONArray())
                 put("type", "text")
-            } else {
-                put("type", "list")
             }
+        } else {
+            val entries = JSONArray()
+            // A Web-only block or link cannot round-trip through the item schema. Keep
+            // that body intact above the new list, just like the explicit mixed mode.
+            val mixed =
+                keepText ||
+                    complexBody.containsMatchIn(body) ||
+                    incompatibleItemMarkup.containsMatchIn(body)
+            if (!mixed) {
+                val text = decodeBody(body)
+                var start = 0
+                for (end in 0..text.length) {
+                    if (end < text.length && text[end] != '\n') continue
+                    val line = SpannableStringBuilder(text, start, end)
+                    if (line.isNotBlank()) {
+                        if (line.length > 1000 || entries.length() >= 1000) return false
+                        val entry = listEntry(line)
+                        if (entry.optString("html").length > 32000) return false
+                        entries.put(entry)
+                    }
+                    start = end + 1
+                }
+            }
+            if (entries.length() == 0) {
+                val first = listEntry(SpannableStringBuilder())
+                entries.put(first)
+                newItem = first.id
+            }
+            update {
+                if (!mixed) put("bodyHtml", "")
+                put("type", "list")
+                put("items", entries)
+            }
+        }
+        return true
+    }
+
+    fun addItem(after: String? = null, selection: IntRange? = null) {
+        update {
+            val entries = rows("items").toMutableList()
+            if (entries.size >= 1000) return@update
+            val index = entries.indexOfFirst { it.id == after }
+            val prior = entries.getOrNull(index)
+            val tail = SpannableStringBuilder()
+            if (prior != null && selection != null) {
+                val line = decodeBody(prior.entryHtml())
+                val cursor = selection.first.coerceIn(0, line.length)
+                val end = selection.last.coerceIn(cursor, line.length)
+                tail.append(line, end, line.length)
+                line.delete(cursor, line.length)
+                prior.put("text", line.toString()).put("html", encodeBody(line))
+            }
+            val entry = listEntry(tail, prior?.optInt("indent") ?: 0)
+            entries.add(if (index < 0) entries.size else index + 1, entry)
+            put("items", JSONArray(entries))
+            newItem = entry.id
         }
     }
 
-    fun addItem(after: String? = null) {
-        val id = UUID.randomUUID().toString()
-        update {
-            val entries = optJSONArray("items").objects().toMutableList()
-            if (entries.size >= 1000) return@update
-            val index = entries.indexOfFirst { it.optString("id") == after }
-            entries.add(
-                if (index < 0) entries.size else index + 1,
-                JSONObject()
-                    .put("id", id)
-                    .put("text", "")
-                    .put("html", "")
-                    .put("indent", entries.getOrNull(index)?.optInt("indent") ?: 0)
-                    .put("checked", false),
-            )
-            put("items", JSONArray(entries))
-            newItem = id
+    fun moveItem(id: String, shift: Int, indent: Int? = null) {
+        item(id) { entries, index ->
+            val entry = entries[index]
+            val visible =
+                entries.indices.filter {
+                    entries[it].optBoolean("checked") == entry.optBoolean("checked")
+                }
+            val destination = visible[(visible.indexOf(index) + shift).coerceIn(visible.indices)]
+            entries.add(destination, entries.removeAt(index))
+            if (indent != null) entry.put("indent", indent)
         }
     }
 
@@ -125,18 +250,19 @@ fun Editor(
     palette: () -> Unit = more,
     reminder: () -> Unit = more,
     launch: String? = null,
+    labels: List<JSONObject> = emptyList(),
+    openMenu: (String) -> Unit = { more() },
 ) =
     key(note.getString("id")) {
         val draft = remember { Draft(note) }
         draft.save = save
         LaunchedEffect(note) {
-            if (note.toString() != draft.current.toString()) {
-                if (note.snapshot() != draft.current.snapshot()) {
-                    draft.undo.clear()
-                    draft.redo.clear()
-                }
-                draft.current = note
-            }
+            val prefs =
+                account.context.getSharedPreferences(
+                    account.key,
+                    android.content.Context.MODE_PRIVATE,
+                )
+            draft.accept(note) { prefs.getString(it, it)!! }
         }
         val n = draft.current
         val canEdit =
@@ -149,260 +275,534 @@ fun Editor(
         val body = n.optString("bodyHtml")
         val title = n.optString("title")
         val items = n.optJSONArray("items").objects()
-        val fresh = remember { title.isEmpty() && body.isEmpty() && launch == null }
-        BackHandler { if (format) format = false else close() }
-        Surface(color = noteColor(n), contentColor = MaterialTheme.colorScheme.onSurface) {
-            Box(Modifier.fillMaxSize()) {
-                Background(n)
-                Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.surfaceContainer)
-                            .padding(start = 4.dp, end = 12.dp)
-                            .height(60.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        EdAction(
-                            Icons.AutoMirrored.Outlined.ArrowBack,
-                            R.string.ed_back,
-                            action = close,
-                        )
-                        Text(
-                            stringResource(if (list) R.string.checklist else R.string.text),
-                            Modifier.weight(1f),
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                        EdAction(
-                            if (pinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
-                            if (pinned) R.string.ed_unpin else R.string.ed_pin,
-                            n.isNull("trashedAt"),
-                        ) {
-                            draft.update(false) { put("pinned", !pinned) }
-                        }
-                        EdAction(
-                            Icons.Outlined.AddAlert,
-                            R.string.ed_reminder,
-                            n.isNull("trashedAt"),
-                            reminder,
-                        )
-                        EdAction(
-                            if (archived) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
-                            if (archived) R.string.ed_unarchive else R.string.ed_archive,
-                            n.isNull("trashedAt"),
-                        ) {
-                            draft.update(false) { put("archived", !archived) }
-                            close()
-                        }
+        val fresh = remember {
+            title.isEmpty() &&
+                body.isEmpty() &&
+                items.isEmpty() &&
+                launch == null &&
+                !note.has("createdAt")
+        }
+        val context = LocalContext.current
+        var confirmConversion by remember { mutableStateOf(false) }
+        fun convert(keepChecked: Boolean = true, keepText: Boolean = false) {
+            confirmConversion = false
+            if (canEdit && !draft.convert(keepChecked, keepText))
+                Toast.makeText(context, R.string.ed_limit, Toast.LENGTH_SHORT).show()
+        }
+        fun toggleList() {
+            if (list && items.any { it.optBoolean("checked") }) confirmConversion = true
+            else convert()
+        }
+        if (confirmConversion) {
+            AlertDialog(
+                onDismissRequest = { confirmConversion = false },
+                title = { Text(stringResource(R.string.ed_delete_checked)) },
+                confirmButton = {
+                    TextButton({ convert(keepChecked = false) }) {
+                        Text(stringResource(R.string.delete))
                     }
-                    HorizontalDivider()
-                    Column(
-                        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                    ) {
-                        EditorMedia(
-                            n,
-                            account,
-                            canEdit,
-                            add,
-                            { add = false },
-                            launch,
-                            { draft.convert() },
-                        ) { words ->
-                            draft.update {
-                                put(
-                                    "bodyHtml",
-                                    optString("bodyHtml") +
-                                        words.lines().joinToString("") {
-                                            "<p>${Html.escapeHtml(it)}</p>"
-                                        },
+                },
+                dismissButton = {
+                    TextButton({ convert() }) { Text(stringResource(R.string.ed_keep)) }
+                },
+            )
+        }
+        LaunchedEffect(Unit) { if (fresh && list && canEdit) draft.addItem() }
+        BackHandler { if (format) format = false else close() }
+        val scroll = rememberScrollState()
+        val lifted by remember { derivedStateOf { scroll.value > 0 } }
+        val barColor by
+            animateColorAsState(
+                if (lifted) MaterialTheme.colorScheme.surfaceContainerHighest
+                else Color.Transparent,
+                label = "Editor app bar",
+            )
+        val available = n.isNull("trashedAt")
+        val opacity = remember { Animatable(0f) }
+        LaunchedEffect(Unit) {
+            opacity.animateTo(1f, tween(400, easing = CubicBezierEasing(.1f, .7f, .1f, 1f)))
+        }
+        CompositionLocalProvider(LocalToolColor provides editorButtonColor(n)) {
+            Surface(
+                Modifier.graphicsLayer { alpha = opacity.value },
+                color = noteColor(n),
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ) {
+                Box(Modifier.fillMaxSize()) {
+                    Background(n)
+                    Column(Modifier.fillMaxSize().imePadding()) {
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .background(barColor)
+                                .windowInsetsPadding(
+                                    WindowInsets.safeDrawing.only(
+                                        WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                                    )
+                                )
+                                .height(64.dp)
+                                .padding(start = 4.dp, end = 20.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            EdAction(
+                                Icons.AutoMirrored.Outlined.ArrowBack,
+                                R.string.ed_back,
+                                action = close,
+                            )
+                            Spacer(Modifier.weight(1f))
+                            ToolAction(
+                                if (pinned) R.drawable.editor_pinned else R.drawable.editor_pin,
+                                if (pinned) R.string.ed_unpin else R.string.ed_pin,
+                                available,
+                            ) {
+                                draft.update(false) {
+                                    put("pinned", !pinned)
+                                    if (!pinned) put("archived", false)
+                                }
+                            }
+                            ToolAction(
+                                Icons.Outlined.AddAlert,
+                                R.string.ed_reminder,
+                                available,
+                                reminder,
+                            )
+                            ToolAction(
+                                Icons.Outlined.PersonAdd,
+                                R.string.collab,
+                                available && !n.optBoolean("locked"),
+                            ) {
+                                openMenu("collab")
+                            }
+                            ToolAction(
+                                if (archived) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
+                                if (archived) R.string.ed_unarchive else R.string.ed_archive,
+                                available,
+                            ) {
+                                draft.update(false) {
+                                    put("archived", !archived)
+                                    if (!archived) put("pinned", false)
+                                }
+                                close()
+                            }
+                        }
+                        Column(
+                            Modifier.weight(1f)
+                                .fillMaxWidth()
+                                .windowInsetsPadding(
+                                    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                                )
+                                .verticalScroll(scroll)
+                        ) {
+                            EditorMedia(
+                                n,
+                                account,
+                                canEdit,
+                                add,
+                                { add = false },
+                                launch,
+                                ::toggleList,
+                                { convert(keepText = true) },
+                            ) { words ->
+                                draft.update {
+                                    put(
+                                        "bodyHtml",
+                                        optString("bodyHtml") +
+                                            words.lines().joinToString("") {
+                                                "<p>${Html.escapeHtml(it)}</p>"
+                                            },
+                                    )
+                                }
+                            }
+                            val fields =
+                                Modifier.padding(horizontal = 20.dp)
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                            Row(
+                                Modifier.fillMaxWidth()
+                                    .padding(start = 20.dp, end = 6.dp, top = 12.dp)
+                            ) {
+                                EditField(
+                                    title,
+                                    R.string.ed_title,
+                                    canEdit,
+                                    Modifier.weight(1f).heightIn(min = 48.dp),
+                                    false,
+                                    active = { draft.active = it },
+                                    released = { if (draft.active === it) draft.active = null },
+                                ) { value, _ ->
+                                    draft.update { put("title", value) }
+                                }
+                                if (list && canEdit) {
+                                    Spacer(Modifier.width(10.dp))
+                                    ListOptions(draft, ::toggleList)
+                                }
+                            }
+                            if (
+                                !list ||
+                                    Html.fromHtml(body, Html.FROM_HTML_MODE_COMPACT).isNotBlank()
+                            ) {
+                                // Never flatten tables or nested Markdown structures on an
+                                // unrelated
+                                // edit.
+                                val complex = remember(body) { complexBody.containsMatchIn(body) }
+                                var source by remember { mutableStateOf(false) }
+                                if (complex) {
+                                    if (!source)
+                                        Text(
+                                            Html.fromHtml(body, Html.FROM_HTML_MODE_COMPACT)
+                                                .toString(),
+                                            fields,
+                                        )
+                                    if (canEdit)
+                                        TextButton({ source = !source }) {
+                                            Text(stringResource(R.string.ed_html))
+                                        }
+                                }
+                                if (!complex || source)
+                                    key(complex) {
+                                        EditField(
+                                            body,
+                                            R.string.ed_note,
+                                            canEdit,
+                                            fields,
+                                            !complex,
+                                            fresh,
+                                            active = { draft.active = it },
+                                            released = {
+                                                if (draft.active === it) draft.active = null
+                                            },
+                                        ) { value, _ ->
+                                            draft.update { put("bodyHtml", value) }
+                                        }
+                                    }
+                            }
+                            if (list) CheckItems(items, draft, canEdit)
+                            EditorMetadata(n, labels, account.user, available, openMenu)
+                            LinkPreviews(account, n.id, body)
+                            Spacer(Modifier.height(72.dp))
+                        }
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.surfaceBright)
+                                .windowInsetsPadding(
+                                    WindowInsets.safeDrawing.only(
+                                        WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+                                    )
+                                )
+                                .height(72.dp)
+                                .padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (format && canEdit) {
+                                FormattingBar(draft.active) { format = false }
+                            } else {
+                                ToolAction(Icons.Outlined.Add, R.string.ed_add, canEdit) {
+                                    add = true
+                                }
+                                ToolAction(
+                                    Icons.Outlined.Palette,
+                                    R.string.ed_color,
+                                    available,
+                                    palette,
+                                )
+                                ToolAction(
+                                    R.drawable.editor_normal,
+                                    R.string.ed_format,
+                                    canEdit && draft.active?.rich == true,
+                                ) {
+                                    format = true
+                                }
+                                Spacer(Modifier.weight(1f))
+                                ToolAction(
+                                    R.drawable.editor_undo,
+                                    R.string.ed_undo,
+                                    canEdit && draft.undo.isNotEmpty(),
+                                ) {
+                                    draft.step(true)
+                                }
+                                ToolAction(
+                                    R.drawable.editor_redo,
+                                    R.string.ed_redo,
+                                    canEdit && draft.redo.isNotEmpty(),
+                                ) {
+                                    draft.step(false)
+                                }
+                                ToolAction(
+                                    Icons.Outlined.MoreVert,
+                                    R.string.ed_more,
+                                    true,
+                                    action = more,
                                 )
                             }
                         }
-                        val fields =
-                            Modifier.padding(horizontal = 20.dp)
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                        Spacer(Modifier.height(12.dp))
-                        EditField(
-                            title,
-                            R.string.ed_title,
-                            canEdit,
-                            fields,
-                            false,
-                            active = { draft.active = it },
-                        ) { value, _ ->
-                            draft.update { put("title", value) }
-                        }
-                        if (
-                            !list || Html.fromHtml(body, Html.FROM_HTML_MODE_COMPACT).isNotBlank()
-                        ) {
-                            // Never flatten tables or nested Markdown structures on an unrelated
-                            // edit.
-                            val complex =
-                                remember(body) {
-                                    Regex(
-                                            "<(?:table|ol|ul|hr|pre|blockquote)\\b",
-                                            RegexOption.IGNORE_CASE,
-                                        )
-                                        .containsMatchIn(body)
-                                }
-                            var source by remember { mutableStateOf(false) }
-                            if (complex) {
-                                if (!source)
-                                    Text(
-                                        Html.fromHtml(body, Html.FROM_HTML_MODE_COMPACT).toString(),
-                                        fields,
-                                    )
-                                if (canEdit)
-                                    TextButton({ source = !source }) {
-                                        Text(stringResource(R.string.ed_html))
-                                    }
-                            }
-                            if (!complex || source)
-                                key(complex) {
-                                    EditField(
-                                        body,
-                                        R.string.ed_note,
-                                        canEdit,
-                                        fields,
-                                        !complex,
-                                        fresh,
-                                        active = { draft.active = it },
-                                    ) { value, _ ->
-                                        draft.update { put("bodyHtml", value) }
-                                    }
-                                }
-                        }
-                        if (list) CheckItems(items, draft, canEdit, fresh)
-                        LinkPreviews(account, n.id, body)
-                        Spacer(Modifier.height(72.dp))
-                    }
-                    if (format && canEdit) FormattingBar(draft.active) { format = false }
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        EdAction(Icons.Outlined.AddBox, R.string.ed_add, canEdit) { add = true }
-                        EdAction(
-                            Icons.Outlined.Palette,
-                            R.string.ed_color,
-                            n.isNull("trashedAt"),
-                            palette,
-                        )
-                        EdAction(Icons.Outlined.TextFormat, R.string.ed_format, canEdit) {
-                            format = !format
-                        }
-                        Spacer(Modifier.weight(1f))
-                        EdAction(
-                            Icons.AutoMirrored.Outlined.Undo,
-                            R.string.ed_undo,
-                            canEdit && draft.undo.isNotEmpty(),
-                        ) {
-                            draft.step(true)
-                        }
-                        EdAction(
-                            Icons.AutoMirrored.Outlined.Redo,
-                            R.string.ed_redo,
-                            canEdit && draft.redo.isNotEmpty(),
-                        ) {
-                            draft.step(false)
-                        }
-                        Spacer(Modifier.weight(1f))
-                        EdAction(Icons.Outlined.MoreVert, R.string.ed_more, action = more)
                     }
                 }
             }
         }
     }
 
+private val LocalToolColor = compositionLocalOf { Color.Unspecified }
+
 @Composable
-private fun CheckItems(items: List<JSONObject>, draft: Draft, canEdit: Boolean, fresh: Boolean) {
-    var expanded by remember { mutableStateOf(true) }
+private fun editorButtonColor(note: JSONObject): Color {
+    val scheme = MaterialTheme.colorScheme
+    val night = scheme.surface.luminance() < .5f
+    val art = note.optString("background", "none")
+    val key = if (art == "none") note.optString("color") else art
+    fun pair(light: Long, dark: Long) = Color(if (night) dark else light)
+    return when (key) {
+        "coral" -> pair(0xfffda49c, 0xff8f4a54)
+        "peach" -> pair(0xffffb693, 0xff8f4c37)
+        "sand" -> pair(0xffeee58c, 0xff683d00)
+        "mint" -> pair(0xffc4efac, 0xff006656)
+        "sage" -> pair(0xff83d5c5, 0xff004f50)
+        "fog" -> pair(0xffe0f4ff, 0xff004d61)
+        "storm" -> pair(0xffbee9ff, 0xff004b6f)
+        "dusk" -> pair(0xfff4d8ff, 0xff583a6f)
+        "blossom" -> pair(0xffffede8, 0xff8b4b66)
+        "clay" -> pair(0xffdfdacc, 0xff6e5d40)
+        "chalk" -> pair(0xffd7dadf, 0xff3e4758)
+        "groceries" -> pair(0xffeae0b9, 0xff425f91)
+        "food" -> pair(0xffffede7, 0xff4b636b)
+        "music" -> pair(0xffcee3f1, 0xff4a6366)
+        "recipes" -> pair(0xfffed4c0, 0xff914b47)
+        "notes" -> pair(0xfffce186, 0xff304578)
+        "places" -> pair(0xffffede5, 0xff713344)
+        "travel" -> pair(0xffc1e8ff, 0xff3b608f)
+        "video" -> pair(0xffffddba, 0xff525a92)
+        "celebration" -> pair(0xfffda49c, 0xff473f77)
+        else -> if (night) scheme.surfaceContainerHigh else scheme.surfaceContainer
+    }
+}
+
+@Composable
+private fun ToolAction(icon: ImageVector, label: Int, enabled: Boolean, action: () -> Unit) {
+    ToolButton(enabled, action) { Icon(icon, stringResource(label)) }
+}
+
+@Composable
+private fun ToolAction(icon: Int, label: Int, enabled: Boolean, action: () -> Unit) {
+    ToolButton(enabled, action) { Icon(painterResource(icon), stringResource(label)) }
+}
+
+@Composable
+private fun ToolButton(enabled: Boolean, action: () -> Unit, icon: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    IconButton(
+        onClick = action,
+        enabled = enabled,
+        colors =
+            IconButtonDefaults.iconButtonColors(
+                containerColor = LocalToolColor.current,
+                contentColor = colors.onSurfaceVariant,
+                disabledContainerColor = colors.onSurface.copy(alpha = .1f),
+                disabledContentColor = colors.onSurface.copy(alpha = .1f),
+            ),
+    ) {
+        icon()
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EditorMetadata(
+    note: JSONObject,
+    labels: List<JSONObject>,
+    user: String,
+    enabled: Boolean,
+    menu: (String) -> Unit,
+) {
+    val reminder = note.optJSONObject("reminder")?.optString("remindAt")
+    val members = note.rows("collaborators").filter { it.optString("userId") != user }
+    val tags = note.ids()
+    if (reminder == null && tags.isEmpty() && members.isEmpty()) return
+    FlowRow(
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (!reminder.isNullOrEmpty()) {
+            val due =
+                runCatching {
+                        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+                            .withZone(ZoneId.systemDefault())
+                            .format(Instant.parse(reminder))
+                    }
+                    .getOrDefault(reminder)
+            AssistChip(
+                onClick = { menu("reminder") },
+                enabled = enabled,
+                shape = CircleShape,
+                leadingIcon = {
+                    Icon(Icons.Outlined.Notifications, stringResource(R.string.ed_reminder))
+                },
+                label = { Text(due) },
+                modifier = Modifier.heightIn(min = 40.dp),
+            )
+        }
+        labels
+            .filter { it.id in tags }
+            .forEach { label ->
+                AssistChip(
+                    onClick = { menu("labels") },
+                    enabled = enabled,
+                    label = { Text(label.getString("name")) },
+                    shape = CircleShape,
+                    modifier = Modifier.heightIn(min = 40.dp),
+                )
+            }
+        for (person in members) {
+            val name = person.optString("name").ifBlank { person.optString("email") }
+            FilledTonalIconButton(
+                { menu("collab") },
+                enabled = enabled,
+                modifier = Modifier.semantics { contentDescription = name },
+            ) {
+                Text(name.take(1).uppercase())
+            }
+        }
+    }
+}
+
+@Composable
+private fun ListOptions(draft: Draft, convert: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
+    val checked = draft.current.rows("items").any { it.optBoolean("checked") }
+    Box {
+        IconButton({ menu = true }) {
+            Icon(
+                Icons.Outlined.MoreVert,
+                stringResource(R.string.ed_list_options),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .54f),
+            )
+        }
+        DropdownMenu(menu, { menu = false }) {
+            DropdownMenuItem(
+                { Text(stringResource(R.string.ed_hide_checks)) },
+                {
+                    menu = false
+                    convert()
+                },
+            )
+            DropdownMenuItem(
+                { Text(stringResource(R.string.ed_uncheck)) },
+                {
+                    menu = false
+                    draft.update { rows("items").forEach { it.put("checked", false) } }
+                },
+                enabled = checked,
+            )
+            DropdownMenuItem(
+                { Text(stringResource(R.string.ed_clear_checks)) },
+                {
+                    menu = false
+                    draft.update {
+                        val remaining = rows("items").filterNot { it.optBoolean("checked") }
+                        remaining.firstOrNull()?.put("indent", 0)
+                        put("items", JSONArray(remaining))
+                    }
+                },
+                enabled = checked,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CheckItems(items: List<JSONObject>, draft: Draft, canEdit: Boolean) {
+    var expanded by remember { mutableStateOf(true) }
     val checked = items.count { it.optBoolean("checked") }
+    val tint = MaterialTheme.colorScheme.onSurfaceVariant
+    val haptic = LocalHapticFeedback.current
+    val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     for (complete in listOf(false, true)) {
         if (complete) {
             if (items.size < 1000 && canEdit) {
-                TextButton(
-                    onClick = { draft.addItem() },
-                    modifier = Modifier.padding(start = 32.dp),
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clickable { draft.addItem() }
+                        .padding(start = 46.dp, end = 20.dp)
+                        .heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Outlined.Add, null)
-                    Spacer(Modifier.width(12.dp))
-                    Text(stringResource(R.string.ed_item))
+                    Icon(Icons.Outlined.Add, null, Modifier.padding(12.dp), tint)
+                    Text(
+                        stringResource(R.string.ed_item),
+                        Modifier.padding(horizontal = 6.dp),
+                        color = tint,
+                    )
                 }
             }
             if (checked == 0) return
-            HorizontalDivider()
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton({ expanded = !expanded }) {
-                    Icon(
-                        if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                        null,
-                    )
-                    Text(" $checked ${stringResource(R.string.ed_checked)}")
-                }
-                Box {
-                    EdAction(Icons.Outlined.MoreVert, R.string.ed_more, canEdit) { menu = true }
-                    DropdownMenu(menu, { menu = false }) {
-                        DropdownMenuItem(
-                            { Text(stringResource(R.string.ed_uncheck)) },
-                            {
-                                menu = false
-                                draft.update {
-                                    getJSONArray("items").objects().forEach {
-                                        it.put("checked", false)
-                                    }
-                                }
-                            },
-                        )
-                        DropdownMenuItem(
-                            { Text(stringResource(R.string.ed_clear_checks)) },
-                            {
-                                menu = false
-                                draft.update {
-                                    put(
-                                        "items",
-                                        JSONArray(items.filterNot { it.optBoolean("checked") }),
-                                    )
-                                }
-                            },
-                        )
-                    }
-                }
+            Row(
+                Modifier.fillMaxWidth()
+                    .clickable { expanded = !expanded }
+                    .padding(horizontal = 6.dp)
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    null,
+                    Modifier.padding(12.dp),
+                    tint,
+                )
+                Text(
+                    pluralStringResource(R.plurals.ed_checked_count, checked, checked),
+                    Modifier.padding(start = 6.dp, end = 20.dp),
+                    color = tint,
+                )
             }
             if (!expanded) return
         }
-        items.forEachIndexed { index, entry ->
-            if (entry.optBoolean("checked") != complete) return@forEachIndexed
+        val visible = items.filter { it.optBoolean("checked") == complete }
+        visible.forEachIndexed { index, entry ->
             val id = entry.getString("id")
             val indented = entry.optInt("indent") > 0
-            key(id) {
+            val viewKey = draft.viewKey(id)
+            key(viewKey) {
+                var drag by remember { mutableStateOf(Offset.Zero) }
                 Row(
-                    Modifier.padding(start = if (indented) 32.dp else 0.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    Modifier.padding(start = if (indented) 44.dp else 6.dp, end = 6.dp)
+                        .zIndex(if (drag == Offset.Zero) 0f else 1f)
+                        .graphicsLayer {
+                            translationX = drag.x
+                            translationY = drag.y
+                            shadowElevation = if (drag == Offset.Zero) 0f else 2.dp.toPx()
+                        }
+                        .background(
+                            if (drag == Offset.Zero) Color.Transparent else noteColor(draft.current)
+                        ),
+                    verticalAlignment = Alignment.Top,
                 ) {
                     var show by remember { mutableStateOf(false) }
-                    Box {
+                    Box(Modifier.width(40.dp).wrapContentWidth(Alignment.Start, unbounded = true)) {
                         Box(
-                            Modifier.pointerInput(id, canEdit) {
+                            Modifier.pointerInput(id, canEdit, direction) {
                                 if (canEdit) {
-                                    var distance = 0f
-                                    detectVerticalDragGestures(
-                                        onDragStart = { distance = 0f },
-                                        onVerticalDrag = { event, delta ->
-                                            event.consume()
-                                            distance += delta
+                                    detectDragGestures(
+                                        onDragStart = {
+                                            drag = Offset.Zero
+                                            haptic.performHapticFeedback(
+                                                HapticFeedbackType.LongPress
+                                            )
                                         },
+                                        onDrag = { event, delta ->
+                                            event.consume()
+                                            drag += delta
+                                        },
+                                        onDragCancel = { drag = Offset.Zero },
                                         onDragEnd = {
                                             val shift =
-                                                kotlin.math.round(distance / 48.dp.toPx()).toInt()
-                                            if (shift != 0)
-                                                draft.item(id) { a, i ->
-                                                    val to = (i + shift).coerceIn(a.indices)
-                                                    a.add(to, a.removeAt(i))
+                                                kotlin.math.round(drag.y / 48.dp.toPx()).toInt()
+                                            val indent =
+                                                when {
+                                                    drag.x * direction >= 30.dp.toPx() -> 1
+                                                    drag.x * direction <= -30.dp.toPx() -> 0
+                                                    else -> null
                                                 }
+                                            drag = Offset.Zero
+                                            if (shift != 0 || indent != null)
+                                                draft.moveItem(id, shift, indent)
                                         },
                                     )
                                 }
@@ -424,12 +824,9 @@ private fun CheckItems(items: List<JSONObject>, draft: Draft, canEdit: Boolean, 
                                     },
                                     {
                                         show = false
-                                        draft.item(id) { a, i ->
-                                            if (i + delta in a.indices)
-                                                a.add(i + delta, a.removeAt(i))
-                                        }
+                                        draft.moveItem(id, delta)
                                     },
-                                    enabled = index + delta in items.indices,
+                                    enabled = index + delta in visible.indices,
                                 )
                             }
                             DropdownMenuItem(
@@ -452,10 +849,12 @@ private fun CheckItems(items: List<JSONObject>, draft: Draft, canEdit: Boolean, 
                         }
                     }
                     val checkDescription =
-                        stringResource(R.string.ed_check) + " " + entry.optString("text")
+                        stringResource(
+                            if (complete) R.string.ed_uncheck_item else R.string.ed_check
+                        ) + " " + entry.optString("text")
                     Checkbox(
-                        complete,
-                        { value ->
+                        checked = complete,
+                        onCheckedChange = { value ->
                             draft.item(id) { a, i ->
                                 a[i].put("checked", value)
                                 if (!indented)
@@ -467,27 +866,30 @@ private fun CheckItems(items: List<JSONObject>, draft: Draft, canEdit: Boolean, 
                         enabled = canEdit,
                         modifier = Modifier.semantics { contentDescription = checkDescription },
                     )
-                    val html = entry.optString("html")
-                    val value = html.ifEmpty { Html.escapeHtml(entry.optString("text")) }
                     EditField(
-                        value,
+                        entry.entryHtml(),
                         R.string.ed_item,
                         canEdit,
-                        Modifier.weight(1f).heightIn(min = 48.dp),
+                        Modifier.weight(1f).align(Alignment.CenterVertically).heightIn(min = 48.dp),
                         true,
-                        draft.newItem == id || fresh && index == 0 && value.isEmpty(),
+                        draft.newItem == id,
                         complete,
                         active = {
+                            it.tag = viewKey
                             draft.active = it
                             draft.newItem = ""
                         },
-                        next = { draft.addItem(id) },
+                        released = { if (draft.active === it) draft.active = null },
+                        next = { selection -> draft.addItem(id, selection) },
                     ) { raw, text ->
                         draft.item(id) { a, i -> a[i].put("text", text).put("html", raw) }
                     }
-                    EdAction(Icons.Outlined.Close, R.string.ed_remove, canEdit) {
-                        draft.item(id) { a, i -> a.removeAt(i) }
-                    }
+                    if (canEdit && draft.active?.tag == viewKey) {
+                        EdAction(Icons.Outlined.Close, R.string.ed_remove) {
+                            draft.active = null
+                            draft.item(id) { a, i -> a.removeAt(i) }
+                        }
+                    } else Spacer(Modifier.width(48.dp))
                 }
             }
         }
@@ -495,7 +897,7 @@ private fun CheckItems(items: List<JSONObject>, draft: Draft, canEdit: Boolean, 
 }
 
 @Composable
-private fun FormattingBar(field: EditorField?, close: () -> Unit) {
+private fun RowScope.FormattingBar(field: EditorField?, close: () -> Unit) {
     var link by remember { mutableStateOf(false) }
     if (link) {
         var url by remember { mutableStateOf("https://") }
@@ -519,24 +921,41 @@ private fun FormattingBar(field: EditorField?, close: () -> Unit) {
             },
         )
     }
-    Row(Modifier.horizontalScroll(rememberScrollState())) {
-        val enabled = field?.rich == true
-        EdAction(Icons.Outlined.Close, R.string.ed_close, action = close)
-        for (tag in listOf("h1", "h2", "p")) {
-            TextButton({ field?.toggle(tag) }, enabled = enabled) { Text(tag.uppercase()) }
+    val styles = field?.activeStyles.orEmpty()
+    val enabled = field?.rich == true
+    val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        @Composable
+        fun mark(tag: String, drawable: Int, label: String, heading: Boolean = false) {
+            val active = if (tag == "p") styles.none { it.startsWith("h") } else tag in styles
+            IconButton(
+                onClick = { field?.toggle(tag) },
+                modifier = Modifier.semantics { selected = active },
+                enabled = enabled,
+                colors =
+                    IconButtonDefaults.iconButtonColors(
+                        containerColor =
+                            if (active) MaterialTheme.colorScheme.primaryContainer
+                            else Color.Transparent,
+                        contentColor = ink,
+                    ),
+            ) {
+                Icon(painterResource(drawable), label, Modifier.size(if (heading) 28.dp else 24.dp))
+            }
         }
-        EdAction(Icons.Outlined.FormatBold, R.string.ed_bold, enabled) { field?.toggle("strong") }
-        EdAction(Icons.Outlined.FormatItalic, R.string.ed_italic, enabled) { field?.toggle("em") }
-        EdAction(Icons.Outlined.FormatUnderlined, R.string.ed_underline, enabled) {
-            field?.toggle("u")
-        }
-        EdAction(
-            Icons.Outlined.Link,
-            R.string.ed_link,
-            enabled && field?.hint != stringResource(R.string.ed_item),
-        ) {
-            link = true
-        }
-        EdAction(Icons.Outlined.FormatClear, R.string.ed_clear, enabled) { field?.toggle("") }
+        mark("h1", R.drawable.editor_h1, "H1", true)
+        mark("h2", R.drawable.editor_h2, "H2", true)
+        mark("p", R.drawable.editor_normal, stringResource(R.string.ed_normal), true)
+        VerticalDivider(Modifier.padding(horizontal = 2.dp).height(32.dp))
+        mark("strong", R.drawable.editor_bold, stringResource(R.string.ed_bold))
+        mark("em", R.drawable.editor_italic, stringResource(R.string.ed_italic))
+        mark("u", R.drawable.editor_underline, stringResource(R.string.ed_underline))
+        mark("", R.drawable.editor_clear, stringResource(R.string.ed_clear))
+        if (field?.hint != stringResource(R.string.ed_item))
+            EdAction(Icons.Outlined.Link, R.string.ed_link, enabled) { link = true }
     }
+    EdAction(Icons.Outlined.Close, R.string.ed_hide_formatting, action = close)
 }

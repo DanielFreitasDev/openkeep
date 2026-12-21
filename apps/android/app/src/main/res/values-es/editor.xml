@@ -61,4 +61,18 @@
     <string name="ed_check">Marcar elemento</string>
     <string name="ed_uncheck_item">Desmarcar elemento</string>
     <string name="ed_delete_attachment">¿Quitar archivo adjunto?</string>
+    <string name="ed_list_options">Opciones de lista</string>
+    <string name="ed_hide_checks">Ocultar casillas de verificación</string>
+    <string name="ed_delete_checked">¿Eliminar los elementos marcados?</string>
+    <string name="ed_keep">Conservar</string>
+    <string name="ed_mixed">Añadir lista debajo del texto</string>
+    <string name="ed_pause">Pausar</string>
+    <string name="ed_normal">Normal</string>
+    <string name="ed_hide_formatting">Ocultar controles de formato</string>
+    <string name="ed_preceding">Imagen anterior</string>
+    <string name="ed_following">Imagen siguiente</string>
+    <plurals name="ed_checked_count">
+        <item quantity="one">%d elemento marcado</item>
+        <item quantity="other">%d elementos marcados</item>
+    </plurals>
 </resources>

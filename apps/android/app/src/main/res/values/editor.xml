@@ -61,4 +61,18 @@
     <string name="ed_check">Check item</string>
     <string name="ed_uncheck_item">Uncheck item</string>
     <string name="ed_delete_attachment">Remove attachment?</string>
+    <string name="ed_list_options">List options</string>
+    <string name="ed_hide_checks">Hide checkboxes</string>
+    <string name="ed_delete_checked">Delete checked items?</string>
+    <string name="ed_keep">Keep</string>
+    <string name="ed_mixed">Add list below text</string>
+    <string name="ed_pause">Pause</string>
+    <string name="ed_normal">Normal</string>
+    <string name="ed_hide_formatting">Hide formatting controls</string>
+    <string name="ed_preceding">Previous image</string>
+    <string name="ed_following">Next image</string>
+    <plurals name="ed_checked_count">
+        <item quantity="one">%d Checked item</item>
+        <item quantity="other">%d Checked items</item>
+    </plurals>
 </resources>

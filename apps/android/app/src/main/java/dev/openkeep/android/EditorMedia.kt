@@ -25,6 +25,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -157,6 +158,7 @@ internal fun EditorMedia(
     dismiss: () -> Unit,
     launch: String?,
     convert: () -> Unit,
+    mixed: () -> Unit,
     append: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -384,6 +386,7 @@ internal fun EditorMedia(
                 }
                 "audio" -> record.launch(Manifest.permission.RECORD_AUDIO)
                 "list" -> convert()
+                "mixed" -> mixed()
                 "ocr" ->
                     run {
                         val words =
@@ -426,7 +429,27 @@ internal fun EditorMedia(
             option(Icons.Outlined.Image, R.string.ed_image, "image")
             option(Icons.Outlined.Brush, R.string.ed_draw, "draw")
             option(Icons.Outlined.Mic, R.string.ed_record, "audio")
-            option(Icons.Outlined.CheckBox, R.string.ed_checkboxes, "list")
+            val list = note.optString("type") == "list"
+            ListItem(
+                headlineContent = {
+                    Text(
+                        stringResource(
+                            if (list) R.string.ed_hide_checks else R.string.ed_checkboxes
+                        )
+                    )
+                },
+                leadingContent = {
+                    Icon(
+                        painterResource(
+                            if (list) R.drawable.editor_unchecked else R.drawable.editor_checked
+                        ),
+                        null,
+                    )
+                },
+                modifier = Modifier.clickable(enabled = !busy) { open("list") },
+            )
+            if (!list && note.optString("bodyHtml").isNotBlank())
+                option(Icons.Outlined.Add, R.string.ed_mixed, "mixed")
             option(Icons.Outlined.AttachFile, R.string.ed_file, "file")
             if (synced.any { it.optString("kind") == "image" })
                 option(Icons.Outlined.TextFields, R.string.ed_ocr, "ocr")

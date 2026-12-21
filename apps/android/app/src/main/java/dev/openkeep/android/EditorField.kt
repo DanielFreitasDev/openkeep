@@ -5,6 +5,7 @@ import android.graphics.Typeface
 import android.text.*
 import android.text.style.MetricAffectingSpan
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import androidx.compose.material3.LocalContentColor
@@ -113,6 +114,27 @@ internal fun encodeBody(text: Editable) = buildString {
 }
 
 internal class EditorField(context: Context, val rich: Boolean) : EditText(context) {
+    var activeStyles by mutableStateOf(emptySet<String>())
+        private set
+
+    override fun onSelectionChanged(start: Int, end: Int) {
+        super.onSelectionChanged(start, end)
+        // EditText may call this before Kotlin initializes its fields.
+        if (isAttachedToWindow && !changing) readStyles()
+    }
+
+    fun readStyles() {
+        if (!rich || selectionStart < 0 || selectionEnd < 0) return
+        val from = minOf(selectionStart, selectionEnd)
+        val to = maxOf(selectionStart, selectionEnd)
+        activeStyles =
+            text
+                .getSpans(from, to, Mark::class.java)
+                .filter { text.getSpanStart(it) <= from && text.getSpanEnd(it) >= to }
+                .map { it.tag.substringBefore(' ') }
+                .toSet()
+    }
+
     var latest: String? = null
     var changing = false
     var commit: (String, String) -> Unit = { _, _ -> }
@@ -160,6 +182,7 @@ internal class EditorField(context: Context, val rich: Boolean) : EditText(conte
             if (high > end) add(mark.tag, end, high)
         }
         if (!remove && tag.isNotEmpty() && tag != "p") add(tag, start, end)
+        readStyles()
         publish()
     }
 }
@@ -174,7 +197,8 @@ internal fun EditField(
     focus: Boolean = false,
     checked: Boolean = false,
     active: (EditorField) -> Unit,
-    next: (() -> Unit)? = null,
+    released: (EditorField) -> Unit,
+    next: ((IntRange) -> Unit)? = null,
     changed: (String, String) -> Unit,
 ) {
     val title = hintId == R.string.ed_title
@@ -191,23 +215,55 @@ internal fun EditField(
                 gravity =
                     if (title || item) Gravity.CENTER_VERTICAL or Gravity.START
                     else Gravity.TOP or Gravity.START
-                setPadding(0, 0, 0, 0)
+                val horizontal = if (item) (6 * resources.displayMetrics.density).toInt() else 0
+                val vertical = if (title) 0 else (2 * resources.displayMetrics.density).toInt()
+                setPadding(horizontal, vertical, horizontal, vertical)
                 inputType =
                     InputType.TYPE_CLASS_TEXT or
                         InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
-                        if (item) 0 else InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                        InputType.TYPE_TEXT_FLAG_AUTO_CORRECT or
+                        InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 textSize = if (title) 24f else 16f
+                typeface = resources.getFont(R.font.google_sans)
+                fontVariationSettings =
+                    if (title) "'opsz' 18, 'wght' 400" else "'opsz' 17, 'wght' 400"
+                letterSpacing = 0f
                 fontFeatureSettings = "calt off"
+                if (item) setLineSpacing(0f, 1.1f)
                 imeOptions =
                     (if (title || item) EditorInfo.IME_ACTION_NEXT
                     else EditorInfo.IME_ACTION_NONE) or EditorInfo.IME_FLAG_NO_EXTRACT_UI
-                setOnEditorActionListener { _, action, _ ->
-                    if (action == EditorInfo.IME_ACTION_NEXT && onNext != null) {
-                        onNext?.invoke()
-                        true
-                    } else false
+                if (item) {
+                    fun split() {
+                        onNext?.invoke(
+                            minOf(selectionStart, selectionEnd)..maxOf(selectionStart, selectionEnd)
+                        )
+                    }
+                    setOnEditorActionListener { _, action, _ ->
+                        if (
+                            action == EditorInfo.IME_ACTION_NEXT ||
+                                action == EditorInfo.IME_ACTION_DONE
+                        ) {
+                            split()
+                            true
+                        } else false
+                    }
+                    setOnKeyListener { _, key, event ->
+                        if (key != KeyEvent.KEYCODE_ENTER && key != KeyEvent.KEYCODE_NUMPAD_ENTER)
+                            false
+                        else {
+                            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0)
+                                split()
+                            true
+                        }
+                    }
                 }
-                setOnFocusChangeListener { _, hasFocus -> if (hasFocus) onFocus(this) }
+                setOnFocusChangeListener { _, hasFocus ->
+                    if (hasFocus) {
+                        readStyles()
+                        onFocus(this)
+                    }
+                }
                 addTextChangedListener(
                     object : TextWatcher {
                         override fun beforeTextChanged(
@@ -229,21 +285,24 @@ internal fun EditField(
                 )
                 if (focus && enabled)
                     post {
-                        if (requestFocus())
+                        if (requestFocus()) {
+                            if (item) setSelection(0)
                             context
                                 .getSystemService(
                                     android.view.inputmethod.InputMethodManager::class.java
                                 )
                                 .showSoftInput(this, 0)
+                        }
                     }
             }
         },
+        onRelease = released,
         update = { field ->
             field.commit = changed
             field.hint = prompt
             field.isEnabled = enabled
             field.paint.isStrikeThruText = checked
-            field.setTextColor(ink.copy(alpha = if (checked) .6f else 1f).toArgb())
+            field.setTextColor(ink.copy(alpha = if (checked) .38f else 1f).toArgb())
             field.setHintTextColor(ink.copy(alpha = .65f).toArgb())
             field.setLinkTextColor(ink.toArgb())
             if (field.latest != value) {
@@ -256,6 +315,7 @@ internal fun EditField(
                     if (pos < 0) field.length() else pos.coerceAtMost(field.length())
                 )
                 field.changing = false
+                field.readStyles()
                 field.filters =
                     arrayOf(
                         InputFilter.LengthFilter(

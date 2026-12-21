@@ -60,6 +60,82 @@ class EditorTest {
     }
 
     @Test
+    fun showCheckboxesSplitsParagraphsAndPreservesRichTextDuringEntry() {
+        val source = "<h2>Market</h2><p><strong>MilkTea</strong><br>Apples</p>"
+        val draft = Draft(newNote().put("bodyHtml", source))
+        assertTrue(draft.convert())
+        assertEquals("", draft.current.getString("bodyHtml"))
+        val rows = draft.current.rows("items")
+        assertEquals(listOf("Market", "MilkTea", "Apples"), rows.map { it.getString("text") })
+        assertEquals("<h2>Market</h2>", rows.first().getString("html"))
+        draft.addItem(rows[1].id, 4..4)
+        val split = draft.current.rows("items")
+        assertEquals("<p><strong>Milk</strong></p>", split[1].getString("html"))
+        assertEquals("<p><strong>Tea</strong></p>", split[2].getString("html"))
+        assertEquals(draft.newItem, split[2].id)
+        draft.step(true)
+        assertEquals("MilkTea", draft.current.rows("items")[1].getString("text"))
+        draft.step(true)
+        assertEquals(source, draft.current.getString("bodyHtml"))
+    }
+
+    @Test
+    fun convertingOverlongRowsCannotTruncateOrCommitAPartialDraft() {
+        val source = "<p>First</p><p>" + "x".repeat(1001) + "</p>"
+        val draft = Draft(newNote().put("bodyHtml", source))
+        draft.save = { fail("Rejected conversion must be atomic") }
+        assertFalse(draft.convert())
+        assertEquals(source, draft.current.getString("bodyHtml"))
+        assertTrue(draft.undo.isEmpty())
+        assertEquals("text", draft.current.getString("type"))
+    }
+
+    @Test
+    fun moveAndHideCheckboxesRespectDisplayedGroupsAndExplicitDeletion() {
+        val draft = Draft(newNote().put("bodyHtml", "<p>A</p><p>B</p><p>C</p>"))
+        assertTrue(draft.convert())
+        val rows = draft.current.rows("items")
+        draft.item(rows[1].id) { entries, i -> entries[i].put("checked", true) }
+        draft.moveItem(rows[2].id, -1, 1)
+        val first = draft.current.rows("items").first()
+        assertEquals("C", first.getString("text"))
+        assertEquals(0, first.getInt("indent"))
+        assertTrue(draft.convert(keepChecked = false))
+        assertEquals("C\nA", decodeBody(draft.current.getString("bodyHtml")).toString())
+        draft.step(true)
+        assertTrue(draft.convert())
+        assertEquals("C\nA\nB", decodeBody(draft.current.getString("bodyHtml")).toString())
+    }
+
+    @Test
+    fun unsupportedChecklistMarksRemainIntactInMixedNotes() {
+        val source = "<p><a href=\"https://example.org\">Details</a></p>"
+        val draft = Draft(newNote().put("bodyHtml", source))
+        assertTrue(draft.convert())
+        assertEquals(source, draft.current.getString("bodyHtml"))
+        assertEquals("", draft.current.rows("items").single().getString("text"))
+        assertTrue(draft.convert())
+        assertEquals(source, draft.current.getString("bodyHtml"))
+    }
+
+    @Test
+    fun acknowledgementPreservesInputIdentityAndHistoryButRemoteChangesClearIt() {
+        val draft = Draft(newNote(true))
+        draft.addItem()
+        val id = draft.current.rows("items").single().id
+        draft.item(id) { entries, i ->
+            entries[i].put("html", "<p>Apples</p>").put("text", "Apples")
+        }
+        val remote = draft.current.cloneNote()
+        remote.rows("items").single().put("id", "server").put("html", "").put("position", "a0")
+        draft.accept(remote) { if (it == id) "server" else it }
+        assertEquals(id, draft.viewKey("server"))
+        assertEquals(2, draft.undo.size)
+        draft.accept(remote.cloneNote().put("title", "Remote")) { it }
+        assertTrue(draft.undo.isEmpty())
+    }
+
+    @Test
     fun vectorRoundTripAndHitTestingMatchPaintedLine() {
         val stroke = Stroke("pen", "#202124", 6f, listOf(Offset(2f, 32f), Offset(98f, 32f)))
         val decoded = decodeStroke(JSONObject(stroke.encode().toString()))
