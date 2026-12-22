@@ -50,10 +50,13 @@ with the [icon](parity/ICONS.md) and [font](parity/FONTS.md) inventories. Checks
 Android lint, unit and lab instrumented tests, `pnpm check`, `pnpm test`. README gallery
 regenerated with the new interface.
 
-Next: release (push `main`, follow CI, release and deploy, download and validate the
-published APK as an upgrade over the previous build). Then the open items in
-[ROADMAP.md](ROADMAP.md). Before closing V3, remove the "OKA" notes and the Kitchen,
-Studio and Travel labels from the reference test account.
+Released as **v1.58.0** on 2026-12-22 (CI, release and VPS deploy green). The published
+APK was downloaded, verified (signer `af14…b656`, version code 1058001) and installed over
+the previous build on the lab emulator with the session and an offline-created note intact.
+The reference test account was cleaned (OKA notes and V3 labels removed).
+
+Next: the open items in [ROADMAP.md](ROADMAP.md), starting with physical-device validation
+on the S24 Ultra (font provider, real wallpaper colors, One UI font in settings).
 
 ## Earlier milestones
 
