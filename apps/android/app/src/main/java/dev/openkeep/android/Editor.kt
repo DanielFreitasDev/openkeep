@@ -937,43 +937,47 @@ private fun RowScope.FormattingBar(field: EditorField?, close: () -> Unit) {
             },
         )
     }
+    // Measured on the reference: 28 dp glyphs in 48 dp slots, the active heading on a
+    // surfaceContainer rounded square, hairline dividers after Normal and before the close.
     val styles = field?.activeStyles.orEmpty()
     val enabled = field?.rich == true
-    val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    val colors = MaterialTheme.colorScheme
+    val ink = colors.onSurfaceVariant
+    val hairline = with(androidx.compose.ui.platform.LocalDensity.current) { 1.dp.roundToPx().toDp() }
     Row(
         Modifier.weight(1f).horizontalScroll(rememberScrollState()),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         @Composable
-        fun mark(tag: String, drawable: Int, label: String, heading: Boolean = false) {
+        fun mark(tag: String, icon: ImageVector, label: String) {
             val active = if (tag == "p") styles.none { it.startsWith("h") } else tag in styles
-            IconButton(
-                onClick = { field?.toggle(tag) },
-                modifier = Modifier.semantics { selected = active },
-                enabled = enabled,
-                colors =
-                    IconButtonDefaults.iconButtonColors(
-                        containerColor =
-                            if (active) MaterialTheme.colorScheme.primaryContainer
-                            else Color.Transparent,
-                        contentColor = ink,
-                    ),
+            Box(
+                Modifier.size(48.dp)
+                    .semantics { selected = active }
+                    .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button) {
+                        field?.toggle(tag)
+                    },
+                contentAlignment = Alignment.Center,
             ) {
-                Icon(painterResource(drawable), label, Modifier.size(if (heading) 28.dp else 24.dp))
+                if (active)
+                    Box(Modifier.size(40.dp, 44.dp).clip(RoundedCornerShape(12.dp)).background(colors.surfaceContainer))
+                Icon(icon, label, Modifier.size(28.dp),
+                    tint = if (enabled) ink else ink.copy(alpha = .38f))
             }
         }
-        mark("h1", R.drawable.editor_h1, "H1", true)
-        mark("h2", R.drawable.editor_h2, "H2", true)
-        mark("p", R.drawable.editor_normal, stringResource(R.string.ed_normal), true)
-        VerticalDivider(Modifier.padding(horizontal = 2.dp).height(32.dp))
-        mark("strong", R.drawable.editor_bold, stringResource(R.string.ed_bold))
-        mark("em", R.drawable.editor_italic, stringResource(R.string.ed_italic))
-        mark("u", R.drawable.editor_underline, stringResource(R.string.ed_underline))
-        mark("", R.drawable.editor_clear, stringResource(R.string.ed_clear))
+        mark("h1", KeepIcons.formatH1Large, "H1")
+        mark("h2", KeepIcons.formatH2Large, "H2")
+        mark("p", KeepIcons.matchCase, stringResource(R.string.ed_normal))
+        VerticalDivider(Modifier.padding(horizontal = 2.dp).height(32.dp), hairline, colors.outlineVariant)
+        mark("strong", KeepIcons.formatBoldSym, stringResource(R.string.ed_bold))
+        mark("em", KeepIcons.formatItalicSym, stringResource(R.string.ed_italic))
+        mark("u", KeepIcons.formatUnderlinedSym, stringResource(R.string.ed_underline))
+        mark("", KeepIcons.formatClearSym, stringResource(R.string.ed_clear))
         if (field?.hint != stringResource(R.string.ed_item))
-            EdAction(Icons.Outlined.Link, R.string.ed_link, enabled) { link = true }
+            EdAction(KeepIcons.link, R.string.ed_link, enabled) { link = true }
     }
-    EdAction(Icons.Outlined.Close, R.string.ed_hide_formatting, action = close)
+    VerticalDivider(Modifier.height(32.dp), hairline, colors.outlineVariant)
+    IconButton(close) { Icon(KeepIcons.close, stringResource(R.string.ed_hide_formatting), tint = ink) }
 }
 
 /** The reference's metadata chip: 32 dp tall, 8 dp corners, 16 dp padding, 14 sp label. */
