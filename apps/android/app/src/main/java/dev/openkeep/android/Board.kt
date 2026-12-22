@@ -238,7 +238,7 @@ fun Board(
                             if (layout==BoardLayout.Grid) StaggeredGridCells.Fixed(maxOf(2, LocalConfiguration.current.screenWidthDp / 185))
                             else StaggeredGridCells.Fixed(1),
                         contentPadding =
-                            PaddingValues(start = edge, end = edge, bottom = 120.dp, top = 6.67.dp),
+                            PaddingValues(start = edge, end = edge, bottom = 120.dp, top = 7.05.dp),
                         verticalItemSpacing = gap,
                         horizontalArrangement = Arrangement.spacedBy(gap),
                     ) {

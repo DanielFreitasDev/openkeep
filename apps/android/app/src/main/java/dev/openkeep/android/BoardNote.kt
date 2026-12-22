@@ -151,7 +151,7 @@ private fun NotePreview(text:String,items:List<JSONObject>,ink:Color,fill:Color)
             if(rows.size>10) Text("…",style=style)
             if(checked>0 && checked<items.size) Text(
                 pluralStringResource(R.plurals.board_checked_count,checked,checked),
-                Modifier.padding(start=4.dp,top=8.dp,end=4.dp),
+                Modifier.padding(start=4.dp,top=8.4.dp,end=4.dp),
                 style=MaterialTheme.typography.bodySmall,color=ink,
             )
         }
@@ -179,7 +179,7 @@ private fun NoteMetadata(tags:List<JSONObject>,voices:Int,people:List<JSONObject
             Text(label,style=KeepType.chip,maxLines=1,overflow=TextOverflow.Ellipsis)
         }
     }
-    FlowRow(horizontalArrangement=Arrangement.spacedBy(4.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+    FlowRow(Modifier.padding(top=0.4.dp),horizontalArrangement=Arrangement.spacedBy(4.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         if(reminder!=null) {
             val time=Instant.parse(reminder.getString("remindAt")).atZone(ZoneId.systemDefault())
             chip(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).format(time),BoardIcons.reminders)
