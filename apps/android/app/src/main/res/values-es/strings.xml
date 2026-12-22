@@ -146,4 +146,9 @@
     <string name="thing_tv">TV</string>
     <string name="search_more">Más</string>
     <string name="search_less">Menos</string>
+    <string name="empty_trash_title">¿Vaciar la papelera?</string>
+    <string name="empty_trash_message">Todas las notas de la papelera se eliminarán definitivamente.</string>
+    <string name="trash_banner_week">Las notas de la papelera se eliminan después de 7 días</string>
+    <string name="trash_banner_days">Las notas de la papelera se eliminan después de %d días</string>
+    <string name="trash_banner_close">Cerrar</string>
 </resources>

@@ -28,7 +28,9 @@ import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.*
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -181,11 +183,11 @@ fun Board(
                             search = { searching=true },
                             drawer = { scope.launch { drawer.open() } },
                             account = {menu("account")},
+                            emptyTrash = if (section==R.string.trash && visible.isNotEmpty()) ({ menu("emptyTrash") }) else null,
                         )
                     }
                 }
-                if (section==R.string.trash && visible.isNotEmpty())
-                    TextButton({menu("emptyTrash")}) { Text(stringResource(R.string.empty_trash)) }
+                if (section==R.string.trash && visible.isNotEmpty()) TrashBanner(account)
                 if(status!=0) Text(
                     stringResource(status),
                     Modifier.fillMaxWidth().clickable {
@@ -419,6 +421,40 @@ private fun EmptyBoard(section:Int, busy:Boolean, searching:Boolean){
                 tint=if(MaterialTheme.colorScheme.surface.luminance()>.5f) Color(0xfffbbc04) else Color(0xffe8eaed))
             Text(stringResource(message),Modifier.padding(top=16.dp),style=keepStyle(14f),
                 color=MaterialTheme.colorScheme.onSurface,textAlign=TextAlign.Center)
+        }
+    }
+}
+
+
+/**
+ * Keep's trash banner: plain text on the page with a hairline and a close button, dismissed
+ * for good. The retention comes from the server (/api/meta), so it stays truthful.
+ */
+@Composable
+private fun TrashBanner(account: Account) {
+    val context = LocalContext.current
+    val prefs = remember { Account.prefs(context) }
+    var shown by remember { mutableStateOf(!prefs.getBoolean("trash_banner_closed", false)) }
+    if (!shown) return
+    var days by remember { mutableStateOf(7) }
+    LaunchedEffect(account) {
+        days = withContext(Dispatchers.IO) {
+            runCatching { org.json.JSONObject(account.request("GET", "/api/meta")).optInt("trashRetentionDays", 7) }
+                .getOrDefault(7)
+        }
+    }
+    val theme = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(72.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            if (days == 7) stringResource(R.string.trash_banner_week) else stringResource(R.string.trash_banner_days, days),
+            Modifier.weight(1f).padding(start = 12.dp, end = 12.dp),
+            style = keepStyle(14f), color = theme.onSurface,
+        )
+        VerticalDivider(Modifier.height(24.dp), with(LocalDensity.current) { 1.dp.roundToPx().toDp() }, theme.outlineVariant)
+        Box(Modifier.padding(start = 12.dp, end = 12.dp).size(48.dp).clickable(role = Role.Button) {
+            prefs.edit().putBoolean("trash_banner_closed", true).apply(); shown = false
+        }, contentAlignment = Alignment.Center) {
+            Icon(KeepIcons.close, stringResource(R.string.trash_banner_close), tint = theme.onSurfaceVariant)
         }
     }
 }

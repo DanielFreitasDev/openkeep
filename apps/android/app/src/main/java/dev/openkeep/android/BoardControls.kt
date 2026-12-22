@@ -27,7 +27,7 @@ import org.json.JSONObject
 internal fun BoardHeader(
     title: String?, email: String, layout: BoardLayout, order: Int, ascending: Boolean,
     sort: (Int) -> Unit, layoutChange: (BoardLayout) -> Unit, search: () -> Unit,
-    drawer: () -> Unit, account: () -> Unit,
+    drawer: () -> Unit, account: () -> Unit, emptyTrash: (() -> Unit)? = null,
 ) {
     val theme = MaterialTheme.colorScheme
     if (title != null) {
@@ -36,11 +36,12 @@ internal fun BoardHeader(
         // 60 dp and search plus layout actions flush right, with no account disc.
         val statusBar = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
         Row(
-            Modifier.fillMaxWidth().height(73.9.dp)
+            Modifier.fillMaxWidth()
                 .drawBehind {
                     drawRect(theme.surface, topLeft = Offset(0f, -statusBar),
                         size = Size(size.width, size.height + statusBar))
-                },
+                }
+                .padding(bottom = 9.9.dp).height(64.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(56.dp).clickable(role = Role.Button, onClick = drawer)
@@ -50,8 +51,23 @@ internal fun BoardHeader(
             Text(title, Modifier.weight(1f).padding(start = 4.dp), maxLines = 1,
                 overflow = TextOverflow.Ellipsis, style = keepStyle(17.5f, display = true),
                 color = theme.onSurface)
-            Action(KeepIcons.search, R.string.search, search)
-            GridToggle(layout, layoutChange)
+            if (emptyTrash != null) {
+                // Trash: Keep offers only an overflow menu holding Empty Trash.
+                Box {
+                    var open by remember { mutableStateOf(false) }
+                    Box(Modifier.size(40.dp, 48.dp).clickable(role = Role.Button) { open = true },
+                        contentAlignment = Alignment.Center) {
+                        Icon(KeepIcons.moreVert, stringResource(R.string.ed_more), tint = theme.onSurfaceVariant)
+                    }
+                    DropdownMenu(open, { open = false }) {
+                        DropdownMenuItem({ Text(stringResource(R.string.empty_trash), style = keepStyle(16f)) },
+                            { open = false; emptyTrash() })
+                    }
+                }
+            } else {
+                Action(KeepIcons.search, R.string.search, search)
+                GridToggle(layout, layoutChange)
+            }
         }
         return
     }

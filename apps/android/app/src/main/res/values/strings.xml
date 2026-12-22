@@ -62,7 +62,7 @@
     <string name="search_note">Find in note</string>
     <string name="viewer">View only</string>
     <string name="edit_label">Edit label</string>
-    <string name="empty_trash">Empty trash</string>
+    <string name="empty_trash">Empty Trash</string>
     <string name="empty_confirm">Delete all trashed notes forever?</string>
     <string name="rename">Rename</string>
     <string name="new_window">Open in new window</string>
@@ -147,4 +147,9 @@
     <string name="thing_tv">TV</string>
     <string name="search_more">More</string>
     <string name="search_less">Less</string>
+    <string name="empty_trash_title">Empty Trash?</string>
+    <string name="empty_trash_message">All notes in Trash will be permanently deleted.</string>
+    <string name="trash_banner_week">Notes in Trash are deleted after 7 days</string>
+    <string name="trash_banner_days">Notes in Trash are deleted after %d days</string>
+    <string name="trash_banner_close">Close</string>
 </resources>

@@ -146,4 +146,9 @@
     <string name="thing_tv">Televisão</string>
     <string name="search_more">Mais</string>
     <string name="search_less">Menos</string>
+    <string name="empty_trash_title">Esvaziar a lixeira?</string>
+    <string name="empty_trash_message">Todas as notas na lixeira serão excluídas permanentemente.</string>
+    <string name="trash_banner_week">As notas na lixeira são excluídas após sete dias</string>
+    <string name="trash_banner_days">As notas na lixeira são excluídas após %d dias</string>
+    <string name="trash_banner_close">Fechar</string>
 </resources>

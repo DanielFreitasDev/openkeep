@@ -62,6 +62,21 @@ fun Options(
     val kind = page.substringBefore("/")
     val listPage = kind in setOf("", "more", "noteMore", "noteExtras", "extras", "purge", "emptyTrash")
     val noteScoped = notes.size == 1 && kind in setOf("noteMore", "noteExtras", "palette", "labels", "extras", "find")
+    if (kind == "emptyTrash") {
+        // Keep asks in a dialog: "Empty Trash?" with Cancel and Empty Trash.
+        AlertDialog(
+            onDismissRequest = ::dismiss,
+            title = { Text(stringResource(R.string.empty_trash_title)) },
+            text = { Text(stringResource(R.string.empty_trash_message)) },
+            confirmButton = {
+                TextButton({ runRemote { account.request("POST", "/api/notes/trash/empty") } }) {
+                    Text(stringResource(R.string.empty_trash))
+                }
+            },
+            dismissButton = { TextButton(::dismiss) { Text(stringResource(R.string.cancel)) } },
+        )
+        return
+    }
     ModalBottomSheet(
         onDismissRequest = ::dismiss,
         dragHandle = null,
