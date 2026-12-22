@@ -15,7 +15,7 @@ import clearSvg from '../../assets/icons/format-clear.svg?raw';
 import italicSvg from '../../assets/icons/format-italic.svg?raw';
 import underlinedSvg from '../../assets/icons/format-underlined.svg?raw';
 import { useExtras } from '../../hooks/use-extras.js';
-import { applyLink } from '../../lib/tiptap.js';
+import { applyLink, chainFromCaret } from '../../lib/tiptap.js';
 import { Icon } from '../Icon.js';
 import type { ItemFormatState } from './ChecklistEditor.js';
 import type { ItemFormat } from './RichItemField.js';
@@ -44,6 +44,11 @@ export function FormatBar({
   // is the markdown vocabulary, an OpenKeep extra.
   const extras = useExtras();
   const [linkOpen, setLinkOpen] = useState(false);
+  const closeLink = () => {
+    setLinkOpen(false);
+    // Before the field unmounts and drops the focus on the page.
+    editor.view.focus();
+  };
 
   return (
     <FloatingContext.Provider value={!inline}>
@@ -56,21 +61,21 @@ export function FormatBar({
             : `absolute bottom-full z-10 mb-[6px] max-w-[calc(100%-16px)] rounded-[2px] bg-(--k-format-bg) p-[2px] shadow-(--k-format-shadow) ${className}`
         }
       >
-        {linkOpen && <LinkField editor={editor} onClose={() => setLinkOpen(false)} />}
+        {linkOpen && <LinkField editor={editor} onClose={closeLink} />}
         <div
           className={`flex items-center ${inline ? 'gap-0.5 overflow-x-auto px-2 py-1' : 'flex-wrap gap-y-1'}`}
         >
           <FormatButton
             label={t('formatH1')}
             active={editor.isActive('heading', { level: 1 })}
-            onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
+            onClick={() => chainFromCaret(editor).toggleHeading({ level: 1 }).run()}
           >
             <TextGlyph>H1</TextGlyph>
           </FormatButton>
           <FormatButton
             label={t('formatH2')}
             active={editor.isActive('heading', { level: 2 })}
-            onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
+            onClick={() => chainFromCaret(editor).toggleHeading({ level: 2 }).run()}
           >
             <TextGlyph>H2</TextGlyph>
           </FormatButton>
@@ -78,7 +83,7 @@ export function FormatBar({
             <FormatButton
               label={t('formatH3')}
               active={editor.isActive('heading', { level: 3 })}
-              onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
+              onClick={() => chainFromCaret(editor).toggleHeading({ level: 3 }).run()}
             >
               H3
             </FormatButton>
@@ -86,7 +91,7 @@ export function FormatBar({
           <FormatButton
             label={t('formatNormal')}
             active={editor.isActive('paragraph')}
-            onClick={() => editor.chain().focus().setParagraph().run()}
+            onClick={() => chainFromCaret(editor).setParagraph().run()}
           >
             <TextGlyph>Aa</TextGlyph>
           </FormatButton>
@@ -94,21 +99,21 @@ export function FormatBar({
           <FormatButton
             label={t('formatBold')}
             active={editor.isActive('bold')}
-            onClick={() => editor.chain().focus().toggleBold().run()}
+            onClick={() => chainFromCaret(editor).toggleBold().run()}
           >
             <Icon svg={boldSvg} size={18} />
           </FormatButton>
           <FormatButton
             label={t('formatItalic')}
             active={editor.isActive('italic')}
-            onClick={() => editor.chain().focus().toggleItalic().run()}
+            onClick={() => chainFromCaret(editor).toggleItalic().run()}
           >
             <Icon svg={italicSvg} size={18} />
           </FormatButton>
           <FormatButton
             label={t('formatUnderline')}
             active={editor.isActive('underline')}
-            onClick={() => editor.chain().focus().toggleUnderline().run()}
+            onClick={() => chainFromCaret(editor).toggleUnderline().run()}
           >
             <Icon svg={underlinedSvg} size={18} />
           </FormatButton>
@@ -116,7 +121,7 @@ export function FormatBar({
             <FormatButton
               label={t('formatStrike')}
               active={editor.isActive('strike')}
-              onClick={() => editor.chain().focus().toggleStrike().run()}
+              onClick={() => chainFromCaret(editor).toggleStrike().run()}
             >
               <s>S</s>
             </FormatButton>
@@ -127,21 +132,21 @@ export function FormatBar({
               <FormatButton
                 label={t('formatBulletList')}
                 active={editor.isActive('bulletList')}
-                onClick={() => editor.chain().focus().toggleBulletList().run()}
+                onClick={() => chainFromCaret(editor).toggleBulletList().run()}
               >
                 <Icon svg={bulletListSvg} size={18} />
               </FormatButton>
               <FormatButton
                 label={t('formatOrderedList')}
                 active={editor.isActive('orderedList')}
-                onClick={() => editor.chain().focus().toggleOrderedList().run()}
+                onClick={() => chainFromCaret(editor).toggleOrderedList().run()}
               >
                 <Icon svg={orderedListSvg} size={18} />
               </FormatButton>
               <FormatButton
                 label={t('formatQuote')}
                 active={editor.isActive('blockquote')}
-                onClick={() => editor.chain().focus().toggleBlockquote().run()}
+                onClick={() => chainFromCaret(editor).toggleBlockquote().run()}
               >
                 <Icon svg={quoteSvg} size={18} />
               </FormatButton>
@@ -149,28 +154,28 @@ export function FormatBar({
               <FormatButton
                 label={t('formatCode')}
                 active={editor.isActive('code')}
-                onClick={() => editor.chain().focus().toggleCode().run()}
+                onClick={() => chainFromCaret(editor).toggleCode().run()}
               >
                 <Icon svg={codeSvg} size={18} />
               </FormatButton>
               <FormatButton
                 label={t('formatCodeBlock')}
                 active={editor.isActive('codeBlock')}
-                onClick={() => editor.chain().focus().toggleCodeBlock().run()}
+                onClick={() => chainFromCaret(editor).toggleCodeBlock().run()}
               >
                 <Icon svg={codeBlockSvg} size={18} />
               </FormatButton>
               <FormatButton
                 label={t('formatLink')}
                 active={editor.isActive('link')}
-                onClick={() => setLinkOpen((open) => !open)}
+                onClick={() => (linkOpen ? closeLink() : setLinkOpen(true))}
               >
                 <Icon svg={linkSvg} size={18} />
               </FormatButton>
               <FormatButton
                 label={t('formatRule')}
                 active={false}
-                onClick={() => editor.chain().focus().setHorizontalRule().run()}
+                onClick={() => chainFromCaret(editor).setHorizontalRule().run()}
               >
                 <Icon svg={ruleSvg} size={18} />
               </FormatButton>
@@ -181,7 +186,7 @@ export function FormatBar({
           <FormatButton
             label={t('formatClear')}
             active={false}
-            onClick={() => editor.chain().focus().unsetAllMarks().clearNodes().run()}
+            onClick={() => chainFromCaret(editor).unsetAllMarks().clearNodes().run()}
           >
             <Icon svg={clearSvg} size={18} />
           </FormatButton>
@@ -194,9 +199,7 @@ export function FormatBar({
 /**
  * Keep's formatting bar over a checklist item (COMP-02): the same H1, H2,
  * Normal, bold, italic, underline and clear as over a text note — Keep offers
- * exactly that set inside list items, extras or not. The buttons keep the
- * caret where it is (no focus on mouse down), so the selection they act on is
- * still the one on screen.
+ * exactly that set inside list items, extras or not.
  */
 export function ItemFormatBar({
   state,
@@ -212,7 +215,7 @@ export function ItemFormatBar({
   const { t } = useTranslation('editor');
   const block = state?.block ?? 'p';
   const button = (command: ItemFormat, label: string, active: boolean, glyph: React.ReactNode) => (
-    <FormatButton label={label} active={active} keepFocus onClick={() => onFormat(command)}>
+    <FormatButton label={label} active={active} onClick={() => onFormat(command)}>
       {glyph}
     </FormatButton>
   );
@@ -301,13 +304,13 @@ function LinkField({ editor, onClose }: { editor: Editor; onClose: () => void })
 
 /** Row and column edits, in the order Docs lists them (Keep has no tables). */
 const TABLE_ACTIONS: { key: string; run: (editor: Editor) => void }[] = [
-  { key: 'tableRowAbove', run: (e) => e.chain().focus().addRowBefore().run() },
-  { key: 'tableRowBelow', run: (e) => e.chain().focus().addRowAfter().run() },
-  { key: 'tableColumnLeft', run: (e) => e.chain().focus().addColumnBefore().run() },
-  { key: 'tableColumnRight', run: (e) => e.chain().focus().addColumnAfter().run() },
-  { key: 'tableDeleteRow', run: (e) => e.chain().focus().deleteRow().run() },
-  { key: 'tableDeleteColumn', run: (e) => e.chain().focus().deleteColumn().run() },
-  { key: 'tableDelete', run: (e) => e.chain().focus().deleteTable().run() },
+  { key: 'tableRowAbove', run: (e) => chainFromCaret(e).addRowBefore().run() },
+  { key: 'tableRowBelow', run: (e) => chainFromCaret(e).addRowAfter().run() },
+  { key: 'tableColumnLeft', run: (e) => chainFromCaret(e).addColumnBefore().run() },
+  { key: 'tableColumnRight', run: (e) => chainFromCaret(e).addColumnAfter().run() },
+  { key: 'tableDeleteRow', run: (e) => chainFromCaret(e).deleteRow().run() },
+  { key: 'tableDeleteColumn', run: (e) => chainFromCaret(e).deleteColumn().run() },
+  { key: 'tableDelete', run: (e) => chainFromCaret(e).deleteTable().run() },
 ];
 
 /**
@@ -332,7 +335,7 @@ function TableControl({ editor }: { editor: Editor }) {
         label={t('formatTable')}
         active={false}
         onClick={() =>
-          editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
+          chainFromCaret(editor).insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
         }
       >
         <Icon svg={tableSvg} size={18} />
@@ -405,18 +408,19 @@ function TextGlyph({ children }: { children: React.ReactNode }) {
   return <span className="font-bold font-display text-[15px] leading-none">{children}</span>;
 }
 
+/**
+ * One button of the bar. A press leaves the focus, and the selection it acts
+ * on, in the text.
+ */
 function FormatButton({
   label,
   active,
   onClick,
-  keepFocus = false,
   children,
 }: {
   label: string;
   active: boolean;
   onClick: () => void;
-  /** Leave the focus (and the selection) in the field the button formats. */
-  keepFocus?: boolean;
   children: React.ReactNode;
 }) {
   const floating = useContext(FloatingContext);
@@ -426,7 +430,7 @@ function FormatButton({
       aria-label={label}
       aria-pressed={active}
       data-tooltip={label}
-      onMouseDown={keepFocus ? (e) => e.preventDefault() : undefined}
+      onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
       className={formatButtonClass(active, floating)}
     >

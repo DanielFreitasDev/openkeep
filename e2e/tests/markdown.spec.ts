@@ -154,6 +154,32 @@ test('typing the extended syntax builds blocks', async ({ page }) => {
   await page.keyboard.press('Escape');
 });
 
+test('what is typed straight after a formatting button lands in the note', async ({ page }) => {
+  await page.getByLabel('Take a note…').click();
+  await body(page).click();
+  await page.keyboard.type('plain ');
+  await page.getByLabel('Formatting options').click();
+  // A busy machine: the next frame is late. The caret must not wait for it —
+  // on the button, the letters would be lost and the space would press it again.
+  await page.evaluate(
+    'void (window.requestAnimationFrame = (done) => setTimeout(() => done(performance.now()), 1500))',
+  );
+  await page.getByRole('button', { name: 'Bold', exact: true }).click();
+  await page.keyboard.type('bold words');
+  await expect(body(page)).toHaveText('plain bold words');
+  await expect(body(page).locator('strong')).toHaveText('bold words');
+
+  // The same from the keyboard, and from the toolbar's own Undo.
+  await page.getByRole('button', { name: 'Italic', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.type(' both ways');
+  await expect(body(page).locator('em')).toHaveText(' both ways');
+  await page.locator('main').getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(body(page).locator('em')).toHaveCount(0);
+  await page.keyboard.type('and on');
+  await expect(body(page)).toHaveText(/ ?and on$/);
+});
+
 test('a typed [text](url) becomes a link, and the bar builds every block', async ({ page }) => {
   await page.getByLabel('Take a note…').click();
   await body(page).click();

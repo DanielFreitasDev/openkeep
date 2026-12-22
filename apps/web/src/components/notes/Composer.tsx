@@ -79,6 +79,7 @@ import { notesQuery } from '../../lib/notes-api.js';
 import { sessionQuery, settingsQuery } from '../../lib/queries.js';
 import { dropSlot, moveToSlot } from '../../lib/reorder.js';
 import {
+  chainFromCaret,
   KEEP_INPUT_RULES,
   NOTE_INPUT_RULES,
   noteExtensions,
@@ -706,7 +707,7 @@ export function Composer({
       showBody && editor !== null && (d === 'undo' ? editor.can().undo() : editor.can().redo());
     const body = () => {
       if (!bodyCan(dir) || !editor) return false;
-      const chain = editor.chain().focus();
+      const chain = chainFromCaret(editor);
       (dir === 'undo' ? chain.undo() : chain.redo()).run();
       return true;
     };

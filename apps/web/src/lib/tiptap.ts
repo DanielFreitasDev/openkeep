@@ -9,6 +9,7 @@ import { Placeholder } from '@tiptap/extensions';
 import { Plugin } from '@tiptap/pm/state';
 import { fixTables } from '@tiptap/pm/tables';
 import {
+  type ChainedCommands,
   type Editor,
   Extension,
   InputRule,
@@ -345,6 +346,18 @@ export function noteExtensions(
 }
 
 /**
+ * A command chain with the caret already back in the note.
+ *
+ * The chain's own `.focus()` is a frame late: TipTap defers `view.focus()` to a
+ * rAF. The button that was pressed keeps the focus until then, so what is typed
+ * straight after it is lost, and a space presses the button again.
+ */
+export function chainFromCaret(editor: Editor): ChainedCommands {
+  editor.view.focus();
+  return editor.chain().scrollIntoView();
+}
+
+/**
  * Inserts a link to another note at the cursor, labelled with its title.
  *
  * The label is a copy, not a reference: renaming the target later leaves this
@@ -397,9 +410,9 @@ export function returnCaretOnCancel(editor: Editor | null, reason: string): void
 export function applyLink(editor: Editor, url: string): void {
   const href = url.trim();
   if (href === '') {
-    editor.chain().focus().unsetLink().run();
+    chainFromCaret(editor).unsetLink().run();
     return;
   }
   const withScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(href) ? href : `https://${href}`;
-  editor.chain().focus().extendMarkRange('link').setLink({ href: withScheme }).run();
+  chainFromCaret(editor).extendMarkRange('link').setLink({ href: withScheme }).run();
 }

@@ -79,6 +79,7 @@ import { deleteNoteForever, notesQuery, trashNote } from '../../lib/notes-api.js
 import { metaQuery, settingsQuery } from '../../lib/queries.js';
 import { scrollbarGutter } from '../../lib/scrollbar.js';
 import {
+  chainFromCaret,
   KEEP_INPUT_RULES,
   NOTE_INPUT_RULES,
   noteExtensions,
@@ -841,7 +842,7 @@ function EditorBody({
     const body = () => {
       if (!showBody || !editor) return false;
       if (!(dir === 'undo' ? editor.can().undo() : editor.can().redo())) return false;
-      const chain = editor.chain().focus();
+      const chain = chainFromCaret(editor);
       (dir === 'undo' ? chain.undo() : chain.redo()).run();
       lastSurfaceRef.current = 'body';
       return true;
