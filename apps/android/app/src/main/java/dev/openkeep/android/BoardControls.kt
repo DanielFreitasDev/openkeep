@@ -86,36 +86,54 @@ internal fun BoardHeader(
                     .padding(end=4.dp),
                 verticalAlignment=Alignment.CenterVertically,
             ) {
-                Text(
-                    hint, Modifier.weight(1f).clickable(role=Role.Button, onClick=search)
-                        .padding(start=20.dp, top=16.dp,bottom=16.dp),
-                    color=theme.onSurfaceVariant,
-                    maxLines=1, overflow=TextOverflow.Ellipsis,
-                    style=KeepType.search,
-                )
-                GridToggle(layout,layoutChange)
-                Box {
-                    var sorting by remember { mutableStateOf(false) }
-                    Action(KeepIcons.sort, R.string.sort) { sorting=true }
-                    DropdownMenu(sorting, {sorting=false}, Modifier.widthIn(min=224.dp)) {
-                        listOf(0 to R.string.manual, 2 to R.string.created, 1 to R.string.edited, 3 to R.string.ed_title)
-                            .forEach { (value, name) ->
-                                DropdownMenuItem(
-                                    text = {Text(stringResource(name))},
-                                    modifier = Modifier.semantics { selected = order == value },
-                                    leadingIcon = {
-                                        if (order==value) {
-                                            if (order==0) Icon(Icons.Outlined.Check,null)
-                                            else Icon(if(ascending) Icons.Outlined.ArrowUpward else Icons.Outlined.ArrowDownward,
-                                                stringResource(if(ascending) R.string.ascending else R.string.descending))
-                                        } else Spacer(Modifier.size(24.dp))
-                                    },
-                                    onClick = {
-                                        sort(value)
-                                        sorting=false
-                                    },
-                                )
-                            }
+                // On launch Keep shows its product lockup centered in the pill before the hint;
+                // OpenKeep shows its own name the same way, once per process.
+                var lockup by remember { mutableStateOf(!LaunchLockup.shown) }
+                LaunchedEffect(Unit) {
+                    if (lockup) {
+                        LaunchLockup.shown = true
+                        kotlinx.coroutines.delay(1500)
+                        lockup = false
+                    }
+                }
+                Box(Modifier.weight(1f).clickable(role=Role.Button, onClick=search)) {
+                    androidx.compose.animation.Crossfade(lockup, label="Search lockup") { brand ->
+                        if (brand) Text("OpenKeep", Modifier.fillMaxWidth().padding(vertical=12.dp),
+                            color=theme.onSurfaceVariant, style=keepStyle(22f, display=true),
+                            textAlign=androidx.compose.ui.text.style.TextAlign.Center, maxLines=1)
+                        else Text(
+                            hint, Modifier.fillMaxWidth().padding(start=20.dp, top=16.dp,bottom=16.dp),
+                            color=theme.onSurfaceVariant,
+                            maxLines=1, overflow=TextOverflow.Ellipsis,
+                            style=KeepType.search,
+                        )
+                    }
+                }
+                if (!lockup) {
+                    GridToggle(layout,layoutChange)
+                    Box {
+                        var sorting by remember { mutableStateOf(false) }
+                        Action(KeepIcons.sort, R.string.sort) { sorting=true }
+                        DropdownMenu(sorting, {sorting=false}, Modifier.widthIn(min=224.dp)) {
+                            listOf(0 to R.string.manual, 2 to R.string.created, 1 to R.string.edited, 3 to R.string.ed_title)
+                                .forEach { (value, name) ->
+                                    DropdownMenuItem(
+                                        text = {Text(stringResource(name))},
+                                        modifier = Modifier.semantics { selected = order == value },
+                                        leadingIcon = {
+                                            if (order==value) {
+                                                if (order==0) Icon(Icons.Outlined.Check,null)
+                                                else Icon(if(ascending) Icons.Outlined.ArrowUpward else Icons.Outlined.ArrowDownward,
+                                                    stringResource(if(ascending) R.string.ascending else R.string.descending))
+                                            } else Spacer(Modifier.size(24.dp))
+                                        },
+                                        onClick = {
+                                            sort(value)
+                                            sorting=false
+                                        },
+                                    )
+                                }
+                        }
                     }
                 }
             }
@@ -354,3 +372,6 @@ internal fun BoxScope.CreateMenu(expanded:Boolean, change:(Boolean)->Unit, creat
         }
     }
 }
+
+/** Whether the launch lockup already played in this process. */
+internal object LaunchLockup { var shown = false }
