@@ -151,7 +151,8 @@ test('a picture opens on its own, with the note others an arrow away', async ({ 
   }
   const first = (await images.first().getAttribute('src')) ?? '';
 
-  // Clicking it puts the picture on screen alone — the editor stands down.
+  // Clicking it puts the picture on screen alone — the note waits under the
+  // veil, hidden from assistive technology and out of reach.
   await images.first().click();
   await expect(page).toHaveURL(/viewer=/);
   const viewed = dialog.locator('img[src*="/api/attachments/"]');

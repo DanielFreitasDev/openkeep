@@ -123,6 +123,12 @@
   "viewerShowing": "Showing viewer.",
   "imageIcon": "Image icon",
   "photoNote": "Photo note",
+  "resetZoom": "Reset zoom",
+  "viewerZoomOut": "Zoom out",
+  "viewerZoomIn": "Zoom in",
+  "viewerEditDrawing": "Edit drawing",
+  "viewerPrint": "Print",
+  "viewerClose": "Close",
   "imageDeleted": "Image deleted",
   "drawingDeleted": "Drawing deleted"
 }

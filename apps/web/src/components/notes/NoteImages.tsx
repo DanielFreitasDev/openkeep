@@ -12,6 +12,7 @@ import { isLocalMedia } from '../../lib/media-outbox.js';
 import { selectImageStack } from '../../lib/note-selectors.js';
 import { IconButton } from '../IconButton.js';
 import { AudioTranscript } from './AudioTranscript.js';
+import { rememberViewerOpener } from './PhotoViewer.js';
 
 /**
  * Keep's collage rows: three across, then two when only four are left, and
@@ -160,7 +161,10 @@ export function NoteImages({
           onClick={(e) => {
             e.stopPropagation();
             if (editable && att.kind === 'drawing') editDrawing(att);
-            else openViewer(att);
+            else {
+              rememberViewerOpener(e.currentTarget);
+              openViewer(att);
+            }
           }}
         >
           {picture(att)}

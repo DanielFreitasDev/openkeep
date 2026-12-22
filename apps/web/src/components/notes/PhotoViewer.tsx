@@ -2,9 +2,9 @@ import addSvg from '@material-symbols/svg-700/outlined/add.svg?raw';
 import chevronLeftSvg from '@material-symbols/svg-700/outlined/chevron_left.svg?raw';
 import chevronRightSvg from '@material-symbols/svg-700/outlined/chevron_right.svg?raw';
 import closeSvg from '@material-symbols/svg-700/outlined/close.svg?raw';
-import drawSvg from '@material-symbols/svg-700/outlined/draw.svg?raw';
-import imageSvg from '@material-symbols/svg-700/outlined/image.svg?raw';
-import printSvg from '@material-symbols/svg-700/outlined/print.svg?raw';
+import inkPenSvg from '@material-symbols/svg-700/outlined/ink_pen.svg?raw';
+import landscapeSvg from '@material-symbols/svg-700/outlined/landscape-fill.svg?raw';
+import printSvg from '@material-symbols/svg-700/outlined/print-fill.svg?raw';
 import removeSvg from '@material-symbols/svg-700/outlined/remove.svg?raw';
 import zoomOutSvg from '@material-symbols/svg-700/outlined/zoom_out.svg?raw';
 import type { Attachment } from '@openkeep/shared';
@@ -26,6 +26,18 @@ const ZOOM_MIN = 1;
 const ZOOM_MAX = 5;
 const ZOOM_STEP = 1.25;
 
+/**
+ * The control that opened the viewer. Keep hands the focus back to the
+ * picture when the viewer closes; the note under the veil is inert until then.
+ */
+let opener: HTMLElement | null = null;
+export function rememberViewerOpener(element: HTMLElement | null) {
+  opener = element;
+}
+
+/** Keep's chrome over the veil: light glyphs at 87%, dimmed to 47% when they cannot act. */
+const GLYPH = 'text-[rgb(227_227_227/0.87)] disabled:text-[rgb(227_227_227/0.47)]';
+
 /** Route-driven: mounted when `?viewer=<attachmentId>` rides along with `?note`. */
 export function PhotoViewer() {
   const search = useSearch({ strict: false }) as { note?: string; viewer?: string };
@@ -34,10 +46,10 @@ export function PhotoViewer() {
 }
 
 /**
- * Keep's picture viewer: one image on a dark screen, the rest of the note's
- * pictures an arrow away, with zoom for the ones whose detail matters. The
- * note editor stands down while this is up (see EditorModal), so closing it
- * lands back on the note it came from.
+ * Keep's picture viewer: one image on a dark veil, the rest of the note's
+ * pictures an arrow away, with zoom for the ones whose detail matters. The note
+ * editor stays painted under the veil, inert (see EditorModal), so closing it
+ * lands back on the note it came from, with the focus on the picture.
  */
 function Viewer({ noteId, attachmentId }: { noteId: string; attachmentId: string }) {
   const { t } = useTranslation('notes');
@@ -52,6 +64,21 @@ function Viewer({ noteId, attachmentId }: { noteId: string; attachmentId: string
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const dragRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // The focus starts on the viewer itself and goes back to the picture that
+  // opened it, once the note under the veil takes it again.
+  useEffect(() => {
+    rootRef.current?.focus();
+    return () => {
+      // Read, not cleared: a development double mount runs this cleanup once
+      // while the opener is still inert, and the real close must find it.
+      const back = opener;
+      requestAnimationFrame(() => {
+        if (back?.isConnected && !back.closest('[inert]')) back.focus();
+      });
+    };
+  }, []);
 
   const close = () =>
     void navigate({
@@ -99,9 +126,23 @@ function Viewer({ noteId, attachmentId }: { noteId: string; attachmentId: string
   };
 
   // Keys reach the viewer wherever the focus sits, the way a full-screen
-  // surface with no fields of its own should behave.
+  // surface with no fields of its own should behave; Tab goes round its own
+  // controls only, the page under the veil being out of reach.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') {
+        const root = rootRef.current;
+        const stops = root ? [...root.querySelectorAll<HTMLElement>('button:not(:disabled)')] : [];
+        const first = stops[0];
+        const last = stops[stops.length - 1];
+        if (!root || !first || !last) return;
+        const at = document.activeElement;
+        if (e.shiftKey && (at === first || at === root || !root.contains(at))) last.focus();
+        else if (!e.shiftKey && (at === last || !root.contains(at))) first.focus();
+        else return;
+        e.preventDefault();
+        return;
+      }
       if (e.key === 'Escape') close();
       else if (e.key === 'ArrowRight') step(1);
       else if (e.key === 'ArrowLeft') step(-1);
@@ -138,20 +179,16 @@ function Viewer({ noteId, attachmentId }: { noteId: string; attachmentId: string
       resetScroll: false,
     });
 
-  const barButton = (
-    svg: string,
-    label: string,
-    onClick: () => void,
-    disabled = false,
-    size = 48,
-  ) => (
+  /** Keep's bar and zoom buttons: 40px, a light glyph, a faint disc under the pointer. */
+  const barButton = (svg: string, label: string, onClick: () => void, disabled = false) => (
     <IconButton
       svg={svg}
       label={label}
-      size={size}
+      size={40}
       iconSize={24}
       disabled={disabled}
-      className="text-white hover:bg-white/15 focus-visible:bg-white/15 disabled:opacity-40"
+      bare
+      className={`inline-flex flex-none items-center justify-center rounded-full hover:bg-[rgb(227_227_227/0.12)] focus-visible:bg-[rgb(227_227_227/0.12)] focus-visible:outline-2 focus-visible:outline-white disabled:hover:bg-transparent ${GLYPH}`}
       onClick={onClick}
     />
   );
@@ -167,14 +204,20 @@ function Viewer({ noteId, attachmentId }: { noteId: string; attachmentId: string
     />
   );
 
+  const title = note.title || t('photoNote');
+
   return (
     /* biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes, and it is bound above */
     <div
+      ref={rootRef}
       role="dialog"
       aria-modal="true"
       // Keep announces the surface, not the note; the title is on screen anyway.
+      // Keep's viewer speaks English in every language, and so does this one.
       aria-label={t('viewerShowing')}
-      className="fixed inset-0 z-[70] bg-black/[.83]"
+      tabIndex={-1}
+      // Keep's veil: #1e1f20 at 92%, with the note it came from still under it.
+      className="fixed inset-0 z-[70] bg-[rgb(30_31_32/0.92)] outline-none"
       onClick={(e) => {
         if (e.target === e.currentTarget) close();
       }}
@@ -223,36 +266,30 @@ function Viewer({ noteId, attachmentId }: { noteId: string; attachmentId: string
       {index > 0 && arrow(chevronLeftSvg, t('previousImage'), 'left', -1)}
       {index < images.length - 1 && arrow(chevronRightSvg, t('nextImage'), 'right', 1)}
 
-      <header className="pointer-events-none absolute inset-x-0 top-0 flex h-16 items-center gap-2 pr-2.5 pl-3 text-white">
-        <div className="pointer-events-auto">{barButton(closeSvg, t('common:close'), close)}</div>
-        <span className="pointer-events-none flex h-5 w-5 flex-none items-center justify-center rounded-[3px] bg-[#e94235] text-white">
-          <Icon svg={imageSvg} size={16} label={t('imageIcon')} />
+      {/* Keep's bar, measured at 1440×900: × at (16,12), the picture glyph at
+          (67,23), the title at x=96, Print and the pen 8px apart, 16px in. */}
+      <header className="pointer-events-none absolute inset-x-0 top-0 h-16">
+        <div className="pointer-events-auto absolute top-3 left-4">
+          {barButton(closeSvg, t('viewerClose'), close)}
+        </div>
+        {/* Keep's picture glyph: white hills on a red tile. */}
+        <span className="absolute top-[23px] left-[67px] flex h-[18px] w-[18px] items-end justify-center rounded-[2px] bg-[#fc413d] text-white">
+          <Icon svg={landscapeSvg} size={14} label={t('imageIcon')} />
         </span>
-        <span className="min-w-0 truncate font-display text-base">
-          {note.title || t('photoNote')}
+        <span className="absolute top-5 right-28 left-24 truncate font-display font-medium text-[rgb(196_199_197)] text-base leading-6">
+          {title}
         </span>
-        <div className="pointer-events-auto ml-auto flex items-center gap-0.5">
-          {barButton(printSvg, t('editor:print'), print)}
-          {canEditContent(note) && barButton(drawSvg, t('drawing:editDrawing'), draw)}
+        <div className="pointer-events-auto absolute top-3 right-4 flex items-center gap-2">
+          {barButton(printSvg, t('viewerPrint'), print)}
+          {canEditContent(note) && barButton(inkPenSvg, t('viewerEditDrawing'), draw)}
         </div>
       </header>
 
+      {/* Keep's zoom pill: 124×44, 16px above the bottom edge. */}
       <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center rounded-full bg-[#0b0b0b] p-0.5">
-        {barButton(
-          removeSvg,
-          t('drawing:zoomOut'),
-          () => zoomBy(1 / ZOOM_STEP),
-          zoom <= ZOOM_MIN,
-          40,
-        )}
-        {barButton(
-          zoomOutSvg,
-          t('drawing:fitToScreen'),
-          fitToScreen,
-          zoom === 1 && pan.x === 0,
-          40,
-        )}
-        {barButton(addSvg, t('drawing:zoomIn'), () => zoomBy(ZOOM_STEP), zoom >= ZOOM_MAX, 40)}
+        {barButton(removeSvg, t('viewerZoomOut'), () => zoomBy(1 / ZOOM_STEP), zoom <= ZOOM_MIN)}
+        {barButton(zoomOutSvg, t('resetZoom'), fitToScreen, zoom === 1 && pan.x === 0)}
+        {barButton(addSvg, t('viewerZoomIn'), () => zoomBy(ZOOM_STEP), zoom >= ZOOM_MAX)}
       </div>
     </div>
   );

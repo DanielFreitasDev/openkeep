@@ -269,16 +269,17 @@ export function EditorModal() {
     });
   };
 
-  // While a full-screen surface is up — the drawing editor, or a picture
-  // opened on its own — the note editor stands down: its modal focus trap
-  // would swallow their pointer events.
-  if (!noteId || search.drawing || search.viewer) return null;
+  // The drawing editor covers the whole window, so the note editor stands
+  // down while it is up. A picture opened on its own leaves the note painted
+  // under its veil, as on Keep, but out of reach (see `covered`).
+  if (!noteId || search.drawing) return null;
   return (
     <EditorDialog
       key={noteId}
       noteId={noteId}
       isNew={search.new === true}
       autoRecord={search.record === true}
+      covered={Boolean(search.viewer)}
       onClose={close}
     />
   );
@@ -288,11 +289,13 @@ function EditorDialog({
   noteId,
   isNew,
   autoRecord,
+  covered,
   onClose,
 }: {
   noteId: string;
   isNew: boolean;
   autoRecord: boolean;
+  covered: boolean;
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation('editor');
@@ -349,6 +352,7 @@ function EditorDialog({
       note={note}
       isNew={isNew}
       autoRecord={autoRecord}
+      covered={covered}
       onClose={onClose}
       t={t}
       lang={i18n.language}
@@ -361,6 +365,7 @@ function EditorBody({
   note,
   isNew,
   autoRecord,
+  covered,
   onClose,
   t,
   lang,
@@ -369,6 +374,12 @@ function EditorBody({
   note: FullNote;
   isNew: boolean;
   autoRecord: boolean;
+  /**
+   * A picture of the note is open in the viewer, over this editor: the editor
+   * stays painted under the veil, as Keep's does, but inert — no focus, no
+   * pointer, no dismissal — until the viewer hands it back.
+   */
+  covered: boolean;
   onClose: () => void;
   t: (k: string, o?: Record<string, unknown>) => string;
   lang: string;
@@ -1367,19 +1378,31 @@ function EditorBody({
       // Focus is trapped, but the page lock is Keep's own (below): Base UI's
       // keeps the scrollbar's gutter, Keep lets the scrollbar go. Without this
       // Base UI also locks the page, saves the editor's lock as the page's
-      // own, and restores it on close (the board then cannot scroll).
-      modal="trap-focus"
+      // own, and restores it on close (the board then cannot scroll). Under
+      // the viewer the trap lets go, or it would pull the focus back in.
+      modal={covered ? false : 'trap-focus'}
       onOpenChange={(open) => {
-        if (!open) flushAndClose();
+        // A press on the viewer is outside this popup, but it is not a way out
+        // of the note.
+        if (!open && !covered) flushAndClose();
       }}
     >
       <Dialog.Portal>
         <Dialog.Backdrop
           ref={backdropRef}
-          className="editor-scrim fixed inset-0 z-40 bg-(--k-editor-scrim) max-md:hidden"
+          inert={covered}
+          // Under the viewer Keep lightens the note's scrim to black at 19%
+          // (#000 at 32% in a layer at 60%), leaving the veil to darken.
+          className={`editor-scrim fixed inset-0 z-40 max-md:hidden ${
+            covered ? 'bg-[rgb(0_0_0/0.192)]' : 'bg-(--k-editor-scrim)'
+          }`}
         />
         <Dialog.Popup
           ref={attachPopup}
+          inert={covered}
+          // `inert` already hides it from assistive technology; said outright
+          // so no tool takes the note for a second dialog under the viewer.
+          aria-hidden={covered || undefined}
           initialFocus={initialFocus}
           aria-label={note.title || t('notePlaceholder')}
           data-note-color={note.color}

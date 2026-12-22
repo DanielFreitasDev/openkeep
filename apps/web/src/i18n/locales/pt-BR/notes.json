@@ -120,9 +120,15 @@
   "transcriptFailed": "Não foi possível iniciar a transcrição",
   "mediaNotStored": "O navegador está sem espaço de armazenamento. Mantenha esta página aberta até voltar a ficar on-line, ou o anexo será perdido.",
   "mediaUploadFailed": "Não foi possível enviar o anexo",
-  "viewerShowing": "Exibindo visualizador.",
-  "imageIcon": "Ícone de imagem",
-  "photoNote": "Nota com foto",
+  "viewerShowing": "Showing viewer.",
+  "imageIcon": "Imagem icon",
+  "photoNote": "Nota de foto",
+  "resetZoom": "Reset zoom",
+  "viewerZoomOut": "Zoom out",
+  "viewerZoomIn": "Zoom in",
+  "viewerEditDrawing": "Edit drawing",
+  "viewerPrint": "Print",
+  "viewerClose": "Close",
   "imageDeleted": "Imagem excluída",
   "drawingDeleted": "Desenho excluído"
 }
