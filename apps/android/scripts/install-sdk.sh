@@ -15,8 +15,8 @@ if [[ ! -x $tool ]]; then
   mv "$sdk/cmdline-tools/cmdline-tools" "$sdk/cmdline-tools/latest"
 fi
 yes | "$tool" --licenses > /dev/null || true
-"$tool" "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0" > /dev/null
+"$tool" "platforms;android-37.1" "build-tools;37.0.0" > /dev/null
 if [[ -n ${GITHUB_ENV:-} ]]; then
   echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
-  echo "$sdk/build-tools/36.0.0" >> "$GITHUB_PATH"
+  echo "$sdk/build-tools/37.0.0" >> "$GITHUB_PATH"
 fi

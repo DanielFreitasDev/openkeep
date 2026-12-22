@@ -29,6 +29,8 @@ class BoardTest {
         var created: JSONObject? = null
         val archived = mutableListOf<String>()
         var chosen by mutableStateOf(emptySet<String>())
+        // The launch lockup hides the search hint for its first 1.5 s; this test is about the board.
+        LaunchLockup.shown = true
         ui.setContent {
             MaterialTheme {
                 Board(

@@ -1,11 +1,12 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 android {
     namespace = "dev.openkeep.android"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     defaultConfig {
         applicationId = "dev.openkeep.android"
         minSdk = 26
@@ -23,7 +24,7 @@ android {
 }
 kotlin { jvmToolchain(21); compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 dependencies {
-    val bom = platform("androidx.compose:compose-bom:2025.06.01")
+    val bom = platform("androidx.compose:compose-bom:2026.12.00")
     implementation(bom)
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.compose.material3:material3")

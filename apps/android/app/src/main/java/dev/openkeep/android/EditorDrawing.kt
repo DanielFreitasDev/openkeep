@@ -177,6 +177,7 @@ internal fun EditorDrawing(
         redo.clear()
     }
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     var sharing by remember { mutableStateOf(false) }
     var actions by remember { mutableStateOf(false) }
@@ -219,7 +220,7 @@ internal fun EditorDrawing(
                 val clip =
                     ClipData.newUri(
                         context.contentResolver,
-                        context.getString(R.string.ed_draw),
+                        resources.getString(R.string.ed_draw),
                         uri,
                     )
                 if (clipboard)

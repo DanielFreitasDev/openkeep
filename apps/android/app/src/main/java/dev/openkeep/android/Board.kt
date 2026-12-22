@@ -383,16 +383,15 @@ fun Board(
 private fun SwipeCard(modifier:Modifier, enabled:Boolean, note:JSONObject,
     archive:(JSONObject)->Unit, content:@Composable () -> Unit) {
     val state=rememberSwipeToDismissBoxState(positionalThreshold={it*.55f})
-    val currentNote by rememberUpdatedState(note)
-    val currentAction by rememberUpdatedState(archive)
-    LaunchedEffect(state.currentValue) {
-        if(state.currentValue!=SwipeToDismissBoxValue.Settled){
-            currentAction(currentNote)
-            state.reset()
-        }
-    }
+    val scope=rememberCoroutineScope()
+    // onDismiss fires once the card has settled off screen. Reacting to currentValue instead
+    // (it flips mid-fling) let the reset race the fling and left the card stuck off screen.
     SwipeToDismissBox(
         state=state, modifier=modifier, gesturesEnabled=enabled, backgroundContent={},
+        onDismiss={
+            archive(note)
+            scope.launch { state.snapTo(SwipeToDismissBoxValue.Settled) }
+        },
     ){content()}
 }
 

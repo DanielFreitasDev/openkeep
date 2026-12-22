@@ -229,6 +229,7 @@ internal fun BoardDrawer(
     // inset pill, icon at 28 dp, text at 68 dp, 14 sp Google Sans Text, hairline dividers).
     val theme=MaterialTheme.colorScheme
     val context=LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val hairline=with(LocalDensity.current){ 1.dp.roundToPx().toDp() }
     ModalDrawerSheet(
         Modifier.width(320.dp),
@@ -295,7 +296,7 @@ internal fun BoardDrawer(
             row(R.string.help_feedback,KeepIcons.help){
                 runCatching {
                     context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                        android.net.Uri.parse(context.getString(R.string.help_url))))
+                        android.net.Uri.parse(resources.getString(R.string.help_url))))
                 }
             }
             divider()

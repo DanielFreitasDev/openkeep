@@ -130,6 +130,7 @@ private fun Workspace(
     logout: () -> Unit,
 ) {
     val c = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current
     var notes by remember { mutableStateOf(emptyList<JSONObject>()) }
@@ -230,12 +231,12 @@ private fun Workspace(
             scope.launch {
                 val result =
                     messages.showSnackbar(
-                        c.getString(
+                        resources.getString(
                             if (action == "trash") R.string.removed
                             else if (old.all { it.optBoolean("archived") }) R.string.unarchived
                             else R.string.archived
                         ),
-                        c.getString(R.string.ed_undo),
+                        resources.getString(R.string.ed_undo),
                         duration = SnackbarDuration.Long,
                     )
                 if (result == SnackbarResult.ActionPerformed)
@@ -455,7 +456,7 @@ private fun Workspace(
                                 note
                                     .optString("title")
                                     .ifBlank { note.plain().take(60) }
-                                    .ifBlank { c.getString(R.string.untitled) },
+                                    .ifBlank { resources.getString(R.string.untitled) },
                                 Modifier.fillMaxWidth()
                                     .clickable { pick(account.key + "/" + note.id) }
                                     .padding(14.dp),
@@ -493,8 +494,9 @@ private fun Workspace(
                     }
                     refresh()
                 } catch (_: Exception) {
-                    messages.showSnackbar(c.getString(R.string.conflict))
+                    messages.showSnackbar(resources.getString(R.string.conflict))
                 }
             }
         }
 }
+

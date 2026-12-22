@@ -4,7 +4,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 version=${1:?Supply the expected release version}
 code=$("$here/version-code.sh" "$version")
 cd "${2:-$here/../../../dist-release}"
-tools="${ANDROID_HOME:?}/build-tools/36.0.0"
+tools="${ANDROID_HOME:?}/build-tools/37.0.0"
 apk=OpenKeep-Android.apk
 [[ $(<"$apk.sha256") == "$(sha256sum "$apk")" ]]
 "$tools/zipalign" -c -P 16 4 "$apk"

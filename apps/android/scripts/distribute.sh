@@ -5,7 +5,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 cd "$here/.."
 version=${1:?Supply the release version}
 code=$("$here/version-code.sh" "$version")
-tools="${ANDROID_HOME:?}/build-tools/36.0.0"
+tools="${ANDROID_HOME:?}/build-tools/37.0.0"
 keys=${OPENKEEP_SIGNING_DIR:-"$HOME/.config/openkeep-android"}
 out="$here/../../../dist-release"
 mkdir -p "$out"

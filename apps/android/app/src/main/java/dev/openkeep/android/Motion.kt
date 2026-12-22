@@ -44,7 +44,7 @@ internal fun Modifier.noteBounds(id: String, shape: Shape): Modifier {
             exit = fadeOut(tween(ms / 2, easing = EmphasizedEasing)),
             boundsTransform = { _, _ -> tween(ms, easing = EmphasizedEasing) },
             // Keep scales a full-size editor (and card) instead of reflowing it in flight.
-            resizeMode = SharedTransitionScope.ResizeMode.ScaleToBounds(
+            resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(
                 androidx.compose.ui.layout.ContentScale.FillWidth, androidx.compose.ui.Alignment.TopCenter),
             clipInOverlayDuringTransition = OverlayClip(shape),
         )

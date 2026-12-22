@@ -46,6 +46,7 @@ fun Options(
     runRemote: (() -> Unit) -> Unit,
 ) {
     val c = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val permission =
         androidx.activity.compose.rememberLauncherForActivityResult(
             androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
@@ -408,7 +409,7 @@ fun Options(
                             Icon(KeepIcons.schedule, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(
                                 if (label == 0) stringResource(R.string.rem_next_day,
-                                    at.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault())
+                                    at.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, androidx.compose.ui.platform.LocalConfiguration.current.locales[0])
                                         .replaceFirstChar { it.titlecase() })
                                 else stringResource(label),
                                 Modifier.weight(1f), style = keepStyle(16f), color = MaterialTheme.colorScheme.onSurface)
@@ -666,7 +667,7 @@ fun Options(
                             option(R.string.help_feedback) {
                                 runCatching {
                                     c.startActivity(Intent(Intent.ACTION_VIEW,
-                                        android.net.Uri.parse(c.getString(R.string.help_url))))
+                                        android.net.Uri.parse(resources.getString(R.string.help_url))))
                                 }
                                 dismiss()
                             }
