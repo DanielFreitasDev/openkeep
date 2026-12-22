@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
+import { drawStroke } from './drawing-helpers.js';
 import { cardByTitle, composeNote, openNoteCard, signUpFreshUser } from './helpers.js';
 
 /**
@@ -81,6 +82,19 @@ test("Keep's More menu offers Grab image text only for a note with a picture, in
   ]);
 });
 
+test('a note with only a drawing offers Grab image text too, as Keep does', async ({ page }) => {
+  await composeNote(page, { title: 'Sketch', body: '' });
+  await openNoteCard(page, 'Sketch');
+  await (await openMore(page)).getByRole('menuitem', { name: 'Add drawing' }).click();
+  await drawStroke(page);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(
+    page.getByRole('dialog').getByRole('button', { name: 'Edit drawing' }),
+  ).toBeVisible();
+  const menu = await openMore(page);
+  await expect(menu.getByRole('menuitem', { name: 'Grab image text' })).toBeVisible();
+});
+
 test('grabs the text to the end of the note, announces it, raises the undo tip, and undo takes it back', async ({
   page,
 }) => {
@@ -96,15 +110,15 @@ test('grabs the text to the end of the note, announces it, raises the undo tip, 
   // One paragraph per line read, after what was already there.
   const paragraphs = body(page).locator('p');
   await expect(paragraphs).toHaveText(['Shopping', ...LINES]);
+  // Keep says it twice: a snackbar for the eye, then "New text appended".
+  await expect(page.locator('output').getByText('Image text grabbed')).toBeVisible();
   const live = page.getByRole('dialog').locator('[aria-live="polite"].sr-only');
-  await expect(live).toContainText('Image text grabbed');
-  await expect(live).toContainText('New text added to the end');
-  await expect(live.locator('p')).toHaveText(['Image text grabbed', 'New text added to the end']);
+  await expect(live.locator('p')).toHaveText(['Image text grabbed', 'New text appended']);
 
-  // Keep's one-time band follows, under the bar.
+  // Keep's one-time band follows, under the bar ("Ctrl+Z", ⌘ on a Mac).
   const tip = page
     .getByRole('dialog')
-    .getByText('You can undo and redo changes with Ctrl + Z and Ctrl + Y.');
+    .getByText('You can undo and redo changes with Ctrl+Z and Ctrl+Y.');
   await expect(tip).toBeVisible();
 
   // The words went through the normal edit path: saved to the server …
@@ -143,21 +157,66 @@ test('an empty note becomes the lines, with no blank paragraph in front', async 
   await expect(body(page).locator('p')).toHaveText(LINES);
 });
 
-test('a picture without text says so and changes nothing', async ({ page }) => {
+const CANT_GRAB = 'Can’t grab image text. Try again later.';
+
+test('a picture without text gets Keep’s message and changes nothing', async ({ page }) => {
   await composeNote(page, { title: 'Blank picture', body: 'Keep me' });
   await openNoteCard(page, 'Blank picture');
   await attachImage(page, 'no-text.png');
   await (await openMore(page)).getByRole('menuitem', { name: 'Grab image text' }).click();
-  // The snackbar for the eye, the note's own live region for a screen reader
-  // (the modal hides everything outside it from assistive technology).
-  await expect(page.locator('output').getByText('No text found in the image')).toBeVisible();
+  // Keep's snackbar for the eye, the note's own live region for a screen
+  // reader (the modal hides everything outside it from assistive technology).
+  await expect(page.locator('output').getByText(CANT_GRAB)).toBeVisible();
   await expect(page.getByRole('dialog').locator('[aria-live="polite"].sr-only')).toHaveText(
-    'No text found in the image',
+    CANT_GRAB,
   );
   await expect(body(page).locator('p')).toHaveText(['Keep me']);
   await expect(
-    page.getByRole('dialog').getByText('You can undo and redo changes with Ctrl + Z and Ctrl + Y.'),
+    page.getByRole('dialog').getByText('You can undo and redo changes with Ctrl+Z and Ctrl+Y.'),
   ).toHaveCount(0);
+});
+
+test('one picture without text stops the whole grab, as on Keep', async ({ page }) => {
+  await composeNote(page, { title: 'Two pictures', body: 'Keep me' });
+  await openNoteCard(page, 'Two pictures');
+  await attachImage(page, 'ocr-search.png');
+  await attachImage(page, 'no-text.png');
+  await (await openMore(page)).getByRole('menuitem', { name: 'Grab image text' }).click();
+  await expect(page.locator('output').getByText(CANT_GRAB)).toBeVisible();
+  await expect(body(page).locator('p')).toHaveText(['Keep me']);
+});
+
+test('offline, the words already read come from the device, as on Keep', async ({
+  context,
+  page,
+}) => {
+  await composeNote(page, { title: 'Read already', body: 'Shelf' });
+  await openNoteCard(page, 'Read already');
+  await attachImage(page, 'ocr-search.png');
+  // The background read lands on this device before the network goes.
+  await expect
+    .poll(
+      async () => {
+        const notes = (await (await context.request.get('/api/notes')).json()) as {
+          title: string;
+          attachments: { textStatus: string | null }[];
+        }[];
+        return notes.find((n) => n.title === 'Read already')?.attachments[0]?.textStatus;
+      },
+      { timeout: 20_000 },
+    )
+    .toBe('done');
+  // A fresh board brings the read text in with the notes.
+  await page.goto('/');
+  await openNoteCard(page, 'Read already');
+  await context.setOffline(true);
+  try {
+    await (await openMore(page)).getByRole('menuitem', { name: 'Grab image text' }).click();
+    await expect(body(page).locator('p')).toHaveText(['Shelf', 'Xilofone azulado', 'Quiabo 2026']);
+    await expect(page.locator('output').getByText('Image text grabbed')).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
 });
 
 test('search finds a note by a word that only its picture holds, until the picture goes', async ({
@@ -225,6 +284,6 @@ test('an engine failure says so and leaves the note alone', async ({ page }) => 
     }),
   );
   await (await openMore(page)).getByRole('menuitem', { name: 'Grab image text' }).click();
-  await expect(page.locator('output').getByText("Couldn't grab the image text")).toBeVisible();
+  await expect(page.locator('output').getByText(CANT_GRAB)).toBeVisible();
   await expect(body(page).locator('p')).toHaveText(['Untouched']);
 });

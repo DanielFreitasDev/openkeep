@@ -63,6 +63,7 @@ import { useNoteMutations } from '../../hooks/use-note-mutations.js';
 import { useNotesCorpus } from '../../hooks/use-notes-corpus.js';
 import { usePrintNote } from '../../hooks/use-print-note.js';
 import { useProtectionMutations, useRevealed } from '../../hooks/use-protection.js';
+import { ApiError } from '../../lib/api.js';
 import { grabImageTextApi } from '../../lib/attachments-api.js';
 import { countBody, countedText, isNearBodyLimit } from '../../lib/body-count.js';
 import { formatCreatedTooltip, formatEdited } from '../../lib/dates.js';
@@ -74,7 +75,7 @@ import { currentNoteId } from '../../lib/keep-history.js';
 import { isKeepCompact, isPhoneLayout } from '../../lib/layout.js';
 import { noteMutationKeys, noteWritesSettled } from '../../lib/note-mutation-defaults.js';
 import { canEditContent, isViewer } from '../../lib/note-permissions.js';
-import { removeNote } from '../../lib/note-selectors.js';
+import { removeNote, selectImageStack } from '../../lib/note-selectors.js';
 import { deleteNoteForever, notesQuery, trashNote } from '../../lib/notes-api.js';
 import { metaQuery, settingsQuery } from '../../lib/queries.js';
 import { scrollbarGutter } from '../../lib/scrollbar.js';
@@ -244,6 +245,9 @@ function MobileAction({
     </button>
   );
 }
+
+/** How long Keep leaves a "Grab image text" message up (measured: about ten seconds). */
+const GRAB_MESSAGE_MS = 10_000;
 
 /** Route-driven editor: open when ?note=<id> is present on any shell route. */
 export function EditorModal() {
@@ -870,15 +874,15 @@ function EditorBody({
    * Keep's "Grab image text": the words of the note's pictures go to the END
    * of the note, one paragraph per line read (one item per line in a list),
    * through the same edit path as typing — so they save, sync, land in the
-   * version history and come back out with Ctrl+Z. Offered only where this
-   * instance runs an OCR engine and the note has a picture to read.
+   * version history and come back out with Ctrl+Z. Offered on a note with a
+   * picture or a drawing, where this instance runs an OCR engine.
    */
   const { data: meta } = useQuery(metaQuery);
   const canGrabImageText =
     canEdit &&
     !trashed &&
     meta?.media.ocr === true &&
-    note.attachments.some((a) => a.kind === 'image');
+    note.attachments.some((a) => a.kind === 'image' || a.kind === 'drawing');
   /** Screen-reader announcements (Keep says two things, one after the other). */
   const [announcements, setAnnouncements] = useState<{ id: number; text: string }[]>([]);
   const announceSeq = useRef(0);
@@ -901,23 +905,45 @@ function EditorBody({
   /** Set once text has been grabbed into this note: Keep's undo/redo tip follows it. */
   const [undoTipArmed, setUndoTipArmed] = useState(false);
   const grabbingRef = useRef(false);
+  /**
+   * The words of each picture: from the server, or — with no connection —
+   * from what this device already holds, the way Keep grabs offline from the
+   * text it has already read. Null when they cannot be had.
+   */
+  const readPictureTexts = async (): Promise<string[] | null> => {
+    try {
+      const { images } = await grabImageTextApi(note.id);
+      return images.map((image) => image.text);
+    } catch (err) {
+      if (err instanceof ApiError) return null;
+      const pictures = selectImageStack(note.attachments);
+      if (pictures.some((a) => a.kind !== 'image' || a.textStatus !== 'done')) return null;
+      return pictures.map((a) => a.text ?? '');
+    }
+  };
+  /** Keep's grab messages are snackbars that stay about ten seconds. */
+  const grabMessage = (text: string) => {
+    show({ message: text, durationMs: GRAB_MESSAGE_MS });
+    // Said twice on purpose: the snackbar is outside the modal dialog, so a
+    // screen reader inside the note only hears its own live region.
+    announce(text);
+  };
   const grabImageText = async () => {
     if (grabbingRef.current) return;
     grabbingRef.current = true;
     try {
-      const { images } = await grabImageTextApi(note.id);
-      const lines = images
-        .flatMap((image) => image.text.split('\n'))
-        .map((line) => line.trim())
-        .filter((line) => line !== '');
-      if (lines.length === 0) {
-        // Said twice on purpose: the snackbar is outside the modal dialog, so
-        // a screen reader inside the note only hears its own live region.
-        show({ message: t('noImageText') });
-        announce(t('noImageText'));
+      const texts = await readPictureTexts();
+      // Keep refuses the whole grab when any picture gives no words, with the
+      // one message it has for a picture it could not read.
+      if (!texts || texts.length === 0 || texts.some((text) => text.trim() === '')) {
+        grabMessage(t('grabImageTextFailed'));
         return;
       }
-      announce(t('imageTextGrabbed'));
+      const lines = texts
+        .flatMap((text) => text.split('\n'))
+        .map((line) => line.trim())
+        .filter((line) => line !== '');
+      grabMessage(t('imageTextGrabbed'));
       if (isList) {
         checklistRef.current?.appendItems(lines);
       } else if (editor) {
@@ -936,9 +962,6 @@ function EditorBody({
       }
       announce(t('newTextAddedToEnd'));
       setUndoTipArmed(true);
-    } catch {
-      show({ message: t('grabImageTextFailed') });
-      announce(t('grabImageTextFailed'));
     } finally {
       grabbingRef.current = false;
     }
