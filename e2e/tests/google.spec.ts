@@ -42,7 +42,8 @@ async function setUp(context: BrowserContext, page: Page): Promise<string> {
       headers: { location: `${fake.origin}${url.pathname}${url.search}` },
     });
   });
-  await page.route('https://docs.google.com/**', (route) =>
+  // On the context: "Open Doc" opens a tab of its own, which `page.route` never sees.
+  await context.route('https://docs.google.com/**', (route) =>
     route.fulfill({ contentType: 'text/html', body: '<title>Google Docs</title>' }),
   );
   return email;
