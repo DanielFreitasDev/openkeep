@@ -96,11 +96,11 @@ internal fun SearchHeader(
         Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(56.dp, 64.dp).clickable(role = Role.Button, onClick = back),
                 contentAlignment = Alignment.Center) {
-                Icon(KeepIcons.arrowBack, stringResource(R.string.ed_back), tint = theme.onSurfaceVariant)
+                Icon(KeepIcons.arrowBack, stringResource(R.string.a11y_navigate_up), tint = theme.onSurfaceVariant)
             }
             BasicTextField(
                 query, change,
-                Modifier.weight(1f).focusRequester(focus).semantics { contentDescription = hint },
+                Modifier.weight(1f).focusRequester(focus),
                 singleLine = true,
                 textStyle = KeepType.search.copy(color = theme.onSurface),
                 cursorBrush = SolidColor(theme.primary),
@@ -171,8 +171,9 @@ internal fun SearchCategories(
     @Composable
     fun tile(label: String, key: String, icon: ImageVector? = null, color: Color? = null, caption: Boolean = true) {
         Column(
-            Modifier.width(88.dp).height(93.dp).clickable(role = Role.Button) { pick(key) }
+            Modifier.width(88.dp).height(93.dp)
                 .semantics(mergeDescendants = true) { if (!caption) contentDescription = label }
+                .clickable(role = Role.Button) { pick(key) }
                 .padding(top = if (caption) 2.dp else 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -232,7 +233,7 @@ internal fun SearchCategories(
             val names = stringArrayResource(R.array.color_names)
             val swatches = colors.withIndex().filter { it.value in usedColors }.map { (index, color) ->
                 val swatch: @Composable () -> Unit = {
-                    tile(names[index], "color:$color",
+                    tile(stringResource(R.string.color_swatch, names[index]), "color:$color",
                         if (index == 0) KeepIcons.formatColorReset else null,
                         color = if (index == 0) theme.surface else noteColor(obj("color" to color)), caption = false)
                 }

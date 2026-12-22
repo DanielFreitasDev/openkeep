@@ -345,7 +345,7 @@ fun Editor(
                                 .padding(start = 4.dp, end = 20.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            EdAction(KeepIcons.arrowBack, R.string.ed_back, action = close)
+                            EdAction(KeepIcons.arrowBack, R.string.a11y_navigate_up, action = close)
                             Spacer(Modifier.weight(1f))
                             ToolAction(
                                 if (pinned) KeepIcons.pinned else KeepIcons.pin,
@@ -508,7 +508,7 @@ fun Editor(
                                 ToolAction(KeepIcons.palette, R.string.ed_color, available, action = palette)
                                 ToolAction(
                                     KeepIcons.textFormat,
-                                    R.string.ed_format,
+                                    if (format) R.string.a11y_hide_formatting else R.string.a11y_show_formatting,
                                     canEdit && draft.active?.rich == true,
                                 ) {
                                     format = true
@@ -531,7 +531,7 @@ fun Editor(
                                         draft.step(false)
                                     }
                                 }
-                                ToolAction(KeepIcons.moreVert, R.string.ed_more, true, ToolShape.More, action = more)
+                                ToolAction(KeepIcons.moreVert, R.string.a11y_action, true, ToolShape.More, action = more)
                             }
                         }
                     }

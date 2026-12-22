@@ -60,7 +60,7 @@ internal fun BoardHeader(
         ) {
             Box(Modifier.size(56.dp).clickable(role = Role.Button, onClick = drawer)
                 .semantics { contentDescription = "" }, contentAlignment = Alignment.Center) {
-                Icon(KeepIcons.menu, stringResource(R.string.menu), tint = theme.onSurfaceVariant)
+                Icon(KeepIcons.menu, stringResource(R.string.a11y_drawer_open), tint = theme.onSurfaceVariant)
             }
             Text(title, Modifier.weight(1f).padding(start = 4.dp), maxLines = 1,
                 overflow = TextOverflow.Ellipsis, style = keepStyle(17.5f, display = true),
@@ -90,7 +90,7 @@ internal fun BoardHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Action(KeepIcons.menu, R.string.menu, drawer)
+        Action(KeepIcons.menu, R.string.a11y_drawer_open, drawer)
         val hint = stringResource(R.string.search)
         run {
             Row(
@@ -151,7 +151,7 @@ internal fun BoardHeader(
                 }
             }
         }
-        val accountLabel = stringResource(R.string.account)
+        val accountLabel = stringResource(R.string.a11y_account)
         IconButton(account, Modifier.semantics { contentDescription = accountLabel }) {
             Box(Modifier.size(32.dp).background(theme.primary, CircleShape)
                 .clearAndSetSemantics { }, contentAlignment=Alignment.Center) {
@@ -177,7 +177,9 @@ private fun GridToggle(layout: BoardLayout, change: (BoardLayout)->Unit) {
             onClick={ change(next) }, onLongClick={expanded=true},
             onLongClickLabel=stringResource(R.string.choose_layout),role=Role.Button,
         ), contentAlignment=Alignment.Center){
-            Icon(next.glyph,stringResource(next.label),tint=MaterialTheme.colorScheme.onSurfaceVariant)
+            // Keep names the toggle by the layout it switches to, in its own words.
+            Icon(next.glyph,stringResource(if(next==BoardLayout.List) R.string.a11y_single_column else R.string.a11y_multi_column),
+                tint=MaterialTheme.colorScheme.onSurfaceVariant)
         }
         DropdownMenu(expanded,{expanded=false}) {
             BoardLayout.entries.forEach { item ->

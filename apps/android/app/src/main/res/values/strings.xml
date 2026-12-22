@@ -178,4 +178,14 @@
     <string name="new_audio_note">New audio note</string>
     <string name="new_list_note">New list</string>
     <string name="new_text_note">New text note</string>
+    <!-- Spoken labels, verbatim from Keep 5.26 (and its pt-BR strings). -->
+    <string name="a11y_account">Account and settings.</string>
+    <string name="a11y_drawer_open">Open navigation drawer</string>
+    <string name="a11y_single_column">Single-column view</string>
+    <string name="a11y_multi_column">Multi-column view</string>
+    <string name="a11y_navigate_up">Navigate up</string>
+    <string name="a11y_action">Action</string>
+    <string name="a11y_show_formatting">Show formatting controls</string>
+    <string name="a11y_hide_formatting">Hide formatting controls</string>
+    <string name="color_swatch">Color %s</string>
 </resources>

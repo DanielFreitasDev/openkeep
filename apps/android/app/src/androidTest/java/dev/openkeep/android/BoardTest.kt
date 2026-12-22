@@ -62,13 +62,13 @@ class BoardTest {
         ui.onNodeWithText(c.getString(R.string.search_lists)).performClick()
         ui.onNodeWithText("Blue hour").assertDoesNotExist()
         ui.onNodeWithText("Lemon cake").assertIsDisplayed()
-        ui.onNodeWithContentDescription(c.getString(R.string.ed_back)).performClick()
+        ui.onNodeWithContentDescription(c.getString(R.string.a11y_navigate_up)).performClick()
 
         ui.onNodeWithText(c.getString(R.string.search)).performClick()
         ui.onNode(hasSetTextAction()).performTextInput("Lemon")
         ui.onNodeWithText("Blue hour").assertDoesNotExist()
         ui.onNodeWithText("Lemon cake").assertIsDisplayed()
-        ui.onNodeWithContentDescription(c.getString(R.string.ed_back)).performClick()
+        ui.onNodeWithContentDescription(c.getString(R.string.a11y_navigate_up)).performClick()
         ui.onNodeWithText("Lemon cake").performTouchInput { swipeLeft() }
         ui.runOnIdle { Assert.assertEquals(listOf(notes.last().id), archived) }
 
