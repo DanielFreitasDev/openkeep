@@ -252,7 +252,7 @@ fun Board(
 ,
                                         Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp, end = 50.dp).semantics {heading()},
                                         style = KeepType.section,
-                                        color = theme.onSurfaceVariant,
+                                        color = theme.onSurface,
                                     )
                                 }
                             items(group, key = { it.id }) { n ->

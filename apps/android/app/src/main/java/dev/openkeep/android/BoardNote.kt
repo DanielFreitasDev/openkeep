@@ -168,7 +168,7 @@ private fun NoteMetadata(tags:List<JSONObject>,voices:Int,people:List<JSONObject
     val dark=theme.surface.luminance()<.5f
     val chipColor=when {
         !colored->theme.surfaceContainerHighest
-        dark->Color.White.copy(alpha=.08f)
+        dark->Color.White.copy(alpha=.145f)
         else->Color.White.copy(alpha=.58f)
     }
     @Composable

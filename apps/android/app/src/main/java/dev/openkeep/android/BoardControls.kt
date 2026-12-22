@@ -81,7 +81,7 @@ internal fun BoardHeader(
         run {
             Row(
                 Modifier.weight(1f).heightIn(min=56.dp)
-                    .clip(CircleShape).background(theme.surface)
+                    .clip(CircleShape).background(theme.surfaceBright)
                     .padding(end=4.dp),
                 verticalAlignment=Alignment.CenterVertically,
             ) {

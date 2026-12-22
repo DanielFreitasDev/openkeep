@@ -994,7 +994,7 @@ private fun EditorChip(
     val fill =
         when {
             !colored -> colors.surfaceContainerHighest
-            colors.surface.luminance() < .5f -> Color.White.copy(alpha = .08f)
+            colors.surface.luminance() < .5f -> Color.White.copy(alpha = .145f)
             else -> Color.White.copy(alpha = .58f)
         }
     Box(
