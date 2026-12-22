@@ -12,7 +12,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material.icons.outlined.*
@@ -343,16 +346,13 @@ fun Editor(
                                 .padding(start = 4.dp, end = 20.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            EdAction(
-                                Icons.AutoMirrored.Outlined.ArrowBack,
-                                R.string.ed_back,
-                                action = close,
-                            )
+                            EdAction(KeepIcons.arrowBack, R.string.ed_back, action = close)
                             Spacer(Modifier.weight(1f))
                             ToolAction(
-                                if (pinned) R.drawable.editor_pinned else R.drawable.editor_pin,
+                                if (pinned) KeepIcons.pinned else KeepIcons.pin,
                                 if (pinned) R.string.ed_unpin else R.string.ed_pin,
                                 available,
+                                ToolShape.Header,
                             ) {
                                 draft.update(false) {
                                     put("pinned", !pinned)
@@ -360,22 +360,17 @@ fun Editor(
                                 }
                             }
                             ToolAction(
-                                BoardIcons.addReminder,
+                                KeepIcons.addAlert,
                                 R.string.ed_reminder,
                                 available,
+                                ToolShape.Header,
                                 reminder,
                             )
                             ToolAction(
-                                Icons.Outlined.PersonAdd,
-                                R.string.collab,
-                                available && !n.optBoolean("locked"),
-                            ) {
-                                openMenu("collab")
-                            }
-                            ToolAction(
-                                if (archived) BoardIcons.unarchive else BoardIcons.archive,
+                                if (archived) KeepIcons.unarchive else KeepIcons.archive,
                                 if (archived) R.string.ed_unarchive else R.string.ed_archive,
                                 available,
+                                ToolShape.Header,
                             ) {
                                 draft.update(false) {
                                     put("archived", !archived)
@@ -418,7 +413,7 @@ fun Editor(
                                     .heightIn(min = 48.dp)
                             Row(
                                 Modifier.fillMaxWidth()
-                                    .padding(start = 20.dp, end = 6.dp, top = 12.dp)
+                                    .padding(start = 20.dp, end = 6.dp, top = 22.67.dp)
                             ) {
                                 EditField(
                                     title,
@@ -463,7 +458,7 @@ fun Editor(
                                             body,
                                             R.string.ed_note,
                                             canEdit,
-                                            fields,
+                                            fields.padding(top = 10.67.dp),
                                             !complex,
                                             fresh,
                                             active = { draft.active = it },
@@ -495,43 +490,36 @@ fun Editor(
                             if (format && canEdit) {
                                 FormattingBar(draft.active) { format = false }
                             } else {
-                                ToolAction(Icons.Outlined.Add, R.string.ed_add, canEdit) {
+                                ToolAction(KeepIcons.addBox, R.string.ed_add, canEdit) {
                                     add = true
                                 }
+                                ToolAction(KeepIcons.palette, R.string.ed_color, available, action = palette)
                                 ToolAction(
-                                    Icons.Outlined.Palette,
-                                    R.string.ed_color,
-                                    available,
-                                    palette,
-                                )
-                                ToolAction(
-                                    R.drawable.editor_normal,
+                                    KeepIcons.textFormat,
                                     R.string.ed_format,
                                     canEdit && draft.active?.rich == true,
                                 ) {
                                     format = true
                                 }
                                 Spacer(Modifier.weight(1f))
-                                ToolAction(
-                                    R.drawable.editor_undo,
-                                    R.string.ed_undo,
-                                    canEdit && draft.undo.isNotEmpty(),
-                                ) {
-                                    draft.step(true)
+                                // The reference shows undo and redo only once the note was edited.
+                                if (draft.undo.isNotEmpty() || draft.redo.isNotEmpty()) {
+                                    ToolAction(
+                                        KeepIcons.undo,
+                                        R.string.ed_undo,
+                                        canEdit && draft.undo.isNotEmpty(),
+                                    ) {
+                                        draft.step(true)
+                                    }
+                                    ToolAction(
+                                        KeepIcons.redo,
+                                        R.string.ed_redo,
+                                        canEdit && draft.redo.isNotEmpty(),
+                                    ) {
+                                        draft.step(false)
+                                    }
                                 }
-                                ToolAction(
-                                    R.drawable.editor_redo,
-                                    R.string.ed_redo,
-                                    canEdit && draft.redo.isNotEmpty(),
-                                ) {
-                                    draft.step(false)
-                                }
-                                ToolAction(
-                                    Icons.Outlined.MoreVert,
-                                    R.string.ed_more,
-                                    true,
-                                    action = more,
-                                )
+                                ToolAction(KeepIcons.moreVert, R.string.ed_more, true, ToolShape.More, action = more)
                             }
                         }
                     }
@@ -574,31 +562,64 @@ private fun editorButtonColor(note: JSONObject): Color {
     }
 }
 
+/** Tonal button shapes measured on the reference editor (inside a 48 dp touch target). */
+internal enum class ToolShape { Header, Round, More }
+
 @Composable
-private fun ToolAction(icon: ImageVector, label: Int, enabled: Boolean, action: () -> Unit) {
-    ToolButton(enabled, action) { Icon(icon, stringResource(label)) }
+private fun ToolAction(
+    icon: ImageVector,
+    label: Int,
+    enabled: Boolean,
+    shape: ToolShape = ToolShape.Round,
+    action: () -> Unit,
+) {
+    ToolButton(enabled, shape, action) { Icon(icon, stringResource(label)) }
 }
 
 @Composable
 private fun ToolAction(icon: Int, label: Int, enabled: Boolean, action: () -> Unit) {
-    ToolButton(enabled, action) { Icon(painterResource(icon), stringResource(label)) }
+    ToolButton(enabled, ToolShape.Round, action) { Icon(painterResource(icon), stringResource(label)) }
 }
 
 @Composable
-private fun ToolButton(enabled: Boolean, action: () -> Unit, icon: @Composable () -> Unit) {
+private fun ToolButton(
+    enabled: Boolean,
+    shape: ToolShape,
+    action: () -> Unit,
+    icon: @Composable () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
-    IconButton(
-        onClick = action,
-        enabled = enabled,
-        colors =
-            IconButtonDefaults.iconButtonColors(
-                containerColor = LocalToolColor.current,
-                contentColor = colors.onSurfaceVariant,
-                disabledContainerColor = colors.onSurface.copy(alpha = .1f),
-                disabledContentColor = colors.onSurface.copy(alpha = .1f),
+    val outline =
+        when (shape) {
+            ToolShape.Header -> RoundedCornerShape(12.dp)
+            else -> CircleShape
+        }
+    val press = remember { MutableInteractionSource() }
+    Box(
+        Modifier.size(48.dp)
+            .clickable(
+                enabled = enabled,
+                role = androidx.compose.ui.semantics.Role.Button,
+                interactionSource = press,
+                indication = null,
+                onClick = action,
             ),
+        contentAlignment = Alignment.Center,
     ) {
-        icon()
+        Box(
+            Modifier.size(if (shape == ToolShape.More) 32.dp else 40.dp, 40.dp)
+                .clip(outline)
+                .background(LocalToolColor.current)
+                .indication(press, ripple()),
+            contentAlignment = Alignment.Center,
+        ) {
+            CompositionLocalProvider(
+                LocalContentColor provides
+                    if (enabled) colors.onSurfaceVariant else colors.onSurfaceVariant.copy(alpha = .38f)
+            ) {
+                icon()
+            }
+        }
     }
 }
 
@@ -616,9 +637,8 @@ private fun EditorMetadata(
     val tags = note.ids()
     if (reminder == null && tags.isEmpty() && members.isEmpty()) return
     FlowRow(
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (!reminder.isNullOrEmpty()) {
             val due =
@@ -628,27 +648,12 @@ private fun EditorMetadata(
                             .format(Instant.parse(reminder))
                     }
                     .getOrDefault(reminder)
-            AssistChip(
-                onClick = { menu("reminder") },
-                enabled = enabled,
-                shape = CircleShape,
-                leadingIcon = {
-                    Icon(BoardIcons.reminders, stringResource(R.string.ed_reminder))
-                },
-                label = { Text(due) },
-                modifier = Modifier.heightIn(min = 40.dp),
-            )
+            EditorChip(due, enabled, KeepIcons.alarm) { menu("reminder") }
         }
         labels
             .filter { it.id in tags }
             .forEach { label ->
-                AssistChip(
-                    onClick = { menu("labels") },
-                    enabled = enabled,
-                    label = { Text(label.getString("name")) },
-                    shape = CircleShape,
-                    modifier = Modifier.heightIn(min = 40.dp),
-                )
+                EditorChip(label.getString("name"), enabled) { menu("labels") }
             }
         for (person in members) {
             val name = person.optString("name").ifBlank { person.optString("email") }
@@ -958,4 +963,33 @@ private fun RowScope.FormattingBar(field: EditorField?, close: () -> Unit) {
             EdAction(Icons.Outlined.Link, R.string.ed_link, enabled) { link = true }
     }
     EdAction(Icons.Outlined.Close, R.string.ed_hide_formatting, action = close)
+}
+
+/** The reference's metadata chip: 32 dp tall, 8 dp corners, 16 dp padding, 14 sp label. */
+@Composable
+private fun EditorChip(
+    text: String,
+    enabled: Boolean,
+    icon: ImageVector? = null,
+    click: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        Modifier.heightIn(min = 48.dp)
+            .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button,
+                onClick = click),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            Modifier.height(32.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(colors.surfaceContainerHighest)
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (icon != null) Icon(icon, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
+            Text(text, style = keepStyle(14f), color = colors.onSurface, maxLines = 1)
+        }
+    }
 }
