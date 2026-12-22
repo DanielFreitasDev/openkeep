@@ -172,7 +172,7 @@ internal fun SearchCategories(
     fun tile(label: String, key: String, icon: ImageVector? = null, color: Color? = null, caption: Boolean = true) {
         Column(
             Modifier.width(88.dp).height(93.dp).clickable(role = Role.Button) { pick(key) }
-                .semantics(mergeDescendants = true) { contentDescription = label }
+                .semantics(mergeDescendants = true) { if (!caption) contentDescription = label }
                 .padding(top = if (caption) 2.dp else 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -185,7 +185,7 @@ internal fun SearchCategories(
                 else if (color == null)
                     Text(label.take(1).uppercase(), style = keepStyle(22f), color = theme.onSecondaryContainer)
             }
-            if (caption) Text(label, Modifier.padding(top = 8.dp).clearAndSetSemantics { }, maxLines = 1,
+            if (caption) Text(label, Modifier.padding(top = 8.dp), maxLines = 1,
                 overflow = TextOverflow.Ellipsis, style = keepStyle(12f, 500), color = theme.onSurface,
                 textAlign = TextAlign.Center)
         }
