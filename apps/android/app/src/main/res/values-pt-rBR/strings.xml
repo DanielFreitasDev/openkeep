@@ -135,4 +135,5 @@
     <string name="no_matching_notes">Nenhuma nota correspondente</string>
     <string name="compact">Compact</string>
     <string name="choose_layout">Escolher layout</string>
+    <string name="help_feedback">Ajuda e Feedback</string>
 </resources>

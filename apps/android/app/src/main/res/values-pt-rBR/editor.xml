@@ -72,7 +72,11 @@
     <string name="ed_preceding">Imagem anterior</string>
     <string name="ed_following">Próxima imagem</string>
     <plurals name="ed_checked_count">
-        <item quantity="one">%d item marcado</item>
-        <item quantity="other">%d itens marcados</item>
+        <item quantity="one">%d item selecionado</item>
+        <item quantity="other">%d itens selecionados</item>
+    </plurals>
+    <plurals name="board_checked_count">
+        <item quantity="one">Mais %d item selecionado</item>
+        <item quantity="other">Mais %d itens selecionados</item>
     </plurals>
 </resources>

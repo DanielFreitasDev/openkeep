@@ -33,17 +33,17 @@ internal fun BoardHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Action(Icons.Outlined.Menu, R.string.menu, drawer)
+        Action(KeepIcons.menu, R.string.menu, drawer)
         val hint = stringResource(R.string.search)
         if (title != null) {
             Text(title, Modifier.weight(1f), maxLines=1, overflow=TextOverflow.Ellipsis,
                 style=MaterialTheme.typography.titleLarge)
-            Action(Icons.Outlined.Search, R.string.search, search)
+            Action(KeepIcons.search, R.string.search, search)
             GridToggle(layout,layoutChange)
         } else {
             Row(
                 Modifier.weight(1f).heightIn(min=56.dp)
-                    .clip(CircleShape).background(theme.surfaceContainerHigh)
+                    .clip(CircleShape).background(theme.surface)
                     .padding(end=4.dp),
                 verticalAlignment=Alignment.CenterVertically,
             ) {
@@ -52,12 +52,12 @@ internal fun BoardHeader(
                         .padding(start=20.dp, top=16.dp,bottom=16.dp),
                     color=theme.onSurfaceVariant,
                     maxLines=1, overflow=TextOverflow.Ellipsis,
-                    style=MaterialTheme.typography.bodyLarge,
+                    style=KeepType.search,
                 )
                 GridToggle(layout,layoutChange)
                 Box {
                     var sorting by remember { mutableStateOf(false) }
-                    Action(BoardIcons.sort, R.string.sort) { sorting=true }
+                    Action(KeepIcons.sort, R.string.sort) { sorting=true }
                     DropdownMenu(sorting, {sorting=false}, Modifier.widthIn(min=224.dp)) {
                         listOf(0 to R.string.manual, 2 to R.string.created, 1 to R.string.edited, 3 to R.string.ed_title)
                             .forEach { (value, name) ->
@@ -93,8 +93,8 @@ internal fun BoardHeader(
 }
 
 internal enum class BoardLayout(val label:Int, val glyph:ImageVector) {
-    Grid(R.string.grid, Icons.Outlined.GridView),
-    List(R.string.list, Icons.Outlined.ViewAgenda),
+    Grid(R.string.grid, KeepIcons.gridView),
+    List(R.string.list, KeepIcons.viewAgenda),
     Compact(R.string.compact, BoardIcons.compact),
 }
 
@@ -160,54 +160,85 @@ internal fun BoardDrawer(
     labels: List<JSONObject>, section: Int, label: String,
     navigate: (Int,String) -> Unit, menu:(String) -> Unit, sync: () -> Unit,
 ) {
+    // Geometry and type measured on the reference drawer (320 dp sheet, 55 dp rows, a 12 dp
+    // inset pill, icon at 28 dp, text at 68 dp, 14 sp Google Sans Text, hairline dividers).
     val theme=MaterialTheme.colorScheme
+    val context=LocalContext.current
     var editing by remember { mutableStateOf(false) }
-    ModalDrawerSheet(Modifier.width(320.dp)) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal=12.dp)) {
-            Text("OpenKeep", Modifier.padding(horizontal=16.dp,vertical=20.dp),
-                style=MaterialTheme.typography.headlineSmall)
+    val hairline=with(LocalDensity.current){ 1.dp.roundToPx().toDp() }
+    ModalDrawerSheet(
+        Modifier.width(320.dp),
+        drawerShape=RoundedCornerShape(topEnd=16.dp,bottomEnd=16.dp),
+        drawerContainerColor=theme.surface,
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            Text("OpenKeep", Modifier.padding(start=20.dp,top=20.dp,bottom=20.dp).height(25.dp),
+                style=keepStyle(20f, display=true), color=theme.onSurfaceVariant)
             @Composable
             fun row(id:Int, icon:ImageVector, tag:JSONObject?=null,
                 click: () -> Unit = {navigate(id,tag?.id.orEmpty())}) {
                 val active=section==id && label==tag?.id.orEmpty()
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min=55.dp).clip(CircleShape)
+                    Modifier.padding(horizontal=12.dp).fillMaxWidth().height(55.dp).clip(CircleShape)
                         .background(if(active) theme.primaryContainer else Color.Transparent)
                         .clickable(role=Role.Button,onClick=click).semantics { selected=active }
-                        .padding(horizontal=16.dp),
+                        .padding(start=16.dp,end=16.dp),
                     horizontalArrangement=Arrangement.spacedBy(16.dp),
                     verticalAlignment=Alignment.CenterVertically,
                 ) {
-                    val ink=if(active) theme.onPrimaryContainer else theme.onSurfaceVariant
+                    val ink=if(active) theme.onPrimaryContainer else theme.onSurface
                     Icon(icon,null,tint=ink)
                     Text(tag?.optString("name") ?: stringResource(id),Modifier.weight(1f),
-                        maxLines=1,overflow=TextOverflow.Ellipsis,color=ink,
-                        style=MaterialTheme.typography.labelLarge)
+                        maxLines=1,overflow=TextOverflow.Ellipsis,color=ink,style=KeepType.drawer)
                 }
             }
-            row(R.string.notes,BoardIcons.bulb)
-            row(R.string.reminders,BoardIcons.reminders)
-            HorizontalDivider(Modifier.padding(vertical=8.dp))
+            @Composable
+            fun divider() = HorizontalDivider(
+                Modifier.padding(start=28.dp,end=28.dp,top=8.dp,bottom=8.dp),hairline,theme.outlineVariant)
+            row(R.string.notes,KeepIcons.lightbulb)
+            row(R.string.reminders,KeepIcons.notifications)
+            divider()
             if(labels.isNotEmpty()) {
-                Row(Modifier.fillMaxWidth().padding(start=16.dp), verticalAlignment=Alignment.CenterVertically){
-                    Text(stringResource(R.string.labels),Modifier.weight(1f),style=MaterialTheme.typography.labelLarge)
-                    TextButton({editing=!editing}){Text(stringResource(if(editing) R.string.ed_close else R.string.edit_labels))}
+                Row(Modifier.fillMaxWidth().height(46.dp).padding(start=28.dp,end=22.dp),
+                    verticalAlignment=Alignment.CenterVertically){
+                    Text(stringResource(R.string.labels),Modifier.weight(1f),style=KeepType.drawer,
+                        color=theme.onSurfaceVariant)
+                    TextButton({editing=!editing},contentPadding=PaddingValues(horizontal=12.dp)){
+                        Text(stringResource(if(editing) R.string.ed_close else R.string.edit_labels),
+                            style=keepStyle(12f),color=theme.onSurfaceVariant)
+                    }
                 }
             }
             labels.forEach { tag ->
-                row(R.string.labels,if(editing) Icons.Outlined.Edit else Icons.AutoMirrored.Outlined.Label,tag) {
+                row(R.string.labels,if(editing) KeepIcons.edit else KeepIcons.label,tag) {
                     if(editing) menu("label/"+tag.id) else navigate(R.string.labels,tag.id)
                 }
             }
-            row(R.string.new_label,Icons.Outlined.Add){menu("newLabel")}
-            HorizontalDivider(Modifier.padding(vertical=8.dp))
-            row(R.string.archive,BoardIcons.archive)
-            row(R.string.trash,BoardIcons.trash)
-            row(R.string.settings,Icons.Outlined.Settings){menu("settings")}
-            HorizontalDivider(Modifier.padding(vertical=8.dp))
-            Text(stringResource(R.string.extras),Modifier.padding(16.dp),style=MaterialTheme.typography.labelLarge)
+            Row(
+                Modifier.padding(horizontal=12.dp).fillMaxWidth().height(55.dp).clip(CircleShape)
+                    .clickable(role=Role.Button){menu("newLabel")}.padding(start=16.dp,end=16.dp),
+                horizontalArrangement=Arrangement.spacedBy(16.dp),
+                verticalAlignment=Alignment.CenterVertically,
+            ) {
+                Icon(KeepIcons.add,null,tint=theme.onSurface)
+                Text(stringResource(R.string.new_label),style=keepStyle(12f,500),color=theme.onSurface)
+            }
+            divider()
+            row(R.string.archive,KeepIcons.archive)
+            row(R.string.trash,KeepIcons.delete)
+            row(R.string.settings,KeepIcons.settings){menu("settings")}
+            row(R.string.help_feedback,KeepIcons.help){
+                runCatching {
+                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse(context.getString(R.string.help_url))))
+                }
+            }
+            divider()
+            Text(stringResource(R.string.extras),Modifier.padding(start=28.dp,top=12.dp,bottom=12.dp),
+                style=KeepType.drawer,color=theme.onSurfaceVariant)
             row(R.string.templates,Icons.Outlined.Description)
-            row(R.string.sync,Icons.Outlined.Refresh,click=sync)
+            row(R.string.sync,KeepIcons.refresh,click=sync)
+            Spacer(Modifier.height(8.dp))
         }
     }
 }
@@ -218,12 +249,12 @@ internal fun BoxScope.CreateMenu(expanded:Boolean, change:(Boolean)->Unit, creat
     val prefs=Account.prefs(LocalContext.current)
     val size by animateDpAsState(if(expanded)56.dp else 80.dp,spring(.8f,380f),label="Create button")
     val turn by animateFloatAsState(if(expanded)135f else 0f,spring(.8f,380f),label="Create icon")
-    val fill by animateColorAsState(if(expanded)theme.primaryContainer else theme.primary,spring(1f,1600f),label="Create color")
+    val fill by animateColorAsState(if(expanded)theme.primary else theme.primaryContainer,spring(1f,1600f),label="Create color")
     val label=stringResource(if(expanded)R.string.ed_close else R.string.create)
     AnimatedVisibility(expanded, enter=fadeIn(),exit=fadeOut()) {
-        Box(Modifier.fillMaxSize().background(theme.scrim.copy(.64f)).clickable { change(false) })
+        Box(Modifier.fillMaxSize().background(theme.scrim.copy(.6f)).clickable { change(false) })
     }
-    Column(Modifier.align(Alignment.BottomEnd).padding(start=16.dp,end=16.dp,bottom=16.dp),
+    Column(Modifier.align(Alignment.BottomEnd).padding(start=16.dp,end=16.dp,bottom=40.dp),
         horizontalAlignment=Alignment.End,
         verticalArrangement=Arrangement.spacedBy(8.dp)) {
         androidx.compose.animation.AnimatedVisibility(expanded,
@@ -235,15 +266,15 @@ internal fun BoxScope.CreateMenu(expanded:Boolean, change:(Boolean)->Unit, creat
                 horizontalAlignment=Alignment.End,
                 verticalArrangement=Arrangement.spacedBy(4.dp)) {
                 listOf(
-                    Triple("image",R.string.image,BoardIcons.image),
-                    Triple("draw",R.string.draw,BoardIcons.draw),
-                    Triple("audio",R.string.audio,BoardIcons.microphone),
-                    Triple("list",R.string.checklist,BoardIcons.checklist),
-                    Triple("text",R.string.text,BoardIcons.text),
+                    Triple("image",R.string.image,KeepIcons.image),
+                    Triple("draw",R.string.draw,KeepIcons.drawing),
+                    Triple("audio",R.string.audio,KeepIcons.audio),
+                    Triple("list",R.string.checklist,KeepIcons.list),
+                    Triple("text",R.string.text,KeepIcons.text),
                 ).forEach { (kind,name,icon) ->
                     Surface(
                         onClick={change(false);create(kind)},
-                        shape=CircleShape, color=theme.primary, contentColor=theme.onPrimary,
+                        shape=CircleShape, color=theme.primaryContainer, contentColor=theme.onPrimaryContainer,
                     ) {
                         Row(Modifier.heightIn(min=56.dp).padding(horizontal=24.dp,vertical=8.dp),
                             verticalAlignment=Alignment.CenterVertically,
@@ -255,7 +286,9 @@ internal fun BoxScope.CreateMenu(expanded:Boolean, change:(Boolean)->Unit, creat
                 }
             }
         }
-        val shape=RoundedCornerShape(if(expanded)50 else 25)
+        val shape=if(expanded) CircleShape else RoundedCornerShape(16.dp)
+        // The button keeps the 80 dp slot and shrinks toward its top end, as in the reference.
+        Box(Modifier.size(80.dp),contentAlignment=Alignment.TopEnd) {
         Box(Modifier.size(size).shadow(if(expanded)0.dp else 6.dp,shape).clip(shape)
             .background(fill).combinedClickable(
                 role=Role.Button,
@@ -268,8 +301,9 @@ internal fun BoxScope.CreateMenu(expanded:Boolean, change:(Boolean)->Unit, creat
                 },
                 onLongClick={change(!expanded)},
             ),contentAlignment=Alignment.Center) {
-            Icon(Icons.Outlined.Add,label,Modifier.size(36.dp).graphicsLayer { rotationZ=turn },
-                tint=if(expanded) theme.onPrimaryContainer else theme.onPrimary)
+            Icon(KeepIcons.create,label,Modifier.size(34.dp).graphicsLayer { rotationZ=turn },
+                tint=if(expanded) theme.onPrimary else theme.onPrimaryContainer)
+        }
         }
     }
 }

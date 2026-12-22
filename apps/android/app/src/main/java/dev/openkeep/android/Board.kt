@@ -151,7 +151,7 @@ fun Board(
             }
         },
     ){
-        Box(Modifier.fillMaxSize().background(theme.surface).safeDrawingPadding()) {
+        Box(Modifier.fillMaxSize().background(theme.surfaceContainer).safeDrawingPadding()) {
             Column {
                 val hidden by remember { derivedStateOf {
                     gridState.canScrollBackward && gridState.lastScrolledForward && gridState.canScrollForward
@@ -233,7 +233,7 @@ fun Board(
                             if (layout==BoardLayout.Grid) StaggeredGridCells.Fixed(maxOf(2, LocalConfiguration.current.screenWidthDp / 185))
                             else StaggeredGridCells.Fixed(1),
                         contentPadding =
-                            PaddingValues(start = edge, end = edge, bottom = 120.dp, top = 12.dp),
+                            PaddingValues(start = edge, end = edge, bottom = 120.dp, top = 6.67.dp),
                         verticalItemSpacing = gap,
                         horizontalArrangement = Arrangement.spacedBy(gap),
                     ) {
@@ -245,9 +245,9 @@ fun Board(
                                                 if (index == 0) R.string.pinned else R.string.others
                                             )
 ,
-                                        Modifier.padding(start = 12.dp, top = if(index==0) 4.dp else 12.dp,end=50.dp).semantics {heading()},
-                                        style = MaterialTheme.typography.labelMedium,
-                                        letterSpacing = 0.1.sp,
+                                        Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp, end = 50.dp).semantics {heading()},
+                                        style = KeepType.section,
+                                        color = theme.onSurfaceVariant,
                                     )
                                 }
                             items(group, key = { it.id }) { n ->

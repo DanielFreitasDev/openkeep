@@ -135,4 +135,6 @@
     <string name="no_matching_notes">No matching notes</string>
     <string name="compact">Compact</string>
     <string name="choose_layout">Choose layout</string>
+    <string name="help_feedback">Help &amp; feedback</string>
+    <string name="help_url" translatable="false">https://github.com/DanielFreitasDev/openkeep#readme</string>
 </resources>

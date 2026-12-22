@@ -135,4 +135,5 @@
     <string name="no_matching_notes">No hay notas que coincidan</string>
     <string name="compact">Compacto</string>
     <string name="choose_layout">Elegir diseño</string>
+    <string name="help_feedback">Ayuda y comentarios</string>
 </resources>
