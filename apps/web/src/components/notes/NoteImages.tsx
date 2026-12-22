@@ -4,6 +4,7 @@ import type { Attachment, FullNote } from '@openkeep/shared';
 import { useNavigate } from '@tanstack/react-router';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import deleteKeepSvg from '../../assets/icons/delete-48.svg?raw';
 import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js';
 import { useExtras } from '../../hooks/use-extras.js';
 import { attachmentFileUrl, attachmentThumbUrl } from '../../lib/attachments-api.js';
@@ -25,6 +26,16 @@ function collageRows(images: Attachment[]): Attachment[][] {
   }
   return rows;
 }
+
+/**
+ * Keep's "Remove image" over a picture in the open note (measured on
+ * keep.google.com): a 30px square with 2px corners, black at 80% with an 18px
+ * white bin, 5px in from the picture's bottom-right corner. It fades in to 75%
+ * while the pointer is on the picture and to full on the control itself,
+ * linearly over 218ms; the keyboard finds it too.
+ */
+export const PICTURE_ACTION =
+  'inline-flex flex-none cursor-pointer items-center justify-center rounded-[2px] bg-black/80 text-white opacity-0 transition-opacity duration-[218ms] ease-linear group-hover/img:opacity-75 hover:opacity-100! focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--primary)';
 
 /**
  * Attachment stack above the title (Keep) — images and drawings. Cards use
@@ -75,6 +86,20 @@ export function NoteImages({
       search: (old: Record<string, unknown>) => ({ ...old, drawing: 'new', photo: att.id }),
       resetScroll: false,
     });
+
+  /**
+   * Keep replaces a photo with the drawing made over it, so removing that
+   * drawing leaves no picture behind. With the extras on, the photo stays
+   * attached underneath and comes back instead.
+   */
+  const removePicture = (att: Attachment) => {
+    const withPhoto = !extras && att.photoAttachmentId ? [att.photoAttachmentId] : [];
+    // Keep says "Image deleted" for a photo (with ink or not), "Drawing deleted" for a drawing.
+    const message = t(
+      att.kind === 'drawing' && !att.photoAttachmentId ? 'drawingDeleted' : 'imageDeleted',
+    );
+    m.removeWithUndo(note.id, [att.id, ...withPhoto], message);
+  };
 
   /** The picture on its own, full screen, with the note's others alongside. */
   const openViewer = (att: Attachment) =>
@@ -144,15 +169,16 @@ export function NoteImages({
         picture(att)
       )}
       {editable && (
-        <div className="absolute right-1 bottom-1 flex gap-1 opacity-0 transition-opacity group-hover/img:opacity-100 has-[:focus-visible]:opacity-100">
+        <div className="absolute right-[5px] bottom-[5px] flex gap-1">
           {/* Keep draws on a photo from the viewer's pen; this shortcut is ours. */}
           {extras && att.kind === 'image' && (
             <IconButton
               svg={drawSvg}
               label={t('drawing:drawOnImage')}
-              size={32}
-              iconSize={16}
-              className="bg-(--scrim) text-white hover:bg-black/70"
+              size={30}
+              iconSize={18}
+              bare
+              className={PICTURE_ACTION}
               onClick={(e) => {
                 e.stopPropagation();
                 drawOnImage(att);
@@ -160,14 +186,15 @@ export function NoteImages({
             />
           )}
           <IconButton
-            svg={closeSvg}
+            svg={deleteKeepSvg}
             label={t('removeImage')}
-            size={32}
-            iconSize={16}
-            className="bg-(--scrim) text-white hover:bg-black/70"
+            size={30}
+            iconSize={18}
+            bare
+            className={PICTURE_ACTION}
             onClick={(e) => {
               e.stopPropagation();
-              m.remove.mutate({ noteId: note.id, attachmentId: att.id });
+              removePicture(att);
             }}
           />
         </div>

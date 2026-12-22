@@ -10,11 +10,39 @@ import {
   uploadDrawingApi,
 } from '../lib/attachments-api.js';
 import { formatBytes } from '../lib/bytes.js';
+import { clientId } from '../lib/client-id.js';
 import { discardMedia, enqueueMedia, isLocalMedia, type MediaKind } from '../lib/media-outbox.js';
 import { mergeNote } from '../lib/note-selectors.js';
 import { notesQuery } from '../lib/notes-api.js';
 import { storageQuery } from '../lib/queries.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
+
+/** How long Keep's "Image deleted" stays up with its Undo (measured: about ten seconds). */
+const PICTURE_UNDO_MS = 10_000;
+
+/**
+ * Pictures removed but not yet deleted on the server: Keep's Undo puts them
+ * back. Module-wide, so closing the note does not lose them; the page going
+ * away sends what is left at once.
+ */
+const pendingRemovals = new Map<number, { ids: string[]; timer: ReturnType<typeof setTimeout> }>();
+let removalSeq = 0;
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => {
+    for (const [seq, pending] of pendingRemovals) {
+      clearTimeout(pending.timer);
+      pendingRemovals.delete(seq);
+      for (const id of pending.ids) {
+        void fetch(`/api/attachments/${id}`, {
+          method: 'DELETE',
+          keepalive: true,
+          credentials: 'same-origin',
+          headers: { 'x-client-id': clientId },
+        }).catch(() => undefined);
+      }
+    }
+  });
+}
 
 export function useAttachmentMutations() {
   const queryClient = useQueryClient();
@@ -133,11 +161,66 @@ export function useAttachmentMutations() {
     onError: () => show({ message: t('common:saveFailed') }),
   });
 
+  /**
+   * Keep's "Remove image": the picture (with the photo a drawing replaced,
+   * when that goes too) leaves the note at once and "Image deleted" offers
+   * Undo for ten seconds, which puts everything back in its place. The server
+   * is told when that time is up.
+   */
+  const removeWithUndo = (noteId: string, ids: string[], message: string) => {
+    const before = queryClient
+      .getQueryData(notesQuery.queryKey)
+      ?.find((n) => n.id === noteId)?.attachments;
+    if (!before) return;
+    const removed = before.filter((a) => ids.includes(a.id));
+    setNote(noteId, (n) => ({ attachments: n.attachments.filter((a) => !ids.includes(a.id)) }));
+    removalSeq += 1;
+    const seq = removalSeq;
+    const commit = () => {
+      const pending = pendingRemovals.get(seq);
+      if (!pending) return;
+      clearTimeout(pending.timer);
+      pendingRemovals.delete(seq);
+      for (const id of ids) remove.mutate({ noteId, attachmentId: id });
+    };
+    const timer = setTimeout(commit, PICTURE_UNDO_MS);
+    pendingRemovals.set(seq, { ids, timer });
+    show({
+      message,
+      actionLabel: t('common:undo'),
+      durationMs: PICTURE_UNDO_MS,
+      // Closed by hand: no Undo coming, so the server hears now.
+      onDismiss: commit,
+      onAction: () => {
+        const pending = pendingRemovals.get(seq);
+        if (!pending) return;
+        clearTimeout(pending.timer);
+        pendingRemovals.delete(seq);
+        // Back where they were, among whatever the note holds now.
+        setNote(noteId, (n) => {
+          const order = before.map((a) => a.id);
+          const merged = [
+            ...n.attachments,
+            ...removed.filter((r) => !n.attachments.some((a) => a.id === r.id)),
+          ];
+          return {
+            attachments: merged.sort((a, b) => {
+              const ia = order.indexOf(a.id);
+              const ib = order.indexOf(b.id);
+              return (ia === -1 ? order.length : ia) - (ib === -1 ? order.length : ib);
+            }),
+          };
+        });
+      },
+    });
+  };
+
   return {
     upload,
     uploadAudio,
     uploadFile,
     remove,
+    removeWithUndo,
     uploadDrawing,
     updateDrawing,
     transcribe,

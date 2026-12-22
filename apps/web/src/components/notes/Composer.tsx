@@ -38,6 +38,7 @@ import brushSvg from '../../assets/icons/brush.svg?raw';
 import checkboxSvg from '../../assets/icons/check-box.svg?raw';
 import uncheckedSvg from '../../assets/icons/check-box-blank.svg?raw';
 import closeSvg from '../../assets/icons/close.svg?raw';
+import deleteKeepSvg from '../../assets/icons/delete-48.svg?raw';
 import dragSvg from '../../assets/icons/drag-handle.svg?raw';
 import imageSvg from '../../assets/icons/image.svg?raw';
 import moreSvg from '../../assets/icons/more-vert.svg?raw';
@@ -96,6 +97,7 @@ import { keepMenuDisabledClass, keepMenuItemClass, keepMenuPopupClass } from '..
 import { AiListForm } from './AiListForm.js';
 import { FormatBar, ItemFormatBar } from './FormatBar.js';
 import { ListIndentTip } from './ListIndentTip.js';
+import { PICTURE_ACTION } from './NoteImages.js';
 import { NotePicker, pickNoteLink } from './NotePicker.js';
 import { PalettePopover } from './PalettePopover.js';
 import { ReminderChip } from './ReminderChip.js';
@@ -1106,13 +1108,15 @@ export function Composer({
                       alt={t('imageAlt', { count: images.length, index: i + 1 })}
                       className="block h-auto w-full"
                     />
-                    <div className="absolute right-1 bottom-1 opacity-0 transition-opacity group-hover/img:opacity-100 has-[:focus-visible]:opacity-100">
+                    {/* The open note's own control (MEDIA-07). */}
+                    <div className="absolute right-[5px] bottom-[5px]">
                       <IconButton
-                        svg={closeSvg}
+                        svg={deleteKeepSvg}
                         label={t('removeImage')}
-                        size={32}
-                        iconSize={16}
-                        className="bg-(--scrim) text-white hover:bg-black/70"
+                        size={30}
+                        iconSize={18}
+                        bare
+                        className={PICTURE_ACTION}
                         onClick={() => removeImage(img.key)}
                       />
                     </div>

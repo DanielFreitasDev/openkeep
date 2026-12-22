@@ -240,31 +240,37 @@ test('DRAW-03: the viewer’s pen reads “Edit drawing” on a drawing too', as
   ).toBeVisible();
 });
 
-test('MEDIA-07: every picture in the editor has "Remove image" at its bottom-right, on hover or focus', async ({
+test('MEDIA-07: every picture in the editor has Keep’s "Remove image" at its bottom-right, on hover or focus', async ({
   context,
   page,
 }) => {
   const dialog = await openNoteWithPictures(context, page);
   const pictures = dialog.locator('img[src*="/api/attachments/"]');
   const remove = dialog.getByRole('button', { name: 'Remove image' });
-  // The disc sits in a wrapper that fades in; the wrapper carries the opacity.
-  const shownOf = (i: 'first' | 'last') => remove[i]().locator('xpath=..');
 
-  // Quiet until the pointer or the keyboard arrives.
+  // Measured on keep.google.com: a 30px square, 2px corners, black at 80%,
+  // 5px in from the picture's corner; out of sight until the pointer comes.
   await page.mouse.move(5, 5);
-  await expect(shownOf('first')).toHaveCSS('opacity', '0');
+  await expect(remove.first()).toHaveCSS('opacity', '0');
+  await expect(remove.first()).toHaveCSS('border-radius', '2px');
+  await expect(remove.first()).toHaveCSS('background-color', /0\.8\)$/);
+  await expect(remove.first()).toHaveCSS('transition', 'opacity 0.218s linear');
   await pictures.first().hover();
-  await expect(shownOf('first')).toHaveCSS('opacity', '1');
+  // 75% while the pointer is on the picture, full on the control itself.
+  await expect(remove.first()).toHaveCSS('opacity', '0.75');
   const p = await box(pictures.first());
   const r = await box(remove.first());
-  near(r.x + r.width, p.x + p.width, 8);
-  near(r.y + r.height, p.y + p.height, 8);
+  expect(r).toMatchObject({ width: 30, height: 30 });
+  near(r.x + r.width, p.x + p.width - 5);
+  near(r.y + r.height, p.y + p.height - 5);
+  await remove.first().hover();
+  await expect(remove.first()).toHaveCSS('opacity', '1');
 
   await page.mouse.move(5, 5);
   // A keystroke first, so the focus that follows counts as the keyboard's.
   await page.keyboard.press('Shift');
   await remove.last().focus();
-  await expect(shownOf('last')).toHaveCSS('opacity', '1');
+  await expect(remove.last()).toHaveCSS('opacity', '1');
 
   // Removing the first leaves the other; the card shows what is left.
   await pictures.first().hover();
@@ -274,6 +280,46 @@ test('MEDIA-07: every picture in the editor has "Remove image" at its bottom-rig
   await pictures.first().hover();
   await remove.first().click();
   await expect(pictures).toHaveCount(0);
+});
+
+test('MEDIA-09: "Image deleted" offers Undo, which puts the picture back in its place', async ({
+  context,
+  page,
+}) => {
+  const dialog = await openNoteWithPictures(context, page);
+  const pictures = dialog.locator('img[src*="/api/attachments/"]');
+  const [first, second] = await Promise.all([0, 1].map((i) => pictures.nth(i).getAttribute('src')));
+  const deletes: string[] = [];
+  page.on('request', (r) => {
+    if (r.method() === 'DELETE' && r.url().includes('/api/attachments/')) deletes.push(r.url());
+  });
+
+  await pictures.first().hover();
+  await dialog.getByRole('button', { name: 'Remove image' }).first().click();
+  await expect(pictures).toHaveCount(1);
+  // Keep's snackbar: 452×64, 30px in from the bottom-left, Undo and Dismiss.
+  const snack = page.locator('output').filter({ hasText: 'Image deleted' });
+  await expect(snack).toBeVisible();
+  const b = await box(snack);
+  expect(b).toMatchObject({ x: 30, width: 452, height: 64 });
+  near(b.y + b.height, 870);
+  await expect(snack.getByRole('button', { name: 'Dismiss' })).toBeVisible();
+  await snack.getByRole('button', { name: 'Undo' }).click();
+
+  // Back first, as it was; the server never heard of it.
+  await expect(pictures).toHaveCount(2);
+  await expect(pictures.first()).toHaveAttribute('src', first ?? 'missing');
+  await expect(pictures.last()).toHaveAttribute('src', second ?? 'missing');
+  await expect(page.locator('output').getByText('Action undone')).toBeVisible();
+  expect(deletes).toEqual([]);
+
+  // Removed again and the snackbar closed by hand: now it goes, for good.
+  await pictures.first().hover();
+  await dialog.getByRole('button', { name: 'Remove image' }).first().click();
+  await page.locator('output').getByRole('button', { name: 'Dismiss' }).click();
+  await expect.poll(() => deletes.length).toBe(1);
+  await page.reload();
+  await expect(page.getByRole('dialog').locator('img[src*="/api/attachments/"]')).toHaveCount(1);
 });
 
 test('MEDIA-07: a drawing is removed the same way', async ({ context, page }) => {

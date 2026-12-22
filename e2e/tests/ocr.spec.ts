@@ -242,6 +242,8 @@ test('search finds a note by a word that only its picture holds, until the pictu
   await dialog.locator('img[src*="/api/attachments/"]').hover();
   await dialog.getByRole('button', { name: 'Remove image' }).click();
   await expect(dialog.locator('img[src*="/api/attachments/"]')).toHaveCount(0);
+  // No Undo wanted: closing "Image deleted" sends the deletion now.
+  await page.locator('output').getByRole('button', { name: 'Dismiss' }).click();
   await page.keyboard.press('Escape');
 
   await search.click();

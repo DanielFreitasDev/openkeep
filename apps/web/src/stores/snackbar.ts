@@ -6,6 +6,8 @@ export interface Snack {
   message: string;
   actionLabel?: string;
   onAction?: () => void;
+  /** Called when the person closes it with its × (not on time-out or replacement). */
+  onDismiss?: () => void;
   durationMs: number;
 }
 

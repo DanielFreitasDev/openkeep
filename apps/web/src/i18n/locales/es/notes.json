@@ -127,5 +127,7 @@
   "mediaUploadFailed": "No se pudo subir el archivo adjunto",
   "viewerShowing": "Mostrando visor.",
   "imageIcon": "Icono de imagen",
-  "photoNote": "Nota con foto"
+  "photoNote": "Nota con foto",
+  "imageDeleted": "Imagen eliminada",
+  "drawingDeleted": "Dibujo eliminado"
 }

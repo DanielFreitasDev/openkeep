@@ -41,10 +41,14 @@ export function SnackbarHost() {
       )}
       <button
         type="button"
-        aria-label={t('close')}
-        data-tooltip={t('close')}
+        // Keep's name for it ("Dismiss"; pt-BR "Dispensar").
+        aria-label={t('editor:dismiss')}
+        data-tooltip={t('editor:dismiss')}
         className="mr-1 ml-[5px] flex h-[26px] w-[26px] flex-none items-center justify-center rounded-full text-(--k-snackbar-text) outline-none hover:bg-white/10 focus-visible:bg-white/10"
-        onClick={() => dismiss(snack.id)}
+        onClick={() => {
+          snack.onDismiss?.();
+          dismiss(snack.id);
+        }}
       >
         <Icon svg={closeSvg} size={18} />
       </button>

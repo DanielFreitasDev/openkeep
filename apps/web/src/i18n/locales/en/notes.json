@@ -122,5 +122,7 @@
   "mediaUploadFailed": "Couldn't upload the attachment",
   "viewerShowing": "Showing viewer.",
   "imageIcon": "Image icon",
-  "photoNote": "Photo note"
+  "photoNote": "Photo note",
+  "imageDeleted": "Image deleted",
+  "drawingDeleted": "Drawing deleted"
 }
