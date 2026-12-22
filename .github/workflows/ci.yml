@@ -126,7 +126,7 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - name: Install Android platform and signing tools
-        run: sdkmanager "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0"
+        run: apps/android/scripts/install-sdk.sh
       - name: Check version ordering and release recovery
         run: node --test scripts/android-release.test.mjs
       - name: Lint, test and build without signing secrets
