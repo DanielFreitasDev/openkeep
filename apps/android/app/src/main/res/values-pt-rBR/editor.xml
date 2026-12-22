@@ -94,4 +94,11 @@
     <string name="collab_hint">Pessoa ou e-mail para compartilhamento</string>
     <string name="collab_viewer">Somente visualização</string>
     <string name="owner">Proprietário</string>
+    <string name="rem_title">Lembrar mais tarde</string>
+    <string name="rem_subtitle">Seus lembretes ficam salvos no OpenKeep</string>
+    <string name="rem_later_today">Ainda hoje, mais tarde</string>
+    <string name="rem_tomorrow_evening">Amanhã à noite</string>
+    <string name="rem_tomorrow_morning">Amanhã de manhã</string>
+    <string name="rem_next_day">%s que vem</string>
+    <string name="rem_pick">Escolher data e hora</string>
 </resources>

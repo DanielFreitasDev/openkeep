@@ -94,4 +94,11 @@
     <string name="collab_hint">Persona o correo electrónico para compartir</string>
     <string name="collab_viewer">Solo lectura</string>
     <string name="owner">Propietario</string>
+    <string name="rem_title">Recordar más tarde</string>
+    <string name="rem_subtitle">Tus recordatorios se guardan en OpenKeep</string>
+    <string name="rem_later_today">Más tarde hoy</string>
+    <string name="rem_tomorrow_evening">Mañana por la tarde</string>
+    <string name="rem_tomorrow_morning">Mañana por la mañana</string>
+    <string name="rem_next_day">El próximo %s</string>
+    <string name="rem_pick">Elegir fecha y hora</string>
 </resources>

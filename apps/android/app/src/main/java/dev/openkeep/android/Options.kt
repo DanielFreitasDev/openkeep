@@ -118,6 +118,7 @@ fun Options(
                     R.string.labels -> KeepIcons.label
                     R.string.palette -> KeepIcons.palette
                     R.string.ed_reminder, R.string.ed_reminder_menu -> KeepIcons.addAlert
+                    R.string.rem_pick -> KeepIcons.schedule
                     R.string.search_note -> KeepIcons.search
                     R.string.new_window -> Icons.AutoMirrored.Outlined.OpenInNew
                     R.string.copy -> KeepIcons.contentCopy
@@ -360,6 +361,47 @@ fun Options(
                     }
                 }
                 "reminder" -> {
+                    // Keep's sheet: "Remind me later", then Later today (or Tomorrow evening),
+                    // Tomorrow morning and next week's weekday, each with its time, then "Pick a
+                    // date & time". OpenKeep's repeat and calendar extras follow.
+                    val zone = java.time.ZoneId.systemDefault()
+                    val nowLocal = ZonedDateTime.now(zone)
+                    val evening = nowLocal.toLocalDate().atTime(18, 0).atZone(zone)
+                    val quick = buildList {
+                        if (nowLocal.isBefore(evening)) add(R.string.rem_later_today to evening)
+                        else add(R.string.rem_tomorrow_evening to evening.plusDays(1))
+                        add(R.string.rem_tomorrow_morning to nowLocal.toLocalDate().plusDays(1).atTime(8, 0).atZone(zone))
+                        add(0 to nowLocal.toLocalDate().plusWeeks(1).atTime(8, 0).atZone(zone))
+                    }
+                    val clock = java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT)
+                    Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(KeepIcons.notifications, null, tint = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.rem_title), style = keepStyle(18f, 500), color = MaterialTheme.colorScheme.onSurface)
+                    }
+                    Text(stringResource(R.string.rem_subtitle), Modifier.padding(top = 4.dp, bottom = 16.dp),
+                        style = keepStyle(16f), color = MaterialTheme.colorScheme.onSurface)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    quick.forEach { (label, at) ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable(role = Role.Button) {
+                                if (android.os.Build.VERSION.SDK_INT >= 33)
+                                    permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                                update("reminder", obj("remindAt" to at.toInstant().toString(), "timezone" to zone.id, "rrule" to null))
+                            }.height(48.76.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(24.dp),
+                        ) {
+                            Icon(KeepIcons.schedule, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                if (label == 0) stringResource(R.string.rem_next_day,
+                                    at.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault())
+                                        .replaceFirstChar { it.titlecase() })
+                                else stringResource(label),
+                                Modifier.weight(1f), style = keepStyle(16f), color = MaterialTheme.colorScheme.onSurface)
+                            Text(clock.format(at), style = keepStyle(16f), color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
                     val current = n?.optJSONObject("reminder")
                     var rule by
                         remember(n?.id) {
@@ -379,27 +421,7 @@ fun Options(
                             "FREQ=MONTHLY" to R.string.monthly,
                             "FREQ=YEARLY" to R.string.yearly,
                         )
-                    var selecting by remember { mutableStateOf(false) }
-                    Box {
-                        OutlinedButton({ selecting = true }) {
-                            Text(
-                                rules.find { it.first == rule }?.let { stringResource(it.second) }
-                                    ?: rule
-                            )
-                        }
-                        DropdownMenu(selecting, { selecting = false }) {
-                            rules.forEach { (value, title) ->
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(title)) },
-                                    onClick = {
-                                        rule = value
-                                        selecting = false
-                                    },
-                                )
-                            }
-                        }
-                    }
-                    option(R.string.ed_reminder) {
+                    option(R.string.rem_pick) {
                         val now =
                             current?.let {
                                 java.time.Instant.parse(it.getString("remindAt"))
@@ -447,6 +469,26 @@ fun Options(
                                 now.dayOfMonth,
                             )
                             .show()
+                    }
+                    var selecting by remember { mutableStateOf(false) }
+                    Box {
+                        OutlinedButton({ selecting = true }) {
+                            Text(
+                                rules.find { it.first == rule }?.let { stringResource(it.second) }
+                                    ?: rule
+                            )
+                        }
+                        DropdownMenu(selecting, { selecting = false }) {
+                            rules.forEach { (value, title) ->
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(title)) },
+                                    onClick = {
+                                        rule = value
+                                        selecting = false
+                                    },
+                                )
+                            }
+                        }
                     }
                     if (n != null && !n.isNull("reminder")) {
                         if (notes.size == 1)
