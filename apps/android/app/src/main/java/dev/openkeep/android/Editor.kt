@@ -546,8 +546,9 @@ private val LocalToolColor = compositionLocalOf { Color.Unspecified }
 private fun editorButtonColor(note: JSONObject): Color {
     val scheme = MaterialTheme.colorScheme
     val night = scheme.surface.luminance() < .5f
-    val art = note.optString("background", "none")
-    val key = if (art == "none") note.optString("color") else art
+    // Keep tints the buttons for its own background illustrations; OpenKeep draws its own line
+    // art over the note's color, so the buttons follow the color.
+    val key = note.optString("color")
     fun pair(light: Long, dark: Long) = Color(if (night) dark else light)
     return when (key) {
         "coral" -> pair(0xfffda49c, 0xff8f4a54)
