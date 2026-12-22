@@ -69,8 +69,15 @@ record with `adb emu screenrecord` (the device's `screenrecord` drops frames); c
 per-region progress curves. Re-record when a curve jumps to 0.8+ in its first 10 ms: that
 run was not slowed.
 
-Next: re-measure the other transitions on the expressive scheme (sheets, dialogs,
-checkbox, swipe to archive, drag, overscroll, predictive back, editor open/close), then
+v1.59.0 shipped the create menu (CI, release, deploy green; published APK verified and
+installed over the previous build). After it, sheets became Material Components
+BottomSheetDialogs (`KeepSheet`) and every alert a measured MaterialAlertDialog
+(`KeepAlertDialog`, `DialogButton`), both found by reading the reference's window
+animation ids with `dumpsys window` and resolving them with `aapt2 dump resources`.
+
+Next: audit spoken labels against the reference (the editor's "Navigate up" and
+"Action"); re-measure the other transitions on the expressive scheme (checkbox, swipe to
+archive, drag, overscroll, predictive back, drawer, search, selection), then
 the open items in [ROADMAP.md](ROADMAP.md), including physical-device validation on the
 S24 Ultra (font provider, real wallpaper colors, One UI font in settings).
 

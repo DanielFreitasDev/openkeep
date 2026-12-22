@@ -93,9 +93,14 @@ static Google Material palette, as the reference does.
 |Launch|Product lockup centered in the search pill, actions hidden, then the hint|"OpenKeep" for 1.5 s, actions hidden, then the hint|
 |Create menu|Material 3 FAB menu on the expressive motion scheme: the 80 dp square morphs into the close circle, the icon swaps add→close half-way at 36 dp, items unfold in a stagger, the scrim dims the system bars; a long press also opens it|Same component and scheme (material3 1.5). Scrim progress at 10/20/30/40/60 ms: open 0.21/0.51/0.71/0.83/0.94 vs 0.30/0.60/0.69/0.83/0.95; close 0.02/0.14/0.21/0.39/0.59 vs 0.04/0.15/0.31/0.44/0.69. Close icon 55×55 px at the same position. Spoken labels equal ("Create a note", "New image note", …)|
 
-Not yet compared frame by frame: sheet and dialog entry, checkbox animation, swipe to
-archive, drag reordering, overscroll and predictive back. The whole app now runs on the
-expressive motion scheme the create menu revealed, so these need re-measuring against it.
+|Sheets (more, add)|Material Components BottomSheetDialog: window `Animation.Material3.BottomSheetDialog` (enter 20 % lower, fade in, 400 ms emphasized; exit 350 ms), 32 % dim, sheet `surfaceContainerLow`, last row on the navigation bar|Same dialog class and window resource (identical durations, curve and dim in both APKs); sheet color, scrim color and row positions equal to the pixel|
+|Alert dialogs|MaterialAlertDialog: window `MaterialAlertDialog.Material3.Animation` (fade and scale from 80 % in 400 ms, emphasized-decelerate; 150 ms fade out), 32 % dim, panel 898 px wide at 1080 px|Same window resource and dim; panel, padding, buttons and message (14.25 sp) rebuilt to the measurements: 0.89 % of the screen differs ("Delete note?"), Keep against itself 0.72 %|
+
+Not yet compared frame by frame: checkbox animation, swipe to archive, drag reordering,
+overscroll, predictive back, drawer, search and selection transitions. The whole app now
+runs on the expressive motion scheme the create menu revealed, so these need re-measuring
+against it. Spoken labels differ in the editor ("Navigate up" and "Action" in Keep, "Back"
+and "More" in OpenKeep) and need a full audit.
 
 ## Reference behavior that changed during the study
 
