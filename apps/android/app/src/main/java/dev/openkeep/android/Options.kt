@@ -62,6 +62,10 @@ fun Options(
     val kind = page.substringBefore("/")
     val listPage = kind in setOf("", "more", "noteMore", "noteExtras", "extras", "purge", "emptyTrash")
     val noteScoped = notes.size == 1 && kind in setOf("noteMore", "noteExtras", "palette", "labels", "extras", "find")
+    if (kind == "labels") {
+        NoteLabelPicker(account, labels, notes, save) { menu("") }
+        return
+    }
     if (kind == "editLabels") {
         LabelEditor(account, labels) { runRemote {} }
         return

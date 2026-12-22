@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -171,4 +172,80 @@ private fun RowScope.LabelField(
             }
         },
     )
+}
+
+
+/**
+ * Keep's label picker for notes: a full-screen field "Enter label name" that filters the
+ * labels (alphabetical, a checkbox on the right) and offers to create a missing one.
+ */
+@Composable
+internal fun NoteLabelPicker(
+    account: Account,
+    labels: List<JSONObject>,
+    notes: List<JSONObject>,
+    save: (JSONObject) -> Unit,
+    close: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val scope = rememberCoroutineScope()
+    var all by remember { mutableStateOf(labels.sortedBy { it.optString("name").lowercase() }) }
+    var chosen by remember { mutableStateOf(all.map { it.optString("id") }.filter { id -> notes.all { id in it.ids() } }.toSet()) }
+    var query by remember { mutableStateOf("") }
+    fun apply(id: String, on: Boolean) {
+        chosen = if (on) chosen + id else chosen - id
+        notes.forEach {
+            val ids = if (on) it.ids() + id else it.ids() - id
+            save(it.cloneNote().put("labelIds", JSONArray(ids.distinct())))
+        }
+    }
+    Dialog(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Column(Modifier.fillMaxSize().background(colors.surface).safeDrawingPadding().verticalScroll(rememberScrollState())) {
+            Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(56.dp).clickable(role = Role.Button, onClick = close), contentAlignment = Alignment.Center) {
+                    Icon(KeepIcons.arrowBack, stringResource(R.string.ed_back), tint = colors.onSurfaceVariant)
+                }
+                Spacer(Modifier.width(4.dp))
+                LabelField(query, { query = it }, stringResource(R.string.enter_label_name), Modifier, {})
+                Spacer(Modifier.width(16.dp))
+            }
+            val text = query.trim()
+            val shown = all.filter { text.isEmpty() || it.optString("name").contains(text, true) }
+            if (text.isNotEmpty() && all.none { it.optString("name").equals(text, true) })
+                Row(
+                    Modifier.fillMaxWidth().height(56.dp).clickable(role = Role.Button) {
+                        scope.launch {
+                            val created = withContext(Dispatchers.IO) {
+                                runCatching { JSONObject(account.request("POST", "/api/labels", obj("name" to text))) }.getOrNull()
+                            } ?: return@launch
+                            all = (all + created).sortedBy { it.optString("name").lowercase() }
+                            query = ""
+                            apply(created.optString("id"), true)
+                        }
+                    }.padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { Icon(KeepIcons.add, null, tint = colors.onSurfaceVariant) }
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.create_label_named, text), style = keepStyle(16f), color = colors.onSurface)
+                }
+            shown.forEach { label ->
+                val id = label.optString("id")
+                val on = id in chosen
+                Row(
+                    Modifier.fillMaxWidth().height(56.dp)
+                        .toggleable(on, role = Role.Checkbox) { apply(id, it) }
+                        .padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { Icon(KeepIcons.label, null, tint = colors.onSurfaceVariant) }
+                    Spacer(Modifier.width(8.dp))
+                    Text(label.optString("name"), Modifier.weight(1f), style = keepStyle(16f), color = colors.onSurface)
+                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                        Checkbox(on, null, colors = CheckboxDefaults.colors(uncheckedColor = colors.onSurfaceVariant))
+                    }
+                }
+            }
+        }
+    }
 }

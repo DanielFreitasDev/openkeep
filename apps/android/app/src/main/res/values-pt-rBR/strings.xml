@@ -162,4 +162,6 @@
     <string name="delete_label_action">Excluir marcador</string>
     <string name="delete_label_message">Excluiremos esse marcador e o removeremos de todas as suas notas. As notas não serão excluídas.</string>
     <string name="ed_done">Concluído</string>
+    <string name="enter_label_name">Digite o nome do marcador</string>
+    <string name="create_label_named">Criar “%s”</string>
 </resources>

@@ -162,4 +162,6 @@
     <string name="delete_label_action">Eliminar etiqueta</string>
     <string name="delete_label_message">Eliminaremos esta etiqueta y la quitaremos de todas tus notas. Tus notas no se eliminarán.</string>
     <string name="ed_done">Listo</string>
+    <string name="enter_label_name">Escribe el nombre de la etiqueta</string>
+    <string name="create_label_named">Crear “%s”</string>
 </resources>
