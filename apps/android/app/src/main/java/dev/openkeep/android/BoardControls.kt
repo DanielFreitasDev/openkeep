@@ -211,7 +211,6 @@ internal fun BoardDrawer(
     // inset pill, icon at 28 dp, text at 68 dp, 14 sp Google Sans Text, hairline dividers).
     val theme=MaterialTheme.colorScheme
     val context=LocalContext.current
-    var editing by remember { mutableStateOf(false) }
     val hairline=with(LocalDensity.current){ 1.dp.roundToPx().toDp() }
     ModalDrawerSheet(
         Modifier.width(320.dp),
@@ -250,20 +249,18 @@ internal fun BoardDrawer(
                     verticalAlignment=Alignment.CenterVertically){
                     Text(stringResource(R.string.labels),Modifier.weight(1f),style=KeepType.drawer,
                         color=theme.onSurfaceVariant)
-                    TextButton({editing=!editing},contentPadding=PaddingValues(horizontal=12.dp)){
-                        Text(stringResource(if(editing) R.string.ed_close else R.string.edit_labels),
+                    TextButton({menu("editLabels")},contentPadding=PaddingValues(horizontal=12.dp)){
+                        Text(stringResource(R.string.edit_labels),
                             style=keepStyle(12f),color=theme.onSurfaceVariant)
                     }
                 }
             }
             labels.forEach { tag ->
-                row(R.string.labels,if(editing) KeepIcons.edit else KeepIcons.label,tag) {
-                    if(editing) menu("label/"+tag.id) else navigate(R.string.labels,tag.id)
-                }
+                row(R.string.labels,KeepIcons.label,tag)
             }
             Row(
                 Modifier.padding(horizontal=12.dp).fillMaxWidth().height(55.dp).clip(CircleShape)
-                    .clickable(role=Role.Button){menu("newLabel")}.padding(start=16.dp,end=16.dp),
+                    .clickable(role=Role.Button){menu("editLabels")}.padding(start=16.dp,end=16.dp),
                 horizontalArrangement=Arrangement.spacedBy(16.dp),
                 verticalAlignment=Alignment.CenterVertically,
             ) {

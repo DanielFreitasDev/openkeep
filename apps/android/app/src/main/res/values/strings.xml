@@ -159,4 +159,8 @@
     <string name="settings_note_creation">Note creation</string>
     <string name="settings_sharing">Sharing</string>
     <string name="settings_enable_sharing">Enable sharing</string>
+    <string name="edit_labels_title">Edit labels</string>
+    <string name="delete_label_action">Delete label</string>
+    <string name="delete_label_message">We’ll delete this label and remove it from all of your notes. Your notes won’t be deleted.</string>
+    <string name="ed_done">Done</string>
 </resources>

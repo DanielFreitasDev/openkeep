@@ -62,6 +62,10 @@ fun Options(
     val kind = page.substringBefore("/")
     val listPage = kind in setOf("", "more", "noteMore", "noteExtras", "extras", "purge", "emptyTrash")
     val noteScoped = notes.size == 1 && kind in setOf("noteMore", "noteExtras", "palette", "labels", "extras", "find")
+    if (kind == "editLabels") {
+        LabelEditor(account, labels) { runRemote {} }
+        return
+    }
     if (kind == "settings") {
         LaunchedEffect(Unit) {
             c.startActivity(Intent(c, SettingsActivity::class.java))

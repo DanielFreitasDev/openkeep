@@ -158,4 +158,8 @@
     <string name="settings_note_creation">Criação de notas</string>
     <string name="settings_sharing">Compartilhamento</string>
     <string name="settings_enable_sharing">Ativar compartilhamento</string>
+    <string name="edit_labels_title">Editar marcadores</string>
+    <string name="delete_label_action">Excluir marcador</string>
+    <string name="delete_label_message">Excluiremos esse marcador e o removeremos de todas as suas notas. As notas não serão excluídas.</string>
+    <string name="ed_done">Concluído</string>
 </resources>

@@ -158,4 +158,8 @@
     <string name="settings_note_creation">Creación de notas</string>
     <string name="settings_sharing">Compartir</string>
     <string name="settings_enable_sharing">Habilitar la función para compartir</string>
+    <string name="edit_labels_title">Editar etiquetas</string>
+    <string name="delete_label_action">Eliminar etiqueta</string>
+    <string name="delete_label_message">Eliminaremos esta etiqueta y la quitaremos de todas tus notas. Tus notas no se eliminarán.</string>
+    <string name="ed_done">Listo</string>
 </resources>
