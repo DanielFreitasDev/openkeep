@@ -1,5 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
+import { settleAnimations } from './axe.js';
 import { enableExtras, signUpFreshUser } from './helpers.js';
 
 /**
@@ -343,10 +344,7 @@ test.describe('with the OpenKeep extras on', () => {
         await page.getByRole('menuitem', { name: 'Enable dark theme' }).click();
       }
       await expect(page.getByRole('button', { name: /Weekly review/ }).first()).toBeVisible();
-      // Two frames, so the theme change has painted before axe reads the colors.
-      await page.evaluate(
-        'new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))',
-      );
+      await settleAnimations(page);
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa'])
         .include('main')

@@ -1,6 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import type { BrowserContext, Locator, Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
+import { settleAnimations } from './axe.js';
 import {
   cardByTitle,
   cardRootByTitle,
@@ -649,7 +650,7 @@ test.describe('text and a checklist in one note (R13)', () => {
 });
 
 async function expectNoSeriousViolations(page: Page, context: string) {
-  await page.waitForTimeout(400);
+  await settleAnimations(page);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa'])
     .exclude('.tiptap')

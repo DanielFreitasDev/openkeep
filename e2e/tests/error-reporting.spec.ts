@@ -1,5 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { settleAnimations } from './axe.js';
 import { enableExtras, signUpFreshUser } from './helpers.js';
 
 /**
@@ -94,6 +95,7 @@ test('with an endpoint, an uncaught error is sent scrubbed; the opt-out stops it
   await page.getByRole('menuitem', { name: 'Settings' }).click();
   const settings = page.getByRole('dialog', { name: 'Settings' });
   await expect(settings.getByRole('heading', { name: 'Error reports' })).toBeVisible();
+  await settleAnimations(page);
   const axe = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa'])
     .include('[role="dialog"]')

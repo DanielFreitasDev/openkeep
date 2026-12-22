@@ -7,6 +7,7 @@ import {
   type Page,
   test,
 } from '@playwright/test';
+import { settleAnimations } from './axe.js';
 import { cardByTitle, enableExtras, openNoteCard, signUpFreshUser } from './helpers.js';
 
 /**
@@ -105,6 +106,7 @@ test('the opt-in names the provider host and switches the features on', async ({
   ).toBeVisible();
   const box = settings.getByRole('checkbox', { name: 'Use AI features' });
   await expect(box).not.toBeChecked();
+  await settleAnimations(page);
   const axe = await new AxeBuilder({ page }).include('[role="dialog"]').analyze();
   expect(axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual(
     [],

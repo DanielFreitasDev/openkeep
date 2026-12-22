@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { AxeBuilder } from '@axe-core/playwright';
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
+import { settleAnimations } from './axe.js';
 import { cardByTitle, cardRootByTitle, enableExtras, signUpFreshUser } from './helpers.js';
 import { storedZip } from './zip.js';
 
@@ -98,6 +99,7 @@ test('imported sharees are shown, never invited, and shared again on request', a
     await owner.setViewportSize({ width: 360, height: 740 });
     const box = await share.boundingBox();
     expect(box && box.x >= 0 && box.x + box.width <= 360).toBe(true);
+    await settleAnimations(owner);
     const results = await new AxeBuilder({ page: owner })
       .withTags(['wcag2a', 'wcag2aa'])
       .include('[role="dialog"]')
