@@ -14,6 +14,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.compose.ui.res.*
 import androidx.compose.ui.unit.dp
 import androidx.core.text.htmlEncode
@@ -29,6 +30,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        slowMotionForMeasurement()
         setContent {
             val prefs = Account.prefs(this)
             var mode by remember { mutableIntStateOf(prefs.getInt("mode", 0)) }
@@ -500,3 +502,19 @@ private fun Workspace(
         }
 }
 
+/**
+ * Debug builds only: `am start --ef motionScale 10` slows every Compose animation by that factor,
+ * so motion can be recorded frame by frame. The system's animator scale is read unreliably by the
+ * emulator, which made recordings come out at random speeds.
+ */
+@OptIn(androidx.compose.ui.InternalComposeUiApi::class)
+private fun ComponentActivity.slowMotionForMeasurement() {
+    if (!BuildConfig.DEBUG) return
+    val scale = intent.getFloatExtra("motionScale", 0f).takeIf { it > 0f } ?: return
+    android.util.Log.i("OpenKeepMotion", "Compose motion slowed ${scale}x")
+    androidx.compose.ui.platform.WindowRecomposerPolicy.setFactory { view ->
+        view.createLifecycleAwareWindowRecomposer(object : androidx.compose.ui.MotionDurationScale {
+            override val scaleFactor = scale
+        })
+    }
+}
