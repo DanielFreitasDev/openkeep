@@ -76,10 +76,12 @@ internal fun CollaboratorEditor(account: Account, note: JSONObject, close: () ->
             }
             @Composable
             fun person(email: String, name: String, removable: (() -> Unit)?, extra: (@Composable () -> Unit)? = null) {
-                Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 16.dp, end = 4.dp),
+                Row(Modifier.fillMaxWidth().heightIn(min = 64.4.dp).padding(start = 16.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(48.dp).background(colors.secondaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-                        Text(email.take(1).lowercase(), style = keepStyle(24f), color = colors.onSecondaryContainer)
+                    Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(48.dp).background(colors.secondaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+                            Text(email.take(1).lowercase(), style = keepStyle(24f), color = colors.onSecondaryContainer)
+                        }
                     }
                     Column(Modifier.weight(1f).padding(start = 16.dp)) {
                         Text(email, style = keepStyle(16f, 500), color = colors.onSurface, maxLines = 1)
@@ -115,10 +117,12 @@ internal fun CollaboratorEditor(account: Account, note: JSONObject, close: () ->
                 }
             }
             if (owner || people.isEmpty())
-                Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 16.dp, end = 16.dp),
+                Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 16.dp, end = 16.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(48.dp).border(1.dp, colors.outlineVariant, CircleShape), contentAlignment = Alignment.Center) {
-                        Icon(KeepIcons.personAddFilled, null, Modifier.size(24.dp), tint = colors.onSurfaceVariant)
+                    Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(48.dp).border(1.dp, colors.outlineVariant, CircleShape), contentAlignment = Alignment.Center) {
+                            Icon(KeepIcons.personAddFilled, null, Modifier.size(24.dp), tint = colors.onSurfaceVariant)
+                        }
                     }
                     BasicTextField(
                         field, { field = it },
