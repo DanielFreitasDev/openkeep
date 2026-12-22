@@ -13,7 +13,7 @@ import okhttp3.RequestBody.Companion.asRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 
-private val lock = Mutex()
+internal val syncLock = Mutex()
 
 fun schedule(c: Context) {
     val network = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
@@ -58,7 +58,7 @@ class ChecklistConflict(val change: Change, val remote: JSONObject) : ApiFailure
 
 suspend fun Account.keepBoth(conflict: ChecklistConflict): String =
     withContext(Dispatchers.IO) {
-        lock.withLock {
+        syncLock.withLock {
             val local = conflict.change.local
             if (Account.active(context) != key) throw ApiFailure(401)
             // Never publish a stale snapshot as the original. Recheck access and the reviewed list.
@@ -292,7 +292,7 @@ private fun Account.transfer(data: JSONObject) {
 
 suspend fun Account.sync() =
     withContext(Dispatchers.IO) {
-        lock.withLock {
+        syncLock.withLock {
             if (Account.active(context) != key) return@withLock
             var failure: IOException? = null
             for (entry in db.pending()) try {

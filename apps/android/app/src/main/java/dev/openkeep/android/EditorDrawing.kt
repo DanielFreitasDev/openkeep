@@ -111,14 +111,16 @@ internal fun decodeStroke(value: JSONObject): Stroke {
 }
 
 internal data class Page(val background: String, val strokes: List<Stroke>) {
-    fun draw(canvas: Canvas, width: Int, height: Int, selected: Int = -1) {
+    fun draw(canvas: Canvas, width: Int, height: Int, selected: Int = -1, photo: Bitmap? = null) {
         canvas.drawColor(android.graphics.Color.WHITE)
         val brush =
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = 0xffccd0d5.toInt()
                 strokeWidth = 2f
             }
-        if (background != "none") {
+        if (photo != null) {
+            canvas.drawBitmap(photo, null, android.graphics.Rect(0, 0, width, height), Paint(Paint.FILTER_BITMAP_FLAG))
+        } else if (background != "none") {
             for (y in 64 until height step 64) {
                 if (background == "dots") {
                     for (x in 64 until width step 64) canvas.drawCircle(
@@ -145,6 +147,7 @@ internal data class Page(val background: String, val strokes: List<Stroke>) {
 @Composable
 internal fun EditorDrawing(
     data: JSONObject,
+    photo: Bitmap?,
     busy: Boolean,
     close: () -> Unit,
     save: (String, (File) -> Unit) -> Unit,
@@ -188,7 +191,7 @@ internal fun EditorDrawing(
         try {
             val canvas = Canvas(bitmap)
             canvas.scale(scale, scale)
-            snapshot.draw(canvas, width, height)
+            snapshot.draw(canvas, width, height, photo = photo)
             file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
         } finally {
             bitmap.recycle()
@@ -259,6 +262,7 @@ internal fun EditorDrawing(
                 "background" to snapshot.background,
                 "strokes" to JSONArray(snapshot.strokes.map { it.encode() }),
             )
+        if (photo != null) vector.put("photoAttachmentId", data.getString("photoAttachmentId"))
         save(vector.toString()) { file -> render(snapshot, file) }
     }
     Dialog(::back, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -284,7 +288,7 @@ internal fun EditorDrawing(
                         undo.add(page)
                         page = redo.removeAt(redo.lastIndex)
                     }
-                    EdAction(Icons.Outlined.GridOn, R.string.ed_grid, !busy) {
+                    if (photo == null) EdAction(Icons.Outlined.GridOn, R.string.ed_grid, !busy) {
                         val before = page
                         page =
                             page.copy(
@@ -412,7 +416,7 @@ internal fun EditorDrawing(
                         val scale = this.size.width / width
                         canvas.scale(scale, scale)
                         canvas.clipRect(0, 0, width, height)
-                        page.draw(canvas, width, height, selected)
+                        page.draw(canvas, width, height, selected, photo)
                         canvas.restore()
                     }
                 }

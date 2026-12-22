@@ -5,7 +5,7 @@
     <string name="password">Senha</string>
     <string name="failure">Verifique o servidor e os dados de acesso</string>
     <string name="notes">Notas</string>
-    <string name="search">Pesquisar suas notas</string>
+    <string name="search">Pesquisar no OpenKeep</string>
     <string name="archive">Arquivo</string>
     <string name="trash">Lixeira</string>
     <string name="reminders">Lembretes</string>
@@ -16,13 +16,13 @@
     <string name="settings">Configurações</string>
     <string name="grid">Visualização em grade</string>
     <string name="list">Visualização em lista</string>
-    <string name="create">Criar</string>
+    <string name="create">Criar uma nota</string>
     <string name="empty">As notas adicionadas aparecem aqui</string>
     <string name="none">Nenhum resultado</string>
     <string name="text">Texto</string>
     <string name="checklist">Lista</string>
     <string name="draw">Desenho</string>
-    <string name="audio">Gravação</string>
+    <string name="audio">Áudio</string>
     <string name="image">Imagem</string>
     <string name="logout">Sair</string>
     <string name="system_mode">Padrão do sistema</string>
@@ -67,9 +67,9 @@
     <string name="rename">Renomear</string>
     <string name="new_window">Abrir em outra janela</string>
     <string name="markdown">Copiar como Markdown</string>
-    <string name="sort">Ordenar</string>
-    <string name="manual">Ordem manual</string>
-    <string name="edited">Última edição</string>
+    <string name="sort">Ordenar notas</string>
+    <string name="manual">Personalizada (padrão)</string>
+    <string name="edited">Data da modificação</string>
     <string name="created">Data de criação</string>
     <string name="delete_label">Excluir marcador e submarcadores?</string>
     <string name="review_list">Revisar alterações da lista</string>
@@ -86,4 +86,53 @@
     <string name="copy_url">Copiar URL</string>
     <string name="hide_preview">Ocultar prévia neste dispositivo</string>
     <string name="copy_image">Copiar imagem</string>
+    <string name="quick_text">Crie notas de texto por padrão</string>
+    <string name="quick_text_hint">Você pode tocar e manter pressionado para criar outros tipos de nota.</string>
+    <string name="edit_labels">Editar</string>
+    <string-array name="color_names">
+        <item>Padrão</item>
+        <item>Coral</item>
+        <item>Pêssego</item>
+        <item>Areia</item>
+        <item>Menta</item>
+        <item>Sálvia</item>
+        <item>Névoa</item>
+        <item>Tempestade</item>
+        <item>Crepúsculo</item>
+        <item>Flor</item>
+        <item>Argila</item>
+        <item>Giz</item>
+    </string-array>
+    <string-array name="background_names">
+        <item>Nenhum</item>
+        <item>Mercado</item>
+        <item>Comida</item>
+        <item>Música</item>
+        <item>Receitas</item>
+        <item>Notas</item>
+        <item>Lugares</item>
+        <item>Viagem</item>
+        <item>Vídeo</item>
+        <item>Celebração</item>
+    </string-array>
+    <string name="empty_archive">Suas notas arquivadas aparecem aqui</string>
+    <string name="empty_label">Não há notas com este marcador ainda</string>
+    <string name="empty_reminders">As notas com lembretes próximos aparecem aqui</string>
+    <string name="empty_trash_hint">Nenhuma nota na lixeira</string>
+    <string name="types">Tipos</string>
+    <string name="colors">Cores</string>
+    <string name="people">Pessoas</string>
+    <string name="search_lists">Listas</string>
+    <string name="search_audio">Voz</string>
+    <string name="search_drawings">Desenhos</string>
+    <string name="search_images">Imagens</string>
+    <string name="search_links">URLs</string>
+    <string name="search_clear">Limpar pesquisa</string>
+    <string name="ascending">Crescente</string>
+    <string name="descending">Decrescente</string>
+    <string name="board_theme">Tema</string>
+    <string name="unarchived">Nota desarquivada</string>
+    <string name="no_matching_notes">Nenhuma nota correspondente</string>
+    <string name="compact">Compact</string>
+    <string name="choose_layout">Escolher layout</string>
 </resources>

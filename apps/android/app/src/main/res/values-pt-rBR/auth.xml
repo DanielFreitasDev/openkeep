@@ -1,0 +1,35 @@
+<resources>
+    <string name="auth_accounts">Gerenciar contas</string>
+    <string name="auth_add">Adicionar conta</string>
+    <string name="auth_remove">Remover deste dispositivo</string>
+    <string name="auth_remove_hint">A conta salva e suas cópias locais serão removidas. As notas sincronizadas continuam no servidor.</string>
+    <string name="auth_pending">Sincronize as alterações e os anexos pendentes antes de remover a conta.</string>
+    <string name="auth_welcome">Boas-vindas ao OpenKeep</string>
+    <string name="auth_intro">Digite o endereço que você usa para abrir suas notas no navegador.</string>
+    <string name="auth_server">Endereço do servidor</string>
+    <string name="auth_next">Continuar</string>
+    <string name="auth_change">Alterar servidor</string>
+    <string name="auth_show">Mostrar senha</string>
+    <string name="auth_hide">Ocultar senha</string>
+    <string name="auth_reset">Esqueceu a senha?</string>
+    <string name="auth_sent">Confira o link de redefinição de senha no seu e-mail.</string>
+    <string name="auth_create">Criar conta</string>
+    <string name="auth_name">Nome</string>
+    <string name="auth_code">Código de verificação</string>
+    <string name="auth_backup">Usar código de recuperação</string>
+    <string name="auth_totp">Usar aplicativo autenticador</string>
+    <string name="auth_browser">Continuar no navegador</string>
+    <string name="auth_passkey">Chave de acesso</string>
+    <string name="auth_invalid">Informe o domínio ou endereço HTTPS sem o caminho.</string>
+    <string name="auth_unavailable">Servidor inacessível. Confira a conexão e tente novamente.</string>
+    <string name="auth_wrong">Este endereço não retornou informações de um servidor OpenKeep.</string>
+    <string name="auth_certificate">Não foi possível verificar o certificado do servidor.</string>
+    <string name="auth_denied">Confira o e-mail e a senha e tente novamente.</string>
+    <string name="auth_retry">Muitas tentativas. Tente novamente mais tarde.</string>
+    <string name="auth_blocked">Login cancelado ou expirado. Tente novamente.</string>
+    <string name="auth_bad_code">Confira o código ou entre novamente.</string>
+    <string name="auth_signup_error">Confira o e-mail e use uma senha de pelo menos 8 caracteres. Se já tem uma conta, entre.</string>
+    <string name="auth_saved">Servidores salvos</string>
+    <string name="auth_forget">Esquecer servidor</string>
+    <string name="auth_failed">Não foi possível concluir a solicitação. Tente novamente.</string>
+</resources>

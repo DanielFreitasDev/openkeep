@@ -8,14 +8,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.*
-import androidx.compose.ui.text.input.*
 import androidx.compose.ui.unit.dp
 import androidx.core.text.htmlEncode
 import androidx.lifecycle.Lifecycle
@@ -39,8 +37,17 @@ class MainActivity : ComponentActivity() {
                 androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
                     .isAppearanceLightStatusBars = !dark
             }
-            MaterialTheme(colorScheme = scheme) {
+            MaterialTheme(colorScheme = scheme, typography = OpenKeepTypography) {
                 var account by remember { mutableStateOf<Account?>(null) }
+                var accounts by remember { mutableStateOf(false) }
+                var adding by rememberSaveable { mutableStateOf(false) }
+                var requestHandled by rememberSaveable { mutableStateOf(false) }
+                val scope = rememberCoroutineScope()
+                fun complete(next: Account?) {
+                    account = next
+                    accounts = false
+                    adding = false
+                }
                 var ready by remember { mutableStateOf(false) }
                 LaunchedEffect(Unit) {
                     account =
@@ -56,20 +63,38 @@ class MainActivity : ComponentActivity() {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator()
                         }
-                    else if (current == null) Login { account = it }
+                    else if (adding || current == null)
+                        Login(
+                            cancel = if (current != null) ({ adding = false }) else null,
+                            done = ::complete,
+                        )
+                    else if (accounts)
+                        Accounts(
+                            current,
+                            { accounts = false },
+                            {
+                                adding = true
+                                accounts = false
+                            },
+                            ::complete,
+                        )
                     else
                         key(current.key) {
                             Workspace(
                                 current,
-                                intent,
+                                if (requestHandled) Intent() else intent,
                                 mode,
                                 {
                                     mode = it
                                     prefs.edit().putInt("mode", it).apply()
                                 },
+                                { requestHandled = true },
+                                { accounts = true },
                             ) {
-                                current.logout()
-                                account = null
+                                scope.launch {
+                                    val next = withContext(Dispatchers.IO) { current.signOut() }
+                                    complete(next)
+                                }
                             }
                         }
                 }
@@ -79,82 +104,13 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Login(done: (Account) -> Unit) {
-    val c = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val prefs = Account.prefs(c)
-    var url by rememberSaveable { mutableStateOf(prefs.getString("url", "")!!) }
-    var email by rememberSaveable { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf(false) }
-    Column(
-        Modifier.fillMaxSize()
-            .safeDrawingPadding()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-    ) {
-        Image(painterResource(R.drawable.notebook), null, Modifier.size(88.dp))
-        Text("OpenKeep", style = MaterialTheme.typography.headlineLarge)
-        OutlinedTextField(
-            url,
-            { url = it },
-            label = { Text(stringResource(R.string.url)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-        )
-        OutlinedTextField(
-            email,
-            { email = it },
-            label = { Text(stringResource(R.string.email)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-        )
-        OutlinedTextField(
-            password,
-            { password = it },
-            label = { Text(stringResource(R.string.password)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            visualTransformation = PasswordVisualTransformation(),
-        )
-        if (error) Text(stringResource(R.string.failure), color = MaterialTheme.colorScheme.error)
-        if (busy) CircularProgressIndicator()
-        else
-            Button(
-                onClick = {
-                    busy = true
-                    scope.launch {
-                        try {
-                            val result =
-                                withContext(Dispatchers.IO) {
-                                    Account.signIn(c, url, email, password)
-                                }
-                            prefs.edit().putString("url", result.url).apply()
-                            done(result)
-                        } catch (e: Exception) {
-                            error = true
-                        } finally {
-                            busy = false
-                        }
-                    }
-                },
-                enabled = email.isNotBlank() && password.isNotEmpty(),
-            ) {
-                Text(stringResource(R.string.login))
-            }
-    }
-}
-
-@Composable
 private fun Workspace(
     account: Account,
     intent: Intent,
     mode: Int,
     theme: (Int) -> Unit,
+    markHandled: () -> Unit,
+    accounts: () -> Unit,
     logout: () -> Unit,
 ) {
     val c = LocalContext.current
@@ -236,14 +192,17 @@ private fun Workspace(
         opened = n.id
         launch = kind
     }
-    fun mutate(action: String) {
-        val old = targets
+    fun mutate(action: String, old: List<JSONObject> = targets) {
         old.forEach { item ->
             val n = item.cloneNote()
             when (action) {
-                "pin" -> n.put("pinned", !old.all { it.optBoolean("pinned") })
-                "archive" -> n.put("archived", !item.optBoolean("archived"))
-                "trash" -> n.put("trashedAt", Instant.now().toString())
+                "pin" -> {
+                    val pin = !old.all { it.optBoolean("pinned") }
+                    n.put("pinned", pin)
+                    if (pin) n.put("archived", false)
+                }
+                "archive" -> n.put("archived", !item.optBoolean("archived")).put("pinned", false)
+                "trash" -> n.put("trashedAt", Instant.now().toString()).put("pinned", false)
                 "restore" -> n.put("trashedAt", JSONObject.NULL)
                 "purge" -> n.put("purge", true)
                 "accept" -> n.put("pendingShareAt", JSONObject.NULL)
@@ -255,8 +214,13 @@ private fun Workspace(
             scope.launch {
                 val result =
                     messages.showSnackbar(
-                        c.getString(if (action == "trash") R.string.removed else R.string.archived),
+                        c.getString(
+                            if (action == "trash") R.string.removed
+                            else if (old.all { it.optBoolean("archived") }) R.string.unarchived
+                            else R.string.archived
+                        ),
                         c.getString(R.string.ed_undo),
+                        duration = SnackbarDuration.Long,
                     )
                 if (result == SnackbarResult.ActionPerformed)
                     old.forEach { prior ->
@@ -265,7 +229,10 @@ private fun Workspace(
                             ?.cloneNote()
                             ?.let {
                                 val field = if (action == "trash") "trashedAt" else "archived"
-                                save(it.put(field, prior.opt(field) ?: JSONObject.NULL))
+                                save(
+                                    it.put(field, prior.opt(field) ?: JSONObject.NULL)
+                                        .put("pinned", prior.optBoolean("pinned"))
+                                )
                             }
                     }
             }
@@ -285,26 +252,25 @@ private fun Workspace(
                 return@repeatOnLifecycle
             }
             reload()
-            launch {
-                while (isActive) {
-                    account.events().collect {
-                        delay(250)
-                        refresh()
+            if (!account.usesBrowser)
+                launch {
+                    while (isActive) {
+                        account.events().collect {
+                            delay(250)
+                            refresh()
+                        }
+                        delay(15000)
                     }
-                    delay(15000)
                 }
-            }
             while (isActive) {
                 refresh()
-                delay(if (status == 0) 60000 else 15000)
+                delay(if (status == 0 && !account.usesBrowser) 60000 else 15000)
             }
         }
     }
     var widget by rememberSaveable { mutableIntStateOf(-1) }
-    var handled by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(intent) {
-        if (handled) return@LaunchedEffect
-        handled = true
+    LaunchedEffect(Unit) {
+        markHandled()
         when (intent.action) {
             "dev.openkeep.WIDGET" -> widget = intent.getIntExtra("widget", -1)
             Intent.ACTION_SEND -> {
@@ -342,6 +308,7 @@ private fun Workspace(
             }
         }
     }
+    val boardState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     Box(Modifier.fillMaxSize()) {
         if (current != null)
             Editor(
@@ -353,23 +320,31 @@ private fun Workspace(
                 { menu = "palette" },
                 { menu = "reminder" },
                 launch,
+                labels = labels,
+                openMenu = { menu = it },
             )
         else
-            Board(
-                account,
-                notes.filterNot { it.optBoolean("purge") },
-                labels,
-                selected,
-                { selected = it },
-                { opened = it },
-                ::create,
-                ::save,
-                ::mutate,
-                { menu = it },
-                busy,
-                status,
-                { if (conflict != null) reviewing = true else scope.launch { refresh() } },
-            )
+            boardState.SaveableStateProvider("board") {
+                Board(
+                    account,
+                    notes.filterNot { it.optBoolean("purge") },
+                    labels,
+                    selected,
+                    { selected = it },
+                    { opened = it },
+                    ::create,
+                    ::save,
+                    { mutate(it) },
+                    { menu = it },
+                    busy,
+                    status,
+                    {
+                        if (status == R.string.expired) accounts()
+                        else if (conflict != null) reviewing = true else scope.launch { refresh() }
+                    },
+                    swipeArchive = { mutate("archive", listOf(it)) },
+                )
+            }
         SnackbarHost(messages, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
     }
     val problem = conflict
@@ -456,7 +431,12 @@ private fun Workspace(
             confirmButton = { TextButton({ pick(null) }) { Text(stringResource(R.string.grid)) } },
         )
     }
-    if (menu.isNotEmpty())
+    if (menu == "accounts")
+        LaunchedEffect(Unit) {
+            menu = ""
+            accounts()
+        }
+    else if (menu.isNotEmpty())
         Options(
             menu,
             account,
@@ -466,7 +446,7 @@ private fun Workspace(
             theme,
             logout,
             ::save,
-            ::mutate,
+            { mutate(it) },
             { menu = it },
         ) { work ->
             menu = ""

@@ -1,0 +1,35 @@
+<resources>
+    <string name="auth_accounts">Gestionar cuentas</string>
+    <string name="auth_add">Añadir cuenta</string>
+    <string name="auth_remove">Quitar de este dispositivo</string>
+    <string name="auth_remove_hint">Se eliminarán la cuenta guardada y sus copias locales. Las notas sincronizadas seguirán en el servidor.</string>
+    <string name="auth_pending">Sincroniza los cambios y archivos pendientes antes de quitar la cuenta.</string>
+    <string name="auth_welcome">Te damos la bienvenida a OpenKeep</string>
+    <string name="auth_intro">Introduce la dirección donde abres tus notas en el navegador.</string>
+    <string name="auth_server">Dirección del servidor</string>
+    <string name="auth_next">Continuar</string>
+    <string name="auth_change">Cambiar servidor</string>
+    <string name="auth_show">Mostrar contraseña</string>
+    <string name="auth_hide">Ocultar contraseña</string>
+    <string name="auth_reset">¿Olvidaste tu contraseña?</string>
+    <string name="auth_sent">Busca el enlace en tu correo para restablecer la contraseña.</string>
+    <string name="auth_create">Crear cuenta</string>
+    <string name="auth_name">Nombre</string>
+    <string name="auth_code">Código de verificación</string>
+    <string name="auth_backup">Usar código de recuperación</string>
+    <string name="auth_totp">Usar aplicación de autenticación</string>
+    <string name="auth_browser">Continuar en el navegador</string>
+    <string name="auth_passkey">Llave de acceso</string>
+    <string name="auth_invalid">Introduce el dominio o dirección HTTPS sin la ruta.</string>
+    <string name="auth_unavailable">No se pudo contactar con el servidor. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="auth_wrong">Esta dirección no devolvió información de un servidor OpenKeep.</string>
+    <string name="auth_certificate">No se pudo verificar el certificado del servidor.</string>
+    <string name="auth_denied">Comprueba tu correo y contraseña e inténtalo de nuevo.</string>
+    <string name="auth_retry">Demasiados intentos. Inténtalo más tarde.</string>
+    <string name="auth_blocked">El inicio de sesión se canceló o caducó. Inténtalo de nuevo.</string>
+    <string name="auth_bad_code">Comprueba el código o vuelve a iniciar sesión.</string>
+    <string name="auth_signup_error">Comprueba el correo y usa una contraseña de al menos 8 caracteres. Si ya tienes una cuenta, inicia sesión.</string>
+    <string name="auth_saved">Servidores guardados</string>
+    <string name="auth_forget">Olvidar servidor</string>
+    <string name="auth_failed">No se pudo completar la solicitud. Vuelve a intentarlo.</string>
+</resources>

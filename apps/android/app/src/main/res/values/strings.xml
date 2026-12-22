@@ -5,7 +5,7 @@
     <string name="password">Password</string>
     <string name="failure">Check your server and sign-in details</string>
     <string name="notes">Notes</string>
-    <string name="search">Search your notes</string>
+    <string name="search">Search OpenKeep</string>
     <string name="archive">Archive</string>
     <string name="trash">Trash</string>
     <string name="reminders">Reminders</string>
@@ -16,13 +16,13 @@
     <string name="settings">Settings</string>
     <string name="grid">Grid view</string>
     <string name="list">List view</string>
-    <string name="create">Create</string>
+    <string name="create">Create a note</string>
     <string name="empty">Notes you add appear here</string>
     <string name="none">No results</string>
     <string name="text">Text</string>
     <string name="checklist">List</string>
     <string name="draw">Drawing</string>
-    <string name="audio">Recording</string>
+    <string name="audio">Audio</string>
     <string name="image">Image</string>
     <string name="logout">Sign out</string>
     <string name="system_mode">System default</string>
@@ -67,9 +67,9 @@
     <string name="rename">Rename</string>
     <string name="new_window">Open in new window</string>
     <string name="markdown">Copy as Markdown</string>
-    <string name="sort">Sort</string>
-    <string name="manual">Manual order</string>
-    <string name="edited">Last edited</string>
+    <string name="sort">Sort notes</string>
+    <string name="manual">Custom (Default)</string>
+    <string name="edited">Date modified</string>
     <string name="created">Date created</string>
     <string name="delete_label">Delete label and sublabels?</string>
     <string name="review_list">Review list changes</string>
@@ -86,4 +86,53 @@
     <string name="copy_url">Copy URL</string>
     <string name="hide_preview">Hide preview on this device</string>
     <string name="copy_image">Copy image</string>
+    <string name="quick_text">Create text notes by default</string>
+    <string name="quick_text_hint">You can always long press to create other note types.</string>
+    <string name="edit_labels">Edit</string>
+    <string-array name="color_names">
+        <item>Default</item>
+        <item>Coral</item>
+        <item>Peach</item>
+        <item>Sand</item>
+        <item>Mint</item>
+        <item>Sage</item>
+        <item>Fog</item>
+        <item>Storm</item>
+        <item>Dusk</item>
+        <item>Blossom</item>
+        <item>Clay</item>
+        <item>Chalk</item>
+    </string-array>
+    <string-array name="background_names">
+        <item>None</item>
+        <item>Groceries</item>
+        <item>Food</item>
+        <item>Music</item>
+        <item>Recipes</item>
+        <item>Notes</item>
+        <item>Places</item>
+        <item>Travel</item>
+        <item>Video</item>
+        <item>Celebration</item>
+    </string-array>
+    <string name="empty_archive">Your archived notes appear here</string>
+    <string name="empty_label">No notes with this label yet</string>
+    <string name="empty_reminders">Notes with upcoming reminders appear here</string>
+    <string name="empty_trash_hint">No notes in Trash</string>
+    <string name="types">Types</string>
+    <string name="colors">Colors</string>
+    <string name="people">People</string>
+    <string name="search_lists">Lists</string>
+    <string name="search_audio">Voice</string>
+    <string name="search_drawings">Drawings</string>
+    <string name="search_images">Images</string>
+    <string name="search_links">URLs</string>
+    <string name="search_clear">Clear search</string>
+    <string name="ascending">Ascending</string>
+    <string name="descending">Descending</string>
+    <string name="board_theme">Theme</string>
+    <string name="unarchived">Note unarchived</string>
+    <string name="no_matching_notes">No matching notes</string>
+    <string name="compact">Compact</string>
+    <string name="choose_layout">Choose layout</string>
 </resources>

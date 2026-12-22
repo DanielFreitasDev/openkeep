@@ -2,26 +2,53 @@
 
 ## RESUME HERE
 
-Use the `android/v2` worktree at `/home/daniel/desenvolvimento/projetos/kotlin/openkeep-android`. The app lives in `apps/android/` in the existing OpenKeep repository. The base is `0fa03ca` (published Web v1.57.2). The native source checkpoint is `ea7443a`. The current product gallery is in `75927b6`. Run `git log -8 --oneline` to include later documentation checkpoints. The original Web worktree and paused V6 have no changes from this effort.
+V3 (visual, functional and behavioral parity with the Google Keep Android app
+5.26.501.02.90) is in progress on branch `android/v3` in the worktree
+`/home/daniel/desenvolvimento/projetos/kotlin/openkeep-android`. The maintainer
+pre-authorized pushing to `main`, the release and the deploy once every check passes
+with no known regression (2026-12-21). V6 Web progress files are out of scope.
 
-- Reference inventory and checksums cover all four original APKs. REA MCP read their bytes. The local REA CLI, Apktool and APK Analyzer provided the package details. See [the static and runtime evidence](PARITY.md).
-- Kotlin and Compose run the native board, with Android spans in the editor. The app uses OpenKeep Fastify API contracts with SQLite and WorkManager. The package is `dev.openkeep.android`. No backend changes or migrations are required for this build.
-- The isolated lab uses JDK 21 via mise, SDK `~/Android/Sdk`, platform 36, emulator API 35 and local PostgreSQL. The test instance runs at `http://127.0.0.1:18760` with `adb reverse tcp:18760 tcp:18760`. The main AVD is OpenKeep35 (emulator-5572). Launch Android Studio in the Android module.
-- Signed installation and the 1.57.2 to 1.58.0 offline update passed in a disposable AVD. The final APK checksum is `28c8d6fea3b25ec0bb58d4e578de3277fa1dbf5aaf5487014f133043f2794aa1`. The last rehearsal log is widget-verified.log. A synthetic reminder was delivered and the notification opened the correct note. The final widget fix was verified through the launcher.
-- Logs and screen captures live outside Git at `~/.local/share/openkeep-android-lab`. The full audit is [TESTING.md](TESTING.md). For the Web README layouts see `gallery-v3.log` and the screenshots beside `server/check-gallery-final.mjs`.
-- The release workflow uses the single Web release and builds a signed universal APK and AAB. Signing material exists in private local storage and in the GitHub release environment. Verify the public fingerprint via `apps/android/scripts/release-cert.sha256`. The owner recovery procedure is in [RELEASE.md](RELEASE.md).
-- No main push, public APK, tag, GitHub Release or VPS deploy was performed. Local version 1.58.0 is a candidate. The latest public release is v1.57.2 at the checkpoint and lacks Android assets.
-- Device validation and authorized production data are still required. Follow [ROADMAP.md](ROADMAP.md), [the remaining coverage](parity/MATRIX.md) and the acceptance checks in [TESTING.md](TESTING.md).
+Lab (all outside Git, `~/.local/share/openkeep-android-lab/v3`, source `env.sh`):
 
-```sh
-cd apps/android
-./gradlew --no-daemon lintDebug lintRelease testDebugUnitTest assembleDebug assembleDebugAndroidTest
-scripts/test-lab.sh "$HOME/.local/share/openkeep-android-lab/server"
-cd ../..
-apps/android/scripts/distribute.sh 1.58.0
-apps/android/scripts/verify-apk.sh 1.58.0 dist-release
-```
+- Emulator `KeepRef` (API 35 Google APIs x86_64, 1080×2400, 420 dpi, font scale 1.0,
+  en-US, gesture navigation, light, default wallpaper palette) on port 5580. Snapshot
+  `keep-signed-in` holds the reference app signed in with the disposable test account
+  bacurasdev2. Start it with
+  `emulator -avd KeepRef -port 5580 -no-snapshot-save -no-audio -no-boot-anim -gpu swiftshader_indirect -no-window`.
+- The reference app is installed from the four split APKs with `adb install-multiple`.
+  Its account holds V6 "OKP" notes (leave them) and V3 "OKA" notes plus the labels
+  Kitchen, Studio and Travel. Remove the OKA notes and labels when V3 ends.
+- Lab server: `~/.local/share/openkeep-android-lab/server/start.sh` (port 18760,
+  `adb reverse tcp:18760 tcp:18760`). `bin/seed.py` creates an account that mirrors the
+  reference board; `mirror1.json` holds its synthetic credentials; `bin/oklogin` signs the
+  debug app in from a clean state.
+- Tools in `bin/`: `kui` (UI Automator find/tap/dump), `ktype`, `kcap DIR NAME`
+  (screenshot + UI XML + view dump), `pair.py` (side by side, overlay, heat map and
+  divergent pixel count), `iconmatch.py` (screen icon vs Material Symbols variants or every
+  APK vector), `symbol.py` (Apache-2.0 Material Symbols paths at any weight, fill, grade
+  and optical size), `apkicons.py`. Captures: `ref/` (reference), `before/` (OpenKeep
+  before V3 fixes), `after/`.
 
-## Handoff to the Web V6
+Findings that drive the work (details in [the parity docs](parity/)):
 
-This worktree already has updated English and Brazilian Portuguese root READMEs, new Web and Android screenshots, a cross-device GIF and generation instructions in `docs/images/README.md`. Review those commits when integrating Android. Reuse these assets unless the Web interface has changed. Keep V6's worktree, database, local evidence and planning files intact.
+- Typography: the reference uses Google Sans Text and Google Sans from the Play services
+  font provider with TextView font padding. The provider also serves those families to
+  OpenKeep when each Play services certificate is a separate set
+  (`PaletteDump#probeFontProvider`). OpenKeep keeps the OFL Google Sans as fallback; the
+  proprietary files are never bundled.
+- Colors: background `surfaceContainer`, cards and search pill `surface`, create button
+  and active drawer row `primaryContainer`, card outline `outlineVariant`, icons
+  `onSurfaceVariant`, card body text `onSurface` at 71 %.
+- Icons: most board icons equal Material Symbols Outlined (score ≤ 0.04); the sort icon is
+  drawn in code by the reference and is closest to `swap_vert` weight 500 (0.15).
+- Artwork stays original (DECISIONS #5): backgrounds reuse the Web line art, never the
+  reference illustrations, logo or fonts.
+
+Next: rebuild board typography, colors and geometry; then drawer, create menu, editor,
+sheets, search, labels, settings, archive/trash/reminders, login, dark theme.
+
+## Earlier milestones
+
+V1 and V2 built the native client (Kotlin + Compose, SQLite outbox, WorkManager, widgets,
+signed release flow). See [TESTING.md](TESTING.md) and [RELEASE.md](RELEASE.md). No public
+Android release has been published yet; `main` and the latest release are v1.57.2.

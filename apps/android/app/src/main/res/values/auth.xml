@@ -1,0 +1,35 @@
+<resources>
+    <string name="auth_accounts">Manage accounts</string>
+    <string name="auth_add">Add account</string>
+    <string name="auth_remove">Remove from this device</string>
+    <string name="auth_remove_hint">This removes the saved account and its local copies. Synced notes stay on the server.</string>
+    <string name="auth_pending">Sync pending edits and attachments before removing this account.</string>
+    <string name="auth_welcome">Welcome to OpenKeep</string>
+    <string name="auth_intro">Enter the address you use to open your notes in a browser.</string>
+    <string name="auth_server">Server address</string>
+    <string name="auth_next">Continue</string>
+    <string name="auth_change">Change server</string>
+    <string name="auth_show">Show password</string>
+    <string name="auth_hide">Hide password</string>
+    <string name="auth_reset">Forgot password?</string>
+    <string name="auth_sent">Check your email for a password reset link.</string>
+    <string name="auth_create">Create account</string>
+    <string name="auth_name">Name</string>
+    <string name="auth_code">Verification code</string>
+    <string name="auth_backup">Use a backup code</string>
+    <string name="auth_totp">Use an authenticator app</string>
+    <string name="auth_browser">Continue in browser</string>
+    <string name="auth_passkey">Passkey</string>
+    <string name="auth_invalid">Enter a domain or HTTPS address without a path.</string>
+    <string name="auth_unavailable">Could not reach the server. Check your connection and try again.</string>
+    <string name="auth_wrong">This address did not return OpenKeep server information.</string>
+    <string name="auth_certificate">Could not verify the server certificate.</string>
+    <string name="auth_denied">Check your email and password and try again.</string>
+    <string name="auth_retry">Too many attempts. Try again later.</string>
+    <string name="auth_blocked">Sign-in was canceled or expired. Try again.</string>
+    <string name="auth_bad_code">Check your code or sign in again.</string>
+    <string name="auth_signup_error">Check your email and use a password with at least 8 characters. If you have an account, sign in.</string>
+    <string name="auth_saved">Saved servers</string>
+    <string name="auth_forget">Forget server</string>
+    <string name="auth_failed">Could not complete this request. Try again.</string>
+</resources>

@@ -1,4 +1,4 @@
 <resources>
-    <color name="launch_background">#182220</color>
+    <color name="launch_background">#131314</color>
     <bool name="bright">false</bool>
 </resources>

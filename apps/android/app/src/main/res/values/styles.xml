@@ -5,7 +5,7 @@
         <item name="android:colorAccent">#0B57D0</item>
     </style>
     <style name="AppTheme" parent="BaseTheme"/>
-    <color name="launch_background">#f0f1e8</color>
+    <color name="launch_background">#ffffff</color>
     <bool name="bright">true</bool>
     <style name="WidgetAction">
         <item name="android:layout_width">0dp</item>

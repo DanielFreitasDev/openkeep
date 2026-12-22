@@ -360,7 +360,7 @@ fun Editor(
                                 }
                             }
                             ToolAction(
-                                Icons.Outlined.AddAlert,
+                                BoardIcons.addReminder,
                                 R.string.ed_reminder,
                                 available,
                                 reminder,
@@ -373,7 +373,7 @@ fun Editor(
                                 openMenu("collab")
                             }
                             ToolAction(
-                                if (archived) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
+                                if (archived) BoardIcons.unarchive else BoardIcons.archive,
                                 if (archived) R.string.ed_unarchive else R.string.ed_archive,
                                 available,
                             ) {
@@ -633,7 +633,7 @@ private fun EditorMetadata(
                 enabled = enabled,
                 shape = CircleShape,
                 leadingIcon = {
-                    Icon(Icons.Outlined.Notifications, stringResource(R.string.ed_reminder))
+                    Icon(BoardIcons.reminders, stringResource(R.string.ed_reminder))
                 },
                 label = { Text(due) },
                 modifier = Modifier.heightIn(min = 40.dp),

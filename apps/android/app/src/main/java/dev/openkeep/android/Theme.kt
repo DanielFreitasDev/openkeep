@@ -93,7 +93,7 @@ internal fun openKeepColors(dark: Boolean): ColorScheme {
             surfaceContainerHigh = Color(0xff282a2c),
             surfaceContainerHighest = Color(0xff333537),
             outline = Color(0xff8e918f),
-            outlineVariant = Color(0xff444746),
+            outlineVariant = Color(0xff747775),
         )
     else
         lightColorScheme(

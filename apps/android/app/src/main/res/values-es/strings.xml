@@ -5,7 +5,7 @@
     <string name="password">Contraseña</string>
     <string name="failure">Verifica el servidor y las credenciales</string>
     <string name="notes">Notas</string>
-    <string name="search">Buscar en tus notas</string>
+    <string name="search">Buscar en OpenKeep</string>
     <string name="archive">Archivo</string>
     <string name="trash">Papelera</string>
     <string name="reminders">Recordatorios</string>
@@ -16,13 +16,13 @@
     <string name="settings">Ajustes</string>
     <string name="grid">Vista de cuadrícula</string>
     <string name="list">Vista de lista</string>
-    <string name="create">Crear</string>
+    <string name="create">Crear una nota</string>
     <string name="empty">Las notas que añadas aparecerán aquí</string>
     <string name="none">Sin resultados</string>
     <string name="text">Texto</string>
     <string name="checklist">Lista</string>
     <string name="draw">Dibujo</string>
-    <string name="audio">Grabación</string>
+    <string name="audio">Audio</string>
     <string name="image">Imagen</string>
     <string name="logout">Cerrar sesión</string>
     <string name="system_mode">Predeterminado del sistema</string>
@@ -67,9 +67,9 @@
     <string name="rename">Cambiar nombre</string>
     <string name="new_window">Abrir en otra ventana</string>
     <string name="markdown">Copiar como Markdown</string>
-    <string name="sort">Ordenar</string>
-    <string name="manual">Orden manual</string>
-    <string name="edited">Última edición</string>
+    <string name="sort">Ordenar notas</string>
+    <string name="manual">Personalizado (predeterminado)</string>
+    <string name="edited">Fecha de modificación</string>
     <string name="created">Fecha de creación</string>
     <string name="delete_label">¿Eliminar etiqueta y subetiquetas?</string>
     <string name="review_list">Revisar cambios en la lista</string>
@@ -86,4 +86,53 @@
     <string name="copy_url">Copiar URL</string>
     <string name="hide_preview">Ocultar vista previa en este dispositivo</string>
     <string name="copy_image">Copiar imagen</string>
+    <string name="quick_text">Crear notas de texto de forma predeterminada</string>
+    <string name="quick_text_hint">Mantén pulsado para crear otros tipos de notas.</string>
+    <string name="edit_labels">Editar</string>
+    <string-array name="color_names">
+        <item>Predeterminado</item>
+        <item>Coral</item>
+        <item>Melocotón</item>
+        <item>Arena</item>
+        <item>Menta</item>
+        <item>Salvia</item>
+        <item>Niebla</item>
+        <item>Tormenta</item>
+        <item>Crepúsculo</item>
+        <item>Flor</item>
+        <item>Arcilla</item>
+        <item>Tiza</item>
+    </string-array>
+    <string-array name="background_names">
+        <item>Ninguno</item>
+        <item>Compras</item>
+        <item>Comida</item>
+        <item>Música</item>
+        <item>Recetas</item>
+        <item>Notas</item>
+        <item>Lugares</item>
+        <item>Viajes</item>
+        <item>Vídeo</item>
+        <item>Celebración</item>
+    </string-array>
+    <string name="empty_archive">Aquí aparecerán tus notas archivadas</string>
+    <string name="empty_label">Aún no hay notas con esta etiqueta</string>
+    <string name="empty_reminders">Aquí aparecerán las notas con recordatorios próximos</string>
+    <string name="empty_trash_hint">No hay notas en la papelera</string>
+    <string name="types">Tipos</string>
+    <string name="colors">Colores</string>
+    <string name="people">Personas</string>
+    <string name="search_lists">Listas</string>
+    <string name="search_audio">Voz</string>
+    <string name="search_drawings">Dibujos</string>
+    <string name="search_images">Imágenes</string>
+    <string name="search_links">URLs</string>
+    <string name="search_clear">Borrar búsqueda</string>
+    <string name="ascending">Ascendente</string>
+    <string name="descending">Descendente</string>
+    <string name="board_theme">Tema</string>
+    <string name="unarchived">Nota desarchivada</string>
+    <string name="no_matching_notes">No hay notas que coincidan</string>
+    <string name="compact">Compacto</string>
+    <string name="choose_layout">Elegir diseño</string>
 </resources>

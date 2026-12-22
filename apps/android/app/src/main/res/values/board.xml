@@ -1,0 +1,5 @@
+<resources>
+    <dimen name="board_gap">8dp</dimen>
+    <dimen name="board_edge">4dp</dimen>
+    <dimen name="board_padding">16dp</dimen>
+</resources>

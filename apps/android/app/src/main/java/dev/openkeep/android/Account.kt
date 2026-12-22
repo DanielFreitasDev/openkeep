@@ -23,7 +23,18 @@ import org.json.JSONObject
 open class ApiFailure(val status: Int) : IOException("HTTP $status")
 
 fun origin(value: String): String {
-    val url = value.trim().toHttpUrl()
+    val input = value.trim()
+    require(
+        input.isNotEmpty() &&
+            input.none { it.isWhitespace() || it.isISOControl() || it in "@\\?#%" }
+    )
+    val absolute = if ("://" in input) input else "https://$input"
+    require(
+        absolute.substringAfter("://").removeSuffix("/").let {
+            it.isNotEmpty() && '/' !in it && !it.endsWith(':')
+        }
+    )
+    val url = absolute.toHttpUrl()
     require(url.isHttps || url.host in listOf("127.0.0.1", "localhost", "::1"))
     require(
         url.username.isEmpty() &&
@@ -35,7 +46,7 @@ fun origin(value: String): String {
     return url.toString().removeSuffix("/")
 }
 
-private object Vault {
+internal object Vault {
     private const val alias = "OpenKeep.session"
 
     @Synchronized
@@ -77,9 +88,14 @@ private constructor(
     val user: String,
     val email: String,
     private val cookies: MutableMap<String, String>,
+    private var grant: JSONObject? = null,
+    private val sessionId: String = UUID.randomUUID().toString(),
 ) {
     val key = UUID.nameUUIDFromBytes("$url/$user".toByteArray()).toString()
-    private val directory = File(context.filesDir, key).apply { mkdirs() }
+    val usesBrowser
+        get() = grant != null
+
+    private val directory by lazy { File(context.filesDir, key).apply { mkdirs() } }
     val db by lazy { Store(context, key) }
     private val clientId = UUID.randomUUID().toString()
     private val client =
@@ -92,7 +108,9 @@ private constructor(
                         synchronized(cookies) {
                             cookies.values
                                 .mapNotNull { Cookie.parse(url, it) }
-                                .filter { it.matches(url) }
+                                .filter {
+                                    it.matches(url) && it.expiresAt > System.currentTimeMillis()
+                                }
                         }
 
                     override fun saveFromResponse(url: HttpUrl, received: List<Cookie>) {
@@ -102,7 +120,10 @@ private constructor(
                                     cookies.remove(c.name)
                                 else cookies[c.name] = c.toString()
                             }
-                            if (user.isNotEmpty() && active(context) == key) persist()
+                            if (user.isNotEmpty() && !usesBrowser)
+                                synchronized(sessions) {
+                                    if (stored(context, key)?.sessionId == sessionId) persist()
+                                }
                         }
                     }
                 }
@@ -142,24 +163,83 @@ private constructor(
             }
             .conflate()
 
-    private fun persist() {
+    private fun persist(activate: Boolean = false) {
         val data =
-            obj("url" to url, "user" to user, "email" to email, "cookies" to JSONObject(cookies))
-        check(
-            prefs(context)
-                .edit()
-                .putString("session", Vault.seal(data.toString()))
+            obj(
+                "url" to url,
+                "user" to user,
+                "email" to email,
+                "cookies" to JSONObject(cookies),
+                "grant" to grant,
+                "sessionId" to sessionId,
+            )
+        val edit = prefs(context).edit().putString("session-$key", Vault.seal(data.toString()))
+        if (activate)
+            edit
                 .putString("active", key)
-                .commit()
-        )
+                .putString("url", url)
+                .remove("session")
+                .remove("authorization")
+        check(edit.commit())
+    }
+
+    internal fun activate(): Account {
+        synchronized(sessions) {
+            restore(
+                context
+            ) // Migrate the legacy single session before changing the active account.
+            persist(true)
+        }
+        refreshDevice()
+        return this
+    }
+
+    private fun refreshDevice() {
+        context.getSystemService(android.app.NotificationManager::class.java).cancelAll()
+        NotesWidget.refresh(context)
     }
 
     fun logout() {
-        prefs(context).edit().remove("active").remove("session").commit()
-        context.getSystemService(android.app.NotificationManager::class.java).cancelAll()
-        NotesWidget.refresh(context)
+        val wasActive =
+            synchronized(sessions) {
+                if (stored(context, key)?.sessionId != sessionId) return
+                val edit = prefs(context).edit().remove("session-$key").remove("authorization")
+                val current = active(context) == key
+                if (current) edit.remove("active").remove("session")
+                check(edit.commit())
+                current
+            }
+        if (wasActive) refreshDevice()
         client.dispatcher.cancelAll()
         synchronized(cookies) { cookies.clear() }
+    }
+
+    // The sync worker, editor and foreground refresh can have separate Account objects.
+    // Re-read the latest rotation before using a one-use refresh token.
+    private fun accessToken(rejected: String? = null): String =
+        synchronized(tokenRotation) {
+            val latest =
+                stored(context, key)?.takeIf { it.sessionId == sessionId } ?: throw ApiFailure(401)
+            var current = latest.grant ?: throw ApiFailure(401)
+            if (
+                current.getLong("until") <= System.currentTimeMillis() + 30000 ||
+                    current.getString("access") == rejected
+            ) {
+                current = renew(url, current)
+                synchronized(sessions) {
+                    if (stored(context, key)?.sessionId != sessionId) throw ApiFailure(401)
+                    latest.grant = current
+                    latest.persist()
+                }
+            }
+            grant = current
+            current.getString("access")
+        }
+
+    internal fun endRemoteSession() {
+        val token = grant
+        if (token != null) revoke(url, token)
+        else request("POST", "/api/auth/sign-out", JSONObject())
     }
 
     internal fun <T> send(
@@ -182,7 +262,20 @@ private constructor(
                         else null,
                 )
                 .build()
-        return client.newCall(req).execute().use {
+        val token = if (usesBrowser) accessToken() else null
+        fun execute(bearer: String?) =
+            client
+                .newCall(
+                    if (bearer == null) req
+                    else req.newBuilder().header("Authorization", "Bearer $bearer").build()
+                )
+                .execute()
+        var response = execute(token)
+        if (response.code == 401 && token != null) {
+            response.close()
+            response = execute(accessToken(token))
+        }
+        return response.use {
             if (!it.isSuccessful) throw ApiFailure(it.code)
             read(requireNotNull(it.body))
         }
@@ -228,36 +321,92 @@ private constructor(
 
         fun active(c: Context) = prefs(c).getString("active", null)
 
-        fun restore(c: Context): Account? {
-            val data = prefs(c).getString("session", null) ?: return null
+        private val sessions = Any()
+        private val tokenRotation = Any()
+
+        private fun stored(c: Context, key: String): Account? {
+            val prefs = prefs(c)
+            val data =
+                prefs.getString("session-$key", null)
+                    ?: if (active(c) == key) prefs.getString("session", null) else null
+            if (data == null) return null
             val json = JSONObject(Vault.open(data))
             val jar = json.getJSONObject("cookies")
             return Account(
-                c.applicationContext,
-                origin(json.getString("url")),
-                json.getString("user"),
-                json.getString("email"),
-                jar.keys().asSequence().associateWith { jar.getString(it) }.toMutableMap(),
-            )
+                    c.applicationContext,
+                    origin(json.getString("url")),
+                    json.getString("user"),
+                    json.getString("email"),
+                    jar.keys().asSequence().associateWith { jar.getString(it) }.toMutableMap(),
+                    json.optJSONObject("grant"),
+                    json.optString("sessionId", key),
+                )
+                .also { check(it.key == key) }
         }
 
+        fun restore(c: Context): Account? =
+            synchronized(sessions) {
+                val account = stored(c, active(c) ?: return null)
+                if (prefs(c).contains("session")) account?.persist(true)
+                account
+            }
+
+        internal fun saved(c: Context): List<Account> =
+            synchronized(sessions) {
+                restore(c)
+                prefs(c)
+                    .all
+                    .keys
+                    .filter { it.startsWith("session-") }
+                    .mapNotNull {
+                        runCatching { stored(c, it.removePrefix("session-")) }.getOrNull()
+                    }
+                    .sortedBy { it.email }
+            }
+
+        internal fun select(c: Context, key: String): Account {
+            val a =
+                synchronized(sessions) {
+                    val selected = requireNotNull(stored(c, key))
+                    check(
+                        prefs(c)
+                            .edit()
+                            .putString("active", key)
+                            .putString("url", selected.url)
+                            .remove("authorization")
+                            .commit()
+                    )
+                    selected
+                }
+            a.refreshDevice()
+            return a
+        }
+
+        internal fun connected(
+            c: Context,
+            url: String,
+            user: String,
+            email: String,
+            grant: JSONObject,
+        ) = Account(c.applicationContext, url, user, email, mutableMapOf(), grant).activate()
+
+        internal fun temporary(c: Context, instance: String) =
+            Account(c.applicationContext, origin(instance), "", "", mutableMapOf())
+
         fun signIn(c: Context, instance: String, email: String, password: String): Account {
-            val temporary = Account(c.applicationContext, origin(instance), "", "", mutableMapOf())
-            temporary.request(
+            val login = temporary(c, instance)
+            login.request(
                 "POST",
                 "/api/auth/sign-in/email",
                 obj("email" to email.trim(), "password" to password),
             )
-            val identity =
-                JSONObject(temporary.request("GET", "/api/auth/get-session")).getJSONObject("user")
-            return Account(
-                    c.applicationContext,
-                    temporary.url,
-                    identity.getString("id"),
-                    identity.getString("email"),
-                    temporary.cookies,
-                )
-                .apply { persist() }
+            return login.confirm()
         }
+    }
+
+    internal fun confirm(): Account {
+        val identity = JSONObject(request("GET", "/api/auth/get-session")).getJSONObject("user")
+        return Account(context, url, identity.getString("id"), identity.getString("email"), cookies)
+            .activate()
     }
 }

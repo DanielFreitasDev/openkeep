@@ -7,7 +7,15 @@ import android.provider.CalendarContract
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.semantics.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.LocalContext
@@ -55,10 +63,35 @@ fun Options(
         ) {
             @Composable
             fun option(id: Int, action: () -> Unit) {
-                Text(
-                    stringResource(id),
-                    Modifier.fillMaxWidth().clickable(onClick = action).padding(vertical = 15.dp),
-                )
+                val icon = when (id) {
+                    R.string.delete -> BoardIcons.trash
+                    R.string.ed_archive -> BoardIcons.archive
+                    R.string.ed_unarchive -> BoardIcons.unarchive
+                    R.string.labels -> Icons.AutoMirrored.Outlined.Label
+                    R.string.palette -> Icons.Outlined.Palette
+                    R.string.ed_reminder -> BoardIcons.addReminder
+                    R.string.search_note -> Icons.Outlined.Search
+                    R.string.new_window -> Icons.AutoMirrored.Outlined.OpenInNew
+                    R.string.copy -> Icons.Outlined.ContentCopy
+                    R.string.markdown -> Icons.Outlined.ContentPaste
+                    R.string.collab -> Icons.Outlined.PersonAdd
+                    R.string.share -> Icons.Outlined.Share
+                    R.string.history -> Icons.Outlined.History
+                    R.string.extras -> Icons.Outlined.AutoAwesome
+                    R.string.logout -> Icons.AutoMirrored.Outlined.Logout
+                    R.string.auth_accounts -> Icons.Outlined.ManageAccounts
+                    R.string.settings -> Icons.Outlined.Settings
+                    else -> null
+                }
+                Row(
+                    Modifier.fillMaxWidth().clickable(role=Role.Button,onClick=action)
+                        .heightIn(min=52.dp).padding(vertical = 10.dp),
+                    verticalAlignment=Alignment.CenterVertically,
+                    horizontalArrangement=Arrangement.spacedBy(20.dp),
+                ) {
+                    if(icon!=null) Icon(icon,null,tint=MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(id),style=MaterialTheme.typography.bodyLarge)
+                }
             }
             when (page.substringBefore("/")) {
                 "emptyTrash" -> {
@@ -106,29 +139,44 @@ fun Options(
                         "OpenKeep " + BuildConfig.VERSION_NAME,
                         style = MaterialTheme.typography.labelMedium,
                     )
-                    listOf(R.string.system_mode, R.string.light, R.string.dark).forEachIndexed {
-                        index,
-                        res ->
-                        Row(
-                            Modifier.fillMaxWidth().clickable {
-                                theme(index)
-                                dismiss()
-                            },
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(
-                                mode == index,
-                                {
-                                    theme(index)
-                                    dismiss()
-                                },
-                            )
-                            Text(stringResource(res))
-                        }
-                    }
+                    HorizontalDivider(Modifier.padding(vertical=12.dp))
+                    option(R.string.auth_accounts) { menu("accounts") }
+                    option(R.string.settings) {menu("settings")}
                     option(R.string.logout) {
                         dismiss()
                         logout()
+                    }
+                }
+                "settings" -> {
+                    val prefs=Account.prefs(c)
+                    var quick by remember { mutableStateOf(prefs.getBoolean("quick_text",false)) }
+                    Text(stringResource(R.string.settings),style=MaterialTheme.typography.titleLarge)
+                    Row(
+                        Modifier.fillMaxWidth().toggleable(quick,role=Role.Switch) {
+                            quick=it
+                            prefs.edit().putBoolean("quick_text",it).apply()
+                        }.padding(vertical=16.dp),
+                        verticalAlignment=Alignment.CenterVertically,
+                        horizontalArrangement=Arrangement.spacedBy(12.dp),
+                    ){
+                        Column(Modifier.weight(1f)){
+                            Text(stringResource(R.string.quick_text))
+                            Text(stringResource(R.string.quick_text_hint),
+                                style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(quick,null)
+                    }
+                    HorizontalDivider()
+                    Text(stringResource(R.string.board_theme),Modifier.padding(vertical=12.dp),
+                        style=MaterialTheme.typography.titleMedium)
+                    listOf(R.string.system_mode, R.string.light, R.string.dark).forEachIndexed { index, res ->
+                        Row(Modifier.fillMaxWidth().heightIn(min=48.dp)
+                            .selectable(mode==index,role=Role.RadioButton) {theme(index)},
+                            verticalAlignment=Alignment.CenterVertically,
+                            horizontalArrangement=Arrangement.spacedBy(16.dp)) {
+                            RadioButton(mode==index,null)
+                            Text(stringResource(res))
+                        }
                     }
                 }
                 "newLabel",
@@ -208,26 +256,38 @@ fun Options(
                     option(R.string.new_label) { menu("newLabel") }
                 }
                 "palette" -> {
-                    Text(stringResource(R.string.palette))
-                    Row(Modifier.horizontalScroll(rememberScrollState())) {
-                        colors.forEach { color ->
+                    val scheme=MaterialTheme.colorScheme
+                    val names=stringArrayResource(R.array.color_names)
+                    val backgrounds=stringArrayResource(R.array.background_names)
+                    Text(stringResource(R.string.palette),style=MaterialTheme.typography.titleMedium)
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(top=12.dp)) {
+                        colors.forEachIndexed { index,color ->
                             val fill = noteColor(obj("color" to color))
+                            val chosen=notes.all { it.optString("color","default")==color }
                             Box(
-                                Modifier.padding(4.dp)
-                                    .size(48.dp)
-                                    .background(fill, CircleShape)
-                                    .border(
-                                        if (n?.optString("color") == color) 3.dp else 1.dp,
-                                        MaterialTheme.colorScheme.outline,
-                                        CircleShape,
-                                    )
-                                    .clickable(onClickLabel = color) { update("color", color) }
-                            )
+                                Modifier.padding(4.dp).size(48.dp).clip(CircleShape)
+                                    .background(fill)
+                                    .border(if(chosen)3.dp else 1.dp,
+                                        if(chosen)scheme.primary else scheme.outlineVariant,CircleShape)
+                                    .selectable(chosen,role=Role.RadioButton){update("color",color)}
+                                    .semantics {contentDescription=names[index]},
+                                contentAlignment=Alignment.Center,
+                            ){
+                                if(chosen) Icon(Icons.Outlined.Check,null,tint=scheme.onSurface)
+                                else if(index==0) Icon(Icons.Outlined.FormatColorReset,null)
+                            }
                         }
                     }
-                    Row(Modifier.horizontalScroll(rememberScrollState())) {
-                        art.forEach { (name, icon) ->
-                            IconButton({ update("background", name) }) { Icon(icon, name) }
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical=8.dp)) {
+                        art.entries.forEachIndexed { index,(name,icon) ->
+                            val chosen=notes.all {it.optString("background","none")==name}
+                            Box(
+                                Modifier.padding(4.dp).size(48.dp).clip(CircleShape)
+                                    .background(scheme.surfaceContainerHigh)
+                                    .border(if(chosen)3.dp else 1.dp,if(chosen)scheme.primary else scheme.outlineVariant,CircleShape)
+                                    .selectable(chosen,role=Role.RadioButton){update("background",name)},
+                                contentAlignment=Alignment.Center,
+                            ){Icon(icon,backgrounds[index])}
                         }
                     }
                 }
@@ -470,6 +530,10 @@ fun Options(
                         } else {
                             if (!n.isNull("pendingShareAt"))
                                 option(R.string.accept) { mutate("accept") }
+                            if(c.resources.configuration.screenWidthDp<376) {
+                                val action=if (notes.all { it.optBoolean("archived") }) R.string.ed_unarchive else R.string.ed_archive
+                                option(action) { mutate("archive") }
+                            }
                             option(R.string.delete) { mutate("trash") }
                             option(R.string.labels) { menu("labels") }
                             option(R.string.palette) { menu("palette") }

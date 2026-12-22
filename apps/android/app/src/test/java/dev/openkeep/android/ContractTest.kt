@@ -22,11 +22,30 @@ class ContractTest {
     }
 
     @Test
+    fun nativeAuthorizationUsesPkceS256() {
+        assertEquals(
+            "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+            challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"),
+        )
+    }
+
+    @Test
     fun serverUrlMustBeAnOrigin() {
         assertEquals("https://example.org", origin("https://EXAMPLE.org/"))
         assertEquals("http://127.0.0.1:18760", origin("http://127.0.0.1:18760"))
+        assertEquals("https://example.org:8443", origin(" example.ORG:8443/ "))
+        assertEquals("https://example.org", origin("example.org"))
         for (bad in
             listOf(
+                "",
+                "/path",
+                "https:///example.org",
+                "example.org/..",
+                "https://example.org:abc",
+                "https://example.org:",
+                "https://example.org/#foo",
+                "https://@example.org",
+                "https://example.org\\alias",
                 "http://example.org",
                 "https://x@example.org",
                 "https://example.org/subdir",

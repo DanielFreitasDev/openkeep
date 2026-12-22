@@ -1,0 +1,3 @@
+<resources>
+    <dimen name="board_edge">18dp</dimen>
+</resources>
