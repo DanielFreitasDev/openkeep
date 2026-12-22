@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="login">Fazer login</string>
     <string name="url">URL do servidor</string>
     <string name="email">E-mail</string>
@@ -164,7 +164,8 @@
     <string name="ed_done">Concluído</string>
     <string name="enter_label_name">Digite o nome do marcador</string>
     <string name="create_label_named">Criar “%s”</string>
-    <plurals name="delete_note_title">
+    <!-- Keep's wording carries no number, so "one" (0 and 1 here) reads the same for both. -->
+    <plurals name="delete_note_title" tools:ignore="ImpliedQuantity">
         <item quantity="one">Excluir nota?</item>
         <item quantity="other">Excluir notas?</item>
     </plurals>
