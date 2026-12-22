@@ -195,6 +195,9 @@ internal class Draft(initial: JSONObject) {
         return true
     }
 
+    /** The account's "Add new items to bottom" setting. */
+    var addToBottom = true
+
     fun addItem(after: String? = null, selection: IntRange? = null) {
         update {
             val entries = rows("items").toMutableList()
@@ -211,7 +214,7 @@ internal class Draft(initial: JSONObject) {
                 prior.put("text", line.toString()).put("html", encodeBody(line))
             }
             val entry = listEntry(tail, prior?.optInt("indent") ?: 0)
-            entries.add(if (index < 0) entries.size else index + 1, entry)
+            entries.add(if (index >= 0) index + 1 else if (addToBottom) entries.size else 0, entry)
             put("items", JSONArray(entries))
             newItem = entry.id
         }
@@ -472,7 +475,8 @@ fun Editor(
                             }
                             if (list) CheckItems(items, draft, canEdit)
                             EditorMetadata(n, labels, account.user, available, openMenu)
-                            LinkPreviews(account, n.id, body)
+                            if (NoteSettings.get(LocalContext.current, "richLinkPreviews"))
+                                LinkPreviews(account, n.id, body)
                             Spacer(Modifier.height(72.dp))
                         }
                         Row(
@@ -715,29 +719,39 @@ private fun ListOptions(draft: Draft, convert: () -> Unit) {
 @Composable
 private fun CheckItems(items: List<JSONObject>, draft: Draft, canEdit: Boolean) {
     var expanded by remember { mutableStateOf(true) }
+    val context = LocalContext.current
+    draft.addToBottom = NoteSettings.get(context, "addItemsToBottom")
+    // "Move checked items to bottom" off: checked items stay in place and there is no section.
+    val moveChecked = NoteSettings.get(context, "moveCheckedToBottom")
     val checked = items.count { it.optBoolean("checked") }
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
     val haptic = LocalHapticFeedback.current
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
-    for (complete in listOf(false, true)) {
-        if (complete) {
-            if (items.size < 1000 && canEdit) {
-                Row(
-                    Modifier.fillMaxWidth()
-                        .clickable { draft.addItem() }
-                        .padding(start = 46.dp, end = 20.dp)
-                        .heightIn(min = 48.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(KeepIcons.add, null, Modifier.padding(12.dp), tint)
-                    Text(
-                        stringResource(R.string.ed_item),
-                        Modifier.padding(end = 6.dp),
-                        color = tint,
-                        style = KeepType.editorBody,
-                    )
-                }
+    @Composable
+    fun footer() {
+        if (items.size < 1000 && canEdit) {
+            Row(
+                Modifier.fillMaxWidth()
+                    .clickable { draft.addItem() }
+                    .padding(start = 46.dp, end = 20.dp)
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(KeepIcons.add, null, Modifier.padding(12.dp), tint)
+                Text(
+                    stringResource(R.string.ed_item),
+                    Modifier.padding(end = 6.dp),
+                    color = tint,
+                    style = KeepType.editorBody,
+                )
             }
+        }
+    }
+    // New items at the top put the "List item" row there too.
+    if (!draft.addToBottom) footer()
+    for (complete in if (moveChecked) listOf(false, true) else listOf(false)) {
+        if (complete) {
+            if (draft.addToBottom) footer()
             if (checked == 0) return
             Row(
                 Modifier.fillMaxWidth()
@@ -761,10 +775,11 @@ private fun CheckItems(items: List<JSONObject>, draft: Draft, canEdit: Boolean) 
             }
             if (!expanded) return
         }
-        val visible = items.filter { it.optBoolean("checked") == complete }
+        val visible = if (moveChecked) items.filter { it.optBoolean("checked") == complete } else items
         visible.forEachIndexed { index, entry ->
             val id = entry.getString("id")
             val indented = entry.optInt("indent") > 0
+            val done = entry.optBoolean("checked")
             val viewKey = draft.viewKey(id)
             key(viewKey) {
                 var drag by remember { mutableStateOf(Offset.Zero) }
@@ -816,7 +831,7 @@ private fun CheckItems(items: List<JSONObject>, draft: Draft, canEdit: Boolean) 
                             }
                         ) {
                             // Checked rows have no handle on the reference.
-                            if (!complete)
+                            if (!done)
                                 IconButton({ show = true }, enabled = canEdit) {
                                     Icon(KeepIcons.dragIndicator, stringResource(R.string.ed_move), tint = tint)
                                 }
@@ -860,10 +875,10 @@ private fun CheckItems(items: List<JSONObject>, draft: Draft, canEdit: Boolean) 
                     }
                     val checkDescription =
                         stringResource(
-                            if (complete) R.string.ed_uncheck_item else R.string.ed_check
+                            if (done) R.string.ed_uncheck_item else R.string.ed_check
                         ) + " " + entry.optString("text")
                     Checkbox(
-                        checked = complete,
+                        checked = done,
                         onCheckedChange = { value ->
                             draft.item(id) { a, i ->
                                 a[i].put("checked", value)
@@ -889,7 +904,7 @@ private fun CheckItems(items: List<JSONObject>, draft: Draft, canEdit: Boolean) 
                         Modifier.weight(1f).align(Alignment.CenterVertically).heightIn(min = 48.dp),
                         true,
                         draft.newItem == id,
-                        complete,
+                        done,
                         active = {
                             it.tag = viewKey
                             draft.active = it
@@ -910,6 +925,7 @@ private fun CheckItems(items: List<JSONObject>, draft: Draft, canEdit: Boolean) 
             }
         }
     }
+    if (!moveChecked && draft.addToBottom) footer()
 }
 
 @Composable

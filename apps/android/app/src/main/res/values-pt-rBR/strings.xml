@@ -151,4 +151,11 @@
     <string name="trash_banner_week">As notas na lixeira são excluídas após sete dias</string>
     <string name="trash_banner_days">As notas na lixeira são excluídas após %d dias</string>
     <string name="trash_banner_close">Fechar</string>
+    <string name="settings_display">Opções de exibição</string>
+    <string name="settings_add_bottom">Adicionar novos itens à parte inferior</string>
+    <string name="settings_move_checked">Mover itens selecionados para a parte inferior</string>
+    <string name="settings_link_previews">Exibir visualizações de links avançadas</string>
+    <string name="settings_note_creation">Criação de notas</string>
+    <string name="settings_sharing">Compartilhamento</string>
+    <string name="settings_enable_sharing">Ativar compartilhamento</string>
 </resources>

@@ -31,6 +31,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             val prefs = Account.prefs(this)
             var mode by remember { mutableIntStateOf(prefs.getInt("mode", 0)) }
+            // The theme may change in SettingsActivity; read it again when coming back.
+            androidx.lifecycle.compose.LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                mode = prefs.getInt("mode", 0)
+            }
             val dark = if (mode == 0) isSystemInDarkTheme() else mode == 2
             val scheme = openKeepColors(dark)
             SideEffect {
@@ -64,6 +68,7 @@ class MainActivity : ComponentActivity() {
                             runCatching { Account.restore(applicationContext) }.getOrNull()
                         }
                     ready = true
+                    account?.let { NoteSettings.refresh(applicationContext, it) }
                     withContext(Dispatchers.IO) { runCatching { shortcuts(applicationContext) } }
                 }
                 Surface(Modifier.fillMaxSize()) {

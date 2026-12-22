@@ -151,4 +151,11 @@
     <string name="trash_banner_week">Las notas de la papelera se eliminan después de 7 días</string>
     <string name="trash_banner_days">Las notas de la papelera se eliminan después de %d días</string>
     <string name="trash_banner_close">Cerrar</string>
+    <string name="settings_display">Opciones de visualización</string>
+    <string name="settings_add_bottom">Añadir elementos nuevos al final</string>
+    <string name="settings_move_checked">Mover elementos marcados al final</string>
+    <string name="settings_link_previews">Mostrar vistas previas de enlaces</string>
+    <string name="settings_note_creation">Creación de notas</string>
+    <string name="settings_sharing">Compartir</string>
+    <string name="settings_enable_sharing">Habilitar la función para compartir</string>
 </resources>

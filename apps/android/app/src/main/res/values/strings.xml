@@ -152,4 +152,11 @@
     <string name="trash_banner_week">Notes in Trash are deleted after 7 days</string>
     <string name="trash_banner_days">Notes in Trash are deleted after %d days</string>
     <string name="trash_banner_close">Close</string>
+    <string name="settings_display">Display options</string>
+    <string name="settings_add_bottom">Add new items to bottom</string>
+    <string name="settings_move_checked">Move checked items to bottom</string>
+    <string name="settings_link_previews">Display rich link previews</string>
+    <string name="settings_note_creation">Note creation</string>
+    <string name="settings_sharing">Sharing</string>
+    <string name="settings_enable_sharing">Enable sharing</string>
 </resources>

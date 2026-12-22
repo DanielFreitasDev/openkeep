@@ -273,7 +273,10 @@ internal fun BoardDrawer(
             divider()
             row(R.string.archive,KeepIcons.archive)
             row(R.string.trash,KeepIcons.delete)
-            row(R.string.settings,KeepIcons.settings){menu("settings")}
+            row(R.string.settings,KeepIcons.settings){
+                context.startActivity(android.content.Intent(context,SettingsActivity::class.java))
+                menu("")
+            }
             row(R.string.help_feedback,KeepIcons.help){
                 runCatching {
                     context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,

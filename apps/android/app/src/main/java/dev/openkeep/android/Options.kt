@@ -62,6 +62,13 @@ fun Options(
     val kind = page.substringBefore("/")
     val listPage = kind in setOf("", "more", "noteMore", "noteExtras", "extras", "purge", "emptyTrash")
     val noteScoped = notes.size == 1 && kind in setOf("noteMore", "noteExtras", "palette", "labels", "extras", "find")
+    if (kind == "settings") {
+        LaunchedEffect(Unit) {
+            c.startActivity(Intent(c, SettingsActivity::class.java))
+            dismiss()
+        }
+        return
+    }
     if (kind == "emptyTrash") {
         // Keep asks in a dialog: "Empty Trash?" with Cancel and Empty Trash.
         AlertDialog(
@@ -584,7 +591,8 @@ fun Options(
                             option(R.string.delete) { mutate("trash") }
                             option(R.string.copy) { copyNote(n, account, path, save, runRemote, ::dismiss) }
                             option(R.string.share) { sendNotes(c, notes); dismiss() }
-                            if (!n.optBoolean("locked")) option(R.string.ed_collaborator) { menu("collab") }
+                            if (!n.optBoolean("locked") && NoteSettings.get(c, "sharingEnabled"))
+                                option(R.string.ed_collaborator) { menu("collab") }
                             option(R.string.labels) { menu("labels") }
                             option(R.string.help_feedback) {
                                 runCatching {
