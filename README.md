@@ -8,7 +8,7 @@
 
 Use one OpenKeep account in your browser and the native Android app. Make a shopping list at your desk and open it at the market. Your instance stores the notes, attachments and accounts. Both clients keep a local copy for offline edits and sync when you reconnect. [Android recovery guide](apps/android/docs/OFFLINE.md) · [Web offline behavior](docs/FEATURES.md#offline-divergence--keep-web-has-no-offline-mode)
 
-[**Download the Android APK**](https://github.com/DanielFreitasDev/openkeep/releases/latest/download/OpenKeep-Android.apk) · [Installation](#android) · [Release history](https://github.com/DanielFreitasDev/openkeep/releases)
+[**Download the Android APK**](https://github.com/DanielFreitasDev/openkeep/releases/latest/download/OpenKeep-Android.apk) · [Android app](#-android-app) · [Release history](https://github.com/DanielFreitasDev/openkeep/releases)
 
 [![CI](https://github.com/DanielFreitasDev/openkeep/actions/workflows/ci.yml/badge.svg)](https://github.com/DanielFreitasDev/openkeep/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/DanielFreitasDev/openkeep?sort=semver)](https://github.com/DanielFreitasDev/openkeep/releases/latest)
@@ -18,7 +18,7 @@ Use one OpenKeep account in your browser and the native Android app. Make a shop
 
 **English** · [Português (Brasil)](README.pt-BR.md)
 
-[Quick start](#-quick-start) · [Features](#-features) · [AI assistants](#-ai-assistants-mcp) · [Documentation](#-documentation) · [Contributing](#-contributing)
+[Android app](#-android-app) · [Quick start](#-quick-start) · [Features](#-features) · [AI assistants](#-ai-assistants-mcp) · [Documentation](#-documentation) · [Contributing](#-contributing)
 
 </div>
 
@@ -30,21 +30,37 @@ Use one OpenKeep account in your browser and the native Android app. Make a shop
 > [!NOTE]
 > OpenKeep is an independent open-source project. Google does not sponsor, endorse or operate it. Google Keep is a trademark of Google LLC.
 
-## Android
+## 📱 Android app
 
-The stable download link becomes available with the first combined Web and Android release.
+A native Kotlin app for the same account, built to match Google Keep for Android screen by screen: layout, colors, icons, type and motion are measured against Keep 5.26 on the same emulator. It keeps every note on the phone, works offline and syncs both ways with your server.
+
+<p align="center">
+  <img src="docs/images/android-grid.webp" width="23%" alt="Android notes board with pinned colored notes">
+  <img src="docs/images/android-create.webp" width="23%" alt="Android create menu with Image, Drawing, Audio, List and Text">
+  <img src="docs/images/android-list.webp" width="23%" alt="Saturday market checklist in the Android editor">
+  <img src="docs/images/android-dark.webp" width="23%" alt="Android board in the dark theme">
+</p>
+
+- **Keep's notes and tools:** text, checklists, images, drawings and recordings; colors, backgrounds, labels, pins, reminders, archive, trash and collaborators.
+- **Search like Keep's:** types, labels, colors, people and *Things*.
+- **Offline first:** edits queue in order and sync when you reconnect, with live updates while the app is open.
+- **Your sign-in:** email and password, identity providers, passkeys, two-step verification and several accounts per device.
+- **Home screen:** a note widget and launcher shortcuts.
+
+<p align="center">
+  <a href="https://github.com/DanielFreitasDev/openkeep/releases/latest/download/OpenKeep-Android.apk"><b>Download the APK</b></a> · <a href="apps/android/README.md"><b>Android app guide</b></a> · <a href="apps/android/docs/parity/V3-REPORT.md">Parity report</a>
+</p>
 
 **Already have an account?** Use the HTTPS address that opens OpenKeep in your browser, such as `https://keep.example.com`. **Setting up your own instance?** Follow the [quick start](#-quick-start), configure HTTPS and create an account on the web first.
 
-1. On **Android 8.0 or later**, download the APK and its [SHA-256 file](https://github.com/DanielFreitasDev/openkeep/releases/latest/download/OpenKeep-Android.apk.sha256) from the same [stable release](https://github.com/DanielFreitasDev/openkeep/releases/latest). Check the download before installation.
-2. Open the APK. If prompted, allow installs from that browser or file manager. Turn the permission off again after installation.
-3. Enter your instance URL without `/api`. Sign in with your OpenKeep email and password. Stay online until the notes appear. To check sync, create a test note in the browser and look for it on the phone.
-4. To update, install the latest APK over your existing app. Keep the app installed and confirm pending edits reached the web before updating. If Android rejects a signature, stop and verify the source of the file.
+1. On **Android 8.0 or later**, download the APK from the [latest release](https://github.com/DanielFreitasDev/openkeep/releases/latest) and open it. If prompted, allow installs from that browser or file manager, then turn the permission off again.
+2. Enter your instance address and sign in. Stay online until your notes appear.
+3. To update, install the new APK over the current one. Your notes and session stay in place. If Android rejects the signature, stop and check where the file came from.
 
 <details>
 <summary>Check the APK on a computer</summary>
 
-Run these commands in the download folder using GNU Coreutils and Android SDK Build Tools. Check the SHA-256 result and compare the certificate SHA-256 fingerprint with the [release fingerprint](apps/android/scripts/release-cert.sha256) or a trusted earlier release.
+Each release publishes a [SHA-256 file](https://github.com/DanielFreitasDev/openkeep/releases/latest/download/OpenKeep-Android.apk.sha256) next to the APK. Run these commands in the download folder using GNU Coreutils and Android SDK Build Tools, then compare the certificate SHA-256 fingerprint with the [release fingerprint](apps/android/scripts/release-cert.sha256).
 
 ```sh
 sha256sum --check OpenKeep-Android.apk.sha256
@@ -53,8 +69,6 @@ apksigner verify --verbose --print-certs OpenKeep-Android.apk
 
 </details>
 
-[Android builds and limitations](apps/android/README.md) · [Android parity matrix](apps/android/docs/parity/MATRIX.md)
-
 ## From browser to phone
 
 The **Saturday market** list is open on both devices. Checking **Lemons** in the browser updates the phone. The GIF alternates between the two snapshots.
@@ -62,10 +76,9 @@ The **Saturday market** list is open on both devices. Checking **Lemons** in the
 ![Shopping list before and after checking Lemons in the browser and syncing to Android](docs/images/sync.gif)
 
 <p align="center">
-  <img src="docs/images/android-grid.webp" width="23%" alt="Android notes grid">
   <img src="docs/images/android-editor.webp" width="23%" alt="Blue hour in the Android editor">
-  <img src="docs/images/android-list.webp" width="23%" alt="Saturday market checklist on Android">
-  <img src="docs/images/android-dark.webp" width="23%" alt="Android board in dark mode">
+  <img src="docs/images/android-search.webp" width="23%" alt="Android search with types, labels, things and colors">
+  <img src="docs/images/android-drawer.webp" width="23%" alt="Android navigation drawer with labels">
 </p>
 
 ### On the web

@@ -1,27 +1,128 @@
+<div align="center">
+
+<img src="../web/public/keep@2x.png" width="80" height="80" alt="OpenKeep logo">
+
 # OpenKeep for Android
 
-Native Kotlin client for the same OpenKeep account and REST server as the browser. Open this directory in Android Studio as a Gradle project. This tree is under validation. Keep the Web app available and use a test account until [outstanding gaps](docs/parity/MATRIX.md) have been resolved. A green build alone does not establish Keep parity or production readiness.
+**A native notes app for your own OpenKeep server, built to look, move and feel like Google Keep.**
 
-## Build
+[![Download APK](https://img.shields.io/badge/Download-APK-3DDC84?logo=android&logoColor=white)](https://github.com/DanielFreitasDev/openkeep/releases/latest/download/OpenKeep-Android.apk)
+[![Latest release](https://img.shields.io/github/v/release/DanielFreitasDev/openkeep?sort=semver&label=release)](https://github.com/DanielFreitasDev/openkeep/releases/latest)
+[![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](#install)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](../../LICENSE)
 
-Use JDK 21, Android SDK Platform 36 and Build Tools 35.0.0 and 36.0.0. Set `JAVA_HOME`, add its bin directory to PATH and set `ANDROID_HOME`. The wrapper pins Gradle 8.13 with a SHA-256 checksum. Kotlin 2.1.21 and Android Gradle Plugin 8.11.1 compile for Java 17.
+**English** · [Português (Brasil)](README.pt-BR.md)
+
+[Install](#install) · [Features](#features) · [Build from source](#build-from-source) · [Documentation](#documentation) · [OpenKeep home](../../README.md)
+
+</div>
+
+<p align="center">
+  <img src="../../docs/images/android-grid.webp" width="24%" alt="Notes board with pinned colored notes">
+  <img src="../../docs/images/android-create.webp" width="24%" alt="Create menu open with Image, Drawing, Audio, List and Text">
+  <img src="../../docs/images/android-list.webp" width="24%" alt="Saturday market checklist in the editor">
+  <img src="../../docs/images/android-dark.webp" width="24%" alt="Notes board in the dark theme">
+</p>
+
+OpenKeep for Android is the mobile client of [OpenKeep](../../README.md), the self-hosted notes app. It signs in to the same account as the web app, keeps a full copy of your notes on the phone and syncs every change both ways. The interface follows Google Keep 5.26 for Android screen by screen: its layout, colors, icons, type and motion are measured against the original, frame by frame.
+
+> [!NOTE]
+> OpenKeep is an independent open-source project. Google does not sponsor, endorse or operate it. Google Keep is a trademark of Google LLC.
+
+## Features
+
+| | |
+|---|---|
+| **Notes as in Keep** | Text notes with rich formatting, checklists with drag to reorder, images, drawings and audio recordings. Pin, color, background art, labels, archive and trash. |
+| **Search that knows your notes** | Filter by type, label, color and the people you share with. The *Things* section groups notes about books, food, movies, places and more, as Keep does. |
+| **Reminders** | Quick times such as *Later today* and *Tomorrow morning*, a date and time picker and repeating reminders, delivered even when the app is closed. |
+| **Works offline** | Every note lives on the phone. Edit without a connection; changes queue in order and sync when the network returns, with live updates while the app is open. |
+| **Sharing** | Add collaborators by email when the server allows sharing, with an OpenKeep view-only option. |
+| **Your server, your accounts** | Sign in with email and password, an identity provider or a passkey in the browser, with two-step verification. Keep several accounts and servers on one device. |
+| **On the home screen** | A resizable widget shows a collection or a single note. Launcher shortcuts start a text note, a list, a recording or a photo. |
+| **Light and dark** | Follows the system theme and wallpaper colors, or set it per app. |
+
+<p align="center">
+  <img src="../../docs/images/android-editor.webp" width="24%" alt="Blue hour note open in the editor">
+  <img src="../../docs/images/android-search.webp" width="24%" alt="Search with types, labels, things and colors">
+  <img src="../../docs/images/android-drawer.webp" width="24%" alt="Navigation drawer with labels, archive and trash">
+</p>
+
+### Faithful to Keep, by measurement
+
+Every screen is compared with Keep on the same emulator, with the same notes, pixel by pixel. Motion is recorded at a tenth of its speed and matched curve by curve. Where OpenKeep must differ, the difference is deliberate and recorded:
+
+- **Sign-in** asks for your server address, because OpenKeep runs on your own instance.
+- **Brand** marks are OpenKeep's own: name, logo and background art.
+- **Type** uses Google Sans Text and Google Sans, served by Google Play's font provider the same way Keep gets them. Without Google Play, the app falls back to the open-source Google Sans. Product Sans, which Keep uses only for section titles, is not available to other apps.
+- **Google services** such as Gemini are replaced by what your server offers, such as AI summaries from the provider its owner configures. These extras sit after Keep's own options.
+
+The [parity report](docs/parity/V3-REPORT.md) lists each screen with its measured difference, and the [parity matrix](docs/parity/MATRIX.md) tracks every feature.
+
+## Install
+
+You need an OpenKeep server reachable over HTTPS. To run your own, follow the [quick start](../../README.md#-quick-start) and create an account on the web first.
+
+1. On **Android 8.0 or later**, download [`OpenKeep-Android.apk`](https://github.com/DanielFreitasDev/openkeep/releases/latest/download/OpenKeep-Android.apk) from the [latest release](https://github.com/DanielFreitasDev/openkeep/releases/latest).
+2. Open the file. If Android asks, allow installs from your browser or file manager, then turn that permission off again.
+3. Enter the address you use for OpenKeep in the browser, such as `keep.example.com`, and sign in.
+
+To update, install the new APK over the current one. Your notes and session stay in place. If Android rejects the signature, stop and check where the file came from.
+
+<details>
+<summary><b>Verify the download on a computer</b></summary>
+
+Each release publishes a SHA-256 file next to the APK. Check both the digest and the signing certificate, using GNU Coreutils and the Android SDK Build Tools:
+
+```sh
+sha256sum --check OpenKeep-Android.apk.sha256
+apksigner verify --verbose --print-certs OpenKeep-Android.apk
+```
+
+The certificate's SHA-256 fingerprint must match [`release-cert.sha256`](scripts/release-cert.sha256).
+
+</details>
+
+### Privacy and security
+
+- The app talks only to the server you enter. Cleartext HTTP is limited to loopback, for local development.
+- Passwords are never stored. The session token is sealed with AES-GCM under a key kept in the Android Keystore.
+- Notes and attachments stay in the app's private storage, separated by server and account.
+
+## Build from source
+
+Requirements: **JDK 21**, **Android SDK Platform 37.1** and **Build Tools 37.0.0**. The Gradle wrapper pins Gradle 9.9.4 by SHA-256. The build uses the Android Gradle Plugin 9.5 with its built-in Kotlin, Jetpack Compose from BOM 2026.12 and Material 3 1.5. It targets Android 16 (API 36) and runs on Android 8.0 (API 26) or later.
 
 ```sh
 cd apps/android
-./gradlew lintDebug lintRelease testDebugUnitTest assembleDebug assembleDebugAndroidTest
+./gradlew lintDebug testDebugUnitTest assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Use [release and recovery](docs/RELEASE.md) for a signed APK, SHA-256 and AAB. For an owner build from the repository root use `apps/android/scripts/distribute.sh VERSION`, replacing VERSION with the shared stable semantic version. The output directory is `dist-release/`. Android 8.0 or newer is required. Debug installs as `dev.openkeep.android.debug`. Release uses `dev.openkeep.android`. Both coexist with Keep. To upgrade, verify the digest and signer first, then run `adb install -r dist-release/OpenKeep-Android.apk` without uninstalling. Never remove an app with pending local edits.
+Debug builds install as `dev.openkeep.android.debug` and live next to a release build (`dev.openkeep.android`) and Keep itself. To try the app against a local server, forward its port and sign in at `http://127.0.0.1:18760`:
 
-## Connect
+```sh
+adb reverse tcp:18760 tcp:18760
+```
 
-Enter the same HTTPS origin used by the Web client, without a path. Use your OpenKeep email and password. New accounts and Google connections are managed on the Web. For the isolated local API, forward its port using `adb reverse tcp:18760 tcp:18760` and sign in at `http://127.0.0.1:18760`. Cleartext is limited to loopback. Verify notes on the board before disconnecting.
+Signed release builds, the AAB and recovery steps are covered in [release operations](docs/RELEASE.md). The [test guide](docs/TESTING.md) explains the unit tests, the instrumented suite against a disposable server and the visual comparison lab.
 
-Tap + to create a note. Long press a card to select it. The drawer includes a manual refresh. The account menu switches theme and signs out. OpenKeep extras use services configured by the instance owner. A service request can fail when that service has not been enabled. The home screen widget can switch between a collection and one note via its settings button.
+## Documentation
 
-- [Architecture and contracts](docs/ARCHITECTURE.md)
-- [Local storage and recovery](docs/OFFLINE.md)
-- [Test procedure and results](docs/TESTING.md)
-- [Static and visual evidence](docs/PARITY.md)
-- [Session checkpoint](docs/PROGRESS.md)
+| Topic | Read |
+|---|---|
+| How the app is built | [Architecture](docs/ARCHITECTURE.md) · [API contract](docs/API.md) |
+| Offline storage and recovery | [Offline guide](docs/OFFLINE.md) |
+| Fidelity to Keep | [Parity report](docs/parity/V3-REPORT.md) · [Matrix](docs/parity/MATRIX.md) · [Icons](docs/parity/ICONS.md) · [Fonts](docs/parity/FONTS.md) |
+| Tests and releases | [Testing](docs/TESTING.md) · [Release operations](docs/RELEASE.md) |
+| What comes next | [Roadmap](docs/ROADMAP.md) · [Progress log](docs/PROGRESS.md) |
+
+## Contributing
+
+Issues and pull requests are welcome. Read the [contributing guide](../../CONTRIBUTING.md) first. A change to the interface should come with a side-by-side comparison against Keep on the same emulator, as described in the [parity guide](docs/PARITY.md).
+
+## License
+
+[MIT](../../LICENSE), like the rest of OpenKeep.

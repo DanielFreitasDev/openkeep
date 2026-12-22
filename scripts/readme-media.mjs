@@ -196,7 +196,7 @@ function render() {
     join(output, 'tour.gif'),
   );
   if (command === 'render-web') return;
-  for (const state of states) {
+  for (const state of [...states, 'create', 'drawer', 'search']) {
     convert(
       raw(`android-${state}`),
       '-resize',

@@ -26,6 +26,12 @@ adb exec-out screencap -p > "$LAB/android-grid.png"
 adb exec-out screencap -p > "$LAB/android-editor.png"
 # Open Saturday market
 adb exec-out screencap -p > "$LAB/android-list.png"
+# Back on the board, tap + to open the create menu
+adb exec-out screencap -p > "$LAB/android-create.png"
+# Close the menu and open the navigation drawer
+adb exec-out screencap -p > "$LAB/android-drawer.png"
+# Close the drawer, tap the search bar and dismiss the keyboard
+adb exec-out screencap -p > "$LAB/android-search.png"
 # Return to the board and switch to dark mode
 adb exec-out screencap -p > "$LAB/android-dark.png"
 # Return to the light board. This command checks Lemons in the browser.

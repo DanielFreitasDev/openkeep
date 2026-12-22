@@ -8,7 +8,7 @@
 
 Entre com a mesma conta do OpenKeep nos dois dispositivos. Faça a lista de compras na Web e abra a lista no app Android nativo. A instância que você hospeda guarda as notas, os anexos e as contas. Os dois clientes guardam uma cópia local para editar sem internet e sincronizam ao reconectar. [Recuperação no Android](apps/android/docs/OFFLINE.md) · [Uso offline na Web](docs/FEATURES.md#offline-divergence--keep-web-has-no-offline-mode)
 
-[**Baixar APK para Android**](https://github.com/DanielFreitasDev/openkeep/releases/latest/download/OpenKeep-Android.apk) · [Instalação](#android) · [Histórico de versões](https://github.com/DanielFreitasDev/openkeep/releases)
+[**Baixar APK para Android**](https://github.com/DanielFreitasDev/openkeep/releases/latest/download/OpenKeep-Android.apk) · [App Android](#-app-android) · [Histórico de versões](https://github.com/DanielFreitasDev/openkeep/releases)
 
 [![CI](https://github.com/DanielFreitasDev/openkeep/actions/workflows/ci.yml/badge.svg)](https://github.com/DanielFreitasDev/openkeep/actions/workflows/ci.yml)
 [![Última versão](https://img.shields.io/github/v/release/DanielFreitasDev/openkeep?sort=semver&label=vers%C3%A3o)](https://github.com/DanielFreitasDev/openkeep/releases/latest)
@@ -18,7 +18,7 @@ Entre com a mesma conta do OpenKeep nos dois dispositivos. Faça a lista de comp
 
 [English](README.md) · **Português (Brasil)**
 
-[Começo rápido](#-começo-rápido) · [Funcionalidades](#-funcionalidades) · [Assistentes de IA](#-assistentes-de-ia-mcp) · [Documentação](#-documentação) · [Como contribuir](#-como-contribuir)
+[App Android](#-app-android) · [Começo rápido](#-começo-rápido) · [Funcionalidades](#-funcionalidades) · [Assistentes de IA](#-assistentes-de-ia-mcp) · [Documentação](#-documentação) · [Como contribuir](#-como-contribuir)
 
 </div>
 
@@ -30,21 +30,37 @@ Entre com a mesma conta do OpenKeep nos dois dispositivos. Faça a lista de comp
 > [!NOTE]
 > O OpenKeep é um projeto de código aberto independente, sem afiliação, patrocínio ou endosso do Google. Google Keep é marca registrada da Google LLC.
 
-## Android
+## 📱 App Android
 
-O link de download estável ficará disponível com a primeira versão conjunta para Web e Android.
+Um app nativo em Kotlin para a mesma conta, feito para ser igual ao Google Keep para Android tela por tela: layout, cores, ícones, tipografia e movimento são medidos contra o Keep 5.26 no mesmo emulador. Ele guarda todas as notas no celular, funciona offline e sincroniza nos dois sentidos com o seu servidor.
+
+<p align="center">
+  <img src="docs/images/android-grid.webp" width="23%" alt="Quadro de notas no Android com notas coloridas fixadas">
+  <img src="docs/images/android-create.webp" width="23%" alt="Menu de criação no Android com Imagem, Desenho, Áudio, Lista e Texto">
+  <img src="docs/images/android-list.webp" width="23%" alt="Lista Saturday market no editor do Android">
+  <img src="docs/images/android-dark.webp" width="23%" alt="Quadro no Android com tema escuro">
+</p>
+
+- **As notas e ferramentas do Keep:** texto, listas, imagens, desenhos e gravações; cores, fundos, marcadores, fixar, lembretes, arquivo, lixeira e colaboradores.
+- **Busca como a do Keep:** tipos, marcadores, cores, pessoas e *Coisas*.
+- **Offline em primeiro lugar:** as edições entram numa fila ordenada e sincronizam quando a conexão volta, com atualizações ao vivo enquanto o app está aberto.
+- **Seu login:** e-mail e senha, provedores de identidade, chaves de acesso, verificação em duas etapas e várias contas no mesmo aparelho.
+- **Tela inicial:** widget de notas e atalhos no ícone do app.
+
+<p align="center">
+  <a href="https://github.com/DanielFreitasDev/openkeep/releases/latest/download/OpenKeep-Android.apk"><b>Baixar o APK</b></a> · <a href="apps/android/README.pt-BR.md"><b>Guia do app Android</b></a> · <a href="apps/android/docs/parity/V3-REPORT.md">Relatório de paridade</a>
+</p>
 
 **Já tem uma conta?** Use o endereço HTTPS que abre o OpenKeep no navegador, por exemplo `https://keep.example.com`. **Vai hospedar seu próprio servidor?** Siga o [começo rápido](#-começo-rápido), configure o HTTPS e crie sua conta na Web antes de conectar o celular.
 
-1. Em um aparelho com **Android 8.0 ou superior**, baixe o APK e o [arquivo SHA-256](https://github.com/DanielFreitasDev/openkeep/releases/latest/download/OpenKeep-Android.apk.sha256) da mesma [versão estável](https://github.com/DanielFreitasDev/openkeep/releases/latest). Confirme a integridade antes de instalar.
-2. Abra o APK. Se o Android pedir, permita a instalação por esse navegador ou gerenciador de arquivos. Após instalar, retire a permissão.
-3. Informe a URL da instância, sem `/api`. Entre com e-mail e senha do OpenKeep. Mantenha a conexão até ver as notas. Para confirmar a sincronização, crie uma nota de teste no navegador e confira no celular.
-4. Para atualizar, instale o APK mais recente sobre o anterior. Mantenha o aplicativo instalado e confira na Web se as edições pendentes chegaram ao servidor. Se o Android rejeitar a assinatura, pare e verifique a origem do arquivo.
+1. Em um aparelho com **Android 8.0 ou superior**, baixe o APK da [versão mais recente](https://github.com/DanielFreitasDev/openkeep/releases/latest) e abra o arquivo. Se o Android pedir, permita a instalação por esse navegador ou gerenciador de arquivos e depois retire a permissão.
+2. Informe o endereço da sua instância e faça login. Mantenha a conexão até as notas aparecerem.
+3. Para atualizar, instale o APK novo sobre o atual. Suas notas e sua sessão continuam no lugar. Se o Android rejeitar a assinatura, pare e verifique a origem do arquivo.
 
 <details>
 <summary>Como verificar o APK no computador</summary>
 
-Na pasta dos dois arquivos, rode os comandos abaixo com GNU Coreutils e o Android SDK Build Tools. Confira o resultado do SHA-256 e compare a impressão digital SHA-256 do certificado com a [referência de distribuição](apps/android/scripts/release-cert.sha256) ou com a de uma versão de confiança.
+Cada versão publica um [arquivo SHA-256](https://github.com/DanielFreitasDev/openkeep/releases/latest/download/OpenKeep-Android.apk.sha256) ao lado do APK. Na pasta do download, rode os comandos abaixo com GNU Coreutils e o Android SDK Build Tools e compare a impressão digital SHA-256 do certificado com a [referência de distribuição](apps/android/scripts/release-cert.sha256).
 
 ```sh
 sha256sum --check OpenKeep-Android.apk.sha256
@@ -53,8 +69,6 @@ apksigner verify --verbose --print-certs OpenKeep-Android.apk
 
 </details>
 
-[Compilação e limites do Android](apps/android/README.md) · [Matriz de paridade do Android](apps/android/docs/parity/MATRIX.md)
-
 ## Do navegador ao celular
 
 A lista **Saturday market** aparece nos dois dispositivos. Ao marcar **Lemons** na Web, o celular recebe a alteração. O GIF alterna entre o antes e o depois.
@@ -62,10 +76,9 @@ A lista **Saturday market** aparece nos dois dispositivos. Ao marcar **Lemons** 
 ![A lista de compras antes e depois de marcar Lemons no navegador e sincronizar com o celular](docs/images/sync.gif)
 
 <p align="center">
-  <img src="docs/images/android-grid.webp" width="23%" alt="Notas em grade no Android">
   <img src="docs/images/android-editor.webp" width="23%" alt="Nota Blue hour no editor Android">
-  <img src="docs/images/android-list.webp" width="23%" alt="Lista Saturday market no Android">
-  <img src="docs/images/android-dark.webp" width="23%" alt="Quadro escuro no Android">
+  <img src="docs/images/android-search.webp" width="23%" alt="Busca no Android com tipos, marcadores, coisas e cores">
+  <img src="docs/images/android-drawer.webp" width="23%" alt="Menu lateral do Android com marcadores">
 </p>
 
 ### Na Web
