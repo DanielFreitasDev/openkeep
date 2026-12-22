@@ -59,6 +59,7 @@ the build at the start of V3; dashes mean the earlier build showed a different s
 |Search zero state|11.5 %|6.5 %|The reference account has archived reminders, drawings and more Things|
 |Section views (Reminders)|2.3 %|0.7 %|Title drawn with Google Sans instead of Product Sans|
 |Trash banner and menu|—|structure equal|Retention text follows the server setting|
+|Delete confirmation|absent|same dialog|"Delete note?" with Keep's warning; the period follows the server setting|
 |Settings|—|2.4 %|Theme dialog style|
 |Label editor|—|1.4 %||
 |Label picker|—|1.8 %|One label's checked state changed between captures|
