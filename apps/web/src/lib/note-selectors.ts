@@ -18,19 +18,24 @@ import {
 } from '@openkeep/shared';
 
 /**
- * The picture stack a note shows: images and drawings, in order — minus any
- * photo a drawing was drawn over. That one is already inside the drawing's
- * render, so showing it too would put the same picture on the note twice, once
- * with the ink and once without. It stays attached (and comes back if the
- * drawing is deleted) because it is what makes the drawing re-editable.
+ * The picture stack a note shows: images and drawings, in order, a drawing
+ * made over a photo standing in that photo's place (Keep replaces the photo
+ * with it). The photo itself is not shown: it is already inside the
+ * drawing's render. It stays attached because it is what makes the drawing
+ * re-editable; removing the drawing removes it too, unless the extras keep it.
  */
 export function selectImageStack(attachments: readonly Attachment[]): Attachment[] {
-  const backgrounds = new Set(
-    attachments.map((a) => a.photoAttachmentId).filter((id) => id !== null),
-  );
-  return attachments.filter(
-    (a) => (a.kind === 'image' || a.kind === 'drawing') && !backgrounds.has(a.id),
-  );
+  const pictures = attachments.filter((a) => a.kind === 'image' || a.kind === 'drawing');
+  const present = new Set(pictures.map((a) => a.id));
+  const inkOver = new Map<string, Attachment[]>();
+  for (const a of pictures) {
+    const photo = a.photoAttachmentId;
+    if (a.kind === 'drawing' && photo && present.has(photo)) {
+      inkOver.set(photo, [...(inkOver.get(photo) ?? []), a]);
+    }
+  }
+  const placed = new Set([...inkOver.values()].flat().map((a) => a.id));
+  return pictures.flatMap((a) => (placed.has(a.id) ? [] : (inkOver.get(a.id) ?? [a])));
 }
 
 export interface MainSections {

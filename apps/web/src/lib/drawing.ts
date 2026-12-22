@@ -10,7 +10,7 @@ export const DRAWING_COLORS = [
   '#00B0FF',
   '#D500F9',
   '#8D6E63',
-  '#FFFFFF',
+  '#FAFAFA',
   '#A52714',
   '#EE8100',
   '#558B2F',
@@ -33,8 +33,14 @@ export const DRAWING_COLORS = [
   '#B2DFDB',
 ] as const;
 
+/** Keep's white: the paper's own colour, so white ink covers without a trace. */
+export const DRAWING_WHITE = '#FAFAFA';
+
 /** Keep's 8 stroke sizes (dot diameters in the tool panel = pen widths). */
 export const DRAWING_SIZES = [2, 4, 8, 12, 16, 20, 24, 28] as const;
+
+/** What Keep calls them ("Size 1" … "Size 20"): names, not the dots' diameters. */
+export const DRAWING_SIZE_NAMES = [1, 2, 3, 4, 8, 12, 16, 20] as const;
 
 /** Marker and highlighter lay down broader ink than the pen at the same dot. */
 export const TOOL_WIDTH_FACTOR: Record<DrawingTool, number> = {
@@ -50,20 +56,15 @@ export const TOOL_DEFAULTS: Record<DrawingTool, { color: string; sizeIndex: numb
   highlighter: { color: '#FFBC00', sizeIndex: 3 },
 };
 
-const GLYPH_IDLE = '#949494';
-const GLYPH_ON = '#212121';
-
 /**
- * A toolbar glyph is grey until its tool is picked, then it takes the ink's
- * colour — except ink so pale it would vanish into the white bar, which keeps
- * the dark glyph. `ink` is null for tools that lay none down.
+ * Keep draws its ink tools in two tones, a #424242 body and a cap in the
+ * tool's own colour, and fades the whole glyph: 87% once picked, 54% at rest.
+ * At 54% the body reads #999999 on the white bar, under the 3:1 a control's
+ * glyph needs (WCAG 1.4.11), so a resting glyph here keeps 56.6%: #949494, the
+ * lightest grey that still reaches 3:1.
  */
-export function glyphColor(ink: string | null, selected: boolean): string {
-  if (!selected) return GLYPH_IDLE;
-  if (!ink) return GLYPH_ON;
-  const n = Number.parseInt(ink.slice(1), 16);
-  const luma = 0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255);
-  return luma > 215 ? GLYPH_ON : ink;
+export function inkGlyphOpacity(selected: boolean): number {
+  return selected ? 0.87 : 0.566;
 }
 
 /** Keep's drawing paper (editor surface); exports render on plain white. */
@@ -125,6 +126,28 @@ export function drawStroke(ctx: CanvasRenderingContext2D, s: DrawingStroke): voi
 
 export function drawStrokes(ctx: CanvasRenderingContext2D, strokes: readonly DrawingStroke[]) {
   for (const s of strokes) drawStroke(ctx, s);
+}
+
+/**
+ * The faint edge Keep's ink engine shades round the page, in both themes
+ * (measured at DPR 1 on a fresh 1440×844 page: the outermost columns read
+ * 206 and 231 on the left, 234 and 205 on the right over the #fafafa paper,
+ * the last row 224, the first 241). Drawn in page pixels, on screen only:
+ * exports and saved renders leave it out, as Keep's do.
+ */
+export function drawPageEdge(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+  ctx.save();
+  const band = (x: number, y: number, bw: number, bh: number, alpha: number) => {
+    ctx.fillStyle = `rgba(0, 0, 0, ${alpha})`;
+    ctx.fillRect(x, y, bw, bh);
+  };
+  band(0, 0, w, 1, 0.036);
+  band(0, h - 1, w, 1, 0.104);
+  band(0, 0, 1, h, 0.176);
+  band(1, 0, 1, h, 0.076);
+  band(w - 2, 0, 1, h, 0.064);
+  band(w - 1, 0, 1, h, 0.18);
+  ctx.restore();
 }
 
 /** Keep's paper patterns: squares / dots / rules in light grey. */
@@ -351,7 +374,8 @@ export async function renderDrawing(
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(left, top, w, h);
   if (overPhoto && photo) ctx.drawImage(photo, 0, 0, data.width, data.height);
-  else drawGrid(ctx, data.background, data.width, data.height);
+  // Keep rules a photo too: the pattern goes over the picture, under the ink.
+  drawGrid(ctx, data.background, data.width, data.height);
   drawStrokes(ctx, data.strokes);
 
   const mime = overPhoto ? 'image/jpeg' : 'image/png';

@@ -190,6 +190,13 @@ test('with extras, zoom buttons scale the page and Fit to screen puts it back', 
   await page.getByRole('button', { name: 'Zoom in' }).click();
   await page.getByRole('button', { name: 'Fit to screen' }).click();
   await expect(readout).toHaveText('100%');
+
+  // Keep floats the page in its 800×600 card at the same scale, cropped,
+  // and back again: no refit either way.
+  await page.getByRole('button', { name: 'Fullscreen Mode' }).click();
+  await expect(readout).toHaveText('100%');
+  await page.getByRole('button', { name: 'Fullscreen Mode' }).click();
+  await expect(readout).toHaveText('100%');
 });
 
 test('drawing against the bottom edge grows the page', async ({ context, page }) => {
@@ -243,8 +250,8 @@ test('drawing on a photo replaces it in the stack and stays re-editable', async 
   await photo.click();
   await page.getByRole('button', { name: 'Edit drawing' }).click();
   await expect(page.locator('canvas[aria-label="Drawing"]')).toBeVisible();
-  // Paper is the photo's, so there is no ruling to pick.
-  await expect(page.getByRole('button', { name: 'Open grid options' })).toHaveCount(0);
+  // The paper is the photo's, and Keep still offers the ruling over it.
+  await expect(page.getByRole('button', { name: 'Open grid options' }).first()).toBeVisible();
   await drawSquiggle(page);
   await page.getByRole('button', { name: 'Back', exact: true }).click();
 
@@ -260,9 +267,39 @@ test('drawing on a photo replaces it in the stack and stays re-editable', async 
   // Re-opening it puts the photo back under the ink, not a blank page.
   await dialog.getByRole('button', { name: 'Edit drawing' }).click();
   await expect(page.locator('canvas[aria-label="Drawing"]')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Open grid options' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await expect(dialog.getByRole('button', { name: 'Edit drawing' })).toBeVisible();
+});
+
+test('with extras, removing a drawing made over a photo gives the photo back', async ({
+  context,
+  page,
+}) => {
+  await enableExtras(context);
+  await page.reload();
+  await page.getByLabel('Take a note…').click();
+  await page.getByLabel('Title').fill('Kept photo');
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Kept photo' }).click();
+  const dialog = page.getByRole('dialog');
+  const chooser = page.waitForEvent('filechooser');
+  await dialog.getByRole('button', { name: 'Add image' }).click();
+  await (await chooser).setFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PHOTO });
+  const pictures = dialog.locator('img[src*="/api/attachments/"]');
+  await expect(pictures).toHaveCount(1);
+  await pictures.hover();
+  await dialog.getByRole('button', { name: 'Draw on image' }).click();
+  await expect(page.locator('canvas[aria-label="Drawing"]')).toBeVisible();
+  await drawSquiggle(page);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(dialog.getByRole('button', { name: 'Edit drawing' })).toBeVisible();
+
+  // Keep would leave nothing; the extras keep the photo under the ink.
+  await pictures.first().hover();
+  await dialog.getByRole('button', { name: 'Remove image' }).click();
+  await expect(dialog.getByRole('button', { name: 'Edit drawing' })).toHaveCount(0);
+  await expect(pictures).toHaveCount(1);
+  await expect(pictures.first()).toHaveAttribute('alt', 'Image');
 });
 
 test('with extras, a photo in the editor has its own Draw on image shortcut', async ({
@@ -288,7 +325,6 @@ test('with extras, a photo in the editor has its own Draw on image shortcut', as
   await photo.hover();
   await dialog.getByRole('button', { name: 'Draw on image' }).click();
   await expect(page.locator('canvas[aria-label="Drawing"]')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Open grid options' })).toHaveCount(0);
 });
 
 test('the editor ⋮ menu offers Add drawing', async ({ page }) => {

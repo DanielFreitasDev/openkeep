@@ -415,6 +415,15 @@ describe('selectImageStack', () => {
     expect(ids(stack)).toEqual(['drawing', 'other']);
   });
 
+  it('puts the drawing in the place of the photo it was drawn over, as Keep does', () => {
+    const stack = selectImageStack([
+      attachment('photo'),
+      attachment('other'),
+      attachment('drawing', { kind: 'drawing', photoAttachmentId: 'photo' }),
+    ]);
+    expect(ids(stack)).toEqual(['drawing', 'other']);
+  });
+
   it('brings the photo back once the drawing is gone', () => {
     const photo = attachment('photo');
     const drawing = attachment('drawing', { kind: 'drawing', photoAttachmentId: 'photo' });

@@ -1,56 +1,136 @@
 import { Menu } from '@base-ui/react/menu';
 import { Popover } from '@base-ui/react/popover';
-import arrowDropDownSvg from '@material-symbols/svg-700/outlined/arrow_drop_down.svg?raw';
-import expandMoreSvg from '@material-symbols/svg-700/outlined/keyboard_arrow_down.svg?raw';
-import expandLessSvg from '@material-symbols/svg-700/outlined/keyboard_arrow_up.svg?raw';
-import moreSvg from '@material-symbols/svg-700/outlined/more_vert.svg?raw';
 import type { DrawingBackground } from '@openkeep/shared';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DRAWING_COLORS, DRAWING_SIZES, glyphColor } from '../../lib/drawing.js';
+import arrowDropDownSvg from '../../assets/icons/arrow-drop-down.svg?raw';
+import expandMoreSvg from '../../assets/icons/expand-more.svg?raw';
+import moreSvg from '../../assets/icons/more-vert-24.svg?raw';
+import {
+  DRAWING_COLORS,
+  DRAWING_SIZE_NAMES,
+  DRAWING_SIZES,
+  DRAWING_WHITE,
+  inkGlyphOpacity,
+} from '../../lib/drawing.js';
 import { Icon } from '../Icon.js';
 
 /**
  * The drawing screen's chrome, measured on keep.google.com (1440×900): a 56px
  * white bar of 40px buttons 16px apart; a tool is a main button plus a 18px
- * caret that opens its menu, boxed in a hairline while that menu is open;
- * panels are flat white sheets with a small radius.
+ * caret that opens its menu, and the pointer over either boxes both in a
+ * hairline and brings the glyph to full strength. An open menu does not: only
+ * the pointer does. Keep names these buttons to assistive technology alone, so
+ * the tooltips are one of our extras (`tips`). The glyphs are Keep's: classic
+ * Material Icons (Apache 2.0) for the commands, and for the ink tools two-tone
+ * Material Symbols (Apache 2.0) or plain shapes of our own in Keep's scheme,
+ * since Keep's own ink art is not ours to copy.
  */
 
-export const BUTTON =
-  'inline-flex h-[38px] w-10 flex-none items-center justify-center rounded-[2px] [&>.msym]:translate-y-0.5 text-[#757575] outline-none hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-(--primary) disabled:text-[#dbdbdb] disabled:hover:bg-transparent';
-
-const POPUP =
-  'rounded-[2px] bg-white text-[#202124] shadow-(--elevation-3) outline-none [font-family:Roboto,Arial,sans-serif]';
-const MENU_ITEM =
-  'flex h-8 cursor-default select-none items-center whitespace-nowrap px-[18px] text-sm outline-none data-[highlighted]:bg-black/5';
-
-interface GroupFrame {
-  open: boolean;
-  /** The element the panel hangs from, once mounted. */
-  setAnchor: (el: HTMLElement | null) => void;
+/**
+ * An ink tool's glyph, faded as a whole the way Keep fades it: all #424242 at
+ * rest; once picked, or under the pointer, its cap takes `cap` (the tool's ink;
+ * Keep's blue for the selection arrow and the eraser's edge).
+ */
+export function InkGlyph({
+  svg,
+  cap = '#4285f4',
+  selected,
+}: {
+  svg: string;
+  cap?: string;
+  selected: boolean;
+}) {
+  return (
+    <Icon
+      svg={svg}
+      size={24}
+      style={{
+        '--ink': cap,
+        // White ink would vanish into the white bar: Keep outlines that cap.
+        '--ink-cap-line': cap.toUpperCase() === DRAWING_WHITE ? '#424242' : 'transparent',
+        '--glyph-opacity': `${inkGlyphOpacity(selected)}`,
+        '--glyph-opacity-hover': `${inkGlyphOpacity(true)}`,
+      }}
+      className={`opacity-(--glyph-opacity) group-hover:opacity-(--glyph-opacity-hover) group-hover:[--ink-cap:var(--ink)] ${
+        selected ? '[--ink-cap:var(--ink)]' : '[--ink-cap:#424242]'
+      }`}
+    />
+  );
 }
 
+/**
+ * A 40×39 button with its 24px glyph 9px from the top, as Keep sets them. The
+ * pointer draws a hairline round it and darkens the glyph from 54% to 87%.
+ */
+export const BUTTON =
+  'group inline-flex h-[39px] w-10 flex-none items-start justify-center pt-[9px] text-[#757575] cursor-pointer hover:text-[#212121] hover:shadow-[inset_0_0_0_1px_#e5e5e5] focus:shadow-[inset_0_0_0_1px_#e5e5e5] focus-visible:outline-2 focus-visible:outline-(--primary) disabled:cursor-not-allowed disabled:text-[#dbdbdb] disabled:hover:shadow-none';
+/** The same button as half of a tool: it lights up with its caret. */
+const MAIN_BUTTON = `${BUTTON} group-hover:text-[#212121] group-hover:shadow-[inset_0_0_0_1px_#e5e5e5]`;
+
+/** The colour and size selector: a white sheet in both themes, like the bar and the paper. */
+const PALETTE_POPUP =
+  'rounded-[2px] bg-white text-[#202124] shadow-[0_2px_2px_0_rgb(0_0_0/0.14),0_3px_1px_-2px_rgb(0_0_0/0.2),0_1px_5px_0_rgb(0_0_0/0.12)] outline-none';
+/**
+ * The eraser, grid and ⋮ menus are Keep's ordinary menus (radius 4, their own
+ * shadow, Google Sans 14/20), so they turn dark with Keep's dark theme.
+ */
+const MENU_POPUP = 'rounded-[4px] bg-(--k-menu-bg) shadow-(--k-menu-shadow) outline-none';
+const MENU_ITEM =
+  'flex h-8 cursor-default select-none items-center whitespace-nowrap pr-[11px] pl-[18px] font-display text-(--k-menu-text) text-sm leading-5 tracking-[0.2px] outline-none data-[highlighted]:bg-(--k-menu-hover)';
+
+/** Both halves of a tool; `setAnchor` hands over the element its panel hangs from. */
 function Group({
-  open,
   setAnchor,
   children,
-}: GroupFrame & {
+}: {
+  setAnchor: (el: HTMLElement | null) => void;
   children: ReactNode;
 }) {
   return (
-    <div
-      ref={setAnchor}
-      data-open={open || undefined}
-      className="flex h-[38px] w-[58px] flex-none rounded-[2px] shadow-[inset_0_0_0_1px_transparent] data-[open]:shadow-[inset_0_0_0_1px_#e0e0e0]"
-    >
-      {children}
+    <div className="group flex-none">
+      <div ref={setAnchor} className="flex h-[39px] w-[58px]">
+        {children}
+      </div>
     </div>
   );
 }
 
+/** The caret: Keep's 18px arrow 12px from the top, boxed with its button (which draws the divider). */
 const ARROW =
-  'inline-flex h-full w-[18px] flex-none items-center justify-center rounded-r-[2px] border-l border-transparent outline-none hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-(--primary) group-data-[open]:border-[#e0e0e0]';
+  'inline-flex h-full w-[18px] flex-none cursor-pointer items-start justify-center pt-3 focus:shadow-[inset_-1px_0_0_#e5e5e5,inset_0_1px_0_#e5e5e5,inset_0_-1px_0_#e5e5e5] focus-visible:outline-2 focus-visible:outline-(--primary) group-hover:text-[#212121] group-hover:shadow-[inset_-1px_0_0_#e5e5e5,inset_0_1px_0_#e5e5e5,inset_0_-1px_0_#e5e5e5]';
+
+/**
+ * A press of the group's own main button is that button's to answer: Base UI
+ * would close the panel under it (first as an outside press, then because the
+ * focus left for the button) and the click would open it again.
+ */
+function useOwnPress(anchor: HTMLElement | null, onOpenChange: (open: boolean) => void) {
+  const pressing = useRef(false);
+  return {
+    onPointerDown: (): void => {
+      pressing.current = true;
+      const release = () => {
+        pressing.current = false;
+        window.removeEventListener('pointerup', release);
+        window.removeEventListener('pointercancel', release);
+      };
+      window.addEventListener('pointerup', release);
+      window.addEventListener('pointercancel', release);
+    },
+    onOpenChange: (
+      open: boolean,
+      details: { reason: string; event: Event; cancel: () => void },
+    ): void => {
+      const own =
+        details.reason === 'outside-press'
+          ? anchor?.contains(details.event.target as Node)
+          : details.reason === 'focus-out' && pressing.current;
+      if (!open && own) details.cancel();
+      else onOpenChange(open);
+    },
+  };
+}
 
 /** Main button + caret that opens a Base UI popover (the colour and size panel). */
 export function PaletteGroup({
@@ -59,6 +139,7 @@ export function PaletteGroup({
   svg,
   selected,
   ink,
+  tips,
   open,
   onSelect,
   onOpenChange,
@@ -70,65 +151,83 @@ export function PaletteGroup({
   selected: boolean;
   /** The ink colour the glyph takes once the tool is picked. */
   ink: string;
+  tips: boolean;
   open: boolean;
   onSelect: () => void;
   onOpenChange: (open: boolean) => void;
   children: ReactNode;
 }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const press = useOwnPress(anchor, onOpenChange);
   return (
-    <Popover.Root open={open} onOpenChange={onOpenChange}>
-      <div className="group flex-none">
-        <Group open={open} setAnchor={setAnchor}>
-          <button
-            type="button"
-            aria-label={label}
-            aria-pressed={selected}
-            data-tooltip={label}
-            onClick={onSelect}
-            className={`${BUTTON} w-10`}
-            style={{ color: glyphColor(ink, selected) }}
-          >
-            <Icon svg={svg} size={24} />
-          </button>
-          <Popover.Trigger
-            aria-label={openLabel}
-            data-tooltip={openLabel}
-            className={`${ARROW} ${selected ? 'text-[#212121]' : 'text-[#757575]'}`}
-          >
-            <Icon svg={arrowDropDownSvg} size={24} />
-          </Popover.Trigger>
-        </Group>
-      </div>
+    <Popover.Root open={open} onOpenChange={press.onOpenChange}>
+      <Group setAnchor={setAnchor}>
+        <button
+          type="button"
+          aria-label={label}
+          aria-pressed={selected}
+          data-tooltip={tips ? label : undefined}
+          onPointerDown={press.onPointerDown}
+          onClick={onSelect}
+          className={MAIN_BUTTON}
+        >
+          <InkGlyph svg={svg} cap={ink} selected={selected} />
+        </button>
+        <Popover.Trigger
+          aria-label={openLabel}
+          data-tooltip={tips ? openLabel : undefined}
+          className={`${ARROW} ${selected ? 'text-[#212121]' : 'text-[#757575]'}`}
+        >
+          <Icon svg={arrowDropDownSvg} size={18} />
+        </Popover.Trigger>
+      </Group>
       <Popover.Portal>
         <Popover.Positioner
           anchor={anchor}
           side="bottom"
           align="center"
           alignOffset={13}
-          sideOffset={4}
+          // The 39px buttons end at y=47, a pixel lower than before: same place.
+          sideOffset={3}
           className="z-[80]"
         >
-          <Popover.Popup className={POPUP}>{children}</Popover.Popup>
+          <Popover.Popup className={PALETTE_POPUP}>{children}</Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>
   );
 }
 
-/** Closing on a press of the group's own main button would reopen it a beat later. */
-function keepOwnPress(anchor: HTMLElement | null, onOpenChange: (open: boolean) => void) {
-  return (open: boolean, details: { reason: string; event: Event; cancel: () => void }): void => {
-    if (
-      !open &&
-      details.reason === 'outside-press' &&
-      anchor?.contains(details.event.target as Node)
-    ) {
-      details.cancel();
-      return;
-    }
-    onOpenChange(open);
-  };
+/**
+ * Keep centres a tool's menu under its group with the menu's whole-pixel width
+ * and leaves the result unrounded, so it lands on half pixels (pt-BR grid menu,
+ * 383.42px wide: 257.5). Base UI centres the exact width and rounds to a device
+ * pixel (257, docs/learning/gotcha-base-ui-rounds-popup-position.md). The nudge
+ * is the difference of the two, so it holds wherever the positioner puts the
+ * popup next. It is laid out (`left`), not a transform: Chrome then snaps the
+ * sheet and its glyphs to whole pixels, as it does Keep's, instead of blurring
+ * them across two.
+ */
+function useHalfPixelCentre(anchor: HTMLElement | null) {
+  return useCallback(
+    (el: HTMLElement | null) => {
+      if (!el || !anchor) return;
+      const nudge = () => {
+        const a = anchor.getBoundingClientRect();
+        const centre = a.x + a.width / 2;
+        // The layout width: the opening scale must not count.
+        const width = Number.parseFloat(getComputedStyle(el).width);
+        const dpr = window.devicePixelRatio || 1;
+        const placed = Math.round((centre - width / 2) * dpr) / dpr;
+        el.style.left = `${centre - el.offsetWidth / 2 - placed}px`;
+      };
+      nudge();
+      const observer = new ResizeObserver(nudge);
+      observer.observe(el);
+      return () => observer.disconnect();
+    },
+    [anchor],
+  );
 }
 
 /** Main button + caret that opens a menu (the eraser's, the grid's). */
@@ -140,14 +239,13 @@ export function MenuGroup({
   open,
   onMain,
   onOpenChange,
-  padded = true,
+  tips,
   children,
 }: {
   label: string;
   openLabel: string;
   svg: string;
-  /** Text menus pad their list; the grid's items bring their own room. */
-  padded?: boolean;
+  tips: boolean;
   /** Tools show a pressed state; the grid button is only a door to its menu. */
   selected: boolean | null;
   open: boolean;
@@ -156,36 +254,38 @@ export function MenuGroup({
   children: ReactNode;
 }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const centre = useHalfPixelCentre(anchor);
+  const press = useOwnPress(anchor, onOpenChange);
   const tool = selected !== null;
   return (
-    <Menu.Root open={open} onOpenChange={keepOwnPress(anchor, onOpenChange)} modal={false}>
-      <div className="group flex-none">
-        <Group open={open} setAnchor={setAnchor}>
-          <button
-            type="button"
-            aria-label={label}
-            aria-pressed={tool ? selected : undefined}
-            aria-haspopup={tool ? undefined : 'menu'}
-            aria-expanded={tool ? undefined : open}
-            data-tooltip={label}
-            onClick={onMain}
-            className={BUTTON}
-            style={{ color: tool ? glyphColor(null, selected) : '#757575' }}
-          >
-            <Icon svg={svg} size={24} />
-          </button>
-          <Menu.Trigger
-            aria-label={openLabel}
-            data-tooltip={openLabel}
-            className={`${ARROW} ${selected ? 'text-[#212121]' : 'text-[#757575]'}`}
-          >
-            <Icon svg={arrowDropDownSvg} size={24} />
-          </Menu.Trigger>
-        </Group>
-      </div>
+    <Menu.Root open={open} onOpenChange={press.onOpenChange} modal={false}>
+      <Group setAnchor={setAnchor}>
+        <button
+          type="button"
+          aria-label={label}
+          aria-pressed={tool ? selected : undefined}
+          aria-haspopup={tool ? undefined : 'menu'}
+          aria-expanded={tool ? undefined : open}
+          data-tooltip={tips ? label : undefined}
+          onPointerDown={press.onPointerDown}
+          onClick={onMain}
+          className={MAIN_BUTTON}
+        >
+          {tool ? <InkGlyph svg={svg} selected={selected} /> : <Icon svg={svg} size={24} />}
+        </button>
+        <Menu.Trigger
+          aria-label={openLabel}
+          data-tooltip={tips ? openLabel : undefined}
+          className={`${ARROW} ${selected ? 'text-[#212121]' : 'text-[#757575]'}`}
+        >
+          <Icon svg={arrowDropDownSvg} size={18} />
+        </Menu.Trigger>
+      </Group>
       <Menu.Portal>
-        <Menu.Positioner anchor={anchor} align="center" sideOffset={1} className="z-[80]">
-          <Menu.Popup className={`${POPUP} ${padded ? 'py-1.5' : ''}`}>{children}</Menu.Popup>
+        <Menu.Positioner anchor={anchor} align="center" sideOffset={0} className="z-[80]">
+          <Menu.Popup ref={centre} className={`relative py-1.5 ${MENU_POPUP}`}>
+            {children}
+          </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>
     </Menu.Root>
@@ -203,58 +303,89 @@ export function TextMenuItem({ onClick, children }: { onClick: () => void; child
 /** A lone ⋮ button with its menu hanging from the right edge. */
 export function MoreMenu({
   label,
+  tips,
   open,
   onOpenChange,
   children,
 }: {
   label: string;
+  tips: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   children: ReactNode;
 }) {
   return (
     <Menu.Root open={open} onOpenChange={onOpenChange} modal={false}>
-      <Menu.Trigger
-        aria-label={label}
-        data-tooltip={label}
-        className={`${BUTTON} text-[#212121] data-[popup-open]:shadow-[inset_0_0_0_1px_#e0e0e0]`}
-      >
+      <Menu.Trigger aria-label={label} data-tooltip={tips ? label : undefined} className={BUTTON}>
         <Icon svg={moreSvg} size={24} />
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Positioner align="end" sideOffset={1} className="z-[80]">
-          <Menu.Popup className={`${POPUP} min-w-[177px] py-1.5`}>{children}</Menu.Popup>
+        <Menu.Positioner align="end" sideOffset={0} className="z-[80]">
+          <Menu.Popup className={`py-1.5 ${MENU_POPUP}`}>{children}</Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>
     </Menu.Root>
   );
 }
 
-/** The four paper options, drawn as Keep draws them: a ringed disc with the ruling inside. */
+/**
+ * The four paper options as Keep draws them (measured on keep.google.com): a
+ * white disc of radius 23.5 ringed in black at 54% (Keep's blue #4081f5 when
+ * picked), ruled at 12.33 / 24 / 35.67 or dotted on that grid (r 1.08), and
+ * the picked one badged with Material's check_circle (Apache 2.0) in its
+ * top-left corner, white behind the tick.
+ */
+const PAPER_INK = 'rgba(0, 0, 0, 0.54)';
+const PAPER_PICKED = '#4081f5';
+const RULES: [number, number, number, number][] = [
+  [3.56, 12.33, 44.44, 12.33],
+  [0, 24, 48, 24],
+  [3.56, 35.67, 44.44, 35.67],
+];
+const COLUMNS: [number, number, number, number][] = [
+  [12.33, 3.41, 12.33, 44.59],
+  [24, 0, 24, 48],
+  [35.67, 3.41, 35.67, 44.59],
+];
 function PaperGlyph({ id, selected }: { id: DrawingBackground; selected: boolean }) {
-  const stroke = selected ? '#4285f4' : '#5f6368';
+  const lines = id === 'squares' ? [...COLUMNS, ...RULES] : id === 'rules' ? RULES : [];
   return (
-    <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true" fill="none">
-      <defs>
-        <clipPath id={`paper-${id}`}>
-          <circle cx="24" cy="24" r="23" />
-        </clipPath>
-      </defs>
-      <g clipPath={`url(#paper-${id})`} stroke="#5f6368" strokeWidth="1">
-        {id === 'squares' &&
-          [12, 20, 28, 36].flatMap((p) => [
-            <line key={`v${p}`} x1={p} y1="0" x2={p} y2="48" />,
-            <line key={`h${p}`} x1="0" y1={p} x2="48" y2={p} />,
-          ])}
-        {id === 'rules' && [16, 24, 32].map((y) => <line key={y} x1="0" y1={y} x2="48" y2={y} />)}
-      </g>
+    <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+      <circle
+        cx="24"
+        cy="24"
+        r="23.5"
+        fill="#ffffff"
+        stroke={selected ? PAPER_PICKED : PAPER_INK}
+        strokeWidth="1"
+      />
+      {lines.map(([x1, y1, x2, y2]) => (
+        <line
+          key={`${x1}-${y1}`}
+          x1={x1}
+          y1={y1}
+          x2={x2}
+          y2={y2}
+          stroke={PAPER_INK}
+          strokeWidth="1"
+        />
+      ))}
       {id === 'dots' &&
-        [14, 24, 34].flatMap((x) =>
-          [12, 20, 28, 36].map((y) => (
-            <circle key={`${x}-${y}`} cx={x} cy={y} r="0.9" fill="#5f6368" />
+        [11.37, 24, 36.63].flatMap((x) =>
+          [11.49, 24, 36.51].map((y) => (
+            <circle key={`${x}-${y}`} cx={x} cy={y} r="1.08" fill={PAPER_INK} />
           )),
         )}
-      <circle cx="24" cy="24" r="23" stroke={stroke} strokeWidth="1" />
+      {selected && (
+        <g>
+          <circle cx="8" cy="8" r="6.33" fill="#ffffff" />
+          <path
+            transform="translate(-1.6 -1.6) scale(0.8)"
+            fill={PAPER_PICKED}
+            d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"
+          />
+        </g>
+      )}
     </svg>
   );
 }
@@ -274,24 +405,25 @@ export function GridItems({
     <Menu.RadioGroup
       value={value}
       onValueChange={(v) => onChange(v as DrawingBackground)}
-      className="flex gap-[10px] px-[9px] py-[6px] max-[400px]:gap-0 max-[400px]:px-1"
+      // Keep's box model (measured, pt-BR and EN): items at least 78px wide,
+      // 15px of padding round a 13px Roboto label, 5px apart either side —
+      // so a long label ("Quadrados") widens its item and the menu with it.
+      className="flex px-1"
     >
       {GRID_IDS.map((id) => (
         <Menu.RadioItem
           key={id}
           value={id}
-          className="relative flex h-[98px] w-[78px] cursor-default select-none flex-col items-center gap-[14px] pt-[10px] text-xs outline-none data-[highlighted]:bg-black/5"
+          className="relative mx-[5px] flex h-[98px] min-w-[78px] cursor-default select-none flex-col items-center gap-[15px] px-[15px] pt-[10px] text-[13px] leading-[normal] outline-none data-[highlighted]:bg-(--k-menu-hover) max-[400px]:mx-0"
         >
           <PaperGlyph id={id} selected={value === id} />
-          <Menu.RadioItemIndicator
-            keepMounted={false}
-            className="absolute top-[11px] left-[13px] flex h-4 w-4 items-center justify-center rounded-full bg-[#4285f4] text-white"
+          <span
+            className={
+              value === id
+                ? 'font-medium text-[#202124] dark:text-[#e8eaed]'
+                : 'text-[#202124] dark:text-[#e8eaed]'
+            }
           >
-            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" fill="none">
-              <path d="M2 5.2 4.2 7.4 8 3" stroke="currentColor" strokeWidth="1.6" />
-            </svg>
-          </Menu.RadioItemIndicator>
-          <span className={value === id ? 'font-medium text-[#202124]' : 'text-[#5f6368]'}>
             {t(`grid_${id}`)}
           </span>
         </Menu.RadioItem>
@@ -307,8 +439,10 @@ function chunk<T>(list: readonly T[], size: number): T[][] {
 }
 
 /**
- * Keep's colour and size selector: seven colours and a chevron for the rest,
- * then eight dots; the picked colour swells, the picked size is ringed.
+ * Keep's colour and size selector: 28 named colours in four rows, the last
+ * three folded behind a chevron, over eight dots. A colour swells under the
+ * pointer (1.3) and once picked (1.6); a size is ringed, faintly under the
+ * pointer and in black once picked.
  */
 export function PalettePanel({
   color,
@@ -325,60 +459,75 @@ export function PalettePanel({
   const [expanded, setExpanded] = useState(
     () => (DRAWING_COLORS as readonly string[]).indexOf(color) >= 7,
   );
-  const rows = chunk(DRAWING_COLORS.slice(0, expanded ? 28 : 7), 7);
-  const colorName = (c: string) => {
-    const i = (DRAWING_COLORS as readonly string[]).indexOf(c);
-    return i < 7 ? t(`color_${i}`) : `${t('color')} ${c}`;
-  };
+  const rows = chunk(DRAWING_COLORS, 7);
   const cell =
-    'flex w-[42px] flex-none items-center justify-center rounded-[2px] outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--primary)';
+    'group/cell flex h-full w-[42px] flex-none items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--primary)';
   return (
     <div className="px-1">
-      {rows.map((row, ri) => (
-        <div key={row[0]} className="flex items-center">
-          {row.map((c) => (
-            <button
-              key={c}
-              type="button"
-              aria-label={colorName(c)}
-              aria-pressed={color === c}
-              onClick={() => onColor(c)}
-              className={`${cell} h-[50px]`}
-            >
-              <span
-                className={`block rounded-full transition-[width,height] ${
-                  color === c ? 'h-8 w-8' : 'h-5 w-5'
-                } ${c === '#FFFFFF' ? 'ring-1 ring-[#dadce0]' : ''}`}
-                style={{ background: c }}
-              />
-            </button>
-          ))}
-          {ri === 0 && (
-            <button
-              type="button"
-              aria-label={expanded ? t('fewerColors') : t('moreColors')}
-              aria-expanded={expanded}
-              onClick={() => setExpanded((v) => !v)}
-              className={`${cell} h-[50px] text-[#202124]`}
-            >
-              <Icon svg={expanded ? expandLessSvg : expandMoreSvg} size={20} />
-            </button>
-          )}
-        </div>
-      ))}
-      <div className="flex items-center">
+      <div
+        className={`overflow-hidden transition-[height] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none ${
+          expanded ? 'h-[200px]' : 'h-[50px]'
+        }`}
+      >
+        {rows.map((row, ri) => (
+          <div key={row[0]} className={`flex h-[50px] ${ri > 0 && !expanded ? 'invisible' : ''}`}>
+            {row.map((c, i) => (
+              <button
+                key={c}
+                type="button"
+                aria-label={t(`color_${ri * 7 + i}`)}
+                aria-pressed={color === c}
+                onClick={() => onColor(c)}
+                className={cell}
+              >
+                <span
+                  className={`block h-5 w-5 rounded-full border transition-all duration-300 motion-reduce:transition-none ${
+                    c === DRAWING_WHITE ? 'border-[#bbbbbb]' : 'border-transparent'
+                  } ${color === c ? 'scale-[1.6]' : 'group-hover/cell:scale-[1.3]'}`}
+                  style={{ background: c }}
+                />
+              </button>
+            ))}
+            {ri === 0 && (
+              <button
+                type="button"
+                // Keep's name for it stays "More colors" open or folded, untranslated.
+                aria-label={t('moreColors')}
+                aria-expanded={expanded}
+                onClick={() => setExpanded((v) => !v)}
+                className={cell}
+              >
+                <Icon
+                  svg={expandMoreSvg}
+                  size={20}
+                  className={`relative top-px left-px text-black transition-transform duration-[400ms] motion-reduce:transition-none ${
+                    expanded ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+      <div
+        className={`-mx-1 flex h-[51px] border-t px-1 ${
+          expanded ? 'border-black/12' : 'border-transparent'
+        }`}
+      >
         {DRAWING_SIZES.map((d, i) => (
           <button
             key={d}
             type="button"
-            aria-label={`${t('size')} ${i + 1}`}
+            aria-label={`${t('size')} ${DRAWING_SIZE_NAMES[i]}`}
             aria-pressed={sizeIndex === i}
             onClick={() => onSize(i)}
-            className={`${cell} h-[51px]`}
+            className={cell}
           >
             <span
-              className={`flex h-[34px] w-[34px] items-center justify-center rounded-full ${
-                sizeIndex === i ? 'ring-1 ring-black' : ''
+              className={`flex h-[34px] w-[34px] items-center justify-center rounded-full border ${
+                sizeIndex === i
+                  ? 'border-black'
+                  : 'border-transparent group-hover/cell:border-black/12'
               }`}
             >
               <span className="rounded-full bg-black" style={{ width: d, height: d }} />

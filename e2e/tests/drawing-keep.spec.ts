@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { attachmentId, button, CANVAS, drawStroke, px, savedDrawing } from './drawing-helpers.js';
-import { signUpFreshUser } from './helpers.js';
+import { enableExtras, signUpFreshUser } from './helpers.js';
 
 /**
  * The drawing editor against keep.google.com, measured at 1440×900 on
@@ -33,7 +33,7 @@ const near = (actual: number, expected: number, tolerance = 1) =>
     tolerance,
   );
 
-/** Keep's toolbar, left to right: [accessible name, x, width] (y 8, height 38). */
+/** Keep's toolbar, left to right: [accessible name, x, width] (y 8, height 39, measured 2026-12-19). */
 const KEEP_TOOLBAR: [string, number, number][] = [
   ['Selection Tool', 68, 40],
   ['Eraser Tool', 124, 40],
@@ -61,7 +61,7 @@ test('DRAW-01: the toolbar has Keep’s names, order and boxes; the page is pape
     near(b.x, x);
     near(b.width, w);
     near(b.y, 8);
-    near(b.height, 38);
+    near(b.height, 39, 0.5);
   }
   // The grid has a second button, the caret, under the same name.
   const caret = await box(page, 'Open grid options', 1);
@@ -89,6 +89,119 @@ test('DRAW-01: the toolbar has Keep’s names, order and boxes; the page is pape
   await expect(button(page, 'Redo')).toBeDisabled();
   // No zoom pill without extras: Keep's page has none.
   await expect(page.getByRole('button', { name: 'Zoom in' })).toHaveCount(0);
+
+  // Keep's glyphs sit 9px from a button's top (12px for a caret's 18px arrow);
+  // the ink tools are two-tone, faded as a whole: 87% in hand, 56.6% at rest
+  // (Keep's 54% would leave the body under 3:1). Only the tool in hand shows
+  // its ink in the cap.
+  const glyph = (name: string) => button(page, name).locator('.msym').first();
+  for (const name of ['Back', 'Selection Tool', 'Undo', 'More Options']) {
+    const b = await box(page, name);
+    const g = await glyph(name).boundingBox();
+    near((g?.y ?? 0) - b.y, 9, 0.01);
+    near(g?.height ?? 0, 24, 0.01);
+  }
+  const caretGlyph = await button(page, 'Open Eraser Tool Options Menu')
+    .locator('.msym')
+    .boundingBox();
+  near((caretGlyph?.y ?? 0) - 8, 12, 0.01);
+  near(caretGlyph?.height ?? 0, 18, 0.01);
+  await expect(glyph('Calligraphy Tool')).toHaveCSS('opacity', '0.87');
+  await expect(glyph('Marker Tool')).toHaveCSS('opacity', '0.566');
+  await expect(glyph('Calligraphy Tool')).toHaveCSS('--ink-cap', '#000000');
+  await expect(glyph('Marker Tool')).toHaveCSS('--ink-cap', '#424242');
+  // Undo and redo rest at Keep's #757575 once they can act; fullscreen is #212121.
+  await expect(glyph('Fullscreen Mode')).toHaveCSS('color', 'rgb(33, 33, 33)');
+  await expect(button(page, 'More Options')).toHaveCSS('color', 'rgb(117, 117, 117)');
+});
+
+test('DRAW-01: the pointer boxes a whole tool and lights its glyph; an open menu does not', async ({
+  context,
+  page,
+}) => {
+  await openDrawing(page);
+  const LINE = 'rgb(229, 229, 229)';
+  const main = button(page, 'Marker Tool');
+  const caret = button(page, 'Open Marker Tool Color and Size Selector');
+  const glyph = main.locator('.msym');
+  await page.mouse.move(700, 600);
+  await expect(main).toHaveCSS('box-shadow', 'none');
+
+  // Either half lights both: a hairline round the pair, the glyph at 87% with
+  // its ink in the cap, the caret dark, no wash of grey behind them.
+  for (const half of [main, caret]) {
+    await half.hover();
+    await expect(main).toHaveCSS('box-shadow', new RegExp(LINE.replace(/[()]/g, '\\$&')));
+    await expect(caret).toHaveCSS('box-shadow', new RegExp(LINE.replace(/[()]/g, '\\$&')));
+    await expect(main).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(glyph).toHaveCSS('opacity', '0.87');
+    await expect(glyph).toHaveCSS('--ink-cap', '#FF5252');
+    await expect(caret).toHaveCSS('color', 'rgb(33, 33, 33)');
+    await page.mouse.move(700, 600);
+    await expect(glyph).toHaveCSS('opacity', '0.566');
+  }
+  // What cannot act stays dark-less, and says so with the pointer.
+  await button(page, 'Undo').hover({ force: true });
+  await expect(button(page, 'Undo')).toHaveCSS('cursor', 'not-allowed');
+  await expect(button(page, 'Undo')).not.toHaveCSS(
+    'box-shadow',
+    new RegExp(LINE.replace(/[()]/g, '\\$&')),
+  );
+
+  // An open menu leaves the bar at rest once the pointer has gone.
+  await button(page, 'Open grid options').first().click();
+  await page.mouse.move(700, 600);
+  await expect(page.getByRole('menu')).toBeVisible();
+  await expect(button(page, 'Open grid options').first()).toHaveCSS('box-shadow', 'none');
+  await page.keyboard.press('Escape');
+
+  // Keep shows no tooltip on this bar; ours are one of the extras.
+  for (const [name] of KEEP_TOOLBAR) {
+    await expect(button(page, name).first()).not.toHaveAttribute('data-tooltip');
+  }
+  await enableExtras(context);
+  await page.reload();
+  // The address holds the drawing open.
+  await expect(page.locator(CANVAS)).toBeVisible();
+  await button(page, 'Marker Tool').hover();
+  await expect(page.getByTestId('tooltip')).toHaveText('Marker Tool');
+});
+
+test('DRAW-01: the ink tool in hand opens and closes its own selector; the eraser has none', async ({
+  page,
+}) => {
+  await openDrawing(page);
+  const selector = page.getByRole('dialog').filter({ has: button(page, 'Size 1') });
+
+  // The pen starts in hand. Its button is a door that shuts, too.
+  await button(page, 'Calligraphy Tool').click();
+  await expect(selector).toBeVisible();
+  await button(page, 'Calligraphy Tool').click();
+  await expect(selector).toHaveCount(0);
+  await button(page, 'Open Calligraphy Tool Color and Size Selector').click();
+  await expect(selector).toBeVisible();
+  await button(page, 'Calligraphy Tool').click();
+  await expect(selector).toHaveCount(0);
+
+  // Another tool is only picked, also from under an open selector.
+  await button(page, 'Calligraphy Tool').click();
+  await expect(selector).toBeVisible();
+  await button(page, 'Marker Tool').click();
+  await expect(button(page, 'Marker Tool')).toHaveAttribute('aria-pressed', 'true');
+  await expect(selector).toHaveCount(0);
+  await button(page, 'Marker Tool').click();
+  await expect(selector).toBeVisible();
+
+  // The eraser is picked, never opened, by its own button.
+  await button(page, 'Eraser Tool').click();
+  await expect(selector).toHaveCount(0);
+  await button(page, 'Eraser Tool').click();
+  await expect(button(page, 'Eraser Tool')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await button(page, 'Open Eraser Tool Options Menu').click();
+  await expect(page.getByRole('menuitem', { name: 'Clear Page' })).toBeVisible();
+  await button(page, 'Eraser Tool').click();
+  await expect(page.getByRole('menu')).toHaveCount(0);
 });
 
 test('DRAW-01: an ink tool’s selector holds 7 colours, a chevron and 8 sizes, and picks the tool', async ({
@@ -103,10 +216,13 @@ test('DRAW-01: an ink tool’s selector holds 7 colours, a chevron and 8 sizes, 
 
   const panel = button(page, 'Size 1').locator('xpath=ancestor::*[@role="dialog"][1]');
   await expect(panel).toBeVisible();
-  const colours = ['Black', 'Red', 'Amber', 'Green', 'Light blue', 'Magenta', 'Brown'];
+  const colours = ['Black', 'Red', 'Yellow', 'Green', 'Cyan', 'Purple', 'Brown'];
   for (const name of colours) await expect(button(page, name)).toBeVisible();
   await expect(button(page, 'More colors')).toBeVisible();
-  for (let i = 1; i <= 8; i++) await expect(button(page, `Size ${i}`)).toBeVisible();
+  // Keep names the sizes, it does not count them: the dots run from 2 to 28px.
+  for (const n of [1, 2, 3, 4, 8, 12, 16, 20]) {
+    await expect(button(page, `Size ${n}`)).toBeVisible();
+  }
 
   // Marker defaults: red, second size (Keep rings the second dot).
   await expect(button(page, 'Red')).toHaveAttribute('aria-pressed', 'true');
@@ -129,12 +245,28 @@ test('DRAW-01: an ink tool’s selector holds 7 colours, a chevron and 8 sizes, 
       .evaluate((el) => el.getBoundingClientRect().width);
   expect(await dot('Red')).toBe(32);
   expect(await dot('Green')).toBe(20);
+  // Under the pointer a colour grows to 26px and a size gets a faint ring.
+  await button(page, 'Green').hover();
+  await expect.poll(() => dot('Green')).toBe(26);
+  const ring = button(page, 'Size 8').locator('span').first();
+  await expect(ring).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+  await button(page, 'Size 8').hover();
+  await expect(ring).toHaveCSS('border-top-color', /0\.12\)$/);
 
-  // The chevron adds the rest of the palette.
-  await button(page, 'More colors').click();
-  await expect(panel.locator('button[aria-pressed]')).toHaveCount(28 + 8);
-  await button(page, 'Fewer colors').click();
-  await expect(panel.locator('button[aria-pressed]')).toHaveCount(7 + 8);
+  // The chevron unfolds the other three rows, each colour under Keep's name,
+  // and keeps its own name both ways.
+  const folded = ['White', 'Crimson', 'Avocado Green', 'Deep Purple', 'Hot Pink', 'Light Teal'];
+  const more = button(page, 'More colors');
+  for (const name of folded) await expect(button(page, name)).toBeHidden();
+  await more.click();
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+  for (const name of folded) await expect(button(page, name)).toBeVisible();
+  await expect(panel.locator('button[aria-pressed]:visible')).toHaveCount(28 + 8);
+  await expect.poll(async () => (await panel.boundingBox())?.height).toBe(251);
+  await more.click();
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  for (const name of folded) await expect(button(page, name)).toBeHidden();
+  await expect.poll(async () => (await panel.boundingBox())?.height).toBe(101);
 
   // Escape closes the selector and stays in the editor.
   await page.keyboard.press('Escape');
@@ -149,11 +281,11 @@ test('DRAW-01: colour, size and tool end up in the stroke that is saved', async 
   await openDrawing(page);
   await button(page, 'Open Calligraphy Tool Color and Size Selector').click();
   await button(page, 'Green').click();
-  await button(page, 'Size 6').click();
+  await button(page, 'Size 12').click();
   await page.keyboard.press('Escape');
   await drawStroke(page);
   await button(page, 'Open Highlighter Tool Color and Size Selector').click();
-  await expect(button(page, 'Amber')).toHaveAttribute('aria-pressed', 'true');
+  await expect(button(page, 'Yellow')).toHaveAttribute('aria-pressed', 'true');
   await expect(button(page, 'Size 4')).toHaveAttribute('aria-pressed', 'true');
   await button(page, 'Brown').click();
   await page.keyboard.press('Escape');
@@ -184,10 +316,11 @@ test('DRAW-01: the eraser has Clear Page in its menu; the selection tool has no 
   const items = page.getByRole('menuitem');
   await expect(items).toHaveText(['Clear Page']);
   const menu = await page.getByRole('menu').boundingBox();
-  // Keep: 99×44 at x=104 (Roboto's "Clear Page" is a hair narrower than ours).
-  near(menu?.x ?? 0, 104, 3);
-  near(menu?.width ?? 0, 99, 5);
-  near(menu?.height ?? 0, 44, 2);
+  // Keep's 99.33×44 at x=103.5: 14px Google Sans with 18px and 11px at its sides.
+  near(menu?.x ?? 0, 103.5, 1.5);
+  near(menu?.width ?? 0, 99.33, 2);
+  near(menu?.height ?? 0, 44, 0.5);
+  await expect(page.getByRole('menu')).toHaveCSS('border-radius', '4px');
 
   await items.first().click();
   // Clearing is undoable, like every other change.
@@ -327,15 +460,43 @@ test('DRAW-02: the long-notes tip is a dark snackbar, once per account, and stay
   await page.reload();
   await openDrawing(page);
 
-  const tip = page.getByRole('status').filter({ hasText: 'Taking long notes?' });
-  await expect(tip).toHaveText(
-    "Taking long notes? We'll automatically add more space as you get to the bottom.Got it",
+  // Keep's words, announced politely; the snackbar around them is the box.
+  const words = page.getByRole('status').filter({ hasText: 'Taking long notes?' });
+  await expect(words).toHaveText(
+    'Taking long notes? We’ll automatically add more space as you get to the bottom.',
   );
+  const tip = words.locator('..');
+  // Boxes in final fonts only: Google Sans can still be on its way.
+  await page.evaluate('document.fonts.ready');
+  // Measured on keep.google.com at 1440×900: the box, its two lines of
+  // Roboto 14/22.4 from x=54, and an 86.6×36 "Got it" in Google Sans ending 14px in.
   const b = await tip.boundingBox();
   near(b?.x ?? 0, 30);
   near(b?.width ?? 0, 452);
+  near(b?.height ?? 0, 72.78);
   near((b?.y ?? 0) + (b?.height ?? 0), 870);
   await expect(tip).toHaveCSS('background-color', 'rgb(50, 50, 50)');
+  await expect(tip).toHaveCSS('border-radius', '3px');
+  await expect(tip).toHaveCSS('box-shadow', /rgba\(0, 0, 0, 0\.2\) 2px 2px 2px 0px$/);
+  const w = await words.boundingBox();
+  near(w?.x ?? 0, 54);
+  near(w?.y ?? 0, 811.22);
+  near(w?.height ?? 0, 44.78);
+  await expect(words).toHaveCSS('font-size', '14px');
+  await expect(words).toHaveCSS('line-height', '22.4px');
+  await expect(words).toHaveCSS('color', 'rgb(255, 255, 255)');
+  const gotIt = tip.getByRole('button', { name: 'Got it' });
+  const g = await gotIt.boundingBox();
+  // 86.625 to the pixel in the Chrome Keep was measured in; this runner's
+  // Chromium sets the same Google Sans about 2px narrower.
+  near(g?.width ?? 0, 86.63, 3);
+  near(g?.height ?? 0, 36);
+  near((g?.x ?? 0) + (g?.width ?? 0), 468);
+  await expect(gotIt).toHaveCSS('padding-left', '24px');
+  await expect(gotIt).toHaveCSS('padding-right', '24px');
+  await expect(gotIt).toHaveCSS('color', 'rgb(255, 187, 0)');
+  await expect(gotIt).toHaveCSS('font-weight', '500');
+  await expect(gotIt).toHaveCSS('letter-spacing', '0.25px');
 
   // It does not time out: still there after a stroke and a menu.
   await drawStroke(page);

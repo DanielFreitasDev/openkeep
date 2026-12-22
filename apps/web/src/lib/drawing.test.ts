@@ -4,8 +4,8 @@ import {
   createStrokeModeler,
   DRAWING_COLORS,
   DRAWING_SIZES,
-  glyphColor,
   inkBounds,
+  inkGlyphOpacity,
   pointInPolygon,
   strokeHitsPoint,
   strokesInPolygon,
@@ -91,20 +91,24 @@ describe('lasso selection', () => {
 });
 
 describe('toolbar glyph colour', () => {
-  it('is grey until the tool is picked', () => {
-    expect(glyphColor('#FF5252', false)).toBe('#949494');
-    expect(glyphColor(null, false)).toBe('#949494');
+  /** #424242 faded to `alpha` over the white bar, and its contrast with white. */
+  const restingContrast = (alpha: number) => {
+    const level = 0x42 * alpha + 255 * (1 - alpha);
+    const c = level / 255;
+    const lin = c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    return 1.05 / (lin + 0.05);
+  };
+
+  it('fades the glyph as Keep does: 87% once picked', () => {
+    expect(inkGlyphOpacity(true)).toBe(0.87);
   });
 
-  it('takes the ink colour once picked, and stays dark for tools without ink', () => {
-    expect(glyphColor('#FF5252', true)).toBe('#FF5252');
-    expect(glyphColor(null, true)).toBe('#212121');
-  });
-
-  it('keeps the dark glyph for ink too pale to show on the white bar', () => {
-    expect(glyphColor('#FFFFFF', true)).toBe('#212121');
-    expect(glyphColor('#F0F4C3', true)).toBe('#212121');
-    expect(glyphColor('#FFBC00', true)).toBe('#FFBC00');
+  it('keeps a resting glyph at the 3:1 a control needs, where Keep’s 54% falls short', () => {
+    expect(restingContrast(0.54)).toBeLessThan(3);
+    expect(restingContrast(inkGlyphOpacity(false))).toBeGreaterThanOrEqual(3);
+    expect(Math.round(0x42 * inkGlyphOpacity(false) + 255 * (1 - inkGlyphOpacity(false)))).toBe(
+      0x94,
+    );
   });
 
   it('keeps the 28 inks and 8 sizes Keep offers', () => {

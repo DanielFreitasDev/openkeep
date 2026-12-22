@@ -236,26 +236,39 @@ test('DRAW-03: the viewer’s pen draws on a photo; the render replaces it and r
   await dialog.getByRole('button', { name: 'Open image' }).first().click();
   await button(page, 'Edit drawing').click();
 
-  // The viewer gives way to the drawing editor, with the photo as the paper.
+  // The drawing editor covers everything, with the photo as the paper. As on
+  // Keep the ruling is offered there too, and there is no long-notes tip: a
+  // photo's page never grows.
   await expect(page.locator(CANVAS)).toBeVisible();
   await expect(viewer(page)).toHaveCount(0);
   await expect(page).toHaveURL(/photo=/);
-  await expect(button(page, 'Open grid options')).toHaveCount(0);
+  await expect(button(page, 'Open grid options').first()).toBeVisible();
+  await expect(page.getByText('Taking long notes?')).toHaveCount(0);
   await drawStroke(page);
   await button(page, 'Back').click();
 
-  // Back lands on the note: two pictures still, the first now the annotated render.
+  // Back lands on the note, not the viewer (Keep): still two pictures, the
+  // annotated render first, in the photo's own place.
+  const pictures = dialog.locator('img[src*="/api/attachments/"]');
   const editButtons = dialog.getByRole('button', { name: 'Edit drawing' });
+  await expect(viewer(page)).toHaveCount(0);
   await expect(editButtons).toHaveCount(1);
-  await expect(dialog.locator('img[src*="/api/attachments/"]')).toHaveCount(2);
+  await expect(pictures).toHaveCount(2);
+  await expect(pictures.first()).toHaveAttribute('alt', 'Drawing 1 of 2');
 
   // Reopened, the ink and the photo come back together.
   await editButtons.click();
   await expect(page.locator(CANVAS)).toBeVisible();
-  await expect(button(page, 'Open grid options')).toHaveCount(0);
   await drawStroke(page, 0, 70);
   await button(page, 'Back').click();
   await expect(editButtons).toHaveCount(1);
+
+  // Keep replaced the photo: removing the drawing leaves the other picture only.
+  await pictures.first().hover();
+  await dialog.getByRole('button', { name: 'Remove image' }).first().click();
+  await expect(pictures).toHaveCount(1);
+  await expect(editButtons).toHaveCount(0);
+  await expect(pictures.first()).toHaveAttribute('alt', 'Image');
 });
 
 test('DRAW-03: the viewer’s pen reads “Edit drawing” on a drawing too', async ({

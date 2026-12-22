@@ -1,25 +1,25 @@
 import addSvg from '@material-symbols/svg-700/outlined/add.svg?raw';
-import arrowBackSvg from '@material-symbols/svg-700/outlined/arrow_back.svg?raw';
 import deleteSvg from '@material-symbols/svg-700/outlined/delete.svg?raw';
 import fitScreenSvg from '@material-symbols/svg-700/outlined/fit_screen.svg?raw';
-import fullscreenExitSvg from '@material-symbols/svg-700/outlined/fullscreen_exit-fill.svg?raw';
-import fullscreenSvg from '@material-symbols/svg-700/outlined/fullscreen-fill.svg?raw';
-import gridOnSvg from '@material-symbols/svg-700/outlined/grid_on-fill.svg?raw';
-import inkEraserSvg from '@material-symbols/svg-700/outlined/ink_eraser-fill.svg?raw';
-import inkHighlighterSvg from '@material-symbols/svg-700/outlined/ink_highlighter-fill.svg?raw';
-import inkMarkerSvg from '@material-symbols/svg-700/outlined/ink_marker-fill.svg?raw';
-import inkPenSvg from '@material-symbols/svg-700/outlined/ink_pen-fill.svg?raw';
 import progressActivitySvg from '@material-symbols/svg-700/outlined/progress_activity.svg?raw';
-import redoSvg from '@material-symbols/svg-700/outlined/redo.svg?raw';
 import removeSvg from '@material-symbols/svg-700/outlined/remove.svg?raw';
-import selectSvg from '@material-symbols/svg-700/outlined/select.svg?raw';
-import undoSvg from '@material-symbols/svg-700/outlined/undo.svg?raw';
 import type { DrawingBackground, DrawingData, DrawingStroke, DrawingTool } from '@openkeep/shared';
 import { LIMITS } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import arrowBackSvg from '../../assets/icons/arrow-back.svg?raw';
+import fullscreenSvg from '../../assets/icons/fullscreen.svg?raw';
+import fullscreenExitSvg from '../../assets/icons/fullscreen-exit.svg?raw';
+import gridOnSvg from '../../assets/icons/grid-on.svg?raw';
+import inkEraserSvg from '../../assets/icons/ink-eraser.svg?raw';
+import inkHighlighterSvg from '../../assets/icons/ink-highlighter.svg?raw';
+import inkMarkerSvg from '../../assets/icons/ink-marker.svg?raw';
+import inkPenSvg from '../../assets/icons/ink-pen.svg?raw';
+import selectSvg from '../../assets/icons/ink-selection.svg?raw';
+import redoSvg from '../../assets/icons/redo-classic.svg?raw';
+import undoSvg from '../../assets/icons/undo-classic.svg?raw';
 import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js';
 import { useExtras } from '../../hooks/use-extras.js';
 import { useKeyScope } from '../../hooks/use-key-scope.js';
@@ -32,6 +32,7 @@ import {
   DRAWING_SIZES,
   drawGrid,
   drawLassoPath,
+  drawPageEdge,
   drawSelectionBox,
   drawStroke,
   drawStrokes,
@@ -56,6 +57,7 @@ import { Icon } from '../Icon.js';
 import {
   BUTTON,
   GridItems,
+  InkGlyph,
   MenuGroup,
   MoreMenu,
   PaletteGroup,
@@ -153,6 +155,11 @@ function DrawingEditor({
   const tip = useTip('drawing-space');
   // Keep opens the editor over the whole window; the toggle floats it as a card.
   const [fullscreen, setFullscreen] = useState(true);
+  /**
+   * Set by the Fullscreen Mode toggle: Keep keeps the page at its scale and
+   * crops it to the 800×600 card (and back), rather than fitting it anew.
+   */
+  const keepScaleRef = useRef(false);
 
   // Strokes and history live in refs: pointer-move must never re-render React.
   const strokesRef = useRef<DrawingStroke[]>([]);
@@ -314,7 +321,8 @@ function DrawingEditor({
     view.fillStyle = DRAWING_CANVAS_BG;
     view.fillRect(0, 0, m.width, m.height);
     if (photoRef.current) view.drawImage(photoRef.current, 0, 0, m.width, m.height);
-    else drawGrid(view, backgroundRef.current, m.width, m.height);
+    drawGrid(view, backgroundRef.current, m.width, m.height);
+    if (!photoRef.current) drawPageEdge(view, m.width, m.height);
     view.save();
     clipToPage(view);
     drawStrokes(view, strokesRef.current);
@@ -423,9 +431,11 @@ function DrawingEditor({
       if (vw === 0 || vh === 0) return;
       const dpr = window.devicePixelRatio || 1;
       vpRef.current = { w: vw, h: vh };
-      viewRef.current = fittedRef.current
-        ? fitView(meta, vw, vh)
-        : clampView(viewRef.current, meta, vw, vh);
+      viewRef.current =
+        fittedRef.current && !keepScaleRef.current
+          ? fitView(meta, vw, vh)
+          : clampView(viewRef.current, meta, vw, vh);
+      keepScaleRef.current = false;
       setZoom(viewRef.current.scale);
       for (const canvas of [staticCanvasRef.current, liveCanvasRef.current]) {
         if (!canvas) continue;
@@ -1031,6 +1041,9 @@ function DrawingEditor({
     doneRef.current = true;
     if (drawingId && noteId) {
       attachmentM.remove.mutate({ noteId, attachmentId: drawingId });
+      // On Keep a saved drawing over a photo has replaced the photo, so the
+      // two go together; the extras keep the photo and give it back.
+      if (photoId && !extras) attachmentM.remove.mutate({ noteId, attachmentId: photoId });
     }
     if (!noteId) exitTo({ note: undefined, new: undefined });
     else exitTo();
@@ -1113,14 +1126,18 @@ function DrawingEditor({
   const inkGroup = (id: DrawingTool, svg: string) => (
     <PaletteGroup
       label={toolName(id)}
-      openLabel={t('openToolPalette', { tool: toolName(id) })}
+      // Keep words each caret on its own, not as one pattern round the tool's name.
+      openLabel={t(`openPalette_${id}`)}
       svg={svg}
       selected={tool === id}
       ink={toolState[id].color}
+      tips={extras}
       open={panel === id}
       onSelect={() => {
+        // Keep: the ink tool in hand opens and closes its own panel; the
+        // eraser and the selection, pressed again, do nothing.
+        setPanel((p) => (tool === id && p !== id ? id : null));
         pickTool(id);
-        setPanel(null);
       }}
       onOpenChange={panelChange(id)}
     >
@@ -1149,7 +1166,7 @@ function DrawingEditor({
           <button
             type="button"
             aria-label={t('common:back')}
-            data-tooltip={t('common:back')}
+            data-tooltip={extras ? t('common:back') : undefined}
             onClick={() => void saveAndExit()}
             className={BUTTON}
           >
@@ -1163,21 +1180,21 @@ function DrawingEditor({
               type="button"
               aria-label={toolName('lasso')}
               aria-pressed={tool === 'lasso'}
-              data-tooltip={toolName('lasso')}
+              data-tooltip={extras ? toolName('lasso') : undefined}
               onClick={() => {
                 pickTool('lasso');
                 setPanel(null);
               }}
               className={BUTTON}
-              style={{ color: tool === 'lasso' ? '#212121' : '#949494' }}
             >
-              <Icon svg={selectSvg} size={24} />
+              <InkGlyph svg={selectSvg} selected={tool === 'lasso'} />
             </button>
 
             <MenuGroup
               label={toolName('eraser')}
-              openLabel={t('openToolOptions', { tool: toolName('eraser') })}
+              openLabel={t('openEraserOptions')}
               svg={inkEraserSvg}
+              tips={extras}
               selected={tool === 'eraser'}
               open={panel === 'eraser'}
               onMain={() => {
@@ -1193,28 +1210,26 @@ function DrawingEditor({
             {inkGroup('marker', inkMarkerSvg)}
             {inkGroup('highlighter', inkHighlighterSvg)}
 
-            {/* The photo is the paper when there is one: no ruling to choose. */}
-            {!photoId && (
-              <MenuGroup
-                label={t('grid')}
-                openLabel={t('grid')}
-                svg={gridOnSvg}
-                selected={null}
-                padded={false}
-                open={panel === 'grid'}
-                onMain={() => setPanel((p) => (p === 'grid' ? null : 'grid'))}
-                onOpenChange={(open) => setPanel(open ? 'grid' : null)}
-              >
-                <GridItems
-                  value={background}
-                  onChange={(value) => {
-                    setBackground(value);
-                    markDirty();
-                    setPanel(null);
-                  }}
-                />
-              </MenuGroup>
-            )}
+            {/* Keep offers the ruling on a photo's page too, drawn over the picture. */}
+            <MenuGroup
+              label={t('grid')}
+              openLabel={t('grid')}
+              svg={gridOnSvg}
+              tips={extras}
+              selected={null}
+              open={panel === 'grid'}
+              onMain={() => setPanel((p) => (p === 'grid' ? null : 'grid'))}
+              onOpenChange={(open) => setPanel(open ? 'grid' : null)}
+            >
+              <GridItems
+                value={background}
+                onChange={(value) => {
+                  setBackground(value);
+                  markDirty();
+                  setPanel(null);
+                }}
+              />
+            </MenuGroup>
           </div>
 
           <div className="ml-auto flex items-start gap-4 pl-4">
@@ -1233,20 +1248,20 @@ function DrawingEditor({
             <button
               type="button"
               aria-label={t('editor:undo')}
-              data-tooltip={t('editor:undo')}
+              data-tooltip={extras ? t('editor:undo') : undefined}
               disabled={undoRef.current.length === 0}
               onClick={undo}
-              className={`${BUTTON} text-[#212121]`}
+              className={BUTTON}
             >
               <Icon svg={undoSvg} size={24} />
             </button>
             <button
               type="button"
               aria-label={t('editor:redo')}
-              data-tooltip={t('editor:redo')}
+              data-tooltip={extras ? t('editor:redo') : undefined}
               disabled={redoRef.current.length === 0}
               onClick={redo}
-              className={`${BUTTON} text-[#212121]`}
+              className={BUTTON}
             >
               <Icon svg={redoSvg} size={24} />
             </button>
@@ -1254,14 +1269,23 @@ function DrawingEditor({
               type="button"
               aria-label={t('fullscreen')}
               aria-pressed={fullscreen}
-              data-tooltip={t('fullscreen')}
-              onClick={() => setFullscreen((v) => !v)}
-              className={`${BUTTON} text-[#212121]`}
+              data-tooltip={extras ? t('fullscreen') : undefined}
+              onClick={() => {
+                keepScaleRef.current = true;
+                setFullscreen((v) => !v);
+              }}
+              className={BUTTON}
             >
-              <Icon svg={fullscreen ? fullscreenExitSvg : fullscreenSvg} size={24} />
+              {/* Keep draws this toggle at 87% (#212121), not at the bar's 54%. */}
+              <Icon
+                svg={fullscreen ? fullscreenExitSvg : fullscreenSvg}
+                size={24}
+                className="text-[#212121]"
+              />
             </button>
             <MoreMenu
               label={t('more')}
+              tips={extras}
               open={panel === 'more'}
               onOpenChange={(open) => setPanel(open ? 'more' : null)}
             >
@@ -1303,7 +1327,8 @@ function DrawingEditor({
             </div>
           )}
 
-          {tip.shown && <DrawingTip text={t('tipMoreSpace')} onDismiss={tip.dismiss} />}
+          {/* Keep's tip is about the page growing; a photo's page never grows. */}
+          {tip.shown && !photoId && <DrawingTip text={t('tipMoreSpace')} onDismiss={tip.dismiss} />}
 
           {busy && (
             <div className="absolute inset-0 flex items-center justify-center bg-white/50">
@@ -1325,7 +1350,7 @@ function ZoomButton({ svg, label, onClick }: { svg: string; label: string; onCli
       aria-label={label}
       data-tooltip={label}
       onClick={onClick}
-      className="inline-flex h-8 w-8 flex-none items-center justify-center rounded-full text-[#444746] outline-none hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-(--primary)"
+      className="inline-flex h-8 w-8 flex-none items-center justify-center rounded-full text-[#444746] hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-(--primary)"
     >
       <Icon svg={svg} size={18} />
     </button>
