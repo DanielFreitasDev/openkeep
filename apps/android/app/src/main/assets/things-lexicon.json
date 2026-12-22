@@ -1,0 +1,117 @@
+{
+  "en": {
+    "BOOKS": {
+      "strong": ["books","novels","ebook*","kindle","audiobook*","bookstore*","bookshop*","bestseller*","best seller","paperback*","hardcover*","reading list","to read list","literature"],
+      "weak": ["book","novel","read","reading","author","authors","writer*","library","chapter*","poem*","poetry","fiction","nonfiction","biography","memoir*","publisher*","trilogy","comics","manga","novella"]
+    },
+    "FOOD": {
+      "strong": ["food","recipe*","ingredient*","cooking","cook","bake","baking","oven","breakfast","lunch","dinner","brunch","dessert*","snack*","grocery","groceries","supermarket*","restaurant*","cafe","bakery","butcher","tablespoon*","teaspoon*","rice","beans","bread","cheese","milk","egg","eggs","butter","flour","sugar","meat","chicken","beef","pork","fish","salad*","pizza*","burger*","sandwich*","soup","cake*","spaghetti","chocolate","fruit*","banana*","lemon*","strawberr*","tomato*","onion*","garlic","potato*","carrot*","lettuce","broccoli","vegetable*","juice","coffee","beer","wine","meal prep","calorie*","barbecue","bbq","pancake*","noodle*"],
+      "weak": ["cup","cups","salt","oil","sauce","tea","apple","apples","orange","oranges","grapes","mango","market","diet","menu","delivery","eat","eating","hungry","dish","dishes","drink*","fry","boil","pet food","cookie","cookies","pasta"]
+    },
+    "MOVIES": {
+      "strong": ["movie","movies","film","films","cinema*","box office","screenplay","showtimes","blockbuster*","imdb","cinephile*","feature film"],
+      "weak": ["watch","watching","watchlist","actor*","actress*","sequel*","premiere","popcorn","documentary","animation","screening","netflix","prime video","horror","comedy","thriller","oscar","oscars","trailer*","director","directors"]
+    },
+    "MUSIC": {
+      "strong": ["music","musical","musician*","playlist*","album","albums","singer*","song","songs","songwriter*","concert*","guitar*","guitarist*","piano","pianist*","violin","cello","saxophone","trumpet","flute","ukulele","drummer*","orchestra*","symphony","lyrics","chord","chords","sheet music","melody","composer*","jazz","reggae","hip hop","spotify","vinyl","karaoke","setlist","discography","soundtrack*"],
+      "weak": ["band","bands","sing","singing","gig","gigs","festival","drums","instrument*","choir","chorus","listen","listening","blues","rap","pop","metal","dj","rehearsal","rock"]
+    },
+    "PLACES": {
+      "strong": ["museum*","cathedral","basilica","castle*","waterfall*","beach","beaches","viewpoint*","monument*","zoo","aquarium","stadium","landmark*","tourist attraction*","sights"],
+      "weak": ["park","parks","square","church*","lake","mountain*","island*","city","cities","neighborhood*","neighbourhood*","theater","theatre","mall","library","restaurant*","places","visit","visiting","downtown"]
+    },
+    "TRAVEL": {
+      "strong": ["trip","trips","travel","travels","traveling","travelling","traveler*","traveller*","flight","flights","airport*","passport*","hotel","hotels","hostel*","itinerary","luggage","baggage","suitcase*","boarding pass","airbnb","cruise*","tourist*","tourism","sightseeing","layover","vacation*","resort*","airline*"],
+      "weak": ["holiday*","booking","visa","departure","arrival","backpack*","getaway","check in","visit","visiting","reservation*","miles","ticket","tickets","train","abroad","journey","tour"]
+    },
+    "TV": {
+      "strong": ["episode","episodes","tv show*","tv series","sitcom*","binge","binge watch*","reality show*","miniseries","streaming service*","season finale"],
+      "weak": ["series","season","seasons","show","shows","tv","channel","channels","streaming","netflix","hbo","prime video","disney plus","apple tv","paramount","anime","cartoon*","documentary","watch","watching","reality","television"]
+    }
+  },
+  "es": {
+    "BOOKS": {
+      "strong": ["libro","libros","libreria*","ebook*","audiolibro*","bestseller*","literatura","literario*","lista de lectura"],
+      "weak": ["leer","leyendo","lectura*","autor","autora","autores","escritor*","biblioteca*","capitulo*","editorial","resena*","novela","novelas","poema*","poesia*","ficcion","biografia*","trilogia","saga","historieta*"]
+    },
+    "FOOD": {
+      "strong": ["comida*","receta*","ingrediente*","cocinar","hornear","horno","desayuno*","almuerzo*","merienda*","postre*","supermercado*","panaderia*","carniceria*","cucharada*","cucharadita*","restaurante*","cafeteria*","cafe","arroz","frijol*","pan","queso*","leche","huevo*","mantequilla","harina","azucar","carne","carnes","pollo","pescado*","cerdo","jamon","fideos","lasana","pizza*","hamburguesa*","ensalada*","sopa","galleta*","chocolate*","helado*","fruta*","platano*","limon","fresa*","tomate*","cebolla*","ajo","patata*","zanahoria*","lechuga","brocoli","verdura*","jugo*","zumo*","cerveza*","vinos","tortilla*","taco","tacos","empanada*","asado"],
+      "weak": ["cena","sal","aceite","salsa","pasta","manzana*","naranja*","uva*","mercado","dieta","menu","comer","hambre","plato*","taza*","bebida*","vino","cocina","pastel*"]
+    },
+    "MOVIES": {
+      "strong": ["pelicula*","cine","cines","cinefilo*","taquilla","cortometraje*","largometraje*"],
+      "weak": ["actor","actores","actriz","guion","funcion","estreno*","palomitas","documental*","animacion","terror","comedia","netflix","oscar","trailer*","director","directores","directora"]
+    },
+    "MUSIC": {
+      "strong": ["musica","musical","musico*","playlist*","album","albumes","cantante*","cancion","canciones","concierto*","guitarra*","guitarrista*","piano","pianista*","violin","violonchelo","saxofon","trompeta","flauta","ukelele","orquesta*","sinfonia*","estribillo","melodia*","acorde","acordes","partitura*","compositor*","cumbia","reggaeton","bachata","tango","flamenco","mariachi","jazz","spotify","vinilo*","discografia"],
+      "weak": ["banda","bandas","cantar","festival","instrumento*","coro","letra","letras","escuchar","tocar","dj","pop","blues","rap","metal","disco","discos","componer","salsa","rock"]
+    },
+    "PLACES": {
+      "strong": ["museo*","catedral","basilica","castillo*","cascada*","playa*","mirador*","monumento*","zoologico","acuario","estadio","atraccion turistica","atracciones turisticas","punto turistico"],
+      "weak": ["parque*","plaza*","iglesia*","lago","montana*","isla","islas","ciudad*","barrio*","teatro","centro comercial","biblioteca*","restaurante*","lugar","lugares","visitar"]
+    },
+    "TRAVEL": {
+      "strong": ["viaje","viajes","viajar","viajando","viajero*","vuelo","vuelos","pasaje","pasajes","aeropuerto*","pasaporte*","hotel","hoteles","hostal*","hospedaje","alojamiento","equipaje","maleta*","embarque","vacaciones","turismo","turista*","turistico*","itinerario*","crucero*","mochilero*","airbnb","excursion*"],
+      "weak": ["visa","reserva","reservas","reservado","paseo*","visitar","boleto*","millas","conocer","tren","extranjero","escala","check in"]
+    },
+    "TV": {
+      "strong": ["episodio*","capitulo de la serie","telenovela*","maraton de series","sitcom*","reality show","miniserie*","programa de tv","programas de tv"],
+      "weak": ["serie","series","temporada*","novela","novelas","maraton","tv","canal","canales","streaming","netflix","hbo","prime video","disney plus","apple tv","paramount","anime","dibujos animados","documental*","reality","television"]
+    }
+  },
+  "names": {
+    "BOOKS": {
+      "strong": ["george orwell","orwell","tolkien","machado de assis","dom casmurro","clarice lispector","paulo coelho","jorge amado","rowling","shakespeare","stephen king","dostoievski","dostoevsky","garcia marquez","cervantes","dom quixote","don quijote","borges","saramago","fernando pessoa","carlos drummond","guimaraes rosa","graciliano ramos","monteiro lobato","agatha christie","dan brown","isabel allende","jane austen","hemingway","tolstoi","tolstoy","victor hugo","o pequeno principe","the little prince","cem anos de solidao","o hobbit","a revolucao dos bichos","harry potter","senhor dos aneis","lord of the rings","senor de los anillos","game of thrones","cronicas de narnia","sherlock holmes","grande sertao","memorias postumas","vidas secas","capitaes da areia","o cortico","iracema","macunaima","quincas borba","o alienista","a hora da estrela","sagarana","os sertoes","ensaio sobre a cegueira","moby dick","pride and prejudice","war and peace","crime and punishment","brave new world","animal farm","the great gatsby","orgulho e preconceito","guerra e paz","crime e castigo"],
+      "weak": ["kafka","camus","proust"]
+    },
+    "MOVIES": {
+      "strong": ["tarantino","spielberg","scorsese","christopher nolan","kubrick","hitchcock","star wars","senhor dos aneis","lord of the rings","senor de los anillos","poderoso chefao","the godfather","el padrino","cidade de deus","city of god","pulp fiction","titanic","jurassic park","harry potter","vingadores","avengers","vengadores","pixar","toy story","rei leao","lion king","homem aranha","spider man","oppenheimer","interestelar","interstellar","forrest gump","clube da luta","fight club","casablanca","cidadao kane","central do brasil","tropa de elite","auto da compadecida","shrek","indiana jones"],
+      "weak": ["batman","matrix","avatar","barbie","parasita","parasite"]
+    },
+    "MUSIC": {
+      "strong": ["beatles","john lennon","paul mccartney","george harrison","ringo starr","rolling stones","mick jagger","pink floyd","led zeppelin","bob dylan","david bowie","elvis presley","michael jackson","freddie mercury","nirvana","kurt cobain","radiohead","coldplay","metallica","iron maiden","taylor swift","beyonce","rihanna","ed sheeran","bruno mars","lady gaga","billie eilish","the weeknd","eminem","bob marley","frank sinatra","louis armstrong","miles davis","mozart","beethoven","chopin","vivaldi","tchaikovsky","brahms","tom jobim","vinicius de moraes","elis regina","caetano veloso","gilberto gil","chico buarque","milton nascimento","djavan","gal costa","maria bethania","rita lee","raul seixas","legiao urbana","renato russo","cazuza","paralamas do sucesso","charlie brown jr","anitta","ivete sangalo","roberto carlos","noel rosa","luiz gonzaga","tim maia","seu jorge","marisa monte","bad bunny","shakira","luis miguel","mercedes sosa","julio iglesias","enrique iglesias","rosalia","maluma","soda stereo","celia cruz","gloria estefan","paco de lucia"],
+      "weak": ["madonna","skank","cartola","juanes"]
+    },
+    "PLACES": {
+      "strong": ["brasil","brazil","argentina","uruguai","uruguay","paraguai","paraguay","colombia","venezuela","bolivia","equador","ecuador","mexico","canada","estados unidos","united states","eua","portugal","espanha","espana","spain","franca","francia","france","italia","italy","alemanha","alemania","germany","inglaterra","england","reino unido","united kingdom","escocia","scotland","irlanda","ireland","suica","suiza","switzerland","holanda","paises baixos","netherlands","belgica","belgium","austria","grecia","greece","turquia","egito","egipto","egypt","marrocos","marruecos","morocco","africa do sul","sudafrica","south africa","japao","japon","japan","tailandia","thailand","vietna","vietnam","australia","nova zelandia","new zealand","russia","noruega","norway","suecia","sweden","dinamarca","denmark","islandia","iceland","croacia","croatia","polonia","poland","costa rica","sao paulo","rio de janeiro","brasilia","fortaleza","recife","belo horizonte","curitiba","porto alegre","manaus","florianopolis","gramado","paraty","lisboa","lisbon","madri","madrid","barcelona","sevilha","londres","london","rome","milao","milan","veneza","venecia","venice","florenca","berlim","berlin","amsterda","amsterdam","praga","prague","viena","vienna","budapeste","budapest","atenas","athens","istambul","istanbul","nova york","new york","nueva york","los angeles","miami","las vegas","san francisco","toquio","tokyo","kyoto","osaka","pequim","beijing","xangai","shanghai","dubai","marrakech","buenos aires","montevideu","montevideo","bogota","cartagena","cusco","cancun","havana","la habana","santiago do chile","cidade do mexico","ciudad de mexico","singapura","singapore","bangkok","toronto","vancouver","olinda","salvador da bahia","ouro preto","foz do iguacu","jericoacoara","porto seguro","buzios","campos do jordao","petropolis","sao luis","joao pessoa","maceio","aracaju","goiania","cuiaba","belem","valparaiso","medellin","quito","cidade do cabo","cape town","edimburgo","edinburgh","dublin","copenhague","copenhagen","estocolmo","stockholm","helsinque","helsinki","reykjavik","bruxelas","brussels","zurique","zurich","genebra","geneva","munique","munich","seoul","hong kong","mumbai","nova delhi","new delhi","torre eiffel","eiffel","louvre","coliseu","colosseum","cristo redentor","pao de acucar","copacabana","ipanema","ibirapuera","cataratas do iguacu","iguazu","machu picchu","big ben","estatua da liberdade","statue of liberty","times square","central park","disney world","disneyland","sagrada familia","alhambra","taj mahal","grand canyon","piramides","pyramids","muralha da china","great wall","versalhes","versailles","vaticano","vatican","fernando de noronha","lencois maranhenses","pantanal","amazonia","ponte golden gate","golden gate","buckingham","acropole","acropolis","monte fuji","angkor","maldivas","maldives","patagonia","atacama","uyuni"],
+      "weak": ["peru","india","cuba","jamaica","panama","chile","sevilla","paris","roma","florencia","orlando","chicago","cairo","sydney","lima","la paz","oslo","seul","petra","santorini","bali"]
+    },
+    "TRAVEL": {
+      "weak": ["brasil","brazil","argentina","uruguai","uruguay","paraguai","paraguay","peru","colombia","venezuela","bolivia","equador","ecuador","mexico","canada","estados unidos","united states","eua","portugal","espanha","espana","spain","franca","francia","france","italia","italy","alemanha","alemania","germany","inglaterra","england","reino unido","united kingdom","escocia","scotland","irlanda","ireland","suica","suiza","switzerland","holanda","paises baixos","netherlands","belgica","belgium","austria","grecia","greece","turquia","egito","egipto","egypt","marrocos","marruecos","morocco","africa do sul","sudafrica","south africa","japao","japon","japan","tailandia","thailand","vietna","vietnam","india","australia","nova zelandia","new zealand","russia","noruega","norway","suecia","sweden","dinamarca","denmark","islandia","iceland","croacia","croatia","polonia","poland","cuba","jamaica","costa rica","panama","chile","sao paulo","rio de janeiro","brasilia","fortaleza","recife","belo horizonte","curitiba","porto alegre","manaus","florianopolis","gramado","paraty","lisboa","lisbon","madri","madrid","barcelona","sevilha","sevilla","paris","londres","london","roma","rome","milao","milan","veneza","venecia","venice","florenca","florencia","berlim","berlin","amsterda","amsterdam","praga","prague","viena","vienna","budapeste","budapest","atenas","athens","istambul","istanbul","nova york","new york","nueva york","los angeles","miami","orlando","las vegas","san francisco","chicago","toquio","tokyo","kyoto","osaka","pequim","beijing","xangai","shanghai","dubai","cairo","marrakech","buenos aires","montevideu","montevideo","bogota","cartagena","cusco","cancun","havana","la habana","santiago do chile","cidade do mexico","ciudad de mexico","singapura","singapore","bangkok","sydney","toronto","vancouver","olinda","salvador da bahia","ouro preto","foz do iguacu","jericoacoara","porto seguro","buzios","campos do jordao","petropolis","sao luis","joao pessoa","maceio","aracaju","goiania","cuiaba","belem","valparaiso","medellin","lima","quito","la paz","cidade do cabo","cape town","edimburgo","edinburgh","dublin","copenhague","copenhagen","estocolmo","stockholm","oslo","helsinque","helsinki","reykjavik","bruxelas","brussels","zurique","zurich","genebra","geneva","munique","munich","seul","seoul","hong kong","mumbai","nova delhi","new delhi","torre eiffel","eiffel","louvre","coliseu","colosseum","cristo redentor","pao de acucar","copacabana","ipanema","ibirapuera","cataratas do iguacu","iguazu","machu picchu","big ben","estatua da liberdade","statue of liberty","times square","central park","disney world","disneyland","sagrada familia","alhambra","taj mahal","grand canyon","piramides","pyramids","muralha da china","great wall","versalhes","versailles","vaticano","vatican","fernando de noronha","lencois maranhenses","pantanal","amazonia","ponte golden gate","golden gate","buckingham","acropole","acropolis","monte fuji","angkor","petra","santorini","maldivas","maldives","bali","patagonia","atacama","uyuni"]
+    },
+    "TV": {
+      "strong": ["breaking bad","game of thrones","stranger things","the crown","the last of us","black mirror","la casa de papel","money heist","simpsons","greys anatomy","grey's anatomy","how i met your mother","seinfeld","walking dead","mandalorian","sopranos","narcos","round 6","squid game","chaves","house of the dragon","the witcher","peaky blinders","better call saul","big bang theory","modern family","mr robot","westworld","the boys","ted lasso","bridgerton","ozark","big brother","masterchef"],
+      "weak": ["the office","friends","sherlock","succession","severance","euphoria","dexter"]
+    }
+  },
+  "pt": {
+    "BOOKS": {
+      "strong": ["livro","livros","livraria*","ebook*","audiolivro*","best seller","bestseller*","literatura","literario*","literaria*","lista de leitura"],
+      "weak": ["ler","lendo","leitura*","autor","autora","autores","escritor*","biblioteca*","capitulo*","editora","sinopse","resenha*","romance","romances","poema*","poesia*","ficcao","biografia*","trilogia","saga","gibi*","quadrinhos","novela","novelas"]
+    },
+    "FOOD": {
+      "strong": ["comida*","ingrediente*","culinaria","cozinhar","assar","forno","almoco","jantar","cafe da manha","lanche*","sobremesa*","supermercado*","hortifruti","padaria*","acougue*","tempero*","xicara*","cardapio*","restaurante*","cafeteria*","pizzaria*","lanchonete*","sorveteria*","marmita*","churrasco","feijoada","caloria*","arroz","feijao","pao","paes","queijo*","leite","ovo","ovos","manteiga","farinha","acucar","carne","carnes","frango","peixe*","bife*","linguica*","presunto","macarrao","lasanha","pizza*","hamburguer*","sanduiche*","salada*","sopa","bolo*","biscoito*","bolacha*","chocolate*","sorvete*","fruta*","banana*","limao","morango*","abacaxi","mamao","melancia","tomate*","cebola*","alho","batata*","cenoura*","alface","brocolis","abobrinha","legume*","verdura*","suco*","cafe","cerveja*","vinho*","refrigerante*","acai","coxinha*","brigadeiro*","farofa","moqueca","ifood"],
+      "weak": ["receita","receitas","cozinha","fogao","colher","colheres","sal","massa","doce","doces","laranja*","uva*","manga","cha","mercado","feira","racao","dieta","jejum","menu","delivery","pastel","pasta","maca","bebida*","comer","fome","prato","pratos"]
+    },
+    "MOVIES": {
+      "strong": ["filme","filmes","filmar","filmagem","cinema*","longa metragem","curta metragem","bilheteria","cinefilo*","blockbuster","superproducao"],
+      "weak": ["assistir","assistimos","ator","atores","atriz*","roteirista*","roteiro","sessao","ingresso*","pipoca*","estreia","documentario*","animacao","terror","comedia","netflix","prime video","oscar","trailer*","diretor","diretora","diretores"]
+    },
+    "MUSIC": {
+      "strong": ["musica","musicas","musical","musicais","musico*","playlist*","album","albuns","cantor","cantora","cantores","cancao","cancoes","concerto*","violao","guitarra*","guitarrista*","piano","pianista*","violino","violoncelo","saxofone","trompete","flauta","ukulele","cavaquinho","sanfona","orquestra*","sinfonia*","refrao","melodia*","acorde","acordes","partitura*","compositor*","samba","pagode","sertanejo","mpb","jazz","reggae","hip hop","spotify","deezer","vinil","discografia","setlist"],
+      "weak": ["banda","bandas","cantar","canto","show","shows","festival","bateirista*","instrumento*","coral","letra","letras","ouvir","ouvindo","tocar","tocando","dj","funk","pop","blues","rap","metal","eletronica","disco","compor","opera","rock","forro"]
+    },
+    "PLACES": {
+      "strong": ["museu","museus","catedral","basilica","castelo*","cachoeira*","praia*","mirante*","monumento*","zoologico","aquario","estadio","ponto turistico","pontos turisticos","atracao turistica","atracoes turisticas"],
+      "weak": ["parque*","praca*","igreja*","lago","serra","montanha*","ilha","cidade*","bairro*","teatro","shopping","biblioteca*","restaurante*","lugar","lugares","visitar"]
+    },
+    "TRAVEL": {
+      "strong": ["viagem","viagens","viajar","viajando","viajei","viajante*","passagem aerea","passagens aereas","voo","voos","aeroporto*","passaporte*","hotel","hoteis","hospedagem","pousada*","hostel","bagagem","embarque","desembarque","roteiro de viagem","turismo","turista*","turistico*","cruzeiro*","mochilao","airbnb","translado","itinerario*","excursao","excursoes"],
+      "weak": ["roteiro*","mala","malas","ferias","milhas","visto","reserva","reservas","reservado","diaria*","passeio*","visitar","hospedar","booking","rodoviaria","passagem","passagens","aereo","aerea","decolar","conhecer","check in"]
+    },
+    "TV": {
+      "strong": ["episodio*","seriado*","telenovela*","maratonar","telejornal*","programa de tv","programas de tv","sitcom*","reality show","minisserie*","globoplay","jornal nacional"],
+      "weak": ["serie","series","temporada*","novela","novelas","maratona","tv","canal","canais","streaming","netflix","hbo","prime video","disney plus","apple tv","paramount","anime*","desenho animado","desenhos animados","documentario*","assistir","reality","televisao"]
+    }
+  }
+}
