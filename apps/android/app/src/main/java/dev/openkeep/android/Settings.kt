@@ -189,7 +189,7 @@ private fun SettingsScreen(mode: Int, theme: (Int) -> Unit, back: () -> Unit) {
             Text(stringResource(themes[mode]), style = row)
         }
         if (choosing)
-            AlertDialog(
+            KeepAlertDialog(
                 onDismissRequest = { choosing = false },
                 title = { Text(stringResource(R.string.board_theme)) },
                 text = {

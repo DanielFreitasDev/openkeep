@@ -371,12 +371,12 @@ internal fun EditorMedia(
             }
             finish()
         }
-        AlertDialog(
+        KeepAlertDialog(
             onDismissRequest = { finish() },
             title = { Text(stringResource(R.string.ed_record)) },
             text = { Text("%02d:%02d".format(seconds / 60, seconds % 60)) },
             confirmButton = {
-                TextButton(onClick = { finish() }) { Text(stringResource(R.string.ed_stop)) }
+                DialogButton(onClick = { finish() }) { Text(stringResource(R.string.ed_stop)) }
             },
         )
     }
@@ -552,11 +552,11 @@ internal fun EditorMedia(
         }
     }
     remove?.let { target ->
-        AlertDialog(
+        KeepAlertDialog(
             onDismissRequest = { remove = null },
             title = { Text(stringResource(R.string.ed_delete_attachment)) },
             confirmButton = {
-                TextButton(
+                DialogButton(
                     onClick = {
                         remove = null
                         if (target == playback.id) playback.release()
@@ -572,7 +572,7 @@ internal fun EditorMedia(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { remove = null }) { Text(stringResource(R.string.ed_cancel)) }
+                DialogButton(onClick = { remove = null }) { Text(stringResource(R.string.ed_cancel)) }
             },
         )
     }

@@ -44,12 +44,18 @@ class PaletteDump {
         val certs = info.signingInfo!!.signingCertificateHistory.map {
             android.util.Base64.encodeToString(it.toByteArray(), android.util.Base64.NO_WRAP) }
         certs.forEachIndexed { i, s -> Log.i("PaletteDump", "cert$i $s") }
-        for (query in listOf("name=Google Sans Text&weight=400", "name=Product Sans&weight=400", "Product Sans", "name=Google Sans Display&weight=400")) {
+        for (query in listOf("name=Google Sans Text&weight=400", "Google Sans Text", "Google Sans", "name=Google Sans&weight=400", "name=Product Sans&weight=400", "Product Sans")) {
             val request = androidx.core.provider.FontRequest("com.google.android.gms.fonts",
                 "com.google.android.gms", query, certs.map { listOf(android.util.Base64.decode(it, 0)) })
             val result = androidx.core.provider.FontsContractCompat.fetchFonts(c, null, request)
             Log.i("PaletteDump", "font '$query' status=${result.statusCode} " +
-                (result.fonts?.joinToString { "${it.resultCode}:${it.uri}:${it.weight}" } ?: "none"))
+                (result.fonts?.joinToString { f ->
+                    val size = c.contentResolver.openFileDescriptor(f.uri, "r")?.use { it.statSize } ?: -1
+                    val sha = c.contentResolver.openInputStream(f.uri)?.use {
+                        java.security.MessageDigest.getInstance("SHA-256").digest(it.readBytes())
+                            .take(6).joinToString("") { b -> "%02x".format(b) } } ?: "?"
+                    "${f.resultCode}:${f.uri}:w${f.weight}:i${f.isItalic}:ttc${f.ttcIndex}:${size}B:$sha"
+                } ?: "none"))
         }
     }
 }

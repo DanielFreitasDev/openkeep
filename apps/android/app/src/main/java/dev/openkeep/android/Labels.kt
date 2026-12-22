@@ -105,19 +105,19 @@ internal fun LabelEditor(account: Account, initial: List<JSONObject>, close: () 
         }
     }
     deleting?.let { label ->
-        AlertDialog(
+        KeepAlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text(stringResource(R.string.delete_label)) },
             text = { Text(stringResource(R.string.delete_label_message)) },
             confirmButton = {
-                TextButton({
+                DialogButton({
                     val id = label.optString("id")
                     deleting = null
                     run({ account.request("DELETE", "/api/labels/$id") },
                         { labels = labels.filterNot { it.optString("id") == id }; editing = null })
                 }) { Text(stringResource(R.string.delete)) }
             },
-            dismissButton = { TextButton({ deleting = null }) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = { DialogButton({ deleting = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }

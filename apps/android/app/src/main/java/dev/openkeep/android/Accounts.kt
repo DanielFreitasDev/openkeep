@@ -155,12 +155,12 @@ internal fun Accounts(
         }
     }
     remove?.let { target ->
-        AlertDialog(
+        KeepAlertDialog(
             onDismissRequest = { remove = null },
             title = { Text(target.email) },
             text = { Text(stringResource(R.string.auth_remove_hint)) },
             confirmButton = {
-                TextButton({
+                DialogButton({
                     remove = null
                     perform {
                         if (target.removeLocal()) saved = saved - target
@@ -171,7 +171,7 @@ internal fun Accounts(
                 }
             },
             dismissButton = {
-                TextButton({ remove = null }) { Text(stringResource(R.string.cancel)) }
+                DialogButton({ remove = null }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }

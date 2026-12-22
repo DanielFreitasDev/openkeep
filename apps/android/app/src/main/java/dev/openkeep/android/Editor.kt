@@ -300,16 +300,16 @@ fun Editor(
             else convert()
         }
         if (confirmConversion) {
-            AlertDialog(
+            KeepAlertDialog(
                 onDismissRequest = { confirmConversion = false },
                 title = { Text(stringResource(R.string.ed_delete_checked)) },
                 confirmButton = {
-                    TextButton({ convert(keepChecked = false) }) {
+                    DialogButton({ convert(keepChecked = false) }) {
                         Text(stringResource(R.string.delete))
                     }
                 },
                 dismissButton = {
-                    TextButton({ convert() }) { Text(stringResource(R.string.ed_keep)) }
+                    DialogButton({ convert() }) { Text(stringResource(R.string.ed_keep)) }
                 },
             )
         }
@@ -943,12 +943,12 @@ private fun RowScope.FormattingBar(field: EditorField?, close: () -> Unit) {
     var link by remember { mutableStateOf(false) }
     if (link) {
         var url by remember { mutableStateOf("https://") }
-        AlertDialog(
+        KeepAlertDialog(
             onDismissRequest = { link = false },
             title = { Text(stringResource(R.string.ed_link)) },
             text = { OutlinedTextField(url, { url = it }, singleLine = true) },
             confirmButton = {
-                TextButton(
+                DialogButton(
                     onClick = {
                         field?.toggle("a href=\"${Html.escapeHtml(url)}\"")
                         link = false

@@ -387,7 +387,7 @@ private fun Workspace(
     }
     val problem = conflict
     if (reviewing && problem != null) {
-        AlertDialog(
+        KeepAlertDialog(
             onDismissRequest = { reviewing = false },
             title = { Text(stringResource(R.string.review_list)) },
             text = {
@@ -413,7 +413,7 @@ private fun Workspace(
                 }
             },
             confirmButton = {
-                TextButton(
+                DialogButton(
                     enabled = !busy,
                     onClick = {
                         reviewing = false
@@ -436,7 +436,7 @@ private fun Workspace(
                 }
             },
             dismissButton = {
-                TextButton({ reviewing = false }) { Text(stringResource(R.string.cancel)) }
+                DialogButton({ reviewing = false }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -446,7 +446,7 @@ private fun Workspace(
             NotesWidget.refresh(c)
             widget = -1
         }
-        AlertDialog(
+        KeepAlertDialog(
             onDismissRequest = { widget = -1 },
             title = { Text(stringResource(R.string.notes)) },
             text = {
@@ -466,7 +466,7 @@ private fun Workspace(
                         }
                 }
             },
-            confirmButton = { TextButton({ pick(null) }) { Text(stringResource(R.string.grid)) } },
+            confirmButton = { DialogButton({ pick(null) }) { Text(stringResource(R.string.grid)) } },
         )
     }
     if (menu == "accounts")

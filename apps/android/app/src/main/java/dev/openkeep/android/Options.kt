@@ -86,27 +86,27 @@ fun Options(
     if (kind == "confirmTrash") {
         // Keep confirms before moving notes to the trash and says when they will be purged.
         val days = Account.prefs(c).getInt("trash_retention_days", 7)
-        AlertDialog(
+        KeepAlertDialog(
             onDismissRequest = ::dismiss,
             title = { Text(pluralStringResource(R.plurals.delete_note_title, notes.size)) },
             text = { Text(pluralStringResource(R.plurals.trash_note_warning, notes.size, days)) },
-            confirmButton = { TextButton({ dismiss(); mutate("trash") }) { Text(stringResource(R.string.delete)) } },
-            dismissButton = { TextButton(::dismiss) { Text(stringResource(R.string.cancel)) } },
+            confirmButton = { DialogButton({ dismiss(); mutate("trash") }) { Text(stringResource(R.string.delete)) } },
+            dismissButton = { DialogButton(::dismiss) { Text(stringResource(R.string.cancel)) } },
         )
         return
     }
     if (kind == "emptyTrash") {
         // Keep asks in a dialog: "Empty Trash?" with Cancel and Empty Trash.
-        AlertDialog(
+        KeepAlertDialog(
             onDismissRequest = ::dismiss,
             title = { Text(stringResource(R.string.empty_trash_title)) },
             text = { Text(stringResource(R.string.empty_trash_message)) },
             confirmButton = {
-                TextButton({ runRemote { account.request("POST", "/api/notes/trash/empty") } }) {
+                DialogButton({ runRemote { account.request("POST", "/api/notes/trash/empty") } }) {
                     Text(stringResource(R.string.empty_trash))
                 }
             },
-            dismissButton = { TextButton(::dismiss) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = { DialogButton(::dismiss) { Text(stringResource(R.string.cancel)) } },
         )
         return
     }
