@@ -503,13 +503,13 @@ private fun Workspace(
 }
 
 /**
- * Debug builds only: `am start --ef motionScale 10` slows every Compose animation by that factor,
+ * Debug and benchmark builds only: `am start --ef motionScale 10` slows every Compose animation by that factor,
  * so motion can be recorded frame by frame. The system's animator scale is read unreliably by the
  * emulator, which made recordings come out at random speeds.
  */
 @OptIn(androidx.compose.ui.InternalComposeUiApi::class)
 private fun ComponentActivity.slowMotionForMeasurement() {
-    if (!BuildConfig.DEBUG) return
+    if (!BuildConfig.MEASURABLE) return
     val scale = intent.getFloatExtra("motionScale", 0f).takeIf { it > 0f } ?: return
     android.util.Log.i("OpenKeepMotion", "Compose motion slowed ${scale}x")
     androidx.compose.ui.platform.WindowRecomposerPolicy.setFactory { view ->

@@ -15,7 +15,21 @@ android {
         versionName = providers.gradleProperty("releaseVersion").orElse("0.0.0").get()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-    buildTypes { debug { applicationIdSuffix = ".debug" } }
+    buildTypes {
+        release { buildConfigField("boolean", "MEASURABLE", "false") }
+        debug {
+            applicationIdSuffix = ".debug"
+            buildConfigField("boolean", "MEASURABLE", "true")
+        }
+        // The code users run, installable over the debug app, with motion that can be slowed down.
+        create("benchmark") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".debug"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            buildConfigField("boolean", "MEASURABLE", "true")
+        }
+    }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
