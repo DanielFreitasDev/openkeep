@@ -413,13 +413,13 @@ fun Editor(
                                     .heightIn(min = 48.dp)
                             Row(
                                 Modifier.fillMaxWidth()
-                                    .padding(start = 20.dp, end = 6.dp, top = 22.67.dp)
+                                    .padding(start = 20.dp, end = 6.dp, top = 12.dp)
                             ) {
                                 EditField(
                                     title,
                                     R.string.ed_title,
                                     canEdit,
-                                    Modifier.weight(1f).heightIn(min = 48.dp),
+                                    Modifier.weight(1f).heightIn(min = 69.33.dp),
                                     false,
                                     active = { draft.active = it },
                                     released = { if (draft.active === it) draft.active = null },
@@ -458,7 +458,7 @@ fun Editor(
                                             body,
                                             R.string.ed_note,
                                             canEdit,
-                                            fields.padding(top = 10.67.dp),
+                                            fields,
                                             !complex,
                                             fresh,
                                             active = { draft.active = it },
@@ -477,7 +477,6 @@ fun Editor(
                         }
                         Row(
                             Modifier.fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.surfaceBright)
                                 .windowInsetsPadding(
                                     WindowInsets.safeDrawing.only(
                                         WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
@@ -636,6 +635,7 @@ private fun EditorMetadata(
     val members = note.rows("collaborators").filter { it.optString("userId") != user }
     val tags = note.ids()
     if (reminder == null && tags.isEmpty() && members.isEmpty()) return
+    val colored = note.optString("color", "default") != "default"
     FlowRow(
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -648,12 +648,12 @@ private fun EditorMetadata(
                             .format(Instant.parse(reminder))
                     }
                     .getOrDefault(reminder)
-            EditorChip(due, enabled, KeepIcons.alarm) { menu("reminder") }
+            EditorChip(due, enabled, colored, KeepIcons.alarm) { menu("reminder") }
         }
         labels
             .filter { it.id in tags }
             .forEach { label ->
-                EditorChip(label.getString("name"), enabled) { menu("labels") }
+                EditorChip(label.getString("name"), enabled, colored) { menu("labels") }
             }
         for (person in members) {
             val name = person.optString("name").ifBlank { person.optString("email") }
@@ -729,11 +729,12 @@ private fun CheckItems(items: List<JSONObject>, draft: Draft, canEdit: Boolean) 
                         .heightIn(min = 48.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Outlined.Add, null, Modifier.padding(12.dp), tint)
+                    Icon(KeepIcons.add, null, Modifier.padding(12.dp), tint)
                     Text(
                         stringResource(R.string.ed_item),
-                        Modifier.padding(horizontal = 6.dp),
+                        Modifier.padding(end = 6.dp),
                         color = tint,
+                        style = KeepType.editorBody,
                     )
                 }
             }
@@ -746,15 +747,16 @@ private fun CheckItems(items: List<JSONObject>, draft: Draft, canEdit: Boolean) 
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    if (expanded) KeepIcons.expandMore else KeepIcons.expandLess,
                     null,
                     Modifier.padding(12.dp),
                     tint,
                 )
                 Text(
                     pluralStringResource(R.plurals.ed_checked_count, checked, checked),
-                    Modifier.padding(start = 6.dp, end = 20.dp),
+                    Modifier.padding(end = 20.dp),
                     color = tint,
+                    style = KeepType.editorBody,
                 )
             }
             if (!expanded) return
@@ -813,9 +815,12 @@ private fun CheckItems(items: List<JSONObject>, draft: Draft, canEdit: Boolean) 
                                 }
                             }
                         ) {
-                            EdAction(Icons.Outlined.DragIndicator, R.string.ed_move, canEdit) {
-                                show = true
-                            }
+                            // Checked rows have no handle on the reference.
+                            if (!complete)
+                                IconButton({ show = true }, enabled = canEdit) {
+                                    Icon(KeepIcons.dragIndicator, stringResource(R.string.ed_move), tint = tint)
+                                }
+                            else Spacer(Modifier.size(48.dp))
                         }
                         DropdownMenu(show, { show = false }) {
                             for (delta in listOf(-1, 1)) {
@@ -869,6 +874,12 @@ private fun CheckItems(items: List<JSONObject>, draft: Draft, canEdit: Boolean) 
                             }
                         },
                         enabled = canEdit,
+                        colors =
+                            CheckboxDefaults.colors(
+                                checkedColor = tint.copy(alpha = .38f),
+                                uncheckedColor = tint,
+                                checkmarkColor = noteColor(draft.current),
+                            ),
                         modifier = Modifier.semantics { contentDescription = checkDescription },
                     )
                     EditField(
@@ -970,10 +981,18 @@ private fun RowScope.FormattingBar(field: EditorField?, close: () -> Unit) {
 private fun EditorChip(
     text: String,
     enabled: Boolean,
+    colored: Boolean,
     icon: ImageVector? = null,
     click: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    // As on the board: highest container on a default note, a white veil on a colored one.
+    val fill =
+        when {
+            !colored -> colors.surfaceContainerHighest
+            colors.surface.luminance() < .5f -> Color.White.copy(alpha = .08f)
+            else -> Color.White.copy(alpha = .58f)
+        }
     Box(
         Modifier.heightIn(min = 48.dp)
             .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button,
@@ -983,7 +1002,7 @@ private fun EditorChip(
         Row(
             Modifier.height(32.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(colors.surfaceContainerHighest)
+                .background(fill)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),

@@ -217,7 +217,7 @@ internal fun EditField(
                     else Gravity.TOP or Gravity.START
                 val horizontal = if (item) (6 * resources.displayMetrics.density).toInt() else 0
                 val vertical = if (title) 0 else (2 * resources.displayMetrics.density).toInt()
-                setPadding(horizontal, vertical, horizontal, vertical)
+                setPadding(0, vertical, horizontal, vertical)
                 inputType =
                     InputType.TYPE_CLASS_TEXT or
                         InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
