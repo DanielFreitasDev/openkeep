@@ -15,6 +15,9 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
@@ -395,20 +398,27 @@ private fun SwipeCard(modifier:Modifier, enabled:Boolean, note:JSONObject,
 private fun EmptyBoard(section:Int, busy:Boolean, searching:Boolean){
     val (icon, message) = when {
         searching->Icons.Outlined.Search to R.string.no_matching_notes
-        section==R.string.archive->BoardIcons.archive to R.string.empty_archive
-        section==R.string.trash->BoardIcons.trash to R.string.empty_trash_hint
-        section==R.string.labels->Icons.AutoMirrored.Outlined.Label to R.string.empty_label
-        section==R.string.reminders->BoardIcons.reminders to R.string.empty_reminders
-        else-> BoardIcons.bulb to R.string.empty
+        section==R.string.archive->KeepIcons.archive to R.string.empty_archive
+        section==R.string.trash->KeepIcons.delete to R.string.empty_trash_hint
+        section==R.string.labels->KeepIcons.label to R.string.empty_label
+        section==R.string.reminders->KeepIcons.notifications to R.string.empty_reminders
+        else-> KeepIcons.lightbulb to R.string.empty
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=14.dp),
+    // The reference centers its empty state in the window, not under the bar: pad the bottom
+    // by this container's distance from the window top.
+    var top by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+    Column(Modifier.fillMaxSize()
+        .onGloballyPositioned { top = with(density) { it.positionInWindow().y.toDp() } }
+        .verticalScroll(rememberScrollState()).padding(start=14.dp,end=14.dp,top=7.6.dp,bottom=top),
         horizontalAlignment=Alignment.CenterHorizontally,
         verticalArrangement=Arrangement.Center) {
         if(busy) CircularProgressIndicator()
         else {
             Icon(icon,null,Modifier.size(120.dp),
                 tint=if(MaterialTheme.colorScheme.surface.luminance()>.5f) Color(0xfffbbc04) else Color(0xffe8eaed))
-            Text(stringResource(message),Modifier.padding(top=16.dp),style=MaterialTheme.typography.bodyMedium)
+            Text(stringResource(message),Modifier.padding(top=16.dp),style=keepStyle(14f),
+                color=MaterialTheme.colorScheme.onSurface,textAlign=TextAlign.Center)
         }
     }
 }

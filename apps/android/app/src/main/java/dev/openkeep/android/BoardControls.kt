@@ -11,6 +11,8 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -28,6 +30,31 @@ internal fun BoardHeader(
     drawer: () -> Unit, account: () -> Unit,
 ) {
     val theme = MaterialTheme.colorScheme
+    if (title != null) {
+        // Section views (reminders, archive, trash, a label): the reference draws a 74 dp
+        // surface bar that also fills the status bar, a 56 dp navigation button, the title at
+        // 60 dp and search plus layout actions flush right, with no account disc.
+        val statusBar = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
+        Row(
+            Modifier.fillMaxWidth().height(73.9.dp)
+                .drawBehind {
+                    drawRect(theme.surface, topLeft = Offset(0f, -statusBar),
+                        size = Size(size.width, size.height + statusBar))
+                },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(56.dp).clickable(role = Role.Button, onClick = drawer)
+                .semantics { contentDescription = "" }, contentAlignment = Alignment.Center) {
+                Icon(KeepIcons.menu, stringResource(R.string.menu), tint = theme.onSurfaceVariant)
+            }
+            Text(title, Modifier.weight(1f).padding(start = 4.dp), maxLines = 1,
+                overflow = TextOverflow.Ellipsis, style = keepStyle(17.5f, display = true),
+                color = theme.onSurface)
+            Action(KeepIcons.search, R.string.search, search)
+            GridToggle(layout, layoutChange)
+        }
+        return
+    }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -35,12 +62,7 @@ internal fun BoardHeader(
     ) {
         Action(KeepIcons.menu, R.string.menu, drawer)
         val hint = stringResource(R.string.search)
-        if (title != null) {
-            Text(title, Modifier.weight(1f), maxLines=1, overflow=TextOverflow.Ellipsis,
-                style=MaterialTheme.typography.titleLarge)
-            Action(KeepIcons.search, R.string.search, search)
-            GridToggle(layout,layoutChange)
-        } else {
+        run {
             Row(
                 Modifier.weight(1f).heightIn(min=56.dp)
                     .clip(CircleShape).background(theme.surface)
