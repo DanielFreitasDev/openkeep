@@ -430,33 +430,38 @@ internal fun EditorMedia(
         ModalBottomSheet(
             onDismissRequest = dismiss,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            dragHandle = null,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            containerColor = sheetColor(note),
         ) {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            // Keep's add sheet: Take photo, Add image, Recording, Drawing, Checkboxes; OpenKeep's
+            // own actions follow. Rows 48.76 dp, icon at 24 dp, 16 sp label at 72 dp.
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
                 @Composable
-                fun option(label: Int, name: String, icon: @Composable () -> Unit) {
+                fun option(label: Int, name: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
                     Row(
                         Modifier.fillMaxWidth().clickable(enabled = enabled && !busy) { open(name) }
-                            .padding(horizontal = 24.dp, vertical = 12.dp),
+                            .heightIn(min = 48.76.dp).padding(horizontal = 24.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(24.dp),
                     ) {
-                        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) { icon() }
-                        Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
+                        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(label), style = keepStyle(16f),
+                            color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
-                option(R.string.ed_photo, "camera") { Icon(Icons.Outlined.PhotoCamera, null) }
-                option(R.string.ed_image, "image") { Icon(BoardIcons.image, null) }
-                option(R.string.ed_draw, "draw") { Icon(BoardIcons.draw, null) }
-                option(R.string.ed_record, "audio") { Icon(BoardIcons.microphone, null) }
+                option(R.string.ed_photo, "camera", KeepIcons.camera)
+                option(R.string.ed_image, "image", KeepIcons.image)
+                option(R.string.ed_record, "audio", KeepIcons.audio)
+                option(R.string.ed_draw, "draw", KeepIcons.brush)
                 val list = note.optString("type") == "list"
-                option(if (list) R.string.ed_hide_checks else R.string.ed_checkboxes, "list") {
-                    Icon(painterResource(if (list) R.drawable.editor_unchecked else R.drawable.editor_checked), null)
-                }
+                option(if (list) R.string.ed_hide_checks else R.string.ed_checkboxes, "list",
+                    if (list) KeepIcons.checkBoxBlank else KeepIcons.checkBox)
                 if (!list && note.optString("bodyHtml").isNotBlank())
-                    option(R.string.ed_mixed, "mixed") { Icon(Icons.Outlined.Add, null) }
-                option(R.string.ed_file, "file") { Icon(Icons.Outlined.AttachFile, null) }
+                    option(R.string.ed_mixed, "mixed", KeepIcons.add)
+                option(R.string.ed_file, "file", Icons.Outlined.AttachFile)
                 if (synced.any { it.optString("kind") == "image" })
-                    option(R.string.ed_ocr, "ocr") { Icon(Icons.Outlined.TextFields, null) }
+                    option(R.string.ed_ocr, "ocr", Icons.Outlined.TextFields)
             }
         }
     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())

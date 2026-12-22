@@ -66,7 +66,7 @@ fun Options(
         onDismissRequest = ::dismiss,
         dragHandle = null,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = if (noteScoped && n != null) noteColor(n) else BottomSheetDefaults.ContainerColor,
+        containerColor = sheetColor(if (noteScoped) n else null),
     ) {
         Column(
             Modifier.fillMaxWidth()

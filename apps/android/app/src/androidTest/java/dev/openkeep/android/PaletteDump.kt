@@ -29,6 +29,10 @@ class PaletteDump {
         }
         dump("light", dynamicLightColorScheme(c))
         dump("dark", dynamicDarkColorScheme(c))
+        if (android.os.Build.VERSION.SDK_INT >= 34)
+            for (f in android.R.color::class.java.fields)
+                if (f.name.startsWith("system_") && !f.name.contains("accent") && !f.name.contains("neutral"))
+                    Log.i("PaletteDump", "system ${f.name} #%08x".format(c.getColor(f.getInt(null))))
     }
 
     @Test

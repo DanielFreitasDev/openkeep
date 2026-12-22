@@ -189,6 +189,12 @@ internal val artThumb =
         "celebration" to (0xfffcd2cd to 0xff432a28),
     )
 
+/** Sheet fill on the reference: the note's color, or surface at tonal elevation 1 (5 % tint). */
+@Composable
+internal fun sheetColor(note: JSONObject?): Color =
+    if (note != null && note.optString("color", "default") != "default") noteColor(note)
+    else MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)
+
 @Composable
 fun noteColor(note: JSONObject): Color {
     val index = colors.indexOf(note.optString("color"))
