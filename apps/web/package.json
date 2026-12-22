@@ -1,6 +1,6 @@
 {
   "name": "@openkeep/web",
-  "version": "1.57.2",
+  "version": "1.58.0",
   "private": true,
   "description": "OpenKeep web SPA (React + Vite)",
   "license": "MIT",

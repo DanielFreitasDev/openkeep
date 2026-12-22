@@ -1,3 +1,72 @@
+# [1.58.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.57.2...v1.58.0) (2026-12-22)
+
+
+### Bug Fixes
+
+* **android:** align bulb geometry and colors with measured startup frames ([993dcef](https://github.com/DanielFreitasDev/openKeep/commit/993dcef18657a019538a662b9188ea264225cf42))
+* **android:** close the last pixel gaps in board cards ([ca87940](https://github.com/DanielFreitasDev/openKeep/commit/ca8794007f0ac350215b20dbc99913ecafa57c54))
+* **android:** keep quick-entry lists as checklists ([ea7443a](https://github.com/DanielFreitasDev/openKeep/commit/ea7443ab2fafc6568f9934caad69e73a05167a3c))
+* **android:** keep search tile labels readable by accessibility services ([dbdd96e](https://github.com/DanielFreitasDev/openKeep/commit/dbdd96e8e8bd8f8227f3f76d38eccb36fb8210a4))
+* **android:** let the Portuguese delete title pass lint without a number ([5030162](https://github.com/DanielFreitasDev/openKeep/commit/50301626841de18d048b6368bc463cd0cc5d233f))
+* **android:** load cached notes off the UI thread and isolate session tests ([35ecd85](https://github.com/DanielFreitasDev/openKeep/commit/35ecd859c18267674f691d7f3d41f27434674ed0))
+* **android:** match dark theme search pill, section headings and chips ([24c12b0](https://github.com/DanielFreitasDev/openKeep/commit/24c12b031d6ece2c436d5335120c7a59ac6fe8a1))
+* **android:** size collaborator rows like Keep's 56 dp avatar column ([2673725](https://github.com/DanielFreitasDev/openKeep/commit/26737255eed138450dbabf4d2f6a1b468e128adb))
+* **android:** tint editor buttons with the note color under a background ([7c6141e](https://github.com/DanielFreitasDev/openKeep/commit/7c6141e85773ceb6f8f60a37959eea88ec8e0646))
+* **android:** use measured splash backgrounds and preserve exact pixel counts ([9e1b97b](https://github.com/DanielFreitasDev/openKeep/commit/9e1b97b4ea094583e161e4038e471ead158744b4))
+
+
+### Features
+
+* **android:** add Keep's full-screen label editor ([3d40c4d](https://github.com/DanielFreitasDev/openKeep/commit/3d40c4d5b4554dda7636ef6a2ebb55ab955a268a))
+* **android:** add Keep's trash banner and empty-trash menu ([93e4d40](https://github.com/DanielFreitasDev/openKeep/commit/93e4d4038511c5d8b42cf121f7c077a403cbc844))
+* **android:** add note tools and verify board search and selection ([807852a](https://github.com/DanielFreitasDev/openKeep/commit/807852a58c82726100aa4de5f91cf7a66ffa1fc4))
+* **android:** add widgets, shortcuts, reminder jobs and live updates ([c9242d6](https://github.com/DanielFreitasDev/openKeep/commit/c9242d69430196d9b8ee00750168d72c10d25245))
+* **android:** classify notes into Keep's Things like the Web client ([18e9f5a](https://github.com/DanielFreitasDev/openKeep/commit/18e9f5ac58813859c063595368d296fbecd4f17c)), closes [#53](https://github.com/DanielFreitasDev/openKeep/issues/53)
+* **android:** confirm before moving notes to the trash like Keep ([b56c653](https://github.com/DanielFreitasDev/openKeep/commit/b56c65345e4695587629fd6274f46aa0426ffac1))
+* **android:** connect the board, editor and organization controls to offline drafts ([bc07fa3](https://github.com/DanielFreitasDev/openKeep/commit/bc07fa312abcc0d59a21569b576ce3249366bba6))
+* **android:** edit rich notes, checklists and drawings with native media controls ([372b3f9](https://github.com/DanielFreitasDev/openKeep/commit/372b3f9be4f3894a3478caf446c3f8160e335302))
+* **android:** follow Keep's current editor layout and collaborator screen ([ba6d923](https://github.com/DanielFreitasDev/openKeep/commit/ba6d9233f8af6f7e944a846d0de098ff9991e167))
+* **android:** give OpenKeep its own notebook identity ([d4eb8d0](https://github.com/DanielFreitasDev/openKeep/commit/d4eb8d03e7fcbe7b0fc331e42012f03afce87b5a))
+* **android:** grow a note's card into the editor like Keep ([363d74c](https://github.com/DanielFreitasDev/openKeep/commit/363d74caa170b4bc868091a85aef5d65cd860ee3))
+* **android:** manage labels, sort notes and open a second window ([2316ec2](https://github.com/DanielFreitasDev/openKeep/commit/2316ec2f7a6fb9cfb780ad16a47dfcef69a872eb))
+* **android:** match checklist rows, title box and chips in the editor ([e81041d](https://github.com/DanielFreitasDev/openKeep/commit/e81041dfc1c7526f349f70757a7051a491c087fc))
+* **android:** match section views' app bar and empty states to Keep ([85f07b5](https://github.com/DanielFreitasDev/openKeep/commit/85f07b57a7d660ead4a0de81fef3134e81772266))
+* **android:** match the board, create menu and drawer to Google Keep ([30b2836](https://github.com/DanielFreitasDev/openKeep/commit/30b2836bb6d202c2fc5a0de2696ce6bf4291d697))
+* **android:** match the formatting bar's glyphs, selection and dividers to Keep ([0af6480](https://github.com/DanielFreitasDev/openKeep/commit/0af64808584438471f8bbc18b3338412933b2240))
+* **android:** match the note editor's bars, buttons, fields and chips to Keep ([dc006a7](https://github.com/DanielFreitasDev/openKeep/commit/dc006a7319eda9d886d430818eba1a02ae934d03))
+* **android:** match the selection bar to Keep and keep the grid in place ([d743906](https://github.com/DanielFreitasDev/openKeep/commit/d743906ed65c74c64bde992c166a76acbf275c2e))
+* **android:** offer Keep's quick reminder times ([3e28dc2](https://github.com/DanielFreitasDev/openKeep/commit/3e28dc2bc5f9e7cb0bf4161704094997e3a9834a))
+* **android:** open settings in their own screen and honor account settings ([5c9b683](https://github.com/DanielFreitasDev/openKeep/commit/5c9b68384748bb8e0f155ba7f5e2183b1292bf2d))
+* **android:** order the add sheet like Keep and tint default sheets ([4cb175d](https://github.com/DanielFreitasDev/openKeep/commit/4cb175d67ebb866ab71abe22296e0f5853a1968a))
+* **android:** pick a note's labels on Keep's full-screen picker ([f363824](https://github.com/DanielFreitasDev/openKeep/commit/f363824453605ee6b027a505c2ad1a8fd7e5723b))
+* **android:** rebuild the editor's sheets after Keep's more menu and palette ([8a55b52](https://github.com/DanielFreitasDev/openKeep/commit/8a55b526a51e7a0c5c43be6556d65606a70ff160)), closes [#5](https://github.com/DanielFreitasDev/openKeep/issues/5)
+* **android:** rebuild the note editor and retain checklist focus across sync ([5e35a28](https://github.com/DanielFreitasDev/openKeep/commit/5e35a2808c15c15c380a26e362a19432107f8763))
+* **android:** rebuild the search screen after Keep's zero state ([b737484](https://github.com/DanielFreitasDev/openKeep/commit/b737484115d91908725532dd080630d9f721b6f5))
+* **android:** render the reference fonts from the Play services provider ([cd7f103](https://github.com/DanielFreitasDev/openKeep/commit/cd7f1034879e9b7cc347559416f12b34c18fb737))
+* **android:** review conflicting checklist edits and preserve both versions ([237fdca](https://github.com/DanielFreitasDev/openKeep/commit/237fdca7cb3d5f798f2242f3bf6a7988a5125a01))
+* **android:** share drawing previews and schedule repeating reminders ([6dea564](https://github.com/DanielFreitasDev/openKeep/commit/6dea564a23380ee0421cd1dd3b68fd03acff599c))
+* **android:** show the OpenKeep lockup in the search pill at launch ([e862a0f](https://github.com/DanielFreitasDev/openKeep/commit/e862a0ff042da3e24c788a8aaf54b11c5a338801))
+* **android:** start the V3 sign-in, account switcher and board split ([946c7e5](https://github.com/DanielFreitasDev/openKeep/commit/946c7e5922140d1969fd2e88259a95846e6a3dac))
+* **android:** store account-scoped drafts and replay changes against the OpenKeep API ([e5b1667](https://github.com/DanielFreitasDev/openKeep/commit/e5b16676e6bbd25594d397229e097130321a784b))
+* **android:** support drag reordering and label accessible checklist controls ([e995a76](https://github.com/DanielFreitasDev/openKeep/commit/e995a7659b8bfd5926c35013b5518a75b2192c6f))
+* **android:** use dynamic surfaces and offline Google Sans typography ([749951b](https://github.com/DanielFreitasDev/openKeep/commit/749951bdc12087a11954aab587372c5442ef81e9))
+
+
+### Android 1.58.0
+
+[Download the signed APK](https://github.com/DanielFreitasDev/openkeep/releases/download/v1.58.0/OpenKeep-Android.apk)
+and [verify the checksum](https://github.com/DanielFreitasDev/openkeep/releases/download/v1.58.0/OpenKeep-Android.apk.sha256).
+
+### Run it
+
+```sh
+docker pull ghcr.io/danielfreitasdev/openkeep:1.58.0
+```
+
+Or download `compose.yml` below (image pinned to `1.58.0`), set the env vars it lists,
+and `docker compose up -d`. Deployment guide:
+[docs/DEPLOYMENT.md](https://github.com/DanielFreitasDev/openkeep/blob/v1.58.0/docs/DEPLOYMENT.md).
+
 ## [1.57.2](https://github.com/DanielFreitasDev/openKeep/compare/v1.57.1...v1.57.2) (2026-12-20)
 
 
