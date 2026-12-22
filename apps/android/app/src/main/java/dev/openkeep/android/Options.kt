@@ -631,10 +631,8 @@ fun Options(
                         } else {
                             if (!n.isNull("pendingShareAt"))
                                 option(R.string.accept) { mutate("accept") }
-                            if(c.resources.configuration.screenWidthDp<376) {
-                                val action=if (notes.all { it.optBoolean("archived") }) R.string.ed_unarchive else R.string.ed_archive
-                                option(action) { mutate("archive") }
-                            }
+                            val archiveAction=if (notes.all { it.optBoolean("archived") }) R.string.ed_unarchive else R.string.ed_archive
+                            option(archiveAction) { mutate("archive") }
                             option(R.string.delete) { mutate("trash") }
                             option(R.string.labels) { menu("labels") }
                             option(R.string.palette) { menu("palette") }

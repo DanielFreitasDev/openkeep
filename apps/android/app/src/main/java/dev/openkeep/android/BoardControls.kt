@@ -38,10 +38,11 @@ internal fun BoardHeader(
         Row(
             Modifier.fillMaxWidth()
                 .drawBehind {
+                    // The surface runs 9.9 dp past the 64 dp row, over the empty top of the grid.
                     drawRect(theme.surface, topLeft = Offset(0f, -statusBar),
-                        size = Size(size.width, size.height + statusBar))
+                        size = Size(size.width, size.height + statusBar + 9.9.dp.toPx()))
                 }
-                .padding(bottom = 9.9.dp).height(64.dp),
+                .height(64.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(56.dp).clickable(role = Role.Button, onClick = drawer)
@@ -166,29 +167,37 @@ internal fun SelectionHeader(
     chosen: List<JSONObject>, trash:Boolean, close: () -> Unit,
     mutate: (String) -> Unit, menu: (String) -> Unit,
 ) {
+    // Keep's selection bar: surface (also behind the status bar), close, the count, then pin,
+    // reminder, color, labels and an overflow that holds archive and the rest.
     val pinned=chosen.all { it.optBoolean("pinned") }
-    val archived=chosen.all { it.optBoolean("archived") }
+    val theme=MaterialTheme.colorScheme
+    val statusBar=WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
     Row(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .padding(horizontal=4.dp).heightIn(min=64.dp),
+        Modifier.fillMaxWidth()
+            .drawBehind {
+                drawRect(theme.surface, topLeft=Offset(0f,-statusBar),
+                    size=Size(size.width,size.height+statusBar+9.9.dp.toPx()))
+            }
+            .height(64.dp).padding(end=4.dp),
         verticalAlignment=Alignment.CenterVertically,
     ) {
-        Action(Icons.Outlined.Close,R.string.cancel,close)
-        Text(chosen.size.toString(),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge,maxLines=1)
+        Box(Modifier.size(56.dp).clickable(role=Role.Button,onClick=close),contentAlignment=Alignment.Center) {
+            Icon(KeepIcons.close,stringResource(R.string.cancel),tint=theme.onSurfaceVariant)
+        }
+        Text(chosen.size.toString(),Modifier.weight(1f).padding(start=4.dp),style=keepStyle(17.5f,display=true),
+            color=theme.onSurface,maxLines=1)
         if (trash) {
-            Action(BoardIcons.restore,R.string.restore) { mutate("restore") }
-            Action(BoardIcons.purge,R.string.purge) { menu("purge") }
+            Action(KeepIcons.restore,R.string.restore) { mutate("restore") }
+            Action(KeepIcons.deleteForever,R.string.purge) { menu("purge") }
         } else {
-            Action(ImageVector.vectorResource(if(pinned) R.drawable.editor_pinned else R.drawable.editor_pin),
+            Action(if(pinned) KeepIcons.pinned else KeepIcons.pin,
                 if(pinned) R.string.ed_unpin else R.string.ed_pin) { mutate("pin") }
-            Action(BoardIcons.addReminder,R.string.ed_reminder) { menu("reminder") }
-            Action(Icons.Outlined.Palette,R.string.palette) { menu("palette") }
-            if(LocalConfiguration.current.screenWidthDp>=320)
-                Action(Icons.AutoMirrored.Outlined.Label,R.string.labels) { menu("labels") }
-            if(LocalConfiguration.current.screenWidthDp>=376)
-                Action(if(archived) BoardIcons.unarchive else BoardIcons.archive,
-                    if(archived) R.string.ed_unarchive else R.string.ed_archive) { mutate("archive") }
-            Action(Icons.Outlined.MoreVert,R.string.ed_more) { menu("more") }
+            Action(KeepIcons.addAlert,R.string.ed_reminder) { menu("reminder") }
+            Action(KeepIcons.palette,R.string.palette) { menu("palette") }
+            Action(KeepIcons.label,R.string.labels) { menu("labels") }
+            Box(Modifier.size(40.dp,48.dp).clickable(role=Role.Button){ menu("more") },contentAlignment=Alignment.Center) {
+                Icon(KeepIcons.moreVert,stringResource(R.string.ed_more),tint=theme.onSurfaceVariant)
+            }
         }
     }
 }

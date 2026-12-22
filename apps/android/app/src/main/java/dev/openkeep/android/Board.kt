@@ -48,7 +48,7 @@ fun Action(icon: ImageVector, label: Int, click: () -> Unit) {
         tooltip = { PlainTooltip { Text(description) } },
         state = rememberTooltipState(),
     ) {
-        IconButton(onClick = click) { Icon(icon, description) }
+        IconButton(onClick = click) { Icon(icon, description, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
