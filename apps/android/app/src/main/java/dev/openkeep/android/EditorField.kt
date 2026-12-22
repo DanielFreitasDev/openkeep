@@ -224,9 +224,14 @@ internal fun EditField(
                         InputType.TYPE_TEXT_FLAG_AUTO_CORRECT or
                         InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 textSize = if (title) 24f else 16f
-                typeface = resources.getFont(R.font.google_sans)
-                fontVariationSettings =
-                    if (title) "'opsz' 18, 'wght' 400" else "'opsz' 17, 'wght' 400"
+                val provided =
+                    KeepFonts.typefaces[if (title) "Google Sans/400" else "Google Sans Text/400"]
+                if (provided != null) typeface = provided
+                else {
+                    typeface = resources.getFont(R.font.google_sans)
+                    fontVariationSettings =
+                        if (title) "'opsz' 18, 'wght' 400" else "'opsz' 17, 'wght' 400"
+                }
                 letterSpacing = 0f
                 fontFeatureSettings = "calt off"
                 if (item) setLineSpacing(0f, 1.1f)

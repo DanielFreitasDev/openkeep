@@ -37,7 +37,9 @@ class MainActivity : ComponentActivity() {
                 androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
                     .isAppearanceLightStatusBars = !dark
             }
-            MaterialTheme(colorScheme = scheme, typography = OpenKeepTypography) {
+            var ready by remember { mutableStateOf(false) }
+            val typography = remember(ready) { keepTypography() }
+            MaterialTheme(colorScheme = scheme, typography = typography) {
                 var account by remember { mutableStateOf<Account?>(null) }
                 var accounts by remember { mutableStateOf(false) }
                 var adding by rememberSaveable { mutableStateOf(false) }
@@ -48,8 +50,12 @@ class MainActivity : ComponentActivity() {
                     accounts = false
                     adding = false
                 }
-                var ready by remember { mutableStateOf(false) }
                 LaunchedEffect(Unit) {
+                    withContext(Dispatchers.IO) {
+                        withTimeoutOrNull(1500) {
+                            runInterruptible { KeepFonts.load(applicationContext) }
+                        }
+                    }
                     account =
                         withContext(Dispatchers.IO) {
                             runCatching { Account.restore(applicationContext) }.getOrNull()

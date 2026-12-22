@@ -6,18 +6,24 @@ import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.json.JSONObject
 
-// The same OFL variable font contains the Text (17) and display (18) designs.
+// The bundled OFL variable font has the Text (opsz 17) and display (opsz 18) designs. It is
+// the fallback for devices without the Play services font provider (see KeepFonts).
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
 private fun googleSans(opticalSize: Float): FontFamily {
     fun face(weight: FontWeight) =
@@ -36,33 +42,76 @@ private fun googleSans(opticalSize: Float): FontFamily {
 internal val OpenKeepSans = googleSans(18f)
 internal val OpenKeepSansText = googleSans(17f)
 
-private fun TextStyle.forNotes() =
-    copy(
-        fontFamily = if (fontSize.value >= 18) OpenKeepSans else OpenKeepSansText,
-        letterSpacing = 0.sp,
-        fontFeatureSettings = "'calt' 0",
+/**
+ * A text style the way the reference's TextViews draw it: Google Sans Text (or Google Sans
+ * when [display]) at [size] sp, with font padding, so line boxes reach the font's bounding
+ * box like TextView's. The OFL fallback has a much taller bounding box, so it gets the
+ * provider font's line box (1.252 em plus 0.234 em of padding spread over the line) instead.
+ */
+internal fun keepStyle(
+    size: Float,
+    weight: Int = 400,
+    display: Boolean = false,
+    lineHeight: Float? = null,
+    tracking: Float = 0f,
+    contextual: Boolean = true,
+): TextStyle {
+    val provided = if (display) KeepFonts.display else KeepFonts.text
+    val family = provided ?: if (display) OpenKeepSans else OpenKeepSansText
+    return TextStyle(
+        fontFamily = family,
+        fontWeight = FontWeight(weight),
+        fontSize = size.sp,
+        lineHeight =
+            lineHeight?.sp ?: if (provided != null) TextUnit.Unspecified else (size * 1.252f).sp,
+        letterSpacing = (tracking * size).sp,
+        fontFeatureSettings = if (contextual) null else "'calt' 0",
+        platformStyle = PlatformTextStyle(includeFontPadding = provided != null),
+        lineHeightStyle =
+            if (provided != null && lineHeight == null) null
+            else LineHeightStyle(LineHeightStyle.Alignment.Proportional, LineHeightStyle.Trim.None),
     )
+}
 
-internal val OpenKeepTypography =
-    Typography().run {
-        copy(
-            displayLarge = displayLarge.forNotes(),
-            displayMedium = displayMedium.forNotes(),
-            displaySmall = displaySmall.forNotes(),
-            headlineLarge = headlineLarge.forNotes(),
-            headlineMedium = headlineMedium.forNotes(),
-            headlineSmall = headlineSmall.forNotes(),
-            titleLarge = titleLarge.forNotes(),
-            titleMedium = titleMedium.forNotes(),
-            titleSmall = titleSmall.forNotes(),
-            bodyLarge = bodyLarge.forNotes(),
-            bodyMedium = bodyMedium.forNotes(),
-            bodySmall = bodySmall.forNotes(),
-            labelLarge = labelLarge.forNotes(),
-            labelMedium = labelMedium.forNotes().copy(letterSpacing = 0.1.sp),
-            labelSmall = labelSmall.forNotes(),
-        )
-    }
+/** The reference's text roles, resolved from its themes and measured on screen. */
+internal object KeepType {
+    val cardTitle get() = keepStyle(16f, 500, contextual = false)
+    /** 14 sp with the reference's fixed 17 sp line pitch; draw it with [KeepText]. */
+    val cardBody get() = keepStyle(14f, contextual = false)
+    const val cardBodyPitch = 17f
+    val section get() = keepStyle(12f, 500, tracking = 0.00833f)
+    val chip get() = keepStyle(12f, tracking = 0.0333f)
+    val search get() = keepStyle(16f, lineHeight = 24f)
+    val drawer get() = keepStyle(14f, 500, lineHeight = 20f)
+    val editorTitle get() = keepStyle(24f, display = true, contextual = false)
+    val editorBody get() = keepStyle(16f, contextual = false)
+    val sheetItem get() = keepStyle(16f)
+}
+
+/** Material roles on the reference's families: Google Sans for display, headline and large
+ * titles; Google Sans Text for the rest. Sizes and line heights stay Material 3's. */
+internal fun keepTypography(): Typography {
+    val base = Typography()
+    fun TextStyle.on(display: Boolean) =
+        keepStyle(fontSize.value, fontWeight?.weight ?: 400, display, lineHeight.value)
+    return base.copy(
+        displayLarge = base.displayLarge.on(true),
+        displayMedium = base.displayMedium.on(true),
+        displaySmall = base.displaySmall.on(true),
+        headlineLarge = base.headlineLarge.on(true),
+        headlineMedium = base.headlineMedium.on(true),
+        headlineSmall = base.headlineSmall.on(true),
+        titleLarge = base.titleLarge.on(true),
+        titleMedium = base.titleMedium.on(false),
+        titleSmall = base.titleSmall.on(false),
+        bodyLarge = base.bodyLarge.on(false),
+        bodyMedium = base.bodyMedium.on(false),
+        bodySmall = base.bodySmall.on(false),
+        labelLarge = base.labelLarge.on(false),
+        labelMedium = base.labelMedium.on(false),
+        labelSmall = base.labelSmall.on(false),
+    )
+}
 
 @Composable
 internal fun openKeepColors(dark: Boolean): ColorScheme {
@@ -161,4 +210,58 @@ fun Background(note: JSONObject) {
                 tint = MaterialTheme.colorScheme.onSurface.copy(alpha = .08f),
             )
         }
+}
+
+
+/**
+ * Card body text laid out like the reference's: Google Sans Text metrics truncated to whole
+ * pixels (first baseline 1.105 em below the top, lines 0.966 + 0.286 em apart, 0.381 em of room
+ * under the last baseline). Measured on the reference at 14 sp; the [pitch] argument is kept
+ * for roles that differ. Compose places its own lines, then this shifts them onto that grid.
+ */
+@Composable
+internal fun KeepText(
+    text: String,
+    style: TextStyle,
+    @Suppress("UNUSED_PARAMETER") pitch: Float,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: androidx.compose.ui.text.style.TextOverflow =
+        androidx.compose.ui.text.style.TextOverflow.Clip,
+    textDecoration: androidx.compose.ui.text.style.TextDecoration? = null,
+) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val sizePx = with(density) { style.fontSize.toPx() }
+    val baseline = kotlin.math.floor(1.105f * sizePx)
+    val linePitch = kotlin.math.floor(0.966f * sizePx) + kotlin.math.floor(0.286f * sizePx)
+    val below = kotlin.math.floor(0.381f * sizePx)
+    val composeStyle =
+        remember(style, linePitch, density) {
+            style.copy(
+                lineHeight = with(density) { linePitch.toSp() },
+                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                lineHeightStyle =
+                    LineHeightStyle(LineHeightStyle.Alignment.Proportional, LineHeightStyle.Trim.None),
+            )
+        }
+    val (top, bottom) =
+        remember(composeStyle, density) {
+            val laid = measurer.measure("Hg", composeStyle)
+            (baseline - laid.firstBaseline) to (below - (laid.size.height - laid.firstBaseline))
+        }
+    Text(
+        text,
+        modifier.layout { measurable, constraints ->
+            val p = measurable.measure(constraints)
+            val height = kotlin.math.round(p.height + top + bottom).toInt().coerceAtLeast(0)
+            layout(p.width, height) { p.place(0, kotlin.math.round(top).toInt()) }
+        },
+        color = color,
+        style = composeStyle,
+        maxLines = maxLines,
+        overflow = overflow,
+        textDecoration = textDecoration,
+    )
 }
