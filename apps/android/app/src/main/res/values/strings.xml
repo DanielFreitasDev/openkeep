@@ -137,4 +137,14 @@
     <string name="choose_layout">Choose layout</string>
     <string name="help_feedback">Help &amp; feedback</string>
     <string name="help_url" translatable="false">https://github.com/DanielFreitasDev/openkeep#readme</string>
+    <string name="things">Things</string>
+    <string name="thing_books">Books</string>
+    <string name="thing_food">Food</string>
+    <string name="thing_movies">Movies</string>
+    <string name="thing_music">Music</string>
+    <string name="thing_places">Places</string>
+    <string name="thing_travel">Travel</string>
+    <string name="thing_tv">TV</string>
+    <string name="search_more">More</string>
+    <string name="search_less">Less</string>
 </resources>

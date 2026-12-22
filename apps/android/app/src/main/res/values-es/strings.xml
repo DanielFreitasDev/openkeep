@@ -136,4 +136,14 @@
     <string name="compact">Compacto</string>
     <string name="choose_layout">Elegir diseño</string>
     <string name="help_feedback">Ayuda y comentarios</string>
+    <string name="things">Cosas</string>
+    <string name="thing_books">Libros</string>
+    <string name="thing_food">Comida</string>
+    <string name="thing_movies">Películas</string>
+    <string name="thing_music">Música</string>
+    <string name="thing_places">Lugares</string>
+    <string name="thing_travel">Viajes</string>
+    <string name="thing_tv">TV</string>
+    <string name="search_more">Más</string>
+    <string name="search_less">Menos</string>
 </resources>

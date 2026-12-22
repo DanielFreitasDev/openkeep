@@ -158,4 +158,18 @@ internal object KeepIcons {
     val formatUnderlinedSym by lazy { icon("formatUnderlinedSym", 24.0f, 24.0f, "M5 21V19H19V21ZM6.675 11.25V3H9.25V11.4Q9.25 12.8 9.95 13.675Q10.65 14.55 12 14.55Q13.35 14.55 14.05 13.675Q14.75 12.8 14.75 11.4V3H17.325V11.25Q17.325 13.85 15.925 15.425Q14.525 17 12 17Q9.475 17 8.075 15.425Q6.675 13.85 6.675 11.25Z" to false) }
     /** Material Symbols Outlined format_clear wght=400 fill=0 */
     val formatClearSym by lazy { icon("formatClearSym", 24.0f, 24.0f, "M13.2 10.35 10.875 8.025 7.85 5H20V8H14.2ZM19.8 22.6 11.5 14.3 9.5 19H6.225L9.2 12L1.4 4.2L2.8 2.8L21.2 21.2Z" to false) }
+    /** quantum_gm_ic_book_vd_theme_24 */
+    val book by lazy { icon("book", 24.0f, 24.0f, "M18,2L6,2c-1.1,0 -2,0.9 -2,2v16c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2L20,4c0,-1.1 -0.9,-2 -2,-2zM18,20L6,20L6,4h2v8l2.5,-1.5L13,12L13,4h5v16z" to false) }
+    /** quantum_gm_ic_restaurant_vd_theme_24 */
+    val restaurant by lazy { icon("restaurant", 24.0f, 24.0f, "M16,6v8h3v8h2L21,2c-2.76,0 -5,2.24 -5,4zM11,9L9,9L9,2L7,2v7L5,9L5,2L3,2v7c0,2.21 1.79,4 4,4v9h2v-9c2.21,0 4,-1.79 4,-4L13,2h-2v7z" to false) }
+    /** quantum_gm_ic_theaters_vd_theme_24 */
+    val theaters by lazy { icon("theaters", 24.0f, 24.0f, "M18,3v2h-2L16,3L8,3v2L6,5L6,3L4,3v18h2v-2h2v2h8v-2h2v2h2L20,3h-2zM8,17L6,17v-2h2v2zM8,13L6,13v-2h2v2zM8,9L6,9L6,7h2v2zM14,19h-4L10,5h4v14zM18,17h-2v-2h2v2zM18,13h-2v-2h2v2zM18,9h-2L16,7h2v2z" to false) }
+    /** quantum_gm_ic_headset_vd_theme_24 */
+    val headset by lazy { icon("headset", 24.0f, 24.0f, "M19,15v3c0,0.55 -0.45,1 -1,1h-1v-4h2M7,15v4H6c-0.55,0 -1,-0.45 -1,-1v-3h2m5,-13c-4.97,0 -9,4.03 -9,9v7c0,1.66 1.34,3 3,3h3v-8H5v-2c0,-3.87 3.13,-7 7,-7s7,3.13 7,7v2h-4v8h3c1.66,0 3,-1.34 3,-3v-7c0,-4.97 -4.03,-9 -9,-9z" to false) }
+    /** quantum_gm_ic_flight_vd_theme_24 */
+    val flight by lazy { icon("flight", 24.0f, 24.0f, "M21,16v-2l-8,-5V3.5c0,-0.83 -0.67,-1.5 -1.5,-1.5S10,2.67 10,3.5V9l-8,5v2l8,-2.5V19l-2,1.5V22l3.5,-1 3.5,1v-1.5L13,19v-5.5l8,2.5z" to false) }
+    /** quantum_gm_ic_tv_vd_theme_24 */
+    val tv by lazy { icon("tv", 24.0f, 24.0f, "M21,3L3,3c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h5v2h8v-2h5c1.1,0 1.99,-0.9 1.99,-2L23,5c0,-1.1 -0.9,-2 -2,-2zM21,17L3,17L3,5h18v12z" to false) }
+    /** quantum_gm_ic_group_vd_theme_24 */
+    val group by lazy { icon("group", 24.0f, 24.0f, "M15,8c0,-1.42 -0.5,-2.73 -1.33,-3.76 0.42,-0.14 0.86,-0.24 1.33,-0.24 2.21,0 4,1.79 4,4s-1.79,4 -4,4c-0.43,0 -0.84,-0.09 -1.23,-0.21 -0.03,-0.01 -0.06,-0.02 -0.1,-0.03C14.5,10.73 15,9.42 15,8zM16.66,13.13C18.03,14.06 19,15.32 19,17v3h4v-3c0,-2.18 -3.58,-3.47 -6.34,-3.87zM9,6c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2m0,9c-2.7,0 -5.8,1.29 -6,2.01L3,18h12v-1c-0.2,-0.71 -3.3,-2 -6,-2M9,4c2.21,0 4,1.79 4,4s-1.79,4 -4,4 -4,-1.79 -4,-4 1.79,-4 4,-4zM9,13c2.67,0 8,1.34 8,4v3L1,20v-3c0,-2.66 5.33,-4 8,-4z" to false) }
 }

@@ -55,6 +55,9 @@ class MainActivity : ComponentActivity() {
                         withTimeoutOrNull(1500) {
                             runInterruptible { KeepFonts.load(applicationContext) }
                         }
+                        runCatching {
+                            Things.load(assets.open("things-lexicon.json").bufferedReader().readText())
+                        }
                     }
                     account =
                         withContext(Dispatchers.IO) {

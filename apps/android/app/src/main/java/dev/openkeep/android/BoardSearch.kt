@@ -11,6 +11,7 @@ import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -27,14 +28,25 @@ import org.json.JSONObject
 
 private data class NoteType(val name: Int, val icon: ImageVector)
 
+/** Keep's Things tiles, in Keep's order (alphabetical by id). */
+private val thingNames = linkedMapOf(
+    "BOOKS" to (R.string.thing_books to KeepIcons.book),
+    "FOOD" to (R.string.thing_food to KeepIcons.restaurant),
+    "MOVIES" to (R.string.thing_movies to KeepIcons.theaters),
+    "MUSIC" to (R.string.thing_music to KeepIcons.headset),
+    "PLACES" to (R.string.thing_places to KeepIcons.locationOn),
+    "TRAVEL" to (R.string.thing_travel to KeepIcons.flight),
+    "TV" to (R.string.thing_tv to KeepIcons.tv),
+)
+
 private val categories = linkedMapOf(
-    "is:reminder" to NoteType(R.string.reminders, BoardIcons.reminders),
-    "is:list" to NoteType(R.string.search_lists, BoardIcons.checklist),
-    "has:image" to NoteType(R.string.search_images, BoardIcons.image),
-    "has:audio" to NoteType(R.string.search_audio, BoardIcons.microphone),
-    "has:drawing" to NoteType(R.string.search_drawings, BoardIcons.draw),
-    "has:link" to NoteType(R.string.search_links, Icons.Outlined.Link),
-    "is:shared" to NoteType(R.string.shared, Icons.Outlined.Group),
+    "is:reminder" to NoteType(R.string.reminders, KeepIcons.notifications),
+    "is:list" to NoteType(R.string.search_lists, KeepIcons.checkBox),
+    "has:image" to NoteType(R.string.search_images, KeepIcons.image),
+    "has:audio" to NoteType(R.string.search_audio, KeepIcons.audio),
+    "has:drawing" to NoteType(R.string.search_drawings, KeepIcons.brush),
+    "has:link" to NoteType(R.string.search_links, KeepIcons.link),
+    "is:shared" to NoteType(R.string.shared, KeepIcons.group),
 )
 
 internal fun JSONObject.hasFilter(filter: String): Boolean {
@@ -48,6 +60,7 @@ internal fun JSONObject.hasFilter(filter: String): Boolean {
         filter.startsWith("has:") -> rows("attachments").any { it.optString("kind") == value }
         filter.startsWith("label:") -> value in ids()
         filter.startsWith("person:") -> rows("collaborators").any { it.optString("email") == value }
+        filter.startsWith("thing:") -> value in Things.classify(this)
         else -> false
     }
 }
@@ -62,7 +75,7 @@ internal fun JSONObject.matchesQuery(query: String, labels: Map<String, String>)
         rows("attachments").forEach { appendLine(it.optString("text", "")) }
     }
     return query.trim().split(" ").all {
-        if (it in categories || it.startsWith("color:") || it.startsWith("has:")) hasFilter(it)
+        if (it in categories || it.startsWith("color:") || it.startsWith("has:") || it.startsWith("thing:")) hasFilter(it)
         else text.contains(it, ignoreCase = true)
     }
 }
@@ -77,29 +90,34 @@ internal fun SearchHeader(
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = remember { FocusRequester() }
     val hint = stringResource(R.string.search)
-    Row(
-        Modifier.fillMaxWidth().background(theme.surfaceContainerHigh)
-            .heightIn(min = 64.dp).padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Action(Icons.AutoMirrored.Outlined.ArrowBack, R.string.ed_back, back)
-        BasicTextField(
-            query, change,
-            Modifier.weight(1f).focusRequester(focus).semantics { contentDescription = hint },
-            singleLine = true,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color=theme.onSurface),
-            cursorBrush = SolidColor(theme.primary),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
-            decorationBox = { input ->
-                Box {
-                    if (query.isEmpty()) Text(hint, color=theme.onSurfaceVariant,
-                        maxLines=1, overflow = TextOverflow.Ellipsis)
-                    input()
-                }
-            },
-        )
-        if (query.isNotEmpty()) Action(Icons.Outlined.Close, R.string.search_clear) { change("") }
+    // The reference: a 64 dp bar on the page color, a 56 dp back button, 16 sp query text
+    // and a hairline divider under it.
+    Column(Modifier.fillMaxWidth().background(theme.surfaceContainer)) {
+        Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(56.dp, 64.dp).clickable(role = Role.Button, onClick = back),
+                contentAlignment = Alignment.Center) {
+                Icon(KeepIcons.arrowBack, stringResource(R.string.ed_back), tint = theme.onSurfaceVariant)
+            }
+            BasicTextField(
+                query, change,
+                Modifier.weight(1f).focusRequester(focus).semantics { contentDescription = hint },
+                singleLine = true,
+                textStyle = KeepType.search.copy(color = theme.onSurface),
+                cursorBrush = SolidColor(theme.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+                decorationBox = { input ->
+                    Box {
+                        if (query.isEmpty()) Text(hint, color = theme.onSurfaceVariant, style = KeepType.search,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        input()
+                    }
+                },
+            )
+            if (query.isNotEmpty()) Action(KeepIcons.close, R.string.search_clear) { change("") }
+        }
+        HorizontalDivider(thickness = with(LocalDensity.current) { 1.dp.roundToPx().toDp() },
+            color = theme.outlineVariant)
     }
     if (filter.isNotEmpty()) {
         val value = filter.substringAfter(':')
@@ -107,6 +125,7 @@ internal fun SearchHeader(
             filter in categories -> stringResource(categories.getValue(filter).name)
             filter.startsWith("color:") -> stringArrayResource(R.array.color_names)[colors.indexOf(value)]
             filter.startsWith("label:") -> labels[value].orEmpty()
+            filter.startsWith("thing:") -> thingNames[value]?.let { stringResource(it.first) } ?: value
             else -> value
         }
         InputChip(
@@ -130,33 +149,45 @@ internal fun SearchCategories(
         keyboard?.hide()
         select(filter)
     }
+    // Measured on the reference: 48 dp section headings (14 sp medium, 18 dp inset) and a
+    // four-column grid 8 dp from the edges, each cell 88 dp wide with a 72 x 56 dp
+    // secondaryContainer pill and a 12 sp medium label.
     @Composable
-    fun group(title: Int, content: @Composable RowScope.() -> Unit) {
-        Text(
-            stringResource(title), Modifier.padding(horizontal=18.dp, vertical=14.dp).semantics { heading() },
-            style = MaterialTheme.typography.labelLarge,
-        )
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal=8.dp), content=content)
+    fun group(title: Int, more: (@Composable () -> Unit)? = null, tiles: List<@Composable () -> Unit>) {
+        Row(Modifier.fillMaxWidth().height(48.dp).padding(start = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(title), Modifier.weight(1f).semantics { heading() },
+                style = keepStyle(14f, 500), color = theme.onSurface)
+            more?.invoke()
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+            val gap = ((maxWidth - 88.dp * 4) / 3).coerceAtLeast(0.dp)
+            Column {
+                tiles.chunked(4).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) { row.forEach { it() } }
+                }
+            }
+        }
     }
     @Composable
-    fun tile(label: String, key: String, icon: ImageVector?=null, color: Color?=null) {
+    fun tile(label: String, key: String, icon: ImageVector? = null, color: Color? = null, caption: Boolean = true) {
         Column(
-            Modifier.width(88.dp).heightIn(min=92.dp).clip(MaterialTheme.shapes.medium)
-                .clickable { pick(key) }.padding(horizontal=8.dp).padding(top=2.dp, bottom=8.dp),
-            horizontalAlignment=Alignment.CenterHorizontally,
-            verticalArrangement=Arrangement.spacedBy(8.dp),
+            Modifier.width(88.dp).height(93.dp).clickable(role = Role.Button) { pick(key) }
+                .semantics(mergeDescendants = true) { contentDescription = label }
+                .padding(top = if (caption) 2.dp else 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
-                Modifier.fillMaxWidth().height(56.dp).background(color ?: theme.secondaryContainer, CircleShape)
-                    .then(if (color!=null) Modifier.border(1.dp, theme.outlineVariant, CircleShape) else Modifier),
-                contentAlignment=Alignment.Center,
+                Modifier.size(72.dp, 56.dp).background(color ?: theme.secondaryContainer, CircleShape)
+                    .then(if (color != null) Modifier.border(1.dp, theme.outline, CircleShape) else Modifier),
+                contentAlignment = Alignment.Center,
             ) {
-                if (icon!=null) Icon(icon, null, tint=theme.onSecondaryContainer)
-                else if (color==null)
-                    Text(label.take(1).uppercase(), style=MaterialTheme.typography.titleLarge, color=theme.onSecondaryContainer)
+                if (icon != null) Icon(icon, null, tint = if (color != null) theme.primary else theme.onSecondaryContainer)
+                else if (color == null)
+                    Text(label.take(1).uppercase(), style = keepStyle(22f), color = theme.onSecondaryContainer)
             }
-            Text(label, maxLines=2, overflow=TextOverflow.Ellipsis, style=MaterialTheme.typography.labelMedium,
-                color=theme.onSurfaceVariant, textAlign=TextAlign.Center)
+            if (caption) Text(label, Modifier.padding(top = 8.dp).clearAndSetSemantics { }, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, style = keepStyle(12f, 500), color = theme.onSurface,
+                textAlign = TextAlign.Center)
         }
     }
     val people = remember(notes, account) {
@@ -164,21 +195,50 @@ internal fun SearchCategories(
             .filter { it.isNotBlank() && it!=account.email }.distinct()
     }
     val usedColors = remember(notes) { notes.map { it.optString("color") }.toSet() }
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom=24.dp)) {
-        group(R.string.types) {
-            categories.forEach { (key, type) -> tile(stringResource(type.name),key,type.icon) }
+    val present = remember(notes) {
+        categories.keys.filter { key -> notes.any { it.hasFilter(key) } }.toSet()
+    }
+    val usedLabels = remember(notes, labels) {
+        labels.filter { label -> notes.any { label.id in it.ids() } }
+    }
+    Column(Modifier.background(theme.surfaceContainer).fillMaxSize()
+        .verticalScroll(rememberScrollState()).padding(top = 10.dp, bottom = 24.dp)) {
+        if (present.isNotEmpty()) group(R.string.types, tiles = categories.filterKeys { it in present }
+            .map { (key, type) -> @Composable { tile(stringResource(type.name), key, type.icon) } })
+        if (usedLabels.isNotEmpty()) group(R.string.labels, tiles = usedLabels.map {
+            @Composable { tile(it.getString("name"), "label:" + it.id, KeepIcons.label) } })
+        if (people.isNotEmpty()) group(R.string.people, tiles = people.map { @Composable { tile(it, "person:$it") } })
+        val things = remember(notes) {
+            val found = notes.flatMap { Things.classify(it) }.toSet()
+            thingNames.keys.filter { it in found }
         }
-        if (labels.isNotEmpty()) group(R.string.labels) {
-            labels.forEach { tile(it.getString("name"), "label:"+it.id, Icons.AutoMirrored.Outlined.Label) }
+        if (things.isNotEmpty()) {
+            var all by rememberSaveable { mutableStateOf(false) }
+            val shown = if (all) things else things.take(4)
+            group(R.string.things,
+                more = if (things.size > 4) ({
+                    TextButton({ all = !all }) {
+                        Text(stringResource(if (all) R.string.search_less else R.string.search_more),
+                            style = keepStyle(14f, 500), color = theme.primary)
+                    }
+                }) else null,
+                tiles = shown.map { key ->
+                    val (name, icon) = thingNames.getValue(key)
+                    val thing: @Composable () -> Unit = { tile(stringResource(name), "thing:$key", icon) }
+                    thing
+                })
         }
-        if (people.isNotEmpty()) group(R.string.people) {
-            people.forEach { tile(it, "person:$it") }
-        }
-        if (usedColors.isNotEmpty()) group(R.string.colors) {
+        if (usedColors.isNotEmpty()) {
             val names = stringArrayResource(R.array.color_names)
-            colors.forEachIndexed { index, color ->
-                if (color in usedColors) tile(names[index], "color:$color", color = noteColor(obj("color" to color)))
+            val swatches = colors.withIndex().filter { it.value in usedColors }.map { (index, color) ->
+                val swatch: @Composable () -> Unit = {
+                    tile(names[index], "color:$color",
+                        if (index == 0) KeepIcons.formatColorReset else null,
+                        color = if (index == 0) theme.surface else noteColor(obj("color" to color)), caption = false)
+                }
+                swatch
             }
+            group(R.string.colors, tiles = swatches)
         }
     }
 }
