@@ -1,3 +1,31 @@
+# [1.59.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.58.0...v1.59.0) (2026-12-22)
+
+
+### Bug Fixes
+
+* **android:** read the APK signer from build tools 37's apksigner ([89adc6f](https://github.com/DanielFreitasDev/openKeep/commit/89adc6fac188a7fc3e34d91b688e0b239135f0ec)), closes [#1](https://github.com/DanielFreitasDev/openKeep/issues/1)
+
+
+### Features
+
+* **android:** open the create menu with Keep's motion ([2618304](https://github.com/DanielFreitasDev/openKeep/commit/2618304db83c83ef1a50f0a4b49d3e8b0120d200))
+
+
+### Android 1.59.0
+
+[Download the signed APK](https://github.com/DanielFreitasDev/openkeep/releases/download/v1.59.0/OpenKeep-Android.apk)
+and [verify the checksum](https://github.com/DanielFreitasDev/openkeep/releases/download/v1.59.0/OpenKeep-Android.apk.sha256).
+
+### Run it
+
+```sh
+docker pull ghcr.io/danielfreitasdev/openkeep:1.59.0
+```
+
+Or download `compose.yml` below (image pinned to `1.59.0`), set the env vars it lists,
+and `docker compose up -d`. Deployment guide:
+[docs/DEPLOYMENT.md](https://github.com/DanielFreitasDev/openkeep/blob/v1.59.0/docs/DEPLOYMENT.md).
+
 # [1.58.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.57.2...v1.58.0) (2026-12-22)
 
 
