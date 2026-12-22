@@ -5,6 +5,22 @@
         <item name="android:colorAccent">#0B57D0</item>
     </style>
     <style name="AppTheme" parent="BaseTheme"/>
+    <!-- Keep's sheet window: Material 3 BottomSheetDialog (slide 20 % + fade in 400 ms on the
+         emphasized curve, dim 32 %). The sheet itself is drawn by Compose. -->
+    <style name="SheetTheme" parent="Theme.Material3.DayNight.BottomSheetDialog">
+        <item name="android:windowIsFloating">false</item>
+        <item name="enableEdgeToEdge">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="bottomSheetStyle">@style/SheetStyle</item>
+    </style>
+    <!-- The Compose surface pads its content for the navigation bar and paints behind it. -->
+    <style name="SheetStyle" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="paddingBottomSystemWindowInsets">false</item>
+        <item name="paddingLeftSystemWindowInsets">false</item>
+        <item name="paddingRightSystemWindowInsets">false</item>
+        <item name="paddingTopSystemWindowInsets">false</item>
+    </style>
     <color name="launch_background">#ffffff</color>
     <bool name="bright">true</bool>
     <style name="WidgetAction">

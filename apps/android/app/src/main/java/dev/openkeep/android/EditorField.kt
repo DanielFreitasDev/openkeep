@@ -113,6 +113,9 @@ internal fun encodeBody(text: Editable) = buildString {
     }
 }
 
+// The activity uses a platform theme, not AppCompat's, so the editor stays a platform EditText;
+// AppCompat only arrived as a dependency of the Material Components sheet.
+@android.annotation.SuppressLint("AppCompatCustomView")
 internal class EditorField(context: Context, val rich: Boolean) : EditText(context) {
     var activeStyles by mutableStateOf(emptySet<String>())
         private set

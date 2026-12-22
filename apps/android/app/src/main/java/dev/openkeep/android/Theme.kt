@@ -193,7 +193,7 @@ internal val artThumb =
 @Composable
 internal fun sheetColor(note: JSONObject?): Color =
     if (note != null && note.optString("color", "default") != "default") noteColor(note)
-    else MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)
+    else MaterialTheme.colorScheme.surfaceContainerLow // Material 3's modal sheet, as in Keep
 
 @Composable
 fun noteColor(note: JSONObject): Color {

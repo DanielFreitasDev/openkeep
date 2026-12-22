@@ -427,13 +427,7 @@ internal fun EditorMedia(
         }
     }
     if (menu)
-        ModalBottomSheet(
-            onDismissRequest = dismiss,
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            dragHandle = null,
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            containerColor = sheetColor(note),
-        ) {
+        KeepSheet(dismiss, sheetColor(note)) {
             // Keep's add sheet: Take photo, Add image, Recording, Drawing, Checkboxes; OpenKeep's
             // own actions follow. Rows 48.76 dp, icon at 24 dp, 16 sp label at 72 dp.
             Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {

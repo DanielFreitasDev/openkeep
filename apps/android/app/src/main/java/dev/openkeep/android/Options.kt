@@ -110,18 +110,13 @@ fun Options(
         )
         return
     }
-    ModalBottomSheet(
-        onDismissRequest = ::dismiss,
-        dragHandle = null,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = sheetColor(if (noteScoped) n else null),
-    ) {
+    KeepSheet(::dismiss, sheetColor(if (noteScoped) n else null)) {
         Column(
             Modifier.fillMaxWidth()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = if (listPage) 0.dp else 24.dp)
-                .padding(top = 8.dp, bottom = 8.dp)
+                .padding(top = 8.dp) // Keep's last row sits right on the navigation bar
         ) {
             @Composable
             fun option(id: Int, action: () -> Unit) {
