@@ -36,6 +36,19 @@ fun newNote(list: Boolean = false) =
         "background" to "none",
     )
 
+private val blankMarkup = Regex("</?(?:p|br)\\b[^>]*>|&nbsp;|\\s", RegexOption.IGNORE_CASE)
+
+/** Nothing in it worth keeping. Keep discards such a note when its editor closes. */
+fun JSONObject.isBlankNote() =
+    !optBoolean("locked") &&
+        optString("title").isBlank() &&
+        optString("bodyHtml").replace(blankMarkup, "").isEmpty() &&
+        rows("items").all { it.optString("text").isBlank() } &&
+        rows("attachments").isEmpty() &&
+        isNull("reminder") &&
+        ids().isEmpty() &&
+        rows("collaborators").size <= 1
+
 // Keep in lockstep with packages/shared/src/lib/content-hash.ts, including UTF-16 indexing.
 fun contentHash(text: String): String {
     var a = 0x811c9dc5.toInt()

@@ -45,8 +45,6 @@
     <string name="menu">Menú de navegación</string>
     <string name="account">Cuenta</string>
     <string name="templates">Plantillas</string>
-    <string name="removed">Nota movida a la papelera</string>
-    <string name="archived">Nota archivada</string>
     <string name="untitled">Nota vacía</string>
     <string name="locked">Bloqueada</string>
     <string name="calendar">Añadir al calendario</string>
@@ -131,7 +129,6 @@
     <string name="ascending">Ascendente</string>
     <string name="descending">Descendente</string>
     <string name="board_theme">Tema</string>
-    <string name="unarchived">Nota desarchivada</string>
     <string name="no_matching_notes">No hay notas que coincidan</string>
     <string name="compact">Compacto</string>
     <string name="choose_layout">Elegir diseño</string>
@@ -166,10 +163,12 @@
     <string name="create_label_named">Crear “%s”</string>
     <plurals name="delete_note_title">
         <item quantity="one">¿Eliminar nota?</item>
+        <item quantity="many">¿Eliminar notas?</item>
         <item quantity="other">¿Eliminar notas?</item>
     </plurals>
     <plurals name="trash_note_warning">
         <item quantity="one">Esta nota se moverá a la papelera y se eliminará definitivamente de todos tus dispositivos después de %d días.</item>
+        <item quantity="many">Estas notas se moverán a la papelera y se eliminarán definitivamente de todos tus dispositivos después de %d días.</item>
         <item quantity="other">Estas notas se moverán a la papelera y se eliminarán definitivamente de todos tus dispositivos después de %d días.</item>
     </plurals>
     <string name="new_image_note">Nueva nota de imagen</string>
@@ -187,4 +186,40 @@
     <string name="a11y_show_formatting">Mostrar controles de formato</string>
     <string name="a11y_hide_formatting">Ocultar controles de formato</string>
     <string name="color_swatch">Color %s</string>
+    <plurals name="notes_archived">
+        <item quantity="one">Nota archivada</item>
+        <item quantity="many">Notas archivadas</item>
+        <item quantity="other">Notas archivadas</item>
+    </plurals>
+    <plurals name="notes_archived_unpinned">
+        <item quantity="one">Nota archivada y no fijada</item>
+        <item quantity="many">Notas archivadas y no fijadas</item>
+        <item quantity="other">Notas archivadas y no fijadas</item>
+    </plurals>
+    <plurals name="notes_unarchived">
+        <item quantity="one">Nota desarchivada</item>
+        <item quantity="many">Notas desarchivadas</item>
+        <item quantity="other">Notas desarchivadas</item>
+    </plurals>
+    <plurals name="notes_pinned_unarchived">
+        <item quantity="one">Nota fijada y desarchivada</item>
+        <item quantity="many">Notas fijadas y desarchivadas</item>
+        <item quantity="other">Notas fijadas y desarchivadas</item>
+    </plurals>
+    <plurals name="notes_trashed">
+        <item quantity="one">Nota movida a la papelera</item>
+        <item quantity="many">Notas movidas a la papelera</item>
+        <item quantity="other">Notas movidas a la papelera</item>
+    </plurals>
+    <plurals name="notes_trashed_unpinned">
+        <item quantity="one">Nota movida a la papelera y no fijada</item>
+        <item quantity="many">Notas movidas a la papelera y no fijadas</item>
+        <item quantity="other">Notas movidas a la papelera y no fijadas</item>
+    </plurals>
+    <plurals name="notes_restored">
+        <item quantity="one">Nota restaurada</item>
+        <item quantity="many">Notas restauradas</item>
+        <item quantity="other">Notas restauradas</item>
+    </plurals>
+    <string name="empty_note_discarded">Nota vacía descartada</string>
 </resources>

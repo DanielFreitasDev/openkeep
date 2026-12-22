@@ -149,6 +149,24 @@ class SyncTest {
     }
 
     @Test
+    fun discardedNotesLeaveTheServerUnlessSomeoneWroteInThem(): Unit = runBlocking {
+        val a = login()
+        val (blank, written) = listOf(newNote(), newNote()).map { it.id.also { _ -> a.db.save(it) } }
+        a.sync()
+        a.request("PATCH", "/api/notes/$written", obj("title" to "Not empty"))
+        fun local(id: String) = a.db.notes().find { it.id == id }
+        for (id in listOf(blank, written))
+            a.db.save(local(id)!!.cloneNote().put("purge", true).put("discard", true))
+        a.sync()
+        val gone = assertThrows(ApiFailure::class.java) { a.request("GET", "/api/notes/$blank") }
+        assertEquals(404, gone.status)
+        assertNull(local(blank))
+        assertEquals("Not empty", local(written)!!.getString("title"))
+        a.request("POST", "/api/notes/$written/trash")
+        a.request("DELETE", "/api/notes/$written")
+    }
+
+    @Test
     fun itemsAndMedia(): Unit = runBlocking {
         val a = login()
         val n = newNote(true).put("title", "List " + UUID.randomUUID().toString().take(6))

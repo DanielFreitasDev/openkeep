@@ -1,5 +1,7 @@
 package dev.openkeep.android
 
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -51,5 +53,21 @@ class ContractTest {
                 "https://example.org/subdir",
                 "https://example.org?q=x",
             )) assertThrows(IllegalArgumentException::class.java) { origin(bad) }
+    }
+
+    @Test
+    fun onlyNotesWithNothingInThemAreBlank() {
+        assertTrue(newNote().isBlankNote())
+        assertTrue(newNote(true).isBlankNote())
+        assertTrue(newNote().put("title", "  ").put("bodyHtml", "<p>&nbsp;</p><p><br></p>").isBlankNote())
+        val row = JSONArray().put(JSONObject().put("text", " "))
+        assertTrue(newNote(true).put("items", row).isBlankNote())
+        assertFalse(newNote().put("title", "a").isBlankNote())
+        assertFalse(newNote().put("bodyHtml", "<p>a</p>").isBlankNote())
+        assertFalse(newNote(true).put("items", JSONArray().put(JSONObject().put("text", "a"))).isBlankNote())
+        assertFalse(newNote().put("attachments", JSONArray().put(JSONObject())).isBlankNote())
+        assertFalse(newNote().put("labelIds", JSONArray().put("1")).isBlankNote())
+        assertFalse(newNote().put("reminder", JSONObject()).isBlankNote())
+        assertFalse("its text is only on the server", newNote().put("locked", true).isBlankNote())
     }
 }

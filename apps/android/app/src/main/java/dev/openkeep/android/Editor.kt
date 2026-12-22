@@ -256,8 +256,9 @@ internal class Draft(initial: JSONObject) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun Editor(
+internal fun Editor(
     note: JSONObject,
     account: Account,
     save: (JSONObject) -> Unit,
@@ -268,6 +269,10 @@ fun Editor(
     launch: String? = null,
     labels: List<JSONObject> = emptyList(),
     openMenu: (String) -> Unit = { more() },
+    mutate: (String) -> Unit = {},
+    notices: Notices = remember { Notices() },
+    /** The note before the action being announced; its buttons change after the snackbar is up. */
+    before: JSONObject? = null,
 ) =
     key(note.getString("id")) {
         val draft = remember { Draft(note) }
@@ -281,11 +286,11 @@ fun Editor(
             draft.accept(note) { prefs.getString(it, it)!! }
         }
         val n = draft.current
-        val canEdit =
-            n.optString("role") != "viewer" && n.isNull("trashedAt") && !n.optBoolean("locked")
+        val available = (before ?: n).isNull("trashedAt")
+        val canEdit = n.optString("role") != "viewer" && available && !n.optBoolean("locked")
         val list = n.optString("type") == "list"
-        val pinned = n.optBoolean("pinned")
-        val archived = n.optBoolean("archived")
+        val pinned = (before ?: n).optBoolean("pinned")
+        val archived = (before ?: n).optBoolean("archived")
         var format by remember { mutableStateOf(false) }
         var add by remember { mutableStateOf(false) }
         val body = n.optString("bodyHtml")
@@ -324,7 +329,7 @@ fun Editor(
             )
         }
         LaunchedEffect(Unit) { if (fresh && list && canEdit) draft.addItem() }
-        BackHandler { if (format) format = false else close() }
+        BackHandler(enabled = format) { format = false }
         val scroll = rememberScrollState()
         val lifted by remember { derivedStateOf { scroll.value > 0 } }
         val barColor by
@@ -333,16 +338,17 @@ fun Editor(
                 else Color.Transparent,
                 label = "Editor app bar",
             )
-        val available = n.isNull("trashedAt")
         CompositionLocalProvider(LocalToolColor provides editorButtonColor(n)) {
             Surface(
-                Modifier.noteBounds(n.id, androidx.compose.ui.graphics.RectangleShape),
                 color = noteColor(n),
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
                 Box(Modifier.fillMaxSize()) {
                     Background(n)
-                    Column(Modifier.fillMaxSize().imePadding()) {
+                    // Keep's editor takes the keyboard's final height at once; it does not follow
+                    // the keyboard as it slides.
+                    val keyboard = WindowInsets.imeAnimationTarget
+                    Column(Modifier.fillMaxSize().windowInsetsPadding(keyboard)) {
                         Row(
                             Modifier.fillMaxWidth()
                                 .background(barColor)
@@ -357,48 +363,29 @@ fun Editor(
                         ) {
                             EdAction(KeepIcons.arrowBack, R.string.a11y_navigate_up, action = close)
                             Spacer(Modifier.weight(1f))
-                            ToolAction(
-                                if (pinned) KeepIcons.pinned else KeepIcons.pin,
-                                if (pinned) R.string.ed_unpin else R.string.ed_pin,
-                                available,
-                                ToolShape.Header,
-                            ) {
-                                draft.update(false) {
-                                    put("pinned", !pinned)
-                                    if (!pinned) put("archived", false)
-                                }
-                            }
-                            // Keep's current header holds the collaborator action; the reminder
-                            // moved to the more menu (both layouts captured on 2026-12-22).
-                            val sharing = NoteSettings.get(LocalContext.current, "sharingEnabled")
-                            if (sharing && !n.optBoolean("locked"))
-                                ToolAction(
-                                    KeepIcons.personAdd,
-                                    R.string.ed_collaborator,
-                                    available,
-                                    ToolShape.Header,
+                            // A note in the trash has no buttons up here.
+                            if (available) {
+                                HeaderAction(
+                                    if (pinned) KeepIcons.pinned else KeepIcons.pin,
+                                    if (pinned) R.string.ed_unpin else R.string.ed_pin,
                                 ) {
-                                    openMenu("collab")
+                                    if (archived && !pinned) mutate("pin")
+                                    else draft.update(false) { put("pinned", !pinned) }
                                 }
-                            else
-                                ToolAction(
-                                    KeepIcons.addAlert,
-                                    R.string.ed_reminder,
-                                    available,
-                                    ToolShape.Header,
-                                    reminder,
-                                )
-                            ToolAction(
-                                if (archived) KeepIcons.unarchive else KeepIcons.archive,
-                                if (archived) R.string.ed_unarchive else R.string.ed_archive,
-                                available,
-                                ToolShape.Header,
-                            ) {
-                                draft.update(false) {
-                                    put("archived", !archived)
-                                    if (!archived) put("pinned", false)
+                                // Keep's current header holds the collaborator action; the reminder
+                                // moved to the more menu (both layouts captured on 2026-12-22).
+                                val sharing = NoteSettings.get(LocalContext.current, "sharingEnabled")
+                                if (sharing && !n.optBoolean("locked"))
+                                    HeaderAction(KeepIcons.personAdd, R.string.ed_collaborator) {
+                                        openMenu("collab")
+                                    }
+                                else HeaderAction(KeepIcons.addAlert, R.string.ed_reminder, reminder)
+                                HeaderAction(
+                                    if (archived) KeepIcons.unarchive else KeepIcons.archive,
+                                    if (archived) R.string.ed_unarchive else R.string.ed_archive,
+                                ) {
+                                    mutate("archive")
                                 }
-                                close()
                             }
                         }
                         Column(
@@ -501,7 +488,7 @@ fun Editor(
                         Row(
                             Modifier.fillMaxWidth()
                                 .windowInsetsPadding(
-                                    WindowInsets.safeDrawing.only(
+                                    WindowInsets.systemBars.union(WindowInsets.displayCutout).only(
                                         WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
                                     )
                                 )
@@ -545,6 +532,7 @@ fun Editor(
                             }
                         }
                     }
+                    NoticeHost(notices, 72.dp, Modifier.windowInsetsPadding(keyboard), inEditor = true)
                 }
             }
         }
@@ -587,6 +575,11 @@ private fun editorButtonColor(note: JSONObject): Color {
 
 /** Tonal button shapes measured on the reference editor (inside a 48 dp touch target). */
 internal enum class ToolShape { Header, Round, More }
+
+@Composable
+private fun HeaderAction(icon: ImageVector, label: Int, action: () -> Unit) {
+    ToolButton(true, ToolShape.Header, action) { Icon(icon, stringResource(label)) }
+}
 
 @Composable
 private fun ToolAction(

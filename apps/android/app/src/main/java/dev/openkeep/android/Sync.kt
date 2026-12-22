@@ -98,7 +98,16 @@ private fun Account.push(change: Change) {
     val remote = fetch(n.id)
     if (n.optBoolean("purge")) {
         if (remote != null) {
-            if (remote.isNull("trashedAt")) throw ApiFailure(409)
+            if (remote.isNull("trashedAt")) {
+                if (!n.optBoolean("discard")) throw ApiFailure(409)
+                // An empty note the editor left behind. If another device has written in it
+                // meanwhile, it is not empty any more and stays.
+                if (!remote.isBlankNote()) {
+                    db.ack(change, remote)
+                    return
+                }
+                request("POST", "$path/trash")
+            }
             request("DELETE", path)
         }
         db.ack(change, null)

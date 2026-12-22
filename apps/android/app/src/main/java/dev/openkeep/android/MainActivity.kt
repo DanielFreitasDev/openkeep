@@ -10,7 +10,6 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.LocalContext
@@ -46,7 +45,11 @@ class MainActivity : ComponentActivity() {
             }
             var ready by remember { mutableStateOf(false) }
             val typography = remember(ready) { keepTypography() }
-            MaterialTheme(colorScheme = scheme, typography = typography, motionScheme = MotionScheme.expressive()) {
+            MaterialTheme(
+                colorScheme = scheme,
+                typography = typography,
+                motionScheme = MotionScheme.expressive(),
+            ) {
                 var account by remember { mutableStateOf<Account?>(null) }
                 var accounts by remember { mutableStateOf(false) }
                 var adding by rememberSaveable { mutableStateOf(false) }
@@ -63,7 +66,9 @@ class MainActivity : ComponentActivity() {
                             runInterruptible { KeepFonts.load(applicationContext) }
                         }
                         runCatching {
-                            Things.load(assets.open("things-lexicon.json").bufferedReader().readText())
+                            Things.load(
+                                assets.open("things-lexicon.json").bufferedReader().readText()
+                            )
                         }
                     }
                     account =
@@ -120,7 +125,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
 @Composable
 private fun Workspace(
     account: Account,
@@ -140,6 +144,14 @@ private fun Workspace(
     var selected by remember { mutableStateOf(setOf<String>()) }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     var launch by rememberSaveable { mutableStateOf<String?>(null) }
+    /** Whether the next note on stage was opened from the board, which animates it. */
+    var animated by remember { mutableStateOf(false) }
+    /** A note being created. As in Keep, the board shows it once the editor covers the board. */
+    var arriving by remember { mutableStateOf<String?>(null) }
+    /** Notes an action just changed, as the screen still shows them until its snackbar is up. */
+    var held by remember { mutableStateOf(emptyMap<String, JSONObject>()) }
+    /** What to do once the closing note is back in its card. */
+    var farewell by remember { mutableStateOf<(() -> Unit)?>(null) }
     var menu by remember { mutableStateOf("") }
     var conflict by remember { mutableStateOf<ChecklistConflict?>(null) }
     var reviewing by remember { mutableStateOf(false) }
@@ -156,7 +168,7 @@ private fun Workspace(
         prefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    val messages = remember { SnackbarHostState() }
+    val notices = remember { Notices() }
     val current = notes.find { it.id == opened }
     val targets = if (current != null) listOf(current) else notes.filter { it.id in selected }
     suspend fun reload() {
@@ -200,18 +212,85 @@ private fun Workspace(
         notes = listOf(n) + notes.filterNot { it.id == n.id }
         revision++
     }
+    fun discard(n: JSONObject) {
+        scope.launch {
+            val uploading =
+                withContext(Dispatchers.IO) {
+                    account.db.uploads().any { it.optString("note") == n.id }
+                }
+            if (uploading) return@launch
+            save(n.cloneNote().put("purge", true).put("discard", true))
+            notices.show(resources.getString(R.string.empty_note_discarded))
+        }
+    }
     fun close() {
+        val left = notes.find { it.id == opened }
+        if (
+            farewell == null &&
+                left != null &&
+                left.isNull("trashedAt") &&
+                left.optString("role") == "owner" &&
+                left.isBlankNote()
+        )
+            farewell = { discard(left) }
         opened = null
         launch = null
         menu = ""
         selected = emptySet()
     }
     fun create(n: JSONObject, kind: String? = null) {
+        arriving = n.id
         save(n)
         opened = n.id
         launch = kind
     }
+    /** Says what happened to [old] and offers to undo it. */
+    fun announce(
+        action: String,
+        old: List<JSONObject>,
+        inEditor: Boolean = false,
+        shown: () -> Unit = {},
+    ) {
+        val pinned = old.any { it.optBoolean("pinned") }
+        val text =
+            when {
+                action == "pin" -> R.plurals.notes_pinned_unarchived
+                action == "restore" -> R.plurals.notes_restored
+                action == "trash" ->
+                    if (pinned) R.plurals.notes_trashed_unpinned else R.plurals.notes_trashed
+                old.all { it.optBoolean("archived") } -> R.plurals.notes_unarchived
+                pinned -> R.plurals.notes_archived_unpinned
+                else -> R.plurals.notes_archived
+            }
+        notices.show(
+            resources.getQuantityString(text, old.size),
+            resources.getString(R.string.ed_undo),
+            inEditor,
+            shown,
+        ) {
+            old.forEach { prior ->
+                val n = notes.find { it.id == prior.id }?.cloneNote() ?: return@forEach
+                n.put("archived", prior.optBoolean("archived"))
+                n.put("pinned", prior.optBoolean("pinned"))
+                n.put("trashedAt", prior.opt("trashedAt") ?: JSONObject.NULL)
+                save(n)
+            }
+        }
+    }
     fun mutate(action: String, old: List<JSONObject> = targets) {
+        if (old.any { it.id in held }) return
+        val archive = !old.all { it.optBoolean("archived") }
+        val editing = current != null
+        val unarchiving =
+            action == "pin" && old.any { it.optBoolean("archived") && !it.optBoolean("pinned") }
+        // Keep announces these first and lets the change show only once the snackbar has faded in.
+        // It is saved right away all the same, in case the app never gets that far.
+        val waiting = action == "archive" || action == "trash" || action == "restore"
+        // Trashing or archiving the open note closes it into its card before that. Taking it out
+        // of the archive or the trash leaves it open, with the snackbar inside the editor.
+        val leaving = editing && (action == "trash" || action == "archive" && archive)
+        val staying = editing && !leaving && (waiting || action == "pin")
+        if (waiting) held = held + old.associateBy { it.id }
         old.forEach { item ->
             val n = item.cloneNote()
             when (action) {
@@ -220,7 +299,7 @@ private fun Workspace(
                     n.put("pinned", pin)
                     if (pin) n.put("archived", false)
                 }
-                "archive" -> n.put("archived", !item.optBoolean("archived")).put("pinned", false)
+                "archive" -> n.put("archived", archive).put("pinned", false)
                 "trash" -> n.put("trashedAt", Instant.now().toString()).put("pinned", false)
                 "restore" -> n.put("trashedAt", JSONObject.NULL)
                 "purge" -> n.put("purge", true)
@@ -228,33 +307,11 @@ private fun Workspace(
             }
             save(n)
         }
-        close()
-        if (action == "trash" || action == "archive")
-            scope.launch {
-                val result =
-                    messages.showSnackbar(
-                        resources.getString(
-                            if (action == "trash") R.string.removed
-                            else if (old.all { it.optBoolean("archived") }) R.string.unarchived
-                            else R.string.archived
-                        ),
-                        resources.getString(R.string.ed_undo),
-                        duration = SnackbarDuration.Long,
-                    )
-                if (result == SnackbarResult.ActionPerformed)
-                    old.forEach { prior ->
-                        notes
-                            .find { it.id == prior.id }
-                            ?.cloneNote()
-                            ?.let {
-                                val field = if (action == "trash") "trashedAt" else "archived"
-                                save(
-                                    it.put(field, prior.opt(field) ?: JSONObject.NULL)
-                                        .put("pinned", prior.optBoolean("pinned"))
-                                )
-                            }
-                    }
-            }
+        menu = ""
+        val told = { announce(action, old, staying) { held = held - old.map { it.id }.toSet() } }
+        if (leaving) farewell = told
+        if (!staying) close()
+        if (waiting && !leaving || unarchiving) told()
     }
     LaunchedEffect(revision) {
         if (revision > 0) {
@@ -327,27 +384,75 @@ private fun Workspace(
             }
         }
     }
-    val boardState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-    Box(Modifier.fillMaxSize()) {
-        // Keep grows the card into the editor and back: a shared-bounds container transform.
-        androidx.compose.animation.SharedTransitionLayout(Modifier.fillMaxSize()) {
-            androidx.compose.animation.AnimatedContent(
-                targetState = current?.id,
-                transitionSpec = {
-                    (androidx.compose.animation.EnterTransition.None togetherWith
-                        androidx.compose.animation.ExitTransition.KeepUntilTransitionsFinished)
-                        .apply { targetContentZIndex = if (targetState != null) 1f else -1f }
-                },
-                label = "Note",
-            ) { id ->
-                val shown = notes.find { it.id == id } ?: current?.takeIf { it.id == id }
-                CompositionLocalProvider(
-                    LocalNoteMotion provides NoteMotion(this@SharedTransitionLayout, this, current != null)
-                ) {
-                        if (shown != null) NoteScrim()
-                        if (shown != null)
-                            Editor(
-                                shown,
+    val stage = remember { NoteStage() }
+    val target = current?.id
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    val view = androidx.compose.ui.platform.LocalView.current
+    LaunchedEffect(target) {
+        if (target != null) notices.leaveBoard()
+        when {
+            target == null -> {
+                arriving = null
+                // Keep puts the keyboard away as the note starts to close.
+                c.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                    .hideSoftInputFromWindow(view.windowToken, 0)
+                (c as? android.app.Activity)?.currentFocus?.clearFocus()
+                focus.clearFocus(force = true)
+                try {
+                    stage.close()
+                } finally {
+                    farewell?.invoke()
+                    farewell = null
+                }
+            }
+            // Keep animates notes opened from its board; links, shares and restores just appear.
+            animated -> stage.open(target, new = arriving == target)
+            else -> stage.present(target)
+        }
+        animated = false
+        arriving = null
+    }
+    val board =
+        notes.filterNot { it.optBoolean("purge") || it.id == arriving }.map { held[it.id] ?: it }
+    Box(Modifier.fillMaxSize().noteStage(stage)) {
+        CompositionLocalProvider(LocalNoteStage provides stage) {
+            Box(Modifier.fillMaxSize().behindNote(stage)) {
+                Board(
+                    account,
+                    board,
+                    labels,
+                    selected,
+                    { selected = it },
+                    {
+                        if (!stage.closing) {
+                            animated = true
+                            opened = it
+                        }
+                    },
+                    { note, kind ->
+                        if (!stage.closing) {
+                            animated = true
+                            create(note, kind)
+                        }
+                    },
+                    ::save,
+                    { mutate(it) },
+                    { menu = it },
+                    busy,
+                    status,
+                    {
+                        if (status == R.string.expired) accounts()
+                        else if (conflict != null) reviewing = true else scope.launch { refresh() }
+                    },
+                    swipeArchive = { mutate("archive", listOf(it)) },
+                    notices = notices,
+                )
+            }
+            val shown = notes.find { it.id == stage.shown }
+            if (shown != null)
+                NoteOverlay(stage, noteColor(shown), ::close) {
+                    Editor(
+                        shown,
                         account,
                         ::save,
                         ::close,
@@ -357,33 +462,12 @@ private fun Workspace(
                         launch,
                         labels = labels,
                         openMenu = { menu = it },
+                        mutate = { mutate(it) },
+                        notices = notices,
+                        before = held[shown.id],
                     )
-                else
-                    boardState.SaveableStateProvider("board") {
-                        Board(
-                            account,
-                            notes.filterNot { it.optBoolean("purge") },
-                            labels,
-                            selected,
-                            { selected = it },
-                            { opened = it },
-                            ::create,
-                            ::save,
-                            { mutate(it) },
-                            { menu = it },
-                            busy,
-                            status,
-                            {
-                                if (status == R.string.expired) accounts()
-                                else if (conflict != null) reviewing = true else scope.launch { refresh() }
-                            },
-                            swipeArchive = { mutate("archive", listOf(it)) },
-                        )
-                    }
                 }
-            }
         }
-        SnackbarHost(messages, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
     }
     val problem = conflict
     if (reviewing && problem != null) {
@@ -496,16 +580,16 @@ private fun Workspace(
                     }
                     refresh()
                 } catch (_: Exception) {
-                    messages.showSnackbar(resources.getString(R.string.conflict))
+                    notices.show(resources.getString(R.string.conflict))
                 }
             }
         }
 }
 
 /**
- * Debug and benchmark builds only: `am start --ef motionScale 10` slows every Compose animation by that factor,
- * so motion can be recorded frame by frame. The system's animator scale is read unreliably by the
- * emulator, which made recordings come out at random speeds.
+ * Debug and benchmark builds only: `am start --ef motionScale 10` slows every Compose animation by
+ * that factor, so motion can be recorded frame by frame. The system's animator scale is read
+ * unreliably by the emulator, which made recordings come out at random speeds.
  */
 @OptIn(androidx.compose.ui.InternalComposeUiApi::class)
 private fun ComponentActivity.slowMotionForMeasurement() {
@@ -513,8 +597,10 @@ private fun ComponentActivity.slowMotionForMeasurement() {
     val scale = intent.getFloatExtra("motionScale", 0f).takeIf { it > 0f } ?: return
     android.util.Log.i("OpenKeepMotion", "Compose motion slowed ${scale}x")
     androidx.compose.ui.platform.WindowRecomposerPolicy.setFactory { view ->
-        view.createLifecycleAwareWindowRecomposer(object : androidx.compose.ui.MotionDurationScale {
-            override val scaleFactor = scale
-        })
+        view.createLifecycleAwareWindowRecomposer(
+            object : androidx.compose.ui.MotionDurationScale {
+                override val scaleFactor = scale
+            }
+        )
     }
 }

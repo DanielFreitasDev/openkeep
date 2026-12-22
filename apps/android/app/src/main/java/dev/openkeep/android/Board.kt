@@ -54,7 +54,7 @@ fun Action(icon: ImageVector, label: Int, click: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Board(
+internal fun Board(
     account: Account,
     notes: List<JSONObject>,
     labels: List<JSONObject>,
@@ -69,6 +69,7 @@ fun Board(
     status: Int,
     sync: () -> Unit,
     swipeArchive: (JSONObject) -> Unit = {},
+    notices: Notices = remember { Notices() },
 ) {
     val prefs = Account.prefs(LocalContext.current)
     var layout by remember {
@@ -368,7 +369,9 @@ fun Board(
                     }
             }
             }
-            if (selected.isEmpty() && section != R.string.trash && !searching)
+            val creates = selected.isEmpty() && section != R.string.trash && !searching
+            NoticeHost(notices, if (creates) 120.dp else 0.dp)
+            if (creates)
                 CreateMenu(fab,{fab=it}) { kind ->
                     val note=newNote(kind=="list")
                     if(label.isNotEmpty()) note.put("labelIds",JSONArray().put(label))

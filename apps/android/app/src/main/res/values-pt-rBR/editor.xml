@@ -73,10 +73,12 @@
     <string name="ed_following">Próxima imagem</string>
     <plurals name="ed_checked_count">
         <item quantity="one">%d item selecionado</item>
+        <item quantity="many">%d itens selecionados</item>
         <item quantity="other">%d itens selecionados</item>
     </plurals>
     <plurals name="board_checked_count">
         <item quantity="one">Mais %d item selecionado</item>
+        <item quantity="many">Mais %d itens selecionados</item>
         <item quantity="other">Mais %d itens selecionados</item>
     </plurals>
     <string name="ed_collaborator">Colaborador</string>

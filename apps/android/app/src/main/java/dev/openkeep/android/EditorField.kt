@@ -209,6 +209,7 @@ internal fun EditField(
     val ink = LocalContentColor.current
     val prompt = stringResource(hintId)
     val onFocus by rememberUpdatedState(active)
+    val onBlur by rememberUpdatedState(released)
     val onNext by rememberUpdatedState(next)
     AndroidView(
         modifier = modifier,
@@ -270,7 +271,7 @@ internal fun EditField(
                     if (hasFocus) {
                         readStyles()
                         onFocus(this)
-                    }
+                    } else onBlur(this)
                 }
                 addTextChangedListener(
                     object : TextWatcher {

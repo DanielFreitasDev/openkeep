@@ -44,7 +44,7 @@ internal fun Tile(
     },spring(1f,1600f),label="Selection stroke")
     val bodyColor = theme.onSurface.copy(alpha = if (theme.surface.luminance()>.5f) .71f else 1f)
     Box(
-        Modifier.noteBounds(n.id, shape).fillMaxWidth().heightIn(min=36.dp).clip(shape).background(fill)
+        Modifier.noteCard(n.id).fillMaxWidth().heightIn(min=36.dp).clip(shape).background(fill)
             .border(width,stroke,shape).combinedClickable(onClick=click,onLongClick=hold)
             .semantics {selected=chosen},
     ) {
@@ -105,8 +105,11 @@ internal fun Tile(
                         else if(text.isNotEmpty()||items.isNotEmpty()) {
                             NotePreview(text,items,bodyColor,fill)
                         } else if(title.isEmpty() && photos.isEmpty() && voices==0) {
-                            Text(attachments.firstOrNull()?.optString("filename") ?: stringResource(R.string.untitled),
-                                style=MaterialTheme.typography.bodyMedium,color=bodyColor)
+                            // Keep leaves an empty card blank and only speaks its emptiness.
+                            val file=attachments.firstOrNull()?.optString("filename")
+                            val empty=stringResource(R.string.untitled)
+                            if(file!=null) Text(file,style=MaterialTheme.typography.bodyMedium,color=bodyColor)
+                            else Spacer(Modifier.semantics {contentDescription=empty})
                         }
                         if(metadata) NoteMetadata(tags,voices,people,reminder,n.optString("color","default")!="default")
                     }

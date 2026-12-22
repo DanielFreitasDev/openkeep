@@ -45,8 +45,6 @@
     <string name="menu">Menu de navegação</string>
     <string name="account">Conta</string>
     <string name="templates">Modelos</string>
-    <string name="removed">Nota movida para a lixeira</string>
-    <string name="archived">Nota arquivada</string>
     <string name="untitled">Nota vazia</string>
     <string name="locked">Bloqueada</string>
     <string name="calendar">Adicionar à agenda</string>
@@ -131,7 +129,6 @@
     <string name="ascending">Crescente</string>
     <string name="descending">Decrescente</string>
     <string name="board_theme">Tema</string>
-    <string name="unarchived">Nota desarquivada</string>
     <string name="no_matching_notes">Nenhuma nota correspondente</string>
     <string name="compact">Compact</string>
     <string name="choose_layout">Escolher layout</string>
@@ -167,10 +164,12 @@
     <!-- Keep's wording carries no number, so "one" (0 and 1 here) reads the same for both. -->
     <plurals name="delete_note_title" tools:ignore="ImpliedQuantity">
         <item quantity="one">Excluir nota?</item>
+        <item quantity="many">Excluir notas?</item>
         <item quantity="other">Excluir notas?</item>
     </plurals>
     <plurals name="trash_note_warning">
         <item quantity="one">Essa nota será movida para a lixeira e excluída permanentemente de todos os seus dispositivos após %d dias.</item>
+        <item quantity="many">Essas notas serão movidas para a lixeira e excluídas permanentemente de todos os seus dispositivos após %d dias.</item>
         <item quantity="other">Essas notas serão movidas para a lixeira e excluídas permanentemente de todos os seus dispositivos após %d dias.</item>
     </plurals>
     <string name="new_image_note">Nova nota de imagem</string>
@@ -188,4 +187,40 @@
     <string name="a11y_show_formatting">Mostrar os controles de formatação</string>
     <string name="a11y_hide_formatting">Ocultar controles de formatação</string>
     <string name="color_swatch">Cor %s</string>
+    <plurals name="notes_archived" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Nota arquivada</item>
+        <item quantity="many">Notas arquivadas</item>
+        <item quantity="other">Notas arquivadas</item>
+    </plurals>
+    <plurals name="notes_archived_unpinned" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Nota arquivada e liberada</item>
+        <item quantity="many">Notas arquivadas e liberadas</item>
+        <item quantity="other">Notas arquivadas e liberadas</item>
+    </plurals>
+    <plurals name="notes_unarchived" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Nota desarquivada</item>
+        <item quantity="many">Notas desarquivadas</item>
+        <item quantity="other">Notas desarquivadas</item>
+    </plurals>
+    <plurals name="notes_pinned_unarchived" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Nota fixada e desarquivada</item>
+        <item quantity="many">Notas fixadas e desarquivadas</item>
+        <item quantity="other">Notas fixadas e desarquivadas</item>
+    </plurals>
+    <plurals name="notes_trashed" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Nota movida para a lixeira</item>
+        <item quantity="many">Notas movidas para a lixeira</item>
+        <item quantity="other">Notas movidas para a lixeira</item>
+    </plurals>
+    <plurals name="notes_trashed_unpinned" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Nota movida para a lixeira e liberada</item>
+        <item quantity="many">Notas movidas para a lixeira e liberadas</item>
+        <item quantity="other">Notas movidas para a lixeira e liberadas</item>
+    </plurals>
+    <plurals name="notes_restored" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Nota restaurada</item>
+        <item quantity="many">Notas restauradas</item>
+        <item quantity="other">Notas restauradas</item>
+    </plurals>
+    <string name="empty_note_discarded">Nota vazia descartada</string>
 </resources>
