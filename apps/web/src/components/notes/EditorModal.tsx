@@ -1174,7 +1174,11 @@ function EditorBody({
       // collaborator's edit merges into a focused body too — as long as this
       // session has not typed in it, with the caret kept where it was.
       (!editor.isFocused || !bodyTouchedRef.current) &&
-      editor.getHTML() !== note.bodyHtml
+      editor.getHTML() !== note.bodyHtml &&
+      // An empty body reads "<p></p>" here and "" on the server: the same
+      // nothing. Rewriting it put a step in the body's history on every open,
+      // and Undo showed enabled on an untouched note at the next render.
+      !(note.bodyHtml === '' && editor.isEmpty)
     ) {
       const focused = editor.isFocused;
       const { from, to } = editor.state.selection;
