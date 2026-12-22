@@ -266,7 +266,7 @@ function KeepCheck({
         aria-checked={checked}
         aria-describedby={description ? descriptionId : undefined}
         onClick={onChange}
-        className="mt-[15px] flex h-[18px] w-full items-center justify-between text-left outline-none focus-visible:outline-2 focus-visible:outline-(--primary)"
+        className="mt-[15px] flex h-[18px] w-full items-center justify-between text-left focus-visible:outline-2 focus-visible:outline-(--primary)"
       >
         <span className="font-display text-(--k-menu-text) text-xs leading-4 tracking-[0.3px]">
           {label}

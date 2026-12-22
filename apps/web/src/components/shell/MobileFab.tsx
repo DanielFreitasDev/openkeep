@@ -150,7 +150,7 @@ export function MobileFab({ labelId }: { labelId?: string }) {
           aria-label={open ? t('common:close') : t('newNote')}
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          className={`flex h-16 w-16 items-center justify-center shadow-(--elevation-3) outline-none transition-[border-radius,background-color] duration-200 ease-(--ease-standard) focus-visible:outline-2 focus-visible:outline-(--primary) ${
+          className={`flex h-16 w-16 items-center justify-center shadow-(--elevation-3) transition-[border-radius,background-color] duration-200 ease-(--ease-standard) focus-visible:outline-2 focus-visible:outline-(--primary) ${
             open
               ? 'rounded-full bg-primary text-on-primary'
               : 'rounded-2xl bg-(--fab-container) text-(--on-fab-container)'

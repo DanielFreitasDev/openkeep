@@ -81,7 +81,7 @@ export function LabelSuggestions({ note, text }: { note: FullNote; text: string 
           key={label.id}
           type="button"
           aria-label={t('addSuggestedLabel', { name: paths.get(label.id) ?? label.name })}
-          className="inline-flex h-6 max-w-[10rem] items-center gap-0.5 rounded-full border border-(--outline) border-dashed px-2 font-medium text-[0.6875rem] text-on-surface-variant outline-none hover:bg-(--surface-hover) focus-visible:bg-(--surface-hover) focus-visible:outline-2 focus-visible:outline-(--primary)"
+          className="inline-flex h-6 max-w-[10rem] items-center gap-0.5 rounded-full border border-(--outline) border-dashed px-2 font-medium text-[0.6875rem] text-on-surface-variant hover:bg-(--surface-hover) focus-visible:bg-(--surface-hover) focus-visible:outline-2 focus-visible:outline-(--primary)"
           onClick={() =>
             labelM.setNoteLabel.mutate({ noteId: note.id, labelId: label.id, on: true })
           }
@@ -94,7 +94,7 @@ export function LabelSuggestions({ note, text }: { note: FullNote; text: string 
         type="button"
         aria-label={t('dismissSuggestions')}
         data-tooltip={t('dismissSuggestions')}
-        className="inline-flex h-6 w-6 items-center justify-center rounded-full text-on-surface-variant outline-none hover:bg-(--surface-hover) focus-visible:bg-(--surface-hover) focus-visible:outline-2 focus-visible:outline-(--primary)"
+        className="inline-flex h-6 w-6 items-center justify-center rounded-full text-on-surface-variant hover:bg-(--surface-hover) focus-visible:bg-(--surface-hover) focus-visible:outline-2 focus-visible:outline-(--primary)"
         onClick={() => {
           dismissedNotes.add(note.id);
           setDismissed(true);

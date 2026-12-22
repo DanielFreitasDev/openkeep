@@ -237,7 +237,7 @@ function MobileAction({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className={`flex h-11 w-11 flex-none items-center justify-center text-on-surface outline-none focus-visible:outline-2 focus-visible:outline-(--primary) ${
+      className={`flex h-11 w-11 flex-none items-center justify-center text-on-surface focus-visible:outline-2 focus-visible:outline-(--primary) ${
         round ? 'rounded-full' : 'rounded-xl'
       } ${active ? 'bg-accent-container' : 'bg-(--surface-hover)'}`}
     >

@@ -143,7 +143,7 @@ export function Sidebar() {
    * 9px). Phones keep the drawer pills of the mobile layer.
    */
   const itemClass = (isExpanded: boolean) =>
-    `group/nav flex h-12 flex-none items-center border border-transparent font-display font-medium text-on-surface text-sm tracking-[0.25px] outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--primary) ${
+    `group/nav flex h-12 flex-none items-center border border-transparent font-display font-medium text-on-surface text-sm tracking-[0.25px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--primary) ${
       isExpanded
         ? `max-md:mx-3 max-md:rounded-full max-md:pl-3 md:w-full md:rounded-r-[25px] ${compact ? 'md:pl-2' : 'md:pl-3'}`
         : `${compact ? 'ml-2' : 'ml-3'} w-12 rounded-full`

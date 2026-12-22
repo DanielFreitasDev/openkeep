@@ -101,7 +101,7 @@ function ChecklistPreview({ note, onToggleItem }: { note: FullNote; onToggleItem
               type="button"
               aria-expanded={!collapsed}
               onClick={() => setCollapsed((c) => !c)}
-              className="pointer-events-auto relative flex rounded-sm font-display text-(--k-nav-icon) text-[15px] leading-[18px] outline-none focus-visible:outline-2 focus-visible:outline-(--primary)"
+              className="pointer-events-auto relative flex rounded-sm font-display text-(--k-nav-icon) text-[15px] leading-[18px] focus-visible:outline-2 focus-visible:outline-(--primary)"
             >
               <Icon
                 svg={chevronSvg}
@@ -184,7 +184,7 @@ function PreviewRow({ row, readOnly, onCheck }: PreviewRowProps) {
             // A 24×24 target (WCAG 2.5.8): 3px of padding round the 18px box,
             // taken back by a -3px margin so the box, the cell and the row
             // height stay where Keep has them.
-            className={`${boxShade} pointer-events-auto relative -m-[3px] flex h-6 w-6 flex-none rounded-xs p-[3px] text-(--k-glyph) outline-none focus-visible:outline-2 focus-visible:outline-(--primary)`}
+            className={`${boxShade} pointer-events-auto relative -m-[3px] flex h-6 w-6 flex-none rounded-xs p-[3px] text-(--k-glyph) focus-visible:outline-2 focus-visible:outline-(--primary)`}
             onClick={() => onCheck(row, !row.checked)}
           >
             <Icon svg={svg} size={18} />
