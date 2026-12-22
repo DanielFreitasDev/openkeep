@@ -1,3 +1,31 @@
+# [1.61.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.60.0...v1.61.0) (2026-12-22)
+
+
+### Bug Fixes
+
+* **android:** speak the board, editor and search controls in Keep's words ([78123c4](https://github.com/DanielFreitasDev/openKeep/commit/78123c41b39426b358975e3f047773fc09ed1a51))
+
+
+### Features
+
+* **android:** move checklist items to the checked section like Keep ([e56fc82](https://github.com/DanielFreitasDev/openKeep/commit/e56fc82b2bd13b1eda65ed1d0eb9e0791f2877ba))
+
+
+### Android 1.61.0
+
+[Download the signed APK](https://github.com/DanielFreitasDev/openkeep/releases/download/v1.61.0/OpenKeep-Android.apk)
+and [verify the checksum](https://github.com/DanielFreitasDev/openkeep/releases/download/v1.61.0/OpenKeep-Android.apk.sha256).
+
+### Run it
+
+```sh
+docker pull ghcr.io/danielfreitasdev/openkeep:1.61.0
+```
+
+Or download `compose.yml` below (image pinned to `1.61.0`), set the env vars it lists,
+and `docker compose up -d`. Deployment guide:
+[docs/DEPLOYMENT.md](https://github.com/DanielFreitasDev/openkeep/blob/v1.61.0/docs/DEPLOYMENT.md).
+
 # [1.60.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.59.0...v1.60.0) (2026-12-22)
 
 
