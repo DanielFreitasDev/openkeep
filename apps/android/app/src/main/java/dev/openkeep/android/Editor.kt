@@ -324,13 +324,9 @@ fun Editor(
                 label = "Editor app bar",
             )
         val available = n.isNull("trashedAt")
-        val opacity = remember { Animatable(0f) }
-        LaunchedEffect(Unit) {
-            opacity.animateTo(1f, tween(400, easing = CubicBezierEasing(.1f, .7f, .1f, 1f)))
-        }
         CompositionLocalProvider(LocalToolColor provides editorButtonColor(n)) {
             Surface(
-                Modifier.graphicsLayer { alpha = opacity.value },
+                Modifier.noteBounds(n.id, androidx.compose.ui.graphics.RectangleShape),
                 color = noteColor(n),
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ) {

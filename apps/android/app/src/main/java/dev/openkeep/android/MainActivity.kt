@@ -10,6 +10,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.LocalContext
@@ -117,6 +118,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
 @Composable
 private fun Workspace(
     account: Account,
@@ -324,41 +326,60 @@ private fun Workspace(
     }
     val boardState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     Box(Modifier.fillMaxSize()) {
-        if (current != null)
-            Editor(
-                current,
-                account,
-                ::save,
-                ::close,
-                { menu = "noteMore" },
-                { menu = "palette" },
-                { menu = "reminder" },
-                launch,
-                labels = labels,
-                openMenu = { menu = it },
-            )
-        else
-            boardState.SaveableStateProvider("board") {
-                Board(
-                    account,
-                    notes.filterNot { it.optBoolean("purge") },
-                    labels,
-                    selected,
-                    { selected = it },
-                    { opened = it },
-                    ::create,
-                    ::save,
-                    { mutate(it) },
-                    { menu = it },
-                    busy,
-                    status,
-                    {
-                        if (status == R.string.expired) accounts()
-                        else if (conflict != null) reviewing = true else scope.launch { refresh() }
-                    },
-                    swipeArchive = { mutate("archive", listOf(it)) },
-                )
+        // Keep grows the card into the editor and back: a shared-bounds container transform.
+        androidx.compose.animation.SharedTransitionLayout(Modifier.fillMaxSize()) {
+            androidx.compose.animation.AnimatedContent(
+                targetState = current?.id,
+                transitionSpec = {
+                    (androidx.compose.animation.EnterTransition.None togetherWith
+                        androidx.compose.animation.ExitTransition.KeepUntilTransitionsFinished)
+                        .apply { targetContentZIndex = if (targetState != null) 1f else -1f }
+                },
+                label = "Note",
+            ) { id ->
+                val shown = notes.find { it.id == id } ?: current?.takeIf { it.id == id }
+                CompositionLocalProvider(
+                    LocalNoteMotion provides NoteMotion(this@SharedTransitionLayout, this, current != null)
+                ) {
+                        if (shown != null) NoteScrim()
+                        if (shown != null)
+                            Editor(
+                                shown,
+                        account,
+                        ::save,
+                        ::close,
+                        { menu = "noteMore" },
+                        { menu = "palette" },
+                        { menu = "reminder" },
+                        launch,
+                        labels = labels,
+                        openMenu = { menu = it },
+                    )
+                else
+                    boardState.SaveableStateProvider("board") {
+                        Board(
+                            account,
+                            notes.filterNot { it.optBoolean("purge") },
+                            labels,
+                            selected,
+                            { selected = it },
+                            { opened = it },
+                            ::create,
+                            ::save,
+                            { mutate(it) },
+                            { menu = it },
+                            busy,
+                            status,
+                            {
+                                if (status == R.string.expired) accounts()
+                                else if (conflict != null) reviewing = true else scope.launch { refresh() }
+                            },
+                            swipeArchive = { mutate("archive", listOf(it)) },
+                        )
+                    }
+                }
             }
+        }
         SnackbarHost(messages, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
     }
     val problem = conflict

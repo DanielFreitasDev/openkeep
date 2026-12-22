@@ -44,7 +44,7 @@ internal fun Tile(
     },spring(1f,1600f),label="Selection stroke")
     val bodyColor = theme.onSurface.copy(alpha = if (theme.surface.luminance()>.5f) .71f else 1f)
     Box(
-        Modifier.fillMaxWidth().heightIn(min=36.dp).clip(shape).background(fill)
+        Modifier.noteBounds(n.id, shape).fillMaxWidth().heightIn(min=36.dp).clip(shape).background(fill)
             .border(width,stroke,shape).combinedClickable(onClick=click,onLongClick=hold)
             .semantics {selected=chosen},
     ) {
