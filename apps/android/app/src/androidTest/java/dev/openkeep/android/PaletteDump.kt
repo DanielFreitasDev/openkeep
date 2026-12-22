@@ -44,7 +44,7 @@ class PaletteDump {
         val certs = info.signingInfo!!.signingCertificateHistory.map {
             android.util.Base64.encodeToString(it.toByteArray(), android.util.Base64.NO_WRAP) }
         certs.forEachIndexed { i, s -> Log.i("PaletteDump", "cert$i $s") }
-        for (query in listOf("name=Google Sans Text&weight=400", "Google Sans Text", "name=Google Sans&weight=500")) {
+        for (query in listOf("name=Google Sans Text&weight=400", "name=Product Sans&weight=400", "Product Sans", "name=Google Sans Display&weight=400")) {
             val request = androidx.core.provider.FontRequest("com.google.android.gms.fonts",
                 "com.google.android.gms", query, certs.map { listOf(android.util.Base64.decode(it, 0)) })
             val result = androidx.core.provider.FontsContractCompat.fetchFonts(c, null, request)
