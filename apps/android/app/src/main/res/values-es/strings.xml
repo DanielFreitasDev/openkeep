@@ -172,4 +172,9 @@
         <item quantity="one">Esta nota se moverá a la papelera y se eliminará definitivamente de todos tus dispositivos después de %d días.</item>
         <item quantity="other">Estas notas se moverán a la papelera y se eliminarán definitivamente de todos tus dispositivos después de %d días.</item>
     </plurals>
+    <string name="new_image_note">Nueva nota de imagen</string>
+    <string name="new_drawing_note">Nueva nota de dibujo</string>
+    <string name="new_audio_note">Nueva nota de audio</string>
+    <string name="new_list_note">Nueva lista</string>
+    <string name="new_text_note">Nueva nota de texto</string>
 </resources>

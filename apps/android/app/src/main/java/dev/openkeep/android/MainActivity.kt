@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
             }
             var ready by remember { mutableStateOf(false) }
             val typography = remember(ready) { keepTypography() }
-            MaterialTheme(colorScheme = scheme, typography = typography) {
+            MaterialTheme(colorScheme = scheme, typography = typography, motionScheme = MotionScheme.expressive()) {
                 var account by remember { mutableStateOf<Account?>(null) }
                 var accounts by remember { mutableStateOf(false) }
                 var adding by rememberSaveable { mutableStateOf(false) }

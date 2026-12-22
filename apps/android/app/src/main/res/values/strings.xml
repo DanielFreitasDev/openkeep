@@ -173,4 +173,9 @@
         <item quantity="one">This note will be moved to trash and then deleted forever from all your devices after %d days.</item>
         <item quantity="other">These notes will be moved to trash and then deleted forever from all your devices after %d days.</item>
     </plurals>
+    <string name="new_image_note">New image note</string>
+    <string name="new_drawing_note">New drawing note</string>
+    <string name="new_audio_note">New audio note</string>
+    <string name="new_list_note">New list</string>
+    <string name="new_text_note">New text note</string>
 </resources>

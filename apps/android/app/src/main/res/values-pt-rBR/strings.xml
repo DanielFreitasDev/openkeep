@@ -173,4 +173,9 @@
         <item quantity="one">Essa nota será movida para a lixeira e excluída permanentemente de todos os seus dispositivos após %d dias.</item>
         <item quantity="other">Essas notas serão movidas para a lixeira e excluídas permanentemente de todos os seus dispositivos após %d dias.</item>
     </plurals>
+    <string name="new_image_note">Nova nota de imagem</string>
+    <string name="new_drawing_note">Nova nota com desenho</string>
+    <string name="new_audio_note">Nova nota de áudio</string>
+    <string name="new_list_note">Nova lista</string>
+    <string name="new_text_note">Nova nota de texto</string>
 </resources>
