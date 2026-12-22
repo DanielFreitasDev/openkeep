@@ -91,10 +91,11 @@ static Google Material palette, as the reference does.
 |Open a note|Container transform, about 450 ms, 50 % at 226 ms, 90 % at 403 ms, board dims to 27 %|Shared-bounds transform, 500 ms, 50 % at 218 ms, scaled content and 27 % scrim|
 |Close a note|About 320 ms to 90 %|400 ms, 90 % at 319 ms|
 |Launch|Product lockup centered in the search pill, actions hidden, then the hint|"OpenKeep" for 1.5 s, actions hidden, then the hint|
-|Create menu|Close button anchored to the top end of the 80 dp slot|Same anchoring, scrim 60 %|
+|Create menu|Material 3 FAB menu on the expressive motion scheme: the 80 dp square morphs into the close circle, the icon swaps add→close half-way at 36 dp, items unfold in a stagger, the scrim dims the system bars; a long press also opens it|Same component and scheme (material3 1.5). Scrim progress at 10/20/30/40/60 ms: open 0.21/0.51/0.71/0.83/0.94 vs 0.30/0.60/0.69/0.83/0.95; close 0.02/0.14/0.21/0.39/0.59 vs 0.04/0.15/0.31/0.44/0.69. Close icon 55×55 px at the same position. Spoken labels equal ("Create a note", "New image note", …)|
 
 Not yet compared frame by frame: sheet and dialog entry, checkbox animation, swipe to
-archive, drag reordering, overscroll and predictive back.
+archive, drag reordering, overscroll and predictive back. The whole app now runs on the
+expressive motion scheme the create menu revealed, so these need re-measuring against it.
 
 ## Reference behavior that changed during the study
 

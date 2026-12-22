@@ -55,8 +55,24 @@ APK was downloaded, verified (signer `af14…b656`, version code 1058001) and in
 the previous build on the lab emulator with the session and an offline-created note intact.
 The reference test account was cleaned (OKA notes and V3 labels removed).
 
-Next: the open items in [ROADMAP.md](ROADMAP.md), starting with physical-device validation
-on the S24 Ultra (font provider, real wallpaper colors, One UI font in settings).
+After v1.58.0 the maintainer asked for every motion to match Keep exactly, starting with
+the create button (2026-12-22). Keep's `LongPressToggleFloatingActionButton` wraps
+Material 3's expressive FAB menu, so the toolchain moved to Compose BOM 2026.12 /
+material3 1.5 (AGP 9.5.3, Gradle 9.9.4, compile SDK 37.1, build tools 37) and the app
+adopted `MotionScheme.expressive()`. The create menu now matches frame by frame (see the
+V3 report). A signed 1.59.0 candidate installed over the published 1.58.0 with the
+session and an offline-created note intact.
+
+Motion capture method (lab `bin/recafter`, `bin/motioncmp.py`): start the debug app with
+`--ef motionScale 10`; slow Keep with the system animator scales and a fresh process;
+record with `adb emu screenrecord` (the device's `screenrecord` drops frames); compare
+per-region progress curves. Re-record when a curve jumps to 0.8+ in its first 10 ms: that
+run was not slowed.
+
+Next: re-measure the other transitions on the expressive scheme (sheets, dialogs,
+checkbox, swipe to archive, drag, overscroll, predictive back, editor open/close), then
+the open items in [ROADMAP.md](ROADMAP.md), including physical-device validation on the
+S24 Ultra (font provider, real wallpaper colors, One UI font in settings).
 
 ## Earlier milestones
 
