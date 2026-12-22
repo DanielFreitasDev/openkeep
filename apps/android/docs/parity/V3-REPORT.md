@@ -96,11 +96,14 @@ static Google Material palette, as the reference does.
 |Sheets (more, add)|Material Components BottomSheetDialog: window `Animation.Material3.BottomSheetDialog` (enter 20 % lower, fade in, 400 ms emphasized; exit 350 ms), 32 % dim, sheet `surfaceContainerLow`, last row on the navigation bar|Same dialog class and window resource (identical durations, curve and dim in both APKs); sheet color, scrim color and row positions equal to the pixel|
 |Alert dialogs|MaterialAlertDialog: window `MaterialAlertDialog.Material3.Animation` (fade and scale from 80 % in 400 ms, emphasized-decelerate; 150 ms fade out), 32 % dim, panel 898 px wide at 1080 px|Same window resource and dim; panel, padding, buttons and message (14.25 sp) rebuilt to the measurements: 0.89 % of the screen differs ("Delete note?"), Keep against itself 0.72 %|
 
-Not yet compared frame by frame: checkbox animation, swipe to archive, drag reordering,
-overscroll, predictive back, drawer, search and selection transitions. The whole app now
+|Check a list item|The item stays in place, box checked, holding its height ~35 ms; the rows below then glide over it (decelerate, ~640 ms) and it fades out by ~300 ms; the new row in "Checked items" appears one row lower and rises with them|Same sequence (`LeavingItem`, `keepPlacement`): curve fitted to the reference's rows (mean squared error 0.005), confirmed in the app's own frame log (682 ms at 1x, 6,775 ms at 10x). The emulator's software renderer shows OpenKeep's frames late, so its video curve lags; the final checked layout differs by 0.68 %|
+
+Not yet compared frame by frame: unchecking, swipe to archive, drag reordering, overscroll,
+predictive back, drawer, search and selection transitions. The whole app now
 runs on the expressive motion scheme the create menu revealed, so these need re-measuring
-against it. Spoken labels differ in the editor ("Navigate up" and "Action" in Keep, "Back"
-and "More" in OpenKeep) and need a full audit.
+against it. Spoken labels on the board, the editor, its sheets and search now equal the
+reference's accessibility tree (screens not yet audited: drawer contents, settings, labels,
+collaborators, reminders).
 
 ## Reference behavior that changed during the study
 

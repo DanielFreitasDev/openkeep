@@ -75,9 +75,15 @@ BottomSheetDialogs (`KeepSheet`) and every alert a measured MaterialAlertDialog
 (`KeepAlertDialog`, `DialogButton`), both found by reading the reference's window
 animation ids with `dumpsys window` and resolving them with `aapt2 dump resources`.
 
-Next: audit spoken labels against the reference (the editor's "Navigate up" and
-"Action"); re-measure the other transitions on the expressive scheme (checkbox, swipe to
-archive, drag, overscroll, predictive back, drawer, search, selection), then
+v1.60.0 shipped sheets and dialogs. Then: spoken labels on the board, editor and search
+match the reference; checking a list item moves it like Keep (see the V3 report). Lab note:
+`bin/resetlist.py mirror2.json "OKP off list"` restores the mirror list through the API
+between recordings; never leave the reference's V6 "OKP" notes changed (restore them by
+hand in Keep, as done on 2026-12-22).
+
+Next: re-measure unchecking, swipe to archive, drag, overscroll, predictive back, drawer,
+search and selection on the expressive scheme; audit the remaining screens' spoken labels;
+then
 the open items in [ROADMAP.md](ROADMAP.md), including physical-device validation on the
 S24 Ultra (font provider, real wallpaper colors, One UI font in settings).
 
