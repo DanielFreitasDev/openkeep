@@ -89,4 +89,9 @@
     <string name="ed_color_swatch">Color %s</string>
     <string name="ed_color_swatch_selected">Color %s selected</string>
     <string name="ed_theme_swatch">Theme %s</string>
+    <string name="ed_reminder_menu">Reminder</string>
+    <string name="collab_title">Collaborators</string>
+    <string name="collab_hint">Person or email to share with</string>
+    <string name="collab_viewer">Can view only</string>
+    <string name="owner">Owner</string>
 </resources>

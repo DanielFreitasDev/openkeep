@@ -89,4 +89,9 @@
     <string name="ed_color_swatch">Cor %s</string>
     <string name="ed_color_swatch_selected">Cor %s selecionada</string>
     <string name="ed_theme_swatch">Tema %s</string>
+    <string name="ed_reminder_menu">Lembrete</string>
+    <string name="collab_title">Colaboradores</string>
+    <string name="collab_hint">Pessoa ou e-mail para compartilhamento</string>
+    <string name="collab_viewer">Somente visualização</string>
+    <string name="owner">Proprietário</string>
 </resources>

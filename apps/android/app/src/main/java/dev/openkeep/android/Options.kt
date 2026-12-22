@@ -62,6 +62,10 @@ fun Options(
     val kind = page.substringBefore("/")
     val listPage = kind in setOf("", "more", "noteMore", "noteExtras", "extras", "purge", "emptyTrash")
     val noteScoped = notes.size == 1 && kind in setOf("noteMore", "noteExtras", "palette", "labels", "extras", "find")
+    if (kind == "collab" && n != null) {
+        CollaboratorEditor(account, n) { runRemote {} }
+        return
+    }
     if (kind == "labels") {
         NoteLabelPicker(account, labels, notes, save) { menu("") }
         return
@@ -113,7 +117,7 @@ fun Options(
                     R.string.ed_unarchive -> KeepIcons.unarchive
                     R.string.labels -> KeepIcons.label
                     R.string.palette -> KeepIcons.palette
-                    R.string.ed_reminder -> KeepIcons.addAlert
+                    R.string.ed_reminder, R.string.ed_reminder_menu -> KeepIcons.addAlert
                     R.string.search_note -> KeepIcons.search
                     R.string.new_window -> Icons.AutoMirrored.Outlined.OpenInNew
                     R.string.copy -> KeepIcons.contentCopy
@@ -595,13 +599,15 @@ fun Options(
                             option(R.string.restore) { mutate("restore") }
                             option(R.string.purge) { menu("purge") }
                         } else {
+                            // Keep's current order: Reminder, Find in note, Make a copy, Send,
+                            // Labels, Delete, Help & feedback (Collaborator is in the header).
+                            val collaboratorInHeader = NoteSettings.get(c, "sharingEnabled") && !n.optBoolean("locked")
+                            if (collaboratorInHeader) option(R.string.ed_reminder_menu) { menu("reminder") }
                             if (!n.optBoolean("locked")) option(R.string.search_note) { menu("find") }
-                            option(R.string.delete) { mutate("trash") }
                             option(R.string.copy) { copyNote(n, account, path, save, runRemote, ::dismiss) }
                             option(R.string.share) { sendNotes(c, notes); dismiss() }
-                            if (!n.optBoolean("locked") && NoteSettings.get(c, "sharingEnabled"))
-                                option(R.string.ed_collaborator) { menu("collab") }
                             option(R.string.labels) { menu("labels") }
+                            option(R.string.delete) { mutate("trash") }
                             option(R.string.help_feedback) {
                                 runCatching {
                                     c.startActivity(Intent(Intent.ACTION_VIEW,

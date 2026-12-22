@@ -362,13 +362,26 @@ fun Editor(
                                     if (!pinned) put("archived", false)
                                 }
                             }
-                            ToolAction(
-                                KeepIcons.addAlert,
-                                R.string.ed_reminder,
-                                available,
-                                ToolShape.Header,
-                                reminder,
-                            )
+                            // Keep's current header holds the collaborator action; the reminder
+                            // moved to the more menu (both layouts captured on 2026-12-22).
+                            val sharing = NoteSettings.get(LocalContext.current, "sharingEnabled")
+                            if (sharing && !n.optBoolean("locked"))
+                                ToolAction(
+                                    KeepIcons.personAdd,
+                                    R.string.ed_collaborator,
+                                    available,
+                                    ToolShape.Header,
+                                ) {
+                                    openMenu("collab")
+                                }
+                            else
+                                ToolAction(
+                                    KeepIcons.addAlert,
+                                    R.string.ed_reminder,
+                                    available,
+                                    ToolShape.Header,
+                                    reminder,
+                                )
                             ToolAction(
                                 if (archived) KeepIcons.unarchive else KeepIcons.archive,
                                 if (archived) R.string.ed_unarchive else R.string.ed_archive,
