@@ -375,3 +375,32 @@ test("A11Y-05: Keep's screen-reader map — landmarks, skip link, checkbox annou
 
   await expectNoSeriousViolations(page, 'board with landmarks');
 });
+
+test('A11Y-05: two quick Ctrl+Shift+8 presses end where they started, each flip said once', async ({
+  context,
+  page,
+}) => {
+  await signUpFreshUser(context);
+  const res = await context.request.post('/api/notes', {
+    data: { type: 'text', title: 'Quick toggles', bodyHtml: '<p>milk</p>' },
+  });
+  const note = (await res.json()) as { id: string };
+  // The server takes its time: the second press lands before the first answer.
+  await page.route('**/api/notes/*/convert', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    await route.continue();
+  });
+  await page.goto(`/?note=${note.id}`);
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('.tiptap')).toBeFocused();
+  await page.keyboard.press('Control+Shift+8');
+  await page.keyboard.press('Control+Shift+8');
+
+  // Shown, then hidden — each said once, by the flip itself.
+  const live = dialog.locator('[aria-live="polite"].sr-only p');
+  await expect(live).toHaveText(['Checkboxes shown', 'Checkboxes hidden']);
+  await expect(dialog.locator('.tiptap')).toHaveText('milk');
+  await expect(dialog.getByRole('button', { name: 'Add list item' })).toHaveCount(0);
+  const saved = await (await context.request.get(`/api/notes/${note.id}`)).json();
+  expect(saved.type).toBe('text');
+});

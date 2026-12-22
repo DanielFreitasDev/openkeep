@@ -735,11 +735,8 @@ function EditorBody({
 
   const bodyEmptyRef = useRef(htmlIsBlank(note.bodyHtml));
   // Keep confirms the change aloud: "Checkboxes hidden" (Help Center, screen readers).
-  const hideCheckboxes = useHideCheckboxes(
-    note,
-    () => checklistRef.current?.hasChecked() ?? false,
-    () => announce(t('checkboxesHidden')),
-  );
+  // "Checkboxes hidden" is announced by the flip itself (see `announcedListRef`).
+  const hideCheckboxes = useHideCheckboxes(note, () => checklistRef.current?.hasChecked() ?? false);
   /** Whether this session has typed into the body (merges respect the caret until then). */
   const bodyTouchedRef = useRef(false);
   /** Read by TipTap's callbacks, which outlive the render that created them. */
@@ -901,6 +898,40 @@ function EditorBody({
     if (announcedListRef.current === isList) return;
     announcedListRef.current = isList;
     announce(t(isList ? 'checkboxesShown' : 'checkboxesHidden'));
+  }, [isList]);
+  /**
+   * Ctrl+Shift+8 (or 9) toggles note ↔ list. Each conversion waits for the
+   * server, so a second press can come before `isList` has flipped: it then
+   * sets where the note should end up, sent once the first answer lands. Two
+   * quick presses end where they started, as on Keep, and the requests never
+   * race. What is spoken is the flip's own announcement, above.
+   */
+  const listTargetRef = useRef<boolean | null>(null);
+  const sendListTarget = (toList: boolean) => {
+    const settle = {
+      onError: () => {
+        listTargetRef.current = null;
+      },
+    };
+    if (toList) m.convert.mutate({ id: note.id, to: 'list' }, settle);
+    else if (!extras && (checklistRef.current?.hasChecked() ?? false)) {
+      // Keep asks first about the ticked items; the dialog takes it from here.
+      listTargetRef.current = null;
+      hideCheckboxes.request();
+    } else m.convert.mutate({ id: note.id, to: 'text' }, settle);
+  };
+  const toggleListByKeys = () => {
+    const pending = listTargetRef.current !== null;
+    const target = !(listTargetRef.current ?? isList);
+    listTargetRef.current = target;
+    if (!pending) sendListTarget(target);
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the flip is the trigger; the target lives in a ref
+  useEffect(() => {
+    const target = listTargetRef.current;
+    if (target === null) return;
+    if (target === isList) listTargetRef.current = null;
+    else sendListTarget(target);
   }, [isList]);
   /** Set once text has been grabbed into this note: Keep's undo/redo tip follows it. */
   const [undoTipArmed, setUndoTipArmed] = useState(false);
@@ -1375,11 +1406,7 @@ function EditorBody({
               // Keep toggles note ↔ list with Ctrl+Shift+8 or Ctrl+Shift+9 and
               // confirms it aloud ("Checkboxes shown" / "Checkboxes hidden").
               e.preventDefault();
-              // The announcement waits for the real flip (the effect on `isList`):
-              // said up front, it raced the conversion and a quick second press
-              // read the stale type and converted to a list again.
-              if (isList) hideCheckboxes.request();
-              else m.convert.mutate({ id: note.id, to: 'list' });
+              toggleListByKeys();
             } else if ((e.ctrlKey || e.metaKey) && e.key === '\\' && canEdit && editor) {
               // Keep's Ctrl+\: clear the formatting where the caret is.
               e.preventDefault();
