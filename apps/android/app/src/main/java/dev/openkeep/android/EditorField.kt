@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Typeface
 import android.text.*
 import android.text.style.MetricAffectingSpan
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
@@ -14,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlin.math.roundToInt
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
@@ -227,7 +229,10 @@ internal fun EditField(
                         InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
                         InputType.TYPE_TEXT_FLAG_AUTO_CORRECT or
                         InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                textSize = if (title) 24f else 16f
+                // Whole pixels, like the sizes Views read from a theme.
+                val size = if (title) 24f else 16f
+                val pixels = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, resources.displayMetrics)
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, pixels.roundToInt().toFloat())
                 val provided =
                     KeepFonts.typefaces[if (title) "Google Sans/400" else "Google Sans Text/400"]
                 if (provided != null) typeface = provided

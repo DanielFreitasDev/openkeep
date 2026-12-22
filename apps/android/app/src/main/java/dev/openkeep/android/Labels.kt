@@ -59,7 +59,7 @@ internal fun LabelEditor(account: Account, initial: List<JSONObject>, close: () 
                     Icon(KeepIcons.arrowBack, stringResource(R.string.ed_back), tint = colors.onSurfaceVariant)
                 }
                 Text(stringResource(R.string.edit_labels_title), Modifier.padding(start = 4.dp),
-                    style = keepStyle(17.5f, display = true), color = colors.onSurface)
+                    style = keepStyle(18f, display = true), color = colors.onSurface)
             }
             var fresh by remember { mutableStateOf("") }
             var focused by remember { mutableStateOf(false) }

@@ -63,7 +63,7 @@ internal fun BoardHeader(
                 Icon(KeepIcons.menu, stringResource(R.string.a11y_drawer_open), tint = theme.onSurfaceVariant)
             }
             Text(title, Modifier.weight(1f).padding(start = 4.dp), maxLines = 1,
-                overflow = TextOverflow.Ellipsis, style = keepStyle(17.5f, display = true),
+                overflow = TextOverflow.Ellipsis, style = keepStyle(18f, display = true),
                 color = theme.onSurface)
             if (emptyTrash != null) {
                 // Trash: Keep offers only an overflow menu holding Empty Trash.
@@ -217,7 +217,7 @@ internal fun SelectionHeader(
         Box(Modifier.size(56.dp).clickable(role=Role.Button,onClick=close),contentAlignment=Alignment.Center) {
             Icon(KeepIcons.close,stringResource(R.string.cancel),tint=theme.onSurfaceVariant)
         }
-        Text(chosen.size.toString(),Modifier.weight(1f).padding(start=4.dp),style=keepStyle(17.5f,display=true),
+        Text(chosen.size.toString(),Modifier.weight(1f).padding(start=4.dp),style=keepStyle(22f,display=true),
             color=theme.onSurface,maxLines=1)
         if (trash) {
             Action(KeepIcons.restore,R.string.restore) { mutate("restore") }

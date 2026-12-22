@@ -25,7 +25,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.lifecycle.findViewTreeViewModelStoreOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
@@ -142,11 +141,8 @@ internal fun KeepAlertDialog(
                     text?.let {
                         androidx.compose.runtime.CompositionLocalProvider(
                             androidx.compose.material3.LocalContentColor provides theme.onSurfaceVariant,
-                            // Keep's dialog message renders as 14.25 sp: its three lines of
-                            // "Delete note?" match to the pixel only at that size.
                             androidx.compose.material3.LocalTextStyle provides
-                                androidx.compose.material3.MaterialTheme.typography.bodyMedium
-                                    .copy(fontSize = 14.25.sp),
+                                androidx.compose.material3.MaterialTheme.typography.bodyMedium,
                         ) { it() }
                     }
                 }

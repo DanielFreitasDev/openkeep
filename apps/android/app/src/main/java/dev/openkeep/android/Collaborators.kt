@@ -71,7 +71,7 @@ internal fun CollaboratorEditor(account: Account, note: JSONObject, close: () ->
                     Icon(KeepIcons.close, stringResource(R.string.cancel), tint = colors.onSurfaceVariant)
                 }
                 Text(stringResource(R.string.collab_title), Modifier.weight(1f).padding(start = 4.dp),
-                    style = keepStyle(17.5f, display = true), color = colors.onSurfaceVariant)
+                    style = keepStyle(18f, display = true), color = colors.onSurfaceVariant)
                 TextButton(::saveAll) { Text(stringResource(R.string.save), style = keepStyle(14f, 500), color = colors.primary) }
             }
             @Composable

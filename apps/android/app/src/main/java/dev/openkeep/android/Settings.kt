@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -90,7 +91,7 @@ class SettingsActivity : ComponentActivity() {
                 androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
                     .isAppearanceLightStatusBars = !dark
             }
-            MaterialTheme(colorScheme = staticKeepColors(dark), typography = keepTypography()) {
+            MaterialTheme(colorScheme = staticKeepColors(dark), typography = LocalDensity.current.keepTypography()) {
                 SettingsScreen(mode, { mode = it; prefs.edit().putInt("mode", it).apply() }, ::finish)
             }
         }
@@ -148,7 +149,7 @@ private fun SettingsScreen(mode: Int, theme: (Int) -> Unit, back: () -> Unit) {
                 Icon(KeepIcons.arrowBack, stringResource(R.string.ed_back), tint = colors.onSurface)
             }
             Text(stringResource(R.string.settings), Modifier.padding(start = 4.dp),
-                style = keepStyle(17.5f, display = true), color = colors.onSurface)
+                style = keepStyle(18f, display = true), color = colors.onSurface)
         }
         @Composable
         fun header(text: Int, top: Int) =

@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.compose.ui.res.*
 import androidx.compose.ui.unit.dp
@@ -44,7 +45,8 @@ class MainActivity : ComponentActivity() {
                     .isAppearanceLightStatusBars = !dark
             }
             var ready by remember { mutableStateOf(false) }
-            val typography = remember(ready) { keepTypography() }
+            val density = LocalDensity.current
+            val typography = remember(ready, density) { density.keepTypography() }
             MaterialTheme(
                 colorScheme = scheme,
                 typography = typography,

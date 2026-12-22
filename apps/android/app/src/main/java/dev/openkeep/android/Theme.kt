@@ -6,6 +6,7 @@ import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.Alignment
@@ -13,12 +14,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import org.json.JSONObject
 
@@ -47,8 +51,9 @@ internal val OpenKeepSansText = googleSans(17f)
  * when [display]) at [size] sp, with font padding, so line boxes reach the font's bounding
  * box like TextView's. The OFL fallback has a much taller bounding box, so it gets the
  * provider font's line box (1.252 em plus 0.234 em of padding spread over the line) instead.
+ * Views round the sizes named in themes to whole pixels: 14 sp is 37 px at 420 dpi, not 36.75.
  */
-internal fun keepStyle(
+internal fun Density.keepStyle(
     size: Float,
     weight: Int = 400,
     display: Boolean = false,
@@ -56,15 +61,17 @@ internal fun keepStyle(
     tracking: Float = 0f,
     contextual: Boolean = true,
 ): TextStyle {
+    fun whole(sp: Float) = (sp.sp.toPx() + .5f).toInt().coerceAtLeast(1).toSp()
     val provided = if (display) KeepFonts.display else KeepFonts.text
     val family = provided ?: if (display) OpenKeepSans else OpenKeepSansText
     return TextStyle(
         fontFamily = family,
         fontWeight = FontWeight(weight),
-        fontSize = size.sp,
+        fontSize = whole(size),
         lineHeight =
-            lineHeight?.sp ?: if (provided != null) TextUnit.Unspecified else (size * 1.252f).sp,
-        letterSpacing = (tracking * size).sp,
+            if (lineHeight != null) whole(lineHeight)
+            else if (provided != null) TextUnit.Unspecified else whole(size * 1.252f),
+        letterSpacing = tracking.em,
         fontFeatureSettings = if (contextual) null else "'calt' 0",
         platformStyle = PlatformTextStyle(includeFontPadding = provided != null),
         lineHeightStyle =
@@ -73,24 +80,51 @@ internal fun keepStyle(
     )
 }
 
+@Composable
+@ReadOnlyComposable
+internal fun keepStyle(
+    size: Float,
+    weight: Int = 400,
+    display: Boolean = false,
+    lineHeight: Float? = null,
+    tracking: Float = 0f,
+    contextual: Boolean = true,
+) = LocalDensity.current.keepStyle(size, weight, display, lineHeight, tracking, contextual)
+
 /** The reference's text roles, resolved from its themes and measured on screen. */
 internal object KeepType {
-    val cardTitle get() = keepStyle(16f, 500, contextual = false)
-    /** 14 sp with the reference's fixed 17 sp line pitch; draw it with [KeepText]. */
-    val cardBody get() = keepStyle(14f, contextual = false)
-    const val cardBodyPitch = 17f
-    val section get() = keepStyle(12f, 500, tracking = 0.00833f)
-    val chip get() = keepStyle(12f, tracking = 0.0333f)
-    val search get() = keepStyle(16f, lineHeight = 24f)
-    val drawer get() = keepStyle(14f, 500, lineHeight = 20f)
-    val editorTitle get() = keepStyle(24f, display = true, contextual = false)
-    val editorBody get() = keepStyle(16f, contextual = false)
-    val sheetItem get() = keepStyle(16f)
+    val cardTitle
+        @Composable @ReadOnlyComposable get() = keepStyle(16f, 500, contextual = false)
+
+    /** Draw it with [KeepText], which spaces the lines like the reference's cards. */
+    val cardBody
+        @Composable @ReadOnlyComposable get() = keepStyle(14f, contextual = false)
+
+    val section
+        @Composable @ReadOnlyComposable get() = keepStyle(12f, 500, tracking = 0.00833f)
+
+    val chip
+        @Composable @ReadOnlyComposable get() = keepStyle(12f, tracking = 0.0333f)
+
+    val search
+        @Composable @ReadOnlyComposable get() = keepStyle(16f, lineHeight = 24f)
+
+    val drawer
+        @Composable @ReadOnlyComposable get() = keepStyle(14f, 500, lineHeight = 20f)
+
+    val editorTitle
+        @Composable @ReadOnlyComposable get() = keepStyle(24f, display = true, contextual = false)
+
+    val editorBody
+        @Composable @ReadOnlyComposable get() = keepStyle(16f, contextual = false)
+
+    val sheetItem
+        @Composable @ReadOnlyComposable get() = keepStyle(16f)
 }
 
 /** Material roles on the reference's families: Google Sans for display, headline and large
  * titles; Google Sans Text for the rest. Sizes and line heights stay Material 3's. */
-internal fun keepTypography(): Typography {
+internal fun Density.keepTypography(): Typography {
     val base = Typography()
     fun TextStyle.on(display: Boolean) =
         keepStyle(fontSize.value, fontWeight?.weight ?: 400, display, lineHeight.value)
@@ -223,14 +257,13 @@ fun Background(note: JSONObject) {
 /**
  * Card body text laid out like the reference's: Google Sans Text metrics truncated to whole
  * pixels (first baseline 1.105 em below the top, lines 0.966 + 0.286 em apart, 0.381 em of room
- * under the last baseline). Measured on the reference at 14 sp; the [pitch] argument is kept
- * for roles that differ. Compose places its own lines, then this shifts them onto that grid.
+ * under the last baseline). Measured on the reference at 14 sp. Compose places its own lines,
+ * then this shifts them onto that grid.
  */
 @Composable
 internal fun KeepText(
     text: String,
     style: TextStyle,
-    @Suppress("UNUSED_PARAMETER") pitch: Float,
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
     maxLines: Int = Int.MAX_VALUE,
@@ -238,7 +271,7 @@ internal fun KeepText(
         androidx.compose.ui.text.style.TextOverflow.Clip,
     textDecoration: androidx.compose.ui.text.style.TextDecoration? = null,
 ) {
-    val density = androidx.compose.ui.platform.LocalDensity.current
+    val density = LocalDensity.current
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val sizePx = with(density) { style.fontSize.toPx() }
     val baseline = kotlin.math.floor(1.105f * sizePx)

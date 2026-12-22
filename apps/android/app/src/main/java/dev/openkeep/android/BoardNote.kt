@@ -135,7 +135,7 @@ private fun NotePreview(text:String,items:List<JSONObject>,ink:Color,fill:Color)
     Box(Modifier.heightIn(max=184.dp).clipToBounds()) {
         Column(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top,unbounded=true)
             .onSizeChanged { clipped=it.height>limit }) {
-            if(text.isNotEmpty()) KeepText(text,style,KeepType.cardBodyPitch,maxLines=12,overflow=TextOverflow.Ellipsis)
+            if(text.isNotEmpty()) KeepText(text,style,maxLines=12,overflow=TextOverflow.Ellipsis)
             val iconSize=with(LocalDensity.current){11.sp.toDp()}
             val gap=with(LocalDensity.current){4.sp.toDp()}
             rows.take(10).forEach { item ->
@@ -146,7 +146,7 @@ private fun NotePreview(text:String,items:List<JSONObject>,ink:Color,fill:Color)
                         .border(iconSize/9,ink,RoundedCornerShape(iconSize/9))) {
                         if(done) Icon(BoardIcons.checklist,null,Modifier.requiredSize(iconSize*1.33f).align(Alignment.Center),tint=ink)
                     }
-                    KeepText(item.optString("text"),style,KeepType.cardBodyPitch,maxLines=3,
+                    KeepText(item.optString("text"),style,maxLines=3,
                         overflow=TextOverflow.Ellipsis,
                         textDecoration=if(done)TextDecoration.LineThrough else null)
                 }
