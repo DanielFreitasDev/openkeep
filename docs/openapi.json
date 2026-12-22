@@ -8986,7 +8986,7 @@
         "tags": [
           "attachments"
         ],
-        "description": "Keep's \"Grab image text\": the text of every image on the note, in display order, read with the OCR engine of this instance (images not read yet are read now). Nothing is written to the note: the client inserts the text through the normal edit path. 409 media_text_unavailable when this server has no OCR engine; 502 media_text_failed when the engine fails on an image.",
+        "description": "Keep's \"Grab image text\": the text of every image and drawing on the note, in display order, read with the OCR engine of this instance (images not read yet are read now; a drawing is read as it stands, in the place of the photo it was drawn over). Nothing is written to the note: the client inserts the text through the normal edit path. 409 media_text_unavailable when this server has no OCR engine; 502 media_text_failed when the engine fails on an image.",
         "parameters": [
           {
             "schema": {

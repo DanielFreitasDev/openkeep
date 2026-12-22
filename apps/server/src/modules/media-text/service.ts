@@ -223,11 +223,39 @@ export async function grabImageText(
   const rows = await db
     .select()
     .from(attachments)
-    .where(and(eq(attachments.noteId, noteId), eq(attachments.kind, 'image')))
+    .where(and(eq(attachments.noteId, noteId), inArray(attachments.kind, ['image', 'drawing'])))
     .orderBy(asc(attachments.createdAt), asc(attachments.id));
   const changed: AttachmentRow[] = [];
   const images: ImageTextResult['images'] = [];
+  // Keep offers the action on drawings too. A photo drawn over has been
+  // replaced by the drawing, so the drawing is read in the photo's place.
+  const ids = new Set(rows.map((row) => row.id));
+  const inkOver = new Map<string, AttachmentRow[]>();
   for (const row of rows) {
+    const photoId = (row.drawingData as { photoAttachmentId?: string } | null)?.photoAttachmentId;
+    if (row.kind === 'drawing' && photoId && ids.has(photoId))
+      inkOver.set(photoId, [...(inkOver.get(photoId) ?? []), row]);
+  }
+  const placed = new Set([...inkOver.values()].flat().map((row) => row.id));
+  const ordered = rows.flatMap((row) => {
+    if (placed.has(row.id)) return [];
+    return inkOver.get(row.id) ?? [row];
+  });
+  for (const row of ordered) {
+    if (row.kind === 'drawing') {
+      // A drawing changes with every save, so its render is read as it stands.
+      try {
+        const raw = await engines.ocr.recognize(await readBytes(storage, row.storageKey));
+        images.push({
+          attachmentId: row.id,
+          text: normalizeEngineText(raw, LIMITS.attachmentTextMax),
+        });
+      } catch (err) {
+        log?.warn({ err, attachmentId: row.id, kind: row.kind }, 'reading drawing text failed');
+        throw mediaTextErrors.failed();
+      }
+      continue;
+    }
     let text = row.textStatus === 'done' ? (row.text ?? '') : null;
     if (text === null) {
       const read = await extractAttachmentText(db, storage, engines, row.id, log);

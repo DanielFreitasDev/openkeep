@@ -260,6 +260,51 @@ describe('media text (OCR + transcription)', () => {
     expect((await getNote(note.id)).bodyHtml).toBe('');
   });
 
+  it('reads drawings too, a drawing over a photo in the photo’s place', async () => {
+    const note = await createNote({ title: 'Ink' });
+    engines.ocr.recognize = async () => 'photo words';
+    const photo = await uploadImage(note.id, fixture('ocr-pt.png'));
+    const other = await uploadImage(note.id, fixture('ocr-search.png'));
+    await drain();
+    const drawingField = {
+      version: 1,
+      width: 600,
+      height: 400,
+      background: 'none',
+      strokes: [{ tool: 'pen', color: '#000000', size: 4, points: [1, 1, 40, 40] }],
+      photoAttachmentId: photo.id,
+    };
+    const boundary = '----okdrawing';
+    const res = await t.app.inject({
+      method: 'POST',
+      url: `/api/notes/${note.id}/drawings`,
+      headers: { cookie: owner, 'content-type': `multipart/form-data; boundary=${boundary}` },
+      payload: Buffer.concat([
+        Buffer.from(
+          `--${boundary}\r\nContent-Disposition: form-data; name="drawing"\r\n\r\n${JSON.stringify(drawingField)}\r\n` +
+            `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="drawing.png"\r\nContent-Type: image/png\r\n\r\n`,
+        ),
+        fixture('no-text.png'),
+        Buffer.from(`\r\n--${boundary}--\r\n`),
+      ]),
+    });
+    expect(res.statusCode).toBe(201);
+    const ink = res.json() as Attachment;
+    // The drawing is read now, every time: its strokes change with each save.
+    let reads = 0;
+    engines.ocr.recognize = async () => {
+      reads += 1;
+      return ' handwriting \n';
+    };
+    const grabbed = await grab(note.id);
+    expect(grabbed.statusCode).toBe(200);
+    expect((grabbed.json() as ImageTextResult).images).toEqual([
+      { attachmentId: ink.id, text: 'handwriting' },
+      { attachmentId: other.id, text: 'photo words' },
+    ]);
+    expect(reads).toBe(1);
+  });
+
   it('answers an image without text with an empty string, not an error', async () => {
     const note = await createNote({ title: 'Blank' });
     engines.ocr.recognize = async () => '\f';
