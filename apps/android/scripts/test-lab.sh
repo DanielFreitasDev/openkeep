@@ -18,5 +18,11 @@ adb shell run-as dev.openkeep.android.debug mkdir -p files
 for file in account1.json account2.json sample.m4a; do
     adb shell -T "run-as dev.openkeep.android.debug sh -c 'umask 077; cat > files/$file'" < "$lab/$file"
 done
-adb shell am instrument -w -e lab true dev.openkeep.android.debug.test/androidx.test.runner.AndroidJUnitRunner | tee "$lab/instrumentation.log"
+runner=dev.openkeep.android.debug.test/androidx.test.runner.AndroidJUnitRunner
+# The API allows 10 sign-ins a minute per address and SyncTest signs in repeatedly, so it
+# runs in its own window after the rest of the suite.
+adb shell am instrument -w -e lab true -e notClass dev.openkeep.android.SyncTest "$runner" | tee "$lab/instrumentation.log"
 grep -Eq '^OK \([1-9][0-9]* tests?\)' "$lab/instrumentation.log"
+sleep 65
+adb shell am instrument -w -e lab true -e class dev.openkeep.android.SyncTest "$runner" | tee -a "$lab/instrumentation.log"
+test "$(grep -Ec '^OK \([1-9][0-9]* tests?\)' "$lab/instrumentation.log")" -eq 2
