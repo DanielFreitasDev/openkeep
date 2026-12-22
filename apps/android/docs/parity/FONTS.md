@@ -58,19 +58,34 @@ Styles outside this path also name `sans-serif` and `sans-serif-medium`.
 Their concrete system fonts depend on the device. No Roboto binary is
 bundled in these four APKs.
 
-## OpenKeep comparison
+## Runtime findings (V3)
 
-The V2 Compose theme relied on platform defaults. OpenKeep commit
-`749951b` includes an OFL Google Sans variable font. Its font tables report
-version 14.000, 1,000 units per em, hhea ascent 966, descent −286 and line
-gap 0. The axes are optical size 17–18, weight 400–700 and grade −50–200.
-The Compose theme requests optical size 17 for smaller text and 18 for
-headings, with explicit weights 400, 500 and 700. The native field selects
-18 for titles and 17 for body text.
+The provider delivered `Google_Sans_Text-400/500/700` and `Google_Sans-400` to the reference
+(its process maps them from Play services' font cache) and serves the same families to
+OpenKeep when each Play services certificate is passed as its own set. OpenKeep requests
+them at launch (`Fonts.kt`, at most 1.5 s, off the main thread) and reads the descriptors for
+that run only; the OFL Google Sans is the fallback.
 
-OpenKeep's optical-size choice is an approximation to the provider families.
-Actual delivered files, fallback, line breaks, first and last baselines,
-Android font padding, kerning and antialiasing still require a device
-comparison with identical text, locale and font scale. The hhea values above
-describe the files and cannot establish matching runtime font metrics.
-See the [static evidence index](STATIC.md) for the per-style lookup.
+Measured on screen at 1.0 font scale (glyph widths compared with renders of the provider
+files):
+
+|Element|Family|Weight|Size|Line metrics|
+|---|---|---:|---:|---|
+|Card title|Google Sans Text|500|16 sp|Font padding, natural pitch (65 px box at 2.625)|
+|Card body and list rows|Google Sans Text|400|14 sp|First baseline 1.105 em, pitch 0.966 + 0.286 em, 0.381 em under the last line, each truncated to whole pixels (54 px single line)|
+|Board section heading|Google Sans Text|500|12 sp|Tracking 0.00833 em|
+|Card label chip|Google Sans Text|400|12 sp|Tracking 0.0333 em|
+|Search hint|Google Sans Text|400|16 sp||
+|Drawer rows and Labels heading|Google Sans Text|400|14 sp|Not the LabelLarge 500 the static chain suggests|
+|Drawer Edit|Google Sans Text|400|12 sp||
+|Drawer Create new label|Google Sans Text|500|12 sp||
+|Section view title|Product Sans (bundled in the reference)|400|18 sp|OpenKeep: Google Sans 17.5 sp, same width|
+|Editor title|Google Sans|400|24 sp||
+|Editor body and checklist|Google Sans Text|400|16 sp||
+|Sheet rows|Google Sans Text|400|16 sp|"Edited …" heading 500|
+|Search headings and tiles|Google Sans Text|500|14 sp, 12 sp||
+|Settings headings|Google Sans|500|24 sp||
+|Settings rows|System sans-serif|400|16 sp|Hint 14 sp italic|
+
+Residual: Product Sans is not served by the provider and is not redistributable, so section
+titles use Google Sans; it matches the width but not every glyph shape.

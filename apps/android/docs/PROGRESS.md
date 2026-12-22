@@ -44,8 +44,16 @@ Findings that drive the work (details in [the parity docs](parity/)):
 - Artwork stays original (DECISIONS #5): backgrounds reuse the Web line art, never the
   reference illustrations, logo or fonts.
 
-Next: rebuild board typography, colors and geometry; then drawer, create menu, editor,
-sheets, search, labels, settings, archive/trash/reminders, login, dark theme.
+V3 visual and behavioral rebuild is complete in commits `946c7e5..HEAD`; the measured
+results, method and remaining differences are in [the V3 report](parity/V3-REPORT.md),
+with the [icon](parity/ICONS.md) and [font](parity/FONTS.md) inventories. Checks run:
+Android lint, unit and lab instrumented tests, `pnpm check`, `pnpm test`. README gallery
+regenerated with the new interface.
+
+Next: release (push `main`, follow CI, release and deploy, download and validate the
+published APK as an upgrade over the previous build). Then the open items in
+[ROADMAP.md](ROADMAP.md). Before closing V3, remove the "OKA" notes and the Kitchen,
+Studio and Travel labels from the reference test account.
 
 ## Earlier milestones
 

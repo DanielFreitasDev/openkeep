@@ -1,5 +1,10 @@
 # Reference study and Android coverage
 
+**V3 (2026-12-22):** the client was rebuilt against the running reference on one emulator
+with mirrored notes. Results per screen, method, motion and the remaining differences are
+in the [V3 validation report](parity/V3-REPORT.md), with the [icon](parity/ICONS.md) and
+[font](parity/FONTS.md) inventories. The paragraphs below describe the V2 study.
+
 [V2 coverage](parity/MATRIX.md) describes functionality and evidence. [Machine-readable inventory](parity/inventory.json) includes scope, source, observations, validation and remaining work for each tracked item. The 226 entries include 85 implemented, 109 partial and 32 not started. Validation is tracked independently. An implemented entry identifies code in the client. Full validation requires the matching behavior to be exercised. Manifest declarations can include gated or device-specific features. They need runtime confirmation before they can be characterized.
 
 The native client uses its own notebook artwork, green palette, title bar, cards and editor toolbar. Record visual differences to document the identity of this client and find usability regressions across display configurations. The launcher foreground, system splash, monochrome mask and notification icon have separate roles. The OpenKeep Web product keeps its existing assets.

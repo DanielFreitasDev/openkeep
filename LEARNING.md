@@ -74,6 +74,10 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [A hover shadow cast by an opaque box darkens its rounded corners](docs/learning/gotcha-shadow-corners-opaque-box.md) — Keep casts the card's from a transparent box under it; so does the grid's wrapper (`cardShadowClass`).
 - [Measure Keep on touch with emulation on before load and a CDP touch hold](docs/learning/gotcha-keep-touch-measurement.md) — Keep hides card controls until focus; a tap and a long press both open the note.
 - [Keep's Things need a named work for Books, Movies, Music and TV](docs/learning/gotcha-keep-things-named-works.md) — medium-only notes get nothing on Keep; the held-out set disagrees word for word, so it stays a declared deviation.
+- [The Play services font provider serves Keep's Google Sans to any app](docs/learning/gotcha-android-play-font-provider.md) — one certificate per set; never bundle or copy; Product Sans is not served.
+- [Record Android motion at a 10x animator scale](docs/learning/gotcha-android-motion-capture.md) — the software emulator drops frames; divide times by 10.
+- [The Android lab suite exceeds 10 sign-ins a minute](docs/learning/gotcha-android-lab-sign-in-rate-limit.md) — SyncTest runs in its own window.
+- [Keep Android's editor layout changes with its remote flags](docs/learning/gotcha-keep-android-remote-layout.md) — Collaborator moved into the header, Reminder into the more menu.
 
 ## Architecture decisions
 
