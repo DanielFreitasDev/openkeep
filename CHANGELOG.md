@@ -1,3 +1,27 @@
+# [1.60.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.59.0...v1.60.0) (2026-12-22)
+
+
+### Features
+
+* **android:** give dialogs Keep's MaterialAlertDialog layout and motion ([b7ce416](https://github.com/DanielFreitasDev/openKeep/commit/b7ce416279dcfc3e879b7e13a5d989fd5b917819))
+* **android:** open sheets as Keep's Material Components dialogs ([57a4d11](https://github.com/DanielFreitasDev/openKeep/commit/57a4d11b245c06dbf45ff4cf07a203ab6d69d02d))
+
+
+### Android 1.60.0
+
+[Download the signed APK](https://github.com/DanielFreitasDev/openkeep/releases/download/v1.60.0/OpenKeep-Android.apk)
+and [verify the checksum](https://github.com/DanielFreitasDev/openkeep/releases/download/v1.60.0/OpenKeep-Android.apk.sha256).
+
+### Run it
+
+```sh
+docker pull ghcr.io/danielfreitasdev/openkeep:1.60.0
+```
+
+Or download `compose.yml` below (image pinned to `1.60.0`), set the env vars it lists,
+and `docker compose up -d`. Deployment guide:
+[docs/DEPLOYMENT.md](https://github.com/DanielFreitasDev/openkeep/blob/v1.60.0/docs/DEPLOYMENT.md).
+
 # [1.59.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.58.0...v1.59.0) (2026-12-22)
 
 
