@@ -172,18 +172,21 @@ internal fun openKeepColors(dark: Boolean): ColorScheme {
 }
 
 val colors = "default coral peach sand mint sage fog storm dusk blossom clay chalk".split(" ")
-val art =
+/** Background themes in the reference's order; the artwork is OpenKeep's own (BackgroundArt). */
+val art = listOf("none", "groceries", "food", "music", "travel", "recipes", "notes", "places", "video", "celebration")
+
+/** The Web client's palette tints for background thumbnails (light, dark). */
+internal val artThumb =
     mapOf(
-        "none" to Icons.Outlined.Block,
-        "groceries" to Icons.Outlined.ShoppingCart,
-        "food" to Icons.Outlined.Restaurant,
-        "music" to Icons.Outlined.MusicNote,
-        "recipes" to Icons.AutoMirrored.Outlined.MenuBook,
-        "notes" to Icons.AutoMirrored.Outlined.Notes,
-        "places" to Icons.Outlined.Place,
-        "travel" to Icons.Outlined.Flight,
-        "video" to Icons.Outlined.Movie,
-        "celebration" to Icons.Outlined.Celebration,
+        "groceries" to (0xffe3f0d4 to 0xff2f3b2a),
+        "food" to (0xfffbe0d6 to 0xff3f2e2a),
+        "music" to (0xffdbe6ee to 0xff2b343c),
+        "recipes" to (0xfffcd9c2 to 0xff40301f),
+        "notes" to (0xfffdf0c2 to 0xff3d3622),
+        "places" to (0xffdcead0 to 0xff2c3a28),
+        "travel" to (0xffcfe9f6 to 0xff243644),
+        "video" to (0xfffde2c3 to 0xff40321f),
+        "celebration" to (0xfffcd2cd to 0xff432a28),
     )
 
 @Composable
@@ -199,19 +202,17 @@ fun noteColor(note: JSONObject): Color {
 
 @Composable
 fun Background(note: JSONObject) {
-    val background = note.optString("background")
-    val icon = art[background] ?: return
-    if (background != "none")
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
-            Icon(
-                icon,
-                null,
-                Modifier.size(112.dp),
-                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = .08f),
-            )
-        }
+    // Drawn like the Web client: the original line art, 80 dp, 4 dp from the bottom end.
+    val drawing = BackgroundArt[note.optString("background")] ?: return
+    Box(Modifier.fillMaxSize().padding(4.dp), contentAlignment = Alignment.BottomEnd) {
+        Icon(
+            drawing,
+            null,
+            Modifier.size(80.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .25f),
+        )
+    }
 }
-
 
 /**
  * Card body text laid out like the reference's: Google Sans Text metrics truncated to whole

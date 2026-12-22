@@ -7,6 +7,9 @@ import android.provider.CalendarContract
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material.icons.outlined.*
@@ -54,43 +57,57 @@ fun Options(
         notes.forEach { save(it.cloneNote().put(field, data)) }
         dismiss()
     }
-    ModalBottomSheet(onDismissRequest = ::dismiss) {
+    // Sheets as the reference draws them: 28 dp top corners, no handle, the note's own color
+    // for note actions, 48.76 dp rows with the icon at 24 dp and 16 sp text at 72 dp.
+    val kind = page.substringBefore("/")
+    val listPage = kind in setOf("", "more", "noteMore", "noteExtras", "extras", "purge", "emptyTrash")
+    val noteScoped = notes.size == 1 && kind in setOf("noteMore", "noteExtras", "palette", "labels", "extras", "find")
+    ModalBottomSheet(
+        onDismissRequest = ::dismiss,
+        dragHandle = null,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = if (noteScoped && n != null) noteColor(n) else BottomSheetDefaults.ContainerColor,
+    ) {
         Column(
             Modifier.fillMaxWidth()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 22.dp, vertical = 8.dp)
+                .padding(horizontal = if (listPage) 0.dp else 24.dp)
+                .padding(top = 8.dp, bottom = 8.dp)
         ) {
             @Composable
             fun option(id: Int, action: () -> Unit) {
                 val icon = when (id) {
-                    R.string.delete -> BoardIcons.trash
-                    R.string.ed_archive -> BoardIcons.archive
-                    R.string.ed_unarchive -> BoardIcons.unarchive
-                    R.string.labels -> Icons.AutoMirrored.Outlined.Label
-                    R.string.palette -> Icons.Outlined.Palette
-                    R.string.ed_reminder -> BoardIcons.addReminder
-                    R.string.search_note -> Icons.Outlined.Search
+                    R.string.delete -> KeepIcons.delete
+                    R.string.ed_archive -> KeepIcons.archive
+                    R.string.ed_unarchive -> KeepIcons.unarchive
+                    R.string.labels -> KeepIcons.label
+                    R.string.palette -> KeepIcons.palette
+                    R.string.ed_reminder -> KeepIcons.addAlert
+                    R.string.search_note -> KeepIcons.search
                     R.string.new_window -> Icons.AutoMirrored.Outlined.OpenInNew
-                    R.string.copy -> Icons.Outlined.ContentCopy
+                    R.string.copy -> KeepIcons.contentCopy
                     R.string.markdown -> Icons.Outlined.ContentPaste
-                    R.string.collab -> Icons.Outlined.PersonAdd
-                    R.string.share -> Icons.Outlined.Share
+                    R.string.collab, R.string.ed_collaborator -> KeepIcons.personAdd
+                    R.string.share -> KeepIcons.share
                     R.string.history -> Icons.Outlined.History
                     R.string.extras -> Icons.Outlined.AutoAwesome
+                    R.string.help_feedback -> KeepIcons.help
                     R.string.logout -> Icons.AutoMirrored.Outlined.Logout
                     R.string.auth_accounts -> Icons.Outlined.ManageAccounts
-                    R.string.settings -> Icons.Outlined.Settings
+                    R.string.settings -> KeepIcons.settings
+                    R.string.restore -> KeepIcons.restore
+                    R.string.purge -> KeepIcons.deleteForever
                     else -> null
                 }
                 Row(
                     Modifier.fillMaxWidth().clickable(role=Role.Button,onClick=action)
-                        .heightIn(min=52.dp).padding(vertical = 10.dp),
+                        .heightIn(min=48.76.dp).padding(horizontal = if (listPage) 24.dp else 0.dp),
                     verticalAlignment=Alignment.CenterVertically,
-                    horizontalArrangement=Arrangement.spacedBy(20.dp),
+                    horizontalArrangement=Arrangement.spacedBy(24.dp),
                 ) {
                     if(icon!=null) Icon(icon,null,tint=MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(stringResource(id),style=MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(id),style=keepStyle(16f),color=MaterialTheme.colorScheme.onSurface)
                 }
             }
             when (page.substringBefore("/")) {
@@ -256,38 +273,55 @@ fun Options(
                     option(R.string.new_label) { menu("newLabel") }
                 }
                 "palette" -> {
+                    // Measured on the reference: 24 dp side inset, "Color" and "Background"
+                    // headings, 48 dp swatches 14.5 dp apart, 64 dp thumbnails 12 dp apart, a 2 dp
+                    // primary ring and a 16 dp check badge on the chosen one.
                     val scheme=MaterialTheme.colorScheme
                     val names=stringArrayResource(R.array.color_names)
                     val backgrounds=stringArrayResource(R.array.background_names)
-                    Text(stringResource(R.string.palette),style=MaterialTheme.typography.titleMedium)
-                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(top=12.dp)) {
-                        colors.forEachIndexed { index,color ->
-                            val fill = noteColor(obj("color" to color))
-                            val chosen=notes.all { it.optString("color","default")==color }
-                            Box(
-                                Modifier.padding(4.dp).size(48.dp).clip(CircleShape)
-                                    .background(fill)
-                                    .border(if(chosen)3.dp else 1.dp,
-                                        if(chosen)scheme.primary else scheme.outlineVariant,CircleShape)
-                                    .selectable(chosen,role=Role.RadioButton){update("color",color)}
-                                    .semantics {contentDescription=names[index]},
-                                contentAlignment=Alignment.Center,
-                            ){
-                                if(chosen) Icon(Icons.Outlined.Check,null,tint=scheme.onSurface)
-                                else if(index==0) Icon(Icons.Outlined.FormatColorReset,null)
+                    val dark=scheme.surface.luminance()<.5f
+                    @Composable
+                    fun swatch(size: androidx.compose.ui.unit.Dp, chosen: Boolean, description: String,
+                        pick: () -> Unit, content: @Composable BoxScope.() -> Unit) {
+                        Box(Modifier.size(size).selectable(chosen,role=Role.RadioButton,onClick=pick)
+                            .semantics { contentDescription=description }) {
+                            Box(Modifier.matchParentSize().clip(CircleShape)
+                                .border(if(chosen) 2.dp else 1.dp,
+                                    if(chosen) scheme.primary else scheme.outline,CircleShape),
+                                contentAlignment=Alignment.Center, content=content)
+                            if(chosen) Box(Modifier.align(Alignment.TopEnd).size(16.dp)
+                                .background(scheme.primary,CircleShape),contentAlignment=Alignment.Center) {
+                                Icon(KeepIcons.check,null,Modifier.size(12.dp),tint=scheme.onPrimary)
                             }
                         }
                     }
-                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical=8.dp)) {
-                        art.entries.forEachIndexed { index,(name,icon) ->
+                    Text(stringResource(R.string.ed_color_heading),style=keepStyle(16f),color=scheme.onSurface)
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(top=12.dp,bottom=24.dp),
+                        horizontalArrangement=Arrangement.spacedBy(14.5.dp)) {
+                        colors.forEachIndexed { index,color ->
+                            val chosen=notes.all { it.optString("color","default")==color }
+                            swatch(48.dp,chosen,stringResource(if(chosen) R.string.ed_color_swatch_selected else R.string.ed_color_swatch,names[index]),{update("color",color)}) {
+                                Box(Modifier.matchParentSize().background(
+                                    if(index==0) scheme.surface else noteColor(obj("color" to color))))
+                                if(index==0) Icon(KeepIcons.formatColorReset,null,tint=scheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                    Text(stringResource(R.string.ed_background_heading),style=keepStyle(16f),color=scheme.onSurface)
+                    Row(Modifier.horizontalScroll(rememberScrollState())
+                        .padding(start=6.dp,top=10.dp,bottom=26.dp),
+                        horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                        art.forEachIndexed { index,name ->
                             val chosen=notes.all {it.optString("background","none")==name}
-                            Box(
-                                Modifier.padding(4.dp).size(48.dp).clip(CircleShape)
-                                    .background(scheme.surfaceContainerHigh)
-                                    .border(if(chosen)3.dp else 1.dp,if(chosen)scheme.primary else scheme.outlineVariant,CircleShape)
-                                    .selectable(chosen,role=Role.RadioButton){update("background",name)},
-                                contentAlignment=Alignment.Center,
-                            ){Icon(icon,backgrounds[index])}
+                            swatch(64.dp,chosen,stringResource(R.string.ed_theme_swatch,backgrounds[index]),{update("background",name)}) {
+                                val tint=artThumb[name]
+                                Box(Modifier.matchParentSize().background(
+                                    if(tint==null) scheme.surface else Color(if(dark) tint.second else tint.first)))
+                                val drawing=BackgroundArt[name]
+                                if(drawing==null) Icon(KeepIcons.imageNotSupported,null,Modifier.size(28.dp),tint=scheme.onSurfaceVariant)
+                                else Icon(drawing,null,Modifier.size(28.dp),
+                                    tint=if(dark) Color(0xb3e8eaed) else Color(0x9e202124))
+                            }
                         }
                     }
                 }
@@ -518,6 +552,58 @@ fun Options(
                             }
                     }
                 }
+                "noteMore" ->
+                    if (n != null) {
+                        Text(
+                            editedLabel(n),
+                            Modifier.fillMaxWidth().height(49.14.dp).padding(horizontal = 24.dp)
+                                .wrapContentHeight(Alignment.CenterVertically),
+                            style = keepStyle(16f, 500),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        if (!n.isNull("trashedAt")) {
+                            option(R.string.restore) { mutate("restore") }
+                            option(R.string.purge) { menu("purge") }
+                        } else {
+                            if (!n.optBoolean("locked")) option(R.string.search_note) { menu("find") }
+                            option(R.string.delete) { mutate("trash") }
+                            option(R.string.copy) { copyNote(n, account, path, save, runRemote, ::dismiss) }
+                            option(R.string.share) { sendNotes(c, notes); dismiss() }
+                            if (!n.optBoolean("locked")) option(R.string.ed_collaborator) { menu("collab") }
+                            option(R.string.labels) { menu("labels") }
+                            option(R.string.help_feedback) {
+                                runCatching {
+                                    c.startActivity(Intent(Intent.ACTION_VIEW,
+                                        android.net.Uri.parse(c.getString(R.string.help_url))))
+                                }
+                                dismiss()
+                            }
+                            if (!n.optBoolean("locked")) option(R.string.extras) { menu("noteExtras") }
+                        }
+                    }
+                "noteExtras" ->
+                    if (n != null) {
+                        option(R.string.new_window) {
+                            c.startActivity(
+                                Intent(c, MainActivity::class.java)
+                                    .setAction(Intent.ACTION_VIEW)
+                                    .setData(android.net.Uri.parse("openkeep://note/" + n.id))
+                                    .addFlags(
+                                        Intent.FLAG_ACTIVITY_NEW_DOCUMENT or
+                                            Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
+                                            Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
+                                    )
+                            )
+                            dismiss()
+                        }
+                        option(R.string.markdown) { copyMarkdown(c, n); dismiss() }
+                        option(R.string.history) { menu("history") }
+                        if (n.optString("role") != "viewer") {
+                            option(R.string.summary) { menu("summarize") }
+                            option(R.string.suggest_title) { menu("title") }
+                            option(R.string.doc_copy) { menu("docs") }
+                        }
+                    }
                 "purge" -> {
                     option(R.string.purge) { mutate("purge") }
                     option(R.string.cancel, ::dismiss)
@@ -555,68 +641,83 @@ fun Options(
                                     )
                                     dismiss()
                                 }
-                                option(R.string.markdown) {
-                                    val text = buildString {
-                                        if (n.optString("title").isNotEmpty())
-                                            appendLine("# " + n.optString("title"))
-                                        appendLine(n.plain())
-                                        n.rows("items").forEach { row ->
-                                            if (row.optInt("indent") == 1) append("  ")
-                                            append(
-                                                if (row.optBoolean("checked")) "- [x] "
-                                                else "- [ ] "
-                                            )
-                                            appendLine(row.optString("text"))
-                                        }
-                                    }
-                                    c.getSystemService(android.content.ClipboardManager::class.java)
-                                        .setPrimaryClip(
-                                            android.content.ClipData.newPlainText("OpenKeep", text)
-                                        )
-                                    dismiss()
-                                }
+                                option(R.string.markdown) { copyMarkdown(c, n); dismiss() }
                                 if (n.optString("role") != "viewer")
                                     option(R.string.extras) { menu("extras") }
-                                option(R.string.copy) {
-                                    val copy =
-                                        n.cloneNote()
-                                            .put("id", java.util.UUID.randomUUID().toString())
-                                    if (n.rows("attachments").isEmpty()) {
-                                        copy
-                                            .put("collaborators", JSONArray())
-                                            .put("role", "owner")
-                                            .remove("position")
-                                        copy.rows("items").forEach {
-                                            it.put("id", java.util.UUID.randomUUID().toString())
-                                        }
-                                        save(copy)
-                                        dismiss()
-                                    } else runRemote { account.request("POST", "$path/copy") }
-                                }
+                                option(R.string.copy) { copyNote(n, account, path, save, runRemote, ::dismiss) }
                                 option(R.string.collab) { menu("collab") }
                                 option(R.string.history) { menu("history") }
                             }
-                            option(R.string.share) {
-                                val text =
-                                    notes.joinToString("\n\n") { note ->
-                                        (listOf(note.optString("title"), note.plain()) +
-                                                note.rows("items").map { it.optString("text") })
-                                            .filter { it.isNotEmpty() }
-                                            .joinToString("\n")
-                                    }
-                                c.startActivity(
-                                    Intent.createChooser(
-                                        Intent(Intent.ACTION_SEND)
-                                            .setType("text/plain")
-                                            .putExtra(Intent.EXTRA_TEXT, text),
-                                        null,
-                                    )
-                                )
-                                dismiss()
-                            }
+                            option(R.string.share) { sendNotes(c, notes); dismiss() }
                         }
                     }
             }
         }
     }
+}
+
+
+/** "Edited …" as the reference phrases it: just now, today's time, yesterday or a date. */
+@Composable
+internal fun editedLabel(note: JSONObject): String {
+    val stamp = runCatching { java.time.Instant.parse(note.optString("updatedAt")) }.getOrNull()
+        ?: return stringResource(R.string.ed_edited_now)
+    val zone = java.time.ZoneId.systemDefault()
+    val now = java.time.ZonedDateTime.now(zone)
+    val at = stamp.atZone(zone)
+    val time = java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT).format(at)
+    return when {
+        java.time.Duration.between(stamp, now.toInstant()).seconds < 60 -> stringResource(R.string.ed_edited_now)
+        at.toLocalDate() == now.toLocalDate() -> stringResource(R.string.ed_edited_today, time)
+        at.toLocalDate() == now.toLocalDate().minusDays(1) -> stringResource(R.string.ed_edited_yesterday, time)
+        else -> stringResource(R.string.ed_edited_before,
+            java.time.format.DateTimeFormatter.ofPattern(
+                if (at.year == now.year) "MMM d" else "MMM d, yyyy").format(at))
+    }
+}
+
+private fun copyMarkdown(c: android.content.Context, n: JSONObject) {
+    val text = buildString {
+        if (n.optString("title").isNotEmpty()) appendLine("# " + n.optString("title"))
+        appendLine(n.plain())
+        n.rows("items").forEach { row ->
+            if (row.optInt("indent") == 1) append("  ")
+            append(if (row.optBoolean("checked")) "- [x] " else "- [ ] ")
+            appendLine(row.optString("text"))
+        }
+    }
+    c.getSystemService(android.content.ClipboardManager::class.java)
+        .setPrimaryClip(android.content.ClipData.newPlainText("OpenKeep", text))
+}
+
+private fun copyNote(
+    n: JSONObject,
+    account: Account,
+    path: String,
+    save: (JSONObject) -> Unit,
+    runRemote: (() -> Unit) -> Unit,
+    dismiss: () -> Unit,
+) {
+    val copy = n.cloneNote().put("id", java.util.UUID.randomUUID().toString())
+    if (n.rows("attachments").isEmpty()) {
+        copy.put("collaborators", JSONArray()).put("role", "owner").remove("position")
+        copy.rows("items").forEach { it.put("id", java.util.UUID.randomUUID().toString()) }
+        save(copy)
+        dismiss()
+    } else runRemote { account.request("POST", "$path/copy") }
+}
+
+private fun sendNotes(c: android.content.Context, notes: List<JSONObject>) {
+    val text =
+        notes.joinToString("\n\n") { note ->
+            (listOf(note.optString("title"), note.plain()) + note.rows("items").map { it.optString("text") })
+                .filter { it.isNotEmpty() }
+                .joinToString("\n")
+        }
+    c.startActivity(
+        Intent.createChooser(
+            Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text),
+            null,
+        )
+    )
 }

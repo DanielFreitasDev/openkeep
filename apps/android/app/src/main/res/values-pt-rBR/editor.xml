@@ -79,4 +79,14 @@
         <item quantity="one">Mais %d item selecionado</item>
         <item quantity="other">Mais %d itens selecionados</item>
     </plurals>
+    <string name="ed_collaborator">Colaborador</string>
+    <string name="ed_edited_now">Documento editado há pouco</string>
+    <string name="ed_edited_today">Editado: %s</string>
+    <string name="ed_edited_yesterday">Documento editado ontem às %s</string>
+    <string name="ed_edited_before">Documento editado em %s</string>
+    <string name="ed_color_heading">Cor</string>
+    <string name="ed_background_heading">Plano de fundo</string>
+    <string name="ed_color_swatch">Cor %s</string>
+    <string name="ed_color_swatch_selected">Cor %s selecionada</string>
+    <string name="ed_theme_swatch">Tema %s</string>
 </resources>

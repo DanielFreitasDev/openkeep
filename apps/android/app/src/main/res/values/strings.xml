@@ -104,14 +104,14 @@
         <item>Chalk</item>
     </string-array>
     <string-array name="background_names">
-        <item>None</item>
+        <item>Default</item>
         <item>Groceries</item>
         <item>Food</item>
         <item>Music</item>
+        <item>Travel</item>
         <item>Recipes</item>
         <item>Notes</item>
         <item>Places</item>
-        <item>Travel</item>
         <item>Video</item>
         <item>Celebration</item>
     </string-array>

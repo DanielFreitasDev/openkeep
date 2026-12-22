@@ -104,14 +104,14 @@
         <item>Tiza</item>
     </string-array>
     <string-array name="background_names">
-        <item>Ninguno</item>
+        <item>Predeterminado</item>
         <item>Compras</item>
         <item>Comida</item>
         <item>Música</item>
+        <item>Viajes</item>
         <item>Recetas</item>
         <item>Notas</item>
         <item>Lugares</item>
-        <item>Viajes</item>
         <item>Vídeo</item>
         <item>Celebración</item>
     </string-array>

@@ -79,4 +79,14 @@
         <item quantity="one">+ %d checked item</item>
         <item quantity="other">+ %d checked items</item>
     </plurals>
+    <string name="ed_collaborator">Collaborator</string>
+    <string name="ed_edited_now">Edited just now</string>
+    <string name="ed_edited_today">Edited %s</string>
+    <string name="ed_edited_yesterday">Edited yesterday %s</string>
+    <string name="ed_edited_before">Edited %s</string>
+    <string name="ed_color_heading">Color</string>
+    <string name="ed_background_heading">Background</string>
+    <string name="ed_color_swatch">Color %s</string>
+    <string name="ed_color_swatch_selected">Color %s selected</string>
+    <string name="ed_theme_swatch">Theme %s</string>
 </resources>

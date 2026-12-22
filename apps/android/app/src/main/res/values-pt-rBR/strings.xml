@@ -104,14 +104,14 @@
         <item>Giz</item>
     </string-array>
     <string-array name="background_names">
-        <item>Nenhum</item>
+        <item>Padrão</item>
         <item>Mercado</item>
         <item>Comida</item>
         <item>Música</item>
+        <item>Viagem</item>
         <item>Receitas</item>
         <item>Notas</item>
         <item>Lugares</item>
-        <item>Viagem</item>
         <item>Vídeo</item>
         <item>Celebração</item>
     </string-array>

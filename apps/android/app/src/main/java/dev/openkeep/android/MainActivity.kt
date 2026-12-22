@@ -322,7 +322,7 @@ private fun Workspace(
                 account,
                 ::save,
                 ::close,
-                { menu = "more" },
+                { menu = "noteMore" },
                 { menu = "palette" },
                 { menu = "reminder" },
                 launch,
