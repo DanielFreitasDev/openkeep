@@ -164,4 +164,12 @@
     <string name="ed_done">Concluído</string>
     <string name="enter_label_name">Digite o nome do marcador</string>
     <string name="create_label_named">Criar “%s”</string>
+    <plurals name="delete_note_title">
+        <item quantity="one">Excluir nota?</item>
+        <item quantity="other">Excluir notas?</item>
+    </plurals>
+    <plurals name="trash_note_warning">
+        <item quantity="one">Essa nota será movida para a lixeira e excluída permanentemente de todos os seus dispositivos após %d dias.</item>
+        <item quantity="other">Essas notas serão movidas para a lixeira e excluídas permanentemente de todos os seus dispositivos após %d dias.</item>
+    </plurals>
 </resources>

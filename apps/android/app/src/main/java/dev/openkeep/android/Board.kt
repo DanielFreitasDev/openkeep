@@ -440,7 +440,7 @@ private fun TrashBanner(account: Account) {
     LaunchedEffect(account) {
         days = withContext(Dispatchers.IO) {
             runCatching { org.json.JSONObject(account.request("GET", "/api/meta")).optInt("trashRetentionDays", 7) }
-                .getOrDefault(7)
+                .getOrDefault(7).also { prefs.edit().putInt("trash_retention_days", it).apply() }
         }
     }
     val theme = MaterialTheme.colorScheme

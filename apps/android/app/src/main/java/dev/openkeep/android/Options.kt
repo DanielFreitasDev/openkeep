@@ -22,6 +22,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.time.ZonedDateTime
@@ -79,6 +80,18 @@ fun Options(
             c.startActivity(Intent(c, SettingsActivity::class.java))
             dismiss()
         }
+        return
+    }
+    if (kind == "confirmTrash") {
+        // Keep confirms before moving notes to the trash and says when they will be purged.
+        val days = Account.prefs(c).getInt("trash_retention_days", 7)
+        AlertDialog(
+            onDismissRequest = ::dismiss,
+            title = { Text(pluralStringResource(R.plurals.delete_note_title, notes.size)) },
+            text = { Text(pluralStringResource(R.plurals.trash_note_warning, notes.size, days)) },
+            confirmButton = { TextButton({ dismiss(); mutate("trash") }) { Text(stringResource(R.string.delete)) } },
+            dismissButton = { TextButton(::dismiss) { Text(stringResource(R.string.cancel)) } },
+        )
         return
     }
     if (kind == "emptyTrash") {
@@ -649,7 +662,7 @@ fun Options(
                             option(R.string.copy) { copyNote(n, account, path, save, runRemote, ::dismiss) }
                             option(R.string.share) { sendNotes(c, notes); dismiss() }
                             option(R.string.labels) { menu("labels") }
-                            option(R.string.delete) { mutate("trash") }
+                            option(R.string.delete) { menu("confirmTrash") }
                             option(R.string.help_feedback) {
                                 runCatching {
                                     c.startActivity(Intent(Intent.ACTION_VIEW,
@@ -697,7 +710,7 @@ fun Options(
                                 option(R.string.accept) { mutate("accept") }
                             val archiveAction=if (notes.all { it.optBoolean("archived") }) R.string.ed_unarchive else R.string.ed_archive
                             option(archiveAction) { mutate("archive") }
-                            option(R.string.delete) { mutate("trash") }
+                            option(R.string.delete) { menu("confirmTrash") }
                             option(R.string.labels) { menu("labels") }
                             option(R.string.palette) { menu("palette") }
                             option(R.string.ed_reminder) { menu("reminder") }

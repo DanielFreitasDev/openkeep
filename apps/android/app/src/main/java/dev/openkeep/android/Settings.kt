@@ -57,6 +57,11 @@ internal object NoteSettings {
     suspend fun refresh(c: Context, account: Account) =
         withContext(Dispatchers.IO) {
             runCatching { cache(c, JSONObject(account.request("GET", "/api/settings"))) }
+            // The trash retention phrases Keep's delete confirmation and the trash banner.
+            runCatching {
+                val days = JSONObject(account.request("GET", "/api/meta")).optInt("trashRetentionDays", 7)
+                Account.prefs(c).edit().putInt("trash_retention_days", days).apply()
+            }
         }
 
     suspend fun put(c: Context, account: Account, key: String, value: Boolean): Boolean =

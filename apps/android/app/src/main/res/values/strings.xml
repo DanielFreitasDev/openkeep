@@ -165,4 +165,12 @@
     <string name="ed_done">Done</string>
     <string name="enter_label_name">Enter label name</string>
     <string name="create_label_named">Create “%s”</string>
+    <plurals name="delete_note_title">
+        <item quantity="one">Delete note?</item>
+        <item quantity="other">Delete notes?</item>
+    </plurals>
+    <plurals name="trash_note_warning">
+        <item quantity="one">This note will be moved to trash and then deleted forever from all your devices after %d days.</item>
+        <item quantity="other">These notes will be moved to trash and then deleted forever from all your devices after %d days.</item>
+    </plurals>
 </resources>

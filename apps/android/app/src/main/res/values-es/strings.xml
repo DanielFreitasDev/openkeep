@@ -164,4 +164,12 @@
     <string name="ed_done">Listo</string>
     <string name="enter_label_name">Escribe el nombre de la etiqueta</string>
     <string name="create_label_named">Crear “%s”</string>
+    <plurals name="delete_note_title">
+        <item quantity="one">¿Eliminar nota?</item>
+        <item quantity="other">¿Eliminar notas?</item>
+    </plurals>
+    <plurals name="trash_note_warning">
+        <item quantity="one">Esta nota se moverá a la papelera y se eliminará definitivamente de todos tus dispositivos después de %d días.</item>
+        <item quantity="other">Estas notas se moverán a la papelera y se eliminarán definitivamente de todos tus dispositivos después de %d días.</item>
+    </plurals>
 </resources>
