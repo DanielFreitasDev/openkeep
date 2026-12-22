@@ -87,6 +87,28 @@ Side-by-side verification against keep.google.com. Updated at the end of every m
 >   so the note's link goes in the task's notes. Completing the task in Google
 >   does not finish the reminder (one-way). Integration (GOOG-03).
 
+> **Pictures, drawing and the viewer (December 2026).** Measured on
+> keep.google.com and matched: "Grab image text" (also on a drawing), Keep's
+> messages and its offline grab from text already read, the one-time
+> undo/redo band, the "Remove image" control, the drawing toolbar's glyphs and
+> the long-notes tip, a drawing over a photo replacing it, and the viewer with
+> the note still painted under its veil (MATRIX MEDIA-01..08, DRAW-01..06,
+> VIEW-01). Unavoidable differences kept, each with its reason:
+> - The drawing tools' icons (selection, eraser, pen, marker, highlighter) are
+>   Google's own ink art. OpenKeep draws the eraser, the pen and the highlighter
+>   with Material Symbols ink glyphs (Apache 2.0) and the selection and the
+>   marker with plain shapes of its own, all in Keep's two-tone scheme. 0 to 50
+>   pixels per 40×39 button differ by more than 40/255 (DRAW-01); every other
+>   toolbar glyph is Keep's.
+> - A resting ink tool is faded to 56.6%, not Keep's 54%: at 54% its body is
+>   #999999 on white, under the 3:1 a control's glyph needs (WCAG 1.4.11).
+> - The viewer's bar and zoom glyphs come from the weight-700 Material Symbols
+>   set OpenKeep ships; Keep's are lighter (VIEW-01, 80 pill pixels above
+>   40/255).
+> - Keep's viewer is not translated: its controls say "Showing viewer.",
+>   "Close", "Print", "Zoom in"… in Portuguese and Spanish too, and OpenKeep
+>   says the same.
+
 Legend: ✅ verified parity · 🚧 in progress · ⬜ not started · 🔀 deliberate divergence (see DECISIONS.md)
 
 | Area | Keep web behavior | Status | Milestone |

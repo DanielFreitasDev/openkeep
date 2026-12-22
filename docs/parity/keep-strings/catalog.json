@@ -2986,6 +2986,689 @@
       "openkeep": {
         "key": "editor:copyToGoogleDocsFailed"
       }
+    },
+    {
+      "id": "editor.grabImageText",
+      "surface": "Editor More menu",
+      "state": "editor More menu, note with a picture",
+      "selector": "menu >> role=menuitem",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:grabImageText"
+      }
+    },
+    {
+      "id": "editor.grabImageTextFailed",
+      "surface": "Snackbar",
+      "state": "Grab image text on a picture with no text",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:grabImageTextFailed"
+      }
+    },
+    {
+      "id": "editor.imageTextGrabbed",
+      "surface": "Snackbar",
+      "state": "Grab image text on a picture with text",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:imageTextGrabbed"
+      }
+    },
+    {
+      "id": "editor.newTextAppended",
+      "surface": "Editor",
+      "state": "Grab image text on a picture with text",
+      "selector": "page live region (assertive)",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "editor:newTextAddedToEnd"
+      }
+    },
+    {
+      "id": "editor.tipUndoRedo",
+      "surface": "Editor",
+      "state": "right after Grab image text, first time on the account",
+      "selector": "tip band under the bar",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:tipUndoRedo",
+        "params": {
+          "key": "Ctrl"
+        }
+      }
+    },
+    {
+      "id": "editor.removeImage",
+      "surface": "Editor",
+      "state": "pointer on a picture of the open note",
+      "selector": "picture >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:removeImage"
+      }
+    },
+    {
+      "id": "drawing.tipMoreSpace",
+      "surface": "Drawing editor",
+      "state": "a new drawing, first time on the account",
+      "selector": "snackbar >> role=status",
+      "channel": "text",
+      "openkeep": {
+        "key": "drawing:tipMoreSpace"
+      }
+    },
+    {
+      "id": "drawing.selection",
+      "surface": "Drawing editor",
+      "state": "a new drawing",
+      "selector": "toolbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:lasso"
+      }
+    },
+    {
+      "id": "drawing.eraser",
+      "surface": "Drawing editor",
+      "state": "a new drawing",
+      "selector": "toolbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:eraser"
+      }
+    },
+    {
+      "id": "drawing.eraserOptions",
+      "surface": "Drawing editor",
+      "state": "a new drawing",
+      "selector": "toolbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:openEraserOptions"
+      }
+    },
+    {
+      "id": "drawing.pen",
+      "surface": "Drawing editor",
+      "state": "a new drawing",
+      "selector": "toolbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:pen"
+      }
+    },
+    {
+      "id": "drawing.penPalette",
+      "surface": "Drawing editor",
+      "state": "a new drawing",
+      "selector": "toolbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:openPalette_pen"
+      }
+    },
+    {
+      "id": "drawing.marker",
+      "surface": "Drawing editor",
+      "state": "a new drawing",
+      "selector": "toolbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:marker"
+      }
+    },
+    {
+      "id": "drawing.markerPalette",
+      "surface": "Drawing editor",
+      "state": "a new drawing",
+      "selector": "toolbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:openPalette_marker"
+      }
+    },
+    {
+      "id": "drawing.highlighter",
+      "surface": "Drawing editor",
+      "state": "a new drawing",
+      "selector": "toolbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:highlighter"
+      }
+    },
+    {
+      "id": "drawing.highlighterPalette",
+      "surface": "Drawing editor",
+      "state": "a new drawing",
+      "selector": "toolbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:openPalette_highlighter"
+      }
+    },
+    {
+      "id": "drawing.grid",
+      "surface": "Drawing editor",
+      "state": "a new drawing",
+      "selector": "toolbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:grid"
+      }
+    },
+    {
+      "id": "drawing.fullscreen",
+      "surface": "Drawing editor",
+      "state": "a new drawing",
+      "selector": "toolbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:fullscreen"
+      }
+    },
+    {
+      "id": "drawing.more",
+      "surface": "Drawing editor",
+      "state": "a new drawing",
+      "selector": "toolbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:more"
+      }
+    },
+    {
+      "id": "drawing.clearPage",
+      "surface": "Drawing editor",
+      "state": "eraser menu open",
+      "selector": "menu >> role=menuitem",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:clearPage"
+      }
+    },
+    {
+      "id": "drawing.gridSquare",
+      "surface": "Drawing editor",
+      "state": "grid menu open",
+      "selector": "menu >> role=menuitemradio",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:grid_squares"
+      }
+    },
+    {
+      "id": "drawing.gridDots",
+      "surface": "Drawing editor",
+      "state": "grid menu open",
+      "selector": "menu >> role=menuitemradio",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:grid_dots"
+      }
+    },
+    {
+      "id": "drawing.gridRules",
+      "surface": "Drawing editor",
+      "state": "grid menu open",
+      "selector": "menu >> role=menuitemradio",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:grid_rules"
+      }
+    },
+    {
+      "id": "drawing.gridNone",
+      "surface": "Drawing editor",
+      "state": "grid menu open",
+      "selector": "menu >> role=menuitemradio",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:grid_none"
+      }
+    },
+    {
+      "id": "drawing.newDrawing",
+      "surface": "Drawing editor",
+      "state": "More Options menu open",
+      "selector": "menu >> role=menuitem",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:newDrawing"
+      }
+    },
+    {
+      "id": "drawing.exportAsImage",
+      "surface": "Drawing editor",
+      "state": "More Options menu open",
+      "selector": "menu >> role=menuitem",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:exportAsImage"
+      }
+    },
+    {
+      "id": "drawing.deleteCurrentDrawing",
+      "surface": "Drawing editor",
+      "state": "More Options menu open",
+      "selector": "menu >> role=menuitem",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:deleteCurrentDrawing"
+      }
+    },
+    {
+      "id": "drawing.moreColors",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:moreColors"
+      }
+    },
+    {
+      "id": "drawing.color.0",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_0"
+      }
+    },
+    {
+      "id": "drawing.color.1",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_1"
+      }
+    },
+    {
+      "id": "drawing.color.2",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_2"
+      }
+    },
+    {
+      "id": "drawing.color.3",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_3"
+      }
+    },
+    {
+      "id": "drawing.color.4",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_4"
+      }
+    },
+    {
+      "id": "drawing.color.5",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_5"
+      }
+    },
+    {
+      "id": "drawing.color.6",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_6"
+      }
+    },
+    {
+      "id": "drawing.color.7",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_7"
+      }
+    },
+    {
+      "id": "drawing.color.8",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_8"
+      }
+    },
+    {
+      "id": "drawing.color.9",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_9"
+      }
+    },
+    {
+      "id": "drawing.color.10",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_10"
+      }
+    },
+    {
+      "id": "drawing.color.11",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_11"
+      }
+    },
+    {
+      "id": "drawing.color.12",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_12"
+      }
+    },
+    {
+      "id": "drawing.color.13",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_13"
+      }
+    },
+    {
+      "id": "drawing.color.14",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_14"
+      }
+    },
+    {
+      "id": "drawing.color.15",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_15"
+      }
+    },
+    {
+      "id": "drawing.color.16",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_16"
+      }
+    },
+    {
+      "id": "drawing.color.17",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_17"
+      }
+    },
+    {
+      "id": "drawing.color.18",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_18"
+      }
+    },
+    {
+      "id": "drawing.color.19",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_19"
+      }
+    },
+    {
+      "id": "drawing.color.20",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_20"
+      }
+    },
+    {
+      "id": "drawing.color.21",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_21"
+      }
+    },
+    {
+      "id": "drawing.color.22",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_22"
+      }
+    },
+    {
+      "id": "drawing.color.23",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_23"
+      }
+    },
+    {
+      "id": "drawing.color.24",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_24"
+      }
+    },
+    {
+      "id": "drawing.color.25",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_25"
+      }
+    },
+    {
+      "id": "drawing.color.26",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_26"
+      }
+    },
+    {
+      "id": "drawing.color.27",
+      "surface": "Drawing editor",
+      "state": "an ink tool's selector open",
+      "selector": "palette >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:color_27"
+      }
+    },
+    {
+      "id": "viewer.showing",
+      "surface": "Photo viewer",
+      "state": "a picture opened from the editor",
+      "selector": "dialog",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:viewerShowing"
+      }
+    },
+    {
+      "id": "viewer.close",
+      "surface": "Photo viewer",
+      "state": "a picture opened from the editor",
+      "selector": "dialog >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:viewerClose"
+      }
+    },
+    {
+      "id": "viewer.imageIcon",
+      "surface": "Photo viewer",
+      "state": "a picture opened from the editor",
+      "selector": "dialog bar >> role=img",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:imageIcon"
+      }
+    },
+    {
+      "id": "viewer.print",
+      "surface": "Photo viewer",
+      "state": "a picture opened from the editor",
+      "selector": "dialog >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:viewerPrint"
+      }
+    },
+    {
+      "id": "viewer.editDrawing",
+      "surface": "Photo viewer",
+      "state": "a picture opened from the editor",
+      "selector": "dialog >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:viewerEditDrawing"
+      }
+    },
+    {
+      "id": "viewer.zoomOut",
+      "surface": "Photo viewer",
+      "state": "a picture opened from the editor",
+      "selector": "zoom pill >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:viewerZoomOut"
+      }
+    },
+    {
+      "id": "viewer.resetZoom",
+      "surface": "Photo viewer",
+      "state": "a picture opened from the editor",
+      "selector": "zoom pill >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:resetZoom"
+      }
+    },
+    {
+      "id": "viewer.zoomIn",
+      "surface": "Photo viewer",
+      "state": "a picture opened from the editor",
+      "selector": "zoom pill >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:viewerZoomIn"
+      }
+    },
+    {
+      "id": "viewer.photoNote",
+      "surface": "Photo viewer",
+      "state": "an untitled note’s picture opened from the editor",
+      "selector": "dialog bar title",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:photoNote"
+      }
+    },
+    {
+      "id": "snackbar.imageDeleted",
+      "surface": "Snackbar",
+      "state": "Remove image on a picture of the open note",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:imageDeleted"
+      }
+    },
+    {
+      "id": "snackbar.drawingDeleted",
+      "surface": "Snackbar",
+      "state": "Remove image on a drawing",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:drawingDeleted"
+      }
+    },
+    {
+      "id": "snackbar.dismiss",
+      "surface": "Snackbar",
+      "state": "Remove image on a picture of the open note",
+      "selector": "snackbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:dismiss"
+      }
     }
   ],
   "dynamic": [

@@ -2107,13 +2107,23 @@
         }
       ]
     },
+    "MEDIA-09": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "MEDIA-09",
+          "section": "Pictures and recordings (OCR, transcription)",
+          "line": 368
+        }
+      ]
+    },
     "DRAW-01": {
       "ambiguous": false,
       "uids": [
         {
           "uid": "DRAW-01",
           "section": "Drawing editor and picture viewer",
-          "line": 375
+          "line": 376
         }
       ]
     },
@@ -2123,7 +2133,7 @@
         {
           "uid": "DRAW-02",
           "section": "Drawing editor and picture viewer",
-          "line": 376
+          "line": 377
         }
       ]
     },
@@ -2133,7 +2143,7 @@
         {
           "uid": "DRAW-03",
           "section": "Drawing editor and picture viewer",
-          "line": 377
+          "line": 378
         }
       ]
     },
@@ -2143,7 +2153,7 @@
         {
           "uid": "VIEW-01",
           "section": "Drawing editor and picture viewer",
-          "line": 378
+          "line": 379
         }
       ]
     },
@@ -2153,7 +2163,7 @@
         {
           "uid": "DRAW-04",
           "section": "Drawings, as the Help Center documents them",
-          "line": 386
+          "line": 387
         }
       ]
     },
@@ -2163,7 +2173,7 @@
         {
           "uid": "DRAW-05",
           "section": "Drawings, as the Help Center documents them",
-          "line": 387
+          "line": 388
         }
       ]
     },
@@ -2173,7 +2183,7 @@
         {
           "uid": "DRAW-06",
           "section": "Drawings, as the Help Center documents them",
-          "line": 388
+          "line": 389
         }
       ]
     },
@@ -2183,7 +2193,7 @@
         {
           "uid": "EXTRA-01",
           "section": "OpenKeep extras switch",
-          "line": 394
+          "line": 395
         }
       ]
     },
@@ -2193,7 +2203,7 @@
         {
           "uid": "EXTRA-02",
           "section": "OpenKeep extras switch",
-          "line": 395
+          "line": 396
         }
       ]
     }

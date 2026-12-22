@@ -20,6 +20,9 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [A view that closes on a missing note must wait for the server](docs/learning/bug-deep-link-closed-on-local-copy.md) — the device's copy can predate a note made elsewhere; use `useNotesCorpus().settled`, not `isSuccess`.
 - [A search box fed straight from the address drops fast keystrokes](docs/learning/bug-search-box-drops-keystrokes.md) — keep a local draft; ignore late echoes of what was typed.
 - [The body's last Ctrl+Z also undid a title edit](docs/learning/bug-body-undo-took-a-field-step.md) — the dialog's keydown runs after ProseMirror's; check `defaultPrevented` first.
+- [What was typed right after a formatting button was lost](docs/learning/bug-format-button-kept-focus-a-frame.md) — TipTap's `focus()` is a frame late; start toolbar commands with `chainFromCaret`.
+- [An empty body merged as "" left a bogus Undo step](docs/learning/bug-empty-body-merge-bogus-undo.md) — `<p></p>` vs `""` made the merge effect `setContent` on every open; skip when both are empty.
+- [Ctrl+Shift+8 pressed twice raced the server's answer](docs/learning/bug-keyboard-toggle-raced-the-server.md) — aim a server-backed toggle at its pending target; announce only the real flip.
 
 ## Environment, dependency and library gotchas
 
@@ -59,6 +62,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Better Auth 1.7's OAuth provider has five traps for an MCP server](docs/learning/gotcha-better-auth-17-oauth-provider.md) — `disableJwtPlugin` for revocable tokens, `_v2` tables, the Basic shim, cookie POSTs need Origin, HTTPS-only resource.
 - [A cancelled passkey sheet is NotAllowedError; e2e needs the port variables](docs/learning/gotcha-webauthn-cancel-and-e2e-ports.md) — map `ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY` to "cancelled"; unexported ports reuse another checkout's stack.
 - [Testing the drawing editor's chrome has five traps](docs/learning/gotcha-drawing-chrome-testing.md) — new tips are pre-dismissed, Tailwind alpha computes to oklab, the hover wrapper holds the opacity, a Base UI menu closes on its own sibling button.
+- [Driving Keep's drawing page has four traps](docs/learning/gotcha-measuring-keep-drawing-page.md) — the tool in hand toggles its panel, a spare Escape saves a blank drawing, one DevTools client per browser, the outline is the pointer's.
 - [Checklist items are contenteditable fields, not textareas](docs/learning/gotcha-contenteditable-list-items.md) — assert with `toHaveText`; Enter arrives as `beforeinput`; the DOM is written only when it disagrees.
 - [A list's body may be a blank `<p></p>`; only text makes a mixed note](docs/learning/gotcha-list-blank-body-leftover.md) — use `isMixedNote`/`isBlankBody`, never `bodyHtml !== ''`.
 - [`turbo run dev` drops the checkout's port variables](docs/learning/gotcha-turbo-dev-drops-port-variables.md) — strict env mode; start a second checkout's stack with `--env-mode=loose`.
@@ -79,6 +83,8 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Moving Android to material3 1.5 has five traps](docs/learning/gotcha-android-material3-15-upgrade.md) — AGP 9.1+ and SDK 37.1, `scaleToBounds`, LocalResources lint, SwipeToDismissBox `onDismiss`, apksigner 37 output.
 - [The Android lab suite exceeds 10 sign-ins a minute](docs/learning/gotcha-android-lab-sign-in-rate-limit.md) — SyncTest runs in its own window.
 - [Keep Android's editor layout changes with its remote flags](docs/learning/gotcha-keep-android-remote-layout.md) — Collaborator moved into the header, Reminder into the more menu.
+- [Playwright role locators still see an inert subtree](docs/learning/gotcha-inert-is-not-hidden-to-playwright.md) — pair `inert` with `aria-hidden` for a surface kept under another; don't clear focus-return state in an effect cleanup.
+- [Keep's JS bundles are minified per language](docs/learning/gotcha-keep-bundle-strings-per-locale.md) — read localized strings by identifier-free code anchors, save the sources in the language window; the viewer is English everywhere.
 
 ## Architecture decisions
 

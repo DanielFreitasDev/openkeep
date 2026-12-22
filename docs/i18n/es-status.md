@@ -19,6 +19,7 @@ Read off Keep in Spanish and matched literally:
 - **sharing**: `collaborator`. **common**: `cancel`, `close`, `done` ("Hecho"), `save` ("Guardar").
 - **shortcuts**: the dialog title, `keep_table`, the four `keep_group_*`, every row title `keep_*` and every row description `keep_*_desc` (27 rows; the keys are printed the same in every language).
 - **Dates**: "Editada: 10:06", "Fecha de creación: 10:06" (`locales.ts`).
+- **Image text, drawing editor and image viewer** (read off Keep in Spanish on 2026-12-19, the drawing menus and two messages from Keep's loaded Spanish JS): **editor** `grabImageText` ("Texto de imagen guardado", Keep's own wording for the action), `grabImageTextFailed`, `imageTextGrabbed`, `newTextAddedToEnd` ("Nuevo texto añadido"); **notes** `removeImage` ("Quitar imagen"), the viewer's `viewerShowing`, `viewerClose`, `viewerPrint`, `viewerEditDrawing`, `viewerZoomIn`, `viewerZoomOut` and `resetZoom` (Keep's viewer is not translated: it says "Showing viewer.", "Close", "Print"… in Spanish too) and `imageIcon` ("Imagen icon", half-translated by Keep); **drawing** `lasso`, `eraser` ("Goma de borrar"), `pen` ("Herramienta de caligrafía"), `marker` ("Rotulador"), `highlighter` ("Subrayador"), `grid` ("Abrir las opciones de cuadrícula"), `openEraserOptions`, the three `openPalette_*`, `fullscreen`, `more`, `clearPage`, the four `grid_*` ("Cuadros", "Puntos", "Rayas", "Nada"), `newDrawing` ("Nuevo dibujo"), `exportAsImage`, `deleteCurrentDrawing` and `tipMoreSpace`. `tipUndoRedo` and the untitled viewer title `photoNote` ("Nota con foto") were read in a second Spanish window, and `imageDeleted`/`drawingDeleted` ("Imagen eliminada"/"Dibujo eliminado") come from Keep's Spanish JS.
 - **Documented, not captured**: `checkboxesShown`/`checkboxesHidden` ("Casillas mostradas"/"Casillas ocultas"), from the Help Center article 16914649 in Spanish.
 
 ## Not yet captured in Spanish (still unverified)
@@ -81,7 +82,7 @@ Keys already listed under "Verified" are left out here.
 - **F**: `offlineAnnouncement` (Keep's sentence was read in English only).
 
 ### drawing
-- **K**: `drawing` "Dibujo", `pen` "Bolígrafo", `marker` "Rotulador", `highlighter` "Resaltador", `eraser` "Borrador", `lasso` "Seleccionar", `color`, `size`; the rest **F**.
+- **K**: `drawing` "Dibujo", `color`, `size`; the toolbar, its menus and the tip are verified (above); the rest **F**.
 
 ## oauth, apiTokens, webhooks, admin, importExport, ai
 - **F**: all. OpenKeep-only surfaces; no Keep counterpart (`importExport` has none either, Keep uses Google Takeout; `ai` is OpenKeep's own opt-in AI, not Keep's Gemini).
