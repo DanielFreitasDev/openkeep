@@ -5,6 +5,7 @@ import androidx.work.*
 import java.io.IOException
 import java.time.Instant
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -19,7 +20,11 @@ internal val syncLock = Mutex()
 /** For how long a snackbar can still take back what it announces, and a little more. */
 private const val UNDO_SECONDS = 10L
 
+/** Whether something has changed since the worker last began to send what has. */
+private val asked = AtomicBoolean()
+
 fun schedule(c: Context) {
+    asked.set(true)
     val network = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
     val work = WorkManager.getInstance(c)
     work.enqueueUniquePeriodicWork(
@@ -39,7 +44,16 @@ fun schedule(c: Context) {
 
 class SyncWorker(c: Context, params: WorkerParameters) : CoroutineWorker(c, params) {
     override suspend fun doWork(): Result {
-        val account = Account.restore(applicationContext) ?: return Result.success()
+        while (true) {
+            asked.set(false)
+            val result = sync() ?: return Result.success()
+            // There is only ever one worker: what changed in the meantime has nobody else.
+            if (result != Result.success() || !asked.get()) return result
+        }
+    }
+
+    private suspend fun sync(): Result? {
+        val account = Account.restore(applicationContext) ?: return null
         return try {
             account.sync()
             Result.success()

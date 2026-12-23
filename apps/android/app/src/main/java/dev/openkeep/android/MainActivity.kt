@@ -185,6 +185,8 @@ private fun Workspace(
     var offline by remember { mutableStateOf(false) }
     var revision by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
+    /** Whether something has changed since the sync under way began. */
+    var again by remember { mutableStateOf(false) }
     /** Whether the notes are yet to be read from the device, or to reach it for the first time. */
     var loading by remember { mutableStateOf(true) }
     /** Whether somebody signs out in this window, which then goes on with the next account. */
@@ -217,8 +219,12 @@ private fun Workspace(
         loading = fresh.isEmpty() && !account.received
     }
     suspend fun refresh() {
-        if (busy) return
+        if (busy) {
+            again = true
+            return
+        }
         busy = true
+        again = false
         val first = loading
         if (first) notices.hold(resources.getString(R.string.downloading_notes))
         try {
@@ -247,6 +253,7 @@ private fun Workspace(
                 busy = false
             }
         }
+        if (again) refresh()
     }
     /** A sync somebody asked for: it says when it could not reach the server. */
     fun retry() {
