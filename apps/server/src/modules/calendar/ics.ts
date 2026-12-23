@@ -8,6 +8,8 @@ export interface IcsEvent {
   uid: string;
   /** Instant of the occurrence, in UTC. */
   start: Date;
+  /** The day it takes up (`YYYY-MM-DD`), when it is for the whole of it. */
+  day?: string;
   /** Minutes; reminders are moments, so this is a nominal block. */
   durationMinutes: number;
   summary: string;
@@ -82,8 +84,10 @@ export function buildCalendar(name: string, events: IcsEvent[]): string {
       'BEGIN:VEVENT',
       `UID:${event.uid}`,
       `DTSTAMP:${icsDate(event.stamp)}`,
-      `DTSTART:${icsDate(event.start)}`,
-      `DURATION:PT${event.durationMinutes}M`,
+      // A date with no end or duration is that one day (RFC 5545 §3.6.1).
+      ...(event.day
+        ? [`DTSTART;VALUE=DATE:${event.day.replaceAll('-', '')}`]
+        : [`DTSTART:${icsDate(event.start)}`, `DURATION:PT${event.durationMinutes}M`]),
       `SUMMARY:${icsText(event.summary)}`,
     );
     if (event.description) lines.push(`DESCRIPTION:${icsText(event.description)}`);

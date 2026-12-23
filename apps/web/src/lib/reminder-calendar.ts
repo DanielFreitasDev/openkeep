@@ -138,17 +138,23 @@ export function dayKeyOf(instant: Date | string | number, timeZone?: string): st
   return `${get('year').padStart(4, '0')}-${get('month')}-${get('day')}`;
 }
 
-/** Occurrences filed under the day they fall on for the viewer, earliest first. */
+/**
+ * Occurrences filed under the day they fall on for the viewer, earliest first.
+ * One for a whole day keeps its own date in every zone, and leads its day.
+ */
 export function groupByDay(
   occurrences: readonly ReminderOccurrence[],
   timeZone?: string,
 ): Map<string, ReminderOccurrence[]> {
   const days = new Map<string, ReminderOccurrence[]>();
   const sorted = [...occurrences].sort(
-    (a, b) => a.at.localeCompare(b.at) || a.noteId.localeCompare(b.noteId),
+    (a, b) =>
+      Number(b.day !== null) - Number(a.day !== null) ||
+      a.at.localeCompare(b.at) ||
+      a.noteId.localeCompare(b.noteId),
   );
   for (const o of sorted) {
-    const key = dayKeyOf(o.at, timeZone);
+    const key = o.day ?? dayKeyOf(o.at, timeZone);
     const list = days.get(key);
     if (list) list.push(o);
     else days.set(key, [o]);

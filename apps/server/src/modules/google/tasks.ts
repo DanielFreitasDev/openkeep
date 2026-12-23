@@ -5,6 +5,7 @@ import { noteItems, noteMembers, notes } from '../../db/schema/notes.js';
 import { reminders } from '../../db/schema/reminders.js';
 import { userSettings } from '../../db/schema/settings.js';
 import { AppError } from '../../lib/errors.js';
+import { dayIn } from '../../lib/recurrence.js';
 import type { GoogleDeps } from './connection.js';
 import { googleConfigured, withGoogleToken } from './connection.js';
 import { googleFetch, TASKS_API_URL, toGoogleError } from './http.js';
@@ -38,13 +39,7 @@ export function taskTitle(title: string, text: string): string {
 
 /** The reminder's calendar day in its own time zone, as the midnight-UTC timestamp Tasks expects. */
 export function taskDue(at: Date, timezone: string): string {
-  const day = new Intl.DateTimeFormat('en-CA', {
-    timeZone: timezone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(at);
-  return `${day}T00:00:00.000Z`;
+  return `${dayIn(at, timezone)}T00:00:00.000Z`;
 }
 
 interface ReminderState {

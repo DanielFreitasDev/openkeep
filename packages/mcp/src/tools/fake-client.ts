@@ -460,6 +460,7 @@ export class FakeOpenKeepClient implements OpenKeepClient {
     const note = this.note(noteId);
     note.reminder = {
       remindAt: input.remindAt,
+      allDay: input.allDay ?? false,
       rrule: input.rrule ?? null,
       timezone: input.timezone,
       snoozedUntil: null,

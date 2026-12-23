@@ -36,7 +36,7 @@ describe('GET /api/reminders/occurrences', () => {
   const setReminder = async (
     cookie: string,
     noteId: string,
-    body: { remindAt: string; rrule?: string; timezone?: string },
+    body: { remindAt: string; allDay?: boolean; rrule?: string; timezone?: string },
   ) => {
     const res = await t.app.inject({
       method: 'PUT',
@@ -106,11 +106,36 @@ describe('GET /api/reminders/occurrences', () => {
       {
         noteId: note.id,
         at: '2026-05-06T15:00:00.000Z',
+        day: null,
         done: false,
         snoozed: true,
         recurring: false,
       },
     ]);
+  });
+
+  it('says which day a whole-day reminder is for, unless it is snoozed to an hour', async () => {
+    const note = await createNote(alice, 'Rent');
+    // Nine at night on the 4th and the 11th in New York: already the next day in UTC.
+    await setReminder(alice, note.id, {
+      remindAt: '2026-05-05T01:00:00.000Z',
+      allDay: true,
+      rrule: 'FREQ=WEEKLY;COUNT=2',
+    });
+    const days = async () =>
+      (await forNote(alice, note.id, '2026-05-01T00:00:00.000Z', '2026-05-31T00:00:00.000Z')).map(
+        (o) => o.day,
+      );
+    expect(await days()).toEqual(['2026-05-04', '2026-05-11']);
+
+    const snooze = await t.app.inject({
+      method: 'POST',
+      url: `/api/notes/${note.id}/reminder/snooze`,
+      headers: { cookie: alice },
+      payload: { until: '2026-05-06T15:00:00.000Z' },
+    });
+    expect(snooze.statusCode).toBe(200);
+    expect(await days()).toEqual([null, '2026-05-11']);
   });
 
   it('keeps a fired one-time reminder, marked done', async () => {

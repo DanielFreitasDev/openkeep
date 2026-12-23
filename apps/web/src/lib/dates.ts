@@ -1,5 +1,6 @@
 import { format, isSameYear, isToday, isTomorrow, isYesterday } from 'date-fns';
 import { localeFor as localeDefFor } from '../i18n/locales.js';
+import { dayKeyOf } from './reminder-calendar.js';
 
 /** The date-fns locale of an i18n language tag. */
 export function dateFnsLocale(lang: string) {
@@ -33,6 +34,40 @@ export function formatReminderTime(iso: string, lang: string, tomorrow?: string)
   if (tomorrow && isTomorrow(date)) return `${tomorrow}, ${time}`;
   if (isSameYear(date, new Date())) return `${format(date, 'd MMM', { locale })}, ${time}`;
   return `${format(date, 'd MMM yyyy', { locale })}, ${time}`;
+}
+
+/** The words a reminder uses for the days around today. */
+export interface DayWords {
+  yesterday: string;
+  today: string;
+  tomorrow: string;
+}
+
+/**
+ * The chip of a reminder for a whole day, as Keep's: "Tomorrow", "Dec 29". The
+ * day is the one it is in the reminder's own time zone, wherever this one is.
+ */
+export function formatReminderDay(
+  iso: string,
+  timezone: string,
+  lang: string,
+  words: DayWords,
+): string {
+  const date = reminderDay(iso, timezone);
+  if (isToday(date)) return words.today;
+  if (isYesterday(date)) return words.yesterday;
+  if (isTomorrow(date)) return words.tomorrow;
+  const { code } = localeDefFor(lang);
+  return new Intl.DateTimeFormat(code, {
+    day: 'numeric',
+    month: 'short',
+    ...(isSameYear(date, new Date()) ? {} : { year: 'numeric' }),
+  }).format(date);
+}
+
+/** The start, here, of the day an instant falls on in `timezone`. */
+export function reminderDay(iso: string, timezone: string): Date {
+  return new Date(`${dayKeyOf(iso, timezone)}T00:00`);
 }
 
 /**

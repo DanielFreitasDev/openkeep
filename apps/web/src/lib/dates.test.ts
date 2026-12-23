@@ -3,7 +3,9 @@ import {
   formatCreatedTooltip,
   formatEdited,
   formatHistoryStamp,
+  formatReminderDay,
   formatReminderTime,
+  reminderDay,
 } from './dates.js';
 
 /** Frozen clock: Tue 2026-07-28 15:00 local. */
@@ -67,6 +69,29 @@ describe('formatReminderTime', () => {
     expect(formatReminderTime(iso(tomorrow), 'pt-BR', 'Amanhã')).toBe('Amanhã, 08:00');
     // Without the word, the date as before.
     expect(formatReminderTime(iso(tomorrow), 'en')).toBe('29 Jul, 8:00\u202fAM');
+  });
+});
+
+describe('formatReminderDay', () => {
+  const words = { yesterday: 'Yesterday', today: 'Today', tomorrow: 'Tomorrow' };
+  const day = (at: string, lang = 'en') => formatReminderDay(at, 'UTC', lang, words);
+
+  it('names the days around today and prints the date alone for the others', () => {
+    expect(day('2026-07-27T09:00:00Z')).toBe('Yesterday');
+    expect(day('2026-07-28T09:00:00Z')).toBe('Today');
+    expect(day('2026-07-29T09:00:00Z')).toBe('Tomorrow');
+    // Measured on keep.google.com on 2026-12-22: the chip says "Dec 29" and nothing else.
+    expect(day('2026-12-29T09:00:00Z')).toBe('Dec 29');
+    expect(day('2027-01-05T09:00:00Z')).toBe('Jan 5, 2027');
+    expect(day('2026-12-29T09:00:00Z', 'pt-BR')).toBe('29 de dez.');
+  });
+
+  it('keeps the day of the reminder’s own time zone', () => {
+    // 9:00 AM on the 30th in Auckland is still the 29th in UTC.
+    expect(formatReminderDay('2026-12-29T20:00:00Z', 'Pacific/Auckland', 'en', words)).toBe(
+      'Dec 30',
+    );
+    expect(reminderDay('2026-12-29T20:00:00Z', 'Pacific/Auckland')).toEqual(new Date(2026, 11, 30));
   });
 });
 

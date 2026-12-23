@@ -16,6 +16,7 @@ export function useReminderMutations() {
     onMutate: ({ noteId, body }) =>
       setNoteReminder(noteId, {
         remindAt: body.remindAt,
+        allDay: body.allDay ?? false,
         rrule: body.rrule ?? null,
         timezone: body.timezone,
         snoozedUntil: null,

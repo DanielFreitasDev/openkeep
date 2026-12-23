@@ -19,7 +19,7 @@ describe('calendar feed', () => {
 
   const noteWithReminder = async (
     title: string,
-    reminder: { remindAt: string; rrule?: string; timezone?: string },
+    reminder: { remindAt: string; allDay?: boolean; rrule?: string; timezone?: string },
   ) => {
     const created = await t.app.inject({
       method: 'POST',
@@ -90,6 +90,32 @@ describe('calendar feed', () => {
     expect(events).toBeGreaterThanOrEqual(6); // 5 daily + the earlier one-shot
     expect(feed.body).not.toContain('RRULE:');
     expect(feed.body.match(/SUMMARY:Daily standup/g)).toHaveLength(5);
+  });
+
+  it('gives a whole day to an all-day reminder, until it is snoozed to an hour', async () => {
+    // 11 PM in Fortaleza is the next day in UTC: the date must be the reminder's own.
+    const day = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const remindAt = new Date(`${day}T23:00:00-03:00`).toISOString();
+    const note = await noteWithReminder('Birthday', { remindAt, allDay: true });
+    const url = await tokenUrl();
+    if (!url) throw new Error('no feed');
+    const event = async () => {
+      const feed = await t.app.inject({ method: 'GET', url: new URL(url).pathname });
+      return feed.body.split('BEGIN:VEVENT').find((e) => e.includes('SUMMARY:Birthday'));
+    };
+    expect(await event()).toContain(`DTSTART;VALUE=DATE:${day.replaceAll('-', '')}\r\n`);
+    expect(await event()).not.toContain('DURATION');
+
+    const until = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    const snooze = await t.app.inject({
+      method: 'POST',
+      url: `/api/notes/${note.id}/reminder/snooze`,
+      headers: { cookie },
+      payload: { until },
+    });
+    expect(snooze.statusCode).toBe(200);
+    expect(await event()).toContain('DURATION:PT30M');
+    expect(await event()).not.toContain('VALUE=DATE');
   });
 
   it('rotating the token breaks the old URL', async () => {

@@ -342,6 +342,16 @@ describe('reminders', () => {
     expect(reminder.timezone).toBe('Europe/Lisbon');
     expect(reminder.rrule).toBe('FREQ=DAILY');
   });
+
+  it('set_reminder can take the whole day, and does not unless asked', async () => {
+    const client = new FakeOpenKeepClient();
+    const note = client.seedNote({});
+    const at = { note_id: note.id, remind_at: '2026-08-01T09:00:00.000Z' };
+    expect(await setReminder.handler(client, { ...at, all_day: true }, caps)).toMatchObject({
+      allDay: true,
+    });
+    expect(await setReminder.handler(client, at, caps)).toMatchObject({ allDay: false });
+  });
 });
 
 describe('collaborators', () => {

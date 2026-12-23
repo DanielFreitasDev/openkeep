@@ -64,6 +64,22 @@ describe('ics serializer', () => {
     expect(ics.split('\n').every((l) => l === '' || l.endsWith('\r'))).toBe(true);
   });
 
+  it('writes a whole day as a date, with no time and no duration', () => {
+    const ics = buildCalendar('OpenKeep', [
+      {
+        uid: 'u@openkeep',
+        start: new Date('2026-08-01T12:00:00Z'),
+        day: '2026-08-01',
+        durationMinutes: 30,
+        summary: 'Birthday',
+        stamp: new Date('2026-07-31T00:00:00Z'),
+      },
+    ]);
+    expect(ics).toContain('DTSTART;VALUE=DATE:20260801\r\n');
+    expect(ics).not.toContain('DTSTART:');
+    expect(ics).not.toContain('DURATION:PT30M');
+  });
+
   it('omits DESCRIPTION and URL when there is nothing to say', () => {
     const ics = buildCalendar('OpenKeep', [
       {

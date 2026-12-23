@@ -8,13 +8,15 @@ import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import closeSvg from '../../assets/icons/close-18.svg?raw';
 import { useReminderMutations } from '../../hooks/use-reminder-mutations.js';
-import { formatReminderTime } from '../../lib/dates.js';
+import { formatReminderDay, formatReminderTime } from '../../lib/dates.js';
 import { Icon } from '../Icon.js';
 import { NoteReminderPicker } from './ReminderPicker.js';
 
 /** What the chip renders — a draft (composer) reminder has no note yet. */
 export interface ReminderChipValue {
   remindAt: string;
+  allDay?: boolean;
+  timezone: string;
   rrule?: string | null;
   snoozedUntil?: string | null;
   done?: boolean;
@@ -53,7 +55,15 @@ export function ReminderChip({
   const [open, setOpen] = useState(false);
   if (!reminder) return null;
   const effective = reminder.snoozedUntil ?? reminder.remindAt;
-  const when = formatReminderTime(effective, i18n.language, t('tomorrow'));
+  // Put off to an hour, a reminder is no longer for the whole day.
+  const when =
+    reminder.allDay && !reminder.snoozedUntil
+      ? formatReminderDay(effective, reminder.timezone, i18n.language, {
+          yesterday: t('yesterday'),
+          today: t('today'),
+          tomorrow: t('tomorrow'),
+        })
+      : formatReminderTime(effective, i18n.language, t('tomorrow'));
   const deleteLabel = noteText ? t('deleteTaskFor', { title: noteText }) : t('deleteTask');
 
   const pill = (

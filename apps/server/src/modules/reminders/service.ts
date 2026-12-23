@@ -4,7 +4,7 @@ import type { Db } from '../../db/client.js';
 import { noteMembers, notes } from '../../db/schema/notes.js';
 import { reminders } from '../../db/schema/reminders.js';
 import { errors } from '../../lib/errors.js';
-import { isValidRule, nextOccurrence } from '../../lib/recurrence.js';
+import { dayIn, isValidRule, nextOccurrence } from '../../lib/recurrence.js';
 import { assertNoteAccess, assertNotTrashed } from '../notes/access.js';
 import { expandReminder } from './occurrences.js';
 
@@ -13,6 +13,7 @@ type ReminderRow = typeof reminders.$inferSelect;
 export function toReminderDto(row: ReminderRow): Reminder {
   return {
     remindAt: row.remindAt.toISOString(),
+    allDay: row.allDay,
     rrule: row.rrule,
     timezone: row.timezone,
     snoozedUntil: row.snoozedUntil ? row.snoozedUntil.toISOString() : null,
@@ -46,6 +47,7 @@ export async function setReminder(
     noteId,
     userId,
     remindAt,
+    allDay: input.allDay ?? false,
     rrule: input.rrule ?? null,
     dtstart: remindAt,
     timezone: input.timezone,
@@ -252,6 +254,7 @@ export async function listOccurrences(
     .select({
       noteId: reminders.noteId,
       remindAt: reminders.remindAt,
+      allDay: reminders.allDay,
       rrule: reminders.rrule,
       dtstart: reminders.dtstart,
       timezone: reminders.timezone,
@@ -277,6 +280,8 @@ export async function listOccurrences(
       occurrences.push({
         noteId: row.noteId,
         at: o.at.toISOString(),
+        // Snoozed to an hour, it is no longer for the whole day.
+        day: row.allDay && !o.snoozed ? dayIn(o.at, row.timezone) : null,
         done: o.done,
         snoozed: o.snoozed,
         recurring: row.rrule !== null,

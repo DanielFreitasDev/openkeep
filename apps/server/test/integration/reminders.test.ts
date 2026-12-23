@@ -63,6 +63,24 @@ describe('reminders', () => {
     expect(del.statusCode).toBe(204);
   });
 
+  it('keeps a reminder for the whole day as one, and forgets it when a time is set', async () => {
+    const note = await createNote('Whole day');
+    const at = new Date(Date.now() + 86_400_000).toISOString();
+    const mine = async () => {
+      const list = await t.app.inject({ method: 'GET', url: '/api/notes', headers: { cookie } });
+      return (list.json() as FullNote[]).find((n) => n.id === note.id)?.reminder;
+    };
+
+    const set = await setReminder(note.id, { remindAt: at, timezone: TZ, allDay: true });
+    expect(set.json()).toMatchObject({ remindAt: at, allDay: true });
+    expect(await mine()).toMatchObject({ remindAt: at, allDay: true });
+
+    // What a client that has never heard of it sends is a reminder with a time.
+    const timed = await setReminder(note.id, { remindAt: at, timezone: TZ });
+    expect((timed.json() as Reminder).allDay).toBe(false);
+    expect((await mine())?.allDay).toBe(false);
+  });
+
   it('rejects bad timezones and rules', async () => {
     const note = await createNote('Bad inputs');
     const badTz = await setReminder(note.id, {

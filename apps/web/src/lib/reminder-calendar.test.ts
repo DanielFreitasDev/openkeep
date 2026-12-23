@@ -149,6 +149,7 @@ describe('groupByDay', () => {
   const occ = (noteId: string, at: string): ReminderOccurrence => ({
     noteId,
     at,
+    day: null,
     done: false,
     snoozed: false,
     recurring: false,
@@ -170,6 +171,19 @@ describe('groupByDay', () => {
       'Asia/Tokyo',
     );
     expect([...tokyo.keys()]).toEqual(['2026-12-19', '2026-12-20']);
+  });
+
+  it('files a whole day under its own date, ahead of the entries with a time', () => {
+    const grouped = groupByDay(
+      [
+        occ('timed', '2026-12-19T11:00:00.000Z'),
+        // Nine in the morning of the 19th in Auckland is still the 18th in São Paulo.
+        { ...occ('whole', '2026-12-18T20:00:00.000Z'), day: '2026-12-19' },
+      ],
+      'America/Sao_Paulo',
+    );
+    expect([...grouped.keys()]).toEqual(['2026-12-19']);
+    expect(grouped.get('2026-12-19')?.map((o) => o.noteId)).toEqual(['whole', 'timed']);
   });
 });
 

@@ -62,13 +62,13 @@ function reminderSignature(notes: FullNote[] | undefined): string {
     const r = n.reminder;
     if (!r || n.trashedAt !== null || n.isTemplate) continue;
     parts.push(
-      `${n.id}|${r.remindAt}|${r.rrule ?? ''}|${r.timezone}|${r.snoozedUntil ?? ''}|${r.done}`,
+      `${n.id}|${r.remindAt}|${r.allDay}|${r.rrule ?? ''}|${r.timezone}|${r.snoozedUntil ?? ''}|${r.done}`,
     );
   }
   return parts.join(';');
 }
 
-/** One reminder on a day: its time, the note's caption, and what kind of reminder it is. */
+/** One reminder on a day: its time if it has one, the note's caption, and what kind of reminder it is. */
 function CalendarEntry({
   occurrence: o,
   note,
@@ -88,6 +88,7 @@ function CalendarEntry({
   const { t } = useTranslation('reminders');
   const caption = protectedHidden ? t('calendarProtected') : noteCaption(note) || t('untitled');
   const states = [
+    o.day ? t('slotAllDay') : null,
     o.done ? t('calendarDone') : null,
     o.snoozed ? t('calendarSnoozed') : null,
     o.recurring ? t('calendarRepeats') : null,
@@ -103,7 +104,7 @@ function CalendarEntry({
         o.done ? 'text-on-surface-variant line-through' : 'text-on-surface'
       }`}
     >
-      <span className="flex-none font-medium">{formatClockTime(o.at, locale)}</span>
+      {!o.day && <span className="flex-none font-medium">{formatClockTime(o.at, locale)}</span>}
       <span className="min-w-0 flex-1 truncate">{caption}</span>
       {o.snoozed && <Icon svg={snoozeSvg} size={13} className="flex-none" />}
       {o.recurring && <Icon svg={updateSvg} size={13} className="flex-none" />}

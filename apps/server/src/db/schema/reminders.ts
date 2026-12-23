@@ -21,6 +21,8 @@ export const reminders = pgTable(
     dtstart: timestamp({ withTimezone: true }).notNull(),
     /** IANA zone — recurrence keeps wall-clock time across DST. */
     timezone: text().notNull(),
+    /** For a whole day: `remindAt` says when it rings, and only its date is shown. */
+    allDay: boolean().notNull().default(false),
     snoozedUntil: timestamp({ withTimezone: true }),
     /** Cross-device toast dismissal for the current occurrence. */
     acknowledgedAt: timestamp({ withTimezone: true }),

@@ -11,6 +11,12 @@ export const setReminder = defineTool({
   inputSchema: z.object({
     note_id: zNoteId,
     remind_at: z.iso.datetime().describe('First occurrence, ISO 8601 (e.g. 2026-07-30T18:00:00Z)'),
+    all_day: z
+      .boolean()
+      .optional()
+      .describe(
+        'For the whole day of remind_at: only the date is shown, remind_at is when it rings',
+      ),
     rrule: z.string().max(500).optional().describe('RFC 5545 RRULE body; omit for one-shot'),
     timezone: z
       .string()
@@ -22,6 +28,7 @@ export const setReminder = defineTool({
     const timezone = args.timezone ?? (await client.getSettings()).timezone ?? 'UTC';
     return client.setReminder(args.note_id, {
       remindAt: args.remind_at,
+      allDay: args.all_day ?? false,
       rrule: args.rrule ?? null,
       timezone,
     });

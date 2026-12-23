@@ -56,6 +56,12 @@ export function utcToWall(date: Date, tz: string): WallParts {
   };
 }
 
+/** The calendar day of an instant in `tz`, as `YYYY-MM-DD`. */
+export function dayIn(date: Date, tz: string): string {
+  const { y, mo, d } = utcToWall(date, tz);
+  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
 /**
  * Interpret wall-clock parts in `tz` as a real UTC instant.
  *

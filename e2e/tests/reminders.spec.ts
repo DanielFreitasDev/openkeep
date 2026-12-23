@@ -197,6 +197,44 @@ test('custom date & time with recurrence shows recurring chip in editor', async 
   ).toBeVisible();
 });
 
+test("a reminder for the whole day: Keep's slot, the chip's date alone, and the way back", async ({
+  page,
+}) => {
+  await composeNote(page, { title: 'Birthday', body: 'buy a cake' });
+  const card = cardRootByTitle(page, 'Birthday');
+  await card.hover();
+  await card.getByRole('button', { name: 'Remind me' }).click();
+  await page.getByRole('menuitem', { name: 'Pick date & time' }).click();
+
+  // Keep's list, measured on 2026-12-22: "All day" between "Night" and "Custom".
+  await page.getByRole('button', { name: 'Time options' }).click();
+  await expect(page.getByRole('menuitem')).toHaveText([
+    /^Morning/,
+    /^Afternoon/,
+    /^Evening/,
+    /^Night/,
+    'All day',
+    'Custom',
+  ]);
+  await page.getByRole('menuitem', { name: 'All day' }).click();
+  await expect(page.getByText('All day', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  const chip = card.getByRole('button', { name: 'Task set for Tomorrow', exact: true });
+  await expect(chip).toHaveText('Tomorrow');
+  await page.reload();
+  await expect(chip).toHaveText('Tomorrow');
+
+  // Open again, it still says "All day"; a time of day ends that.
+  await card.hover();
+  await chip.click();
+  await expect(page.getByText('All day', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Time options' }).click();
+  await page.getByRole('menuitem', { name: 'Evening' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(card.getByRole('button', { name: 'Task set for Tomorrow, 6:00 PM' })).toBeVisible();
+});
+
 test('calendar feed: create the link, it serves the reminder, revoking kills it', async ({
   context,
   page,

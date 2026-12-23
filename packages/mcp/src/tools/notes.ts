@@ -120,6 +120,10 @@ export const createNote = defineTool({
     reminder: z
       .object({
         remind_at: z.iso.datetime().describe('When to remind (ISO 8601)'),
+        all_day: z
+          .boolean()
+          .optional()
+          .describe('For the whole day of remind_at: only the date is shown'),
         rrule: z
           .string()
           .max(500)
@@ -163,6 +167,7 @@ export const createNote = defineTool({
         const timezone = args.reminder.timezone ?? (await client.getSettings()).timezone ?? 'UTC';
         await client.setReminder(note.id, {
           remindAt: args.reminder.remind_at,
+          allDay: args.reminder.all_day ?? false,
           rrule: args.reminder.rrule ?? null,
           timezone,
         });

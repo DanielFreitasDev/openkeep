@@ -8,7 +8,7 @@ import clockSvg from '../../assets/icons/clock.svg?raw';
 import { useGoogleIntegration } from '../../hooks/use-google.js';
 import { requestPushPermission } from '../../hooks/use-push.js';
 import { useReminderMutations } from '../../hooks/use-reminder-mutations.js';
-import { formatClockTime, formatWeekdayTime } from '../../lib/dates.js';
+import { formatClockTime, formatWeekdayTime, reminderDay } from '../../lib/dates.js';
 import { settingsQuery } from '../../lib/queries.js';
 import { Icon } from '../Icon.js';
 import { Select } from '../Select.js';
@@ -31,6 +31,9 @@ const CUSTOM_FREQ_OPTIONS = [
 
 const CUSTOM_FREQS = CUSTOM_FREQ_OPTIONS.map((o) => o.value);
 type CustomFreq = (typeof CUSTOM_FREQ_OPTIONS)[number]['value'];
+
+/** When the reminder of a whole day rings, as Google Tasks does. */
+const ALL_DAY_TIME = '09:00';
 
 /** FREQ=X;INTERVAL=N ⇄ picker state (anything else edits as "custom"). */
 function parseCustomRule(rule: string): { freq: CustomFreq; interval: number } | null {
@@ -68,6 +71,8 @@ function nextMonday(from: Date): Date {
 /** The subset of a reminder the picker needs — a draft one has no note yet. */
 export interface ReminderDraft {
   remindAt: string;
+  allDay?: boolean;
+  timezone: string;
   rrule?: string | null;
 }
 
@@ -102,9 +107,9 @@ export function ReminderPicker({
 }: ReminderPickerProps) {
   const [view, setView] = useState<'menu' | 'pick'>(initialView);
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const apply = (date: Date, rule = '') => {
+  const apply = (date: Date, rule = '', allDay = false) => {
     void requestPushPermission();
-    onApply({ remindAt: date.toISOString(), rrule: rule || null, timezone });
+    onApply({ remindAt: date.toISOString(), allDay, rrule: rule || null, timezone });
     onDone();
   };
   return view === 'menu' ? (
@@ -222,17 +227,22 @@ function ReminderPick({
 }: {
   reminder: ReminderDraft | null;
   onBack: () => void;
-  onSave: (date: Date, rule: string) => void;
+  onSave: (date: Date, rule: string, allDay: boolean) => void;
 }) {
   const { t, i18n } = useTranslation('reminders');
   const { data: settings } = useQuery(settingsQuery);
-  const initial = reminder ? new Date(reminder.remindAt) : null;
+  const initial = reminder
+    ? reminder.allDay
+      ? reminderDay(reminder.remindAt, reminder.timezone)
+      : new Date(reminder.remindAt)
+    : null;
+  const [allDay, setAllDay] = useState(reminder?.allDay ?? false);
   // Keep starts from tomorrow morning when there is no reminder yet.
   const [day, setDay] = useState<Date>(() =>
     startOfDay(initial ?? new Date(Date.now() + 86_400_000)),
   );
   const [clock, setClock] = useState<string>(() =>
-    initial ? hhmm(initial) : (settings?.reminderMorning ?? '08:00'),
+    initial && !reminder?.allDay ? hhmm(initial) : (settings?.reminderMorning ?? '08:00'),
   );
   const [customTime, setCustomTime] = useState(false);
   const [rrule, setRrule] = useState(() => {
@@ -243,11 +253,20 @@ function ReminderPick({
   const [customRule, setCustomRule] = useState(
     () => parseCustomRule(reminder?.rrule ?? '') ?? { freq: 'WEEKLY' as CustomFreq, interval: 2 },
   );
+  // A rule can say more than the two fields here do (days of the week, an end):
+  // it stays as it is until one of them changes.
+  const [keptRule, setKeptRule] = useState(() => (rrule === 'CUSTOM' ? reminder?.rrule : null));
+  const editCustomRule = (change: Partial<typeof customRule>) => {
+    setKeptRule(null);
+    setCustomRule((c) => ({ ...c, ...change }));
+  };
   const [open, setOpen] = useState<Dropdown>(null);
   const toggle = (d: Dropdown) => setOpen((o) => (o === d ? null : d));
 
   const effectiveRule =
-    rrule === 'CUSTOM' ? `FREQ=${customRule.freq};INTERVAL=${customRule.interval}` : rrule;
+    rrule === 'CUSTOM'
+      ? (keptRule ?? `FREQ=${customRule.freq};INTERVAL=${customRule.interval}`)
+      : rrule;
   const dateLabel = new Intl.DateTimeFormat(i18n.language, {
     day: 'numeric',
     month: 'short',
@@ -296,7 +315,13 @@ function ReminderPick({
         <PickField
           label={t('addTime')}
           optionsLabel={t('timeOptions')}
-          value={customTime ? '' : formatClockTime(at(day, clock).toISOString(), i18n.language)}
+          value={
+            allDay
+              ? t('slotAllDay')
+              : customTime
+                ? ''
+                : formatClockTime(at(day, clock).toISOString(), i18n.language)
+          }
           open={open === 'time'}
           onToggle={() => toggle('time')}
           field={
@@ -318,14 +343,24 @@ function ReminderPick({
               value={formatClockTime(at(day, s.time).toISOString(), i18n.language)}
               onClick={() => {
                 setClock(s.time);
+                setAllDay(false);
                 setCustomTime(false);
                 setOpen(null);
               }}
             />
           ))}
           <DropdownRow
+            label={t('slotAllDay')}
+            onClick={() => {
+              setAllDay(true);
+              setCustomTime(false);
+              setOpen(null);
+            }}
+          />
+          <DropdownRow
             label={t('slotCustom')}
             onClick={() => {
+              setAllDay(false);
               setCustomTime(true);
               setOpen(null);
             }}
@@ -358,10 +393,9 @@ function ReminderPick({
               value={customRule.interval}
               aria-label={t('repeatInterval')}
               onChange={(e) =>
-                setCustomRule((c) => ({
-                  ...c,
+                editCustomRule({
                   interval: Math.max(1, Math.min(999, Number(e.target.value) || 1)),
-                }))
+                })
               }
               className="w-14 border-(--k-label-field-rule) border-b bg-transparent text-[13px] outline-none"
             />
@@ -374,7 +408,7 @@ function ReminderPick({
               label={t('repeatUnit')}
               size="md"
               className="flex-1"
-              onChange={(freq) => setCustomRule((c) => ({ ...c, freq }))}
+              onChange={(freq) => editCustomRule({ freq })}
             />
           </div>
         )}
@@ -384,8 +418,8 @@ function ReminderPick({
         <button
           type="button"
           onClick={() => {
-            const date = at(day, clock);
-            if (!Number.isNaN(date.getTime())) onSave(date, effectiveRule);
+            const date = at(day, allDay ? ALL_DAY_TIME : clock);
+            if (!Number.isNaN(date.getTime())) onSave(date, effectiveRule, allDay);
           }}
           className="rounded-[4px] px-6 py-2 font-display font-medium text-(--k-close-text) text-sm leading-5 tracking-[0.25px] outline-none hover:bg-(--k-close-hover) focus-visible:bg-(--k-close-hover)"
         >

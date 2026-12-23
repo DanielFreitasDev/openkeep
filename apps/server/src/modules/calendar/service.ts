@@ -4,7 +4,7 @@ import type { Db } from '../../db/client.js';
 import { noteMembers, notes } from '../../db/schema/notes.js';
 import { reminders } from '../../db/schema/reminders.js';
 import { userSettings } from '../../db/schema/settings.js';
-import { occurrencesBetween } from '../../lib/recurrence.js';
+import { dayIn, occurrencesBetween } from '../../lib/recurrence.js';
 import type { IcsEvent } from './ics.js';
 import { buildCalendar } from './ics.js';
 
@@ -91,6 +91,7 @@ export async function buildCalendarFeed(
       noteId: reminders.noteId,
       remindAt: reminders.remindAt,
       snoozedUntil: reminders.snoozedUntil,
+      allDay: reminders.allDay,
       rrule: reminders.rrule,
       dtstart: reminders.dtstart,
       timezone: reminders.timezone,
@@ -127,13 +128,19 @@ export async function buildCalendarFeed(
       url: new URL(`/?note=${row.noteId}`, appUrl).toString(),
       stamp: row.updatedAt,
     };
+    const add = (start: Date, allDay = row.allDay) =>
+      events.push({
+        ...base,
+        uid: uidFor(row.noteId, start),
+        start,
+        ...(allDay ? { day: dayIn(start, row.timezone) } : {}),
+      });
 
     if (row.rrule === null) {
       // A snoozed one-shot shows where it will actually fire.
       const start = row.snoozedUntil ?? row.remindAt;
-      if (start >= from && start <= to) {
-        events.push({ ...base, uid: uidFor(row.noteId, start), start });
-      }
+      // Put off to an hour, it is no longer for the whole day.
+      if (start >= from && start <= to) add(start, row.allDay && row.snoozedUntil === null);
       continue;
     }
 
@@ -151,9 +158,7 @@ export async function buildCalendarFeed(
       // A rule the expander rejects must not take the whole feed down with it.
       occurrences = [];
     }
-    for (const start of occurrences) {
-      events.push({ ...base, uid: uidFor(row.noteId, start), start });
-    }
+    for (const start of occurrences) add(start);
   }
 
   events.sort((a, b) => a.start.getTime() - b.start.getTime());
