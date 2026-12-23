@@ -1,6 +1,7 @@
 package dev.openkeep.android
 
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.work.WorkManager
 import java.io.File
 import org.json.JSONObject
 import org.junit.Assume.assumeTrue
@@ -12,6 +13,8 @@ import org.junit.Assume.assumeTrue
 internal fun login(index: Int = 2, fresh: Boolean = false): Account {
     assumeTrue(InstrumentationRegistry.getArguments().getString("lab") == "true")
     val context = InstrumentationRegistry.getInstrumentation().targetContext
+    // The app would sync in the middle of a test that has yet to do so itself.
+    WorkManager.getInstance(context).cancelAllWork().result.get()
     val data = JSONObject(File(context.filesDir, "account$index.json").readText())
     val email = data.getString("email")
     val server = "http://127.0.0.1:18760"

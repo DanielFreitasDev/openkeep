@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:id="@+id/drawing_undo" android:icon="@drawable/editor_undo"
+        android:title="@string/ed_undo" app:iconTint="?attr/colorOnSurfaceVariant"
+        app:showAsAction="always" />
+    <item android:id="@+id/drawing_redo" android:icon="@drawable/editor_redo"
+        android:title="@string/ed_redo" app:iconTint="?attr/colorOnSurfaceVariant"
+        app:showAsAction="always" />
+    <item android:id="@+id/drawing_grid" android:title="@string/grid_show" />
+    <item android:id="@+id/drawing_words" android:title="@string/ed_ocr" />
+    <item android:id="@+id/drawing_copy" android:title="@android:string/copy" />
+    <item android:id="@+id/drawing_send" android:title="@string/share" />
+    <item android:id="@+id/drawing_delete" android:title="@string/delete" />
+</menu>

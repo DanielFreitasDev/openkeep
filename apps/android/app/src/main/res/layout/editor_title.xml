@@ -1,0 +1,35 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="20dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="6dp">
+
+    <dev.openkeep.android.EditorField
+        android:id="@+id/editor_title"
+        style="@style/EditorTitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:minHeight="48dp" />
+
+    <TextView
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:labelFor="@id/editor_title"
+        android:text="@string/ed_title" />
+
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/editor_list_menu"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="top"
+        android:layout_marginStart="10dp"
+        android:alpha="0.54"
+        android:background="@null"
+        android:contentDescription="@string/ed_list_options"
+        android:src="@drawable/editor_more"
+        android:visibility="gone"
+        app:tint="?attr/colorOnSurfaceVariant" />
+</LinearLayout>

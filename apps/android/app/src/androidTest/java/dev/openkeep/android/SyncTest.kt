@@ -1,6 +1,8 @@
 package dev.openkeep.android
 
 import android.graphics.Bitmap
+import android.graphics.Color
+import androidx.annotation.ColorInt
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.time.Instant
@@ -29,12 +31,24 @@ class SyncTest {
                 it.execSQL(
                     "INSERT INTO notes(id,value,dirty) VALUES('1','{\"id\":\"1\",\"title\":\"draft\"}',1)"
                 )
+                val old = obj("id" to "p", "kind" to "image", "createdAt" to "2026-12-01T10:00:00Z")
+                val note = obj("id" to "2", "attachments" to JSONArray().put(old))
+                it.execSQL("INSERT INTO notes(id,value) VALUES('2',?)", arrayOf("$note"))
+                val upload =
+                    obj("id" to "u", "note" to "2", "kind" to "attachments", "mime" to "image/png")
+                if (version > 1) it.execSQL("INSERT INTO uploads VALUES('u',?)", arrayOf("$upload"))
                 it.version = version
             }
             Store(c, key).use { db ->
-                assertTrue(db.uploads().isEmpty())
+                val pictures = db.notes().single { it.id == "2" }.rows("attachments")
+                assertEquals(
+                    "what waited still does, and shows by now",
+                    listOf("u", "p").takeLast(version),
+                    pictures.map { it.id },
+                )
+                assertEquals(version - 1, db.uploads().size)
                 assertTrue(db.labelChanges().isEmpty())
-                assertTrue(db.labelIds().isEmpty())
+                assertTrue(db.realIds().isEmpty())
                 val old = db.pending().single()
                 assertEquals("draft", old.local.getString("title"))
                 db.save(old.local.cloneNote().put("title", "edited"))
@@ -170,33 +184,148 @@ class SyncTest {
         a.db.save(fresh)
         a.sync()
         assertTrue(read().rows("items").single().getBoolean("checked"))
-        val picture = File(c.cacheDir, "sample.png")
-        picture.outputStream().use { output ->
-            Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
-                .apply { eraseColor(android.graphics.Color.YELLOW) }
-                .compress(Bitmap.CompressFormat.PNG, 100, output)
-        }
-        a.attach(n.id, picture, "attachments", "image/png")
-        a.attach(
-            n.id,
-            picture,
-            "drawings",
-            "image/png",
-            obj(
-                    "version" to 1,
-                    "width" to 96,
-                    "height" to 96,
-                    "background" to "none",
-                    "strokes" to JSONArray(),
-                )
-                .toString(),
-        )
-        a.attach(n.id, File(c.filesDir, "sample.m4a"), "audio", "audio/mp4")
+        a.attach(n.id, picture(), "attachments", "image/png")
+        a.attach(n.id, picture(), "drawings", "image/png", drawing().encode())
+        val sound = File(c.filesDir, "sample.m4a").copyTo(File(c.cacheDir, "sound"), true)
+        a.attach(n.id, sound, "audio", "audio/mp4")
+        assertFalse("the queue has taken the file itself", sound.exists())
+        fun kinds(note: JSONObject) = note.rows("attachments").map { it.getString("kind") }
+        val note = { a.db.notes().single { it.id == n.id } }
+        assertEquals("they show at once", listOf("audio", "drawing", "image"), kinds(note()))
+        assertTrue(read().rows("attachments").isEmpty())
         a.sync()
         val files = read().rows("attachments")
-        assertEquals(setOf("image", "drawing", "audio"), files.map { it.getString("kind") }.toSet())
+        assertEquals(setOf("image", "drawing", "audio"), kinds(read()).toSet())
         assertTrue(files.all { a.file(it.id).length() > 0 })
         assertTrue(a.db.uploads().isEmpty())
+        assertEquals("in the same order", listOf("audio", "drawing", "image"), kinds(note()))
+        discard(a, n.id)
+    }
+
+    /** A new file with a picture in one [color], which whoever gets it may take away. */
+    private fun picture(@ColorInt color: Int = Color.YELLOW) =
+        File.createTempFile("sample", ".png", c.cacheDir).also { file ->
+            file.outputStream().use { output ->
+                Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+                    .apply { eraseColor(color) }
+                    .compress(Bitmap.CompressFormat.PNG, 100, output)
+            }
+        }
+
+    /** A page with a line at each of these heights. */
+    private fun drawing(vararg lines: Float) =
+        DrawingPage(
+            96,
+            96,
+            lines.map { InkStroke(Tool.Pen, Color.BLACK, 4f, floatArrayOf(8f, it, 88f, it)) },
+        )
+
+    @Test
+    fun aDrawingGoesOutOnceAndKeepsItsIdHere(): Unit = runBlocking {
+        val a = login()
+        val note = newNote().put("title", "Drawn " + UUID.randomUUID().toString().take(8))
+        a.db.save(note)
+        fun keep(page: DrawingPage, of: String? = null) =
+            a.attach(note.id, picture(), "drawings", "image/png", page.encode(), of).id
+        fun here() = a.db.notes().single { it.id == note.id }.rows("attachments").single()
+        fun lines() = DrawingPage.decode(a.strokes(here())).strokes.map { it.points[1] }
+        val id = keep(drawing(10f))
+        assertEquals(id, keep(drawing(10f, 20f), of = id))
+        assertEquals("the server needs only the latest", 1, a.db.uploads().size)
+        assertEquals(id, here().id)
+        assertEquals(listOf(10f, 20f), lines())
+        a.sync()
+        assertEquals(id, here().id)
+        assertFalse(here().optBoolean("pending"))
+        // The server may know it by another id. Here nothing of that shows, not even right now.
+        keep(drawing(30f), of = id)
+        assertTrue(here().optBoolean("pending"))
+        assertEquals(listOf(30f), lines())
+        a.sync()
+        assertEquals(id, here().id)
+        val there = JSONObject(a.request("GET", "/api/attachments/$id/drawing"))
+        assertEquals(listOf(30f), DrawingPage.decode(there).strokes.map { it.points[1] })
+        a.detach(note.id, listOf(id))
+        a.sync()
+        assertThrows(ApiFailure::class.java) { a.request("GET", "/api/attachments/$id/drawing") }
+        assertTrue("nothing more to tell apart", id !in a.db.realIds())
+        discard(a, note.id)
+    }
+
+    @Test
+    fun whatIsRemovedWithoutAConnectionIsGoneAfterTheNextOne(): Unit = runBlocking {
+        val a = login()
+        val note = newNote().put("title", "Removed " + UUID.randomUUID().toString().take(8))
+        a.db.save(note)
+        val sent = a.attach(note.id, picture(), "attachments", "image/png").id
+        a.sync()
+        val unsent = a.attach(note.id, picture(), "attachments", "image/png").id
+        fun here() = a.db.notes().single { it.id == note.id }.rows("attachments").map { it.id }
+        fun there() =
+            JSONObject(a.request("GET", "/api/notes/" + note.id)).rows("attachments").map { it.id }
+        assertEquals(listOf(unsent, sent), here())
+        assertEquals(listOf(sent), there())
+        a.detach(note.id, listOf(sent, unsent))
+        assertTrue(here().isEmpty())
+        a.sync()
+        assertTrue(there().isEmpty())
+        assertTrue(here().isEmpty())
+        assertTrue(a.db.uploads().isEmpty())
+        discard(a, note.id)
+    }
+
+    @Test
+    fun picturesOfANoteGoBeforeItReachesTheTrash(): Unit = runBlocking {
+        val a = login()
+        val note = newNote().put("title", "Trashed " + UUID.randomUUID().toString().take(8))
+        a.db.save(note)
+        a.sync()
+        fun here() = a.db.notes().single { it.id == note.id }
+        a.attach(note.id, picture(), "attachments", "image/png")
+        a.db.save(here().put("trashedAt", Instant.now().toString()))
+        a.sync()
+        assertTrue(a.db.uploads().isEmpty())
+        val there = JSONObject(a.request("GET", "/api/notes/" + note.id))
+        assertFalse(there.isNull("trashedAt"))
+        assertEquals(1, there.rows("attachments").size)
+        // While it is in the trash, whatever comes in addition has to wait.
+        a.attach(note.id, picture(), "attachments", "image/png")
+        a.sync()
+        assertEquals(1, a.db.uploads().size)
+        a.db.save(here().put("trashedAt", JSONObject.NULL))
+        a.sync()
+        assertTrue(a.db.uploads().isEmpty())
+        assertEquals(2, here().rows("attachments").size)
+        discard(a, note.id)
+    }
+
+    @Test
+    fun checksEndUpAsTheyAreHereWhateverTheServerTakesAlong(): Unit = runBlocking {
+        val a = login()
+        fun item(text: String, indent: Int, checked: Boolean) =
+            obj(
+                "id" to UUID.randomUUID().toString(),
+                "text" to text,
+                "indent" to indent,
+                "checked" to checked,
+            )
+        val items = listOf(item("a", 0, true), item("b", 1, true), item("c", 1, true))
+        val note = newNote(true).put("title", "Checks").put("items", JSONArray(items))
+        a.db.save(note)
+        a.sync()
+        fun here() = a.db.notes().single { it.id == note.id }
+        fun there() =
+            JSONObject(a.request("GET", "/api/notes/" + note.id)).rows("items").joinToString("") {
+                it.getString("text") + if (it.checked) "x" else ""
+            }
+        assertEquals("axbxcx", there())
+        // Opening an item opens the one it lies under, but not the ones beside it.
+        val next = here()
+        Checklist(next.rows("items").toMutableList()).check(next.rows("items")[1].id, on = false)
+        a.db.save(next)
+        a.sync()
+        assertEquals("abcx", there())
+        discard(a, note.id)
     }
 
     @Test

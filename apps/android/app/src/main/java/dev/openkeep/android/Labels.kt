@@ -1,6 +1,7 @@
 package dev.openkeep.android
 
 import android.annotation.SuppressLint
+import android.graphics.Typeface
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -362,7 +363,7 @@ internal class LabelEditor(
                         init {
                             itemView
                                 .findViewById<TextView>(R.id.labels_name)
-                                .keepType(16f, italic = true)
+                                .keepType(16f, style = Typeface.ITALIC)
                         }
                     }
             }
@@ -490,7 +491,7 @@ internal class LabelPicker(
             text.text = if (makes) context.getString(offer, query()) else context.getString(offer)
             if (!makes) {
                 text.isSingleLine = false
-                text.keepType(16f, italic = true)
+                text.keepType(16f, style = Typeface.ITALIC)
                 if (offer != R.string.label_limit)
                     text.setTextColor(context.themeColor(androidx.appcompat.R.attr.colorError))
             }

@@ -9,9 +9,10 @@ import android.content.pm.PackageManager
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import android.graphics.drawable.Icon
-import android.net.Uri
 import android.os.Build
 import android.widget.RemoteViews
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import androidx.work.*
 import java.time.Instant
 import java.util.concurrent.TimeUnit
@@ -43,15 +44,14 @@ fun shortcuts(c: Context) {
         }
 }
 
+/** Opens the app at the note [id]. */
+internal fun noteIntent(c: Context, id: String): Intent =
+    Intent(c, MainActivity::class.java)
+        .setAction(Intent.ACTION_VIEW)
+        .setData("openkeep://note/$id".toUri())
+
 private fun openNote(c: Context, id: String): PendingIntent =
-    PendingIntent.getActivity(
-        c,
-        0,
-        Intent(c, MainActivity::class.java)
-            .setAction(Intent.ACTION_VIEW)
-            .setData(Uri.parse("openkeep://note/$id")),
-        flags,
-    )
+    PendingIntent.getActivity(c, 0, noteIntent(c, id), flags)
 
 /** When the note's reminder should ring, or null when it should not. */
 private fun JSONObject.alarm(): String? {
@@ -61,10 +61,9 @@ private fun JSONObject.alarm(): String? {
 }
 
 fun Account.updateAlarm(note: JSONObject) {
-    val prefs = context.getSharedPreferences(key, Context.MODE_PRIVATE)
     val stamp = "due-" + note.id
     val due = note.alarm()
-    if (prefs.getString(stamp, null) == due) return
+    if (memory.getString(stamp, null) == due) return
     val manager = WorkManager.getInstance(context)
     val job = "$key-$stamp"
     if (due == null) {
@@ -83,7 +82,7 @@ fun Account.updateAlarm(note: JSONObject) {
                 .build(),
         )
     }
-    prefs.edit().putString(stamp, due).apply()
+    memory.edit { putString(stamp, due) }
 }
 
 class ReminderWorker(c: Context, params: WorkerParameters) : Worker(c, params) {
@@ -132,7 +131,7 @@ class NotesWidget : AppWidgetProvider() {
         render(c, manager, ids)
 
     override fun onDeleted(c: Context, ids: IntArray) {
-        ids.forEach { Account.prefs(c).edit().remove("widget-$it").apply() }
+        Account.prefs(c).edit { for (id in ids) remove("widget-$id") }
     }
 
     companion object {

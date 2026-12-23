@@ -1,0 +1,3 @@
+<!-- An action in the app bar of an open note. -->
+<com.google.android.material.button.MaterialButton xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/EditorAction" />

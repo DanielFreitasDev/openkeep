@@ -1,0 +1,5 @@
+<!-- Behind the formats that the text at the caret has. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="?attr/colorSurfaceContainer" android:state_selected="true" />
+    <item android:color="@android:color/transparent" />
+</selector>

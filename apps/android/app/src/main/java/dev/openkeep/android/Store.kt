@@ -1,5 +1,6 @@
 package dev.openkeep.android
 
+import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
@@ -34,10 +35,22 @@ class Store(c: Context, key: String) : SQLiteOpenHelper(c, "notes-$key.db", null
             db.execSQL("CREATE TABLE uploads(id TEXT PRIMARY KEY,value TEXT NOT NULL)")
         if (oldVersion < 3) {
             db.execSQL("CREATE TABLE label_changes(id TEXT PRIMARY KEY, kind TEXT NOT NULL)")
-            // The server gives a label made here an id of its own. Here it keeps the first one.
-            db.execSQL("CREATE TABLE label_ids(mine TEXT PRIMARY KEY, real TEXT NOT NULL)")
+            // The server may give what was made here an id of its own. Here it keeps the first one.
+            db.execSQL("CREATE TABLE ids(mine TEXT PRIMARY KEY, real TEXT NOT NULL)")
+            // What the server has of a note's attachments, which edits to the note leave alone.
+            db.execSQL("ALTER TABLE notes ADD COLUMN media TEXT NOT NULL DEFAULT '[]'")
+            val notes =
+                db.rawQuery("SELECT value FROM notes", null).use {
+                    buildList { while (it.moveToNext()) add(JSONObject(it.getString(0))) }
+                }
+            for (note in notes) db.execSQL(
+                "UPDATE notes SET media=? WHERE id=?",
+                arrayOf(note.media(), note.id),
+            )
         }
     }
+
+    private fun JSONObject.media() = (optJSONArray("attachments") ?: JSONArray()).toString()
 
     private fun transaction(block: SQLiteDatabase.() -> Unit) =
         writableDatabase.run {
@@ -55,19 +68,69 @@ class Store(c: Context, key: String) : SQLiteOpenHelper(c, "notes-$key.db", null
             buildList { while (cursor.moveToNext()) add(JSONObject(cursor.getString(0))) }
         }
 
-    fun notes() = read("SELECT value FROM notes ORDER BY rowid DESC")
+    /** The notes, each with its attachments as they will be once the server has heard of it all. */
+    fun notes(): List<JSONObject> {
+        val rows = mutableListOf<Pair<String, String>>()
+        var waiting = emptyMap<String, List<JSONObject>>()
+        transaction {
+            rawQuery("SELECT value,media FROM notes ORDER BY rowid DESC", null).use {
+                while (it.moveToNext()) rows.add(it.getString(0) to it.getString(1))
+            }
+            waiting = uploads().groupBy { it.getString("note") }
+        }
+        return rows.map { (value, media) ->
+            val note = JSONObject(value)
+            val stored = JSONArray(media).entriesList()
+            note.put("attachments", JSONArray(attachments(stored, waiting[note.id].orEmpty())))
+        }
+    }
 
     fun labels() = read("SELECT value FROM labels")
 
-    fun uploads() = read("SELECT value FROM uploads")
+    /** What has yet to happen to the attachments on the server, in that order. */
+    fun uploads() = read("SELECT value FROM uploads ORDER BY rowid")
 
-    fun upload(data: JSONObject) =
-        writableDatabase.execSQL(
-            "INSERT INTO uploads VALUES(?,?)",
-            arrayOf(data.id, data.toString()),
-        )
+    /** Adds a change to an attachment, or has it say something else in the place that it has. */
+    fun upload(data: JSONObject) = transaction {
+        val row = ContentValues().apply { put("value", data.toString()) }
+        if (update("uploads", row, "id=?", arrayOf(data.id)) > 0) return@transaction
+        row.put("id", data.id)
+        insertOrThrow("uploads", null, row)
+    }
 
-    fun uploaded(id: String) = writableDatabase.delete("uploads", "id=?", arrayOf(id))
+    fun dropUpload(id: String) = writableDatabase.delete("uploads", "id=?", arrayOf(id))
+
+    /**
+     * The server has heard of [change]. That left it with the attachment [stored], if any, which it
+     * knows as [real].
+     */
+    fun uploaded(change: JSONObject, stored: JSONObject? = null, real: String? = null) {
+        transaction {
+            delete("uploads", "id=?", arrayOf(change.id))
+            if (stored != null && real != null && real != stored.id)
+                execSQL("INSERT OR REPLACE INTO ids VALUES(?,?)", arrayOf(stored.id, real))
+            val note = change.getString("note")
+            val media =
+                rawQuery("SELECT media FROM notes WHERE id=?", arrayOf(note)).use {
+                    if (it.moveToFirst()) JSONArray(it.getString(0)).entriesList() else emptyList()
+                }
+            val old = setOf(change.optString("replace"), stored?.id)
+            val next = JSONArray(media.filterNot { it.id in old } + listOfNotNull(stored))
+            execSQL("UPDATE notes SET media=? WHERE id=?", arrayOf(next.toString(), note))
+        }
+    }
+
+    fun isTrashed(id: String) =
+        read("SELECT value FROM notes WHERE id=?", id).any { !it.isNull("trashedAt") }
+
+    /** Whether the server may have yet to hear of the note [id] at all. */
+    fun isUnsent(id: String) =
+        readableDatabase
+            .rawQuery("SELECT base FROM notes WHERE id=? AND dirty=1", arrayOf(id))
+            .use {
+                it.moveToFirst() &&
+                    it.getString(0)?.let { base -> JSONObject(base).has("_creating") } != false
+            }
 
     fun pending() =
         readableDatabase
@@ -105,7 +168,10 @@ class Store(c: Context, key: String) : SQLiteOpenHelper(c, "notes-$key.db", null
         if (canonical == null)
             delete("notes", "id=? AND rev=?", arrayOf(id, change.revision.toString()))
         else {
-            execSQL("UPDATE notes SET base=? WHERE id=?", arrayOf(canonical.toString(), id))
+            execSQL(
+                "UPDATE notes SET base=?,media=? WHERE id=?",
+                arrayOf(canonical.toString(), canonical.media(), id),
+            )
             execSQL(
                 "UPDATE notes SET value=?,dirty=0 WHERE id=? AND rev=?",
                 arrayOf<Any>(canonical.toString(), id, change.revision),
@@ -125,8 +191,8 @@ class Store(c: Context, key: String) : SQLiteOpenHelper(c, "notes-$key.db", null
         if (removed != 1) throw ApiFailure(409)
         val canonical = conflict.remote.toString()
         execSQL(
-            "INSERT INTO notes(id,value,base) VALUES(?,?,?)",
-            arrayOf(change.local.id, canonical, canonical),
+            "INSERT INTO notes(id,value,base,media) VALUES(?,?,?,?)",
+            arrayOf(change.local.id, canonical, canonical, conflict.remote.media()),
         )
         execSQL(
             "INSERT INTO notes(id,value,rev,dirty) VALUES(?,?,1,1)",
@@ -212,8 +278,8 @@ class Store(c: Context, key: String) : SQLiteOpenHelper(c, "notes-$key.db", null
     internal fun labelSent(change: LabelChange, real: String? = null) = transaction {
         if (real != null)
             execSQL(
-                "INSERT OR REPLACE INTO label_ids VALUES(?,?)",
-                arrayOf(change.id, labelIds()[real] ?: real),
+                "INSERT OR REPLACE INTO ids VALUES(?,?)",
+                arrayOf(change.id, realIds()[real] ?: real),
             )
         val label = read("SELECT value FROM labels WHERE id=?", change.id).firstOrNull()
         val next =
@@ -233,9 +299,9 @@ class Store(c: Context, key: String) : SQLiteOpenHelper(c, "notes-$key.db", null
         else writableDatabase.delete("label_changes", "id=?", arrayOf(change.id))
     }
 
-    /** The ids the server knows the labels made here by. */
-    fun labelIds(): Map<String, String> =
-        readableDatabase.rawQuery("SELECT mine,real FROM label_ids", null).use {
+    /** The ids the server knows the labels and drawings by that were made here. */
+    fun realIds(): Map<String, String> =
+        readableDatabase.rawQuery("SELECT mine,real FROM ids", null).use {
             buildMap { while (it.moveToNext()) put(it.getString(0), it.getString(1)) }
         }
 
@@ -252,9 +318,10 @@ class Store(c: Context, key: String) : SQLiteOpenHelper(c, "notes-$key.db", null
                 label.put("name", changes.getValue(label.id).name)
             execSQL("INSERT INTO labels VALUES(?,?)", arrayOf(label.id, label.toString()))
         }
-        execSQL(
-            "DELETE FROM label_ids WHERE mine NOT IN (SELECT id FROM labels UNION SELECT id FROM label_changes)"
-        )
+        val kept = HashSet(changes.keys)
+        (labels + unsent + notes.flatMap { it.rows("attachments") }).mapTo(kept) { it.id }
+        for (waiting in uploads()) kept.addAll(listOf(waiting.id, waiting.optString("replace")))
+        for (mine in realIds().keys - kept) delete("ids", "mine=?", arrayOf(mine))
         delete("notes", "dirty=0", null)
         for (n in notes) {
             val value = n.toString()
@@ -262,6 +329,7 @@ class Store(c: Context, key: String) : SQLiteOpenHelper(c, "notes-$key.db", null
                 "INSERT OR IGNORE INTO notes(id,value,base) VALUES(?,?,?)",
                 arrayOf(n.id, value, value),
             )
+            execSQL("UPDATE notes SET media=? WHERE id=?", arrayOf(n.media(), n.id))
         }
     }
 }

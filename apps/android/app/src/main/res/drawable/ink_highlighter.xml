@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <!-- The cap takes the color of the ink. For white ink it is an outline around that. -->
+    <item android:id="@+id/ink_body">
+        <aapt:attr name="android:drawable">
+            <vector
+                android:width="24dp"
+                android:height="24dp"
+                android:viewportWidth="24"
+                android:viewportHeight="24">
+                <path
+                    android:fillColor="#757575"
+                    android:pathData="M10.225 9.464L16.018 15.257L10.019 21.257A2.013 2.013 0 0 1 7.173 21.257L4.226 18.31A2.013 2.013 0 0 1 4.226 15.463ZM5.308 17.27L8.295 20.258L7.199 21.354L6.563 22L0.754 22L4.212 18.366Z" />
+            </vector>
+        </aapt:attr>
+    </item>
+    <item android:id="@+id/ink_cap">
+        <aapt:attr name="android:drawable">
+            <vector
+                android:width="24dp"
+                android:height="24dp"
+                android:viewportWidth="24"
+                android:viewportHeight="24">
+                <path
+                    android:fillColor="#757575"
+                    android:pathData="M11.131 8.421L16.923 2.628A2.12 2.12 0 0 1 19.921 2.628L22.705 5.413A2.12 2.12 0 0 1 22.705 8.41L16.913 14.203Z" />
+            </vector>
+        </aapt:attr>
+    </item>
+    <item android:id="@+id/ink_inside">
+        <aapt:attr name="android:drawable">
+            <vector
+                android:width="24dp"
+                android:height="24dp"
+                android:viewportWidth="24"
+                android:viewportHeight="24">
+                <path
+                    android:fillColor="#FAFAFA"
+                    android:pathData="M12.687 8.421L17.715 3.392A1 1 0 0 1 19.13 3.392L21.942 6.204A1 1 0 0 1 21.942 7.619L16.913 12.647Z" />
+            </vector>
+        </aapt:attr>
+    </item>
+</layer-list>

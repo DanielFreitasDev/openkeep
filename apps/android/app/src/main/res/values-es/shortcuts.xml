@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The shortcuts of a keyboard, as Android's help page lists them, and what they say. -->
+    <string name="keys_title">Combinaciones de teclas</string>
+    <string name="keys_common">Acciones comunes</string>
+    <string name="keys_navigation">Navegación</string>
+    <string name="keys_application">Aplicación</string>
+    <string name="keys_actions">Acciones</string>
+    <string name="keys_editor">Editor</string>
+    <string name="keys_select_all">Seleccionar todo el texto</string>
+    <string name="keys_cut">Cortar</string>
+    <string name="keys_copy">Copiar</string>
+    <string name="keys_paste">Pegar</string>
+    <string name="keys_undo">Deshacer</string>
+    <string name="keys_redo">Rehacer</string>
+    <string name="keys_next_note">Ir a la nota siguiente</string>
+    <string name="keys_previous_note">Ir a la nota anterior</string>
+    <string name="keys_note_down">Mover la nota a la posición siguiente</string>
+    <string name="keys_note_up">Mover la nota a la posición anterior</string>
+    <string name="keys_next_item">Ir al elemento siguiente de la lista</string>
+    <string name="keys_previous_item">Ir al elemento anterior de la lista</string>
+    <string name="keys_item_down">Mover el elemento de la lista a la posición siguiente</string>
+    <string name="keys_item_up">Mover el elemento de la lista a la posición anterior</string>
+    <string name="keys_drawer">Mostrar u ocultar el panel lateral</string>
+    <string name="keys_new_note">Crear una nota</string>
+    <string name="keys_new_list">Crear una lista</string>
+    <string name="keys_help">Abrir la ayuda de combinaciones de teclas</string>
+    <string name="keys_search">Buscar notas</string>
+    <string name="keys_feedback">Enviar comentarios</string>
+    <string name="keys_archive">Archivar nota</string>
+    <string name="keys_trash">Mover nota a la papelera</string>
+    <string name="keys_pin">Fijar o dejar de fijar nota</string>
+    <string name="keys_open">Abrir nota</string>
+    <string name="keys_select">Seleccionar nota</string>
+    <string name="keys_layout">Cambiar entre vista de lista y cuadrícula</string>
+    <string name="keys_finish">Terminar de editar</string>
+    <string name="keys_find">Buscar en la nota</string>
+    <string name="keys_checkboxes">Mostrar u ocultar casillas</string>
+    <string name="keys_indent">Aumentar la sangría del elemento de la lista</string>
+    <string name="keys_dedent">Reducir la sangría del elemento de la lista</string>
+    <string name="keys_bold">Negrita</string>
+    <string name="keys_italic">Cursiva</string>
+    <string name="keys_underline">Subrayado</string>
+    <string name="focus_first">Estás en la primera nota: no hay ninguna antes</string>
+    <string name="focus_last">Estás en la última nota: no hay ninguna después</string>
+    <string name="move_first">La primera nota no se puede mover más arriba</string>
+    <string name="move_last">La última nota no se puede mover más abajo</string>
+    <string name="moved_down">Nota intercambiada con la siguiente</string>
+    <string name="moved_up">Nota intercambiada con la anterior</string>
+</resources>

@@ -1,0 +1,80 @@
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/editor_controls"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingTop="12dp"
+    android:paddingBottom="12dp">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/editor_add"
+        style="@style/EditorTool"
+        android:contentDescription="@string/ed_add"
+        android:tooltipText="@string/ed_add"
+        app:icon="@drawable/editor_add"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/editor_color"
+        style="@style/EditorTool"
+        android:contentDescription="@string/ed_color"
+        android:tooltipText="@string/ed_color"
+        app:icon="@drawable/editor_color"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toEndOf="@id/editor_add"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/editor_format"
+        style="@style/EditorTool"
+        android:contentDescription="@string/a11y_show_formatting"
+        android:tooltipText="@string/a11y_show_formatting"
+        app:icon="@drawable/editor_format"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toEndOf="@id/editor_color"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/editor_undo"
+        style="@style/EditorTool"
+        android:contentDescription="@string/ed_undo"
+        android:tooltipText="@string/ed_undo"
+        android:visibility="gone"
+        app:icon="@drawable/editor_undo"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/editor_redo"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/editor_redo"
+        style="@style/EditorTool"
+        android:contentDescription="@string/ed_redo"
+        android:tooltipText="@string/ed_redo"
+        android:visibility="gone"
+        app:icon="@drawable/editor_redo"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/editor_more"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Tells who touches the two before there is anything to undo. -->
+    <View
+        android:id="@+id/editor_steps"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="@id/editor_redo"
+        app:layout_constraintStart_toStartOf="@id/editor_undo"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/editor_more"
+        style="@style/EditorTool"
+        android:contentDescription="@string/a11y_action"
+        app:icon="@drawable/editor_more"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Small.Narrow" />
+</androidx.constraintlayout.widget.ConstraintLayout>

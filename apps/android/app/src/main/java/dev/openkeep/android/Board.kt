@@ -2,18 +2,17 @@ package dev.openkeep.android
 
 import android.content.SharedPreferences
 import android.content.res.Resources
+import android.net.Uri
 import android.os.Bundle
 import android.text.Html
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,7 +20,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -36,7 +34,8 @@ import org.json.JSONObject
 
 /**
  * The board: decides which notes are on screen and in what order, and hands them to [BoardView],
- * which draws them with the View classes Keep itself is made of.
+ * which draws them with the View classes Keep itself is made of. The open [note] lies over it, but
+ * under its drawer and "Edit labels". It is handed what opens those labels and other pages.
  */
 @Composable
 internal fun Board(
@@ -46,21 +45,22 @@ internal fun Board(
     selected: Set<String>,
     select: (Set<String>) -> Unit,
     open: (String) -> Unit,
-    create: (JSONObject, String?) -> Unit,
+    create: (JSONObject, String) -> Unit,
+    receive: (String, List<Uri>) -> Unit,
     save: (JSONObject) -> Unit,
-    mutate: (String) -> Unit,
     menu: (String) -> Unit,
     busy: Boolean,
     loading: Boolean,
     @StringRes status: Int,
     sync: () -> Unit,
-    archive: (JSONObject) -> Unit = {},
+    mutate: (String, List<JSONObject>) -> Unit = { _, _ -> },
     notices: Notices = remember { Notices() },
+    look: BoardContext = boardContext(),
+    stage: NoteStage = remember { NoteStage(look) },
+    note: @Composable (turn: (String) -> Unit) -> Unit = {},
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
-    val stage = LocalNoteStage.current
-    val dark = MaterialTheme.colorScheme.surface.luminance() < .5f
     val prefs = remember { Account.prefs(context) }
     val labels = book.labels
     var grid by remember { mutableStateOf(prefs.getBoolean("grid", true)) }
@@ -162,8 +162,6 @@ internal fun Board(
 
             override fun choose(ids: Set<String>) = select(ids)
 
-            override fun archive(note: JSONObject) = archive(note)
-
             override fun reorder(before: List<String>, after: List<String>): Boolean {
                 val moved = notes.reordered(before, after) ?: return false
                 moved.forEach(save)
@@ -210,10 +208,12 @@ internal fun Board(
                 val note = newNote(kind == "list")
                 if (label.isNotEmpty()) note.put("labelIds", JSONArray().put(label))
                 if (section == R.string.templates) note.put("isTemplate", true)
-                create(note, kind.takeUnless { it == "text" || it == "list" })
+                create(note, kind)
             }
 
-            override fun mutate(action: String) = mutate(action)
+            override fun create(text: String, pictures: List<Uri>) = receive(text, pictures)
+
+            override fun mutate(action: String, notes: List<JSONObject>) = mutate(action, notes)
 
             override fun menu(page: String) =
                 when (page) {
@@ -231,7 +231,7 @@ internal fun Board(
         BoardPage(
             greets = greets,
             account = account,
-            dark = dark,
+            dark = look.dark,
             place = place,
             title = names[label] ?: stringResource(section),
             rows = rows,
@@ -256,56 +256,51 @@ internal fun Board(
             busy = busy,
             loading = loading,
             expanded = expanded,
-            hidden = stage?.hidden,
+            hidden = stage.hidden,
             notices = notices,
             events = events,
         )
 
-    BackHandler(
-        labelling != null ||
-            expanded ||
-            searching ||
-            selected.isNotEmpty() ||
-            section != R.string.notes
-    ) {
+    BackHandler(expanded || searching || selected.isNotEmpty() || section != R.string.notes) {
         when {
-            labelling != null -> labelling = null
             expanded -> expanded = false
             selected.isNotEmpty() -> select(emptySet())
             searching -> leaveSearch()
             else -> go(BoardPlace(R.string.notes))
         }
     }
-    key(dark) {
-        val view = remember { BoardView(BoardContext(context, dark), page) }
-        AndroidView({ view }, Modifier.fillMaxSize()) {
-            Snapshot.withoutReadObservation { view.show(page) }
-        }
-        BackHandler(view.drawerOpen) { view.shut() }
-        DisposableEffect(stage, view) {
-            stage?.card = view::card
-            onDispose { stage?.card = { null } }
-        }
-        if (sorting)
-            DisposableEffect(view) {
-                var offer: SortOffer? = null
-                var over = false
-                // Closed along with a board that is being replaced, they are still wanted.
-                val gone = { if (!over) sorting = false }
-                // On a board made anew the button they hang from is yet to take its place.
-                view.doOnLayout {
-                    if (over) return@doOnLayout
-                    offer =
-                        SortOffer(view.context, view.orders, order, ascending, gone) { value, up ->
-                            prefs.edit { putInt("order", value).putBoolean("ascending", up) }
-                        }
-                }
-                onDispose {
-                    over = true
-                    offer?.close()
-                }
-            }
+    val view = remember { BoardView(look, page, stage) }
+    AndroidView({ view }, Modifier.fillMaxSize()) {
+        Snapshot.withoutReadObservation { view.show(page) }
     }
+    note(events::menu)
+    // Of those that would answer, the last one here does.
+    BackHandler(labelling != null) { labelling = null }
+    BackHandler(view.drawerOpen) { view.shut() }
+    DisposableEffect(view) {
+        val shortcuts = (activity as? MainActivity)?.shortcuts
+        shortcuts?.board = view::press
+        onDispose { shortcuts?.board = null }
+    }
+    if (sorting)
+        DisposableEffect(view) {
+            var offer: SortOffer? = null
+            var over = false
+            // Closed along with a board that is being replaced, they are still wanted.
+            val gone = { if (!over) sorting = false }
+            // On a board made anew the button they hang from is yet to take its place.
+            view.doOnLayout {
+                if (over) return@doOnLayout
+                offer =
+                    SortOffer(view.context, view.orders, order, ascending, gone) { value, up ->
+                        prefs.edit { putInt("order", value).putBoolean("ascending", up) }
+                    }
+            }
+            onDispose {
+                over = true
+                offer?.close()
+            }
+        }
 }
 
 /** Notes that share a heading, or that have none. */
@@ -368,7 +363,7 @@ internal fun List<JSONObject>.listed(
                 listOf(
                     BoardSection(
                         null,
-                        live.filter { it.reminder()?.optBoolean("done") == false }.sortedWith(byDue),
+                        live.filter { it.reminder()?.isComplete() == false }.sortedWith(byDue),
                     )
                 )
             R.string.labels -> {

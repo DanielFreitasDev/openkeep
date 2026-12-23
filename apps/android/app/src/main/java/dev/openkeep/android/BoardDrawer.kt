@@ -1,6 +1,5 @@
 package dev.openkeep.android
 
-import android.content.Intent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -10,7 +9,6 @@ import android.widget.TextView
 import androidx.annotation.DrawableRes
 import androidx.annotation.LayoutRes
 import androidx.annotation.StringRes
-import androidx.core.net.toUri
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
@@ -28,7 +26,8 @@ internal class DrawerRows(
     private val go: (BoardPlace) -> Unit,
     private val menu: (String) -> Unit,
     private val sync: () -> Unit,
-    private val leave: (Intent) -> Unit,
+    private val help: () -> Unit,
+    private val shortcuts: () -> Unit,
 ) : BaseAdapter() {
     private enum class Kind(@param:LayoutRes val layout: Int) {
         NAME(R.layout.drawer_name),
@@ -70,11 +69,9 @@ internal class DrawerRows(
             add(screen(R.string.archive, R.drawable.board_archive))
             add(screen(R.string.trash, R.drawable.board_delete))
             add(link(R.string.settings, R.drawable.board_settings) { menu("settings") })
-            add(
-                link(R.string.help_feedback, R.drawable.board_help) {
-                    leave(Intent(Intent.ACTION_VIEW, look.getString(R.string.help_url).toUri()))
-                }
-            )
+            add(link(R.string.help_feedback, R.drawable.board_help, help))
+            if (look.hasKeyboard)
+                add(link(R.string.keys_title, R.drawable.board_keyboard, shortcuts))
             add(Row(Kind.RULE))
             add(Row(Kind.EXTRAS))
             add(screen(R.string.templates, R.drawable.board_templates))

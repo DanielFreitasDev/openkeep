@@ -43,6 +43,8 @@ internal fun JSONObject.hasFilter(filter: String): Boolean {
         filter == "is:list" -> optString("type") == "list"
         filter == "has:link" -> optBoolean("hasLinks")
         filter.startsWith("color:") -> optString("color") == value
+        filter == "has:image" ->
+            rows("attachments").any { it.optString("kind") == value || it.photo != null }
         filter.startsWith("has:") -> rows("attachments").any { it.optString("kind") == value }
         filter.startsWith("label:") -> value in ids()
         filter.startsWith("person:") -> rows("collaborators").any { it.optString("email") == value }

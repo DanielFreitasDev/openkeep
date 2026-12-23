@@ -5,14 +5,7 @@ import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.unit.dp
-import androidx.core.graphics.PathParser as Paths
+import androidx.core.graphics.PathParser
 import androidx.core.graphics.withTranslation
 
 // The nine ORIGINAL background illustrations shared with the Web client
@@ -79,28 +72,11 @@ private val drawings =
             ),
     )
 
-internal val BackgroundArt: Map<String, ImageVector> by lazy {
-    drawings.mapValues { (name, strokes) ->
-        ImageVector.Builder(name, 64.dp, 64.dp, 64f, 64f)
-            .apply {
-                for ((d, width) in strokes) addPath(
-                    PathParser().parsePathString(d).toNodes(),
-                    fill = null,
-                    stroke = SolidColor(Color.Black),
-                    strokeLineWidth = width,
-                    strokeLineCap = StrokeCap.Round,
-                    strokeLineJoin = StrokeJoin.Round,
-                )
-            }
-            .build()
-    }
-}
-
 /** The same art behind a card: [size] px square, [gap] px from the bottom end corner. */
 internal class ArtDrawable(name: String, color: Int, private val size: Int, private val gap: Int) :
     Drawable() {
     private val strokes =
-        drawings.getValue(name).map { (d, width) -> Paths.createPathFromPathData(d) to width }
+        drawings.getValue(name).map { (d, width) -> PathParser.createPathFromPathData(d) to width }
     private val paint =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.color = color

@@ -1,0 +1,20 @@
+<!-- A picture of a card. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <dev.openkeep.android.PictureView
+        android:id="@+id/picture"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Shows while the picture is on its way to the server, and for a moment after that. -->
+    <ImageView
+        android:id="@+id/picture_state"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end|bottom"
+        android:importantForAccessibility="no"
+        android:padding="2dp"
+        android:visibility="gone" />
+</FrameLayout>

@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.util.AttributeSet
 import android.util.TypedValue
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -24,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.animation.doOnEnd
 import androidx.core.content.edit
 import androidx.core.graphics.Insets
+import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.children
 import androidx.core.view.doOnPreDraw
@@ -50,7 +52,11 @@ import java.util.concurrent.TimeUnit
  * the way Keep's screens do: once the drawer is shut, with a short slide for some of them.
  */
 @SuppressLint("ViewConstructor")
-internal class BoardView(private val look: BoardContext, first: BoardPage) : DrawerLayout(look) {
+internal class BoardView(
+    private val look: BoardContext,
+    first: BoardPage,
+    private val stage: NoteStage = NoteStage(look),
+) : DrawerLayout(look) {
     private var page = first
 
     /** The section chosen in the drawer, shown as soon as the drawer is shut. */
@@ -63,7 +69,7 @@ internal class BoardView(private val look: BoardContext, first: BoardPage) : Dra
     private val panes = FrameLayout(look)
     private val drawer =
         LayoutInflater.from(look).inflate(R.layout.board_drawer, this, false) as NavigationView
-    private val rows = DrawerRows(look, ::head, ::turn, ::sync, ::leave)
+    private val rows = DrawerRows(look, ::head, ::turn, ::sync, ::help, ::listShortcuts)
     private var pane: BoardPane
     private var editor: LabelEditor? = null
 
@@ -71,6 +77,9 @@ internal class BoardView(private val look: BoardContext, first: BoardPage) : Dra
         id = R.id.board
         addView(content, LayoutParams(MATCH_PARENT, MATCH_PARENT))
         content.addView(panes)
+        content.addView(stage)
+        stage.board = panes
+        stage.card = ::card
         addView(drawer)
         pane = build()
         panes.addView(pane.root)
@@ -107,8 +116,8 @@ internal class BoardView(private val look: BoardContext, first: BoardPage) : Dra
         // The library's view keeps the insets to itself; the list and the veil need them.
         ViewCompat.setOnApplyWindowInsetsListener(drawer) { _, insets ->
             val edges = insets.edges
-            val start =
-                if (drawer.layoutDirection == LAYOUT_DIRECTION_RTL) edges.right else edges.left
+            val mirrored = drawer.layoutDirection == LAYOUT_DIRECTION_RTL
+            val start = if (mirrored) edges.right else edges.left
             drawer.updatePaddingRelative(start = start)
             list.updatePadding(top = edges.top, bottom = gap + edges.bottom)
             insets
@@ -120,7 +129,7 @@ internal class BoardView(private val look: BoardContext, first: BoardPage) : Dra
         get() = pane.root.findViewById(R.id.board_order)
 
     /** The card of note [id], when it is on screen. */
-    fun card(id: String) = pane.card(id)
+    private fun card(id: String) = pane.card(id)
 
     fun shut() = closeDrawer(drawer)
 
@@ -134,10 +143,71 @@ internal class BoardView(private val look: BoardContext, first: BoardPage) : Dra
         page.events.retry()
     }
 
-    private fun leave(to: Intent) {
+    private fun help() {
         shut()
-        // Nothing on the device may be able to open the help page.
-        runCatching { look.startActivity(to) }
+        postDelayed(look::openHelp, 250)
+    }
+
+    private fun listShortcuts() {
+        shut()
+        page.events.menu("shortcuts")
+    }
+
+    /** Carries out the shortcut a keyboard sent, if it is one the board has a use for. */
+    fun press(event: KeyEvent): Boolean {
+        if (editor != null) return false
+        val ctrl = event.isCtrlPressed
+        val alone = look.lettersAct
+        val shift = event.isShiftPressed
+        val chosen = page.chosen
+        when (event.keyCode) {
+            KeyEvent.KEYCODE_M ->
+                when {
+                    !ctrl -> return false
+                    isDrawerOpen(drawer) -> shut()
+                    else -> openDrawer(drawer)
+                }
+            KeyEvent.KEYCODE_2 -> if (shift && (ctrl || alone)) help() else return false
+            KeyEvent.KEYCODE_SLASH ->
+                when {
+                    !ctrl && !alone -> return false
+                    shift -> page.events.menu("shortcuts")
+                    page.searching -> pane.writeQuery()
+                    else -> page.events.search(true)
+                }
+            KeyEvent.KEYCODE_N -> return ctrl && create("text")
+            KeyEvent.KEYCODE_C -> return alone && create("text")
+            KeyEvent.KEYCODE_L -> return (ctrl || alone) && create("list")
+            KeyEvent.KEYCODE_G -> if (ctrl) page.events.switchLayout() else return false
+            KeyEvent.KEYCODE_J,
+            KeyEvent.KEYCODE_K -> {
+                val back = event.keyCode == KeyEvent.KEYCODE_K
+                return (ctrl || alone) && if (shift) pane.shift(back) else pane.step(back)
+            }
+            KeyEvent.KEYCODE_D -> {
+                if (!ctrl && !alone || chosen.isEmpty()) return false
+                page.events.menu(if (page.place.trash) "purge" else "confirmTrash")
+            }
+            KeyEvent.KEYCODE_E -> if (ctrl || alone) change("archive") else return false
+            KeyEvent.KEYCODE_F ->
+                if (!ctrl && (alone || event.isAltPressed)) change("pin") else return false
+            KeyEvent.KEYCODE_Z -> return ctrl && !shift && page.notices.undo()
+            else -> return false
+        }
+        return true
+    }
+
+    private fun create(kind: String): Boolean {
+        if (!page.creates) return false
+        page.events.expand(false)
+        page.events.create(kind)
+        return true
+    }
+
+    /** Does [action] to the chosen notes, or else to the one whose card has the focus. */
+    private fun change(action: String) {
+        val notes = page.chosen.ifEmpty { listOfNotNull(pane.focused) }
+        if (notes.isNotEmpty() && !page.place.trash) page.events.mutate(action, notes)
     }
 
     fun show(new: BoardPage) {
@@ -158,9 +228,7 @@ internal class BoardView(private val look: BoardContext, first: BoardPage) : Dra
         panes.removeView(old)
     }
 
-    /**
-     * Brings "Edit labels" in or out. Like Keep's it lies under the drawer, which may be closing.
-     */
+    /** Brings "Edit labels" in or out. As in Keep it is under the drawer, which may be closing. */
     private fun showEditor(slides: Boolean) {
         val memory = page.labelling
         val open = editor
@@ -175,7 +243,7 @@ internal class BoardView(private val look: BoardContext, first: BoardPage) : Dra
             editor = null
             content.slideOut(open.root)
         } else open?.show()
-        panes.importantForAccessibility =
+        for (view in listOf(panes, stage)) view.importantForAccessibility =
             if (memory == null) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
             else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
     }
@@ -197,9 +265,7 @@ internal class BoardView(private val look: BoardContext, first: BoardPage) : Dra
         get() = section == R.string.archive || section == R.string.labels
 }
 
-/**
- * Notes: a search bar floats over the list and grows into the search field or the selection bar.
- */
+/** Notes: a search bar over the list, which grows into the search field or the selection bar. */
 internal class HomePane(
     context: BoardContext,
     parent: ViewGroup,
@@ -234,8 +300,8 @@ internal class HomePane(
             ColorStateList.valueOf(context.themeColor(colorSurfaceContainerHighest))
         )
         bar.setBackgroundColor(context.themeColor(colorSurfaceContainer))
-        search.backgroundTintList =
-            ColorStateList.valueOf(context.themeColor(colorSurfaceContainer))
+        val fill = context.themeColor(colorSurfaceContainer)
+        search.backgroundTintList = ColorStateList.valueOf(fill)
         if (greeting) greet() else searchBar.centerView = null
         start()
     }
@@ -254,9 +320,7 @@ internal class HomePane(
         root.doOnPreDraw { searchBar.post(searchBar::startOnLoadAnimation) }
     }
 
-    /**
-     * From the first selection on this also hides the darker color of a bar that notes are under.
-     */
+    /** From the first selection on this also hides the darker color of a bar over notes. */
     private fun tint(color: Int) {
         bar.backgroundTintList = ColorStateList.valueOf(context.themeColor(color))
     }
@@ -436,4 +500,11 @@ internal fun TextView.wearName(look: Context) {
     keepType(20f, display = true)
     setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20f)
     if (look is BoardContext) setTextColor(look.lockupColor)
+}
+
+/** Opens the pages that tell how to use OpenKeep. */
+internal fun Context.openHelp() {
+    val page = Intent(Intent.ACTION_VIEW, getString(R.string.help_url).toUri())
+    // Nothing on the device may be able to.
+    runCatching { startActivity(page) }
 }

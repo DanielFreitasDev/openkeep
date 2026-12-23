@@ -7,9 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.PlatformTextStyle
@@ -18,7 +16,6 @@ import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.toColorInt
@@ -190,7 +187,7 @@ internal fun fixedColors(dark: Boolean): ColorScheme =
         )
 
 val colors = "default coral peach sand mint sage fog storm dusk blossom clay chalk".split(" ")
-/** Background themes in the reference's order; the artwork is OpenKeep's own (BackgroundArt). */
+/** Keep's backgrounds in its order. The drawings themselves are OpenKeep's own. */
 val art =
     listOf(
         "none",
@@ -205,54 +202,43 @@ val art =
         "celebration",
     )
 
-/** The Web client's palette tints for background thumbnails (light, dark). */
-internal val artThumb =
+/** What Keep fills a note with that has one of its backgrounds, by day and by night. */
+private val artPalette =
     mapOf(
-        "groceries" to (0xffe3f0d4 to 0xff2f3b2a),
-        "food" to (0xfffbe0d6 to 0xff3f2e2a),
-        "music" to (0xffdbe6ee to 0xff2b343c),
-        "recipes" to (0xfffcd9c2 to 0xff40301f),
-        "notes" to (0xfffdf0c2 to 0xff3d3622),
-        "places" to (0xffdcead0 to 0xff2c3a28),
-        "travel" to (0xffcfe9f6 to 0xff243644),
-        "video" to (0xfffde2c3 to 0xff40321f),
-        "celebration" to (0xfffcd2cd to 0xff432a28),
+        "groceries" to (0xfff8f2e1 to 0xff364b6d),
+        "food" to (0xffffe8df to 0xff3a5c63),
+        "music" to (0xffb9d6ec to 0xff383838),
+        "travel" to (0xffbddff2 to 0xff103259),
+        "recipes" to (0xffffcdb2 to 0xff511c22),
+        "notes" to (0xffffe498 to 0xff382c63),
+        "places" to (0xfff9f1ed to 0xff583a4f),
+        "video" to (0xffffe1b4 to 0xff424459),
+        "celebration" to (0xffff756b to 0xff382d50),
     )
 
-/** Sheet fill on the reference: the note's color, or surface at tonal elevation 1 (5 % tint). */
-@Composable
-internal fun sheetColor(note: JSONObject?): Color =
-    if (note != null && note.optString("color", "default") != "default") noteColor(note)
-    else MaterialTheme.colorScheme.surfaceContainerLow // Material 3's modal sheet, as in Keep
+/** The fill that comes with a background, or null for none. */
+internal fun artTint(name: String, dark: Boolean): Int? =
+    artPalette[name]?.let { (day, night) -> (if (dark) night else day).toInt() }
+
+/** The color of the lines in a small picture of a background. */
+internal fun artInk(dark: Boolean): Int = (if (dark) 0xb3e8eaed else 0x9e202124).toInt()
 
 private val lightPalette =
     "ffffff faafa8 f39f76 fff8b8 e2f6d3 b4ddd3 d4e4ed aeccdc d3bfdb f6e2dd e9e3d4 efeff1".split(" ")
 private val darkPalette =
     "202124 77172e 692b17 7c4a03 264d3b 0c625d 256377 284255 472e5b 6c394f 4b443a 232427".split(" ")
 
-/** The fill of a note that has a color of its own, or null for the default one. */
-internal fun noteTint(note: JSONObject, dark: Boolean): Int? {
-    val index = colors.indexOf(note.optString("color"))
+/** The fill of a note in this color, or null for the default one. */
+internal fun noteTint(color: String, dark: Boolean): Int? {
+    val index = colors.indexOf(color)
     if (index <= 0) return null
     return ("#" + (if (dark) darkPalette else lightPalette)[index]).toColorInt()
 }
 
-@Composable
-fun noteColor(note: JSONObject): Color {
-    val surface = MaterialTheme.colorScheme.surface
-    return noteTint(note, dark = surface.luminance() <= .5f)?.let { Color(it) } ?: surface
-}
+/** The color of a note whose background hides it, or null when it shows or there is none. */
+internal fun JSONObject.hiddenColor(): String? =
+    optString("color").takeIf { colors.indexOf(it) > 0 && optString("background") in artPalette }
 
-@Composable
-fun Background(note: JSONObject) {
-    // Drawn like the Web client: the original line art, 80 dp, 4 dp from the bottom end.
-    val drawing = BackgroundArt[note.optString("background")] ?: return
-    Box(Modifier.fillMaxSize().padding(4.dp), contentAlignment = Alignment.BottomEnd) {
-        Icon(
-            drawing,
-            null,
-            Modifier.size(80.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .25f),
-        )
-    }
-}
+/** The fill of a note, or null for the usual one. Its background hides the color it has. */
+internal fun noteTint(note: JSONObject, dark: Boolean): Int? =
+    artTint(note.optString("background"), dark) ?: noteTint(note.optString("color"), dark)

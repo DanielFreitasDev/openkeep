@@ -31,7 +31,6 @@
     <string name="conflict">Cambios pendientes · comprueba el servidor</string>
     <string name="expired">Vuelve a iniciar sesión</string>
     <string name="sync">Sincronizar</string>
-    <string name="palette">Opciones de fondo</string>
     <string name="delete">Eliminar</string>
     <string name="purge">Eliminar definitivamente</string>
     <string name="purge_this">¿Eliminar esta nota definitivamente?</string>
@@ -39,7 +38,6 @@
     <string name="copy">Crear una copia</string>
     <string name="share">Enviar</string>
     <string name="send_note">Enviar nota</string>
-    <string name="collab">Colaboradores</string>
     <string name="history">Historial de versiones</string>
     <string name="cancel">Cancelar</string>
     <string name="save">Guardar</string>
@@ -77,8 +75,6 @@
     <string name="yearly">Cada año</string>
     <string name="snooze_hour">Posponer una hora</string>
     <string name="copy_url">Copiar URL</string>
-    <string name="hide_preview">Ocultar vista previa en este dispositivo</string>
-    <string name="copy_image">Copiar imagen</string>
     <string name="quick_text">Crear notas de texto de forma predeterminada</string>
     <string name="quick_text_hint">Mantén pulsado para crear otros tipos de notas.</string>
     <string name="edit_labels">Editar</string>
@@ -205,7 +201,6 @@
     <string name="a11y_navigate_up">Navegar hacia arriba</string>
     <string name="a11y_action">Acción</string>
     <string name="a11y_show_formatting">Mostrar controles de formato</string>
-    <string name="a11y_hide_formatting">Ocultar controles de formato</string>
     <string name="color_swatch">Color %s</string>
     <plurals name="notes_archived">
         <item quantity="one">Nota archivada</item>
@@ -305,6 +300,7 @@
     <string name="theme_help">Para cambiar el tema del widget y las notificaciones de OpenKeep, gestiona los <a href="https://support.google.com/android/answer/9730472">ajustes de pantalla</a> de Android.</string>
     <string name="settings_by_title">Ordenar notas por título</string>
     <string name="label_limit">Has alcanzado el límite de etiquetas. Elimina una para añadir otra.</string>
+    <string name="label_view">Ver</string>
     <string name="label_blank">Introduce un nombre de etiqueta</string>
     <string name="label_long">Introduce un nombre de etiqueta más corto</string>
     <string name="label_exists">La etiqueta ya existe</string>

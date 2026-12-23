@@ -1,0 +1,88 @@
+<!-- "Find in note": takes the place of the bar at the bottom. -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/editor_find"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom"
+    android:background="@drawable/editor_find"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp"
+    android:visibility="gone">
+
+    <View
+        android:id="@+id/editor_find_box"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginStart="16dp"
+        android:background="@drawable/editor_find_box"
+        app:layout_constraintBottom_toBottomOf="@id/editor_find_up"
+        app:layout_constraintEnd_toStartOf="@id/editor_find_up"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@id/editor_find_up" />
+
+    <ImageView
+        android:id="@+id/editor_find_icon"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/board_search"
+        app:layout_constraintBottom_toBottomOf="@id/editor_find_box"
+        app:layout_constraintStart_toStartOf="@id/editor_find_box"
+        app:layout_constraintTop_toTopOf="@id/editor_find_box"
+        app:tint="?android:attr/textColorSecondary" />
+
+    <com.google.android.material.textfield.TextInputEditText
+        android:id="@+id/editor_find_text"
+        style="@style/EditorFindText"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="4dp"
+        android:ellipsize="end"
+        android:gravity="center_vertical"
+        android:hint="@string/search_note"
+        android:imeOptions="actionSearch"
+        android:importantForAutofill="no"
+        android:includeFontPadding="false"
+        android:inputType="text"
+        android:maxLines="1"
+        android:scrollbars="none"
+        app:layout_constraintBottom_toBottomOf="@id/editor_find_box"
+        app:layout_constraintEnd_toEndOf="@id/editor_find_box"
+        app:layout_constraintStart_toEndOf="@id/editor_find_icon"
+        app:layout_constraintTop_toTopOf="@id/editor_find_box" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/editor_find_up"
+        style="@style/EditorFindStep"
+        android:layout_marginStart="12dp"
+        android:contentDescription="@string/ed_find_up"
+        android:tooltipText="@string/ed_find_up"
+        app:icon="@drawable/editor_step_up"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/editor_find_down"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/editor_find_down"
+        style="@style/EditorFindStep"
+        android:contentDescription="@string/ed_find_down"
+        android:tooltipText="@string/ed_find_down"
+        app:icon="@drawable/editor_step_down"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/editor_find_close"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/editor_find_close"
+        style="@style/EditorFindClose"
+        android:layout_marginEnd="16dp"
+        android:contentDescription="@string/ed_close"
+        android:tooltipText="@string/ed_close"
+        app:icon="@drawable/board_close"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+</androidx.constraintlayout.widget.ConstraintLayout>

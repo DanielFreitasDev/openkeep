@@ -1,0 +1,102 @@
+<!-- The looks of an open note: Material's own button styles in the sizes and colors of Keep's. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- In the bar at the bottom. -->
+    <style name="EditorTool" parent="Widget.Material3Expressive.Button.IconButton.Filled">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="backgroundTint">?attr/colorSurfaceContainer</item>
+        <item name="iconTint">@color/editor_ink</item>
+    </style>
+    <!-- In the app bar. -->
+    <style name="EditorAction" parent="EditorTool">
+        <item name="materialSizeOverlay">@style/SizeOverlay.Material3Expressive.Button.IconButton.Small.Square</item>
+    </style>
+    <style name="EditorFormat" parent="Widget.Material3Expressive.Button.IconButton">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="backgroundTint">@color/editor_format</item>
+        <item name="iconSize">24dp</item>
+        <item name="iconTint">?attr/colorOnSurfaceVariant</item>
+        <item name="materialSizeOverlay">@style/SizeOverlay.Material3Expressive.Button.IconButton.Small.Square</item>
+    </style>
+    <style name="EditorHeading" parent="EditorFormat">
+        <item name="iconGravity">textStart</item>
+        <item name="iconPadding">0dp</item>
+        <item name="iconSize">28dp</item>
+    </style>
+    <style name="EditorFindStep" parent="EditorTool">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="iconTint">?attr/colorOnSurfaceVariant</item>
+    </style>
+    <style name="EditorFindClose" parent="EditorFindStep">
+        <item name="backgroundTint">?android:attr/colorBackground</item>
+        <item name="iconTint">?android:attr/textColorSecondary</item>
+    </style>
+    <style name="EditorFindText" parent="Widget.Material3.TextInputEditText.OutlinedBox">
+        <item name="android:background">@null</item>
+        <item name="android:paddingStart">0dp</item>
+    </style>
+    <!-- The bar at the bottom. Its controls keep their own distance from its edges. -->
+    <style name="EditorTools" parent="Widget.Material3.DockedToolbar">
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+    </style>
+    <style name="EditorTileButton" parent="">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_gravity">center_vertical</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:scaleType">center</item>
+    </style>
+    <style name="EditorLinksButton" parent="Widget.Material3.Button.TextButton">
+        <item name="android:layout_below">@id/editor_links</item>
+        <item name="android:layout_marginBottom">4dp</item>
+        <item name="android:gravity">start</item>
+        <item name="android:visibility">gone</item>
+    </style>
+    <!-- On the sheets of an open note. -->
+    <style name="SheetHeading" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:accessibilityHeading" tools:targetApi="28">true</item>
+        <item name="android:textAppearance">?attr/textAppearanceTitleMedium</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+    <style name="SheetBackground" parent="">
+        <item name="android:layout_width">64dp</item>
+        <item name="android:layout_height">64dp</item>
+        <item name="android:layout_marginStart">4dp</item>
+        <item name="android:layout_marginTop">2dp</item>
+        <item name="android:layout_marginEnd">4dp</item>
+        <item name="android:layout_marginBottom">2dp</item>
+    </style>
+    <!-- What can be written in. -->
+    <style name="EditorText" parent="">
+        <item name="android:allowUndo">false</item>
+        <item name="android:autoLink">all</item>
+        <item name="android:background">@null</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:handwritingBoundsOffsetBottom" tools:targetApi="35">16dp</item>
+        <item name="android:handwritingBoundsOffsetTop" tools:targetApi="35">16dp</item>
+        <item name="android:imeOptions">actionNone|flagNoExtractUi</item>
+        <item name="android:inputType">textCapSentences|textAutoCorrect|textMultiLine|textNoSuggestions</item>
+        <item name="android:linksClickable">false</item>
+        <item name="android:paddingStart">0dp</item>
+        <item name="android:paddingTop">2dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingBottom">2dp</item>
+        <item name="android:privateImeOptions">com.google.android.inputmethod.latin.sendDictationEvents</item>
+        <!-- Its state is the note's. -->
+        <item name="android:saveEnabled">false</item>
+        <item name="android:textColorLink">?attr/colorOnSurface</item>
+    </style>
+    <style name="EditorTitle" parent="EditorText">
+        <item name="android:gravity">start|center</item>
+        <item name="android:hint">@string/ed_title</item>
+        <item name="android:handwritingBoundsOffsetBottom" tools:targetApi="35">0dp</item>
+        <item name="android:handwritingBoundsOffsetTop" tools:targetApi="35">0dp</item>
+        <item name="android:paddingTop">17dp</item>
+        <item name="android:paddingBottom">17dp</item>
+    </style>
+</resources>

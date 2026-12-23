@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The shortcuts of a keyboard, as Android's help page lists them, and what they say. -->
+    <string name="keys_title">Keyboard shortcuts</string>
+    <string name="keys_common">Common Actions</string>
+    <string name="keys_navigation">Navigation</string>
+    <string name="keys_application">Application</string>
+    <string name="keys_actions">Actions</string>
+    <string name="keys_editor">Editor</string>
+    <string name="keys_select_all">Select all text</string>
+    <string name="keys_cut">Cut</string>
+    <string name="keys_copy">Copy</string>
+    <string name="keys_paste">Paste</string>
+    <string name="keys_undo">Undo</string>
+    <string name="keys_redo">Redo</string>
+    <string name="keys_next_note">Navigate to next note</string>
+    <string name="keys_previous_note">Navigate to previous note</string>
+    <string name="keys_note_down">Move note to next position</string>
+    <string name="keys_note_up">Move note to previous position</string>
+    <string name="keys_next_item">Navigate to next list item</string>
+    <string name="keys_previous_item">Navigate to previous list item</string>
+    <string name="keys_item_down">Move list item to next position</string>
+    <string name="keys_item_up">Move list item to previous position</string>
+    <string name="keys_drawer">Toggle drawer</string>
+    <string name="keys_new_note">Compose new note</string>
+    <string name="keys_new_list">Compose new list</string>
+    <string name="keys_help">Open shortcut help</string>
+    <string name="keys_search">Search notes</string>
+    <string name="keys_feedback">Send feedback</string>
+    <string name="keys_archive">Archive note</string>
+    <string name="keys_trash">Trash note</string>
+    <string name="keys_pin">Pin or unpin note</string>
+    <string name="keys_open">Open note</string>
+    <string name="keys_select">Select note</string>
+    <string name="keys_layout">Toggle between list and grid view</string>
+    <string name="keys_finish">Finish editing</string>
+    <string name="keys_find">Find in note</string>
+    <string name="keys_checkboxes">Toggle checkboxes</string>
+    <string name="keys_indent">Indent list item</string>
+    <string name="keys_dedent">Dedent list item</string>
+    <string name="keys_bold">Bold</string>
+    <string name="keys_italic">Italic</string>
+    <string name="keys_underline">Underline</string>
+    <string name="focus_first">Focused on first note, cannot navigate further</string>
+    <string name="focus_last">Focused on last note, cannot navigate further</string>
+    <string name="move_first">Focused on first note, cannot swap further</string>
+    <string name="move_last">Focused on last note, cannot swap further</string>
+    <string name="moved_down">Note swapped with next note</string>
+    <string name="moved_up">Note swapped with previous note</string>
+</resources>

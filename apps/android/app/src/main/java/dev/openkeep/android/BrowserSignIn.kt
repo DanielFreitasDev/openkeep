@@ -6,6 +6,8 @@ import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -102,7 +104,7 @@ internal fun beginBrowserLogin(c: Context, server: Server): Intent {
                         registration.toString().toRequestBody("application/json".toMediaType()),
                     )
                     .getString("client_id")
-                    .also { prefs.edit().putString(clientKey, it).apply() }
+                    .also { prefs.edit { putString(clientKey, it) } }
             }
     val state = nonce()
     val verifier = nonce()
@@ -128,7 +130,7 @@ internal fun beginBrowserLogin(c: Context, server: Server): Intent {
             .addQueryParameter("code_challenge", challenge(verifier))
             .addQueryParameter("code_challenge_method", "S256")
             .build()
-    return Intent(Intent.ACTION_VIEW, Uri.parse(target.toString()))
+    return Intent(Intent.ACTION_VIEW, target.toString().toUri())
         .addCategory(Intent.CATEGORY_BROWSABLE)
 }
 

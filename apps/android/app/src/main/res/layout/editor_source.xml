@@ -1,0 +1,33 @@
+<!-- The text of a note that holds more than can be written here: as it reads, or its markup. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/editor_source_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="20dp"
+        android:paddingEnd="16dp"
+        android:textAppearance="@style/BoardLarge"
+        android:textColor="?attr/colorOnSurface"
+        android:textIsSelectable="true" />
+
+    <dev.openkeep.android.EditorField
+        android:id="@+id/editor_source"
+        style="@style/EditorText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="top"
+        android:paddingStart="20dp"
+        android:typeface="monospace" />
+
+    <Button
+        android:id="@+id/editor_source_edit"
+        style="@style/Widget.Material3Expressive.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:text="@string/ed_html" />
+</LinearLayout>

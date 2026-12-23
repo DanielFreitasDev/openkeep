@@ -4,16 +4,22 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.core.content.edit
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.KeyStore
+import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.update
 import okhttp3.*
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
@@ -95,6 +101,8 @@ private constructor(
     val usesBrowser
         get() = grant != null
 
+    /** What this device remembers of the account besides its notes. */
+    internal val memory by lazy { context.getSharedPreferences(key, Context.MODE_PRIVATE) }
     private val directory by lazy { File(context.filesDir, key).apply { mkdirs() } }
     val db by lazy { Store(context, key) }
     private val clientId = UUID.randomUUID().toString()
@@ -251,7 +259,7 @@ private constructor(
         require(path.startsWith("/api/"))
         val req =
             Request.Builder()
-                .url(url + path)
+                .url(url + if (path.hasIds) outward(path) else path)
                 .header("Origin", url)
                 .header("X-Client-Id", clientId)
                 .method(
@@ -282,49 +290,189 @@ private constructor(
     }
 
     fun request(method: String, path: String, body: JSONObject? = null): String {
-        // A label made here keeps the id it was born with. Only the server knows it by another.
-        val labelled = path.startsWith("/api/notes") || path.startsWith("/api/labels")
-        val ids = if (labelled) db.labelIds().entries else emptySet()
-        fun real(text: String) = ids.fold(text) { all, (mine, real) -> all.replace(mine, real) }
-        val payload = body?.toString()?.let(::real)?.toRequestBody("application/json".toMediaType())
-        val answer = send(method, real(path), payload) { it.string() }
-        return ids.fold(answer) { all, (mine, real) -> all.replace(real, mine) }
+        val payload = body?.toString()?.let { if (path.hasIds) outward(it) else it }
+        val answer =
+            send(method, path, payload?.toRequestBody("application/json".toMediaType())) {
+                it.string()
+            }
+        return if (path.hasIds) inward(answer) else answer
     }
+
+    /** [text] with the ids that the server knows instead of those that things were born with. */
+    internal fun outward(text: String) = renamed(text, db.realIds())
+
+    /** [text] from the server with the ids that things have here. */
+    internal fun inward(text: String) =
+        renamed(text, db.realIds().entries.associate { (mine, real) -> real to mine })
 
     fun file(id: String): File {
         UUID.fromString(id)
         return File(directory, id)
     }
 
+    /** The bytes of an attachment, which a change of it may still keep to this device. */
+    fun file(entry: JSONObject) = file(entry.optString("file").ifEmpty { entry.id })
+
+    /** The strokes of the drawing [id]. */
+    private fun strokes(id: String) = File(directory, "$id.json")
+
+    /** The strokes of a drawing. Those that are not on this device come from the server. */
+    fun strokes(entry: JSONObject): JSONObject {
+        val file = strokes(file(entry).name)
+        if (!file.exists()) fetchStrokes(entry.id)
+        return JSONObject(file.readText())
+    }
+
+    fun fetchStrokes(id: String) =
+        strokes(id).writeText(request("GET", "/api/attachments/$id/drawing"))
+
+    /**
+     * Adds [file] to the note [note], where it goes along with its [strokes] if it is a drawing. It
+     * may [replace] an earlier drawing. Answers the attachment as the note has it now. Whoever
+     * changed all there is to change has to [announce] it.
+     */
     fun attach(
-        noteId: String,
+        note: String,
         file: File,
         kind: String,
         mime: String,
-        drawing: String? = null,
+        strokes: JSONObject? = null,
         replace: String? = null,
-    ) {
+    ): JSONObject {
         require(kind in listOf("attachments", "files", "audio", "drawings"))
-        val id = UUID.randomUUID().toString()
-        file.copyTo(file(id))
-        db.upload(
+        val change =
             obj(
-                "id" to id,
-                "note" to noteId,
+                "note" to note,
                 "kind" to kind,
                 "mime" to mime,
-                "drawing" to drawing,
-                "replace" to replace,
                 "name" to file.name,
+                "at" to Instant.now().toString(),
+            )
+        if (kind == "attachments" || kind == "drawings") {
+            val size = pictureSize(file)
+            change.put("width", size.width).put("height", size.height)
+        }
+        if (strokes != null) change.put("photoAttachmentId", strokes.photo)
+        synchronized(queueing) {
+            // Of a drawing the server only needs to see the latest version.
+            val waiting = if (replace == null) null else db.uploads().find { it.brings(replace) }
+            change.put("id", waiting?.id ?: UUID.randomUUID().toString())
+            if (change.id != replace) change.put("replace", replace)
+            if (strokes != null) {
+                val part = File(directory, change.id + ".part").apply { writeText("$strokes") }
+                put(part, strokes(change.id))
+            }
+            put(file, file(change.id))
+            db.upload(change)
+        }
+        return change.entry().put("id", replace ?: change.id)
+    }
+
+    private fun put(file: File, place: File) {
+        Files.move(file.toPath(), place.toPath(), StandardCopyOption.REPLACE_EXISTING)
+    }
+
+    /** Whether this change will bring [drawing] to the server, which knows nothing of it so far. */
+    private fun JSONObject.brings(drawing: String) =
+        id != sending &&
+            getString("kind") == "drawings" &&
+            (optString("replace") == drawing ||
+                id == drawing && !memory.contains(sendingKey(drawing)))
+
+    /** Takes attachments away from the note [note]. */
+    fun detach(note: String, ids: List<String>) {
+        for (id in ids) db.upload(
+            obj(
+                "id" to UUID.randomUUID().toString(),
+                "note" to note,
+                "kind" to REMOVED,
+                "replace" to id,
             )
         )
+    }
+
+    /** Lets the screens and the server know of changed attachments. */
+    fun announce() {
+        mediaChanges.update { it + 1 }
         schedule(context)
     }
 
+    /**
+     * Has [send] take the change [id] to the server. Until that is done, no other version takes its
+     * place. By now it may also be another one than a moment ago, or none at all.
+     */
+    fun hand(id: String, send: (JSONObject) -> Unit) {
+        val change =
+            synchronized(queueing) { db.uploads().find { it.id == id }?.also { sending = id } }
+                ?: return
+        try {
+            send(change)
+        } finally {
+            synchronized(queueing) { sending = null }
+        }
+    }
+
+    /** The server has [change] now, as the attachment [stored]. What went there also stays here. */
+    fun keep(change: JSONObject, stored: JSONObject) {
+        val id = change.optString("replace").ifEmpty { change.id }
+        val places = listOf<(String) -> File>(::file, ::strokes)
+        if (id != change.id)
+            for (place in places) {
+                val from = place(change.id)
+                // With its time, or the picture would seem to be another one.
+                if (from.exists())
+                    Files.copy(
+                        from.toPath(),
+                        place(id).toPath(),
+                        StandardCopyOption.REPLACE_EXISTING,
+                        StandardCopyOption.COPY_ATTRIBUTES,
+                    )
+            }
+        val real = stored.id
+        db.uploaded(change, stored.put("id", id), real)
+        cached(stored)
+        if (id != change.id) for (place in places) place(change.id).delete()
+    }
+
+    /** Notes that this device has the bytes of [stored] as they are now. */
+    fun cached(stored: JSONObject) =
+        memory.edit { putString("cache-" + stored.id, stored.optString("updatedAt")) }
+
+    /** Whether this device has the bytes of [stored] as they are now. */
+    fun isCached(stored: JSONObject) =
+        file(stored.id).exists() &&
+            memory.getString("cache-" + stored.id, null) == stored.optString("updatedAt")
+
+    /** Deletes what belongs to none of the attachments [kept], unless it is recent. */
+    fun sweep(kept: Set<String>) {
+        val old = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1)
+        for (file in directory.listFiles().orEmpty()) {
+            if (file.name.substringBefore('.') in kept || file.lastModified() > old) continue
+            file.delete()
+            memory.edit { remove("cache-" + file.name) }
+        }
+    }
+
     companion object {
+        private val id = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+
+        private fun renamed(text: String, names: Map<String, String>) =
+            if (names.isEmpty()) text else id.replace(text) { names[it.value] ?: it.value }
+
+        /** Whether what goes to or comes from this path may name something that was made here. */
+        private val String.hasIds
+            get() = listOf("notes", "labels", "attachments").any { startsWith("/api/$it") }
+
         fun prefs(c: Context) = c.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
         fun active(c: Context) = prefs(c).getString("active", null)
+
+        /** The change to an attachment that is on its way to the server. */
+        private var sending: String? = null
+        private val queueing = Any()
+
+        /** What the note had before the drawing [id] was first sent is remembered under this. */
+        fun sendingKey(id: String) = "sending-$id"
 
         private val sessions = Any()
         private val tokenRotation = Any()

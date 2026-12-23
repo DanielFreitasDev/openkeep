@@ -1,9 +1,12 @@
 package dev.openkeep.android
 
+import android.annotation.SuppressLint
 import android.content.Intent
-import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.KeyboardShortcutGroup
+import android.view.Menu
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -20,26 +23,41 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.compose.ui.res.*
 import androidx.compose.ui.unit.dp
-import androidx.core.text.htmlEncode
+import androidx.core.content.edit
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import java.io.File
+import androidx.lifecycle.viewModelScope
 import java.time.Instant
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.drop
 import org.json.JSONArray
 import org.json.JSONObject
 
 class MainActivity : FragmentActivity() {
+    internal val shortcuts = Shortcuts()
+
+    private fun restored() = runCatching { Account.restore(applicationContext) }.getOrNull()
+
+    @SuppressLint("RestrictedApi") // Only AndroidX's own activity is, which this one is based on.
+    override fun dispatchKeyEvent(event: KeyEvent) =
+        shortcuts.press(event) || super.dispatchKeyEvent(event)
+
+    override fun onProvideKeyboardShortcuts(
+        groups: MutableList<KeyboardShortcutGroup>,
+        menu: Menu?,
+        deviceId: Int,
+    ) {
+        if (hasKeyboard) groups += shortcutHelp()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Settings creates the activity anew after changing this.
+        val dark = isDark
         // Material's pickers of a date and a time are fragments: they take their looks from here.
-        val prefs = Account.prefs(this)
-        // Settings creates the activity anew after changing it.
-        val mode = prefs.getInt("mode", 0)
-        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        val dark = if (mode == 0) night == Configuration.UI_MODE_NIGHT_YES else mode == 2
         setTheme(boardTheme(dark))
         theme.dress(dark)
         layoutInflater.factory2 = BoardFactory
@@ -57,8 +75,10 @@ class MainActivity : FragmentActivity() {
         content.viewTreeObserver.addOnPreDrawListener(
             object : android.view.ViewTreeObserver.OnPreDrawListener {
                 override fun onPreDraw(): Boolean {
-                    if (!waiting) content.viewTreeObserver.removeOnPreDrawListener(this)
-                    return !waiting
+                    // The window can outlive the activity, for one while the screen is split.
+                    val done = !waiting || isDestroyed
+                    if (done) content.viewTreeObserver.removeOnPreDrawListener(this)
+                    return done
                 }
             }
         )
@@ -89,18 +109,14 @@ class MainActivity : FragmentActivity() {
                 LaunchedEffect(Unit) {
                     account =
                         withContext(Dispatchers.IO) {
-                            launch {
-                                withTimeoutOrNull(1500) {
-                                    runInterruptible { KeepFonts.load(applicationContext) }
-                                }
-                            }
+                            launch { KeepFonts.await(applicationContext) }
                             launch {
                                 runCatching {
                                     val words = assets.open("things-lexicon.json")
                                     Things.load(words.bufferedReader().use { it.readText() })
                                 }
                             }
-                            runCatching { Account.restore(applicationContext) }.getOrNull()
+                            restored()
                         }
                     ready = true
                     withContext(Dispatchers.IO) {
@@ -165,7 +181,10 @@ private fun Workspace(
             mutableStateOf(emptySet<String>())
         }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
-    var launch by rememberSaveable { mutableStateOf<String?>(null) }
+    var start by rememberSaveable { mutableStateOf<Start?>(null) }
+    /** A note that is only made once there is a picture or a recording for it. */
+    var planned by rememberSaveable { mutableStateOf<String?>(null) }
+    var asksForPicture by rememberSaveable { mutableStateOf(false) }
     /** Whether the next note on stage was opened from the board, which animates it. */
     var animated by remember { mutableStateOf(false) }
     /** A note being created. As in Keep, the board shows it once the editor covers the board. */
@@ -202,6 +221,7 @@ private fun Workspace(
         prefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
+    val open = remember { ViewModelProvider(c as FragmentActivity)[OpenNote::class.java] }
     val notices = remember { Notices() }
     val book = remember { LabelBook(account) { revision++ } }
     val current = notes.find { it.id == opened }
@@ -275,12 +295,11 @@ private fun Workspace(
     }
     fun discard(n: JSONObject) {
         scope.launch {
-            val uploading =
-                withContext(Dispatchers.IO) {
-                    account.db.uploads().any { it.optString("note") == n.id }
-                }
-            if (uploading) return@launch
-            save(n.cloneNote().put("purge", true).put("discard", true))
+            // A picture may still be on its way into it.
+            open.media?.settle()
+            val left = withContext(Dispatchers.IO) { account.db.notes().find { it.id == n.id } }
+            if (left?.isBlankNote() != true) return@launch
+            save(left.put("purge", true).put("discard", true))
             notices.show(resources.getString(R.string.empty_note_discarded))
         }
     }
@@ -295,15 +314,49 @@ private fun Workspace(
         )
             farewell = { discard(left) }
         opened = null
-        launch = null
+        start = null
         menu = ""
         selected = emptySet()
     }
-    fun create(n: JSONObject, kind: String? = null) {
+    fun create(n: JSONObject, with: Start? = null) {
         arriving = n.id
         save(n)
         opened = n.id
-        launch = kind
+        start = with
+    }
+    /** Opens the new note [n], and has [bring] add to it what there is besides text. */
+    fun create(n: JSONObject, bring: EditorMedia.() -> Unit) {
+        create(n, Start.Media)
+        open.media = EditorMedia(account, open.viewModelScope, n.id).apply(bring)
+    }
+    /**
+     * Makes a note of what was dragged here from another app. Answers whether there was anything.
+     */
+    fun receive(text: String, pictures: List<Uri>): Boolean {
+        if (text.fitting() != text) return false
+        val n = newNote().put("bodyHtml", text.plainBody())
+        if (pictures.isNotEmpty()) create(n) { addPictures(pictures, MEDIA_MAX) }
+        else if (n.isBlankNote()) return false else create(n)
+        return true
+    }
+    val sources =
+        rememberSources({ notices.show(resources.getString(it)) }) { found ->
+            val n = JSONObject(planned ?: return@rememberSources)
+            planned = null
+            animated = true
+            create(n) { add(found, MEDIA_MAX) }
+        }
+    fun make(n: JSONObject, kind: String) {
+        planned = n.toString()
+        when (kind) {
+            "image" -> asksForPicture = true
+            "camera" -> sources.takePhoto()
+            "audio" -> sources.record()
+            else -> {
+                animated = true
+                create(n, if (kind == "draw") Start.Drawing else null)
+            }
+        }
     }
     fun label(targets: List<JSONObject>, id: String, on: Boolean) {
         for (note in targets) {
@@ -337,6 +390,7 @@ private fun Workspace(
                 selected = emptySet()
             }
             "send" -> targets.singleOrNull()?.let(::send)
+            "shortcuts" -> (c as? android.app.Activity)?.requestShowKeyboardShortcuts()
             else -> menu = page
         }
     }
@@ -423,6 +477,12 @@ private fun Workspace(
             refresh()
         }
     }
+    LaunchedEffect(Unit) {
+        mediaChanges.drop(1).collect {
+            revision++
+            reload()
+        }
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { notices.leave() }
     LaunchedEffect(lifecycle) {
         lifecycle.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -452,42 +512,25 @@ private fun Workspace(
         markHandled()
         when (intent.action) {
             "dev.openkeep.WIDGET" -> widget = intent.getIntExtra("widget", -1)
-            Intent.ACTION_SEND -> {
-                val n =
-                    newNote().put("title", intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty())
-                val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty()
-                n.put("bodyHtml", "<p>" + text.htmlEncode().replace("\n", "<br>") + "</p>")
-                create(n)
-                @Suppress("DEPRECATION")
-                val uri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
-                if (uri?.scheme == "content" && intent.type?.startsWith("image/") == true) {
-                    try {
-                        withContext(Dispatchers.IO) {
-                            val tmp = File.createTempFile("share", ".img", c.cacheDir)
-                            try {
-                                requireNotNull(c.contentResolver.openInputStream(uri)).use { input
-                                    ->
-                                    tmp.outputStream().use { input.copyTo(it) }
-                                }
-                                account.attach(n.id, tmp, "attachments", intent.type!!)
-                            } finally {
-                                tmp.delete()
-                            }
-                        }
-                        revision++
-                    } catch (_: Exception) {
-                        status = R.string.conflict
-                    }
-                }
-            }
             Intent.ACTION_VIEW -> opened = intent.data?.lastPathSegment
             "dev.openkeep.NEW" -> {
-                val kind = intent.getStringExtra("kind")
-                create(newNote(kind == "list"), kind.takeUnless { it == "text" || it == "list" })
+                val kind = intent.getStringExtra("kind") ?: "text"
+                make(newNote(kind == "list"), kind)
+            }
+            Intent.ACTION_SEND -> {
+                val title = intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty()
+                val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty()
+                val n = newNote().put("title", title).put("bodyHtml", text.plainBody())
+                @Suppress("DEPRECATION")
+                val picture = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+                if (picture?.scheme == "content" && intent.type?.startsWith("image/") == true)
+                    create(n) { addPictures(listOf(picture), MEDIA_MAX) }
+                else create(n)
             }
         }
     }
-    val stage = remember { NoteStage() }
+    val look = boardContext()
+    val stage = remember { NoteStage(look) }
     val target = current?.id
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     val view = androidx.compose.ui.platform.LocalView.current
@@ -517,63 +560,69 @@ private fun Workspace(
     }
     val board =
         notes.filterNot { it.optBoolean("purge") || it.id == arriving }.map { held[it.id] ?: it }
-    Box(Modifier.fillMaxSize().noteStage(stage)) {
-        CompositionLocalProvider(LocalNoteStage provides stage) {
-            Box(Modifier.fillMaxSize().behindNote(stage)) {
-                Board(
+    Board(
+        account,
+        board,
+        book,
+        selected,
+        { selected = it },
+        {
+            if (!stage.closing) {
+                animated = true
+                opened = it
+            }
+        },
+        { note, kind -> if (!stage.closing) make(note, kind) },
+        { text, pictures ->
+            animated = true
+            if (!receive(text, pictures)) notices.show(resources.getString(R.string.share_failed))
+        },
+        ::save,
+        ::turn,
+        busy,
+        loading,
+        status,
+        {
+            if (status == R.string.expired) accounts()
+            else if (conflict != null) reviewing = true else retry()
+        },
+        { action, notes -> mutate(action, notes) },
+        notices,
+        look,
+        stage,
+    ) { turn ->
+        val shown = notes.find { it.id == stage.shown }
+        if (shown != null)
+            key(shown.id) {
+                Editor(
+                    shown,
+                    held[shown.id],
+                    made = shown.id == arriving,
+                    start,
                     account,
-                    board,
                     book,
-                    selected,
-                    { selected = it },
-                    {
-                        if (!stage.closing) {
-                            animated = true
-                            opened = it
-                        }
-                    },
-                    { note, kind ->
-                        if (!stage.closing) {
-                            animated = true
-                            create(note, kind)
-                        }
-                    },
+                    look,
+                    stage,
+                    notices,
                     ::save,
-                    { mutate(it) },
-                    ::turn,
-                    busy,
-                    loading,
-                    status,
-                    {
-                        if (status == R.string.expired) accounts()
-                        else if (conflict != null) reviewing = true else retry()
-                    },
-                    archive = { mutate("archive", listOf(it)) },
-                    notices = notices,
+                    turn,
+                    { mutate(it, listOf(shown)) },
+                    ::close,
                 )
             }
-            val shown = notes.find { it.id == stage.shown }
-            if (shown != null)
-                NoteOverlay(stage, noteColor(shown), ::close) {
-                    Editor(
-                        shown,
-                        account,
-                        ::save,
-                        ::close,
-                        { menu = "noteMore" },
-                        { menu = "palette" },
-                        { menu = "reminder" },
-                        launch,
-                        labels = book.labels,
-                        openMenu = ::turn,
-                        mutate = { mutate(it) },
-                        notices = notices,
-                        before = held[shown.id],
-                    )
-                }
-        }
     }
     if (settings) Settings(account, { revision++ }) { settings = false }
+    if (asksForPicture)
+        AskWhich(
+            look,
+            listOf(
+                Way(R.drawable.editor_camera, R.string.ed_photo, sources::takePhoto),
+                Way(R.drawable.editor_image, R.string.ed_choose_image, sources::pickPictures),
+            ),
+            title = R.string.ed_image,
+        ) {
+            asksForPicture = false
+        }
     val memory = picking
     if (memory != null) {
         val ids = LabelPicker.notesOf(memory)
@@ -627,7 +676,7 @@ private fun Workspace(
     }
     if (widget != -1) {
         fun pick(target: String?) {
-            Account.prefs(c).edit().putString("widget-$widget", target).apply()
+            Account.prefs(c).edit { putString("widget-$widget", target) }
             NotesWidget.refresh(c)
             widget = -1
         }

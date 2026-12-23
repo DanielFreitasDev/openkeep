@@ -1,13 +1,10 @@
 package dev.openkeep.android
 
-import android.content.Context
 import androidx.core.content.edit
 import java.time.LocalTime
 import org.json.JSONObject
 
-/**
- * The account's settings on the server (/api/settings) that this app goes by, and their defaults.
- */
+/** The account's settings on the server (/api/settings) that this app goes by, with defaults. */
 private val accountSettings =
     mapOf(
         "addItemsToBottom" to true,
@@ -24,9 +21,6 @@ private val accountHours =
         "reminderAfternoon" to "13:00",
         "reminderEvening" to "18:00",
     )
-
-private val Account.memory
-    get() = context.getSharedPreferences(key, Context.MODE_PRIVATE)
 
 /** A setting as the device last saw or changed it. */
 internal fun Account.setting(name: String): Boolean {

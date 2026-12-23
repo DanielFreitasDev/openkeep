@@ -2,6 +2,7 @@ package dev.openkeep.android
 
 import android.app.Activity
 import android.app.Dialog
+import android.graphics.Typeface
 import android.os.Bundle
 import android.text.method.LinkMovementMethod
 import android.view.LayoutInflater
@@ -84,7 +85,11 @@ private class SettingsWindow(
         for (row in rows.children) when {
             row is MaterialSwitch -> row.keepType(14f)
             row.id == R.id.settings_quick_text_hint ->
-                (row as TextView).keepType(12f, tracking = CAPTION_TRACKING, italic = true)
+                (row as TextView).keepType(
+                    12f,
+                    tracking = CAPTION_TRACKING,
+                    style = Typeface.ITALIC,
+                )
             row is TextView -> {
                 row.keepType(24f, 500, display = true)
                 ViewCompat.setAccessibilityHeading(row, true)
@@ -141,8 +146,8 @@ private class SettingsWindow(
 
     private fun chooseTheme(choose: (ThemeMode) -> Unit) {
         val current = ThemeMode.of(prefs.getInt("mode", 0))
-        val help =
-            LayoutInflater.from(context).inflate(R.layout.settings_theme_help, null) as TextView
+        val inflater = LayoutInflater.from(context)
+        val help = inflater.inflate(R.layout.settings_theme_help, null) as TextView
         help.movementMethod = LinkMovementMethod.getInstance()
         val dialog =
             MaterialAlertDialogBuilder(context)

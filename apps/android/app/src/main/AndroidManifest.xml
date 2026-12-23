@@ -36,6 +36,7 @@
                 <data android:scheme="openkeep" android:host="note" />
             </intent-filter>
         </activity>
+        <activity android:name=".PhotoActivity" android:exported="false" />
         <receiver android:name=".NotesWidget" android:exported="false" android:label="@string/notes">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget"/>

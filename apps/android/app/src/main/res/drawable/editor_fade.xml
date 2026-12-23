@@ -1,0 +1,5 @@
+<!-- Ends the format buttons where more of them follow. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <size android:width="4dp" android:height="72dp" />
+    <gradient android:angle="0" android:endColor="?attr/editorFade" android:startColor="@android:color/transparent" />
+</shape>

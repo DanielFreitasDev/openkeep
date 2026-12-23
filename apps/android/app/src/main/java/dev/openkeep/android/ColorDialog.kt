@@ -6,11 +6,13 @@ import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.LayoutInflater
+import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TableLayout
 import android.widget.TableRow
 import android.widget.TextView
+import androidx.appcompat.R.attr.colorPrimary
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.core.view.isVisible
@@ -44,7 +46,6 @@ private class ColorDialog(context: BoardContext, chosen: String?, choose: (Strin
         )
         setContentView(R.layout.color_dialog)
         findViewById<TextView>(R.id.color_title).keepType(24f, display = true)
-        val names = context.resources.getStringArray(R.array.color_names)
         val table: TableLayout = findViewById(R.id.color_table)
         val gap = context.pixels(8f)
         val size = context.pixels(48f)
@@ -55,7 +56,8 @@ private class ColorDialog(context: BoardContext, chosen: String?, choose: (Strin
             // The colors wind from row to row, as they do in Keep.
             for (index in if (row % 2 == 0) indices else indices.reversed()) {
                 val color = colors[index]
-                val swatch = ColorSwatch(context, color, names[index], color == chosen)
+                val swatch = ColorSwatch(context, color)
+                swatch.chosen = color == chosen
                 swatch.setOnClickListener {
                     choose(color)
                     dismiss()
@@ -69,39 +71,54 @@ private class ColorDialog(context: BoardContext, chosen: String?, choose: (Strin
     }
 }
 
-/** One color to choose: a circle of it, with a ring and a check mark on the [chosen] one. */
+/** One color to choose: a circle of it, with a heavy ring and a check mark while it is [chosen]. */
 @SuppressLint("ViewConstructor")
-private class ColorSwatch(context: BoardContext, color: String, name: String, chosen: Boolean) :
-    FrameLayout(context) {
+internal class ColorSwatch(private val look: BoardContext, color: String) : FrameLayout(look) {
+    private val name =
+        resources.getStringArray(R.array.color_names)[maxOf(0, colors.indexOf(color))]
+    private val circle = GradientDrawable()
+    private val check: View
+
+    var chosen = false
+        set(value) {
+            field = value
+            show()
+        }
+
     init {
         clipChildren = false
         clipToPadding = false
-        LayoutInflater.from(context).inflate(R.layout.color_swatch, this)
-        val tint = noteTint(obj("color" to color), context.dark)
-        val circle = GradientDrawable()
+        LayoutInflater.from(look).inflate(R.layout.color_swatch, this)
+        val tint = noteTint(color, look.dark)
         circle.shape = GradientDrawable.OVAL
-        circle.setColor(tint ?: context.themeColor(colorSurface))
-        val density = resources.displayMetrics.density
-        if (chosen)
-            circle.setStroke(
-                (2 * density).toInt(),
-                context.themeColor(androidx.appcompat.R.attr.colorPrimary),
-            )
-        else circle.setStroke(density.toInt(), context.themeColor(colorOutline))
+        circle.setColor(tint ?: look.themeColor(colorSurface))
         findViewById<ImageView>(R.id.swatch_color).setImageDrawable(circle)
-        findViewById<ImageView>(R.id.swatch_none).apply {
+        findViewById<ImageView>(R.id.swatch_none).run {
             isVisible = tint == null
-            setColorFilter(context.themeColor(colorOnSurfaceVariant))
+            setColorFilter(look.themeColor(colorOnSurfaceVariant))
         }
-        findViewById<ImageView>(R.id.swatch_check).isVisible = chosen
-        setBackgroundResource(context.resource(android.R.attr.selectableItemBackgroundBorderless))
+        check = findViewById(R.id.swatch_check)
+        setBackgroundResource(look.resource(android.R.attr.selectableItemBackgroundBorderless))
+        show()
+    }
+
+    private fun show() {
+        circle.surround(look, chosen)
+        check.isVisible = chosen
         contentDescription =
-            context.getString(
+            look.getString(
                 if (chosen) R.string.ed_color_swatch_selected else R.string.ed_color_swatch,
                 name,
             )
         tooltipText = contentDescription
     }
+}
+
+/** Draws the line around something to choose, a heavier one while it is [chosen]. */
+internal fun GradientDrawable.surround(context: Context, chosen: Boolean) {
+    // Keep drops the fractions of these.
+    val width = context.resources.displayMetrics.density * if (chosen) 2 else 1
+    setStroke(width.toInt(), context.themeColor(if (chosen) colorPrimary else colorOutline))
 }
 
 /** The resource that [attribute] of the theme stands for. */

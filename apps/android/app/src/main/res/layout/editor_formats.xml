@@ -1,0 +1,105 @@
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/editor_formats"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingTop="12dp"
+    android:paddingBottom="12dp"
+    android:visibility="gone">
+
+    <dev.openkeep.android.FormatScroll
+        android:id="@+id/editor_formats_scroll"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:layout_constrainedHeight="true"
+        app:layout_constrainedWidth="true"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/editor_formats_hide"
+        app:layout_constraintHorizontal_chainStyle="packed"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/editor_h1"
+                style="@style/EditorHeading"
+                android:contentDescription="@string/ed_h1"
+                android:tooltipText="@string/ed_h1"
+                app:icon="@drawable/editor_h1" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/editor_h2"
+                style="@style/EditorHeading"
+                android:contentDescription="@string/ed_h2"
+                android:tooltipText="@string/ed_h2"
+                app:icon="@drawable/editor_h2" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/editor_normal"
+                style="@style/EditorHeading"
+                android:contentDescription="@string/ed_normal"
+                android:tooltipText="@string/ed_normal"
+                app:icon="@drawable/editor_normal" />
+
+            <com.google.android.material.divider.MaterialDivider
+                android:layout_width="1dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center"
+                android:layout_marginStart="2dp"
+                android:layout_marginEnd="2dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/editor_bold"
+                style="@style/EditorFormat"
+                android:contentDescription="@string/ed_bold"
+                android:tooltipText="@string/ed_bold"
+                app:icon="@drawable/editor_bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/editor_italic"
+                style="@style/EditorFormat"
+                android:contentDescription="@string/ed_italic"
+                android:tooltipText="@string/ed_italic"
+                app:icon="@drawable/editor_italic" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/editor_underline"
+                style="@style/EditorFormat"
+                android:contentDescription="@string/ed_underline"
+                android:tooltipText="@string/ed_underline"
+                app:icon="@drawable/editor_underline" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/editor_clear"
+                style="@style/EditorFormat"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/ed_clear"
+                android:tooltipText="@string/ed_clear"
+                app:icon="@drawable/editor_clear" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/editor_link"
+                style="@style/EditorFormat"
+                android:contentDescription="@string/ed_link"
+                android:tooltipText="@string/ed_link"
+                app:icon="@drawable/board_link" />
+        </LinearLayout>
+    </dev.openkeep.android.FormatScroll>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/editor_formats_hide"
+        style="@style/EditorFormat"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/ed_hide_formatting"
+        android:tooltipText="@string/ed_hide_formatting"
+        app:icon="@drawable/board_close"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@id/editor_formats_scroll"
+        app:layout_constraintTop_toTopOf="parent" />
+</androidx.constraintlayout.widget.ConstraintLayout>

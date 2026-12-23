@@ -1,0 +1,24 @@
+<!-- The colors a note can have. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="4dp">
+
+    <TextView
+        style="@style/SheetHeading"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="12dp"
+        android:text="@string/ed_color_heading" />
+
+    <dev.openkeep.android.ColorStrip
+        android:id="@+id/sheet_colors"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:paddingStart="24dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="0dp"
+        android:paddingBottom="16dp"
+        android:scrollbars="none" />
+</LinearLayout>

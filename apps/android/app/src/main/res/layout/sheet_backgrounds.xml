@@ -1,0 +1,22 @@
+<!-- The drawings a note can have in the background. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        style="@style/SheetHeading"
+        android:paddingStart="24dp"
+        android:paddingEnd="0dp"
+        android:text="@string/ed_background_heading" />
+
+    <dev.openkeep.android.ArtStrip
+        android:id="@+id/sheet_backgrounds"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="32dp"
+        android:clipToPadding="false"
+        android:paddingStart="24dp"
+        android:paddingEnd="8dp" />
+</LinearLayout>

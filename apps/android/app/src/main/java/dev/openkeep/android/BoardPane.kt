@@ -4,6 +4,7 @@ import android.animation.LayoutTransition
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.drawable.Drawable
+import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.AttributeSet
@@ -87,8 +88,6 @@ internal interface BoardEvents {
 
     fun choose(ids: Set<String>)
 
-    fun archive(note: JSONObject)
-
     /** Saves the order a drag left; false when these notes have none to change yet. */
     fun reorder(before: List<String>, after: List<String>): Boolean
 
@@ -114,7 +113,10 @@ internal interface BoardEvents {
 
     fun create(kind: String)
 
-    fun mutate(action: String)
+    /** Makes a note of what came from another app. */
+    fun create(text: String, pictures: List<Uri>)
+
+    fun mutate(action: String, notes: List<JSONObject>)
 
     fun menu(page: String)
 
@@ -226,6 +228,9 @@ internal abstract class BoardPane(
 
     /** Whether the list waits to show the page's rows. */
     private var stale = false
+
+    /** The row that gets the focus once the list has scrolled to it. */
+    private var awaited = RecyclerView.NO_POSITION
     private var atTop = true
     private var pulled = false
 
@@ -233,6 +238,7 @@ internal abstract class BoardPane(
         list.setHasFixedSize(true)
         list.layoutManager = grid
         list.adapter = adapter
+        list.receiveNotes({ !selecting }, { text, pictures -> events.create(text, pictures) })
         list.itemAnimator = BoardAnimator()
         list.addItemDecoration(BoardSpacing(dimension(R.dimen.board_gap)))
         dragging.attachToRecyclerView(list)
@@ -240,6 +246,13 @@ internal abstract class BoardPane(
             object : RecyclerView.OnScrollListener() {
                 override fun onScrollStateChanged(list: RecyclerView, state: Int) {
                     if (state == RecyclerView.SCROLL_STATE_DRAGGING) page.notices.leave()
+                }
+
+                override fun onScrolled(list: RecyclerView, x: Int, y: Int) {
+                    if (awaited < 0) return
+                    val holder = list.findViewHolderForAdapterPosition(awaited)
+                    holder?.itemView?.requestFocusFromTouch()
+                    awaited = RecyclerView.NO_POSITION
                 }
             }
         )
@@ -346,8 +359,7 @@ internal abstract class BoardPane(
     /** A screen reader hears how many notes a search found. */
     private fun sayCount() {
         val count = page.rows.count { it is BoardRow.Note }
-        spoken.text = ""
-        spoken.text = context.resources.getQuantityString(R.plurals.search_results, count, count)
+        say(context.resources.getQuantityString(R.plurals.search_results, count, count))
     }
 
     private fun arrange() {
@@ -446,7 +458,7 @@ internal abstract class BoardPane(
     /** Swaps the header for the search field or back. */
     protected abstract fun showSearch(on: Boolean)
 
-    private fun writeQuery() {
+    fun writeQuery() {
         if (page.filter.isNotEmpty()) return
         root.post {
             field.requestFocus()
@@ -514,11 +526,11 @@ internal abstract class BoardPane(
     private fun act(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.board_pin,
-            R.id.board_unpin -> events.mutate("pin")
+            R.id.board_unpin -> mutate("pin")
             R.id.board_archive,
-            R.id.board_unarchive -> events.mutate("archive")
-            R.id.board_restore -> events.mutate("restore")
-            R.id.board_accept -> events.mutate("accept")
+            R.id.board_unarchive -> mutate("archive")
+            R.id.board_restore -> mutate("restore")
+            R.id.board_accept -> mutate("accept")
             R.id.board_reminder -> events.menu("remind")
             R.id.board_color -> events.menu("color")
             R.id.board_labels -> events.menu("labels")
@@ -530,6 +542,8 @@ internal abstract class BoardPane(
         }
         return true
     }
+
+    private fun mutate(action: String) = events.mutate(action, page.chosen)
 
     /** Brings the screen's own menu up to date. */
     protected abstract fun showMenu()
@@ -599,6 +613,63 @@ internal abstract class BoardPane(
         events.choose(if (id in page.selected) page.selected - id else page.selected + id)
     }
 
+    // The focus, which the arrow keys and the shortcuts of a keyboard move.
+
+    private val focusedAt
+        get() = list.focusedChild?.let(list::getChildAdapterPosition) ?: RecyclerView.NO_POSITION
+
+    /** The note whose card has the focus. */
+    val focused: JSONObject?
+        get() = (adapter.rows.getOrNull(focusedAt) as? BoardRow.Note)?.note
+
+    /** Where the note [back] from or after the row [at] is, or -1. */
+    private fun beside(at: Int, back: Boolean): Int {
+        val rows = adapter.rows
+        val way = if (back) (at - 1 downTo 0) else (at + 1..rows.lastIndex)
+        return way.firstOrNull { rows[it] is BoardRow.Note } ?: RecyclerView.NO_POSITION
+    }
+
+    /** Focuses the next note, or the one before. Without a focus yet, the first or the last. */
+    fun step(back: Boolean): Boolean {
+        val at = focusedAt
+        val fresh = at == RecyclerView.NO_POSITION
+        val to = beside(if (fresh && back) adapter.itemCount else at, back)
+        if (to == RecyclerView.NO_POSITION) {
+            if (!fresh) say(if (back) R.string.focus_first else R.string.focus_last)
+            return false
+        }
+        val there = list.findViewHolderForAdapterPosition(to)
+        if (there?.itemView?.requestFocusFromTouch() == true) return true
+        awaited = to
+        list.smoothScrollToPosition(to)
+        return true
+    }
+
+    /** Swaps the note that has the focus with the next one, or with the one before. */
+    fun shift(back: Boolean): Boolean {
+        val note = focused ?: return false
+        val section = adapter.rows.sectionAt(focusedAt)
+        val at = section.indexOf(note.id)
+        val to = if (back) at - 1 else at + 1
+        if (to !in section.indices) {
+            say(if (back) R.string.move_first else R.string.move_last)
+            return false
+        }
+        val swapped = section.toMutableList().apply { add(to, removeAt(at)) }
+        if (!events.reorder(section, swapped)) return false
+        list.smoothScrollToPosition(beside(focusedAt, back))
+        say(if (back) R.string.moved_up else R.string.moved_down)
+        return true
+    }
+
+    private fun say(@StringRes words: Int) = say(context.getString(words))
+
+    /** Lets a screen reader say something. */
+    private fun say(words: String) {
+        spoken.text = ""
+        spoken.text = words
+    }
+
     /** Makes a card look the way the board stands: chosen or not, there or away. */
     fun settle(holder: NoteHolder) {
         val id = holder.note.id
@@ -618,7 +689,7 @@ internal abstract class BoardPane(
         swept[note.id] = note
         cards().forEach(::settle)
         pullable = true
-        events.archive(note)
+        events.mutate("archive", listOf(note))
     }
 
     fun lift(holder: NoteHolder) {
@@ -697,9 +768,7 @@ internal class LateSpinner(context: Context, attrs: AttributeSet?) : FrameLayout
     }
 }
 
-/**
- * The search field and its buttons. Keep brings the keyboard up as soon as they come into sight.
- */
+/** The search field and its buttons. As in Keep, the keyboard comes up as soon as they show. */
 internal class QueryBar(context: Context, attrs: AttributeSet?) : RelativeLayout(context, attrs) {
     var whenShown: (() -> Unit)? = null
 

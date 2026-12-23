@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The shortcuts of a keyboard, as Android's help page lists them, and what they say. -->
+    <string name="keys_title">Atalhos do teclado</string>
+    <string name="keys_common">Ações comuns</string>
+    <string name="keys_navigation">Navegação</string>
+    <string name="keys_application">App</string>
+    <string name="keys_actions">Ações</string>
+    <string name="keys_editor">Editor</string>
+    <string name="keys_select_all">Selecionar todo o texto</string>
+    <string name="keys_cut">Cortar</string>
+    <string name="keys_copy">Copiar</string>
+    <string name="keys_paste">Colar</string>
+    <string name="keys_undo">Desfazer</string>
+    <string name="keys_redo">Refazer</string>
+    <string name="keys_next_note">Navegar para a próxima nota</string>
+    <string name="keys_previous_note">Navegar para a nota anterior</string>
+    <string name="keys_note_down">Mover a nota para a próxima posição</string>
+    <string name="keys_note_up">Mover a nota para a posição anterior</string>
+    <string name="keys_next_item">Navegar para o próximo item da lista</string>
+    <string name="keys_previous_item">Navegar para o item anterior da lista</string>
+    <string name="keys_item_down">Mover o item da lista para a próxima posição</string>
+    <string name="keys_item_up">Mover o item da lista para a posição anterior</string>
+    <string name="keys_drawer">Alternar gaveta</string>
+    <string name="keys_new_note">Criar nota</string>
+    <string name="keys_new_list">Criar lista</string>
+    <string name="keys_help">Abrir ajuda do atalho</string>
+    <string name="keys_search">Pesquisar notas</string>
+    <string name="keys_feedback">Enviar feedback</string>
+    <string name="keys_archive">Arquivar nota</string>
+    <string name="keys_trash">Mover nota para a lixeira</string>
+    <string name="keys_pin">Fixar ou liberar nota</string>
+    <string name="keys_open">Abrir nota</string>
+    <string name="keys_select">Selecionar nota</string>
+    <string name="keys_layout">Alternar entre visualização em lista e grade</string>
+    <string name="keys_finish">Concluir a edição</string>
+    <string name="keys_find">Encontrar na nota</string>
+    <string name="keys_checkboxes">Alternar caixas de seleção</string>
+    <string name="keys_indent">Recuar o item da lista</string>
+    <string name="keys_dedent">Remover recuo do item da lista</string>
+    <string name="keys_bold">Negrito</string>
+    <string name="keys_italic">Itálico</string>
+    <string name="keys_underline">Sublinhado</string>
+    <string name="focus_first">Focado na primeira anotação, não é possível continuar a navegar</string>
+    <string name="focus_last">Focado na última anotação, não é possível continuar a navegar</string>
+    <string name="move_first">Focado na primeira anotação, não é possível fazer mais substituições</string>
+    <string name="move_last">Focado na última anotação, não é possível fazer mais substituições</string>
+    <string name="moved_down">Anotação substituída pela próxima</string>
+    <string name="moved_up">Anotação substituída pela anterior</string>
+</resources>

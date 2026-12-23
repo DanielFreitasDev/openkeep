@@ -1,929 +1,580 @@
 package dev.openkeep.android
 
-import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.media.MediaMetadataRetriever
-import android.media.MediaPlayer
-import android.media.MediaRecorder
 import android.net.Uri
-import android.os.Build
 import android.provider.OpenableColumns
-import android.text.Html
+import android.view.View
+import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts.*
-import androidx.compose.foundation.*
-import androidx.compose.foundation.gestures.*
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
+import androidx.annotation.WorkerThread
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.core.content.FileProvider
-import coil.compose.AsyncImage
+import androidx.core.graphics.scale
+import androidx.core.view.ContentInfoCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import java.io.File
-import kotlinx.coroutines.*
+import java.io.IOException
+import kotlin.io.path.createTempDirectory
+import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-private val links = Regex("""https?://[^\s<>"')\]]+""", RegexOption.IGNORE_CASE)
-
-@Composable
-internal fun LinkPreviews(account: Account, noteId: String, html: String) {
-    val context = LocalContext.current
-    val urls =
-        remember(html) {
-            links
-                .findAll(Html.fromHtml(html, Html.FROM_HTML_MODE_COMPACT))
-                .map { it.value.trimEnd('.', ',', ';', ':', '!', '?') }
-                .distinct()
-                .take(3)
-                .toList()
-        }
-    urls.forEach { url ->
-        key(noteId, url) {
-            val prefs =
-                context.getSharedPreferences(account.key, android.content.Context.MODE_PRIVATE)
-            val hide =
-                remember(noteId, url) {
-                    "hidden-" + java.util.UUID.nameUUIDFromBytes("$noteId/$url".toByteArray())
-                }
-            var hidden by remember { mutableStateOf(prefs.getBoolean(hide, false)) }
-            if (!hidden) {
-                var expanded by remember { mutableStateOf(false) }
-                var label by remember { mutableStateOf(Uri.parse(url).host ?: url) }
-                LaunchedEffect(url) {
-                    delay(800)
-                    repeat(3) {
-                        val json =
-                            withContext(Dispatchers.IO) {
-                                runCatching {
-                                        JSONObject(
-                                            account.request(
-                                                "GET",
-                                                "/api/link-previews?url=${Uri.encode(url)}",
-                                            )
-                                        )
-                                    }
-                                    .getOrNull()
-                            } ?: return@LaunchedEffect
-                        if (!json.isNull("title")) label = json.getString("title")
-                        if (json.optString("status") != "pending") return@LaunchedEffect
-                        delay(2200)
-                    }
-                }
-                OutlinedCard(
-                    onClick = {
-                        runCatching {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                                        .addCategory(Intent.CATEGORY_BROWSABLE)
-                                )
-                            }
-                            .onFailure {
-                                Toast.makeText(context, R.string.ed_error, Toast.LENGTH_SHORT)
-                                    .show()
-                            }
-                    },
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp).fillMaxWidth(),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f).padding(12.dp)) {
-                            Text(
-                                label,
-                                style = MaterialTheme.typography.titleSmall,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                url,
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        Box {
-                            EdAction(Icons.Outlined.MoreVert, R.string.ed_more, true) {
-                                expanded = true
-                            }
-                            DropdownMenu(expanded, { expanded = false }) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.copy_url)) },
-                                    onClick = {
-                                        context
-                                            .getSystemService(
-                                                android.content.ClipboardManager::class.java
-                                            )
-                                            .setPrimaryClip(
-                                                android.content.ClipData.newPlainText("URL", url)
-                                            )
-                                        expanded = false
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.hide_preview)) },
-                                    onClick = {
-                                        prefs.edit().putBoolean(hide, true).apply()
-                                        expanded = false
-                                        hidden = true
-                                    },
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun EditorMedia(
-    note: JSONObject,
-    account: Account,
-    enabled: Boolean,
-    menu: Boolean,
-    dismiss: () -> Unit,
-    launch: String?,
-    convert: () -> Unit,
-    mixed: () -> Unit,
-    append: (String) -> Unit,
+/**
+ * What is being done with the pictures, recordings and files of an open note. It outlives the
+ * screen, which goes when the device is turned.
+ */
+internal class EditorMedia(
+    private val account: Account,
+    private val scope: CoroutineScope,
+    val note: String,
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val id = note.getString("id")
-    val synced = note.rows("attachments")
-    var pending by remember { mutableStateOf(emptyList<JSONObject>()) }
-    var version by remember { mutableIntStateOf(0) }
-    LaunchedEffect(version, synced.joinToString { it.id + it.optString("updatedAt") }) {
-        pending =
-            withContext(Dispatchers.IO) {
-                account.db
-                    .uploads()
-                    .filter { it.optString("note") == id }
-                    .map { queued ->
-                        val kind =
-                            when (queued.getString("kind")) {
-                                "attachments" -> "image"
-                                "drawings" -> "drawing"
-                                "audio" -> "audio"
-                                else -> "file"
-                            }
-                        queued
-                            .put("kind", kind)
-                            .put("filename", queued.optString("name"))
-                            .put("pending", true)
-                    }
-            }
+    private val context = account.context
+    private val turns = Mutex()
+
+    private var unsaid: String? = null
+
+    /** Tells the user something, as soon as there is a screen to do so on. */
+    var say: ((String) -> Unit)? = null
+        set(value) {
+            field = value
+            unsaid?.let(::tell)
+        }
+
+    val player = VoicePlayer { tell(context.getString(R.string.ed_error)) }
+
+    /** How many seconds each recording takes. */
+    var lengths by mutableStateOf(emptyMap<String, Int>())
+        private set
+
+    /** Whether something is under way that nothing else can go along with. */
+    var busy by mutableStateOf(false)
+        private set
+
+    /** The picture whose words the note is to take over, once the server has read them. */
+    var reading by mutableStateOf<String?>(null)
+
+    /** What somebody wants removed and has to confirm. */
+    var leaving by mutableStateOf<String?>(null)
+        private set
+
+    /** The drawing that is open over the note. */
+    var drawing by mutableStateOf<OpenDrawing?>(null)
+        private set
+
+    /** Asks for something of this kind to add, wherever that comes from. */
+    var add: (String) -> Unit = {}
+
+    /** Opens a picture. */
+    var view: (JSONObject) -> Unit = {}
+
+    private fun tell(text: String) {
+        unsaid = if (say == null) text else null
+        say?.invoke(text)
     }
-    val attachments =
-        pending +
-            synced.filterNot { media ->
-                pending.any { it.id == media.id || it.optString("replace") == media.id } ||
-                    synced.any { it.optString("photoAttachmentId") == media.id }
+
+    fun file(entry: JSONObject) = account.file(entry)
+
+    /** Finds out how long the recordings of the [note] are. */
+    suspend fun measure(note: JSONObject) {
+        val recordings = note.rows("attachments").filter { it.optString("kind") == "audio" }
+        val seconds =
+            withContext(Dispatchers.IO) {
+                recordings.associate { it.id to (lengths[it.id] ?: VoicePlayer.seconds(file(it))) }
             }
-    var recorder by remember { mutableStateOf<MediaRecorder?>(null) }
-    var recording by remember { mutableStateOf<File?>(null) }
-    val playback = remember { VoicePlayback() }
-    var cameraPath by rememberSaveable { mutableStateOf("") }
-    var drawing by remember { mutableStateOf<JSONObject?>(null) }
-    var replacing by remember { mutableStateOf<String?>(null) }
-    var viewer by remember { mutableStateOf<String?>(null) }
-    var photo by remember { mutableStateOf<Bitmap?>(null) }
-    var remove by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    var launched by rememberSaveable { mutableStateOf(false) }
-    fun error() = Toast.makeText(context, R.string.ed_error, Toast.LENGTH_LONG).show()
-    fun run(action: suspend () -> Unit) {
-        if (busy) return
-        busy = true
+        lengths = seconds.filterValues { it > 0 }
+    }
+
+    /** Does something that takes a while and says when that failed. */
+    private fun launch(action: suspend () -> Unit) =
         scope.launch {
             try {
                 action()
-                version++
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: PictureTooLarge) {
+                tell(context.getString(e.reason, e.most))
             } catch (_: Exception) {
-                error()
-            } finally {
-                busy = false
+                // Besides the network and the storage, any app that a file comes from may fail.
+                tell(context.getString(R.string.ed_error))
             }
         }
+
+    /** Does something unless another such thing is still under way. */
+    fun run(action: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        launch(action).invokeOnCompletion { busy = false }
     }
-    fun shareUri(file: File) =
-        FileProvider.getUriForFile(context, context.packageName + ".files", file)
-    suspend fun attach(
-        file: File,
-        kind: String,
-        mime: String,
-        vector: String? = null,
-        old: String? = null,
-    ) {
-        withContext(Dispatchers.IO) {
-            require(file.length() > 0)
-            account.attach(id, file, kind, mime, vector, old)
-            file.delete()
+
+    suspend fun request(method: String, path: String): String =
+        withContext(Dispatchers.IO) { account.request(method, path) }
+
+    /** Adds something to the note, once whatever was added before it is there. */
+    private fun bring(action: suspend () -> Unit) = launch {
+        turns.withLock { withContext(Dispatchers.IO) { action() } }
+    }
+
+    /** Waits until all that is being added is there. */
+    suspend fun settle() = turns.withLock {}
+
+    /** Adds what was [found] unless the note has no [room] for it. */
+    fun add(found: Brought, room: Int) {
+        when (found) {
+            is Brought.Photo -> addPhoto(found.file, room)
+            is Brought.Pictures -> addPictures(found.uris, room)
+            is Brought.Recording -> addRecording(found.file)
         }
     }
-    val take =
-        rememberLauncherForActivityResult(TakePicture()) { ok ->
-            if (ok) run { attach(File(cameraPath), "attachments", "image/jpeg") }
-            else File(cameraPath).delete()
-        }
-    val pick =
-        rememberLauncherForActivityResult(OpenDocument()) { uri ->
-            if (uri != null)
-                run {
-                    val resolver = context.contentResolver
-                    withContext(Dispatchers.IO) {
-                        val mime = resolver.getType(uri) ?: "application/octet-stream"
-                        val name =
-                            resolver
-                                .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-                                ?.use { if (it.moveToFirst()) it.getString(0) else null }
-                                ?.substringAfterLast('/')
-                                ?.take(180)
-                                ?.takeIf { it.isNotBlank() && it !in setOf(".", "..") }
-                                ?: "attachment"
-                        val kind =
-                            when (mime.substringBefore('/')) {
-                                "image" -> "attachments"
-                                "audio" -> "audio"
-                                else -> "files"
-                            }
-                        val cap =
-                            when (kind) {
-                                "attachments" -> 10
-                                "audio" -> 20
-                                else -> 25
-                            } * 1024 * 1024
-                        val dir =
-                            kotlin.io.path
-                                .createTempDirectory(context.cacheDir.toPath(), "picker")
-                                .toFile()
-                        try {
-                            val file = File(dir, name)
-                            requireNotNull(resolver.openInputStream(uri)).use { input ->
-                                file.outputStream().use { output ->
-                                    val buffer = ByteArray(65536)
-                                    var read = 0
-                                    while (true) {
-                                        val count = input.read(buffer)
-                                        if (count < 0) break
-                                        read += count
-                                        require(read <= cap)
-                                        output.write(buffer, 0, count)
-                                    }
-                                }
-                            }
-                            attach(file, kind, mime)
-                        } finally {
-                            dir.deleteRecursively()
-                        }
-                    }
+
+    /**
+     * Adds the pictures at [uris] unless the note has no [room] for all of them. Of several, those
+     * that cannot be read are left out without a word, as in Keep.
+     */
+    fun addPictures(uris: List<Uri>, room: Int) = bring {
+        copyPictures(uris, room) { if (uris.size == 1) throw it }
+    }
+
+    /**
+     * Adds the pictures in [content] unless the note has no [room] for all of them. They can only
+     * be read as long as [content] is there.
+     */
+    fun paste(content: ContentInfoCompat, room: Int) {
+        bring {
+            val uris = List(content.clip.itemCount) { content.clip.getItemAt(it).uri }
+            var failed = false
+            copyPictures(uris, room) { failed = true }
+            if (failed)
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, R.string.ed_paste_failed, Toast.LENGTH_SHORT).show()
                 }
         }
-    fun finish() {
-        val active = recorder ?: return
-        recorder = null
-        try {
-            active.stop()
-            recording?.let { run { attach(it, "audio", "audio/mp4") } }
-        } catch (_: RuntimeException) {
-            error()
-        } finally {
-            active.release()
-        }
     }
-    val record =
-        rememberLauncherForActivityResult(RequestPermission()) { granted ->
-            if (!granted) error()
-            else
-                run {
-                    val file = File.createTempFile("memo", ".m4a", context.cacheDir)
-                    @Suppress("DEPRECATION")
-                    val device =
-                        if (Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
+
+    /** Has [failed] decide on each of the pictures at [uris] that cannot be read. */
+    private fun copyPictures(uris: List<Uri>, room: Int, failed: (Exception) -> Unit) {
+        val folder = createTempDirectory(context.cacheDir.toPath(), "pictures").toFile()
+        try {
+            val pictures =
+                uris.mapIndexedNotNull { index, uri ->
+                    val file = File(folder, "$index")
                     try {
-                        device.setAudioSource(MediaRecorder.AudioSource.MIC)
-                        device.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-                        device.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-                        device.setAudioSamplingRate(44100)
-                        device.setAudioEncodingBitRate(96000)
-                        device.setOutputFile(file)
-                        device.prepare()
-                        device.start()
-                        recording = file
-                        recorder = device
+                        file to context.copyPicture(uri, file)
                     } catch (e: Exception) {
-                        device.release()
-                        throw e
+                        failed(e)
+                        null
                     }
                 }
-        }
-    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    DisposableEffect(owner) {
-        val observer =
-            androidx.lifecycle.LifecycleEventObserver { _, event ->
-                if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) {
-                    finish()
-                    playback.release()
-                }
+            if (pictures.size > room) tell(context.getString(R.string.ed_media_full))
+            else {
+                for ((file, mime) in pictures) account.attach(note, file, "attachments", mime)
+                account.announce()
             }
-        owner.lifecycle.addObserver(observer)
-        onDispose {
-            owner.lifecycle.removeObserver(observer)
-            recorder?.release()
-            playback.release()
+        } finally {
+            folder.deleteRecursively()
         }
     }
-    if (recorder != null) {
-        var seconds by remember { mutableIntStateOf(0) }
-        LaunchedEffect(recorder) {
-            while (seconds < 600) {
-                delay(1000)
-                seconds++
-            }
-            finish()
-        }
-        KeepDialog(
-            title = stringResource(R.string.ed_record),
-            message = "%02d:%02d".format(seconds / 60, seconds % 60),
-            confirm = stringResource(R.string.ed_stop),
-            act = {},
-            decline = null,
-            close = ::finish,
-        )
+
+    /** Adds what the camera or the microphone left in [file]. */
+    private fun addPhoto(file: File, room: Int) {
+        addPictures(listOf(Uri.fromFile(file)), room).invokeOnCompletion { file.delete() }
     }
-    fun open(choice: String) {
-        dismiss()
-        try {
-            when (choice) {
-                "camera" -> {
-                    val photo = File.createTempFile("photo", ".jpg", context.cacheDir)
-                    cameraPath = photo.path
-                    take.launch(shareUri(photo))
-                }
-                "image" -> pick.launch(arrayOf("image/*"))
-                "file" -> pick.launch(arrayOf("*/*"))
-                "draw" -> {
-                    replacing = null
-                    photo = null
-                    drawing = JSONObject()
-                }
-                "audio" -> {
-                    playback.release()
-                    record.launch(Manifest.permission.RECORD_AUDIO)
-                }
-                "list" -> convert()
-                "mixed" -> mixed()
-                "ocr" ->
-                    run {
-                        val words =
-                            withContext(Dispatchers.IO) {
-                                JSONObject(account.request("POST", "/api/notes/$id/image-text"))
-                                    .getJSONArray("images")
-                                    .objects()
-                                    .joinToString("\n") { it.getString("text") }
-                            }
-                        if (words.isBlank())
-                            Toast.makeText(context, R.string.ed_no_text, Toast.LENGTH_SHORT).show()
-                        else append(words)
-                    }
+
+    private fun addRecording(file: File) {
+        bring {
+                account.attach(note, file, "audio", "audio/mp4")
+                account.announce()
             }
-        } catch (_: Exception) {
-            error()
-        }
+            .invokeOnCompletion { file.delete() }
     }
-    LaunchedEffect(launch) {
-        if (!launched && enabled && launch != null) {
-            launched = true
-            open(launch)
+
+    /** Adds a document that somebody picked: as a picture or a recording, if it is one. */
+    fun addFile(uri: Uri) {
+        val mime = context.contentResolver.getType(uri) ?: "application/octet-stream"
+        if (mime.startsWith("image/")) {
+            addPictures(listOf(uri), 1)
+            return
         }
-    }
-    if (menu)
-        KeepSheet(dismiss, sheetColor(note)) {
-            // Keep's add sheet: Take photo, Add image, Recording, Drawing, Checkboxes; OpenKeep's
-            // own actions follow. Rows 48.76 dp, icon at 24 dp, 16 sp label at 72 dp.
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
-                @Composable
-                fun option(
-                    label: Int,
-                    name: String,
-                    icon: androidx.compose.ui.graphics.vector.ImageVector,
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .clickable(enabled = enabled && !busy) { open(name) }
-                            .heightIn(min = 48.76.dp)
-                            .padding(horizontal = 24.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(24.dp),
-                    ) {
-                        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(
-                            stringResource(label),
-                            style = keepStyle(16f),
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
+        val (kind, megabytes) = if (mime.startsWith("audio/")) "audio" to 20 else "files" to 25
+        bring {
+            val folder = createTempDirectory(context.cacheDir.toPath(), "picker").toFile()
+            try {
+                val file = File(folder, nameOf(uri))
+                (context.contentResolver.openInputStream(uri) ?: throw IOException()).use {
+                    file.outputStream().use(it::copyTo)
                 }
-                option(R.string.ed_photo, "camera", KeepIcons.camera)
-                option(R.string.ed_image, "image", KeepIcons.image)
-                option(R.string.ed_record, "audio", KeepIcons.audio)
-                option(R.string.ed_draw, "draw", KeepIcons.brush)
-                val list = note.optString("type") == "list"
-                option(
-                    if (list) R.string.ed_hide_checks else R.string.ed_checkboxes,
-                    "list",
-                    if (list) KeepIcons.checkBoxBlank else KeepIcons.checkBox,
-                )
-                if (!list && note.optString("bodyHtml").isNotBlank())
-                    option(R.string.ed_mixed, "mixed", KeepIcons.add)
-                option(R.string.ed_file, "file", Icons.Outlined.AttachFile)
-                if (synced.any { it.optString("kind") == "image" })
-                    option(R.string.ed_ocr, "ocr", Icons.Outlined.TextFields)
-            }
-        }
-    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-    val images = attachments.filter { it.optString("kind") in setOf("image", "drawing") }
-    val imageIds = images.map { it.id }
-    val audioIds = attachments.filter { it.optString("kind") == "audio" }.map { it.id }
-    LaunchedEffect(audioIds) { if (playback.id !in audioIds) playback.release() }
-    if (images.isNotEmpty()) {
-        Column(
-            Modifier.padding(horizontal = 20.dp).clip(RoundedCornerShape(12.dp)),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            val count =
-                when (images.size) {
-                    1 -> 1
-                    2,
-                    4 -> 2
-                    else -> 3
-                }
-            for (row in images.chunked(count)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    for (entry in row) key(entry.id, entry.optString("updatedAt")) {
-                        val preview =
-                            if (images.size == 1) Modifier.heightIn(min = 64.dp, max = 320.dp)
-                            else Modifier.aspectRatio(1f)
-                        Box(Modifier.weight(1f).then(preview).clickable { viewer = entry.id }) {
-                            AsyncImage(
-                                model = account.file(entry.id),
-                                contentDescription =
-                                    stringResource(
-                                        if (entry.optString("kind") == "drawing") R.string.ed_draw
-                                        else R.string.image
-                                    ),
-                                modifier =
-                                    if (images.size > 1) Modifier.fillMaxSize()
-                                    else Modifier.fillMaxWidth(),
-                                contentScale =
-                                    if (images.size > 1) ContentScale.Crop else ContentScale.Fit,
-                            )
-                            if (entry.optBoolean("pending"))
-                                Icon(
-                                    Icons.Outlined.CloudUpload,
-                                    stringResource(R.string.ed_pending),
-                                    Modifier.align(Alignment.BottomEnd).padding(8.dp),
-                                )
-                        }
-                    }
-                }
+                require(file.length() in 1..megabytes * 1024L * 1024)
+                account.attach(note, file, kind, mime)
+                account.announce()
+            } finally {
+                folder.deleteRecursively()
             }
         }
     }
-    for (entry in attachments.filterNot { it.id in imageIds }) key(entry.id) {
-        val attachment = entry.getString("id")
-        val kind = entry.optString("kind")
-        val file = account.file(attachment)
-        val uploaded = !entry.optBoolean("pending")
-        if (kind == "audio") {
-            VoiceClip(
-                file,
-                entry,
-                playback,
-                enabled && uploaded,
-                { remove = attachment },
-                {
-                    run {
-                        withContext(Dispatchers.IO) {
-                            account.request("POST", "/api/attachments/$attachment/transcript")
-                        }
+
+    private fun nameOf(uri: Uri): String {
+        val name =
+            context.contentResolver
+                .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { if (it.moveToFirst()) it.getString(0) else null }
+        val safe = name.orEmpty().substringAfterLast('/').take(180)
+        return if (safe.isBlank() || safe == "." || safe == "..") "attachment" else safe
+    }
+
+    /** Asks whether to remove the attachment [id], or no longer does. */
+    fun askToRemove(id: String?) {
+        leaving = id
+    }
+
+    fun remove(entry: JSONObject) {
+        if (entry.id == player.id) player.release()
+        launch {
+            withContext(Dispatchers.IO) {
+                // With the photo, if it is a drawing on one.
+                account.detach(note, listOfNotNull(entry.id, entry.photo))
+                account.announce()
+            }
+        }
+    }
+
+    /** Has the finger on [view] take a picture along. */
+    fun drag(view: View, picture: JSONObject) = launch {
+        val mime = picture.optString("mime")
+        val copy = withContext(Dispatchers.IO) { sharedCopy(context, file(picture), mime) }
+        view.drag(copy, mime)
+    }
+
+    /** Has another app open a copy of a file. */
+    fun openFile(from: Context, entry: JSONObject) = run {
+        val copy =
+            withContext(Dispatchers.IO) {
+                file(entry).copyTo(File.createTempFile("view", ".tmp", context.cacheDir), true)
+            }
+        val open =
+            Intent(Intent.ACTION_VIEW)
+                .setDataAndType(context.share(copy), entry.optString("mime"))
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if (open.resolveActivity(context.packageManager) == null) throw IOException()
+        from.startActivity(open)
+    }
+
+    /** Opens an empty page to draw on. */
+    fun draw() {
+        drawing = OpenDrawing(InkTools(context), blank = true)
+    }
+
+    /** Opens a drawing again, or a picture to draw on. */
+    fun draw(entry: JSONObject) {
+        val again = entry.optString("kind") == "drawing"
+        val open = OpenDrawing(InkTools(context), entry.id.takeIf { again })
+        drawing = open
+        scope.launch {
+            val problem = withContext(Dispatchers.IO) { open.read(entry, again) } ?: return@launch
+            if (drawing === open) drawing = null
+            tell(context.getString(problem))
+        }
+    }
+
+    /** Reads the drawing or the picture [entry]. Answers what went wrong, if anything. */
+    @WorkerThread
+    private fun OpenDrawing.read(entry: JSONObject, again: Boolean): Int? {
+        val page =
+            if (!again) null
+            else
+                runCatching { DrawingPage.decode(account.strokes(entry)) }
+                    .getOrElse {
+                        return R.string.draw_missing
                     }
-                },
-                ::error,
+        val under = if (page == null) entry.id else page.photo
+        val picture =
+            under?.let { id ->
+                val most = PICTURE_SIDE_MAX
+                runCatching { readPicture(account.file(id), most)?.within(most) }.getOrNull()
+                    ?: return R.string.draw_unsuitable
+            }
+        photo = picture
+        // It takes a while to work out how the strokes look, and the screen should not wait for it.
+        page?.strokes?.forEach { it.shape }
+        val pixels = context.resources.displayMetrics.widthPixels
+        drawing =
+            Drawing(
+                page
+                    ?: checkNotNull(picture).run {
+                        DrawingPage.new(width, height, pixels, photo = entry.id)
+                    }
             )
+        return null
+    }
+
+    /** Keeps the open drawing as it is now. The note only shows that once somebody [tells] it. */
+    fun keepDrawing(tells: Boolean = false) {
+        val open = drawing ?: return
+        if (open.left) return
+        launch {
+            keep(open)
+            if (tells && open.kept != null) account.announce()
+        }
+    }
+
+    private suspend fun keep(open: OpenDrawing) =
+        turns.withLock {
+            val drawing = open.drawing ?: return
+            val page = drawing.page
+            val screenful = drawing.screenful
+            if (drawing.isEmpty || !drawing.isNew) return
+            open.before = open.entry?.optString("updatedAt")
+            withContext(Dispatchers.IO) {
+                val strokes = page.encode()
+                val (file, mime) = paint(page, open.photo, screenful)
+                open.kept = account.attach(note, file, "drawings", mime, strokes, open.id)
+                val bytes = strokes.toString().toByteArray().size
+                open.room = DrawingRoom.of(page.strokes.size, bytes)
+            }
+            open.id = open.kept?.id
+            drawing.keep(page, screenful)
+        }
+
+    /** The picture that stands for a page on its note, and of which type it is. */
+    @WorkerThread
+    private fun paint(page: DrawingPage, photo: Bitmap?, screenful: Float): Pair<File, String> {
+        val scale =
+            if (photo != null) photo.width.toFloat() / page.width
+            else context.resources.displayMetrics.density
+        val picture = InkPainter.picture(page, photo, page.excerpt(screenful), scale)
+        val file = File.createTempFile("drawing", null, context.cacheDir)
+        val format = if (photo != null) Bitmap.CompressFormat.JPEG else Bitmap.CompressFormat.PNG
+        file.outputStream().use { picture.compress(format, 90, it) }
+        picture.recycle()
+        return file to if (photo != null) "image/jpeg" else "image/png"
+    }
+
+    /** Has [use] do something with a copy of the open drawing that other apps can read. */
+    fun handDrawing(use: (Uri, String) -> Unit) = run {
+        val open = drawing ?: return@run
+        val now = open.drawing ?: return@run
+        val (copy, mime) =
+            withContext(Dispatchers.IO) {
+                val (file, mime) = paint(now.page, open.photo, now.screenful)
+                sharedCopy(context, file, mime).also { file.delete() } to mime
+            }
+        use(copy, mime)
+    }
+
+    /**
+     * Leaves the open drawing. It closes, and [then] follows, as soon as the note shows what became
+     * of it. With [read] the note goes on to take over the words in the photo.
+     */
+    fun leaveDrawing(read: Boolean = false, then: () -> Unit = {}) = leave { open ->
+        val drawing = open.drawing
+        val photo = drawing?.page?.photo
+        open.then = {
+            if (read) reading = open.id ?: photo
+            then()
+        }
+        if (drawing?.isEmpty == true) {
+            if (photo == null) tell(context.getString(R.string.draw_empty))
+            // Without its ink, a drawing on a photo is that photo again.
+            listOfNotNull(open.id)
         } else {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(
-                    onClick = {
-                        run {
-                            val copy =
-                                withContext(Dispatchers.IO) {
-                                    file.copyTo(
-                                        File.createTempFile("view", ".tmp", context.cacheDir),
-                                        true,
-                                    )
-                                }
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW)
-                                    .setDataAndType(shareUri(copy), entry.getString("mime"))
-                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            )
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(
-                        entry.optString("filename"),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+            keep(open)
+            emptyList()
+        }
+    }
+
+    /** Leaves the open drawing and has the note forget it, along with the photo it is on. */
+    fun deleteDrawing() = leave { listOfNotNull(it.id, it.drawing?.page?.photo) }
+
+    fun drawAnother() = leaveDrawing { add("draw") }
+
+    /** Closes the open drawing after [settle], which answers what the note is to lose. */
+    private fun leave(settle: suspend (OpenDrawing) -> List<String>) {
+        val open = drawing?.takeIf { !it.left } ?: return
+        open.left = true
+        launch {
+            try {
+                val gone = settle(open)
+                // It may have been about to be kept.
+                turns.withLock { withContext(Dispatchers.IO) { account.detach(note, gone) } }
+                val kept = open.kept
+                if (kept != null || gone.isNotEmpty()) account.announce()
+                open.outcome = { entries ->
+                    entries.none { it.id in gone } &&
+                        (kept == null ||
+                            kept.id in gone ||
+                            entries.any { it.shows(kept, open.before) })
                 }
-                if (!uploaded) Icon(Icons.Outlined.CloudUpload, stringResource(R.string.ed_pending))
-                if (enabled && uploaded)
-                    EdAction(Icons.Outlined.Close, R.string.ed_remove) { remove = attachment }
+            } catch (e: Exception) {
+                // It is still open, with all that is on it.
+                open.left = false
+                throw e
             }
         }
     }
-    remove?.let { target ->
-        KeepDialog(
-            title = stringResource(R.string.ed_delete_attachment),
-            confirm = stringResource(R.string.ed_remove),
-            act = {
-                if (target == playback.id) playback.release()
-                run {
-                    withContext(Dispatchers.IO) {
-                        account.request("DELETE", "/api/attachments/$target")
-                    }
-                    viewer = null
-                }
-            },
-            close = { remove = null },
+
+    fun closeDrawing() {
+        val then = drawing?.then
+        drawing = null
+        then?.invoke()
+    }
+}
+
+/** This picture, made smaller if one of its sides is longer than [side]. */
+private fun Bitmap.within(side: Int): Bitmap {
+    val part = side.toFloat() / maxOf(width, height)
+    val fitting =
+        if (part >= 1) this else scale((width * part).roundToInt(), (height * part).roundToInt())
+    // Smooth also when the whole of it shows on a small screen.
+    fitting.setHasMipMap(true)
+    return fitting
+}
+
+/** How many more pictures, recordings and files fit in the note. */
+internal fun JSONObject.room(): Int {
+    val entries = rows("attachments")
+    // A drawing on a photo is two of them.
+    return MEDIA_MAX - entries.size - entries.count { it.photo != null }
+}
+
+/** The dialogs and the other apps that the [media] of an open note go through. */
+@Composable
+internal fun MediaScreens(
+    media: EditorMedia,
+    note: JSONObject,
+    editable: Boolean,
+    start: Start?,
+    toggleList: () -> Unit,
+    mix: () -> Unit,
+    append: (String) -> Boolean,
+    say: (Int) -> Unit,
+    look: BoardContext,
+    over: ViewGroup,
+) {
+    val context = LocalContext.current
+    val entries = note.rows("attachments")
+    LaunchedEffect(entries.map { it.id }) { media.measure(note) }
+    val sources = rememberSources(say) { media.add(it, note.room()) }
+    val pickFile =
+        rememberLauncherForActivityResult(OpenDocument()) { uri ->
+            if (uri != null) media.addFile(uri)
+        }
+    val gallery =
+        rememberLauncherForActivityResult(ViewPictures()) { answer ->
+            val (act, id) = answer ?: return@rememberLauncherForActivityResult
+            val picture = entries.find { it.id == id } ?: return@rememberLauncherForActivityResult
+            when (act) {
+                PictureAct.Delete -> media.remove(picture)
+                PictureAct.Draw -> media.draw(picture)
+                PictureAct.Read -> media.reading = id
+            }
+        }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { media.player.release() }
+    fun take(words: String) =
+        say(
+            when {
+                words.isBlank() -> R.string.ed_no_text
+                append(words) -> R.string.photo_read
+                else -> R.string.ed_note_full
+            }
         )
-    }
-    viewer
-        ?.takeIf { it in imageIds }
-        ?.let { selected ->
-            PhotoViewer(
-                account,
-                images,
-                selected,
-                enabled && !busy,
-                { viewer = null },
-                { remove = it.id },
-                { item ->
-                    run {
-                        val edit = item.optString("kind") == "drawing"
-                        val data =
-                            withContext(Dispatchers.IO) {
-                                if (edit)
-                                    JSONObject(
-                                        account.request(
-                                            "GET",
-                                            "/api/attachments/${item.id}/drawing",
-                                        )
-                                    )
-                                else obj("photoAttachmentId" to item.id)
-                            }
-                        photo =
-                            if (data.isNull("photoAttachmentId")) null
-                            else {
-                                withContext(Dispatchers.IO) {
-                                    val source = data.getString("photoAttachmentId")
-                                    require(
-                                        synced.any {
-                                            it.id == source && it.optString("kind") == "image"
-                                        }
-                                    )
-                                    decodePhoto(account.file(source))
-                                }
-                            }
-                        if (!edit) {
-                            data.put("width", photo!!.width).put("height", photo!!.height)
-                        }
-                        replacing = if (edit) item.id else null
-                        viewer = null
-                        drawing = data
-                    }
-                },
-                { item ->
-                    run {
-                        val copy =
-                            withContext(Dispatchers.IO) {
-                                sharedCopy(context, account.file(item.id), item.getString("mime"))
-                            }
-                        context.startActivity(
-                            Intent.createChooser(
-                                Intent(Intent.ACTION_SEND)
-                                    .setType(item.getString("mime"))
-                                    .putExtra(Intent.EXTRA_STREAM, copy)
-                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
-                                null,
-                            )
-                        )
-                    }
-                },
-            )
+    val read = entries.find { it.id == media.reading }
+    LaunchedEffect(read?.id, read?.reading) {
+        when (read?.reading) {
+            Reading.Done -> take(read.words)
+            Reading.Failed -> say(R.string.photo_unread)
+            Reading.Pending,
+            null -> return@LaunchedEffect
         }
-    drawing?.let { initial ->
-        EditorDrawing(
-            initial,
-            photo,
-            busy,
-            {
-                drawing = null
-                photo = null
-            },
-        ) { vector, render ->
-            run {
-                withContext(Dispatchers.IO) {
-                    require(vector.toByteArray().size <= 1024 * 1024)
-                    val file = File.createTempFile("canvas", ".png", context.cacheDir)
-                    render(file)
-                    attach(file, "drawings", "image/png", vector, replacing)
-                }
-                drawing = null
-                photo = null
+        media.reading = null
+    }
+    fun add(choice: String) {
+        val holds = choice in setOf("camera", "image", "file", "draw", "audio")
+        if (holds && note.room() <= 0) return say(R.string.ed_media_full)
+        when (choice) {
+            "camera" -> sources.takePhoto()
+            "image" -> sources.pickPictures()
+            "file" -> pickFile.launch(arrayOf("*/*"))
+            "draw" -> media.draw()
+            "audio" -> {
+                media.player.release()
+                sources.record()
             }
-        }
-    }
-}
-
-private fun decodePhoto(file: File): Bitmap {
-    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeFile(file.path, options)
-    options.inJustDecodeBounds = false
-    while (maxOf(options.outWidth, options.outHeight) / maxOf(options.inSampleSize, 1) > 2560) {
-        options.inSampleSize = maxOf(options.inSampleSize, 1) * 2
-    }
-    return requireNotNull(BitmapFactory.decodeFile(file.path, options))
-}
-
-@Composable
-private fun PhotoViewer(
-    account: Account,
-    images: List<JSONObject>,
-    selected: String,
-    editable: Boolean,
-    close: () -> Unit,
-    remove: (JSONObject) -> Unit,
-    edit: (JSONObject) -> Unit,
-    share: (JSONObject) -> Unit,
-) {
-    val pager =
-        rememberPagerState(initialPage = images.indexOfFirst { it.id == selected }) { images.size }
-    val scope = rememberCoroutineScope()
-    val current = images.getOrNull(pager.currentPage) ?: return
-    var zoom by remember(current.id) { mutableFloatStateOf(1f) }
-    var offset by remember(current.id) { mutableStateOf(Offset.Zero) }
-    val canModify = editable && !current.optBoolean("pending")
-    Dialog(
-        close,
-        properties =
-            DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-    ) {
-        Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.safeDrawingPadding()) {
-                Row(
-                    Modifier.fillMaxWidth().height(64.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    EdAction(
-                        Icons.AutoMirrored.Outlined.ArrowBack,
-                        R.string.ed_back,
-                        action = close,
-                    )
-                    Spacer(Modifier.weight(1f))
-                    EdAction(BoardIcons.draw, R.string.ed_edit_drawing, canModify) { edit(current) }
-                    EdAction(Icons.Outlined.Share, R.string.share) { share(current) }
-                    EdAction(BoardIcons.trash, R.string.ed_remove, canModify) { remove(current) }
+            "list" -> toggleList()
+            "mixed" -> mix()
+            "ocr" ->
+                media.run {
+                    val words =
+                        JSONObject(media.request("POST", "/api/notes/${note.id}/image-text"))
+                            .rows("images")
+                            .joinToString("\n") { it.optString("text") }
+                    take(words)
                 }
-                HorizontalPager(
-                    pager,
-                    Modifier.fillMaxWidth().weight(1f),
-                    userScrollEnabled = zoom == 1f,
-                    key = { images[it].id },
-                ) { index ->
-                    val item = images[index]
-                    val active = index == pager.currentPage
-                    val transform = rememberTransformableState { scale, pan, _ ->
-                        if (active) {
-                            zoom = (zoom * scale).coerceIn(1f, 8f)
-                            offset = if (zoom == 1f) Offset.Zero else offset + pan
-                        }
-                    }
-                    AsyncImage(
-                        account.file(item.id),
-                        stringResource(R.string.image),
-                        Modifier.fillMaxSize()
-                            .clipToBounds()
-                            .pointerInput(item.id) {
-                                detectTapGestures(
-                                    onDoubleTap = { point ->
-                                        if (zoom == 1f) {
-                                            zoom = 2f
-                                            offset =
-                                                Offset(size.width / 2f, size.height / 2f) - point
-                                        } else {
-                                            zoom = 1f
-                                            offset = Offset.Zero
-                                        }
-                                    }
-                                )
-                            }
-                            .transformable(transform, canPan = { zoom > 1f })
-                            .graphicsLayer {
-                                if (active) {
-                                    scaleX = zoom
-                                    scaleY = zoom
-                                    val limitX = size.width * (zoom - 1) / 2
-                                    val limitY = size.height * (zoom - 1) / 2
-                                    translationX = offset.x.coerceIn(-limitX, limitX)
-                                    translationY = offset.y.coerceIn(-limitY, limitY)
-                                }
-                            },
+            "transcript" ->
+                media.run {
+                    // The words come with a sync, once the server is done with them.
+                    for (entry in entries.filter { it.optString("kind") == "audio" }) media.request(
+                        "POST",
+                        "/api/attachments/${entry.id}/transcript",
                     )
                 }
-                if (images.size > 1)
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        EdAction(
-                            Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
-                            R.string.ed_preceding,
-                            pager.currentPage > 0,
-                        ) {
-                            scope.launch { pager.animateScrollToPage(pager.currentPage - 1) }
-                        }
-                        Text((pager.currentPage + 1).toString() + " / " + images.size)
-                        EdAction(
-                            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                            R.string.ed_following,
-                            pager.currentPage < images.lastIndex,
-                        ) {
-                            scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
-                        }
-                    }
-            }
         }
     }
-}
-
-private class VoicePlayback {
-    private var player: MediaPlayer? = null
-    var id by mutableStateOf<String?>(null)
-        private set
-
-    var playing by mutableStateOf(false)
-        private set
-
-    var ready by mutableStateOf(false)
-        private set
-
-    fun release() {
-        player?.release()
-        player = null
-        id = null
-        playing = false
-        ready = false
-    }
-
-    fun position() = if (ready) player?.currentPosition ?: 0 else 0
-
-    fun toggle(target: String, file: File, error: () -> Unit) {
-        try {
-            if (target == id) {
-                if (!ready) return
-                if (playing) player?.pause() else player?.start()
-                playing = !playing
-                return
-            }
-            release()
-            id = target
-            val audio = MediaPlayer()
-            player = audio
-            audio.setOnCompletionListener { if (it === player) release() }
-            audio.setOnErrorListener { source, _, _ ->
-                if (source === player) {
-                    release()
-                    error()
-                }
-                true
-            }
-            audio.setOnPreparedListener {
-                if (it === player) {
-                    ready = true
-                    it.start()
-                    playing = true
-                }
-            }
-            audio.setDataSource(file.path)
-            audio.prepareAsync()
-        } catch (_: Exception) {
-            release()
-            error()
+    SideEffect {
+        media.add = ::add
+        media.view = { picture ->
+            // What was drawn on an empty page opens on that page.
+            val drawn = picture.optString("kind") == "drawing" && picture.photo == null
+            if (!drawn) gallery.launch(ViewPictures.From(note.id, picture.id, editable))
+            else if (editable) media.draw(picture)
         }
     }
-}
-
-@Composable
-private fun VoiceClip(
-    file: File,
-    entry: JSONObject,
-    playback: VoicePlayback,
-    editable: Boolean,
-    remove: () -> Unit,
-    transcribe: () -> Unit,
-    error: () -> Unit,
-) {
-    val duration by
-        produceState(0, file, entry.optString("updatedAt")) {
-            value =
-                withContext(Dispatchers.IO) {
-                    runCatching {
-                            val metadata = MediaMetadataRetriever()
-                            try {
-                                metadata.setDataSource(file.path)
-                                metadata
-                                    .extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
-                                    ?.toIntOrNull() ?: 0
-                            } finally {
-                                metadata.release()
-                            }
-                        }
-                        .getOrDefault(0)
-                }
-        }
-    val active = playback.id == entry.id
-    val playing = active && playback.playing
-    var elapsed by remember { mutableIntStateOf(0) }
-    LaunchedEffect(playing, active) {
-        if (!active) elapsed = 0
-        while (playing) {
-            elapsed = playback.position()
-            delay(100)
-        }
+    var started by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(start) {
+        if (started || !editable || start != Start.Drawing) return@LaunchedEffect
+        started = true
+        media.draw()
     }
-    val seconds = (if (active) elapsed else duration) / 1000
-    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp, bottom = 8.dp)) {
-        Row(
-            Modifier.fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .background(
-                    MaterialTheme.colorScheme.surfaceContainerHighest,
-                    RoundedCornerShape(16.dp),
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            EdAction(
-                if (playing) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
-                if (playing) R.string.ed_pause else R.string.ed_audio,
-                !active || playback.ready,
-            ) {
-                playback.toggle(entry.id, file, error)
-            }
-            LinearProgressIndicator(
-                progress = { (elapsed.toFloat() / maxOf(1, duration)).coerceIn(0f, 1f) },
-                modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+    entries
+        .find { it.id == media.leaving }
+        ?.let { entry ->
+            val voice = entry.optString("kind") == "audio"
+            val question = if (voice) R.string.ed_delete_voice else R.string.ed_delete_attachment
+            KeepDialog(
+                title = stringResource(question),
+                confirm = stringResource(if (voice) R.string.delete else R.string.ed_remove),
+                act = { media.remove(entry) },
+                close = { media.askToRemove(null) },
             )
-            Text("%d:%02d".format(seconds / 60, seconds % 60), Modifier.padding(horizontal = 4.dp))
-            if (entry.optBoolean("pending"))
-                Icon(Icons.Outlined.CloudUpload, stringResource(R.string.ed_pending))
-            if (editable) EdAction(BoardIcons.trash, R.string.ed_remove, action = remove)
         }
-        if (!entry.isNull("text")) Text(entry.getString("text"))
-        if (editable && entry.optString("textStatus") != "pending")
-            TextButton(transcribe) { Text(stringResource(R.string.ed_transcript)) }
+    media.drawing?.let { open ->
+        val id = open.id ?: open.drawing?.page?.photo
+        ShowDrawing(open, media, entries.find { it.id == id }, look, over)
+        val outcome = open.outcome
+        LaunchedEffect(outcome, entries) {
+            if (outcome == null) return@LaunchedEffect
+            // Should the note never get there, nobody has to wait for it.
+            if (!outcome(entries)) delay(OUTCOME_MS)
+            media.closeDrawing()
+        }
     }
 }
+
+/** The longest that a drawing waits for its note before it closes. */
+private const val OUTCOME_MS = 3000L

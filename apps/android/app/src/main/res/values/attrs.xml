@@ -15,4 +15,7 @@
     <attr name="repeatBody" format="color" />
     <attr name="repeatInk" format="color" />
     <attr name="repeatFaded" format="color" />
+    <!-- The shade where the format buttons go on, and the "#" labels in a note's text. -->
+    <attr name="editorFade" format="color" />
+    <attr name="editorTag" format="color" />
 </resources>

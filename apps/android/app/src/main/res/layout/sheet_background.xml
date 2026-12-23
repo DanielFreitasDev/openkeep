@@ -1,0 +1,26 @@
+<!-- One drawing for the background. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="2dp">
+
+    <ImageView
+        android:id="@+id/background_art"
+        style="@style/SheetBackground"
+        android:background="?attr/selectableItemBackgroundBorderless" />
+
+    <ImageView
+        android:id="@+id/background_ring"
+        style="@style/SheetBackground"
+        android:importantForAccessibility="no" />
+
+    <ImageView
+        android:id="@+id/background_check"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_gravity="end|top"
+        android:importantForAccessibility="no"
+        android:src="@drawable/sheet_check"
+        android:visibility="invisible" />
+</FrameLayout>

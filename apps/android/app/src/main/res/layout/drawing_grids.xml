@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The kinds of paper to choose from. -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:padding="8dp">
+
+    <TextView
+        android:id="@+id/grid_squares"
+        style="@style/GridChoice"
+        android:drawableTop="@drawable/grid_squares"
+        android:text="@string/grid_squares"
+        app:layout_constraintBottom_toTopOf="@id/grid_rules"
+        app:layout_constraintLeft_toLeftOf="parent"
+        app:layout_constraintRight_toLeftOf="@id/grid_dots"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextView
+        android:id="@+id/grid_dots"
+        style="@style/GridChoice"
+        android:drawableTop="@drawable/grid_dots"
+        android:text="@string/grid_dots"
+        app:layout_constraintBottom_toTopOf="@id/grid_none"
+        app:layout_constraintHorizontal_bias="0.5"
+        app:layout_constraintLeft_toRightOf="@id/grid_squares"
+        app:layout_constraintRight_toRightOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextView
+        android:id="@+id/grid_rules"
+        style="@style/GridChoice"
+        android:drawableTop="@drawable/grid_rules"
+        android:text="@string/grid_rules"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintLeft_toLeftOf="parent"
+        app:layout_constraintRight_toLeftOf="@id/grid_none"
+        app:layout_constraintTop_toBottomOf="@id/grid_squares" />
+
+    <TextView
+        android:id="@+id/grid_none"
+        style="@style/GridChoice"
+        android:drawableTop="@drawable/grid_none"
+        android:text="@string/grid_none"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintHorizontal_bias="0.5"
+        app:layout_constraintLeft_toRightOf="@id/grid_rules"
+        app:layout_constraintRight_toRightOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/grid_dots" />
+</androidx.constraintlayout.widget.ConstraintLayout>

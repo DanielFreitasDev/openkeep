@@ -33,7 +33,6 @@
     <string name="conflict">Alterações pendentes · verifique o servidor</string>
     <string name="expired">Faça login novamente</string>
     <string name="sync">Sincronizar</string>
-    <string name="palette">Opções de plano de fundo</string>
     <string name="delete">Excluir</string>
     <string name="purge">Excluir definitivamente</string>
     <string name="purge_this">Excluir esta nota permanentemente?</string>
@@ -41,7 +40,6 @@
     <string name="copy">Fazer uma cópia</string>
     <string name="share">Enviar</string>
     <string name="send_note">Enviar nota</string>
-    <string name="collab">Colaboradores</string>
     <string name="history">Histórico de versões</string>
     <string name="cancel">Cancelar</string>
     <string name="save">Salvar</string>
@@ -79,8 +77,6 @@
     <string name="yearly">Anualmente</string>
     <string name="snooze_hour">Adiar por uma hora</string>
     <string name="copy_url">Copiar URL</string>
-    <string name="hide_preview">Ocultar prévia neste dispositivo</string>
-    <string name="copy_image">Copiar imagem</string>
     <string name="quick_text">Crie notas de texto por padrão</string>
     <string name="quick_text_hint">Você pode tocar e manter pressionado para criar outros tipos de nota.</string>
     <string name="edit_labels">Editar</string>
@@ -208,7 +204,6 @@
     <string name="a11y_navigate_up">Navegar para cima</string>
     <string name="a11y_action">Ação</string>
     <string name="a11y_show_formatting">Mostrar os controles de formatação</string>
-    <string name="a11y_hide_formatting">Ocultar controles de formatação</string>
     <string name="color_swatch">Cor %s</string>
     <plurals name="notes_archived" tools:ignore="ImpliedQuantity">
         <item quantity="one">Nota arquivada</item>
@@ -308,6 +303,7 @@
     <string name="theme_help">Para mudar o tema das notificações e do widget do OpenKeep, gerencie as <a href="https://support.google.com/android/answer/9730472">configurações de tela e exibição</a> do Android.</string>
     <string name="settings_by_title">Ordenar notas por título</string>
     <string name="label_limit">Limite de marcadores atingido. Exclua um marcador existente para adicionar outro.</string>
+    <string name="label_view">Ver</string>
     <string name="label_blank">Digite um nome de marcador</string>
     <string name="label_long">Digite um nome mais curto</string>
     <string name="label_exists">O marcador já existe</string>

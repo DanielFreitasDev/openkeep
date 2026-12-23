@@ -1,0 +1,43 @@
+<!-- A file of an open note. Keep has none; it looks like a recording. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="20dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="8dp">
+
+    <LinearLayout
+        android:id="@+id/editor_file"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:background="@drawable/editor_tile"
+        android:foreground="?attr/selectableItemBackground">
+
+        <ImageView
+            android:id="@+id/editor_file_icon"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="center_vertical"
+            android:importantForAccessibility="no"
+            android:scaleType="center"
+            android:src="@drawable/editor_file" />
+
+        <TextView
+            android:id="@+id/editor_file_name"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:ellipsize="middle"
+            android:gravity="center_vertical"
+            android:paddingLeft="4dp"
+            android:paddingRight="4dp"
+            android:singleLine="true"
+            android:textAppearance="@style/BoardMedium" />
+
+        <ImageView
+            android:id="@+id/editor_file_remove"
+            style="@style/EditorTileButton"
+            android:contentDescription="@string/ed_remove"
+            android:src="@drawable/board_delete" />
+    </LinearLayout>
+</FrameLayout>

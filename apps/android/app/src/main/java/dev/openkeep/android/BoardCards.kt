@@ -4,15 +4,11 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.ColorDrawable
 import android.text.SpannableString
-import android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
 import android.text.Spanned.SPAN_INCLUSIVE_INCLUSIVE
 import android.text.Spanned.SPAN_PRIORITY_SHIFT
 import android.text.TextUtils
 import android.text.style.AbsoluteSizeSpan
-import android.text.style.BackgroundColorSpan
-import android.text.style.ForegroundColorSpan
 import android.text.style.StrikethroughSpan
 import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
@@ -33,13 +29,13 @@ import androidx.appcompat.R.attr.colorPrimary
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.children
+import androidx.core.view.isNotEmpty
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.core.view.updatePaddingRelative
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
-import coil.load
 import com.google.android.flexbox.FlexboxLayout
 import com.google.android.material.R.attr.colorOnSecondaryContainer
 import com.google.android.material.R.attr.colorOnSurface
@@ -49,7 +45,6 @@ import com.google.android.material.R.attr.colorSecondaryContainer
 import com.google.android.material.R.attr.colorSurface
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
-import java.io.File
 import org.json.JSONObject
 
 /** One row of the board's list. */
@@ -86,73 +81,6 @@ internal class BoardCard(context: Context, attrs: AttributeSet?) :
     fun paint(canvas: Canvas) = super.draw(canvas)
 }
 
-/** A card's pictures, up to six of them: rows of three under a first row with the remainder. */
-internal class CardImages(context: Context, attrs: AttributeSet?) : ViewGroup(context, attrs) {
-    /** [ratio] is the picture's width over its height. */
-    class Picture(val file: File, val ratio: Double)
-
-    private val gap = context.pixels(4f)
-    private var pictures = emptyList<Picture>()
-
-    fun show(next: List<Picture>, @ColorInt blank: Int) {
-        pictures = next
-        isVisible = next.isNotEmpty()
-        while (childCount > next.size) removeViewAt(childCount - 1)
-        while (childCount < next.size) addView(
-            ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
-        )
-        next.forEachIndexed { index, picture ->
-            val view = getChildAt(index) as ImageView
-            // The file may only arrive with a later sync.
-            val version = picture.file.path to picture.file.lastModified()
-            if (view.tag == version) return@forEachIndexed
-            view.tag = version
-            view.load(picture.file) {
-                crossfade(300)
-                placeholder(ColorDrawable(blank))
-                error(ColorDrawable(blank))
-            }
-        }
-        requestLayout()
-    }
-
-    /** Gives every picture its place in [width] and returns the height they take. */
-    private inline fun arrange(width: Int, place: (View, Int, Int, Int, Int) -> Unit): Int {
-        var first = 0
-        var top = 0
-        while (first < pictures.size) {
-            val row = pictures.drop(first).take(if (first == 0) (pictures.size - 1) % 3 + 1 else 3)
-            val height = ((width - (row.size - 1) * gap) / row.sumOf { it.ratio }).toInt()
-            var left = 0
-            row.forEachIndexed { index, picture ->
-                val last = index == row.lastIndex
-                val right = if (last) width else left + (height * picture.ratio).toInt()
-                place(getChildAt(first + index), left, top, right, top + height)
-                left = right + gap
-            }
-            first += row.size
-            top += height + gap
-        }
-        return maxOf(0, top - gap)
-    }
-
-    override fun onMeasure(widthSpec: Int, heightSpec: Int) {
-        val width = MeasureSpec.getSize(widthSpec)
-        val height =
-            arrange(width) { view, left, top, right, bottom ->
-                view.measure(
-                    MeasureSpec.makeMeasureSpec(right - left, MeasureSpec.EXACTLY),
-                    MeasureSpec.makeMeasureSpec(bottom - top, MeasureSpec.EXACTLY),
-                )
-            }
-        setMeasuredDimension(width, height)
-    }
-
-    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
-        arrange(right - left) { view, l, t, r, b -> view.layout(l, t, r, b) }
-    }
-}
-
 /** Fills a card. The measurements, colors and wording are Keep's, unless a comment says so. */
 internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
     lateinit var note: JSONObject
@@ -177,8 +105,8 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
     private val padding = context.resources.getDimensionPixelSize(R.dimen.board_padding)
     private val gap = context.pixels(8f)
 
-    /** The color of the note's own, or null when it has none. */
-    @ColorInt private var tint: Int? = null
+    /** The color of the line around the card, which tells the note's own even over a drawing. */
+    @ColorInt private var edge = 0
     private var background = ""
 
     init {
@@ -194,13 +122,14 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
 
     fun bind(note: JSONObject, page: BoardPage) {
         this.note = note
-        tint = noteTint(note, page.dark)
-        card.setCardBackgroundColor(tint ?: context.themeColor(colorSurface))
+        card.setCardBackgroundColor(noteTint(note, page.dark) ?: context.themeColor(colorSurface))
+        edge =
+            noteTint(note.optString("color"), page.dark) ?: context.themeColor(colorOutlineVariant)
         card.cardElevation = 0f
         val query = if (page.searching) page.query.trim() else ""
         val attachments = note.rows("attachments")
         val pictures = if (page.compact) emptyList() else pictures(note, page.account)
-        images.show(pictures, if (page.dark) 0xff3c4043.toInt() else 0xffe8eaed.toInt())
+        images.show(pictures, blankPicture(page.dark))
         if (images.isVisible) images.contentDescription = context.getString(R.string.image)
 
         val name = note.optString("title")
@@ -212,7 +141,7 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
         val rows = note.rows("items").filterNot { it.optBoolean("checked") }
         val done = note.rows("items").size - rows.size
         // Pictures are not told apart from other files, so a card with only a file names it.
-        val file = attachments.firstOrNull { it.optString("kind") !in pictureKinds + "audio" }
+        val file = attachments.firstOrNull { it.optString("kind") == "file" }
         val written =
             when {
                 note.optBoolean("locked") -> context.getString(R.string.locked)
@@ -227,7 +156,7 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
         if (hasBody) bindBody(words, rows, done, page, query)
 
         bindDetails(note, page)
-        val hasDetails = details.childCount > 0
+        val hasDetails = details.isNotEmpty()
         val filled = title.isVisible || hasBody || hasDetails
         interior.isVisible = filled || pictures.isEmpty()
         title.updateLayoutParams<ViewGroup.MarginLayoutParams> {
@@ -254,6 +183,7 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
                         context.pixels(4f),
                     )
                 else null
+            interior.minimumHeight = if (interior.background == null) 0 else context.pixels(64f)
         }
         card.contentDescription = spoken(note, page, words, attachments)
         outline()
@@ -313,7 +243,7 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
     private fun bindDetails(note: JSONObject, page: BoardPage) {
         details.removeAllViews()
         if (page.compact) return
-        val colors = ChipColors(context, tint, page.dark)
+        val colors = ChipColors(context, note, page.dark)
         if (note.rows("attachments").any { it.optString("kind") == "audio" })
             details.addView(
                 ImageView(context).apply {
@@ -324,7 +254,7 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
                 context.pixels(24f),
             )
         note.shownReminder()?.let { reminder ->
-            Due(context, reminder).show(reminderChip, colors)
+            Due(context, reminder).show(reminderChip, colors.reminderFill, colors.reminderInk)
             details.addView(reminderChip)
         }
         val tags = note.ids().mapNotNull { page.labels[it] }
@@ -349,6 +279,11 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
                     context.themeColor(colorSurface),
                 )
             )
+        }
+        note.hiddenColor()?.let { color ->
+            val swatch = ColorSwatch(context as BoardContext, color)
+            swatch.isEnabled = false
+            details.addView(swatch, context.pixels(24f), context.pixels(24f))
         }
     }
 
@@ -393,9 +328,7 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
 
     private fun outline() {
         val width = context.pixels(if (card.isSelected) 3f else 1f)
-        card.strokeColor =
-            if (card.isSelected) context.themeColor(colorPrimary)
-            else tint ?: context.themeColor(colorOutlineVariant)
+        card.strokeColor = if (card.isSelected) context.themeColor(colorPrimary) else edge
         card.strokeWidth = width
         card.setContentPadding(width, width, width, width)
     }
@@ -418,8 +351,7 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
         say(context.getString(if (list) R.string.card_list else R.string.card_text))
         if (attachments.any { it.optString("kind") == "audio" })
             say(context.getString(R.string.card_audio))
-        if (attachments.any { it.optString("kind") in pictureKinds })
-            say(context.getString(R.string.card_photo))
+        if (attachments.any { it.isPicture }) say(context.getString(R.string.card_photo))
         if (name.isNotEmpty()) say(name)
         if (words.isNotEmpty()) say(words.toString())
         for (item in items) {
@@ -434,47 +366,31 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
         for (id in note.ids()) page.labels[id]?.let {
             say(context.getString(R.string.card_label, it))
         }
-        if (tint != null) {
+        val color = colors.indexOf(note.optString("color"))
+        if (color > 0) {
             val names = context.resources.getStringArray(R.array.color_names)
-            say(
-                context.getString(
-                    R.string.card_color,
-                    names[colors.indexOf(note.optString("color"))],
-                )
-            )
+            say(context.getString(R.string.card_color, names[color]))
         }
         val drawing = art.indexOf(note.optString("background"))
         if (drawing > 0) say(context.resources.getStringArray(R.array.background_names)[drawing])
     }
 
     private companion object {
-        val pictureKinds = setOf("image", "drawing")
-
         /** A card shows as many lines of a text as fit in this height. */
         const val BODY_DP = 184f
 
         fun JSONObject.people(account: Account) =
             rows("collaborators").map { it.optString("email") }.filter { it != account.email }
 
-        fun pictures(note: JSONObject, account: Account): List<CardImages.Picture> {
-            val attachments = note.rows("attachments")
-            // A drawing over a photo stands for both.
-            val covered =
-                attachments
-                    .filterNot { it.isNull("photoAttachmentId") }
-                    .map { it.optString("photoAttachmentId") }
-            return attachments
-                .filter { it.optString("kind") in pictureKinds && it.id !in covered }
+        fun pictures(note: JSONObject, account: Account): List<Picture> =
+            note
+                .rows("attachments")
+                .filter { it.isPicture }
                 .take(6)
                 .map {
-                    val width = it.optInt("width")
-                    val height = it.optInt("height")
-                    val ratio = if (width > 0 && height > 0) width.toDouble() / height else 1.0
-                    CardImages.Picture(account.file(it.id), ratio.coerceIn(.2, 5.0))
+                    val ratio = it.ratio.coerceIn(.2, 5.0)
+                    Picture(it.id, account.file(it), ratio, it.optBoolean("pending"))
                 }
-        }
-
-        /** What a chip looks like on a note with a color: that color under a veil of white. */
     }
 }
 
@@ -524,16 +440,8 @@ private fun Context.cardSize(sp: Float) =
 /** Marks every place [query] occurs in, which Keep does in its search results. */
 private fun CharSequence.marked(query: String): CharSequence {
     if (query.isEmpty()) return this
-    var at = indexOf(query, ignoreCase = true)
-    if (at < 0) return this
-    val marked = SpannableString(this)
-    while (at >= 0) {
-        val end = at + query.length
-        marked.setSpan(BackgroundColorSpan(0xfffdd663.toInt()), at, end, SPAN_EXCLUSIVE_EXCLUSIVE)
-        marked.setSpan(ForegroundColorSpan(Color.BLACK), at, end, SPAN_EXCLUSIVE_EXCLUSIVE)
-        at = indexOf(query, end, ignoreCase = true)
-    }
-    return marked
+    val words = Regex(Regex.escape(query), RegexOption.IGNORE_CASE)
+    return SpannableString(this).apply { mark(words) }
 }
 
 /** The board's list: notes under their headings, after whatever notice the screen starts with. */

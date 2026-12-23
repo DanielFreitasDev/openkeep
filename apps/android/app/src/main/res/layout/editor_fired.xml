@@ -1,0 +1,27 @@
+<!-- Over a note whose reminder has gone off and is not done yet. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/colorSurfaceInverse"
+    android:paddingLeft="12dp"
+    android:paddingRight="12dp">
+
+    <TextView
+        android:id="@+id/editor_fired_text"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:layout_weight="1"
+        android:textColor="?attr/colorOnSurfaceInverse" />
+
+    <ImageView
+        android:id="@+id/editor_fired_done"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:contentDescription="@string/ed_mark_done"
+        android:padding="12dp"
+        android:src="@drawable/board_done"
+        app:tint="?attr/colorOnSurfaceInverse" />
+</LinearLayout>

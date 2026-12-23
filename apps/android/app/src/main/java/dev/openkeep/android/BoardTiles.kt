@@ -256,7 +256,7 @@ private fun BoardContext.searchTiles(
                     "color:$color",
                     getString(R.string.color_swatch, names[index]),
                     if (index == 0) R.drawable.board_no_color else 0,
-                    noteTint(obj("color" to color), dark) ?: themeColor(colorSurfaceContainer),
+                    noteTint(color, dark) ?: themeColor(colorSurfaceContainer),
                 )
             },
     )

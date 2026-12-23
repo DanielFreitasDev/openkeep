@@ -1,8 +1,10 @@
 package dev.openkeep.android
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import androidx.compose.ui.geometry.Offset
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
+import androidx.core.view.ViewCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.json.JSONObject
@@ -11,140 +13,343 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/** What the fields of the open note make of what is written there. */
 @RunWith(AndroidJUnit4::class)
 class EditorTest {
-    @Test
-    fun markupRoundTripsAndCrossingSelectionsRemainWellNested() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+    /** What a field tells of what happens to it. */
+    private class Heard : EditorField.Listener {
+        var html = ""
+        val edits = mutableListOf<Edit>()
+        var before: Caret? = null
+        var undone = 0
+        var isFull = false
+
+        override fun written(text: String, html: String, edit: Edit, before: Caret?) {
+            this.html = html
+            this.before = before
+            edits += edit
+        }
+
+        override fun undo() {
+            undone++
+        }
+
+        override fun full() {
+            isFull = true
+        }
+    }
+
+    /** A field of the note with [html], as the keyboard sees it. */
+    private fun field(
+        html: String,
+        of: String = Caret.BODY,
+        use: EditorField.(Heard, InputConnection) -> Unit,
+    ) =
         instrumentation.runOnMainSync {
-            val field = EditorField(instrumentation.targetContext, true)
-            var last = ""
-            field.commit = { html, _ -> last = html }
-            field.setText(decodeBody("<h1>A &amp; B</h1><p>One two</p><p></p>"))
-            assertEquals("A & B\nOne two\n", field.text.toString())
-            field.setSelection(6, 10)
-            field.toggle("strong")
-            field.setSelection(8, 13)
-            field.toggle("em")
-            val doc = Jsoup.parseBodyFragment(last)
-            assertEquals("A & B", doc.select("h1").text())
-            assertEquals("e", doc.select("strong em, em strong").text())
-            assertEquals(field.text.toString(), decodeBody(last).toString())
-            assertEquals(last, encodeBody(decodeBody(last)))
+            val field = EditorField(BoardContext(instrumentation.targetContext, dark = false))
+            field.most = BODY_MAX
+            field.show(of, html)
+            val heard = Heard()
+            field.listener = heard
+            field.use(heard, field.onCreateInputConnection(EditorInfo())!!)
+        }
+
+    private fun InputConnection.type(words: String) = words.forEach { commitText(it.toString(), 1) }
+
+    @Test
+    fun marksThatCrossRemainWellNested() =
+        field("<h1>A &amp; B</h1><p>One two</p><p></p>") { heard, _ ->
+            assertEquals("A & B\nOne two\n", text.toString())
+            setSelection(6, 10)
+            toggle("strong")
+            setSelection(8, 13)
+            toggle("em")
+            val page = Jsoup.parseBodyFragment(heard.html)
+            assertEquals("A & B", page.select("h1").text())
+            assertEquals("e", page.select("strong em, em strong").text())
+            assertEquals(text.toString(), decodeBody(heard.html).toString())
+            assertEquals(heard.html, encodeBody(decodeBody(heard.html)))
+        }
+
+    @Test
+    fun whatIsTypedHasTheMarksOfItsPlaceOrThoseJustChosen() =
+        field("<p><strong>Bold</strong> plain</p>") { heard, keyboard ->
+            setSelection(4)
+            assertEquals(setOf("strong"), styles)
+            keyboard.type("er")
+            assertEquals("<p><strong>Bolder</strong> plain</p>", heard.html)
+            toggle("strong")
+            keyboard.type("s")
+            assertEquals("<p><strong>Bolder</strong>s plain</p>", heard.html)
+            assertEquals(Caret(Caret.BODY, 6), heard.before)
+        }
+
+    @Test
+    fun aListGoesOnByItselfUntilThatIsTakenBack() =
+        field("") { heard, keyboard ->
+            bullets = true
+            keyboard.type("* Milk\n")
+            assertEquals("• Milk\n• ", text.toString())
+            // Taking back only the bullet is a matter of undoing the latest step.
+            keyboard.deleteSurroundingText(1, 0)
+            assertEquals(1, heard.undone)
+            assertEquals(Edit.Step, heard.edits.last())
+        }
+
+    @Test
+    fun theLinesAfterANewOneAreNumberedAgain() =
+        field("<p>1. a</p><p>2. b</p><p>3. c</p>") { _, keyboard ->
+            bullets = true
+            setSelection(4)
+            keyboard.type("\n")
+            assertEquals("1. a\n2. \n3. b\n4. c", text.toString())
+        }
+
+    @Test
+    fun aTextTakesNoMoreThanItMayHold() =
+        field("<p>1234</p>") { heard, keyboard ->
+            most = 5
+            setSelection(4)
+            keyboard.commitText("567", 1)
+            assertEquals("12345", text.toString())
+            assertTrue(heard.isFull)
+        }
+
+    @Test
+    fun whatIsCutTakesASpaceAlongAndKeepsItsLooks() {
+        val clipboard = instrumentation.targetContext.getSystemService(ClipboardManager::class.java)
+        field("<p>one <strong>two</strong> three</p>") { heard, _ ->
+            setSelection(4, 7)
+            onTextContextMenuItem(android.R.id.cut)
+            assertEquals("<p>one three</p>", heard.html)
+            assertEquals("cutting is a step of its own", listOf(Edit.Step), heard.edits)
+            assertEquals(Caret(Caret.BODY, 4, 7), heard.before)
+        }
+        // Only the app on the screen may look.
+        if (clipboard.hasPrimaryClip()) {
+            val clip = clipboard.primaryClip!!
+            assertTrue(clip.description.hasMimeType(ClipDescription.MIMETYPE_TEXT_HTML))
+            assertEquals("two", clip.getItemAt(0).text)
+            assertEquals("<p><strong>two</strong></p>", clip.getItemAt(0).htmlText)
         }
     }
 
     @Test
-    fun checklistToTextPreservesOfflineChangesAndUndoRetainsMetadata() {
-        val initial = newNote(true).put("bodyHtml", "<p>Header</p>")
-        val session = Draft(initial)
-        val changes = mutableListOf<JSONObject>()
-        session.save = { changes.add(it) }
-        session.addItem()
-        val itemId = changes.single().rows("items").single().id
-        session.item(itemId) { a, i -> a[i].put("text", "Milk & honey") }
-        session.convert()
-        assertEquals(
-            "Header Milk & honey",
-            Jsoup.parse(session.current.getString("bodyHtml")).text(),
-        )
-        assertTrue(session.current.rows("items").isEmpty())
-        session.update(false) { put("pinned", true) }
-        session.step(true)
-        assertTrue(session.current.getBoolean("pinned"))
-        assertEquals(itemId, session.current.rows("items").single().id)
-        assertEquals("Milk & honey", session.current.rows("items").single().getString("text"))
-        session.step(false)
-        assertEquals("text", session.current.getString("type"))
-        assertEquals("", changes.first().rows("items").single().getString("text"))
-    }
+    fun theKeyboardLearnsThatPicturesAreWelcome() =
+        field("") { _, _ ->
+            val kinds = ViewCompat.getOnReceiveContentMimeTypes(this)
+            assertEquals(listOf("image/*"), kinds?.toList())
+            val info = EditorInfo()
+            onCreateInputConnection(info)
+            assertEquals(listOf("image/*"), info.contentMimeTypes?.toList())
+        }
 
     @Test
-    fun showCheckboxesSplitsParagraphsAndPreservesRichTextDuringEntry() {
+    fun aSyncLeavesTheCaretInItsPlaceInTheText() =
+        field("<p>one two</p>") { heard, _ ->
+            setSelection(7)
+            show(Caret.BODY, "<p>zero one two</p>")
+            assertEquals("zero one two", text.toString())
+            assertEquals(12, selectionStart)
+            assertTrue("nobody here wrote that", heard.edits.isEmpty())
+        }
+
+    private fun draft(html: String = "") = Draft(newNote().put("bodyHtml", html))
+
+    private fun Draft.items() = current.rows("items")
+
+    private fun Draft.words() = items().map { it.getString("text") }
+
+    /** Types [text] as the whole of a [field], [at] this time. */
+    private fun Draft.type(field: String, text: String, at: Long = 0, edit: Edit = Edit.Typed) =
+        write(field, text, if (field == Caret.TITLE) text else text.plainBody(), edit, now = at)
+
+    @Test
+    fun checkboxesBecomeTextAndUndoBringsTheSameItemsBack() {
+        val draft = Draft(newNote(true).put("bodyHtml", "<p>Header</p>"))
+        val saved = mutableListOf<JSONObject>()
+        draft.save = saved::add
+        assertTrue(draft.add())
+        val item = draft.items().single().id
+        assertEquals(Caret(item), draft.caret)
+        draft.type(item, "Milk & honey")
+        assertTrue(draft.convert())
+        assertEquals("text", draft.current.getString("type"))
+        assertEquals(
+            "<p>Header</p><p>Milk &amp; honey</p><p></p>",
+            draft.current.getString("bodyHtml"),
+        )
+        assertTrue(draft.items().isEmpty())
+        draft.update(content = false) { put("pinned", true) }
+        draft.step(back = true)
+        assertTrue("a pin is no part of the text", draft.current.getBoolean("pinned"))
+        assertEquals(item, draft.items().single().id)
+        assertEquals(listOf("Milk & honey"), draft.words())
+        draft.step(back = false)
+        assertEquals("text", draft.current.getString("type"))
+        assertEquals("what was saved stays as it was", "", saved.first().words())
+    }
+
+    private fun JSONObject.words() = rows("items").joinToString { it.getString("text") }
+
+    @Test
+    fun everyLineBecomesAnItemWithItsLooks() {
         val source = "<h2>Market</h2><p><strong>MilkTea</strong><br>Apples</p>"
-        val draft = Draft(newNote().put("bodyHtml", source))
+        val draft = draft(source)
         assertTrue(draft.convert())
         assertEquals("", draft.current.getString("bodyHtml"))
-        val rows = draft.current.rows("items")
-        assertEquals(listOf("Market", "MilkTea", "Apples"), rows.map { it.getString("text") })
-        assertEquals("<h2>Market</h2>", rows.first().getString("html"))
-        draft.addItem(rows[1].id, 4..4)
-        val split = draft.current.rows("items")
-        assertEquals("<p><strong>Milk</strong></p>", split[1].getString("html"))
-        assertEquals("<p><strong>Tea</strong></p>", split[2].getString("html"))
-        assertEquals(draft.newItem, split[2].id)
-        draft.step(true)
-        assertEquals("MilkTea", draft.current.rows("items")[1].getString("text"))
-        draft.step(true)
+        assertEquals(listOf("Market", "MilkTea", "Apples"), draft.words())
+        assertEquals("<h2>Market</h2>", draft.items().first().getString("html"))
+        assertEquals("at the end of the last", Caret(draft.items().last().id), draft.caret)
+        assertTrue(draft.split(draft.items()[1].id, 4, 4))
+        assertEquals("<p><strong>Milk</strong></p>", draft.items()[1].getString("html"))
+        assertEquals("<p><strong>Tea</strong></p>", draft.items()[2].getString("html"))
+        assertEquals(Caret(draft.items()[2].id, 0), draft.caret)
+        draft.step(back = true)
+        assertEquals("MilkTea", draft.words()[1])
+        draft.step(back = true)
         assertEquals(source, draft.current.getString("bodyHtml"))
+        assertFalse(draft.canUndo)
     }
 
     @Test
-    fun convertingOverlongRowsCannotTruncateOrCommitAPartialDraft() {
-        val source = "<p>First</p><p>" + "x".repeat(1001) + "</p>"
-        val draft = Draft(newNote().put("bodyHtml", source))
-        draft.save = { fail("Rejected conversion must be atomic") }
+    fun aLineTooLongForAnItemLeavesTheNoteAsItIs() {
+        val source = "<p>First</p><p>" + "x".repeat(ITEM_MAX + 1) + "</p>"
+        val draft = draft(source)
+        draft.save = { fail("nothing has changed") }
         assertFalse(draft.convert())
         assertEquals(source, draft.current.getString("bodyHtml"))
-        assertTrue(draft.undo.isEmpty())
         assertEquals("text", draft.current.getString("type"))
+        assertFalse(draft.canUndo)
     }
 
     @Test
-    fun moveAndHideCheckboxesRespectDisplayedGroupsAndExplicitDeletion() {
-        val draft = Draft(newNote().put("bodyHtml", "<p>A</p><p>B</p><p>C</p>"))
+    fun checkedItemsFollowTheOthersOrAreLeftOut() {
+        val draft = draft("<p>A</p><p>B</p><p>C</p>")
         assertTrue(draft.convert())
-        val rows = draft.current.rows("items")
-        draft.item(rows[1].id) { entries, i -> entries[i].put("checked", true) }
-        draft.moveItem(rows[2].id, -1, 1)
-        val first = draft.current.rows("items").first()
-        assertEquals("C", first.getString("text"))
-        assertEquals(0, first.getInt("indent"))
+        val (a, b, c) = draft.items().map { it.id }
+        draft.check(b, true)
+        draft.move(c, a)
+        assertEquals(listOf("C", "A", "B"), draft.words())
         assertTrue(draft.convert(keepChecked = false))
-        assertEquals("C\nA", decodeBody(draft.current.getString("bodyHtml")).toString())
-        draft.step(true)
+        assertEquals("C\nA\n", decodeBody(draft.current.getString("bodyHtml")).toString())
+        draft.step(back = true)
         assertTrue(draft.convert())
-        assertEquals("C\nA\nB", decodeBody(draft.current.getString("bodyHtml")).toString())
+        assertEquals("C\nA\nB\n", decodeBody(draft.current.getString("bodyHtml")).toString())
     }
 
     @Test
-    fun unsupportedChecklistMarksRemainIntactInMixedNotes() {
+    fun aTextThatNoItemCanHoldStaysAboveTheList() {
         val source = "<p><a href=\"https://example.org\">Details</a></p>"
-        val draft = Draft(newNote().put("bodyHtml", source))
+        val draft = draft(source)
         assertTrue(draft.convert())
         assertEquals(source, draft.current.getString("bodyHtml"))
-        assertEquals("", draft.current.rows("items").single().getString("text"))
+        assertEquals(listOf(""), draft.words())
         assertTrue(draft.convert())
-        assertEquals(source, draft.current.getString("bodyHtml"))
+        assertEquals("$source<p></p>", draft.current.getString("bodyHtml"))
     }
 
     @Test
-    fun acknowledgementPreservesInputIdentityAndHistoryButRemoteChangesClearIt() {
-        val draft = Draft(newNote(true))
-        draft.addItem()
-        val id = draft.current.rows("items").single().id
-        draft.item(id) { entries, i ->
-            entries[i].put("html", "<p>Apples</p>").put("text", "Apples")
+    fun typingIsOneStepUntilItRestsOrTurnsToErasing() {
+        val draft = draft()
+        fun steps(): Int {
+            var steps = 0
+            while (draft.canUndo) {
+                draft.step(back = true)
+                steps++
+            }
+            repeat(steps) { draft.step(back = false) }
+            return steps
         }
-        val remote = draft.current.cloneNote()
-        remote.rows("items").single().put("id", "server").put("html", "").put("position", "a0")
-        draft.accept(remote) { if (it == id) "server" else it }
-        assertEquals(id, draft.viewKey("server"))
-        assertEquals(2, draft.undo.size)
-        draft.accept(remote.cloneNote().put("title", "Remote")) { it }
-        assertTrue(draft.undo.isEmpty())
+        draft.type(Caret.BODY, "a")
+        draft.type(Caret.BODY, "ab", at = 2000)
+        draft.type(Caret.TITLE, "t", at = 3000)
+        assertEquals("the title too, as in Keep", 1, steps())
+        draft.type(Caret.BODY, "abc", at = 5001)
+        assertEquals("after going back and forth", 2, steps())
+        draft.type(Caret.BODY, "ab", at = 5002, edit = Edit.Erased)
+        draft.type(Caret.BODY, "a", at = 5003, edit = Edit.Erased)
+        assertEquals(3, steps())
+        draft.type(Caret.BODY, "a b c", at = 5004, edit = Edit.Step)
+        draft.type(Caret.BODY, "a b cd", at = 5005)
+        assertEquals("nothing joins what was pasted", 5, steps())
     }
 
     @Test
-    fun vectorRoundTripAndHitTestingMatchPaintedLine() {
-        val stroke = Stroke("pen", "#202124", 6f, listOf(Offset(2f, 32f), Offset(98f, 32f)))
-        val decoded = decodeStroke(JSONObject(stroke.encode().toString()))
-        assertEquals(stroke, decoded)
-        assertTrue(decoded.contains(Offset(50f, 32f)))
-        assertFalse(decoded.contains(Offset(50f, 90f)))
-        val bitmap = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
-        Page("none", listOf(decoded)).draw(Canvas(bitmap), 100, 100)
-        assertEquals(0xff202124.toInt(), bitmap.getPixel(50, 32))
-        assertEquals(0xffffffff.toInt(), bitmap.getPixel(50, 90))
+    fun theCaretGoesBackAndForthWithTheText() {
+        val draft = draft("<p>one</p>")
+        var here: Caret? = Caret(Caret.BODY, 0, 3)
+        draft.here = { here }
+        val before = here
+        here = Caret(Caret.BODY, 1)
+        draft.write(Caret.BODY, "x", "<p>x</p>", Edit.Typed, before, now = 0)
+        here = Caret(Caret.TITLE, 0)
+        draft.step(back = true)
+        assertEquals(before, draft.caret)
+        draft.step(back = false)
+        assertEquals(Caret(Caret.BODY, 1), draft.caret)
+    }
+
+    @Test
+    fun aPastedTextFillsAnItemForEachLine() {
+        val draft = draft("<p>A</p><p>B</p>")
+        draft.convert()
+        val (a, b) = draft.items().map { it.id }
+        assertTrue(draft.spread(a, decodeBody("<p>A1</p><p><em>2</em></p><p>3</p>"), at = 5))
+        assertEquals(listOf("A1", "2", "3", "B"), draft.words())
+        assertEquals("<p><em>2</em></p>", draft.items()[1].getString("html"))
+        assertEquals(Caret(draft.items()[2].id, 0), draft.caret)
+        assertFalse(draft.spread(b, decodeBody("x".repeat(ITEM_MAX + 1)), at = 0))
+        draft.join(b)
+        assertEquals(listOf("A1", "2", "3B"), draft.words())
+        assertEquals(Caret(draft.items()[2].id, 1), draft.caret)
+    }
+
+    @Test
+    fun aCheckedItemTakesThePlaceOfTheOneBeingTyped() {
+        val draft = draft("<p>ap</p><p>Apples</p>")
+        draft.convert()
+        val (typed, old) = draft.items().map { it.id }
+        draft.check(old, true)
+        draft.suggest(typed, old)
+        assertEquals(listOf("Apples "), draft.words())
+        assertEquals(typed, draft.items().single().id)
+        assertFalse(draft.items().single().checked)
+    }
+
+    @Test
+    fun wordsFromElsewhereGoToTheEnd() {
+        val text = draft("<p>One</p>")
+        assertTrue(text.append(" two\nthree "))
+        assertEquals("<p>One</p><p></p><p>two</p><p>three</p>", text.current.getString("bodyHtml"))
+        val blank = draft("<p></p>")
+        assertTrue(blank.append("two"))
+        assertEquals("<p>two</p>", blank.current.getString("bodyHtml"))
+        val list = Draft(newNote(true)).apply { begin() }
+        assertFalse("nobody takes back that a list has an item", list.canUndo)
+        assertTrue(list.append("two\n\n three"))
+        assertEquals(listOf("", "two", "three"), list.words())
+        list.step(back = true)
+        assertEquals(listOf(""), list.words())
+        assertFalse(draft("x".repeat(BODY_MAX).plainBody()).append("more"))
+    }
+
+    @Test
+    fun aSyncKeepsWhatCanBeUndoneUnlessItBringsSomethingNew() {
+        val draft = Draft(newNote(true))
+        draft.add()
+        val id = draft.items().single().id
+        draft.type(id, "Apples")
+        val synced = draft.current.cloneNote()
+        // The server tells the text again in its own words, and gives the item an id.
+        synced.rows("items").single().put("id", "server").put("html", "").put("position", "a0")
+        draft.accept(synced) { if (it == id) "server" else it }
+        assertEquals("the field stays the same", id, draft.field("server"))
+        assertTrue(draft.canUndo)
+        draft.accept(synced.cloneNote().put("title", "From elsewhere")) { it }
+        assertFalse(draft.canUndo)
+        assertEquals("From elsewhere", draft.current.getString("title"))
     }
 }

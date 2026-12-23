@@ -89,6 +89,23 @@ class ReminderTest {
     }
 
     @Test
+    fun oneThatWentOffAsksToBeSeenToUntilItIsComplete() {
+        val reminder = obj("remindAt" to "2026-01-01T12:00:00Z", "done" to false)
+        val note = newNote().put("reminder", reminder)
+        assertTrue(note.hasFired())
+        reminder.put("snoozedUntil", "2999-01-01T12:00:00Z")
+        assertFalse("put off", note.hasFired())
+        reminder.put("snoozedUntil", JSONObject.NULL)
+        reminder.put("completedAt", JSONObject.NULL).put("done", true)
+        assertTrue("it went off, but nobody has said that it is done", note.hasFired())
+        reminder.put("completedAt", "2026-01-02T12:00:00Z")
+        assertFalse(note.hasFired())
+        reminder.remove("completedAt")
+        assertTrue("an older server knows no more than that", reminder.isComplete())
+        assertFalse(newNote().hasFired())
+    }
+
+    @Test
     fun theTrashHidesAReminderWithoutLosingIt() {
         val note = newNote().put("reminder", ReminderPlan(today, null).reminder(zone))
         assertNotNull(note.shownReminder())

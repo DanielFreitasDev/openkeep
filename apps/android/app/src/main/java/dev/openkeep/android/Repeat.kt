@@ -50,7 +50,9 @@ internal data class Repeat(
                 if (times > 0) add("COUNT=$times")
                 if (days.isNotEmpty())
                     add(
-                        "BYDAY=" + inOrder().joinToString(",") { "${week ?: ""}${it.name.take(2)}" }
+                        inOrder().joinToString(",", prefix = "BYDAY=") {
+                            "${week ?: ""}${it.name.take(2)}"
+                        }
                     )
                 if (monthDay != null) add("BYMONTHDAY=$monthDay")
             }

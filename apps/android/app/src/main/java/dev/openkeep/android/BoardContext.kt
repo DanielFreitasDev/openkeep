@@ -1,6 +1,7 @@
 package dev.openkeep.android
 
 import android.content.Context
+import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Typeface
 import android.os.Build
@@ -43,6 +44,14 @@ internal class BoardContext(base: Context, val dark: Boolean, dynamic: Boolean =
     override fun getSystemService(name: String): Any? =
         if (name == LAYOUT_INFLATER_SERVICE) inflater else super.getSystemService(name)
 }
+
+/** Whether the app shows in the dark: as its own setting says, or else like the device. */
+internal val Context.isDark: Boolean
+    get() {
+        val mode = Account.prefs(this).getInt("mode", 0)
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        return if (mode == 0) night == Configuration.UI_MODE_NIGHT_YES else mode == 2
+    }
 
 internal fun boardTheme(dark: Boolean) =
     if (dark) R.style.BoardTheme_Dark else R.style.BoardTheme_Light
@@ -164,7 +173,8 @@ private fun TextView.sans(asked: Typeface?): Typeface {
 
 /**
  * Sets this view's type like the reference's themes: Google Sans Text (or Google Sans when
- * [display]) at [size] sp rounded to whole pixels. The View twin of [keepStyle].
+ * [display]) at [size] sp rounded to whole pixels. A [style] is put on top of the face, which has
+ * none of its own. The View twin of [keepStyle].
  */
 internal fun TextView.keepType(
     size: Float,
@@ -172,10 +182,10 @@ internal fun TextView.keepType(
     display: Boolean = false,
     tracking: Float = 0f,
     contextual: Boolean = true,
-    italic: Boolean = false,
+    style: Int = Typeface.NORMAL,
 ) {
-    val upright = KeepFonts.face(context, weight, display)
-    val face = if (italic) Typeface.create(upright, Typeface.ITALIC) else upright
+    val plain = KeepFonts.face(context, weight, display)
+    val face = if (style == Typeface.NORMAL) plain else Typeface.create(plain, style)
     val pixels =
         TypedValue.applyDimension(COMPLEX_UNIT_SP, size, resources.displayMetrics).roundToInt()
     keepLineHeight {

@@ -1,0 +1,47 @@
+<!--
+     The viewer of pictures. It is the one screen with the library's action bar, whose menu is not in
+     the device's own colors in the reference either.
+-->
+<resources>
+    <style name="PhotoTheme.Light" parent="BoardTheme.Light">
+        <item name="windowActionBar">true</item>
+        <item name="windowNoTitle">false</item>
+        <item name="actionBarPopupTheme">@style/PhotoMenu.Light</item>
+        <item name="actionBarSize">64dp</item>
+        <item name="actionBarStyle">@style/Widget.Material3.Light.ActionBar.Solid</item>
+        <item name="toolbarStyle">@style/Widget.Material3.Toolbar</item>
+        <item name="android:windowBackground">?android:attr/colorBackground</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+    </style>
+    <style name="PhotoTheme.Dark" parent="BoardTheme.Dark">
+        <item name="windowActionBar">true</item>
+        <item name="windowNoTitle">false</item>
+        <item name="actionBarPopupTheme">@style/PhotoMenu.Dark</item>
+        <item name="actionBarSize">64dp</item>
+        <item name="actionBarStyle">@style/Widget.Material3.ActionBar.Solid</item>
+        <item name="actionBarTheme">@style/ThemeOverlay.Material3.ActionBar</item>
+        <item name="toolbarStyle">@style/Widget.Material3.Toolbar</item>
+        <item name="android:windowBackground">?android:attr/colorBackground</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+    </style>
+    <!-- Its dialog has the library's plain buttons, not the ones of the rest of the app. -->
+    <style name="PhotoDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="materialButtonStyle">@style/Widget.Material3.Button</item>
+    </style>
+    <style name="PhotoMenu.Light" parent="ThemeOverlay.Material3.Light">
+        <item name="colorOnSurface">#1F1F1F</item>
+        <item name="colorOnSurfaceVariant">#444746</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorSurfaceContainer">#F0F4F9</item>
+        <item name="android:textColorPrimary">@color/board_text</item>
+    </style>
+    <style name="PhotoMenu.Dark" parent="ThemeOverlay.Material3.Dark">
+        <item name="colorOnSurface">#E3E3E3</item>
+        <item name="colorOnSurfaceVariant">#C4C7C5</item>
+        <item name="colorSurface">#131314</item>
+        <item name="colorSurfaceContainer">#1E1F20</item>
+        <item name="android:textColorPrimary">@color/board_text</item>
+    </style>
+</resources>

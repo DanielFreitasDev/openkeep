@@ -10,14 +10,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.TextView
 import androidx.annotation.ColorInt
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.ColorUtils
 import com.google.android.flexbox.FlexboxLayout
 import com.google.android.material.R.attr.colorOnSecondaryContainer
@@ -33,9 +25,9 @@ import org.json.JSONObject
 
 /** A reminder as the chips of cards and notes word it: "Tomorrow, 8:00 AM", or only the day. */
 internal class Due(context: Context, reminder: JSONObject) {
-    private val done = reminder.optBoolean("done")
+    private val done = reminder.isComplete()
     private val repeats = !reminder.isNull("rrule") && reminder.optString("rrule").isNotEmpty()
-    private val text: String
+    val text: String
     val spoken: String
     private val past: Boolean
 
@@ -70,9 +62,9 @@ internal class Due(context: Context, reminder: JSONObject) {
     }
 
     /** Puts it on [chip]. What is over is fainter, and what is done has a line through it. */
-    fun show(chip: Chip, colors: ChipColors) {
-        val ink = colors.reminderInk.let { if (past) ColorUtils.setAlphaComponent(it, 166) else it }
-        chip.chipBackgroundColor = ColorStateList.valueOf(colors.reminderFill)
+    fun show(chip: Chip, @ColorInt fill: Int, @ColorInt color: Int) {
+        val ink = if (past) ColorUtils.setAlphaComponent(color, 166) else color
+        chip.chipBackgroundColor = ColorStateList.valueOf(fill)
         chip.setTextColor(ink)
         chip.text = text
         chip.contentDescription = spoken
@@ -85,13 +77,20 @@ internal class Due(context: Context, reminder: JSONObject) {
     }
 }
 
-/** The colors of the chips on a note whose own color is [tint], if it has one. */
-internal class ChipColors(context: Context, @ColorInt tint: Int?, dark: Boolean) {
+/** The colors of the chips on a note with this [color] and this [drawing] in the background. */
+internal class ChipColors(context: Context, color: String, drawing: String, dark: Boolean) {
     private val own =
-        tint?.let {
-            val veil = ColorUtils.setAlphaComponent(Color.WHITE, if (dark) 38 else 153)
-            ColorUtils.compositeColors(veil, it)
-        }
+        artTint(drawing, dark)
+            ?: noteTint(color, dark)?.let {
+                val veil = ColorUtils.setAlphaComponent(Color.WHITE, if (dark) 38 else 153)
+                ColorUtils.compositeColors(veil, it)
+            }
+
+    constructor(
+        context: Context,
+        note: JSONObject,
+        dark: Boolean,
+    ) : this(context, note.optString("color"), note.optString("background"), dark)
 
     @ColorInt val fill = own ?: context.themeColor(colorSurfaceContainerHighest)
     @ColorInt
@@ -100,46 +99,62 @@ internal class ChipColors(context: Context, @ColorInt tint: Int?, dark: Boolean)
     @ColorInt val reminderInk = if (own == null) context.themeColor(R.attr.boardInk) else ink
 }
 
-/** What an open note has below its text: its reminder, its labels and who shares it. */
-@Composable
-internal fun NoteDetails(
-    note: JSONObject,
-    labels: List<JSONObject>,
-    user: String,
-    open: (String) -> Unit,
+/**
+ * What an open note has below its text: its reminder, its labels, who shares it, and its color when
+ * the background hides that.
+ */
+internal data class NoteDetails(
+    private val reminder: String?,
+    private val labels: List<String>,
+    private val people: List<String>,
+    private val color: String,
+    private val drawing: String,
+    private val hidden: String?,
 ) {
-    val context = boardContext()
-    val opening by rememberUpdatedState(open)
-    val reminder = note.shownReminder()
-    val names = note.ids().let { ids -> labels.filter { it.id in ids } }.map { it.name }
-    val people =
+    constructor(
+        note: JSONObject,
+        labels: List<JSONObject>,
+        user: String,
+    ) : this(
+        note.shownReminder()?.toString(),
+        note.ids().let { ids -> labels.filter { it.id in ids } }.map { it.name },
         note
             .rows("collaborators")
             .filter { it.optString("userId") != user }
-            .map { it.optString("name").ifBlank { it.optString("email") } }
-    if (reminder == null && names.isEmpty() && people.isEmpty()) return
-    val shown = listOf(reminder?.toString(), names, people, note.optString("color"))
-    AndroidView(
-        { LayoutInflater.from(context).inflate(R.layout.editor_details, null) as FlexboxLayout },
-        Modifier.fillMaxWidth().padding(top = 16.dp),
-    ) { row ->
-        if (row.tag == shown) return@AndroidView
-        row.tag = shown
+            .map { it.optString("name").ifBlank { it.optString("email") } },
+        note.optString("color"),
+        note.optString("background"),
+        note.hiddenColor(),
+    )
+
+    fun isEmpty() = reminder == null && labels.isEmpty() && people.isEmpty() && hidden == null
+
+    /** Fills [row], where a tap has [open] turn to what it shows. */
+    fun show(row: FlexboxLayout, context: BoardContext, open: (String) -> Unit) {
+        if (row.tag == this) return
+        row.tag = this
         row.removeAllViews()
-        val colors = ChipColors(context, noteTint(note, context.dark), context.dark)
+        val colors = ChipColors(context, color, drawing, context.dark)
         if (reminder != null)
             row.addChip().run {
-                Due(context, reminder).show(this, colors)
-                setOnClickListener { opening("reminder") }
+                Due(context, JSONObject(reminder))
+                    .show(this, colors.reminderFill, colors.reminderInk)
+                setOnClickListener { open("reminder") }
             }
-        for (name in names) row.addChip().run {
+        for (name in labels) row.addChip().run {
             text = name
             setTextColor(colors.ink)
             chipBackgroundColor = ColorStateList.valueOf(colors.fill)
             contentDescription = context.getString(R.string.label_named, name)
-            setOnClickListener { opening("labels") }
+            setOnClickListener { open("labels") }
         }
-        for (person in people) row.addPerson(person).setOnClickListener { opening("collab") }
+        for (person in people) row.addPerson(person).setOnClickListener { open("collab") }
+        if (hidden != null) {
+            val swatch = ColorSwatch(context, hidden)
+            swatch.setOnClickListener { open("palette") }
+            val size = context.pixels(40f)
+            row.addView(swatch, FlexboxLayout.LayoutParams(size, size))
+        }
     }
 }
 

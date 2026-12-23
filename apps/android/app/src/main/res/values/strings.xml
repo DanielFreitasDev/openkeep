@@ -32,7 +32,6 @@
     <string name="conflict">Changes pending · check the server</string>
     <string name="expired">Sign in again</string>
     <string name="sync">Sync</string>
-    <string name="palette">Background options</string>
     <string name="delete">Delete</string>
     <string name="purge">Delete forever</string>
     <string name="purge_this">Delete this note forever?</string>
@@ -41,7 +40,6 @@
     <string name="copy">Make a copy</string>
     <string name="share">Send</string>
     <string name="send_note">Send note</string>
-    <string name="collab">Collaborators</string>
     <string name="history">Version history</string>
     <string name="cancel">Cancel</string>
     <string name="save">Save</string>
@@ -79,8 +77,6 @@
     <string name="yearly">Yearly</string>
     <string name="snooze_hour">Snooze for an hour</string>
     <string name="copy_url">Copy URL</string>
-    <string name="hide_preview">Hide preview on this device</string>
-    <string name="copy_image">Copy image</string>
     <string name="quick_text">Create text notes by default</string>
     <string name="quick_text_hint">You can always long press to create other note types.</string>
     <string name="edit_labels">Edit</string>
@@ -201,7 +197,6 @@
     <string name="a11y_navigate_up">Navigate up</string>
     <string name="a11y_action">Action</string>
     <string name="a11y_show_formatting">Show formatting controls</string>
-    <string name="a11y_hide_formatting">Hide formatting controls</string>
     <string name="color_swatch">Color %s</string>
     <plurals name="notes_archived">
         <item quantity="one">Note archived</item>
@@ -290,6 +285,7 @@
     <string name="theme_help">To change the theme of your OpenKeep widget and notifications, manage your Android <a href="https://support.google.com/android/answer/9730472">screen and display settings</a>.</string>
     <string name="settings_by_title">Sort notes by title</string>
     <string name="label_limit">Label limit reached. Delete an existing label to add a new one.</string>
+    <string name="label_view">View</string>
     <string name="label_blank">Enter a label name</string>
     <string name="label_long">Enter a shorter label name</string>
     <string name="label_exists">Label already exists</string>

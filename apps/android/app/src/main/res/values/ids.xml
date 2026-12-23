@@ -1,3 +1,9 @@
 <resources>
     <item name="board" type="id" />
+    <!-- What a screen reader can do with a list item. -->
+    <item name="editor_delete" type="id" />
+    <item name="editor_down" type="id" />
+    <item name="editor_indent" type="id" />
+    <item name="editor_outdent" type="id" />
+    <item name="editor_up" type="id" />
 </resources>

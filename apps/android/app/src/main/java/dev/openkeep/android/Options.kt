@@ -4,24 +4,19 @@ import android.content.Intent
 import android.provider.CalendarContract
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import kotlinx.coroutines.*
 import org.json.JSONArray
 import org.json.JSONObject
@@ -42,10 +37,7 @@ internal fun Options(
 ) {
     val c = LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
-    val permission =
-        androidx.activity.compose.rememberLauncherForActivityResult(
-            androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
-        ) {}
+    val permit = rememberReminderPermit()
     val n = notes.firstOrNull()
     val path = "/api/notes/" + n?.id
     var value by remember(page) { mutableStateOf("") }
@@ -55,15 +47,10 @@ internal fun Options(
         dismiss()
     }
     fun remind(reminder: JSONObject) {
-        if (android.os.Build.VERSION.SDK_INT >= 33)
-            permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        permit()
         if (n?.reminder()?.asksFor(reminder) == true) dismiss() else update("reminder", reminder)
     }
-    // Sheets as the reference draws them: 28 dp top corners, no handle, the note's own color
-    // for note actions, 48.76 dp rows with the icon at 24 dp and 16 sp text at 72 dp.
     val kind = page.substringBefore("/")
-    val listPage = kind in setOf("noteMore", "noteExtras")
-    val noteScoped = notes.size == 1 && (listPage || kind == "palette" || kind == "find")
     if (kind == "collab" && n != null) {
         CollaboratorEditor(account, n) { runRemote {} }
         return
@@ -109,8 +96,7 @@ internal fun Options(
         PickColor(notes, { mutate("color/$it") }, ::dismiss)
         return
     }
-    // Keep's quick choices are for a note without a reminder. Later on it goes straight here.
-    if (kind == "remind" || kind == "reminder" && n?.reminder() != null) {
+    if (kind == "remind") {
         if (n == null) return
         PickReminder(n, account.hours(), ::remind, { menu("deleteReminder") }, ::dismiss)
         return
@@ -138,9 +124,31 @@ internal fun Options(
         )
         return
     }
-    if (kind == "copy") {
+    if (kind in setOf("copy", "window", "markdown", "snooze", "calendar")) {
         LaunchedEffect(Unit) {
-            if (n != null) copyNote(n, account, path, save, runRemote, ::dismiss)
+            if (n == null) return@LaunchedEffect dismiss()
+            when (kind) {
+                "copy" -> copyNote(n, account, path, save, runRemote, ::dismiss)
+                "snooze" ->
+                    runRemote {
+                        val until = java.time.Instant.now().plusSeconds(3600)
+                        val snooze = obj("until" to until.toString())
+                        account.request("POST", "$path/reminder/snooze", snooze)
+                    }
+                "window" -> {
+                    c.startActivity(noteWindow(c, n))
+                    dismiss()
+                }
+                "markdown" -> {
+                    copyMarkdown(c, n)
+                    dismiss()
+                }
+                else -> {
+                    // Not every device has a calendar.
+                    n.reminder()?.let { runCatching { c.startActivity(calendarEvent(n, it)) } }
+                    dismiss()
+                }
+            }
         }
         return
     }
@@ -163,48 +171,28 @@ internal fun Options(
         )
         return
     }
-    KeepSheet(::dismiss, sheetColor(if (noteScoped) n else null)) {
+    KeepSheet(::dismiss, MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(
             Modifier.fillMaxWidth()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = if (listPage) 0.dp else 24.dp)
+                .padding(horizontal = 24.dp)
                 .padding(top = 8.dp) // Keep's last row sits right on the navigation bar
         ) {
             @Composable
             fun option(id: Int, action: () -> Unit) {
                 val icon =
                     when (id) {
-                        R.string.delete -> KeepIcons.delete
-                        R.string.ed_archive -> KeepIcons.archive
-                        R.string.ed_unarchive -> KeepIcons.unarchive
-                        R.string.labels -> KeepIcons.label
-                        R.string.palette -> KeepIcons.palette
-                        R.string.ed_reminder,
-                        R.string.ed_reminder_menu -> KeepIcons.addAlert
-                        R.string.rem_pick -> KeepIcons.schedule
-                        R.string.search_note -> KeepIcons.search
-                        R.string.new_window -> Icons.AutoMirrored.Outlined.OpenInNew
-                        R.string.copy -> KeepIcons.contentCopy
-                        R.string.markdown -> Icons.Outlined.ContentPaste
-                        R.string.collab,
-                        R.string.ed_collaborator -> KeepIcons.personAdd
-                        R.string.share -> KeepIcons.share
-                        R.string.history -> Icons.Outlined.History
-                        R.string.extras -> Icons.Outlined.AutoAwesome
-                        R.string.help_feedback -> KeepIcons.help
                         R.string.logout -> Icons.AutoMirrored.Outlined.Logout
                         R.string.auth_accounts -> Icons.Outlined.ManageAccounts
                         R.string.settings -> KeepIcons.settings
                         R.string.restore -> KeepIcons.restore
-                        R.string.purge -> KeepIcons.deleteForever
                         else -> null
                     }
                 Row(
                     Modifier.fillMaxWidth()
                         .clickable(role = Role.Button, onClick = action)
-                        .heightIn(min = 48.76.dp)
-                        .padding(horizontal = if (listPage) 24.dp else 0.dp),
+                        .heightIn(min = 48.76.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(24.dp),
                 ) {
@@ -233,235 +221,6 @@ internal fun Options(
                         logout()
                     }
                 }
-                "palette" -> {
-                    // Measured on the reference: 24 dp side inset, "Color" and "Background"
-                    // headings, 48 dp swatches 14.5 dp apart, 64 dp thumbnails 12 dp apart, a 2 dp
-                    // primary ring and a 16 dp check badge on the chosen one.
-                    val scheme = MaterialTheme.colorScheme
-                    val names = stringArrayResource(R.array.color_names)
-                    val backgrounds = stringArrayResource(R.array.background_names)
-                    val dark = scheme.surface.luminance() < .5f
-                    @Composable
-                    fun swatch(
-                        size: androidx.compose.ui.unit.Dp,
-                        chosen: Boolean,
-                        description: String,
-                        pick: () -> Unit,
-                        content: @Composable BoxScope.() -> Unit,
-                    ) {
-                        Box(
-                            Modifier.size(size)
-                                .selectable(chosen, role = Role.RadioButton, onClick = pick)
-                                .semantics { contentDescription = description }
-                        ) {
-                            Box(
-                                Modifier.matchParentSize()
-                                    .clip(CircleShape)
-                                    .border(
-                                        if (chosen) 2.dp else 1.dp,
-                                        if (chosen) scheme.primary else scheme.outline,
-                                        CircleShape,
-                                    ),
-                                contentAlignment = Alignment.Center,
-                                content = content,
-                            )
-                            if (chosen)
-                                Box(
-                                    Modifier.align(Alignment.TopEnd)
-                                        .size(16.dp)
-                                        .background(scheme.primary, CircleShape),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        KeepIcons.check,
-                                        null,
-                                        Modifier.size(12.dp),
-                                        tint = scheme.onPrimary,
-                                    )
-                                }
-                        }
-                    }
-                    Text(
-                        stringResource(R.string.ed_color_heading),
-                        style = keepStyle(16f),
-                        color = scheme.onSurface,
-                    )
-                    Row(
-                        Modifier.horizontalScroll(rememberScrollState())
-                            .padding(top = 12.dp, bottom = 24.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.5.dp),
-                    ) {
-                        colors.forEachIndexed { index, color ->
-                            val chosen = notes.all { it.optString("color", "default") == color }
-                            swatch(
-                                48.dp,
-                                chosen,
-                                stringResource(
-                                    if (chosen) R.string.ed_color_swatch_selected
-                                    else R.string.ed_color_swatch,
-                                    names[index],
-                                ),
-                                { update("color", color) },
-                            ) {
-                                Box(
-                                    Modifier.matchParentSize()
-                                        .background(
-                                            if (index == 0) scheme.surface
-                                            else noteColor(obj("color" to color))
-                                        )
-                                )
-                                if (index == 0)
-                                    Icon(
-                                        KeepIcons.formatColorReset,
-                                        null,
-                                        tint = scheme.onSurfaceVariant,
-                                    )
-                            }
-                        }
-                    }
-                    Text(
-                        stringResource(R.string.ed_background_heading),
-                        style = keepStyle(16f),
-                        color = scheme.onSurface,
-                    )
-                    Row(
-                        Modifier.horizontalScroll(rememberScrollState())
-                            .padding(start = 6.dp, top = 10.dp, bottom = 26.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        art.forEachIndexed { index, name ->
-                            val chosen = notes.all { it.optString("background", "none") == name }
-                            swatch(
-                                64.dp,
-                                chosen,
-                                stringResource(R.string.ed_theme_swatch, backgrounds[index]),
-                                { update("background", name) },
-                            ) {
-                                val tint = artThumb[name]
-                                Box(
-                                    Modifier.matchParentSize()
-                                        .background(
-                                            if (tint == null) scheme.surface
-                                            else Color(if (dark) tint.second else tint.first)
-                                        )
-                                )
-                                val drawing = BackgroundArt[name]
-                                if (drawing == null)
-                                    Icon(
-                                        KeepIcons.imageNotSupported,
-                                        null,
-                                        Modifier.size(28.dp),
-                                        tint = scheme.onSurfaceVariant,
-                                    )
-                                else
-                                    Icon(
-                                        drawing,
-                                        null,
-                                        Modifier.size(28.dp),
-                                        tint = if (dark) Color(0xb3e8eaed) else Color(0x9e202124),
-                                    )
-                            }
-                        }
-                    }
-                }
-                "reminder" -> {
-                    // Keep's sheet: "Remind me later", then Later today (or Tomorrow evening),
-                    // Tomorrow morning and next week's weekday, each with its time, then "Pick a
-                    // date & time".
-                    val (morning, _, evening) = account.hours()
-                    val now = java.time.LocalDateTime.now()
-                    val today = now.toLocalDate()
-                    val quick = buildList {
-                        if (now < today.atTime(evening))
-                            add(stringResource(R.string.rem_later_today) to today.atTime(evening))
-                        else
-                            add(
-                                stringResource(R.string.rem_tomorrow_evening) to
-                                    today.plusDays(1).atTime(evening)
-                            )
-                        add(
-                            stringResource(R.string.rem_tomorrow_morning) to
-                                today.plusDays(1).atTime(morning)
-                        )
-                        add(
-                            stringArrayResource(R.array.next_days)[today.dayOfWeek.ordinal] to
-                                today.plusWeeks(1).atTime(morning)
-                        )
-                    }
-                    val clock =
-                        java.time.format.DateTimeFormatter.ofLocalizedTime(
-                            java.time.format.FormatStyle.SHORT
-                        )
-                    Row(
-                        Modifier.padding(top = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Icon(
-                            KeepIcons.notifications,
-                            null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                        Text(
-                            stringResource(R.string.rem_title),
-                            style = keepStyle(18f, 500),
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                    Text(
-                        stringResource(R.string.rem_subtitle),
-                        Modifier.padding(top = 4.dp, bottom = 16.dp),
-                        style = keepStyle(16f),
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    for ((name, at) in quick) {
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .clickable(role = Role.Button) {
-                                    remind(
-                                        ReminderPlan(at.toLocalDate(), at.toLocalTime()).reminder()
-                                    )
-                                }
-                                .height(48.76.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(24.dp),
-                        ) {
-                            Icon(
-                                KeepIcons.schedule,
-                                null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                name,
-                                Modifier.weight(1f),
-                                style = keepStyle(16f),
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                clock.format(at),
-                                style = keepStyle(16f),
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
-                    }
-                    option(R.string.rem_pick) { menu("remind") }
-                }
-                "find" ->
-                    if (n != null) {
-                        OutlinedTextField(
-                            value,
-                            { value = it },
-                            label = { Text(stringResource(R.string.search_note)) },
-                        )
-                        val lines =
-                            listOf(n.optString("title")) +
-                                n.plain().lines() +
-                                n.rows("items").map { it.optString("text") }
-                        val found = lines.filter { it.isNotBlank() && it.contains(value, true) }
-                        if (found.isEmpty()) Text(stringResource(R.string.none))
-                        found.forEach { Text(it, Modifier.padding(vertical = 8.dp)) }
-                    }
                 "docs" -> DocCopies(account, notes, ::dismiss)
                 "summarize",
                 "title" ->
@@ -530,91 +289,6 @@ internal fun Options(
                             }
                     }
                 }
-                "noteMore" ->
-                    if (n != null) {
-                        Text(
-                            editedLabel(n),
-                            Modifier.fillMaxWidth()
-                                .height(49.14.dp)
-                                .padding(horizontal = 24.dp)
-                                .wrapContentHeight(Alignment.CenterVertically),
-                            style = keepStyle(16f, 500),
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        if (!n.isNull("trashedAt")) {
-                            option(R.string.restore) { mutate("restore") }
-                            option(R.string.purge) { menu("purgeThis") }
-                        } else {
-                            // Keep's current order: Reminder, Find in note, Make a copy, Send,
-                            // Labels, Delete, Help & feedback (Collaborator is in the header).
-                            val collaboratorInHeader =
-                                account.setting("sharingEnabled") && !n.optBoolean("locked")
-                            if (collaboratorInHeader)
-                                option(R.string.ed_reminder_menu) { menu("reminder") }
-                            if (!n.optBoolean("locked"))
-                                option(R.string.search_note) { menu("find") }
-                            option(R.string.copy) {
-                                copyNote(n, account, path, save, runRemote, ::dismiss)
-                            }
-                            option(R.string.share) { menu("send") }
-                            option(R.string.labels) { menu("labels") }
-                            option(R.string.delete) { menu("confirmTrash") }
-                            option(R.string.help_feedback) {
-                                runCatching {
-                                    c.startActivity(
-                                        Intent(
-                                            Intent.ACTION_VIEW,
-                                            android.net.Uri.parse(
-                                                resources.getString(R.string.help_url)
-                                            ),
-                                        )
-                                    )
-                                }
-                                dismiss()
-                            }
-                            if (!n.optBoolean("locked"))
-                                option(R.string.extras) { menu("noteExtras") }
-                        }
-                    }
-                "noteExtras" ->
-                    if (n != null) {
-                        option(R.string.new_window) {
-                            c.startActivity(
-                                Intent(c, MainActivity::class.java)
-                                    .setAction(Intent.ACTION_VIEW)
-                                    .setData(android.net.Uri.parse("openkeep://note/" + n.id))
-                                    .addFlags(
-                                        Intent.FLAG_ACTIVITY_NEW_DOCUMENT or
-                                            Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
-                                            Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
-                                    )
-                            )
-                            dismiss()
-                        }
-                        option(R.string.markdown) {
-                            copyMarkdown(c, n)
-                            dismiss()
-                        }
-                        option(R.string.history) { menu("history") }
-                        if (n.optString("role") != "viewer") {
-                            option(R.string.summary) { menu("summarize") }
-                            option(R.string.suggest_title) { menu("title") }
-                            option(R.string.doc_copy) { menu("docs") }
-                        }
-                        val reminder = n.reminder()
-                        if (reminder != null) {
-                            option(R.string.snooze_hour) {
-                                runRemote {
-                                    val until = java.time.Instant.now().plusSeconds(3600)
-                                    val snooze = obj("until" to until.toString())
-                                    account.request("POST", "$path/reminder/snooze", snooze)
-                                }
-                            }
-                            val event = calendarEvent(n, reminder)
-                            if (event.resolveActivity(c.packageManager) != null)
-                                option(R.string.calendar) { c.startActivity(event) }
-                        }
-                    }
             }
         }
     }
@@ -664,32 +338,27 @@ private fun DocCopies(account: Account, notes: List<JSONObject>, dismiss: () -> 
     else if (copies.size < notes.size) CircularProgressIndicator()
 }
 
-/** "Edited …" as the reference phrases it: just now, today's time, yesterday or a date. */
+/** Has the system open the note in a window next to this one. */
+private fun noteWindow(c: android.content.Context, note: JSONObject) =
+    Intent(c, MainActivity::class.java)
+        .setAction(Intent.ACTION_VIEW)
+        .setData("openkeep://note/${note.id}".toUri())
+        .addFlags(
+            Intent.FLAG_ACTIVITY_NEW_DOCUMENT or
+                Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
+                Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
+        )
+
+/** What has the user let the app show reminders, where the system asks for that. */
 @Composable
-internal fun editedLabel(note: JSONObject): String {
-    val stamp =
-        runCatching { java.time.Instant.parse(note.optString("updatedAt")) }.getOrNull()
-            ?: return stringResource(R.string.ed_edited_now)
-    val zone = java.time.ZoneId.systemDefault()
-    val now = java.time.ZonedDateTime.now(zone)
-    val at = stamp.atZone(zone)
-    val time =
-        java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT)
-            .format(at)
-    return when {
-        java.time.Duration.between(stamp, now.toInstant()).seconds < 60 ->
-            stringResource(R.string.ed_edited_now)
-        at.toLocalDate() == now.toLocalDate() -> stringResource(R.string.ed_edited_today, time)
-        at.toLocalDate() == now.toLocalDate().minusDays(1) ->
-            stringResource(R.string.ed_edited_yesterday, time)
-        else ->
-            stringResource(
-                R.string.ed_edited_before,
-                java.time.format.DateTimeFormatter.ofPattern(
-                        if (at.year == now.year) "MMM d" else "MMM d, yyyy"
-                    )
-                    .format(at),
-            )
+internal fun rememberReminderPermit(): () -> Unit {
+    val ask =
+        androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+        ) {}
+    return {
+        if (android.os.Build.VERSION.SDK_INT >= 33)
+            ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)
     }
 }
 

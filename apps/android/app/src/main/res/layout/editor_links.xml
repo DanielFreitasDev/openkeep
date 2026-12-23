@@ -1,0 +1,29 @@
+<!-- Cards for the links in the text, of which the first few show. -->
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingTop="18dp"
+    android:paddingBottom="12dp">
+
+    <LinearLayout
+        android:id="@+id/editor_links"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+
+    <Button
+        android:id="@+id/editor_links_more"
+        style="@style/EditorLinksButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="20dp"
+        android:layout_marginEnd="2dp" />
+
+    <Button
+        android:id="@+id/editor_links_remove"
+        style="@style/EditorLinksButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_toEndOf="@id/editor_links_more"
+        android:text="@string/link_remove_all" />
+</RelativeLayout>

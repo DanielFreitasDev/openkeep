@@ -19,13 +19,14 @@ class BoardTest {
     private val shown = Shown()
     private var chosen by mutableStateOf(emptySet<String>())
     private val created = mutableListOf<JSONObject>()
-    private val archived = mutableListOf<String>()
     private val opened = mutableListOf<String>()
-    private val notes =
-        listOf(
-            newNote().put("title", "Blue hour").put("position", "a1"),
-            newNote(true).put("title", "Lemon cake").put("position", "a2"),
-            newNote().put("title", "Old plans").put("position", "a3").put("archived", true),
+    private var notes by
+        mutableStateOf(
+            listOf(
+                newNote().put("title", "Blue hour").put("position", "a1"),
+                newNote(true).put("title", "Lemon cake").put("position", "a2"),
+                newNote().put("title", "Old plans").put("position", "a3").put("archived", true),
+            )
         )
 
     @Before
@@ -40,17 +41,23 @@ class BoardTest {
                 { chosen = it },
                 { opened += it },
                 { note, _ -> created += note },
-                {},
+                { _, _ -> },
                 {},
                 {},
                 busy = false,
                 loading = false,
                 status = 0,
                 sync = {},
-                archive = { archived += it.id },
+                mutate = ::change,
             )
         }
         card("Blue hour")
+    }
+
+    private fun change(action: String, some: List<JSONObject>) {
+        assertEquals("archive", action)
+        val ids = some.map { it.id }
+        notes = notes.map { if (it.id in ids) it.cloneNote().put("archived", true) else it }
     }
 
     @After
@@ -99,7 +106,7 @@ class BoardTest {
         // Of the two, this one is away from the edge where a swipe means Back.
         card("Blue hour").swipe(Direction.LEFT, .9f)
         noCard("Blue hour")
-        assertEquals(notes[0].id, soon("a note was archived") { archived.singleOrNull() })
+        assertEquals(listOf(true, false, true), notes.map { it.getBoolean("archived") })
         card("Lemon cake").click()
         assertEquals(notes[1].id, soon("a note was opened") { opened.singleOrNull() })
         card("Lemon cake").longClick()

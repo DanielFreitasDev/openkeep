@@ -51,6 +51,8 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     // Keep's sheets are Material Components BottomSheetDialogs: same window motion, dim and drag.
     implementation("com.google.android.material:material:1.14.0")
+    // The bar over an open picture. Earlier versions leave the status bar out of it on Android 15.
+    implementation("androidx.appcompat:appcompat:1.8.0")
     // Keep's board is built on these views. Using them gives the app its scrolling, drags and
     // list animations instead of a copy of them.
     implementation("androidx.fragment:fragment:1.8.9")
@@ -64,7 +66,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.1")
     implementation("androidx.work:work-runtime-ktx:2.10.2")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("androidx.exifinterface:exifinterface:1.4.2")
+    // It reads, crops and fades in the pictures of Keep's notes. 5.0.10 is built with Kotlin 2.4.
+    implementation("com.github.bumptech.glide:glide:5.0.9")
     implementation("org.jsoup:jsoup:1.18.3")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20250517")

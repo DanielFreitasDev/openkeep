@@ -2,20 +2,6 @@ package dev.openkeep.android
 
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.coordinatorlayout.widget.CoordinatorLayout
 import com.google.android.material.R as MaterialR
 import com.google.android.material.snackbar.BaseTransientBottomBar.BaseCallback.DISMISS_EVENT_CONSECUTIVE
 import com.google.android.material.snackbar.Snackbar
@@ -103,6 +89,13 @@ internal class Notices {
         passing = null
     }
 
+    /** Presses the button that undoes what the snackbar announced; false without one. */
+    fun undo(): Boolean {
+        val bar = passing?.takeIf { it.isShown } ?: return false
+        val button: TextView = bar.view.findViewById(MaterialR.id.snackbar_action)
+        return button.text == bar.context.getString(R.string.ed_undo) && button.callOnClick()
+    }
+
     /** From now on the board's snackbars appear in the view that [host] prepares. */
     fun onBoard(host: () -> ViewGroup) {
         board = host
@@ -123,25 +116,5 @@ internal class Notices {
     }
 }
 
-/** Where the open note's snackbars appear: over [lift] of controls at the bottom of the window. */
-@Composable
-internal fun NoticeHost(notices: Notices, lift: Dp, modifier: Modifier = Modifier) {
-    val context = boardContext()
-    key(context) {
-        val host = remember { CoordinatorLayout(context) }
-        DisposableEffect(host) {
-            notices.inEditor(host)
-            onDispose { notices.outOfEditor(host) }
-        }
-        Box(
-            modifier.fillMaxSize().padding(bottom = lift).navigationBarsPadding(),
-            Alignment.BottomCenter,
-        ) {
-            // No taller than a snackbar: a screen reader does not see what a view covers.
-            AndroidView({ host }, Modifier.fillMaxWidth())
-        }
-    }
-}
-
 /** Keep leaves its snackbars up for eight seconds. */
-private const val NOTICE_MS = 8000
+internal const val NOTICE_MS = 8000

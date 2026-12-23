@@ -1,62 +1,46 @@
 package dev.openkeep.android
 
+import android.animation.Animator
+import android.animation.ValueAnimator
+import android.annotation.SuppressLint
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
 import android.os.Build
+import android.view.MotionEvent
 import android.view.RoundedCorner
+import android.view.View
+import android.view.animation.LinearInterpolator
+import android.widget.FrameLayout
 import androidx.activity.BackEventCompat
-import androidx.activity.compose.PredictiveBackHandler
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Easing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.toSize
-import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.launch
+import androidx.core.animation.doOnEnd
+import androidx.core.graphics.withClip
+import androidx.core.graphics.withSave
+import androidx.core.graphics.withTranslation
+import androidx.core.view.OneShotPreDrawListener
+import androidx.core.view.doOnPreDraw
+import androidx.core.view.isNotEmpty
+import kotlin.coroutines.resume
+import kotlinx.coroutines.suspendCancellableCoroutine
 
 /**
- * Opens and closes notes the way Keep does. The board stays composed underneath; the editor lives
- * in [NoteOverlay] on top of it. A note with a card on the board grows out of that card and shrinks
- * back into it (Material's container transform); one without a card, such as a new note, fades
- * through. The predictive back gesture shrinks the editor under the finger first.
+ * Opens and closes notes the way Keep does. It lies over the board and under the board's drawer,
+ * and holds the open note. A note with a card on the board grows out of that card and shrinks back
+ * into it (Material's container transform); one without a card, such as a new note, fades through.
+ * The predictive back gesture shrinks the note under the finger first.
  */
-@Stable
-internal class NoteStage {
-    internal class Run(
+@SuppressLint("ViewConstructor")
+internal class NoteStage(look: BoardContext) : FrameLayout(look) {
+    private class Run(
         val entering: Boolean,
         val card: BoardCard?,
         val start: Rect,
@@ -67,113 +51,215 @@ internal class NoteStage {
         val emptied: Boolean,
     )
 
-    internal class Preview(val event: BackEventCompat, val startY: Float)
+    private class Preview(val event: BackEventCompat, val startY: Float)
 
     /** Finds the card of a note on the board, when it is on screen. */
     var card: (String) -> BoardCard? = { null }
+
+    /**
+     * What lies under the stage. It fades out as a new note opens and back in after it, and is
+     * neither drawn nor announced while a note covers it.
+     */
+    var board: View? = null
+
+    /** The color of the note: all that remains of it once a predictive back gesture commits. */
+    var fill = Color.TRANSPARENT
 
     /** The note on stage: opening, open or closing. */
     var shown by mutableStateOf<String?>(null)
         private set
 
-    /** The card the editor stands in for; the board leaves its place empty. */
+    /** The card the note stands in for; the board leaves its place empty. */
     var hidden by mutableStateOf<String?>(null)
         private set
 
-    /** True while the editor covers the board completely. */
+    /** True while the note covers the board completely. */
     var covering by mutableStateOf(false)
         private set
 
-    internal var run by mutableStateOf<Run?>(null)
-        private set
+    private var run: Run? = null
+    private var preview: Preview? = null
+
+    /** The progress of [run], eased, and how much of [preview] is left. */
+    private var progress = 0f
+    private var held = 1f
 
     /** Whether a note is on its way back to the board. Until it is there no other one opens. */
     val closing
         get() = run?.entering == false
 
-    internal var preview by mutableStateOf<Preview?>(null)
-    internal val release = Animatable(1f)
-    internal var size = Size.Zero
-    internal var restingRadius = 0f
-    internal var previewRadius = 0f
-    internal var edgeGap = 0f
-    internal var maxShift = 0f
-    internal var cardRadius = 0f
+    private val density = resources.displayMetrics.density
+    private val edgeGap = 8 * density
+    private val maxShift = 24 * density
+    private val previewRadius = 28 * density
+    private val cardRadius = 12 * density
+    private var restingRadius = 0f
 
-    private val time = Animatable(0f)
-    private var ease: Easing = Emphasized
+    private val size
+        get() = Size(width.toFloat(), height.toFloat())
 
-    /** The running transition's eased progress. Read it while drawing only. */
-    internal val progress
-        get() = ease.transform(time.value)
+    private val clip = Path()
+    private val paint = Paint()
 
-    internal fun frame(run: Run) =
-        containerTransform(
-            progress,
-            run.start,
-            run.end,
-            run.startRadius,
-            run.endRadius,
-            run.entering,
-        )
+    /** What waits for the view of the note that is [shown]. */
+    private var arrival: (() -> Unit)? = null
+    private var releasing: Animator? = null
+
+    /** Puts the view of the note that is [shown] on stage. */
+    fun enter(view: View) {
+        addView(view)
+        arrival?.invoke()
+        arrival = null
+    }
 
     /** Puts [id] on stage at once, as Keep does for notes opened from outside the app. */
     fun present(id: String?) {
         shown = id
         hidden = null
-        run = null
-        preview = null
         covering = id != null
+        settle()
     }
 
     /** Opens [id] out of its card, or fades it through when it has none or is a [new] note. */
     suspend fun open(id: String, new: Boolean = false) {
         val card = if (new) null else card(id)
         val from = card?.bounds()
+        val there = shown == id && isNotEmpty()
         shown = id
         covering = false
         preview = null
-        run =
+        hidden = if (from != null) id else null
+        begin(
             if (card != null && from != null)
                 Run(true, card, from, size.toRect(), cardRadius, 0f, emptied = false)
             else Run(true, null, Rect.Zero, Rect.Zero, 0f, 0f, emptied = false)
-        hidden = if (from != null) id else null
-        // The editor's first composition is heavy; start the clock on the frame after it.
-        time.snapTo(0f)
-        withFrameNanos {}
-        play(if (from != null) NOTE_OPEN_MS else NOTE_FADE_MS)
-        run = null
+        )
+        play(there) { if (from != null) NOTE_OPEN_MS else NOTE_FADE_MS }
         covering = true
+        settle()
     }
 
     suspend fun close() {
         val id = shown ?: return
-        val held = preview?.let { current(it) }
         covering = false
-        // The board may still be laying the note out where it belongs now.
-        withFrameNanos {}
-        val card = card(id)
-        val to = card?.bounds()
-        val from = held?.bounds(size) ?: size.toRect()
-        run =
-            if (card != null && to != null)
-            // Keep rounds the leaving editor to the preview's corners with or without the gesture.
-            Run(false, card, from, to, previewRadius, cardRadius, held != null)
-            else Run(false, null, from, Rect.Zero, 0f, 0f, held != null)
-        hidden = if (to != null) id else null
-        preview = null
-        play(if (to != null) NOTE_CLOSE_MS else NOTE_FADE_MS)
-        run = null
+        // By then the board has laid the note out where it belongs now.
+        play(there = true) {
+            val left = preview?.let(::current)
+            val card = card(id)
+            val to = card?.bounds()
+            val from = left?.bounds(size) ?: size.toRect()
+            preview = null
+            hidden = if (to != null) id else null
+            begin(
+                if (card != null && to != null)
+                // Keep rounds the leaving note to the preview's corners even without the gesture.
+                Run(false, card, from, to, previewRadius, cardRadius, left != null)
+                else Run(false, null, from, Rect.Zero, 0f, 0f, left != null)
+            )
+            if (to != null) NOTE_CLOSE_MS else NOTE_FADE_MS
+        }
         hidden = null
         shown = null
+        settle()
     }
 
-    private suspend fun play(millis: Int) {
-        time.snapTo(0f)
-        time.animateTo(1f, tween(millis, easing = LinearEasing))
+    private fun begin(next: Run) {
+        run = next
+        advance(0f)
+        importantForAccessibility =
+            if (next.entering) IMPORTANT_FOR_ACCESSIBILITY_AUTO
+            else IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
     }
 
-    internal fun current(preview: Preview): BackPreview {
+    /** Leaves the stage as it is, without any motion. */
+    private fun settle() {
+        run = null
+        preview = null
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        board?.look(if (covering) 0f else 1f)
+        invalidate()
+    }
+
+    private fun advance(to: Float) {
+        progress = to
+        invalidate()
+        val now = run ?: return
+        val fade = FadeThrough(to)
+        when {
+            now.card != null -> board?.look(1f)
+            now.entering -> board?.look(fade.outgoing)
+            else -> board?.look(fade.incoming, fade.scale)
+        }
+    }
+
+    private fun View.look(alpha: Float, scale: Float = 1f) {
+        this.alpha = alpha
+        scaleX = scale
+        scaleY = scale
+    }
+
+    /**
+     * Runs the clock for as long as [ready] says, which is called just before the first frame that
+     * has everything in its place. Until then the note may still have to get [there].
+     */
+    private suspend fun play(there: Boolean, ready: () -> Int) =
+        suspendCancellableCoroutine<Unit> { wait ->
+            var clock: Animator? = null
+            var frame: OneShotPreDrawListener? = null
+            val start = {
+                frame = doOnPreDraw {
+                    clock =
+                        clock(ready(), Emphasized, ::advance).apply {
+                            doOnEnd { if (wait.isActive) wait.resume(Unit) }
+                            start()
+                        }
+                }
+                invalidate()
+            }
+            if (there) start() else arrival = start
+            wait.invokeOnCancellation {
+                arrival = null
+                frame?.removeListener()
+                clock?.cancel()
+            }
+        }
+
+    private fun clock(millis: Int, ease: Easing, step: (Float) -> Unit): Animator =
+        ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = millis.toLong()
+            interpolator = LinearInterpolator()
+            addUpdateListener { step(ease.transform(it.animatedValue as Float)) }
+        }
+
+    /** Holds the note where the predictive back gesture that began with [first] has it. */
+    fun hold(event: BackEventCompat, first: BackEventCompat) {
+        if (run != null) return
+        if (event === first) restingRadius = displayCorner()
+        releasing?.cancel()
+        held = 1f
+        preview = Preview(event, first.touchY)
+        board?.look(1f)
+        invalidate()
+    }
+
+    /** Lets go of the note: Keep springs it back in 100 ms. */
+    fun release() {
+        if (preview == null) return
+        releasing =
+            clock(100, AccelerateDecelerate) {
+                    held = 1f - it
+                    invalidate()
+                }
+                .apply {
+                    doOnEnd {
+                        releasing = null
+                        if (held == 0f && run == null) settle()
+                    }
+                    start()
+                }
+    }
+
+    private fun current(preview: Preview): BackPreview {
         val event = preview.event
         return backPreview(
             event.progress,
@@ -187,191 +273,109 @@ internal class NoteStage {
         )
     }
 
-    /** Lets go of the preview: Keep springs the editor back in 100 ms. */
-    internal suspend fun cancelPreview() {
-        release.snapTo(1f)
-        release.animateTo(0f, tween(100, easing = AccelerateDecelerate))
-        preview = null
-        release.snapTo(1f)
+    // Only the drawing shrinks and moves: as in Keep, touches meet a full-size note while it opens.
+    // While it closes they go to the board.
+    override fun dispatchTouchEvent(event: MotionEvent) =
+        !closing && super.dispatchTouchEvent(event)
+
+    override fun dispatchDraw(canvas: Canvas) {
+        val run = run
+        val preview = preview
+        when {
+            run?.card != null -> canvas.transform(run, run.card)
+            // No card to return to: what the gesture left behind fades away.
+            run != null && run.emptied ->
+                canvas.fill(run.start, fill, FadeThrough(progress).outgoing)
+            run != null -> {
+                val fade = FadeThrough(progress)
+                canvas.withSave {
+                    if (run.entering) scale(fade.scale, fade.scale, width / 2f, height / 2f)
+                    note(if (run.entering) fade.incoming else fade.outgoing)
+                }
+            }
+            preview != null -> canvas.hold(current(preview))
+            else -> super.dispatchDraw(canvas)
+        }
+    }
+
+    private fun Canvas.transform(run: Run, card: BoardCard) {
+        val frame =
+            containerTransform(
+                progress,
+                run.start,
+                run.end,
+                run.startRadius,
+                run.endRadius,
+                run.entering,
+            )
+        val at = frame.container
+        fill(size.toRect(), Color.BLACK, frame.scrim)
+        withClip(round(at, frame.radius)) {
+            withTranslation(at.left, at.top) {
+                val scale = if (run.entering) frame.startScale else frame.endScale
+                scale(scale, scale)
+                card.paint(this)
+            }
+            if (run.emptied) fill(at, fill, frame.startAlpha)
+            else at(at) { note(if (run.entering) frame.endAlpha else frame.startAlpha) }
+        }
+    }
+
+    private fun Canvas.hold(goal: BackPreview) {
+        if (held == 1f) fill(size.toRect(), Color.BLACK, NOTE_SCRIM)
+        val at = BackPreview(mix(1f, goal.scale, held), goal.offset * held, 0f).bounds(size)
+        val radius = mix(restingRadius, goal.radius, held) * at.width / size.width
+        withClip(round(at, radius)) { at(at) { note(1f) } }
+    }
+
+    /** Draws as if [place] were the whole stage. */
+    private inline fun Canvas.at(place: Rect, draw: Canvas.() -> Unit) =
+        withTranslation(place.left, place.top) {
+            val scale = place.width / size.width
+            scale(scale, scale)
+            draw()
+        }
+
+    private fun Canvas.note(alpha: Float) {
+        if (alpha <= 0f) return
+        val saved =
+            if (alpha == 1f) save()
+            else saveLayerAlpha(0f, 0f, size.width, size.height, (alpha * 255).toInt())
+        super.dispatchDraw(this)
+        restoreToCount(saved)
+    }
+
+    private fun Canvas.fill(place: Rect, color: Int, alpha: Float) {
+        paint.color = color
+        paint.alpha = (alpha * 255).toInt()
+        drawRect(place.left, place.top, place.right, place.bottom, paint)
+    }
+
+    private fun round(place: Rect, radius: Float): Path {
+        clip.rewind()
+        clip.addRoundRect(
+            place.left,
+            place.top,
+            place.right,
+            place.bottom,
+            radius,
+            radius,
+            Path.Direction.CW,
+        )
+        return clip
+    }
+
+    /** The display's corner radius, where the note's corners rest under a back gesture. */
+    private fun displayCorner(): Float {
+        if (Build.VERSION.SDK_INT < 31) return 0f
+        val corner = rootWindowInsets?.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT)
+        return corner?.radius?.toFloat() ?: 0f
     }
 }
-
-internal val LocalNoteStage = compositionLocalOf<NoteStage?> { null }
 
 /** Where the card is in the window. Its place on the board counts even while it is absent. */
 private fun BoardCard.bounds(): Rect? {
     if (!isAttachedToWindow || width == 0 || height == 0) return null
     val at = IntArray(2).also(::getLocationInWindow)
     return Rect(Offset(at[0].toFloat(), at[1].toFloat()), Size(width.toFloat(), height.toFloat()))
-}
-
-/** The full-window box that holds the board and the [NoteOverlay]; it measures the stage. */
-internal fun Modifier.noteStage(stage: NoteStage): Modifier = composed {
-    val density = LocalDensity.current
-    SideEffect {
-        with(density) {
-            stage.edgeGap = 8.dp.toPx()
-            stage.maxShift = 24.dp.toPx()
-            stage.previewRadius = 28.dp.toPx()
-            stage.cardRadius = 12.dp.toPx()
-        }
-    }
-    onSizeChanged { stage.size = it.toSize() }
-}
-
-/**
- * The board under the stage: it fades out as a new note opens and back in after it, and is neither
- * drawn nor announced while an editor covers it.
- */
-internal fun Modifier.behindNote(stage: NoteStage): Modifier =
-    graphicsLayer {
-            val run = stage.run
-            if (run == null || run.card != null) return@graphicsLayer
-            val fade = FadeThrough(stage.progress)
-            if (run.entering) alpha = fade.outgoing
-            else {
-                alpha = fade.incoming
-                scaleX = fade.scale
-                scaleY = fade.scale
-            }
-        }
-        .drawWithContent { if (!stage.covering || stage.preview != null) drawContent() }
-        .then(if (stage.covering) Modifier.clearAndSetSemantics {} else Modifier)
-
-/**
- * The editor's layer above the board. [fill] is the note's color, all that remains of the editor
- * once a predictive back gesture commits. [back] closes the note.
- */
-@Composable
-internal fun NoteOverlay(
-    stage: NoteStage,
-    fill: Color,
-    back: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    val view = LocalView.current
-    val scope = rememberCoroutineScope()
-    val leave by rememberUpdatedState(back)
-    val background by rememberUpdatedState(fill)
-    // Always on: back during the opening closes the note, and during the closing does nothing.
-    PredictiveBackHandler { events ->
-        var first: BackEventCompat? = null
-        try {
-            events.collect { event ->
-                if (stage.run != null) return@collect
-                val start =
-                    first
-                        ?: event.also {
-                            first = it
-                            stage.restingRadius = view.displayCorner()
-                        }
-                stage.preview = NoteStage.Preview(event, start.touchY)
-            }
-            leave()
-        } catch (e: CancellationException) {
-            if (stage.preview != null) scope.launch { stage.cancelPreview() }
-            throw e
-        }
-    }
-    val clip = remember { Path() }
-    // Only the drawing shrinks and moves: as in Keep, touches meet a full-size editor while it
-    // opens. While it closes it is laid out beside the window, so they go to the board.
-    Box(
-        Modifier.fillMaxSize()
-            .layout { measurable, constraints ->
-                val placeable = measurable.measure(constraints)
-                layout(placeable.width, placeable.height) {
-                    placeable.place(if (stage.closing) placeable.width * ASIDE else 0, 0)
-                }
-            }
-            .drawWithContent {
-                val run = stage.run
-                val preview = stage.preview
-                fun editor(at: Rect) =
-                    translate(at.left, at.top) {
-                        scale(at.width / size.width, Offset.Zero) {
-                            this@drawWithContent.drawContent()
-                        }
-                    }
-                translate(if (stage.closing) -size.width * ASIDE else 0f) {
-                    when {
-                        run != null && run.card != null -> {
-                            val frame = stage.frame(run)
-                            val at = frame.container
-                            drawRect(Color.Black, alpha = frame.scrim)
-                            clip.rewind()
-                            clip.addRoundRect(RoundRect(at, CornerRadius(frame.radius)))
-                            clipPath(clip) {
-                                translate(at.left, at.top) {
-                                    scale(
-                                        if (run.entering) frame.startScale else frame.endScale,
-                                        Offset.Zero,
-                                    ) {
-                                        drawIntoCanvas { run.card.paint(it.nativeCanvas) }
-                                    }
-                                }
-                                if (run.emptied)
-                                    drawRect(
-                                        background,
-                                        at.topLeft,
-                                        at.size,
-                                        alpha = frame.startAlpha,
-                                    )
-                                else editor(at)
-                            }
-                        }
-                        // No card to return to: what the gesture left behind fades away.
-                        run != null && run.emptied ->
-                            drawRect(
-                                background,
-                                run.start.topLeft,
-                                run.start.size,
-                                alpha = FadeThrough(stage.progress).outgoing,
-                            )
-                        run != null && run.entering ->
-                            scale(FadeThrough(stage.progress).scale) {
-                                this@drawWithContent.drawContent()
-                            }
-                        preview != null -> {
-                            val held = stage.current(preview)
-                            val pull = stage.release.value
-                            if (pull == 1f) drawRect(Color.Black, alpha = NOTE_SCRIM)
-                            val bounds =
-                                BackPreview(mix(1f, held.scale, pull), held.offset * pull, 0f)
-                                    .bounds(size)
-                            val radius =
-                                mix(stage.restingRadius, held.radius, pull) * bounds.width /
-                                    size.width
-                            clip.rewind()
-                            clip.addRoundRect(RoundRect(bounds, CornerRadius(radius)))
-                            clipPath(clip) { editor(bounds) }
-                        }
-                        else -> this@drawWithContent.drawContent()
-                    }
-                }
-            }
-    ) {
-        Box(
-            Modifier.fillMaxSize().graphicsLayer {
-                val run = stage.run ?: return@graphicsLayer
-                alpha =
-                    if (run.card != null)
-                        stage.frame(run).run { if (run.entering) endAlpha else startAlpha }
-                    else
-                        FadeThrough(stage.progress).run { if (run.entering) incoming else outgoing }
-            }
-        ) {
-            content()
-        }
-    }
-}
-
-/** How many window widths to the side the closing editor is laid out. */
-private const val ASIDE = 2
-
-/** The display's corner radius, where the editor's corners rest under a back gesture. */
-private fun android.view.View.displayCorner(): Float {
-    if (Build.VERSION.SDK_INT < 31) return 0f
-    return rootWindowInsets?.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT)?.radius?.toFloat()
-        ?: 0f
 }

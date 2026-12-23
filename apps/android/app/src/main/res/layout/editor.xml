@@ -1,0 +1,85 @@
+<!-- An open note: its rows between the app bar and the bar at the bottom, as in Keep. -->
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:descendantFocusability="beforeDescendants"
+    android:focusable="true"
+    android:focusableInTouchMode="true">
+
+    <!-- What the note has for a background, at the end of the bottom. -->
+    <ImageView
+        android:id="@+id/editor_art"
+        android:layout_width="80dp"
+        android:layout_height="80dp"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="4dp"
+        android:importantForAccessibility="no" />
+
+    <dev.openkeep.android.NoteList
+        android:id="@+id/editor_list"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginBottom="72dp"
+        android:keyboardNavigationCluster="true"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior" />
+
+    <!-- Lies over the rows of a note that cannot be changed, and says so. -->
+    <View
+        android:id="@+id/editor_shield"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/editor_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:touchscreenBlocksFocus="false"
+        app:liftOnScroll="true"
+        app:liftOnScrollColor="?attr/colorSurfaceContainerHighest"
+        app:liftOnScrollTargetViewId="@id/editor_rows">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/editor_toolbar"
+            style="@style/Widget.Material3Expressive.Toolbar.OnSurface"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="0dp"
+            android:background="@null"
+            android:keyboardNavigationCluster="true"
+            android:paddingEnd="20dp"
+            android:touchscreenBlocksFocus="false"
+            app:navigationContentDescription="@string/a11y_navigate_up"
+            app:navigationIcon="@drawable/board_arrow_back"
+            app:navigationIconTint="?attr/colorOnSurface" />
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <!-- Lies at the line of text that suggestions belong to, and as high. -->
+    <View
+        android:id="@+id/editor_anchor"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_gravity="left|top" />
+
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
+        android:id="@+id/editor_notices"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center|bottom"
+        android:layout_marginBottom="72dp" />
+
+    <com.google.android.material.dockedtoolbar.DockedToolbarLayout
+        android:id="@+id/editor_tools"
+        style="@style/EditorTools"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:keyboardNavigationCluster="true">
+
+        <include layout="@layout/editor_formats" />
+
+        <include layout="@layout/editor_controls" />
+    </com.google.android.material.dockedtoolbar.DockedToolbarLayout>
+
+    <include layout="@layout/editor_find" />
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

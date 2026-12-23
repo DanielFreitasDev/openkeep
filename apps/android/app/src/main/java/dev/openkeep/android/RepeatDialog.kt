@@ -113,9 +113,7 @@ internal data class RepeatForm(
     }
 }
 
-/**
- * The place of this day among its month's days of the same name, as Keep counts: -1 is the last.
- */
+/** The place of this day among its month's days of the same name. As in Keep, -1 is the last. */
 private val LocalDate.week
     get() = if (isInLastWeek) -1 else weekOfMonth
 

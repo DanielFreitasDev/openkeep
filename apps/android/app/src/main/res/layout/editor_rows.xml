@@ -1,0 +1,10 @@
+<!-- Goes into a NoteList. A view made in code would have no scrollbar. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <dev.openkeep.android.RowList
+        android:id="@+id/editor_rows"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scrollbarStyle="insideOverlay"
+        android:scrollbars="vertical" />
+</merge>

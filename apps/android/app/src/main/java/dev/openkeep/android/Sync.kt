@@ -1,6 +1,7 @@
 package dev.openkeep.android
 
 import android.content.Context
+import androidx.core.content.edit
 import androidx.work.*
 import java.io.IOException
 import java.time.Instant
@@ -207,13 +208,32 @@ private fun Account.push(change: Change) {
         syncItems(path, change, base, n, fetch(n.id) ?: throw ApiFailure(409))
     for (id in base.ids() - n.ids()) request("DELETE", "$path/labels/$id")
     for (id in n.ids() - base.ids()) request("PUT", "$path/labels/$id")
-    if (base.optJSONObject("reminder")?.toString() != n.optJSONObject("reminder")?.toString()) {
-        val reminder = n.optJSONObject("reminder")
-        if (reminder == null) request("DELETE", "$path/reminder")
-        else request("PUT", "$path/reminder", reminder)
+    if (base.reminder().toString() != n.reminder().toString())
+        syncReminder(path, base.reminder(), n.reminder())
+    if (!n.isNull("trashedAt") && base.isNull("trashedAt")) {
+        // In the trash the note takes nothing more.
+        for (added in db.uploads()) if (added.getString("note") == n.id) transfer(added)
+        request("POST", "$path/trash")
     }
-    if (!n.isNull("trashedAt") && base.isNull("trashedAt")) request("POST", "$path/trash")
     db.ack(change, fetch(n.id) ?: throw ApiFailure(409))
+}
+
+private fun Account.syncReminder(path: String, base: JSONObject?, next: JSONObject?) {
+    if (next == null) {
+        request("DELETE", "$path/reminder")
+        return
+    }
+    val complete = next.has("completedAt") && next.isComplete()
+    // The server has one that is saved go off again, even at the time that it did.
+    if (!complete || base?.repeats(next) != true) request("PUT", "$path/reminder", next)
+    if (!complete || base?.isComplete() == true && base.repeats(next)) return
+    try {
+        request("POST", "$path/reminder/complete")
+    } catch (e: ApiFailure) {
+        // An older server at least stops telling about it.
+        if (e.status != 404) throw e
+        request("POST", "$path/reminder/dismiss")
+    }
 }
 
 private fun Account.syncItems(
@@ -223,8 +243,7 @@ private fun Account.syncItems(
     next: JSONObject,
     remote: JSONObject,
 ) {
-    val prefs = context.getSharedPreferences(key, Context.MODE_PRIVATE)
-    fun resolved(id: String) = prefs.getString(id, id)!!
+    fun resolved(id: String) = memory.getString(id, id)!!
     val before = base.rows("items").associateBy { it.id }
     val current = remote.rows("items").associateBy { it.id }
     val items = next.rows("items")
@@ -262,72 +281,125 @@ private fun Account.syncItems(
         if (id !in current) continue
         request("DELETE", "$path/items/$id")
     }
+    val checked = current.mapValues { (_, item) -> item.optBoolean("checked") }.toMutableMap()
+    val wanted = mutableMapOf<String, Boolean>()
     items.forEachIndexed { i, item ->
         val id = resolved(item.id)
         val original = before[id] ?: JSONObject()
-        val data = item.delta(original, "text", "checked", "indent")
+        val data = item.delta(original, "text", "indent")
         if (
             item.optString("html").isNotEmpty() &&
                 item.optString("html") != original.optString("html")
         )
             data.put("html", item.optString("html"))
         if (reordered) data.put("position", "a0" + i.toString().padStart(6, '0') + "V")
+        val on = item.optBoolean("checked")
         if (id in current) {
             if (data.length() > 0) request("PATCH", "$path/items/$id", data)
+            wanted[id] = if (on != original.optBoolean("checked")) on else checked.getValue(id)
         } else {
             if (id in before) throw ApiFailure(409)
             val position = "a0" + i.toString().padStart(6, '0') + "V" + id.replace("-", "") + "V"
-            data.put("position", position)
+            data.put("position", position).put("checked", on)
             val added =
                 current.values.singleOrNull { it.optString("position") == position }
                     ?: JSONObject(request("POST", "$path/items", data))
-            check(prefs.edit().putString(id, added.id).commit())
+            check(memory.edit().putString(id, added.id).commit())
+            checked[added.id] = added.optBoolean("checked")
+            wanted[added.id] = on
         }
+    }
+    // From the top down: an item takes the ones under it along, some of which may have to go back.
+    for ((id, on) in wanted) {
+        if (checked[id] == on) continue
+        val done = JSONObject(request("PATCH", "$path/items/$id", obj("checked" to on)))
+        checked[id] = on
+        for (item in done.rows("cascaded")) checked[item.id] = item.optBoolean("checked")
     }
 }
 
-private fun Account.transfer(data: JSONObject) {
-    val id = data.id
-    val kind = data.getString("kind")
-    val target = data.getString("note")
-    val replacing = data.has("replace")
-    val path =
-        if (replacing) "/api/attachments/${data.getString("replace")}/drawing"
-        else "/api/notes/$target/$kind" + if (kind == "drawings") "" else "?id=$id"
-    val form = MultipartBody.Builder().setType(MultipartBody.FORM)
-    if (data.has("drawing")) form.addFormDataPart("drawing", data.getString("drawing"))
-    form.addFormDataPart(
-        "file",
-        data.getString("name"),
-        file(id).asRequestBody(data.getString("mime").toMediaType()),
-    )
-    val prefs = context.getSharedPreferences(key, Context.MODE_PRIVATE)
-    val pending = "sending-$id"
-    if (kind == "drawings" && !replacing) {
-        if (prefs.contains(pending)) {
-            val previous = prefs.getStringSet(pending, emptySet())!!
-            val matches =
-                fetch(target)?.rows("attachments").orEmpty().filter {
-                    it.optString("kind") == "drawing" && it.id !in previous
-                }
-            if (
-                matches.any {
-                    request("GET", "/api/attachments/${it.id}/drawing")
-                        .contains(data.getString("drawing"))
-                }
-            ) {
-                db.uploaded(id)
-                return
-            }
-            if (matches.isNotEmpty()) throw ApiFailure(409)
+/** Does to the attachments on the server what [change] did to them here. */
+private fun Account.transfer(change: JSONObject) {
+    val id = change.id
+    val kind = change.getString("kind")
+    val note = change.getString("note")
+    val target = change.optString("replace")
+    try {
+        if (kind == REMOVED) {
+            request("DELETE", "/api/attachments/$target")
+            db.uploaded(change)
+            return
         }
-        val prior = fetch(target)?.rows("attachments") ?: throw ApiFailure(409)
-        check(prefs.edit().putStringSet(pending, prior.map { it.id }.toSet()).commit())
+        val subject = target.ifEmpty { id }
+        val removed =
+            db.uploads().any {
+                it.getString("kind") == REMOVED && it.optString("replace") == subject
+            }
+        if (removed || !file(id).exists()) {
+            db.dropUpload(id)
+            return
+        }
+        val stored =
+            if (kind == "drawings") sendDrawing(change, note, target)
+            else JSONObject(upload("POST", "/api/notes/$note/$kind?id=$id", change))
+        keep(change, stored)
+    } catch (e: ApiFailure) {
+        // Without its note, or the drawing it changes, there is nothing left to do for it.
+        if (e.status != 404 || db.isUnsent(note)) throw e
+        db.dropUpload(id)
     }
-    send(if (replacing) "PUT" else "POST", path, form.build()) { it.string() }
-    db.uploaded(id)
-    prefs.edit().remove(pending).apply()
-    file(id).delete()
+}
+
+private fun Account.upload(
+    method: String,
+    path: String,
+    change: JSONObject,
+    strokes: String? = null,
+) =
+    send(
+        method,
+        path,
+        MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .apply { if (strokes != null) addFormDataPart("drawing", outward(strokes)) }
+            .addFormDataPart(
+                "file",
+                change.getString("name"),
+                file(change.id).asRequestBody(change.getString("mime").toMediaType()),
+            )
+            .build(),
+    ) {
+        it.string()
+    }
+
+/** Older servers cannot tell a drawing that comes twice, so this looks for it there first. */
+private fun Account.sendDrawing(change: JSONObject, note: String, target: String): JSONObject {
+    // Up to 1.61 the strokes were a part of the change.
+    val strokes = change.optString("drawing").ifEmpty { strokes(change).toString() }
+    if (target.isNotEmpty())
+        return JSONObject(upload("PUT", "/api/attachments/$target/drawing", change, strokes))
+    val sending = Account.sendingKey(change.id)
+    val there = fetch(note)?.rows("attachments") ?: throw ApiFailure(404)
+    val before = memory.getStringSet(sending, null)
+    if (before == null)
+        check(memory.edit().putStringSet(sending, there.map { it.id }.toSet()).commit())
+    val arrived =
+        there
+            .filter { before != null && it.optString("kind") == "drawing" && it.id !in before }
+            .find {
+                it.id == change.id ||
+                    DrawingPage.decode(
+                            JSONObject(request("GET", "/api/attachments/${it.id}/drawing"))
+                        )
+                        .isLike(DrawingPage.decode(JSONObject(strokes)))
+            }
+    val stored =
+        arrived
+            ?: JSONObject(
+                upload("POST", "/api/notes/$note/drawings?id=${change.id}", change, strokes)
+            )
+    memory.edit { remove(sending) }
+    return stored
 }
 
 /** Sends what was done to the labels here. It goes before the notes, which may carry new ones. */
@@ -362,7 +434,26 @@ private fun Account.pushLabels() {
 
 /** Whether the account's notes have ever reached this device. */
 internal val Account.received
-    get() = context.getSharedPreferences(key, Context.MODE_PRIVATE).getBoolean("received", false)
+    get() = memory.getBoolean("received", false)
+
+/** Sends all that changed here. Answers what is wrong with a change that the server refused. */
+private fun Account.sendChanges(): ApiFailure? {
+    var failure: ApiFailure? = null
+    pushLabels()
+    for (entry in db.pending()) try {
+        push(entry)
+    } catch (e: ApiFailure) {
+        if (e.status == 401 || e.status >= 500) throw e
+        if (failure !is ChecklistConflict) failure = e
+    }
+    for (change in db.uploads()) try {
+        // Until its note comes back from the trash, it waits.
+        if (!db.isTrashed(change.getString("note"))) hand(change.id, ::transfer)
+    } catch (e: ApiFailure) {
+        if (failure !is ChecklistConflict) failure = e
+    }
+    return failure
+}
 
 /**
  * Sends what changed here and takes in what the server has. [arrived] runs once the notes are on
@@ -372,19 +463,7 @@ suspend fun Account.sync(arrived: suspend () -> Unit = {}) =
     withContext(Dispatchers.IO) {
         syncLock.withLock {
             if (Account.active(context) != key) return@withLock
-            var failure: IOException? = null
-            pushLabels()
-            for (entry in db.pending()) try {
-                push(entry)
-            } catch (e: ApiFailure) {
-                if (e.status == 401 || e.status >= 500) throw e
-                if (failure !is ChecklistConflict) failure = e
-            }
-            for (data in db.uploads()) try {
-                transfer(data)
-            } catch (e: ApiFailure) {
-                if (failure !is ChecklistConflict) failure = e
-            }
+            val failure = sendChanges()
             val notes =
                 listOf("active", "archived", "trash", "templates")
                     .flatMap { JSONArray(request("GET", "/api/notes?view=$it")).entriesList() }
@@ -400,25 +479,25 @@ suspend fun Account.sync(arrived: suspend () -> Unit = {}) =
                 notes.forEach { updateAlarm(it) }
                 NotesWidget.refresh(context)
             }
-            val prefs = context.getSharedPreferences(key, Context.MODE_PRIVATE)
-            prefs.edit().putBoolean("received", true).apply()
+            memory.edit { putBoolean("received", true) }
             arrived()
             var told = System.nanoTime()
-            for (a in notes.flatMap { it.rows("attachments") }) {
-                val file = file(a.id)
-                val stamp = a.optString("updatedAt")
-                if (file.exists() && prefs.getString("cache-" + a.id, null) == stamp) continue
-                val temp = java.io.File(file.parentFile, file.name + ".part")
-                send("GET", "/api/attachments/${a.id}/file", null) { body ->
+            val attachments = notes.flatMap { it.rows("attachments") }
+            for (entry in attachments.filterNot(::isCached)) {
+                val file = file(entry.id)
+                val temp = java.io.File(file.path + ".part")
+                send("GET", "/api/attachments/${entry.id}/file", null) { body ->
                     temp.outputStream().use { body.byteStream().copyTo(it) }
                 }
+                if (entry.optString("kind") == "drawing") fetchStrokes(entry.id)
                 if (!temp.renameTo(file)) throw IOException()
-                prefs.edit().putString("cache-" + a.id, stamp).apply()
+                cached(entry)
                 if (System.nanoTime() - told > TimeUnit.SECONDS.toNanos(1)) {
                     arrived()
                     told = System.nanoTime()
                 }
             }
-            failure?.let { throw it }
+            sweep((attachments + db.uploads()).mapTo(HashSet()) { it.id })
+            if (failure != null) throw failure
         }
     }

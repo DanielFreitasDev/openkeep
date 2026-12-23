@@ -1,0 +1,5 @@
+<!-- The icon of a button of an open note. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha=".1" android:color="?attr/colorOnSurface" android:state_enabled="false" />
+    <item android:color="?attr/colorOnSurfaceVariant" />
+</selector>

@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.bumptech.glide.Glide
 import java.io.File
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.withLock
@@ -39,6 +40,7 @@ private suspend fun Account.removeLocal(): Boolean =
             context.deleteDatabase("notes-$key.db")
             context.deleteSharedPreferences(key)
             File(context.filesDir, key).deleteRecursively()
+            Glide.get(context).clearDiskCache()
             val edit = Account.prefs(context).edit()
             for ((name, value) in Account.prefs(context).all) if (
                 name.startsWith("widget-") && value.toString().startsWith("$key/")

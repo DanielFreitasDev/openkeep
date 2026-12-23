@@ -10,6 +10,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.core.provider.FontRequest
 import androidx.core.provider.FontsContractCompat
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The reference app asks the Google Play services font provider for Google Sans Text and Google
@@ -57,9 +60,13 @@ internal object KeepFonts {
 
     @Volatile private var loaded = false
 
-    /** Blocking; call off the main thread before the first frame. Idempotent. */
+    /** Every activity that can be the first one to show has to wait for this. */
+    suspend fun await(context: Context) {
+        withTimeoutOrNull(PATIENCE_MS) { runInterruptible(Dispatchers.IO) { load(context) } }
+    }
+
     @Synchronized
-    fun load(context: Context) {
+    private fun load(context: Context) {
         if (loaded) return
         loaded = true
         val c = context.applicationContext
@@ -93,4 +100,6 @@ internal object KeepFonts {
         val info = result.fonts?.firstOrNull { it.resultCode == 0 } ?: return null
         return runCatching { c.contentResolver.openFileDescriptor(info.uri, "r") }.getOrNull()
     }
+
+    private const val PATIENCE_MS = 1500L
 }
