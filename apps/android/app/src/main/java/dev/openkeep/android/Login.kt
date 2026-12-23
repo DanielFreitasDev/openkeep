@@ -1,6 +1,10 @@
 package dev.openkeep.android
 
+import android.content.Intent
+import android.view.autofill.AutofillManager
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,13 +22,19 @@ import androidx.compose.ui.res.*
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.viewModelScope
 import java.io.IOException
 import javax.net.ssl.SSLException
 import kotlinx.coroutines.*
 import org.json.JSONException
 import org.json.JSONObject
 
-private enum class Form {
+internal enum class Form {
     Server,
     SignIn,
     Register,
@@ -47,26 +57,93 @@ private fun message(e: Exception, form: Form) =
         else -> R.string.auth_failed
     }
 
+/**
+ * What somebody signs in with, and how far that has come. It stays when the screen is turned, but
+ * unlike the rest of what is entered it is never written anywhere.
+ */
+internal class SigningIn : ViewModel() {
+    var server by mutableStateOf<Server?>(null)
+    var form by mutableStateOf(Form.Server)
+    var password by mutableStateOf("")
+    var code by mutableStateOf("")
+    var visible by mutableStateOf(false)
+    var error by mutableIntStateOf(0)
+    var sent by mutableStateOf(false)
+    var busy by mutableStateOf(false)
+
+    /** The session that only a code is missing from. */
+    var challenge: Account? = null
+
+    /** The browser's page to sign in on, and the account once that is done. */
+    var page by mutableStateOf<Intent?>(null)
+    var account by mutableStateOf<Account?>(null)
+
+    fun attempt(work: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        sent = false
+        error = 0
+        viewModelScope.launch {
+            try {
+                work()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error = message(e, form)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    /** Forgets everything. */
+    fun clear() {
+        viewModelScope.coroutineContext.cancelChildren()
+        server = null
+        form = Form.Server
+        password = ""
+        code = ""
+        visible = false
+        error = 0
+        sent = false
+        challenge = null
+        page = null
+        account = null
+    }
+}
+
 @Composable
 internal fun Login(cancel: (() -> Unit)? = null, done: (Account) -> Unit) {
     val c = LocalContext.current
     val prefs = Account.prefs(c)
-    val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
+    val activity = LocalActivity.current as ComponentActivity
+    val entry = remember { ViewModelProvider(activity)[SigningIn::class.java] }
+    DisposableEffect(entry) { onDispose { if (!activity.isChangingConfigurations) entry.clear() } }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        // Otherwise the system takes the fields to be gone, and asks whether to save the password.
+        if (activity.isChangingConfigurations)
+            activity.getSystemService(AutofillManager::class.java)?.cancel()
+    }
+    LaunchedEffect(entry.page) {
+        entry.page?.let(activity::startActivity)
+        entry.page = null
+    }
+    LaunchedEffect(entry.account) { entry.account?.let(done) }
     var address by rememberSaveable { mutableStateOf(prefs.getString("url", "").orEmpty()) }
     var auto by rememberSaveable { mutableStateOf(address.isNotBlank()) }
     var saved by remember { mutableStateOf(prefs.getStringSet("servers", emptySet()).orEmpty()) }
-    var server by remember { mutableStateOf<Server?>(null) }
-    var form by remember { mutableStateOf(Form.Server) }
     var email by rememberSaveable { mutableStateOf("") }
     var name by rememberSaveable { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var code by remember { mutableStateOf("") }
-    var visible by remember { mutableStateOf(false) }
-    var challenge by remember { mutableStateOf<Account?>(null) }
-    var error by remember { mutableIntStateOf(0) }
-    var sent by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
+    var server by entry::server
+    var form by entry::form
+    var password by entry::password
+    var code by entry::code
+    var visible by entry::visible
+    var challenge by entry::challenge
+    var error by entry::error
+    var sent by entry::sent
+    val busy by entry::busy
     val second = form == Form.Totp || form == Form.Backup
     val instance = server
     fun show(next: Form) {
@@ -92,23 +169,6 @@ internal fun Login(cancel: (() -> Unit)? = null, done: (Account) -> Unit) {
         }
     }
     BackHandler(form != Form.Server || cancel != null) { if (!busy) back() }
-    fun attempt(work: suspend () -> Unit) {
-        if (busy) return
-        busy = true
-        sent = false
-        error = 0
-        scope.launch {
-            try {
-                work()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                error = message(e, form)
-            } finally {
-                busy = false
-            }
-        }
-    }
     val valid =
         when (form) {
             Form.Server -> address.isNotBlank()
@@ -120,14 +180,14 @@ internal fun Login(cancel: (() -> Unit)? = null, done: (Account) -> Unit) {
     fun submit() {
         if (!valid) return
         focus.clearFocus()
-        attempt {
+        entry.attempt {
             if (instance == null) {
                 val result = withContext(Dispatchers.IO) { discover(address) }
                 address = result.url
                 server = result
                 saved = saved + address
                 auto = true
-                prefs.edit().putString("url", address).putStringSet("servers", saved).apply()
+                prefs.edit { putString("url", address).putStringSet("servers", saved) }
                 show(Form.SignIn)
             } else {
                 val a = challenge ?: Account.temporary(c, instance.url)
@@ -168,12 +228,12 @@ internal fun Login(cancel: (() -> Unit)? = null, done: (Account) -> Unit) {
                         challenge = a
                         show(Form.Totp)
                     }
-                    else -> done(withContext(Dispatchers.IO) { a.confirm() })
+                    else -> entry.account = withContext(Dispatchers.IO) { a.confirm() }
                 }
             }
         }
     }
-    LaunchedEffect(Unit) { if (auto && address.isNotEmpty()) submit() }
+    LaunchedEffect(Unit) { if (auto && address.isNotEmpty() && server == null) submit() }
     val shape = RoundedCornerShape(16.dp)
     val button =
         when (form) {
@@ -344,10 +404,9 @@ internal fun Login(cancel: (() -> Unit)? = null, done: (Account) -> Unit) {
                 if (instance.browser) {
                     OutlinedButton(
                         {
-                            attempt {
-                                val intent =
+                            entry.attempt {
+                                entry.page =
                                     withContext(Dispatchers.IO) { beginBrowserLogin(c, instance) }
-                                c.startActivity(intent)
                             }
                         },
                         Modifier.fillMaxWidth().heightIn(min = 52.dp),
