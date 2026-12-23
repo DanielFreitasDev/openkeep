@@ -168,8 +168,8 @@ describe('calendar feed', () => {
     // with no description: a calendar app has no way to reveal anything.
     expect(body).toContain(`?note=${note.id}`);
     expect(body).toContain('SUMMARY:Protected note');
-    expect(body).not.toContain('Bank PIN 4321');
-    expect(body).not.toContain('4321');
+    // Not "4321" alone: the feed's random ids can hold those digits.
+    expect(body).not.toContain('PIN');
   });
 
   it("shows only the holder's reminders, and none on a trashed note", async () => {
