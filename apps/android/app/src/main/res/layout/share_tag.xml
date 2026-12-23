@@ -1,0 +1,16 @@
+<!-- The name of a label that goes on the shared note. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:padding="2dp">
+
+    <TextView
+        android:id="@+id/share_tag_name"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxWidth="120dp"
+        android:padding="6dp"
+        android:singleLine="true"
+        android:textColor="?attr/colorOnSurfaceVariant" />
+</FrameLayout>

@@ -329,6 +329,21 @@ class SyncTest {
     }
 
     @Test
+    fun whatIsSharedWithAnotherAccountReachesItsServer(): Unit = runBlocking {
+        val other = login(1, fresh = true)
+        val a = login(2, fresh = true)
+        val note = newNote().put("title", "Shared " + UUID.randomUUID().toString().take(8))
+        other.db.save(note)
+        other.attach(note.id, picture(), "attachments", "image/png")
+        other.deliver()
+        val there = JSONObject(other.request("GET", "/api/notes/" + note.id))
+        assertEquals(1, there.rows("attachments").size)
+        assertTrue(a.db.notes().none { it.id == note.id })
+        assertEquals("the one in use stays the same", a.key, Account.active(c))
+        discard(other, note.id)
+    }
+
+    @Test
     fun revokedSessionKeepsDraftPrivateUntilSameUserSignsIn(): Unit = runBlocking {
         val first = login()
         val draft = newNote().put("title", "Reauth " + UUID.randomUUID().toString().take(8))

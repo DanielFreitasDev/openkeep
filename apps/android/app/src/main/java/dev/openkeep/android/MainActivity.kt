@@ -102,9 +102,22 @@ class MainActivity : FragmentActivity() {
                 var requestHandled by rememberSaveable { mutableStateOf(false) }
                 val scope = rememberCoroutineScope()
                 fun complete(next: Account?) {
+                    if (next != null && intent.getBooleanExtra(SIGN_IN, false)) {
+                        setResult(RESULT_OK)
+                        finish()
+                        return
+                    }
                     account = next
                     accounts = false
                     adding = false
+                }
+                LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                    // A browser that signs in leads to the app's own window, not to this one.
+                    if (ready && account == null)
+                        scope.launch {
+                            val next = withContext(Dispatchers.IO) { restored() }
+                            if (next != null) complete(next)
+                        }
                 }
                 LaunchedEffect(Unit) {
                     account =
@@ -160,6 +173,11 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    companion object {
+        /** Whether somebody only has to sign in, and whoever asked for that takes it from there. */
+        const val SIGN_IN = "signIn"
     }
 }
 
@@ -516,16 +534,6 @@ private fun Workspace(
             "dev.openkeep.NEW" -> {
                 val kind = intent.getStringExtra("kind") ?: "text"
                 make(newNote(kind == "list"), kind)
-            }
-            Intent.ACTION_SEND -> {
-                val title = intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty()
-                val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty()
-                val n = newNote().put("title", title).put("bodyHtml", text.plainBody())
-                @Suppress("DEPRECATION")
-                val picture = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
-                if (picture?.scheme == "content" && intent.type?.startsWith("image/") == true)
-                    create(n) { addPictures(listOf(picture), MEDIA_MAX) }
-                else create(n)
             }
         }
     }

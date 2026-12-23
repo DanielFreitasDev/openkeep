@@ -32,6 +32,11 @@
     <string name="ed_paste_failed">Falha ao colar</string>
     <string name="ed_drop_failed">Não foi possível incluir a nota.</string>
     <string name="share_failed">Não é possível salvar no OpenKeep</string>
+    <string name="share_saved">Nota salva no OpenKeep</string>
+    <string name="share_unsupported">No momento, o OpenKeep não oferece suporte para esse tipo de arquivo, por isso ele não pode ser salvo.</string>
+    <string name="share_some_unsupported">No momento, o OpenKeep não oferece suporte para um ou mais desses tipos de arquivo, por isso eles não podem ser salvos.</string>
+    <string name="share_hint">Criar uma nota...</string>
+    <string name="share_account">Escolher conta</string>
     <string name="ok">Ok</string>
     <string name="ed_record">Gravação</string>
     <string name="ed_stop">Parar</string>

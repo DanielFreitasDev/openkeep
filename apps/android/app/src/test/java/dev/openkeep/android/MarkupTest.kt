@@ -1,6 +1,7 @@
 package dev.openkeep.android
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -57,5 +58,15 @@ class MarkupTest {
         assertEquals("one () three", without("one ([two]) three"))
         assertEquals("one three", without("one[ two] three"))
         assertEquals("one tthree", without("one t[wo ]three"))
+    }
+
+    @Test
+    fun onlyAnAddressAndNothingElseHasASite() {
+        fun host(text: String) =
+            Shared("", text, emptyList(), emptyList(), null, null, null, null).host
+        assertEquals("www.example.com", host("https://www.example.com/some/page?with=query"))
+        assertNull(host("See https://www.example.com"))
+        assertNull(host("Milk: two"))
+        assertNull(host(""))
     }
 }

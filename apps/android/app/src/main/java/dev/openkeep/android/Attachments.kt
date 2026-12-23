@@ -154,6 +154,27 @@ internal fun pictureSize(file: File): Size {
     else Size(bounds.outWidth, bounds.outHeight)
 }
 
+/** How much wider than high the picture at [uri] shows; as wide as high if nobody can tell. */
+@WorkerThread
+internal fun Context.pictureRatio(uri: Uri): Double =
+    try {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        val turn =
+            contentResolver.openInputStream(uri)?.use {
+                ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, 0)
+            } ?: 0
+        val ratio = bounds.outWidth.toDouble() / bounds.outHeight
+        when {
+            bounds.outWidth <= 0 || bounds.outHeight <= 0 -> 1.0
+            turn >= ExifInterface.ORIENTATION_TRANSPOSE -> 1 / ratio
+            else -> ratio
+        }
+    } catch (_: Exception) {
+        // Another app hands out the picture, and may throw whatever it likes.
+        1.0
+    }
+
 /** The picture in [file] the right way up, in no more pixels than a square of [side] calls for. */
 @WorkerThread
 internal fun readPicture(file: File, side: Int): Bitmap? {

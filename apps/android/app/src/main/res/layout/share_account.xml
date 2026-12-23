@@ -1,0 +1,38 @@
+<!-- An account that may take what is shared. Keep has the person's picture where the letter is. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/share_account"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <TextView
+        android:id="@+id/share_initial"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_marginLeft="16dp"
+        android:layout_marginRight="16dp"
+        android:background="@drawable/board_circle"
+        android:backgroundTint="?attr/colorPrimary"
+        android:gravity="center"
+        android:importantForAccessibility="no"
+        android:textColor="?attr/colorOnPrimary" />
+
+    <TextView
+        android:id="@+id/share_address"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:singleLine="true"
+        android:textColor="?attr/colorOnSecondaryContainer" />
+
+    <ImageView
+        android:id="@+id/share_mark"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/share_account"
+        android:padding="16dp"
+        android:src="@drawable/editor_fold"
+        app:tint="?attr/colorOnSecondaryContainer" />
+</LinearLayout>

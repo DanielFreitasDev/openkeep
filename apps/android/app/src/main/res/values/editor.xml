@@ -32,7 +32,13 @@
     <string name="ed_paste_failed">Paste failed</string>
     <string name="ed_drop_failed">Couldn’t add to note</string>
     <string name="share_failed">Cannot be saved to OpenKeep</string>
+    <string name="share_saved">Saved to OpenKeep</string>
+    <string name="share_unsupported">This filetype isn’t currently supported in OpenKeep and can’t be saved.</string>
+    <string name="share_some_unsupported">One or more of these filetypes aren’t currently supported in OpenKeep and can’t be saved.</string>
+    <string name="share_hint">Take a note…</string>
+    <string name="share_account">Choose account</string>
     <string name="ok">OK</string>
+    <string name="share_more" translatable="false">+%d</string>
     <string name="ed_record">Recording</string>
     <string name="ed_stop">Stop</string>
     <string name="ed_transcript">Transcribe</string>

@@ -32,6 +32,11 @@
     <string name="ed_paste_failed">Error al pegar</string>
     <string name="ed_drop_failed">No se ha podido añadir a la nota</string>
     <string name="share_failed">No se puede guardar en OpenKeep</string>
+    <string name="share_saved">Se guardó en OpenKeep</string>
+    <string name="share_unsupported">Por el momento, OpenKeep no admite este tipo de archivo, así que no se puede guardar.</string>
+    <string name="share_some_unsupported">Por el momento, OpenKeep no admite uno o más de estos tipos de archivo, así que no se pueden guardar.</string>
+    <string name="share_hint">Crear una nota…</string>
+    <string name="share_account">Elegir cuenta</string>
     <string name="ok">Aceptar</string>
     <string name="ed_record">Grabación</string>
     <string name="ed_stop">Detener</string>

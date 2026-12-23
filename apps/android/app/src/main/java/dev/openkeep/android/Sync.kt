@@ -55,15 +55,22 @@ class SyncWorker(c: Context, params: WorkerParameters) : CoroutineWorker(c, para
 
     private suspend fun sync(): Result? {
         val account = Account.restore(applicationContext) ?: return null
-        return try {
-            account.sync()
+        val result = attempt { account.sync() }
+        val others = Account.saved(applicationContext).filter { it.key != account.key }
+        // Whatever goes wrong with one account is no reason to hold back what the next one has.
+        val delivered = others.map { attempt { it.deliver() } }
+        return if (Result.retry() in delivered) Result.retry() else result
+    }
+
+    private suspend fun attempt(work: suspend () -> Unit): Result =
+        try {
+            work()
             Result.success()
         } catch (e: ApiFailure) {
             if (e.status == 429 || e.status >= 500) Result.retry() else Result.failure()
         } catch (_: IOException) {
             Result.retry()
         }
-    }
 }
 
 private fun Account.fetch(id: String): JSONObject? =
@@ -454,6 +461,18 @@ private fun Account.sendChanges(): ApiFailure? {
     }
     return failure
 }
+
+/** Sends what other apps shared with this account while another one is in use. */
+internal suspend fun Account.deliver() =
+    withContext(Dispatchers.IO) {
+        syncLock.withLock {
+            try {
+                if (Account.active(context) != key) sendChanges()?.let { throw it }
+            } finally {
+                db.close()
+            }
+        }
+    }
 
 /**
  * Sends what changed here and takes in what the server has. [arrived] runs once the notes are on

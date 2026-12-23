@@ -1,0 +1,46 @@
+<!-- What another app shares shows over that app: the activity itself cannot be seen. -->
+<resources>
+    <!-- The height of an account, and of the place where the one shows that gets the note. -->
+    <dimen name="share_account">48dp</dimen>
+    <style name="ShareTheme.Light" parent="BoardTheme.Light">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation</item>
+        <item name="android:colorBackgroundCacheHint">@null</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+    </style>
+    <style name="ShareTheme.Dark" parent="BoardTheme.Dark">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation</item>
+        <item name="android:colorBackgroundCacheHint">@null</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+    </style>
+    <style name="ShareTitle" parent="Widget.Material3.TextInputEditText.OutlinedBox">
+        <item name="android:textSize">18sp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:background">@android:color/transparent</item>
+        <item name="android:paddingLeft">14dp</item>
+        <item name="android:paddingRight">14dp</item>
+        <item name="android:hint">@string/ed_title</item>
+        <item name="android:importantForAutofill">no</item>
+        <item name="android:inputType">textCapSentences|textAutoCorrect|textMultiLine</item>
+    </style>
+    <style name="ShareText" parent="Widget.Material3.TextInputEditText.OutlinedBox">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:background">@android:color/transparent</item>
+        <item name="android:padding">14dp</item>
+        <item name="android:hint">@string/share_hint</item>
+        <item name="android:importantForAutofill">no</item>
+        <item name="android:lineSpacingMultiplier">1.1</item>
+        <item name="android:inputType">textCapSentences|textAutoCorrect|textMultiLine</item>
+        <item name="android:imeOptions">flagNoExtractUi</item>
+    </style>
+</resources>
