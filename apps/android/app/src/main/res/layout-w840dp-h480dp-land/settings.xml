@@ -1,0 +1,37 @@
+<!-- Keep's Settings on a wide screen: the title in a column of its own. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:baselineAligned="false"
+    android:orientation="horizontal">
+
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="0.35"
+        android:background="?attr/colorSurfaceContainerHigh">
+
+        <com.google.android.material.appbar.AppBarLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/colorSurfaceContainerHigh"
+            android:fitsSystemWindows="true">
+
+            <com.google.android.material.appbar.MaterialToolbar
+                android:id="@+id/settings_toolbar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:touchscreenBlocksFocus="false"
+                app:navigationContentDescription="@string/navigate_up"
+                app:navigationIcon="@drawable/board_arrow_back"
+                app:navigationIconTint="?attr/colorOnSurfaceVariant" />
+        </com.google.android.material.appbar.AppBarLayout>
+    </FrameLayout>
+
+    <include
+        layout="@layout/settings_rows"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="0.65" />
+</LinearLayout>

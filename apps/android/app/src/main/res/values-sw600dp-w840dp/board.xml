@@ -1,3 +1,5 @@
 <resources>
     <dimen name="board_edge">18dp</dimen>
+    <dimen name="board_edge_end">10dp</dimen>
+    <dimen name="board_top">12dp</dimen>
 </resources>

@@ -1,0 +1,133 @@
+<!-- The Notes screen. Its structure is Keep's: the list scrolls under a floating search bar, which
+     turns into the search field or the selection bar. BoardPane.kt drives it. -->
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurfaceContainer"
+    android:descendantFocusability="beforeDescendants"
+    android:focusable="false">
+
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+        android:id="@+id/board_refresh"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:layout_behavior="dev.openkeep.android.UnderSearchBar">
+
+        <include layout="@layout/board_list" />
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/board_tiles"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="?attr/colorSurfaceContainer"
+        android:clipToPadding="false"
+        android:visibility="gone"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior" />
+
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/board_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:touchscreenBlocksFocus="false"
+        app:liftOnScroll="true">
+
+        <FrameLayout
+            android:id="@+id/board_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            app:layout_scrollFlags="scroll|enterAlways|snap">
+
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:layout_marginHorizontal="4dp">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/board_menu"
+                    style="?attr/materialIconButtonStyle"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:contentDescription="@string/a11y_drawer_open"
+                    app:icon="@drawable/board_menu"
+                    app:iconTint="?attr/colorOnSurfaceVariant"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+
+                <com.google.android.material.search.SearchBar
+                    android:id="@+id/board_search_bar"
+                    style="@style/BoardSearchBar"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="8dp"
+                    android:layout_marginVertical="4dp"
+                    android:focusedByDefault="true"
+                    android:hint="@string/search"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toStartOf="@id/board_account"
+                    app:layout_constraintStart_toEndOf="@id/board_menu"
+                    app:layout_constraintTop_toTopOf="parent">
+
+                    <dev.openkeep.android.Lockup
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="@string/app_name" />
+                </com.google.android.material.search.SearchBar>
+
+                <FrameLayout
+                    android:id="@+id/board_account"
+                    android:layout_width="51dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/a11y_account"
+                    android:focusable="true"
+                    android:paddingEnd="3dp"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toEndOf="@id/board_search_bar"
+                    app:layout_constraintTop_toTopOf="parent">
+
+                    <TextView
+                        android:id="@+id/board_initial"
+                        android:layout_width="30.5dp"
+                        android:layout_height="30.5dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/board_circle"
+                        android:backgroundTint="?attr/colorPrimary"
+                        android:gravity="center"
+                        android:importantForAccessibility="no"
+                        android:textColor="?attr/colorOnPrimary" />
+                </FrameLayout>
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <include layout="@layout/board_search" />
+
+            <com.google.android.material.appbar.MaterialToolbar
+                android:id="@+id/board_selection"
+                style="@style/BoardSelectionBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+        </FrameLayout>
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <View
+        android:id="@+id/board_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:background="?attr/colorSurfaceContainer"
+        android:visibility="gone" />
+
+    <include layout="@layout/board_foot" />
+
+    <TextView
+        android:id="@+id/board_spoken"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:accessibilityLiveRegion="polite" />
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

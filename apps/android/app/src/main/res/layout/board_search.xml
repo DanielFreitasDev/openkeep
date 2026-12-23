@@ -1,0 +1,67 @@
+<!-- The search field that takes the bar's place. -->
+<dev.openkeep.android.QueryBar xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/board_query_bar"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:animateLayoutChanges="true"
+    android:background="?attr/colorSurfaceContainer"
+    android:clickable="true"
+    android:focusable="false"
+    android:visibility="gone">
+
+    <ImageView
+        android:id="@+id/board_query_back"
+        android:layout_width="56dp"
+        android:layout_height="?attr/actionBarSize"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/a11y_navigate_up"
+        android:focusable="true"
+        android:scaleType="center"
+        android:src="@drawable/board_arrow_back" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:layout_toEndOf="@id/board_query_back"
+        android:orientation="horizontal"
+        android:paddingEnd="8dp">
+
+        <EditText
+            android:id="@+id/board_query"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_weight="1"
+            android:autofillHints=""
+            android:background="@null"
+            android:gravity="center_vertical"
+            android:hint="@string/search"
+            android:imeOptions="actionSearch|flagNoExtractUi"
+            android:inputType="textNoSuggestions"
+            android:paddingStart="0dp"
+            android:paddingTop="17dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="17dp"
+            android:singleLine="true"
+            android:textColor="?attr/colorOnSurface"
+            android:textColorHint="?attr/colorOnSurfaceVariant" />
+
+        <ImageView
+            android:id="@+id/board_query_clear"
+            android:layout_width="48dp"
+            android:layout_height="match_parent"
+            android:background="?attr/selectableItemBackground"
+            android:contentDescription="@string/search_clear"
+            android:focusable="true"
+            android:scaleType="center"
+            android:src="@drawable/board_close"
+            android:visibility="gone"
+            app:tint="?attr/colorOnSurface" />
+    </LinearLayout>
+
+    <com.google.android.material.divider.MaterialDivider
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true" />
+</dev.openkeep.android.QueryBar>

@@ -1,0 +1,4 @@
+<resources>
+    <bool name="board_sort_menu">true</bool>
+    <integer name="board_columns">3</integer>
+</resources>

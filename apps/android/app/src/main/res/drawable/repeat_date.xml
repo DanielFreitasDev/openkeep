@@ -1,0 +1,7 @@
+<!-- The date a repeating reminder ends on: a button with a line under it. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:drawable="@drawable/repeat_date_pressed"
+        android:state_pressed="true" />
+    <item android:drawable="@drawable/repeat_date_still" />
+</selector>

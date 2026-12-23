@@ -1,0 +1,138 @@
+<resources>
+    <!-- "Pick a date & time", in Keep's words -->
+    <string-array name="next_days">
+        <item>Next Monday</item>
+        <item>Next Tuesday</item>
+        <item>Next Wednesday</item>
+        <item>Next Thursday</item>
+        <item>Next Friday</item>
+        <item>Next Saturday</item>
+        <item>Next Sunday</item>
+    </string-array>
+    <string name="date_pick">Pick a date…</string>
+    <string name="time_morning">Morning</string>
+    <string name="time_afternoon">Afternoon</string>
+    <string name="time_evening">Evening</string>
+    <string name="time_all_day">All day</string>
+    <string name="time_pick">Pick a time…</string>
+    <string name="repeat_custom">Custom…</string>
+    <string name="repeats">Repeats %s</string>
+    <string name="date_passed">The date has passed</string>
+    <string name="time_passed">The time has passed</string>
+    <string name="field_date">Date</string>
+    <string name="field_time">Time</string>
+    <string name="field_repeat">Recurrence</string>
+    <string name="field_chosen">%1$s - Currently selected - %2$s</string>
+    <string name="delete_task">Delete task?</string>
+    <string name="delete_task_message">This task and any related subtask will be permanently deleted.</string>
+
+    <!-- What a rule says -->
+    <plurals name="repeat_daily">
+        <item quantity="one">Daily</item>
+        <item quantity="other">Every %d days</item>
+    </plurals>
+    <plurals name="repeat_weekly">
+        <item quantity="one">Weekly on %2$s</item>
+        <item quantity="other">Every %1$d weeks on %2$s</item>
+    </plurals>
+    <plurals name="repeat_monthly">
+        <item quantity="one">Monthly</item>
+        <item quantity="other">Every %d months</item>
+    </plurals>
+    <plurals name="repeat_yearly">
+        <item quantity="one">Yearly</item>
+        <item quantity="other">Every %d years</item>
+    </plurals>
+    <string name="repeat_weekdays">Every weekday (Mon–Fri)</string>
+    <string name="repeat_until">; until %s</string>
+    <plurals name="repeat_times">
+        <item quantity="one">; for one time</item>
+        <item quantity="other">; for %d times</item>
+    </plurals>
+
+    <!-- "Custom…". Its fields go where the number or the date of these phrases is. -->
+    <string-array name="repeat_cycles">
+        <item>REPEAT DAILY</item>
+        <item>REPEAT WEEKLY</item>
+        <item>REPEAT MONTHLY</item>
+        <item>REPEAT YEARLY</item>
+    </string-array>
+    <plurals name="repeat_every_day">
+        <item quantity="one">Every %d day</item>
+        <item quantity="other">Every %d days</item>
+    </plurals>
+    <plurals name="repeat_every_week">
+        <item quantity="one">Every %d week</item>
+        <item quantity="other">Every %d weeks</item>
+    </plurals>
+    <plurals name="repeat_every_month">
+        <item quantity="one">Every %d month</item>
+        <item quantity="other">Every %d months</item>
+    </plurals>
+    <plurals name="repeat_every_year">
+        <item quantity="one">Every %d year</item>
+        <item quantity="other">Every %d years</item>
+    </plurals>
+    <string name="repeat_same_day">on the same day each month</string>
+    <string name="repeat_last_day">on the last day of the month</string>
+    <string name="repeat_forever">Forever</string>
+    <string name="repeat_to_date">Until a date</string>
+    <string name="repeat_for_times">For a number of events</string>
+    <string name="repeat_end_date">Until %s</string>
+    <plurals name="repeat_end_times">
+        <item quantity="one">For %d event</item>
+        <item quantity="other">For %d events</item>
+    </plurals>
+    <string name="repeat_change_end">change end date</string>
+    <string name="repeat_done">Done</string>
+    <string name="repeat_switch">Repeat</string>
+    <string-array name="repeat_mondays">
+        <item>on every first Monday</item>
+        <item>on every second Monday</item>
+        <item>on every third Monday</item>
+        <item>on every fourth Monday</item>
+        <item>on every last Monday</item>
+    </string-array>
+    <string-array name="repeat_tuesdays">
+        <item>on every first Tuesday</item>
+        <item>on every second Tuesday</item>
+        <item>on every third Tuesday</item>
+        <item>on every fourth Tuesday</item>
+        <item>on every last Tuesday</item>
+    </string-array>
+    <string-array name="repeat_wednesdays">
+        <item>on every first Wednesday</item>
+        <item>on every second Wednesday</item>
+        <item>on every third Wednesday</item>
+        <item>on every fourth Wednesday</item>
+        <item>on every last Wednesday</item>
+    </string-array>
+    <string-array name="repeat_thursdays">
+        <item>on every first Thursday</item>
+        <item>on every second Thursday</item>
+        <item>on every third Thursday</item>
+        <item>on every fourth Thursday</item>
+        <item>on every last Thursday</item>
+    </string-array>
+    <string-array name="repeat_fridays">
+        <item>on every first Friday</item>
+        <item>on every second Friday</item>
+        <item>on every third Friday</item>
+        <item>on every fourth Friday</item>
+        <item>on every last Friday</item>
+    </string-array>
+    <string-array name="repeat_saturdays">
+        <item>on every first Saturday</item>
+        <item>on every second Saturday</item>
+        <item>on every third Saturday</item>
+        <item>on every fourth Saturday</item>
+        <item>on every last Saturday</item>
+    </string-array>
+    <string-array name="repeat_sundays">
+        <item>on every first Sunday</item>
+        <item>on every second Sunday</item>
+        <item>on every third Sunday</item>
+        <item>on every fourth Sunday</item>
+        <item>on every last Sunday</item>
+    </string-array>
+</resources>

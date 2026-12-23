@@ -1,0 +1,79 @@
+<!-- A label and what turns it into a field. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:minHeight="56dp">
+
+    <ImageView
+        android:id="@+id/labels_icon"
+        style="@style/LabelsLeadIcon"
+        android:contentDescription="@null"
+        android:src="@drawable/board_label"
+        app:tint="?attr/colorOnSurfaceVariant" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/labels_delete"
+        style="@style/LabelsLead"
+        android:contentDescription="@string/delete_label_action"
+        android:visibility="gone"
+        app:icon="@drawable/board_delete"
+        app:iconTint="?attr/colorOnSurfaceVariant" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="56dp"
+        android:orientation="vertical">
+
+        <androidx.appcompat.widget.AppCompatEditText
+            android:id="@+id/labels_field"
+            style="@style/LabelsField"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAutofill="no" />
+
+        <TextView
+            android:id="@+id/labels_error"
+            style="@style/LabelsError"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/labels_pencil"
+        style="@style/LabelsAction"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/edit_label"
+        app:icon="@drawable/board_edit"
+        app:iconTint="?attr/colorOnSurfaceVariant" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/labels_save"
+        style="@style/LabelsAction"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/rename"
+        android:visibility="gone"
+        app:icon="@drawable/board_done"
+        app:iconTint="?attr/colorPrimary" />
+
+    <com.google.android.material.divider.MaterialDivider
+        android:id="@+id/labels_top"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone" />
+
+    <com.google.android.material.divider.MaterialDivider
+        android:id="@+id/labels_bottom"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:visibility="gone" />
+</FrameLayout>

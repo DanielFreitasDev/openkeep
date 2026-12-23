@@ -1,0 +1,6 @@
+<com.google.android.material.textview.MaterialTextView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/choice"
+    style="@style/ReminderText"
+    android:background="@android:color/transparent"
+    android:duplicateParentState="true" />

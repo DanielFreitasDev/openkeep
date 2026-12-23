@@ -1,0 +1,63 @@
+package dev.openkeep.android
+
+import android.os.SystemClock
+import android.view.View
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+
+/**
+ * An empty activity to show part of the app in. Unlike in Compose's own test rule the clock is the
+ * real one, which the motion of views needs.
+ */
+internal class Shown : AutoCloseable {
+    val scenario: ActivityScenario<ComponentActivity> =
+        ActivityScenario.launch(ComponentActivity::class.java)
+
+    fun content(dark: Boolean = false, content: @Composable () -> Unit) {
+        scenario.onActivity {
+            it.setContent { MaterialTheme(openKeepColors(dark), content = content) }
+        }
+    }
+
+    fun view(make: (BoardContext) -> View) {
+        scenario.onActivity { it.setContentView(make(BoardContext(it, dark = false))) }
+    }
+
+    override fun close() = scenario.close()
+}
+
+private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+internal val device: UiDevice by lazy { UiDevice.getInstance(instrumentation) }
+
+/** Asks [look] again and again until it has an answer. Fails when that takes too long. */
+internal fun <T> soon(what: Any, look: () -> T?): T {
+    val end = SystemClock.uptimeMillis() + 5000
+    while (true) {
+        // Compose tells only screen readers what changed. This forgets what the tests saw before.
+        instrumentation.uiAutomation.run { serviceInfo = serviceInfo }
+        look()?.let {
+            return it
+        }
+        if (SystemClock.uptimeMillis() > end) throw AssertionError("Not so: $what")
+        SystemClock.sleep(50)
+    }
+}
+
+internal fun see(what: BySelector): UiObject2 =
+    soon("$what is on the screen") { device.findObject(what) }
+
+internal fun see(text: String) = see(By.text(text))
+
+internal fun miss(what: BySelector) =
+    soon("$what has left the screen") { if (device.hasObject(what)) null else Unit }
+
+internal fun miss(text: String) = miss(By.text(text))

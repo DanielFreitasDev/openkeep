@@ -1,81 +1,124 @@
 package dev.openkeep.android
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.*
-import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.test.platform.app.InstrumentationRegistry
-import java.io.File
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Direction
 import org.json.JSONObject
-import org.junit.*
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
 
+/** The board by itself: with notes of its own, and without a server. */
 class BoardTest {
-    @get:Rule val ui = createComposeRule()
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val account = Account.temporary(context, "http://127.0.0.1:1")
+    private val shown = Shown()
+    private var chosen by mutableStateOf(emptySet<String>())
+    private val created = mutableListOf<JSONObject>()
+    private val archived = mutableListOf<String>()
+    private val opened = mutableListOf<String>()
+    private val notes =
+        listOf(
+            newNote().put("title", "Blue hour").put("position", "a1"),
+            newNote(true).put("title", "Lemon cake").put("position", "a2"),
+            newNote().put("title", "Old plans").put("position", "a3").put("archived", true),
+        )
+
+    @Before
+    fun board() {
+        val book = LabelBook(account) {}
+        shown.content {
+            Board(
+                account,
+                notes,
+                book,
+                chosen,
+                { chosen = it },
+                { opened += it },
+                { note, _ -> created += note },
+                {},
+                {},
+                {},
+                busy = false,
+                loading = false,
+                status = 0,
+                sync = {},
+                archive = { archived += it.id },
+            )
+        }
+        card("Blue hour")
+    }
+
+    @After
+    fun close() {
+        shown.close()
+        context.deleteDatabase("notes-${account.key}.db")
+    }
+
+    private fun words(id: Int) = context.getString(id)
+
+    private fun button(id: Int) = see(By.desc(words(id)))
+
+    /** A screen reader hears a card as one thing. */
+    private fun card(title: String) = see(By.descContains("$title. "))
+
+    private fun noCard(title: String) = miss(By.descContains("$title. "))
 
     @Test
-    fun searchAndMultiSelectExposeLabelsAndTouchTargets() {
-        Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("lab") == "true")
-        val c = InstrumentationRegistry.getInstrumentation().targetContext
-        val data = JSONObject(File(c.filesDir, "account2.json").readText())
-        val a =
-            Account.signIn(
-                c,
-                "http://127.0.0.1:18760",
-                data.getString("email"),
-                data.getString("password"),
-            )
-        val notes =
-            listOf(newNote().put("title", "Blue hour"), newNote(true).put("title", "Lemon cake"))
-        var created: JSONObject? = null
-        val archived = mutableListOf<String>()
-        var chosen by mutableStateOf(emptySet<String>())
-        // The launch lockup hides the search hint for its first 1.5 s; this test is about the board.
-        LaunchLockup.shown = true
-        ui.setContent {
-            MaterialTheme {
-                Board(
-                    a,
-                    notes,
-                    emptyList(),
-                    chosen,
-                    { chosen = it },
-                    {},
-                    { note, _ -> created = note },
-                    {},
-                    {},
-                    {},
-                    false,
-                    0,
-                    {},
-                    swipeArchive = { archived.add(it.id) },
-                )
-            }
-        }
-        ui.onNodeWithContentDescription(c.getString(R.string.create))
-            .assertHasClickAction()
-            .assertIsDisplayed()
-        ui.onNodeWithContentDescription(c.getString(R.string.create)).performTouchInput { longClick() }
-        ui.onNodeWithText(c.getString(R.string.checklist)).performClick()
-        ui.runOnIdle { Assert.assertEquals("list", created?.getString("type")) }
+    fun aLongPressOnTheButtonOffersEveryKindOfNote() {
+        button(R.string.create).longClick()
+        for (kind in listOf(R.string.text, R.string.audio, R.string.draw, R.string.image))
+            see(words(kind))
+        see(words(R.string.checklist)).click()
+        miss(words(R.string.checklist))
+        assertEquals("list", created.single().getString("type"))
+    }
 
-        ui.onNodeWithText(c.getString(R.string.search)).performClick()
-        ui.onNodeWithText(c.getString(R.string.search_lists)).performClick()
-        ui.onNodeWithText("Blue hour").assertDoesNotExist()
-        ui.onNodeWithText("Lemon cake").assertIsDisplayed()
-        ui.onNodeWithContentDescription(c.getString(R.string.a11y_navigate_up)).performClick()
+    @Test
+    fun searchNarrowsByTypeAndByWordsAndReachesTheArchive() {
+        see(words(R.string.search)).click()
+        see(By.desc(words(R.string.search_lists))).click()
+        card("Lemon cake")
+        noCard("Blue hour")
+        button(R.string.a11y_navigate_up).click()
+        card("Blue hour")
+        noCard("Old plans")
+        see(words(R.string.search)).click()
+        see(By.clazz("android.widget.EditText")).text = "plan"
+        card("Old plans")
+        noCard("Lemon cake")
+    }
 
-        ui.onNodeWithText(c.getString(R.string.search)).performClick()
-        ui.onNode(hasSetTextAction()).performTextInput("Lemon")
-        ui.onNodeWithText("Blue hour").assertDoesNotExist()
-        ui.onNodeWithText("Lemon cake").assertIsDisplayed()
-        ui.onNodeWithContentDescription(c.getString(R.string.a11y_navigate_up)).performClick()
-        ui.onNodeWithText("Lemon cake").performTouchInput { swipeLeft() }
-        ui.runOnIdle { Assert.assertEquals(listOf(notes.last().id), archived) }
+    @Test
+    fun aSwipeArchivesATapOpensAndALongPressSelects() {
+        // Of the two, this one is away from the edge where a swipe means Back.
+        card("Blue hour").swipe(Direction.LEFT, .9f)
+        noCard("Blue hour")
+        assertEquals(notes[0].id, soon("a note was archived") { archived.singleOrNull() })
+        card("Lemon cake").click()
+        assertEquals(notes[1].id, soon("a note was opened") { opened.singleOrNull() })
+        card("Lemon cake").longClick()
+        button(R.string.ed_pin)
+        assertEquals(setOf(notes[1].id), chosen)
+        assertTrue(card("Lemon cake").isSelected)
+        card("Lemon cake").click()
+        miss(By.desc(words(R.string.ed_pin)))
+        assertEquals("a tap only took it out of the selection", 1, opened.size)
+        assertTrue(chosen.isEmpty())
+    }
 
-        ui.onNodeWithText("Blue hour").performTouchInput { longClick() }
-        ui.onNodeWithText("Blue hour").assertIsSelected()
-        ui.onNodeWithText("Lemon cake").performClick()
-        ui.runOnIdle { Assert.assertEquals(2, chosen.size) }
-        ui.onNodeWithContentDescription(c.getString(R.string.ed_pin)).assertHasClickAction()
+    @Test
+    fun theDrawerLeadsToTheOtherScreens() {
+        button(R.string.a11y_drawer_open).click()
+        see(words(R.string.archive)).click()
+        card("Old plans")
+        noCard("Blue hour")
+        assertFalse("nothing is created there", device.hasObject(By.desc(words(R.string.create))))
+        device.pressBack()
+        card("Blue hour")
     }
 }

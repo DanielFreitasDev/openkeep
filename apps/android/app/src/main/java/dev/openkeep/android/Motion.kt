@@ -10,9 +10,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
 import kotlin.math.sign
-import kotlin.math.sin
 
 /*
  * The curves and container math Keep 5.26 animates with, read from its theme and from the
@@ -22,12 +20,6 @@ import kotlin.math.sin
 
 /** Android's default interpolator (AccelerateDecelerateInterpolator). */
 internal val AccelerateDecelerate = Easing { x -> (cos((x + 1) * PI) / 2 + .5).toFloat() }
-
-/** Android's DecelerateInterpolator. */
-internal val Decelerate = Easing { x -> 1f - (1f - x) * (1f - x) }
-
-/** Android's fast_out_slow_in. */
-internal val FastOutSlowIn = CubicBezierEasing(.4f, 0f, .2f, 1f)
 
 internal val EmphasizedAccelerate = CubicBezierEasing(.3f, 0f, .8f, .15f)
 internal val EmphasizedDecelerate = CubicBezierEasing(.05f, .7f, .1f, 1f)
@@ -141,30 +133,4 @@ internal fun backPreview(
     val room = min(max(0f, (size.height - scale * size.height) / 2 - edgeGap), maxShift)
     val y = abs(travel) / size.height * room * sign(travel)
     return BackPreview(scale, Offset(if (fromLeft) x else -x, y), mix(restingRadius, radius, eased))
-}
-
-/** ViewDragHelper's quintic ease-out: how drawers and swiped snackbars come to rest. */
-internal val Settle = Easing { x -> 1f + (x - 1f) * (x - 1f) * (x - 1f) * (x - 1f) * (x - 1f) }
-
-/**
- * How long ViewDragHelper takes to settle something released [delta] px from its rest at [velocity]
- * px/s, in a parent [width] px wide with [range] px of travel. Slower than [slowest] counts as
- * standing still.
- */
-internal fun settleMillis(
-    delta: Float,
-    velocity: Float,
-    width: Float,
-    range: Float,
-    slowest: Float,
-    fastest: Float,
-): Int {
-    if (delta == 0f) return 0
-    val speed = abs(velocity).let { if (it < slowest) 0f else min(it, fastest) }
-    val millis =
-        if (speed > 0) {
-            val reach = sin((min(1f, abs(delta) / width) - .5f) * .3f * PI.toFloat() / 2)
-            4 * (1000 * (width / 2 + width / 2 * reach) / speed).roundToInt()
-        } else ((abs(delta) / range + 1) * 256).toInt()
-    return min(millis, 600)
 }

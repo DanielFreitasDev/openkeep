@@ -1,0 +1,18 @@
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fillAfter="true"
+    android:fillEnabled="true"
+    android:shareInterpolator="false">
+    <alpha
+        android:duration="150"
+        android:fillAfter="true"
+        android:fromAlpha="1"
+        android:interpolator="@android:interpolator/linear"
+        android:startOffset="100"
+        android:toAlpha="0" />
+    <translate
+        android:duration="250"
+        android:fillAfter="true"
+        android:fromYDelta="0"
+        android:interpolator="@android:interpolator/accelerate_quint"
+        android:toYDelta="8%" />
+</set>

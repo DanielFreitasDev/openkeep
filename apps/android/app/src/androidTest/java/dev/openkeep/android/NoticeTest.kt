@@ -1,87 +1,103 @@
 package dev.openkeep.android
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeLeft
-import androidx.compose.ui.test.swipeRight
-import androidx.compose.ui.unit.dp
+import android.view.View
+import android.view.ViewGroup
+import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Direction
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 
 class NoticeTest {
-    @get:Rule val ui = createComposeRule()
-
+    private val shown = Shown()
     private val notices = Notices()
-    private var hosted by mutableStateOf(true)
+    private lateinit var host: ViewGroup
     private val log = mutableListOf<String>()
 
     @Before
     fun host() {
-        ui.mainClock.autoAdvance = false
-        ui.setContent { MaterialTheme { if (hosted) NoticeHost(notices, 0.dp) } }
+        shown.view { context -> CoordinatorLayout(context).also { host = it } }
+        notices.onBoard { host }
     }
 
-    private fun show(text: String) =
-        ui.runOnUiThread {
-            notices.show(text, "Undo", shown = { log += "$text settled" }) { log += "$text undone" }
+    @After fun close() = shown.close()
+
+    private fun bar(text: String): View? =
+        List(host.childCount, host::getChildAt).find { bar ->
+            ArrayList<View>().also { bar.findViewsWithText(it, text, View.FIND_VIEWS_WITH_TEXT) }.isNotEmpty()
         }
 
-    @Test
-    fun aChangeSettlesOnlyOnceItsSnackbarIsUp() {
-        show("First")
-        ui.mainClock.advanceTimeBy(400)
-        ui.onNodeWithText("First").assertExists()
-        assertEquals(emptyList<String>(), log)
-        ui.mainClock.advanceTimeBy(200)
-        assertEquals(listOf("First settled"), log)
-        // The next one waits for it to leave.
-        show("Second")
-        ui.mainClock.advanceTimeBy(150)
-        ui.onNodeWithText("First").assertExists()
-        ui.onNodeWithText("Second").assertDoesNotExist()
-        ui.mainClock.advanceTimeBy(900)
-        ui.onNodeWithText("First").assertDoesNotExist()
-        ui.onNodeWithText("Second").assertIsDisplayed()
-        assertEquals(listOf("First settled", "Second settled"), log)
-        ui.mainClock.advanceTimeBy(7000)
-        ui.onNodeWithText("Second").assertIsDisplayed()
-        ui.mainClock.advanceTimeBy(1500)
-        ui.onNodeWithText("Second").assertDoesNotExist()
+    private fun show(vararg texts: String) =
+        shown.scenario.onActivity {
+            for (text in texts) notices.show(
+                text,
+                "Undo",
+                shown = { log += if (bar(text)?.alpha == 1f) "$text is up" else "$text settled" },
+            ) {
+                log += "$text undone"
+            }
+        }
+
+    private fun logged(vararg entries: String) {
+        soon("${entries.size} things happened") { if (log.size < entries.size) null else Unit }
+        assertEquals(entries.toList(), log)
     }
 
     @Test
-    fun aSnackbarCutShortStillSettles() {
+    fun aChangeShowsOnlyOnceItsSnackbarHasFadedIn() {
         show("First")
-        ui.mainClock.advanceTimeBy(100)
-        hosted = false
-        ui.mainClock.advanceTimeBy(100)
-        assertEquals(listOf("First settled"), log)
+        assertTrue(log.isEmpty())
+        logged("First is up")
+        show("Second")
+        assertEquals("the second one waits for the first to leave", 1, log.size)
+        logged("First is up", "Second is up")
+        miss("First")
+        see("Second")
     }
 
     @Test
-    fun undoActsAndSwipingTowardsTheEndDismisses() {
+    fun aSnackbarThatNeverGetsItsTurnStillLetsItsChangeShow() {
+        show("First", "Second", "Third")
+        logged("First settled", "Second settled", "Third is up")
+        miss("Second")
+    }
+
+    @Test
+    fun aSnackbarCutShortStillLetsItsChangeShow() {
         show("First")
-        ui.mainClock.advanceTimeBy(600)
-        ui.onNodeWithText("Undo").performClick()
-        ui.mainClock.advanceTimeBy(400)
-        ui.onNodeWithText("First").assertDoesNotExist()
-        assertEquals(listOf("First settled", "First undone"), log)
+        shown.view(::View)
+        logged("First settled")
+    }
+
+    @Test
+    fun undoActsAndASwipeTowardsTheEndDismisses() {
+        show("First")
+        see("Undo").click()
+        logged("First is up", "First undone")
+        miss("First")
+        log.clear()
         show("Second")
-        ui.mainClock.advanceTimeBy(600)
-        ui.onNodeWithText("Second").performTouchInput { swipeLeft() }
-        ui.mainClock.advanceTimeBy(700)
-        ui.onNodeWithText("Second").assertIsDisplayed()
-        ui.onNodeWithText("Second").performTouchInput { swipeRight() }
-        ui.mainClock.advanceTimeBy(700)
-        ui.onNodeWithText("Second").assertDoesNotExist()
+        logged("Second is up")
+        see("Second").swipe(Direction.LEFT, .8f)
+        see("Second").swipe(Direction.RIGHT, .8f)
+        miss("Second")
+    }
+
+    @Test
+    fun aLastingOneReturnsAfterAnyOtherUntilItIsReleased() {
+        shown.scenario.onActivity { notices.hold("Lasting") }
+        see("Lasting")
+        show("First")
+        see("First")
+        miss("Lasting")
+        shown.scenario.onActivity { notices.leave() }
+        miss("First")
+        see("Lasting")
+        shown.scenario.onActivity { notices.release() }
+        miss("Lasting")
+        assertTrue(device.findObjects(By.text("First")).isEmpty())
     }
 }

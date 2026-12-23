@@ -1,0 +1,11 @@
+<!-- What an open note has below its text. -->
+<com.google.android.flexbox.FlexboxLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingLeft="20dp"
+    android:paddingRight="20dp"
+    app:alignItems="center"
+    app:dividerDrawable="@drawable/editor_chip_gap"
+    app:flexWrap="wrap"
+    app:showDivider="middle" />

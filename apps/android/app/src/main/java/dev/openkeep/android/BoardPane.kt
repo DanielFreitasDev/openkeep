@@ -1,0 +1,759 @@
+package dev.openkeep.android
+
+import android.animation.LayoutTransition
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.drawable.Drawable
+import android.os.Bundle
+import android.os.SystemClock
+import android.util.AttributeSet
+import android.view.KeyEvent
+import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuItem
+import android.view.VelocityTracker
+import android.view.View
+import android.view.ViewGroup
+import android.view.ViewPropertyAnimator
+import android.view.accessibility.AccessibilityManager
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.RelativeLayout
+import android.widget.TextView
+import androidx.annotation.ColorInt
+import androidx.annotation.LayoutRes
+import androidx.annotation.StringRes
+import androidx.appcompat.widget.Toolbar
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.graphics.Insets
+import androidx.core.view.AccessibilityDelegateCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
+import androidx.core.view.children
+import androidx.core.view.doOnLayout
+import androidx.core.view.get
+import androidx.core.view.insets.GradientProtection
+import androidx.core.view.insets.ProtectionLayout
+import androidx.core.view.isInvisible
+import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
+import androidx.core.widget.doAfterTextChanged
+import androidx.recyclerview.widget.ItemTouchHelper
+import androidx.recyclerview.widget.RecyclerView
+import androidx.recyclerview.widget.StaggeredGridLayoutManager
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import com.google.android.material.R.attr.colorOnSurface
+import com.google.android.material.R.attr.colorPrimaryContainer
+import com.google.android.material.R.attr.colorSurfaceContainer
+import com.google.android.material.appbar.AppBarLayout
+import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_ENTER_ALWAYS
+import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_NO_SCROLL
+import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_SCROLL
+import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_SNAP
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.progressindicator.CircularProgressIndicator
+import org.json.JSONObject
+
+/** The screens the drawer leads to. [label] says which label [R.string.labels] shows. */
+internal data class BoardPlace(@param:StringRes val section: Int, val label: String = "") {
+    val home
+        get() = section == R.string.notes
+
+    val trash
+        get() = section == R.string.trash
+}
+
+internal enum class BoardLayout {
+    Grid,
+    List,
+    Compact,
+}
+
+/** What the board's views ask the app for. */
+internal interface BoardEvents {
+    fun open(id: String)
+
+    fun choose(ids: Set<String>)
+
+    fun archive(note: JSONObject)
+
+    /** Saves the order a drag left; false when these notes have none to change yet. */
+    fun reorder(before: List<String>, after: List<String>): Boolean
+
+    fun go(place: BoardPlace)
+
+    fun search(on: Boolean)
+
+    fun query(text: String)
+
+    fun filter(key: String)
+
+    fun switchLayout()
+
+    fun sort()
+
+    fun refresh()
+
+    fun retry()
+
+    fun closeBanner()
+
+    fun expand(on: Boolean)
+
+    fun create(kind: String)
+
+    fun mutate(action: String)
+
+    fun menu(page: String)
+
+    fun closeLabels()
+}
+
+/** Everything the board shows at one moment. The views compare it with the moment before. */
+internal class BoardPage(
+    /** Whether the app has just opened, rather than come back. */
+    val greets: Boolean,
+    val account: Account,
+    val dark: Boolean,
+    val place: BoardPlace,
+    val title: String,
+    val rows: List<BoardRow>,
+    /** All that the search tiles are made of. */
+    val notes: List<JSONObject>,
+    val book: LabelBook,
+    /** The state of "Edit labels" while that screen covers the board. */
+    val labelling: Bundle?,
+    val chosen: List<JSONObject>,
+    val searching: Boolean,
+    val query: String,
+    val filter: String,
+    val hint: String,
+    val layout: BoardLayout,
+    val order: Int,
+    val ascending: Boolean,
+    val busy: Boolean,
+    /** Whether the notes are still on their way to the board. */
+    val loading: Boolean,
+    val expanded: Boolean,
+    /** The note whose card the editor stands in for. */
+    val hidden: String?,
+    val notices: Notices,
+    val events: BoardEvents,
+) {
+    val tags = book.labels
+    val labels = tags.associate { it.id to it.name }
+    val selected = chosen.mapTo(HashSet()) { it.id }
+    val selecting = chosen.isNotEmpty()
+    val compact = layout == BoardLayout.Compact
+    val creates = !searching && !place.trash && place.section != R.string.archive
+    /** Whether the search still waits for a word or a tile. */
+    val tiles = searching && query.isBlank() && filter.isEmpty()
+    val empty = rows.none { it is BoardRow.Note }
+}
+
+/**
+ * One screen of the board: a list of notes under its header. Keep builds the same screens out of
+ * the same library classes, which is why they also move alike.
+ */
+internal abstract class BoardPane(
+    protected val context: BoardContext,
+    parent: ViewGroup,
+    @LayoutRes layout: Int,
+    first: BoardPage,
+) {
+    val root = LayoutInflater.from(context).inflate(layout, parent, false) as CoordinatorLayout
+
+    var page by mutableStateOf(first)
+        private set
+
+    val events
+        get() = page.events
+
+    val selecting
+        get() = page.selecting
+
+    /** Whether a touch may still turn out to be a click rather than a swipe. */
+    var clickable = true
+
+    /** A swipe that began on a card must not pull the list down. */
+    var pullable = true
+        set(value) {
+            field = value
+            updatePull()
+        }
+
+    val tracker: VelocityTracker = VelocityTracker.obtain()
+
+    /** The swiped card on its way out. */
+    var leaving: ViewPropertyAnimator? = null
+
+    protected val bar: AppBarLayout = root.findViewById(R.id.board_bar)
+    protected val header: ViewGroup = root.findViewById(R.id.board_header)
+    protected val selection: MaterialToolbar = root.findViewById(R.id.board_selection)
+    protected val search: QueryBar = root.findViewById(R.id.board_query_bar)
+    protected val list: RecyclerView = root.findViewById(R.id.board_list)
+    private val refresh: SwipeRefreshLayout = root.findViewById(R.id.board_refresh)
+    private val tiles: RecyclerView = root.findViewById(R.id.board_tiles)
+    private val field: EditText = root.findViewById(R.id.board_query)
+    private val clear: View = root.findViewById(R.id.board_query_clear)
+    private val empty: View = root.findViewById(R.id.board_empty)
+    private val emptyText: TextView = root.findViewById(R.id.board_empty_text)
+    private val spinner: LateSpinner = root.findViewById(R.id.board_spinner)
+    private val spoken: TextView = root.findViewById(R.id.board_spoken)
+
+    private val adapter = BoardAdapter(this)
+    private val offers = BoardTiles(tiles, ::hideKeyboard) { events.filter(it) }
+    private val grid = StaggeredGridLayoutManager(1, RecyclerView.VERTICAL)
+    private val dragging = ItemTouchHelper(CardDrag(this))
+    private val swept = HashMap<String, JSONObject>()
+    private var lifted: NoteHolder? = null
+
+    /** The order of the section a card was lifted from, until the new one is saved. */
+    private var before: List<String>? = null
+    private val save = Runnable { saveOrder() }
+
+    /** Whether the list waits to show the page's rows. */
+    private var stale = false
+    private var atTop = true
+    private var pulled = false
+
+    init {
+        list.setHasFixedSize(true)
+        list.layoutManager = grid
+        list.adapter = adapter
+        list.itemAnimator = BoardAnimator()
+        list.addItemDecoration(BoardSpacing(dimension(R.dimen.board_gap)))
+        dragging.attachToRecyclerView(list)
+        list.addOnScrollListener(
+            object : RecyclerView.OnScrollListener() {
+                override fun onScrollStateChanged(list: RecyclerView, state: Int) {
+                    if (state == RecyclerView.SCROLL_STATE_DRAGGING) page.notices.leave()
+                }
+            }
+        )
+        bar.addOnOffsetChangedListener(
+            AppBarLayout.OnOffsetChangedListener { _, offset ->
+                atTop = offset == 0
+                updatePull()
+            }
+        )
+        refresh.setProgressViewOffset(true, context.pixels(40f), context.pixels(144f))
+        refresh.setProgressBackgroundColorSchemeColor(context.themeColor(colorPrimaryContainer))
+        refresh.setColorSchemeColors(context.themeColor(androidx.appcompat.R.attr.colorPrimary))
+        refresh.setOnRefreshListener {
+            pulled = true
+            events.refresh()
+            // The sync may have ended before the board could hear of it.
+            refresh.postDelayed({ if (!page.busy) refresh.isRefreshing = false }, 1000)
+        }
+        root
+            .findViewById<ProtectionLayout>(R.id.board_protection)
+            .veil(context.themeColor(colorSurfaceContainer))
+        emptyText.keepType(14f)
+        @SuppressLint("ClickableViewAccessibility")
+        empty.setOnTouchListener { _, _ ->
+            page.notices.leave()
+            false
+        }
+        prepareSearch()
+        prepareSelection()
+        val snackbars: ViewGroup = root.findViewById(R.id.board_snackbars)
+        page.notices.onBoard {
+            snackbars.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                bottomMargin = if (page.creates) context.pixels(120f) else 0
+            }
+            snackbars
+        }
+        root.findViewById<ComposeView>(R.id.board_overlay).setContent {
+            Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                if (page.creates)
+                    CreateMenu(page.expanded, page.events::expand, page.events::create)
+            }
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            inset(insets.edges)
+            insets
+        }
+    }
+
+    /** Fills the pane for the first time. Subclasses call it once they are ready. */
+    protected fun start() {
+        // The notes come once the list has been laid out, which is what makes them fade in.
+        stale = true
+        list.doOnLayout { list.post(::showRows) }
+        arrange()
+        showMenu()
+        if (page.searching) {
+            field.setText(page.query)
+            switchSearch()
+        }
+        if (page.selecting) {
+            showCount()
+            showSelection(true)
+        }
+    }
+
+    open fun show(next: BoardPage) {
+        val last = page
+        page = next
+        if (next.searching != last.searching) switchSearch()
+        if (field.text.toString() != next.query) field.setText(next.query)
+        if (next.selecting) showCount()
+        if (next.selecting != last.selecting) showSelection(next.selecting)
+        if (next.selecting && !last.selecting) next.notices.leave()
+        if (next.rows !== last.rows) {
+            stale = true
+            if (next.searching && !next.empty) sayCount()
+        }
+        if (before == null) showRows()
+        cards().forEach(::settle)
+        if (next.order != last.order || next.ascending != last.ascending) list.scrollToPosition(0)
+        if (pulled && last.busy && !next.busy) {
+            pulled = false
+            refresh.isRefreshing = false
+        }
+        arrange()
+        showMenu()
+        // The cards of the new layout all fade in, as if the list had just met them.
+        if (next.layout != last.layout) list.adapter = adapter
+    }
+
+    fun card(id: String): BoardCard? = cards().firstOrNull { it.note.id == id }?.card
+
+    private fun cards() =
+        list.children.mapNotNull { list.getChildViewHolder(it) as? NoteHolder }.toList()
+
+    private fun showRows() {
+        if (!stale || !list.isLaidOut) return
+        stale = false
+        // A card swiped away comes back into sight with its note's next state, if it stays at all.
+        swept.values.retainAll { note -> page.rows.any { it is BoardRow.Note && it.note === note } }
+        adapter.show(page.rows)
+    }
+
+    /** A screen reader hears how many notes a search found. */
+    private fun sayCount() {
+        val count = page.rows.count { it is BoardRow.Note }
+        spoken.text = ""
+        spoken.text = context.resources.getQuantityString(R.plurals.search_results, count, count)
+    }
+
+    private fun arrange() {
+        val columns =
+            if (page.layout == BoardLayout.Grid)
+                context.resources.getInteger(R.integer.board_columns)
+            else 1
+        if (grid.spanCount != columns) grid.spanCount = columns
+        // Keep's header stays put while there is nothing to scroll or a screen reader is on.
+        val still = page.selecting || page.empty || context.exploredByTouch()
+        val flags =
+            if (still) SCROLL_FLAG_NO_SCROLL
+            else SCROLL_FLAG_SCROLL or SCROLL_FLAG_ENTER_ALWAYS or SCROLL_FLAG_SNAP
+        val params = header.layoutParams as AppBarLayout.LayoutParams
+        if (params.scrollFlags != flags) {
+            params.scrollFlags = flags
+            header.requestLayout()
+        }
+        offers.show(page)
+        tiles.isVisible = page.tiles
+        spinner.waiting = page.loading
+        empty.isVisible = page.empty && !page.tiles && !page.loading
+        if (empty.isVisible) showEmpty()
+        field.hint = page.hint
+        clear.isVisible = page.query.isNotEmpty()
+        updatePull()
+    }
+
+    private fun updatePull() {
+        refresh.isEnabled = page.place.home && atTop && pullable && lifted == null
+    }
+
+    private fun showEmpty() {
+        val (icon, message) =
+            when {
+                page.searching -> R.drawable.board_search to R.string.no_matching_notes
+                page.place.section == R.string.archive ->
+                    R.drawable.board_archive to R.string.empty_archive
+                page.place.trash -> R.drawable.board_delete to R.string.empty_trash_hint
+                page.place.section == R.string.labels ->
+                    R.drawable.board_label to R.string.empty_label
+                page.place.section == R.string.reminders ->
+                    R.drawable.board_notifications to R.string.empty_reminders
+                else -> R.drawable.board_lightbulb to R.string.empty
+            }
+        val words = context.getString(message)
+        if (emptyText.text.toString() == words) return
+        val size = context.pixels(120f)
+        val image: Drawable = context.getDrawable(icon)!!.mutate()
+        image.setTint(if (page.dark) 0xffe8eaed.toInt() else 0xfffbbc04.toInt())
+        image.setBounds(0, 0, size, size)
+        emptyText.setCompoundDrawables(null, image, null, null)
+        emptyText.text = words
+    }
+
+    protected open fun inset(insets: Insets) {
+        list.updatePadding(
+            left = dimension(R.dimen.board_edge) + insets.left,
+            right = dimension(R.dimen.board_edge_end) + insets.right,
+            bottom = context.pixels(120f) + insets.bottom,
+        )
+        empty.updatePadding(left = insets.left, right = insets.right, bottom = insets.bottom)
+        val edge = dimension(R.dimen.board_tiles_edge)
+        tiles.updatePadding(
+            left = edge + insets.left,
+            right = edge + insets.right,
+            bottom = context.pixels(24f) + insets.bottom,
+        )
+    }
+
+    protected fun dimension(id: Int) = context.resources.getDimensionPixelSize(id)
+
+    // The search field.
+
+    private fun prepareSearch() {
+        field.keepType(16f, contextual = false)
+        field.doAfterTextChanged {
+            val text = it.toString()
+            if (text != page.query) events.query(text)
+        }
+        field.setOnEditorActionListener { _, _, _ ->
+            leaveField()
+            true
+        }
+        clear.setOnClickListener { field.setText("") }
+        root.findViewById<View>(R.id.board_query_back).setOnClickListener { events.search(false) }
+    }
+
+    private fun switchSearch() {
+        if (page.searching) offers.fold()
+        search.whenShown = if (page.searching) ::writeQuery else null
+        showSearch(page.searching)
+        if (!page.searching) leaveField()
+    }
+
+    /** Swaps the header for the search field or back. */
+    protected abstract fun showSearch(on: Boolean)
+
+    private fun writeQuery() {
+        if (page.filter.isNotEmpty()) return
+        root.post {
+            field.requestFocus()
+            keyboard().showSoftInput(field, InputMethodManager.SHOW_IMPLICIT)
+        }
+        field.setSelection(field.length())
+    }
+
+    private fun leaveField() {
+        hideKeyboard()
+        field.clearFocus()
+    }
+
+    /** The field stays focused: its caret goes on blinking, as Keep's does over the tiles. */
+    private fun hideKeyboard() {
+        keyboard().hideSoftInputFromWindow(root.windowToken, 0)
+    }
+
+    private fun keyboard() = context.getSystemService(InputMethodManager::class.java)
+
+    // The selection.
+
+    private fun prepareSelection() {
+        selection.setNavigationOnClickListener { events.choose(emptySet()) }
+        selection.inflateMenu(R.menu.board_selection)
+        selection.setOnMenuItemClickListener(::act)
+    }
+
+    /** Swaps the header for the selection bar or back. */
+    protected abstract fun showSelection(on: Boolean)
+
+    private fun showCount() {
+        selection.write(page.chosen.size.toString(), 22f)
+        val trash = page.place.trash
+        val one = page.chosen.size == 1
+        val pinned = page.chosen.all { it.optBoolean("pinned") }
+        val archived = page.chosen.all { it.optBoolean("archived") }
+        val menu = selection.menu
+        fun set(id: Int, visible: Boolean, block: MenuItem.() -> Unit = {}) =
+            menu.findItem(id).run {
+                if (isVisible != visible) isVisible = visible
+                block()
+            }
+        set(R.id.board_pin, !trash && !pinned)
+        set(R.id.board_unpin, !trash && pinned)
+        set(R.id.board_reminder, !trash) {
+            isEnabled = one
+            icon?.mutate()?.alpha = if (one) 255 else 153
+        }
+        set(R.id.board_color, !trash)
+        set(R.id.board_labels, !trash) {
+            val none = page.chosen.all { it.ids().isEmpty() }
+            setTitle(if (none) R.string.board_add_label else R.string.board_change_labels)
+        }
+        set(R.id.board_archive, !trash && !archived)
+        set(R.id.board_unarchive, !trash && archived)
+        set(R.id.board_restore, trash)
+        set(R.id.board_accept, !trash && page.chosen.any { !it.isNull("pendingShareAt") })
+        set(R.id.board_delete, true) { setTitle(if (trash) R.string.purge else R.string.delete) }
+        set(R.id.board_copy, !trash && one)
+        set(R.id.board_send, !trash && one)
+        set(R.id.board_docs, !trash)
+    }
+
+    private fun act(item: MenuItem): Boolean {
+        when (item.itemId) {
+            R.id.board_pin,
+            R.id.board_unpin -> events.mutate("pin")
+            R.id.board_archive,
+            R.id.board_unarchive -> events.mutate("archive")
+            R.id.board_restore -> events.mutate("restore")
+            R.id.board_accept -> events.mutate("accept")
+            R.id.board_reminder -> events.menu("remind")
+            R.id.board_color -> events.menu("color")
+            R.id.board_labels -> events.menu("labels")
+            R.id.board_delete -> events.menu(if (page.place.trash) "purge" else "confirmTrash")
+            R.id.board_copy -> events.menu("copy")
+            R.id.board_send -> events.menu("send")
+            R.id.board_docs -> events.menu("docs")
+            else -> return false
+        }
+        return true
+    }
+
+    /** Brings the screen's own menu up to date. */
+    protected abstract fun showMenu()
+
+    /** Shows the button that leads to the other layout. */
+    protected fun Menu.offerLayout(offered: Boolean) {
+        val grid = page.layout == BoardLayout.Grid
+        findItem(R.id.board_to_list).isVisible = offered && grid
+        findItem(R.id.board_to_grid).isVisible = offered && !grid
+    }
+
+    // The cards. BoardGestures.kt calls most of these.
+
+    fun listen(holder: NoteHolder) {
+        val card = holder.card
+        card.setOnTouchListener(CardSwipe(this, holder))
+        card.setOnClickListener {
+            if (!clickable || holder.settling) return@setOnClickListener
+            if (selecting) toggle(holder) else events.open(holder.note.id)
+        }
+        card.setOnLongClickListener {
+            if (!clickable || holder.settling) return@setOnLongClickListener false
+            leaveField()
+            val drags = draggable() && adapter.itemCount > 1
+            toggle(holder)
+            if (drags) dragging.startDrag(holder)
+            true
+        }
+        card.setOnKeyListener { _, key, event ->
+            val opens = key == KeyEvent.KEYCODE_ENTER && !selecting && !event.isShiftPressed
+            if (key != KeyEvent.KEYCODE_X && key != KeyEvent.KEYCODE_ENTER)
+                return@setOnKeyListener false
+            if (event.action == KeyEvent.ACTION_UP)
+                if (opens) events.open(holder.note.id) else toggle(holder)
+            true
+        }
+        ViewCompat.setAccessibilityDelegate(
+            card,
+            object : AccessibilityDelegateCompat() {
+                override fun onInitializeAccessibilityNodeInfo(
+                    host: View,
+                    info: AccessibilityNodeInfoCompat,
+                ) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    val label =
+                        when {
+                            selecting -> R.string.card_toggle
+                            draggable() -> R.string.card_select_or_drag
+                            else -> R.string.card_select
+                        }
+                    info.addAction(
+                        AccessibilityActionCompat(
+                            AccessibilityNodeInfoCompat.ACTION_LONG_CLICK,
+                            context.getString(label),
+                        )
+                    )
+                }
+            },
+        )
+    }
+
+    private fun draggable() = page.place.home && page.order == NoteOrder.CUSTOM && !page.searching && !selecting
+
+    private fun toggle(holder: NoteHolder) {
+        val id = holder.note.id
+        events.choose(if (id in page.selected) page.selected - id else page.selected + id)
+    }
+
+    /** Makes a card look the way the board stands: chosen or not, there or away. */
+    fun settle(holder: NoteHolder) {
+        val id = holder.note.id
+        if (holder !== lifted) holder.choose(id in page.selected)
+        holder.card.absent = id == page.hidden
+        holder.card.isInvisible = id in swept
+    }
+
+    /** Whether swiping [note] away archives it. */
+    fun archives(note: JSONObject) =
+        !note.optBoolean("archived") &&
+            !page.searching &&
+            (page.place.home || page.place.section == R.string.labels)
+
+    /** [note]'s card left the screen. Its place stays empty until the note leaves too. */
+    fun swept(note: JSONObject) {
+        swept[note.id] = note
+        cards().forEach(::settle)
+        pullable = true
+        events.archive(note)
+    }
+
+    fun lift(holder: NoteHolder) {
+        if (before != null) {
+            list.removeCallbacks(save)
+            saveOrder()
+        }
+        lifted = holder
+        before = adapter.rows.sectionAt(holder.bindingAdapterPosition)
+        holder.choose(true)
+        holder.card.cardElevation = context.pixels(8f).toFloat()
+        updatePull()
+    }
+
+    fun move(holder: NoteHolder, target: NoteHolder): Boolean {
+        val from = holder.bindingAdapterPosition
+        val to = target.bindingAdapterPosition
+        if (from < 0 || to < 0) return false
+        val span = minOf(from, to)..maxOf(from, to)
+        if (span.any { adapter.rows[it] !is BoardRow.Note }) return false
+        if (selecting) events.choose(emptySet())
+        holder.card.isPressed = true
+        holder.card.cardElevation = context.pixels(8f).toFloat()
+        adapter.rows.add(to, adapter.rows.removeAt(from))
+        adapter.notifyItemMoved(from, to)
+        return true
+    }
+
+    fun drop(holder: NoteHolder) {
+        lifted = null
+        // A card that was held but went nowhere keeps its shadow for as long as it is chosen. The
+        // tint of a raised card only comes with the card's own elevation, which stays down.
+        if (selecting) holder.card.elevation = context.pixels(8f).toFloat()
+        else holder.choose(false)
+        updatePull()
+        // Keep saves the new order half a second later. Until then nothing may shuffle the list.
+        list.postDelayed(save, 500)
+    }
+
+    private fun saveOrder() {
+        val old = before ?: return
+        before = null
+        val at = adapter.rows.indexOfFirst { it.key == old.first() }
+        val new = if (at < 0) old else adapter.rows.sectionAt(at)
+        if (new != old && !events.reorder(old, new)) stale = true
+        showRows()
+    }
+}
+
+/** A spinner for waits of more than a second. Once it shows it stays for a moment at least. */
+internal class LateSpinner(context: Context, attrs: AttributeSet?) : FrameLayout(context, attrs) {
+    private val spinner = CircularProgressIndicator(context)
+    private var since = 0L
+    private val enter = Runnable {
+        since = SystemClock.uptimeMillis()
+        alpha = 1f
+        spinner.isVisible = true
+    }
+    private val leave = Runnable {
+        animate().alpha(0f).setDuration(500).withEndAction { spinner.isVisible = false }
+    }
+
+    var waiting = false
+        set(value) {
+            if (field == value) return
+            field = value
+            removeCallbacks(if (value) leave else enter)
+            if (value) postDelayed(enter, 1000)
+            else if (spinner.isVisible)
+                postDelayed(leave, since + 600 - SystemClock.uptimeMillis())
+        }
+
+    init {
+        spinner.isIndeterminate = true
+        spinner.isVisible = false
+        addView(spinner)
+    }
+}
+
+/** The search field and its buttons. Keep brings the keyboard up as soon as they come into sight. */
+internal class QueryBar(context: Context, attrs: AttributeSet?) : RelativeLayout(context, attrs) {
+    var whenShown: (() -> Unit)? = null
+
+    override fun onFinishInflate() {
+        super.onFinishInflate()
+        layoutTransition.enableTransitionType(LayoutTransition.CHANGING)
+    }
+
+    override fun onVisibilityChanged(view: View, visibility: Int) {
+        super.onVisibilityChanged(view, visibility)
+        if (view !== this || visibility != VISIBLE) return
+        whenShown?.invoke()
+        whenShown = null
+    }
+
+    /**
+     * Holds the size the bar has two frames from now, for as long as the search bar would fold it
+     * up. Keep's list gets its notes back at that moment, and the layout this causes sets off the
+     * transition above, which overrules the folding: the field just fades where it is.
+     */
+    fun hold() = postOnAnimation { postOnAnimation(::requestLayout) }
+}
+
+/**
+ * Lets the list reach up under the floating search bar. The library's own behavior for that also
+ * strips the header of its color and elevation, which Keep's never loses.
+ */
+internal class UnderSearchBar(context: Context, attrs: AttributeSet?) :
+    AppBarLayout.ScrollingViewBehavior(context, attrs) {
+    override fun shouldHeaderOverlapScrollingChild() = true
+}
+
+/** Lets [color] fade in towards the top, so the status bar stays readable over the list. */
+internal fun ProtectionLayout.veil(@ColorInt color: Int) =
+    setProtections(listOf(GradientProtection(WindowInsetsCompat.Side.TOP, color)))
+
+/** Sets the title in the app's own type. The toolbar makes the view when it first needs it. */
+internal fun Toolbar.write(title: String, size: Float) {
+    this.title = title
+    children
+        .filterIsInstance<TextView>()
+        .firstOrNull { it.text.toString() == title }
+        ?.apply {
+            keepType(size, display = true)
+            setTextColor(context.themeColor(colorOnSurface))
+        }
+}
+
+internal fun Context.exploredByTouch() =
+    getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
+
+/** What covers the edges of the window: the system's bars, the camera and the keyboard. */
+internal val WindowInsetsCompat.edges: Insets
+    get() =
+        getInsets(
+            WindowInsetsCompat.Type.systemBars() or
+                WindowInsetsCompat.Type.displayCutout() or
+                WindowInsetsCompat.Type.ime()
+        )

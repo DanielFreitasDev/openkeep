@@ -1,0 +1,19 @@
+<!-- A day of the week to repeat on: a filled circle when chosen, else its outline. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:drawable="@drawable/repeat_day_off_faded"
+        android:state_checked="false"
+        android:state_enabled="false" />
+    <item
+        android:drawable="@drawable/repeat_day_on_faded"
+        android:state_checked="true"
+        android:state_enabled="false" />
+    <item
+        android:drawable="@drawable/repeat_day_on"
+        android:state_pressed="true"
+        android:state_window_focused="true" />
+    <item
+        android:drawable="@drawable/repeat_day_on"
+        android:state_checked="true" />
+    <item android:drawable="@drawable/repeat_day_off" />
+</selector>

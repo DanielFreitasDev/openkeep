@@ -1,0 +1,352 @@
+<!--
+     The theme of the board's views: the same Material Components styles as Keep's. The colors repeat
+     fixedColors() in Theme.kt (a test compares them). BoardContext picks the light or the dark
+     one, because the app has its own setting for that, and lays the dynamic colors over it.
+-->
+<resources>
+    <color name="board_pressed_dark">#7CACF8</color>
+    <style name="BoardTheme.Light" parent="Theme.Material3Expressive.Light.NoActionBar">
+        <item name="colorPrimary">#0B57D0</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#D3E3FD</item>
+        <item name="colorOnPrimaryContainer">#041E49</item>
+        <item name="colorSecondary">#00639B</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">#C2E7FF</item>
+        <item name="colorOnSecondaryContainer">#001D35</item>
+        <item name="android:colorBackground">#FFFFFF</item>
+        <item name="colorOnBackground">#1F1F1F</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorSurfaceBright">#FFFFFF</item>
+        <item name="colorSurfaceDim">#D3DBE5</item>
+        <item name="colorOnSurface">#1F1F1F</item>
+        <item name="colorOnSurfaceVariant">#444746</item>
+        <item name="colorSurfaceContainer">#F0F4F9</item>
+        <item name="colorSurfaceContainerLow">#F8FAFD</item>
+        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
+        <item name="colorSurfaceContainerHigh">#E9EEF6</item>
+        <item name="colorSurfaceContainerHighest">#DDE3EA</item>
+        <item name="colorOutline">#747775</item>
+        <item name="colorOutlineVariant">#C4C7C5</item>
+        <item name="boardPressed">?attr/colorPrimary</item>
+        <item name="boardCursor">#96000000</item>
+        <item name="android:colorEdgeEffect">#353535</item>
+        <item name="elevationOverlayColor">#6991D6</item>
+        <item name="boardHairline">#28202124</item>
+        <item name="boardInk">#202124</item>
+        <item name="boardIcon">#5F6368</item>
+        <item name="boardHint">#4D000000</item>
+        <item name="boardFaded">#BDBDBD</item>
+        <item name="repeatHead">#FFFFFF</item>
+        <item name="repeatBody">#F2F2F2</item>
+        <item name="repeatInk">#000000</item>
+        <item name="repeatFaded">#CCCCCC</item>
+        <item name="android:datePickerDialogTheme">@style/BoardCalendar.Light</item>
+        <item name="android:textColorPrimary">@color/board_text</item>
+        <item name="android:textColorSecondary">@color/board_text_quiet</item>
+        <item name="android:textColorTertiary">@color/board_text_quiet</item>
+        <item name="android:textColorHint">@color/board_hint_light</item>
+        <item name="android:textColorAlertDialogListItem">@color/board_text</item>
+    </style>
+    <style name="BoardTheme.Dark" parent="Theme.Material3Expressive.Dark.NoActionBar">
+        <item name="colorPrimary">#A8C7FA</item>
+        <item name="colorOnPrimary">#062E6F</item>
+        <item name="colorPrimaryContainer">#0842A0</item>
+        <item name="colorOnPrimaryContainer">#D3E3FD</item>
+        <item name="colorSecondary">#7FCFFF</item>
+        <item name="colorOnSecondary">#003355</item>
+        <item name="colorSecondaryContainer">#004A77</item>
+        <item name="colorOnSecondaryContainer">#C2E7FF</item>
+        <item name="android:colorBackground">#131314</item>
+        <item name="colorOnBackground">#E3E3E3</item>
+        <item name="colorSurface">#131314</item>
+        <item name="colorSurfaceBright">#37393B</item>
+        <item name="colorSurfaceDim">#131314</item>
+        <item name="colorOnSurface">#E3E3E3</item>
+        <item name="colorOnSurfaceVariant">#C4C7C5</item>
+        <item name="colorSurfaceContainer">#1E1F20</item>
+        <item name="colorSurfaceContainerLow">#1B1B1B</item>
+        <item name="colorSurfaceContainerLowest">#0E0E0E</item>
+        <item name="colorSurfaceContainerHigh">#282A2C</item>
+        <item name="colorSurfaceContainerHighest">#333537</item>
+        <item name="colorOutline">#8E918F</item>
+        <item name="colorOutlineVariant">#747775</item>
+        <item name="boardPressed">@color/board_pressed_dark</item>
+        <item name="boardCursor">#E8EAED</item>
+        <item name="android:colorEdgeEffect">#000000</item>
+        <item name="elevationOverlayColor">#D1E1FF</item>
+        <item name="boardHairline">#28E8EAED</item>
+        <item name="boardInk">#FFFFFF</item>
+        <item name="boardIcon">#9AA0A6</item>
+        <item name="boardHint">#9AA0A6</item>
+        <item name="boardFaded">#BDBDBD</item>
+        <item name="repeatHead">#202124</item>
+        <item name="repeatBody">#3C4043</item>
+        <item name="repeatInk">#FFFFFF</item>
+        <item name="repeatFaded">#9AA0A6</item>
+        <item name="android:datePickerDialogTheme">@style/BoardCalendar.Dark</item>
+        <item name="android:textColorPrimary">@color/board_text</item>
+        <item name="android:textColorSecondary">@color/board_text_quiet</item>
+        <item name="android:textColorTertiary">@color/board_text_quiet</item>
+        <item name="android:textColorHint">@color/board_hint_dark</item>
+        <item name="android:textColorAlertDialogListItem">@color/board_text</item>
+    </style>
+    <!-- What the two have in common. -->
+    <style name="BoardCommon" parent="">
+        <item name="boardSans">true</item>
+        <item name="colorAccent">?attr/colorPrimary</item>
+        <!-- The last one is what text without a style of its own has. -->
+        <item name="android:textAppearanceLarge">@style/BoardLarge</item>
+        <item name="android:textAppearanceMedium">@style/BoardMedium</item>
+        <item name="android:textAppearanceSmall">@style/BoardSmall</item>
+        <item name="android:textCursorDrawable">@drawable/board_cursor</item>
+        <item name="popupMenuStyle">@style/BoardPopupMenu</item>
+        <item name="materialTimePickerTheme">@style/BoardTimePicker</item>
+        <item name="textAppearanceDisplayLarge">@style/BoardDisplayLarge</item>
+        <item name="textAppearanceTitleMedium">@style/BoardTitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/BoardTitleSmall</item>
+        <item name="textAppearanceBodyLarge">@style/BoardBodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/BoardBodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/BoardBodySmall</item>
+        <item name="textAppearanceLabelLarge">@style/BoardLabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/BoardLabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/BoardLabelSmall</item>
+    </style>
+    <style name="BoardLarge" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="BoardMedium" parent="TextAppearance.MaterialComponents.Body2">
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="BoardSmall" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:letterSpacing">0.00833333</item>
+    </style>
+    <style name="BoardTimePicker" parent="ThemeOverlay.Material3.MaterialTimePicker">
+        <item name="materialTimePickerStyle">@style/BoardTimePickerFace</item>
+        <item name="materialTimePickerTitleStyle">@style/BoardTimePickerTitle</item>
+    </style>
+    <style name="BoardTimePickerFace" parent="Widget.Material3.MaterialTimePicker">
+        <item name="keyboardIcon">@drawable/board_keyboard</item>
+    </style>
+    <style name="BoardTimePickerTitle" parent="BoardLabelMedium">
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+    <!-- Goes over the device's dynamic colors: the tint of a raised card follows them as well. -->
+    <style name="BoardDynamic" parent="">
+        <item name="elevationOverlayColor">?attr/colorPrimary</item>
+    </style>
+    <!-- Keep's type scale: Material's with other spaces between the letters. -->
+    <style name="BoardDisplayLarge" parent="TextAppearance.Material3.DisplayLarge">
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="BoardTitleMedium" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="BoardTitleSmall" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="BoardBodyLarge" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="BoardBodyMedium" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="BoardBodySmall" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:letterSpacing">0.00833333</item>
+    </style>
+    <style name="BoardLabelLarge" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="BoardLabelMedium" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:letterSpacing">0.00833333</item>
+    </style>
+    <style name="BoardLabelSmall" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:letterSpacing">0.00909091</item>
+    </style>
+    <style name="DrawerRow" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">55dp</item>
+        <item name="android:background">@drawable/drawer_row</item>
+        <item name="android:paddingStart">28dp</item>
+        <item name="android:paddingEnd">28dp</item>
+    </style>
+    <!-- For the views that keep their color however high they float. -->
+    <style name="BoardFlat" parent="">
+        <item name="elevationOverlayEnabled">false</item>
+    </style>
+    <style name="BoardSearchBar" parent="Widget.Material3Expressive.SearchBar">
+        <item name="android:backgroundTint">?attr/colorSurfaceBright</item>
+        <item name="backgroundTint">?attr/colorSurfaceBright</item>
+        <item name="materialThemeOverlay">@style/BoardFlat</item>
+        <item name="liftOnScroll">false</item>
+        <item name="hideNavigationIcon">true</item>
+    </style>
+    <style name="BoardSelectionBar" parent="Widget.Material3Expressive.Toolbar.Surface">
+        <item name="materialThemeOverlay">@style/BoardFlat</item>
+        <item name="navigationIcon">@drawable/board_close</item>
+        <item name="navigationContentDescription">@string/ed_close</item>
+    </style>
+    <!-- The tiles of an empty search: wide icon buttons, as Keep makes them. -->
+    <style name="BoardTile" parent="Widget.Material3.Button.IconButton.Filled.Tonal">
+        <item name="android:minWidth">72dp</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="iconGravity">textStart</item>
+        <item name="iconPadding">0dp</item>
+        <item name="iconSize">24dp</item>
+    </style>
+    <style name="BoardTileColor" parent="Widget.Material3.Button.IconButton.Outlined">
+        <item name="android:minWidth">72dp</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="iconGravity">textStart</item>
+        <item name="iconPadding">0dp</item>
+        <item name="iconSize">24dp</item>
+    </style>
+    <style name="BoardTileTitle" parent="">
+        <item name="android:ellipsize">end</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="android:singleLine">true</item>
+    </style>
+    <!-- The orders the notes can have: Material's text buttons, on a sheet or in a menu. -->
+    <style name="SortChoice" parent="Widget.Material3.Button.TextButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="icon">@android:color/transparent</item>
+        <item name="iconSize">24dp</item>
+        <item name="iconTint">?attr/colorOnSecondaryContainer</item>
+    </style>
+    <style name="SortOnSheet" parent="SortChoice">
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:layout_marginEnd">8dp</item>
+        <item name="android:gravity">start</item>
+        <item name="android:paddingStart">24dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="iconPadding">24dp</item>
+    </style>
+    <style name="SortInMenu" parent="SortChoice">
+        <item name="android:minWidth">224dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingEnd">24dp</item>
+        <item name="backgroundTint">?attr/colorSurfaceContainer</item>
+        <item name="iconPadding">12dp</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Material3.Corner.None</item>
+    </style>
+    <!-- What the fields of "Pick a date & time" hold and offer, in the platform's Roboto. -->
+    <style name="ReminderText" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_gravity">center_vertical</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:letterSpacing">0.006</item>
+        <item name="android:lineSpacingExtra">2dp</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:textColor">?attr/boardInk</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+    <style name="RepeatPlain" parent="@android:style/TextAppearance">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+    <style name="RepeatText" parent="RepeatPlain">
+        <item name="android:textColor">@color/repeat_ink</item>
+    </style>
+    <!-- A number to type among the words around it. -->
+    <style name="RepeatNumber" parent="RepeatPlain">
+        <item name="android:background">@null</item>
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:inputType">number</item>
+        <item name="android:paddingTop">17dp</item>
+        <item name="android:paddingBottom">17dp</item>
+        <item name="android:paddingStart">0dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:selectAllOnFocus">true</item>
+        <item name="android:singleLine">true</item>
+    </style>
+    <!-- The platform's calendar, for the day the reminder stops, in Keep's older colors. -->
+    <style name="BoardCalendar.Light" parent="Theme.Material3Expressive.Light.Dialog">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:textColorPrimary">#202124</item>
+        <item name="android:textColorPrimaryInverse">#E3E3E3</item>
+        <item name="android:textColorSecondary">#444746</item>
+        <item name="android:headerMonthTextAppearance">@style/BoardCalendarHead</item>
+        <item name="android:headerDayOfMonthTextAppearance">@style/BoardCalendarHead</item>
+        <item name="android:headerYearTextAppearance">@style/BoardCalendarHead</item>
+        <item name="android:buttonBarStyle">@style/BoardCalendarButtons</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/Widget.Material3Expressive.Button</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/Widget.Material3Expressive.Button.TextButton</item>
+        <item name="textAppearanceLabelLarge">@style/BoardLabelLarge</item>
+        <item name="colorPrimary">#0B57D0</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorAccent">#FBBC04</item>
+        <item name="colorControlActivated">#1A73E8</item>
+        <item name="boardSans">false</item>
+    </style>
+    <style name="BoardCalendar.Dark" parent="Theme.Material3Expressive.Dark.Dialog">
+        <item name="android:windowBackground">@color/board_calendar_dark</item>
+        <item name="android:textColorPrimary">#FFFFFF</item>
+        <item name="android:textColorPrimaryInverse">#1F1F1F</item>
+        <item name="android:textColorSecondary">#C4C7C5</item>
+        <item name="android:headerMonthTextAppearance">@style/BoardCalendarHead</item>
+        <item name="android:headerDayOfMonthTextAppearance">@style/BoardCalendarHead</item>
+        <item name="android:headerYearTextAppearance">@style/BoardCalendarHead</item>
+        <item name="android:buttonBarStyle">@style/BoardCalendarButtons</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/Widget.Material3Expressive.Button</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/Widget.Material3Expressive.Button.TextButton</item>
+        <item name="textAppearanceLabelLarge">@style/BoardLabelLarge</item>
+        <item name="colorPrimary">#A8C7FA</item>
+        <item name="colorOnPrimary">#062E6F</item>
+        <item name="colorAccent">#FBBC04</item>
+        <item name="colorControlActivated">#8AB4F8</item>
+        <item name="boardSans">false</item>
+    </style>
+    <color name="board_calendar_dark">#202124</color>
+    <style name="BoardCalendarHead" parent="">
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+    </style>
+    <style name="BoardCalendarButtons" parent="">
+        <item name="android:gravity">end</item>
+        <item name="android:paddingTop">16dp</item>
+    </style>
+    <style name="RepeatChoice" parent="RepeatPlain">
+        <item name="android:minHeight">0dp</item>
+    </style>
+    <style name="RepeatDay" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginLeft">8dp</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:layout_marginRight">8dp</item>
+        <item name="android:layout_marginBottom">4dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/repeat_day</item>
+        <item name="android:padding">4dp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:textColor">@color/repeat_day</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="BoardPopupMenu" parent="Widget.Material3.PopupMenu">
+        <item name="android:dropDownHorizontalOffset">-4dp</item>
+        <item name="android:dropDownVerticalOffset">4dp</item>
+        <item name="overlapAnchor">true</item>
+    </style>
+</resources>

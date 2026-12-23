@@ -494,13 +494,11 @@ internal fun EditorDrawing(
             }
         }
         if (discard)
-            KeepAlertDialog(
-                onDismissRequest = { discard = false },
-                title = { Text(stringResource(R.string.ed_discard)) },
-                confirmButton = { DialogButton(close) { Text(stringResource(R.string.ed_remove)) } },
-                dismissButton = {
-                    DialogButton({ discard = false }) { Text(stringResource(R.string.ed_cancel)) }
-                },
+            KeepDialog(
+                title = stringResource(R.string.ed_discard),
+                confirm = stringResource(R.string.ed_remove),
+                act = close,
+                close = { discard = false },
             )
     }
 }

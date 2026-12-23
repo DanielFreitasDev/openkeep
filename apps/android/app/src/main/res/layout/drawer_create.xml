@@ -1,0 +1,12 @@
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/DrawerRow"
+    android:drawablePadding="16dp"
+    android:ellipsize="end"
+    android:gravity="center_vertical"
+    android:singleLine="true"
+    android:text="@string/new_label"
+    android:textAppearance="?attr/textAppearanceLabelMedium"
+    android:textColor="?attr/colorOnSurface"
+    app:drawableStartCompat="@drawable/board_add"
+    app:drawableTint="?attr/colorOnSurface" />

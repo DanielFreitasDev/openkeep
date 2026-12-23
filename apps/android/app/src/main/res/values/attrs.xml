@@ -1,0 +1,18 @@
+<resources>
+    <!-- Whether text is in the app's font, or in the platform's as in one of Keep's dialogs. -->
+    <attr name="boardSans" format="boolean" />
+    <!-- Fixed colors of Keep's, as attributes because the app's theme need not be the device's. -->
+    <attr name="boardHairline" format="color" />
+    <attr name="boardInk" format="color" />
+    <attr name="boardIcon" format="color" />
+    <attr name="boardHint" format="color" />
+    <attr name="boardCursor" format="color" />
+    <!-- What a finger leaves on a row of the drawer: Keep's primary color, darker in the dark. -->
+    <attr name="boardPressed" format="color" />
+    <attr name="boardFaded" format="color" />
+    <!-- Of the picker for "Custom…", which Keep takes from a library older than its theme. -->
+    <attr name="repeatHead" format="color" />
+    <attr name="repeatBody" format="color" />
+    <attr name="repeatInk" format="color" />
+    <attr name="repeatFaded" format="color" />
+</resources>

@@ -12,7 +12,6 @@
     <string name="ed_more">Más</string>
     <string name="ed_redo">Rehacer</string>
     <string name="ed_undo">Deshacer</string>
-    <string name="ed_format">Formato</string>
     <string name="ed_bold">Negrita</string>
     <string name="ed_italic">Cursiva</string>
     <string name="ed_underline">Subrayado</string>
@@ -23,11 +22,9 @@
     <string name="ed_outdent">Quitar sangría</string>
     <string name="ed_move">Mover elemento</string>
     <string name="ed_remove">Quitar</string>
-    <string name="ed_checked">Elementos marcados</string>
     <string name="ed_checkboxes">Casillas de verificación</string>
     <string name="ed_uncheck">Desmarcar todos</string>
     <string name="ed_clear_checks">Eliminar elementos marcados</string>
-    <string name="ed_find">Buscar en la nota</string>
     <string name="ed_link">Añadir enlace</string>
     <string name="ed_color">Opciones de fondo</string>
     <string name="ed_reminder">Recordarme</string>
@@ -43,7 +40,6 @@
     <string name="ed_draw">Dibujo</string>
     <string name="ed_edit_drawing">Editar dibujo</string>
     <string name="ed_save">Guardar</string>
-    <string name="ed_cancel">Cancelar</string>
     <string name="ed_close">Cerrar</string>
     <string name="ed_discard">¿Descartar dibujo?</string>
     <string name="ed_pen">Bolígrafo</string>
@@ -101,6 +97,5 @@
     <string name="rem_later_today">Más tarde hoy</string>
     <string name="rem_tomorrow_evening">Mañana por la tarde</string>
     <string name="rem_tomorrow_morning">Mañana por la mañana</string>
-    <string name="rem_next_day">El próximo %s</string>
     <string name="rem_pick">Elegir fecha y hora</string>
 </resources>

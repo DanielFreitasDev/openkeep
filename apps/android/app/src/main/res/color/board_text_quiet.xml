@@ -1,0 +1,5 @@
+<!-- Quiet text and the rings of unmarked choices, as Google's theme colors them. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha=".38" android:color="?attr/colorOnSurface" android:state_enabled="false" />
+    <item android:color="?attr/colorOnSurfaceVariant" />
+</selector>

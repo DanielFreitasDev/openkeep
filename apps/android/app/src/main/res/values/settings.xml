@@ -1,0 +1,46 @@
+<!-- Settings: Keep's window, measurements and type sizes. The type itself is set in Settings.kt. -->
+<resources>
+    <dimen name="settings_start">0dp</dimen>
+    <dimen name="settings_end">0dp</dimen>
+    <dimen name="settings_side">16dp</dimen>
+    <!-- Goes over the board's theme: a window that slides up over the board. -->
+    <style name="SettingsWindow" parent="">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowAnimationStyle">@style/SettingsWindowAnimation</item>
+        <item name="android:windowMinWidthMajor">100%</item>
+        <item name="android:windowMinWidthMinor">100%</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <style name="SettingsWindowAnimation" parent="">
+        <item name="android:windowEnterAnimation">@anim/board_enter</item>
+        <item name="android:windowExitAnimation">@anim/board_leave</item>
+    </style>
+    <style name="SettingsHeader" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingStart">@dimen/settings_side</item>
+        <item name="android:paddingEnd">@dimen/settings_side</item>
+        <item name="android:paddingTop">24dp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+    <style name="SettingsSwitch" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">?android:attr/listPreferredItemHeightSmall</item>
+        <item name="android:paddingStart">@dimen/settings_side</item>
+        <item name="android:paddingEnd">@dimen/settings_side</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+    <style name="SettingsText" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+</resources>

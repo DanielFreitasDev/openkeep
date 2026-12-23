@@ -12,7 +12,6 @@
     <string name="ed_more">More</string>
     <string name="ed_redo">Redo</string>
     <string name="ed_undo">Undo</string>
-    <string name="ed_format">Formatting</string>
     <string name="ed_bold">Bold</string>
     <string name="ed_italic">Italic</string>
     <string name="ed_underline">Underline</string>
@@ -23,11 +22,9 @@
     <string name="ed_outdent">Outdent</string>
     <string name="ed_move">Move list item</string>
     <string name="ed_remove">Remove</string>
-    <string name="ed_checked">Checked items</string>
     <string name="ed_checkboxes">Checkboxes</string>
     <string name="ed_uncheck">Uncheck all items</string>
     <string name="ed_clear_checks">Delete checked items</string>
-    <string name="ed_find">Find in note</string>
     <string name="ed_link">Add link</string>
     <string name="ed_color">Background options</string>
     <string name="ed_reminder">Remind me</string>
@@ -43,7 +40,6 @@
     <string name="ed_draw">Drawing</string>
     <string name="ed_edit_drawing">Edit drawing</string>
     <string name="ed_save">Save</string>
-    <string name="ed_cancel">Cancel</string>
     <string name="ed_close">Close</string>
     <string name="ed_discard">Discard drawing?</string>
     <string name="ed_pen">Pen</string>
@@ -99,6 +95,5 @@
     <string name="rem_later_today">Later today</string>
     <string name="rem_tomorrow_evening">Tomorrow evening</string>
     <string name="rem_tomorrow_morning">Tomorrow morning</string>
-    <string name="rem_next_day">Next %s</string>
     <string name="rem_pick">Pick a date &amp; time</string>
 </resources>

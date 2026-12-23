@@ -17,7 +17,6 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -50,10 +49,6 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
@@ -315,17 +310,13 @@ internal fun Editor(
             else convert()
         }
         if (confirmConversion) {
-            KeepAlertDialog(
-                onDismissRequest = { confirmConversion = false },
-                title = { Text(stringResource(R.string.ed_delete_checked)) },
-                confirmButton = {
-                    DialogButton({ convert(keepChecked = false) }) {
-                        Text(stringResource(R.string.delete))
-                    }
-                },
-                dismissButton = {
-                    DialogButton({ convert() }) { Text(stringResource(R.string.ed_keep)) }
-                },
+            KeepDialog(
+                title = stringResource(R.string.ed_delete_checked),
+                confirm = stringResource(R.string.delete),
+                act = { convert(keepChecked = false) },
+                decline = stringResource(R.string.ed_keep),
+                refuse = { convert() },
+                close = { confirmConversion = false },
             )
         }
         LaunchedEffect(Unit) { if (fresh && list && canEdit) draft.addItem() }
@@ -374,7 +365,7 @@ internal fun Editor(
                                 }
                                 // Keep's current header holds the collaborator action; the reminder
                                 // moved to the more menu (both layouts captured on 2026-12-22).
-                                val sharing = NoteSettings.get(LocalContext.current, "sharingEnabled")
+                                val sharing = account.setting("sharingEnabled")
                                 if (sharing && !n.optBoolean("locked"))
                                     HeaderAction(KeepIcons.personAdd, R.string.ed_collaborator) {
                                         openMenu("collab")
@@ -479,9 +470,9 @@ internal fun Editor(
                                         }
                                     }
                             }
-                            if (list) CheckItems(items, draft, canEdit)
-                            EditorMetadata(n, labels, account.user, available, openMenu)
-                            if (NoteSettings.get(LocalContext.current, "richLinkPreviews"))
+                            if (list) CheckItems(account, items, draft, canEdit)
+                            NoteDetails(n, labels, account.user) { if (available) openMenu(it) }
+                            if (account.setting("richLinkPreviews"))
                                 LinkPreviews(account, n.id, body)
                             Spacer(Modifier.height(72.dp))
                         }
@@ -532,7 +523,7 @@ internal fun Editor(
                             }
                         }
                     }
-                    NoticeHost(notices, 72.dp, Modifier.windowInsetsPadding(keyboard), inEditor = true)
+                    NoticeHost(notices, 72.dp, Modifier.windowInsetsPadding(keyboard))
                 }
             }
         }
@@ -639,52 +630,6 @@ private fun ToolButton(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun EditorMetadata(
-    note: JSONObject,
-    labels: List<JSONObject>,
-    user: String,
-    enabled: Boolean,
-    menu: (String) -> Unit,
-) {
-    val reminder = note.optJSONObject("reminder")?.optString("remindAt")
-    val members = note.rows("collaborators").filter { it.optString("userId") != user }
-    val tags = note.ids()
-    if (reminder == null && tags.isEmpty() && members.isEmpty()) return
-    val colored = note.optString("color", "default") != "default"
-    FlowRow(
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (!reminder.isNullOrEmpty()) {
-            val due =
-                runCatching {
-                        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-                            .withZone(ZoneId.systemDefault())
-                            .format(Instant.parse(reminder))
-                    }
-                    .getOrDefault(reminder)
-            EditorChip(due, enabled, colored, KeepIcons.alarm) { menu("reminder") }
-        }
-        labels
-            .filter { it.id in tags }
-            .forEach { label ->
-                EditorChip(label.getString("name"), enabled, colored) { menu("labels") }
-            }
-        for (person in members) {
-            val name = person.optString("name").ifBlank { person.optString("email") }
-            FilledTonalIconButton(
-                { menu("collab") },
-                enabled = enabled,
-                modifier = Modifier.semantics { contentDescription = name },
-            ) {
-                Text(name.take(1).uppercase())
-            }
-        }
-    }
-}
-
 @Composable
 private fun ListOptions(draft: Draft, convert: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
@@ -730,12 +675,17 @@ private fun ListOptions(draft: Draft, convert: () -> Unit) {
 }
 
 @Composable
-private fun CheckItems(items: List<JSONObject>, draft: Draft, canEdit: Boolean) {
+private fun CheckItems(
+    account: Account,
+    items: List<JSONObject>,
+    draft: Draft,
+    canEdit: Boolean,
+) {
     var expanded by remember { mutableStateOf(true) }
     val context = LocalContext.current
-    draft.addToBottom = NoteSettings.get(context, "addItemsToBottom")
+    draft.addToBottom = account.setting("addItemsToBottom")
     // "Move checked items to bottom" off: checked items stay in place and there is no section.
-    val moveChecked = NoteSettings.get(context, "moveCheckedToBottom")
+    val moveChecked = account.setting("moveCheckedToBottom")
     val checked = items.count { it.optBoolean("checked") }
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
     val haptic = LocalHapticFeedback.current
@@ -761,7 +711,7 @@ private fun CheckItems(items: List<JSONObject>, draft: Draft, canEdit: Boolean) 
                     stringResource(R.string.ed_item),
                     Modifier.padding(start = 5.71.dp, end = 6.dp),
                     color = tint,
-                    style = KeepType.editorBody,
+                    style = keepStyle(16f, contextual = false),
                 )
             }
         }
@@ -789,7 +739,7 @@ private fun CheckItems(items: List<JSONObject>, draft: Draft, canEdit: Boolean) 
                     pluralStringResource(R.plurals.ed_checked_count, checked, checked),
                     Modifier.padding(start = 5.71.dp, end = 20.dp),
                     color = tint,
-                    style = KeepType.editorBody,
+                    style = keepStyle(16f, contextual = false),
                 )
             }
             if (!expanded) return@Column
@@ -1026,25 +976,18 @@ private fun RowScope.FormattingBar(field: EditorField?, close: () -> Unit) {
     var link by remember { mutableStateOf(false) }
     if (link) {
         var url by remember { mutableStateOf("https://") }
-        KeepAlertDialog(
-            onDismissRequest = { link = false },
-            title = { Text(stringResource(R.string.ed_link)) },
-            text = { OutlinedTextField(url, { url = it }, singleLine = true) },
-            confirmButton = {
-                DialogButton(
-                    onClick = {
-                        field?.toggle("a href=\"${Html.escapeHtml(url)}\"")
-                        link = false
-                    },
-                    enabled =
-                        Uri.parse(url).let {
-                            it.scheme in setOf("http", "https") && !it.host.isNullOrEmpty()
-                        },
-                ) {
-                    Text(stringResource(R.string.ed_add))
-                }
-            },
-        )
+        KeepDialog(
+            title = stringResource(R.string.ed_link),
+            confirm = stringResource(R.string.ed_add),
+            act = { field?.toggle("a href=\"${Html.escapeHtml(url)}\"") },
+            close = { link = false },
+            enabled =
+                Uri.parse(url).let {
+                    it.scheme in setOf("http", "https") && !it.host.isNullOrEmpty()
+                },
+        ) {
+            OutlinedTextField(url, { url = it }, singleLine = true)
+        }
     }
     // Measured on the reference: 28 dp glyphs in 48 dp slots, the active heading on a
     // surfaceContainer rounded square, hairline dividers after Normal and before the close.
@@ -1087,41 +1030,4 @@ private fun RowScope.FormattingBar(field: EditorField?, close: () -> Unit) {
     }
     VerticalDivider(Modifier.height(32.dp), hairline, colors.outlineVariant)
     IconButton(close) { Icon(KeepIcons.close, stringResource(R.string.ed_hide_formatting), tint = ink) }
-}
-
-/** The reference's metadata chip: 32 dp tall, 8 dp corners, 16 dp padding, 14 sp label. */
-@Composable
-private fun EditorChip(
-    text: String,
-    enabled: Boolean,
-    colored: Boolean,
-    icon: ImageVector? = null,
-    click: () -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    // As on the board: highest container on a default note, a white veil on a colored one.
-    val fill =
-        when {
-            !colored -> colors.surfaceContainerHighest
-            colors.surface.luminance() < .5f -> Color.White.copy(alpha = .145f)
-            else -> Color.White.copy(alpha = .58f)
-        }
-    Box(
-        Modifier.heightIn(min = 48.dp)
-            .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button,
-                onClick = click),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            Modifier.height(32.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(fill)
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (icon != null) Icon(icon, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
-            Text(text, style = keepStyle(14f), color = colors.onSurface, maxLines = 1)
-        }
-    }
 }

@@ -1,0 +1,5 @@
+<!-- Fills up the last row of a group of search tiles. -->
+<View xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="@dimen/board_tile"
+    android:layout_height="0dp"
+    android:visibility="invisible" />

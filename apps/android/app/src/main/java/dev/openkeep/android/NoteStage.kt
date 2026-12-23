@@ -11,7 +11,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
@@ -34,16 +33,12 @@ import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -61,20 +56,9 @@ import kotlinx.coroutines.launch
  */
 @Stable
 internal class NoteStage {
-    /** A card on the board: where it is and a live picture of it. */
-    class Card(val layer: GraphicsLayer) {
-        var coordinates: LayoutCoordinates? = null
-
-        fun bounds(): Rect? =
-            coordinates
-                ?.takeIf { it.isAttached }
-                ?.let { it.findRootCoordinates().localBoundingBoxOf(it, clipBounds = false) }
-                ?.takeIf { it.width > 0 && it.height > 0 }
-    }
-
     internal class Run(
         val entering: Boolean,
-        val card: Card?,
+        val card: BoardCard?,
         val start: Rect,
         val end: Rect,
         val startRadius: Float,
@@ -85,7 +69,8 @@ internal class NoteStage {
 
     internal class Preview(val event: BackEventCompat, val startY: Float)
 
-    val cards = HashMap<String, Card>()
+    /** Finds the card of a note on the board, when it is on screen. */
+    var card: (String) -> BoardCard? = { null }
 
     /** The note on stage: opening, open or closing. */
     var shown by mutableStateOf<String?>(null)
@@ -143,7 +128,7 @@ internal class NoteStage {
 
     /** Opens [id] out of its card, or fades it through when it has none or is a [new] note. */
     suspend fun open(id: String, new: Boolean = false) {
-        val card = if (new) null else cards[id]
+        val card = if (new) null else card(id)
         val from = card?.bounds()
         shown = id
         covering = false
@@ -167,7 +152,7 @@ internal class NoteStage {
         covering = false
         // The board may still be laying the note out where it belongs now.
         withFrameNanos {}
-        val card = cards[id]
+        val card = card(id)
         val to = card?.bounds()
         val from = held?.bounds(size) ?: size.toRect()
         run =
@@ -213,20 +198,11 @@ internal class NoteStage {
 
 internal val LocalNoteStage = compositionLocalOf<NoteStage?> { null }
 
-/** Registers a card so its note can grow out of it, and leaves its place empty meanwhile. */
-internal fun Modifier.noteCard(id: String): Modifier = composed {
-    val stage = LocalNoteStage.current ?: return@composed this
-    val layer = rememberGraphicsLayer()
-    val card = remember(id, layer) { NoteStage.Card(layer) }
-    DisposableEffect(id, card) {
-        stage.cards[id] = card
-        onDispose { if (stage.cards[id] === card) stage.cards.remove(id) }
-    }
-    onPlaced { card.coordinates = it }
-        .drawWithContent {
-            layer.record { this@drawWithContent.drawContent() }
-            if (stage.hidden != id) drawLayer(layer)
-        }
+/** Where the card is in the window. Its place on the board counts even while it is absent. */
+private fun BoardCard.bounds(): Rect? {
+    if (!isAttachedToWindow || width == 0 || height == 0) return null
+    val at = IntArray(2).also(::getLocationInWindow)
+    return Rect(Offset(at[0].toFloat(), at[1].toFloat()), Size(width.toFloat(), height.toFloat()))
 }
 
 /** The full-window box that holds the board and the [NoteOverlay]; it measures the stage. */
@@ -331,7 +307,7 @@ internal fun NoteOverlay(
                                         if (run.entering) frame.startScale else frame.endScale,
                                         Offset.Zero,
                                     ) {
-                                        if (!run.card.layer.isReleased) drawLayer(run.card.layer)
+                                        drawIntoCanvas { run.card.paint(it.nativeCanvas) }
                                     }
                                 }
                                 if (run.emptied)

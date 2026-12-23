@@ -155,24 +155,17 @@ internal fun Accounts(
         }
     }
     remove?.let { target ->
-        KeepAlertDialog(
-            onDismissRequest = { remove = null },
-            title = { Text(target.email) },
-            text = { Text(stringResource(R.string.auth_remove_hint)) },
-            confirmButton = {
-                DialogButton({
-                    remove = null
-                    perform {
-                        if (target.removeLocal()) saved = saved - target
-                        else error = R.string.auth_pending
-                    }
-                }) {
-                    Text(stringResource(R.string.auth_remove))
+        KeepDialog(
+            title = target.email,
+            message = stringResource(R.string.auth_remove_hint),
+            confirm = stringResource(R.string.auth_remove),
+            act = {
+                perform {
+                    if (target.removeLocal()) saved = saved - target
+                    else error = R.string.auth_pending
                 }
             },
-            dismissButton = {
-                DialogButton({ remove = null }) { Text(stringResource(R.string.cancel)) }
-            },
+            close = { remove = null },
         )
     }
 }

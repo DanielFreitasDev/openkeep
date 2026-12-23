@@ -1,0 +1,23 @@
+<!-- The library's drawer, for its shape, its shadow and the way it follows the back gesture. -->
+<com.google.android.material.navigation.NavigationView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/board_drawer"
+    android:layout_width="320dp"
+    android:layout_height="match_parent"
+    android:layout_gravity="start">
+
+    <ListView
+        android:id="@+id/board_drawer_rows"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="?attr/colorSurface"
+        android:clipToPadding="false"
+        android:divider="@null"
+        android:paddingBottom="8dp" />
+
+    <androidx.core.view.insets.ProtectionLayout
+        android:id="@+id/board_drawer_protection"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no" />
+</com.google.android.material.navigation.NavigationView>

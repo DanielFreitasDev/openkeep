@@ -1,0 +1,7 @@
+<!-- Drawn for OpenKeep: the arrows of a repeating reminder, half a turn apart. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M4 5H17.17L14.9 2.75L16.3 1.25L21 6L16.3 10.75L14.9 9.25L17.17 7H6V11H4ZM20 19H6.83L9.1 21.25L7.7 22.75L3 18L7.7 13.25L9.1 14.75L6.83 17H18V13H20Z" />
+</vector>

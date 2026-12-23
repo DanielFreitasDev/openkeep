@@ -1,0 +1,106 @@
+<!-- The rows of Settings, which two layouts share. -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/settings_scroll"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurfaceContainer"
+    android:clipToPadding="false"
+    app:layout_behavior="@string/appbar_scrolling_view_behavior">
+
+    <LinearLayout
+        android:id="@+id/settings_rows"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/settings_start"
+        android:paddingEnd="@dimen/settings_end">
+
+        <TextView
+            style="@style/SettingsHeader"
+            android:paddingTop="0dp"
+            android:text="@string/settings_display" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/settings_add_to_bottom"
+            style="@style/SettingsSwitch"
+            android:text="@string/settings_add_bottom" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/settings_move_checked"
+            style="@style/SettingsSwitch"
+            android:text="@string/settings_move_checked" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/settings_link_previews"
+            style="@style/SettingsSwitch"
+            android:text="@string/settings_link_previews" />
+
+        <LinearLayout
+            android:id="@+id/settings_theme"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:minHeight="?android:attr/listPreferredItemHeightSmall"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/settings_side"
+            android:paddingTop="8dp"
+            android:paddingEnd="@dimen/settings_side"
+            android:paddingBottom="8dp">
+
+            <TextView
+                android:id="@+id/settings_theme_title"
+                style="@style/SettingsText"
+                android:text="@string/board_theme" />
+
+            <TextView
+                android:id="@+id/settings_theme_name"
+                style="@style/SettingsText"
+                android:textAlignment="textEnd" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/SettingsHeader"
+            android:text="@string/settings_note_creation" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/settings_quick_text"
+            style="@style/SettingsSwitch"
+            android:text="@string/quick_text" />
+
+        <TextView
+            android:id="@+id/settings_quick_text_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="@dimen/settings_side"
+            android:paddingEnd="@dimen/settings_side"
+            android:paddingBottom="8dp"
+            android:text="@string/quick_text_hint"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textStyle="italic" />
+
+        <TextView
+            style="@style/SettingsHeader"
+            android:text="@string/settings_sharing" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/settings_sharing"
+            style="@style/SettingsSwitch"
+            android:text="@string/settings_enable_sharing" />
+
+        <TextView
+            style="@style/SettingsHeader"
+            android:text="@string/extras" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/settings_compact"
+            style="@style/SettingsSwitch"
+            android:text="@string/settings_compact" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/settings_by_title"
+            style="@style/SettingsSwitch"
+            android:text="@string/settings_by_title" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

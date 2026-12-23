@@ -1,228 +1,180 @@
 package dev.openkeep.android
 
-import android.content.Context
+import android.app.Activity
+import android.app.Dialog
 import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import org.json.JSONObject
+import android.text.method.LinkMovementMethod
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import androidx.activity.compose.LocalActivity
+import androidx.annotation.StringRes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.graphics.luminance
+import androidx.core.content.edit
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.children
+import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.materialswitch.MaterialSwitch
 
-/**
- * Account settings that live on the server (/api/settings) and change how the app behaves.
- * The last values read are cached on the device so the editor honours them offline.
- */
-internal object NoteSettings {
-    private val defaults =
-        mapOf(
-            "addItemsToBottom" to true,
-            "moveCheckedToBottom" to true,
-            "richLinkPreviews" to true,
-            "sharingEnabled" to true,
-        )
-
-    fun get(c: Context, key: String): Boolean =
-        Account.prefs(c).getBoolean("server_$key", defaults[key] ?: true)
-
-    fun cache(c: Context, json: JSONObject) {
-        val edit = Account.prefs(c).edit()
-        for (key in defaults.keys) if (json.has(key)) edit.putBoolean("server_$key", json.optBoolean(key))
-        edit.apply()
+/** Shows [SettingsWindow] for as long as it is composed. */
+@Composable
+internal fun Settings(account: Account, changed: () -> Unit, close: () -> Unit) {
+    val activity = checkNotNull(LocalActivity.current)
+    val dark = MaterialTheme.colorScheme.surface.luminance() < .5f
+    DisposableEffect(Unit) {
+        val look = BoardContext(activity, dark, dynamic = false)
+        val window = SettingsWindow(activity, look, account, changed)
+        window.setOnCancelListener { close() }
+        window.show()
+        onDispose { window.dismiss() }
     }
-
-    suspend fun refresh(c: Context, account: Account) =
-        withContext(Dispatchers.IO) {
-            runCatching { cache(c, JSONObject(account.request("GET", "/api/settings"))) }
-            // The trash retention phrases Keep's delete confirmation and the trash banner.
-            runCatching {
-                val days = JSONObject(account.request("GET", "/api/meta")).optInt("trashRetentionDays", 7)
-                Account.prefs(c).edit().putInt("trash_retention_days", days).apply()
-            }
-        }
-
-    suspend fun put(c: Context, account: Account, key: String, value: Boolean): Boolean =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                    account.request("PATCH", "/api/settings", JSONObject().put(key, value))
-                    Account.prefs(c).edit().putBoolean("server_$key", value).apply()
-                }
-                .isSuccess
-        }
 }
 
 /**
- * Keep opens settings in their own activity on its static Google Material 3 palette (no
- * dynamic color), with Roboto rows and Google Sans headings. OpenKeep does the same.
+ * Keep's Settings: a window of its own that slides up over the board, in the app's static colors
+ * even where the board has the device's. OpenKeep's own switches come last, under their heading.
  */
-class SettingsActivity : ComponentActivity() {
+private class SettingsWindow(
+    private val activity: Activity,
+    private val look: BoardContext,
+    private val account: Account,
+    private val changed: () -> Unit,
+) : Dialog(look, R.style.SettingsWindow) {
+    private val prefs = Account.prefs(activity)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent {
-            val prefs = Account.prefs(this)
-            var mode by remember { mutableIntStateOf(prefs.getInt("mode", 0)) }
-            val dark = if (mode == 0) isSystemInDarkTheme() else mode == 2
-            SideEffect {
-                androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
-                    .isAppearanceLightStatusBars = !dark
-            }
-            MaterialTheme(colorScheme = staticKeepColors(dark), typography = LocalDensity.current.keepTypography()) {
-                SettingsScreen(mode, { mode = it; prefs.edit().putInt("mode", it).apply() }, ::finish)
+        val root = layoutInflater.inflate(R.layout.settings, null)
+        setContentView(root)
+        window?.let {
+            WindowCompat.setDecorFitsSystemWindows(it, false)
+            WindowCompat.getInsetsController(it, it.decorView).apply {
+                isAppearanceLightStatusBars = !look.dark
+                isAppearanceLightNavigationBars = !look.dark
             }
         }
+        val toolbar: MaterialToolbar = findViewById(R.id.settings_toolbar)
+        toolbar.write(context.getString(R.string.settings), 18f)
+        toolbar.setNavigationOnClickListener { cancel() }
+        val scroll: View = findViewById(R.id.settings_scroll)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val taken =
+                insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() or
+                        WindowInsetsCompat.Type.displayCutout() or
+                        WindowInsetsCompat.Type.ime()
+                )
+            toolbar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                leftMargin = taken.left
+                rightMargin = taken.right
+            }
+            scroll.updatePadding(left = taken.left, right = taken.right, bottom = taken.bottom)
+            insets
+        }
+        val rows: ViewGroup = findViewById(R.id.settings_rows)
+        for (row in rows.children) when {
+            row is MaterialSwitch -> row.keepType(14f)
+            row.id == R.id.settings_quick_text_hint ->
+                (row as TextView).keepType(12f, tracking = CAPTION_TRACKING, italic = true)
+            row is TextView -> {
+                row.keepType(24f, 500, display = true)
+                ViewCompat.setAccessibilityHeading(row, true)
+            }
+        }
+        ViewCompat.setAccessibilityPaneTitle(rows, toolbar.title)
+
+        roaming(R.id.settings_add_to_bottom, "addItemsToBottom")
+        roaming(R.id.settings_move_checked, "moveCheckedToBottom")
+        roaming(R.id.settings_link_previews, "richLinkPreviews")
+        prepareTheme()
+        local(R.id.settings_quick_text, "quick_text")
+        roaming(R.id.settings_sharing, "sharingEnabled")
+        local(R.id.settings_compact, "compact")
+        switch(R.id.settings_by_title, prefs.getInt("order", 0) == NoteOrder.TITLE) {
+            val order = if (it) NoteOrder.TITLE else NoteOrder.CUSTOM
+            prefs.edit { putInt("order", order).putBoolean("ascending", it) }
+        }
+    }
+
+    private fun switch(id: Int, on: Boolean, set: (Boolean) -> Unit) =
+        findViewById<MaterialSwitch>(id).run {
+            isChecked = on
+            jumpDrawablesToCurrentState()
+            setOnCheckedChangeListener { _, value -> set(value) }
+        }
+
+    /** A setting that follows the account to its other devices. */
+    private fun roaming(id: Int, name: String) =
+        switch(id, account.setting(name)) {
+            account.set(name, it)
+            changed()
+        }
+
+    /** A setting that stays on this device. */
+    private fun local(id: Int, name: String) =
+        switch(id, prefs.getBoolean(name, false)) { prefs.edit { putBoolean(name, it) } }
+
+    private fun prepareTheme() {
+        val row: View = findViewById(R.id.settings_theme)
+        row.findViewById<TextView>(R.id.settings_theme_title).keepType(14f)
+        val name: TextView = row.findViewById(R.id.settings_theme_name)
+        name.keepType(14f)
+        name.setText(ThemeMode.of(prefs.getInt("mode", 0)).title)
+        row.setOnClickListener {
+            chooseTheme { mode ->
+                name.setText(mode.title)
+                prefs.edit { putInt("mode", mode.value) }
+                // As Keep does. The new board brings this window along, in its new colors.
+                activity.recreate()
+            }
+        }
+    }
+
+    private fun chooseTheme(choose: (ThemeMode) -> Unit) {
+        val current = ThemeMode.of(prefs.getInt("mode", 0))
+        val help = LayoutInflater.from(context).inflate(R.layout.settings_theme_help, null) as TextView
+        help.movementMethod = LinkMovementMethod.getInstance()
+        val dialog =
+            MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.choose_theme)
+                .setSingleChoiceItems(
+                    ThemeMode.entries.map { context.getString(it.title) }.toTypedArray(),
+                    current.ordinal,
+                ) { dialog, index ->
+                    dialog.dismiss()
+                    choose(ThemeMode.entries[index])
+                }
+                .setView(help)
+                .setNegativeButton(R.string.cancel, null)
+                .create()
+        dialog.listView.setOnHierarchyChangeListener(
+            object : ViewGroup.OnHierarchyChangeListener {
+                override fun onChildViewAdded(list: View, row: View) = (row as TextView).keepType(16f)
+
+                override fun onChildViewRemoved(list: View, row: View) = Unit
+            }
+        )
+        dialog.show()
+        dialog.dress()
     }
 }
 
-/** Keep's static GM3 palette (the values its settings screen draws with). */
-internal fun staticKeepColors(dark: Boolean): ColorScheme =
-    if (dark)
-        darkColorScheme(
-            primary = Color(0xffa8c7fa),
-            onPrimary = Color(0xff062e6f),
-            surface = Color(0xff131314),
-            surfaceContainer = Color(0xff1e1f20),
-            surfaceContainerHighest = Color(0xff333537),
-            onSurface = Color(0xffe3e3e3),
-            onSurfaceVariant = Color(0xffc4c7c5),
-            outline = Color(0xff8e918f),
-            outlineVariant = Color(0xff444746),
-            background = Color(0xff1e1f20),
-        )
-    else
-        lightColorScheme(
-            primary = Color(0xff0b57d0),
-            onPrimary = Color.White,
-            surface = Color.White,
-            surfaceContainer = Color(0xfff0f4f9),
-            surfaceContainerHighest = Color(0xffdde3ea),
-            onSurface = Color(0xff1f1f1f),
-            onSurfaceVariant = Color(0xff444746),
-            outline = Color(0xff747775),
-            outlineVariant = Color(0xffc4c7c5),
-            background = Color(0xfff0f4f9),
-        )
+/** Whether the app is light or dark, in the order Keep offers the choices. */
+private enum class ThemeMode(val value: Int, @param:StringRes val title: Int) {
+    Light(1, R.string.light),
+    Dark(2, R.string.dark),
+    System(0, R.string.system_mode);
 
-@Composable
-private fun SettingsScreen(mode: Int, theme: (Int) -> Unit, back: () -> Unit) {
-    val c = androidx.compose.ui.platform.LocalContext.current
-    val colors = MaterialTheme.colorScheme
-    val scope = rememberCoroutineScope()
-    var account by remember { mutableStateOf<Account?>(null) }
-    var revision by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        account = withContext(Dispatchers.IO) { runCatching { Account.restore(c.applicationContext) }.getOrNull() }
-        account?.let { NoteSettings.refresh(c, it) }
-        revision++
-    }
-    val row = TextStyle(fontFamily = FontFamily.Default, fontSize = 16.sp, color = colors.onSurface)
-    Column(
-        Modifier.fillMaxSize().background(colors.surfaceContainer).safeDrawingPadding()
-            .verticalScroll(rememberScrollState())
-    ) {
-        Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(56.dp).clickable(role = Role.Button, onClick = back), contentAlignment = Alignment.Center) {
-                Icon(KeepIcons.arrowBack, stringResource(R.string.ed_back), tint = colors.onSurface)
-            }
-            Text(stringResource(R.string.settings), Modifier.padding(start = 4.dp),
-                style = keepStyle(18f, display = true), color = colors.onSurface)
-        }
-        @Composable
-        fun header(text: Int, top: Int) =
-            Text(stringResource(text),
-                Modifier.padding(start = 16.dp, end = 16.dp, top = top.dp).semantics { heading() },
-                style = keepStyle(24f, 500, display = true), color = colors.onSurface)
-        @Composable
-        fun switch(text: Int, key: String) {
-            key(revision) {
-                var on by remember { mutableStateOf(NoteSettings.get(c, key)) }
-                Row(
-                    Modifier.fillMaxWidth().height(48.dp)
-                        .toggleable(on, enabled = account != null, role = Role.Switch) { value ->
-                            on = value
-                            val a = account ?: return@toggleable
-                            scope.launch { if (!NoteSettings.put(c, a, key, value)) on = !value }
-                        }
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(text), Modifier.weight(1f), style = row)
-                    Switch(on, null, enabled = account != null)
-                }
-            }
-        }
-        header(R.string.settings_display, 0)
-        switch(R.string.settings_add_bottom, "addItemsToBottom")
-        switch(R.string.settings_move_checked, "moveCheckedToBottom")
-        switch(R.string.settings_link_previews, "richLinkPreviews")
-        var choosing by remember { mutableStateOf(false) }
-        val themes = listOf(R.string.system_mode, R.string.light, R.string.dark)
-        Row(
-            Modifier.fillMaxWidth().height(48.dp).clickable(role = Role.Button) { choosing = true }
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(R.string.board_theme), Modifier.weight(1f), style = row)
-            Text(stringResource(themes[mode]), style = row)
-        }
-        if (choosing)
-            KeepAlertDialog(
-                onDismissRequest = { choosing = false },
-                title = { Text(stringResource(R.string.board_theme)) },
-                text = {
-                    Column {
-                        themes.forEachIndexed { index, res ->
-                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                .selectable(mode == index, role = Role.RadioButton) { theme(index); choosing = false },
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                RadioButton(mode == index, null)
-                                Text(stringResource(res), style = row)
-                            }
-                        }
-                    }
-                },
-                confirmButton = {},
-            )
-        header(R.string.settings_note_creation, 24)
-        var quick by remember { mutableStateOf(Account.prefs(c).getBoolean("quick_text", false)) }
-        Row(
-            Modifier.fillMaxWidth().height(48.dp)
-                .toggleable(quick, role = Role.Switch) { quick = it; Account.prefs(c).edit().putBoolean("quick_text", it).apply() }
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(R.string.quick_text), Modifier.weight(1f), style = row)
-            Switch(quick, null)
-        }
-        Text(stringResource(R.string.quick_text_hint), Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            style = row.copy(fontSize = 14.sp, fontStyle = FontStyle.Italic, color = colors.onSurfaceVariant))
-        header(R.string.settings_sharing, 24)
-        switch(R.string.settings_enable_sharing, "sharingEnabled")
-        Spacer(Modifier.height(24.dp))
+    companion object {
+        fun of(value: Int) = entries.first { it.value == value }
     }
 }

@@ -1,0 +1,63 @@
+<!-- The label screens: Keep's measurements on the same Material components. -->
+<resources>
+    <style name="LabelsButton" parent="Widget.Material3.Button.IconButton">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetRight">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="iconSize">24dp</item>
+    </style>
+    <style name="LabelsLead" parent="LabelsButton">
+        <item name="android:layout_gravity">start|center</item>
+        <item name="android:layout_marginStart">4dp</item>
+    </style>
+    <style name="LabelsAction" parent="LabelsButton">
+        <item name="android:layout_gravity">end|center</item>
+        <item name="android:layout_marginEnd">8dp</item>
+    </style>
+    <!-- The pictures have no use for a button's attributes. -->
+    <style name="LabelsLeadIcon" parent="">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:layout_gravity">start|center</item>
+        <item name="android:layout_marginStart">4dp</item>
+    </style>
+    <style name="LabelsActionIcon" parent="">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:layout_gravity">end|center</item>
+        <item name="android:layout_marginEnd">8dp</item>
+    </style>
+    <style name="LabelsText" parent="">
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:background">@null</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">0dp</item>
+        <item name="android:paddingTop">2dp</item>
+        <item name="android:paddingBottom">2dp</item>
+        <item name="android:layout_marginStart">60dp</item>
+        <item name="android:layout_marginEnd">60dp</item>
+        <item name="android:singleLine">true</item>
+    </style>
+    <style name="LabelsField" parent="LabelsText">
+        <item name="android:paddingStart">0dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:inputType">textCapWords|textNoSuggestions</item>
+        <item name="android:imeOptions">actionDone|flagNoExtractUi</item>
+    </style>
+    <style name="LabelsError" parent="LabelsText">
+        <item name="android:textColor">?attr/colorError</item>
+    </style>
+    <style name="LabelsLimit" parent="LabelsText">
+        <item name="android:textStyle">italic</item>
+        <item name="android:ellipsize">none</item>
+        <item name="android:singleLine">false</item>
+    </style>
+</resources>

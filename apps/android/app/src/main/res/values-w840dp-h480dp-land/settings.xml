@@ -1,0 +1,4 @@
+<resources>
+    <dimen name="settings_start">16dp</dimen>
+    <dimen name="settings_end">20dp</dimen>
+</resources>

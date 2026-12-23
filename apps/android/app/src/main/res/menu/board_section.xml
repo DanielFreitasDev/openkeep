@@ -1,0 +1,15 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:id="@+id/board_search" android:icon="@drawable/board_search"
+        android:title="@string/board_search" app:showAsAction="always" />
+    <item android:id="@+id/board_to_list" android:icon="@drawable/board_view_agenda"
+        android:title="@string/a11y_single_column" app:showAsAction="always" />
+    <item android:id="@+id/board_to_grid" android:icon="@drawable/board_grid_view"
+        android:title="@string/a11y_multi_column" app:showAsAction="always" />
+    <item android:id="@+id/board_rename_label" android:title="@string/rename_label"
+        app:showAsAction="never" />
+    <item android:id="@+id/board_delete_label" android:title="@string/delete_label_action"
+        app:showAsAction="never" />
+    <item android:id="@+id/board_empty_trash" android:title="@string/empty_trash"
+        app:showAsAction="never" />
+</menu>

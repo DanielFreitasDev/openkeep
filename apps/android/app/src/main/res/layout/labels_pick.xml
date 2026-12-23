@@ -1,0 +1,48 @@
+<!-- A label to put on notes or take off them. Clicks go to the layer over the row, as in Keep. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="56dp">
+
+    <ImageView
+        android:id="@+id/labels_icon"
+        style="@style/LabelsLeadIcon"
+        android:contentDescription="@null"
+        android:src="@drawable/board_label"
+        app:tint="?attr/colorOnSurfaceVariant" />
+
+    <ImageView
+        android:id="@+id/labels_plus"
+        style="@style/LabelsLeadIcon"
+        android:contentDescription="@null"
+        android:src="@drawable/board_add"
+        app:tint="?attr/colorPrimary" />
+
+    <TextView
+        android:id="@+id/labels_name"
+        style="@style/LabelsText"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent" />
+
+    <FrameLayout
+        android:id="@+id/labels_touch"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="?attr/selectableItemBackground" />
+
+    <com.google.android.material.checkbox.MaterialCheckBox
+        android:id="@+id/labels_check"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end|center"
+        android:layout_marginEnd="8dp"
+        android:minWidth="48dp"
+        android:minHeight="48dp" />
+
+    <ImageView
+        android:id="@+id/labels_some"
+        style="@style/LabelsActionIcon"
+        android:contentDescription="@string/label_on_some"
+        android:src="@drawable/board_some_checked"
+        app:tint="?attr/colorSecondary" />
+</FrameLayout>

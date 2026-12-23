@@ -1,9 +1,7 @@
 <resources>
     <string name="login">Iniciar sesión</string>
-    <string name="url">URL del servidor</string>
     <string name="email">Correo</string>
     <string name="password">Contraseña</string>
-    <string name="failure">Verifica el servidor y las credenciales</string>
     <string name="notes">Notas</string>
     <string name="search">Buscar en OpenKeep</string>
     <string name="archive">Archivo</string>
@@ -15,8 +13,8 @@
     <string name="others">Otras</string>
     <string name="settings">Ajustes</string>
     <string name="grid">Vista de cuadrícula</string>
-    <string name="list">Vista de lista</string>
     <string name="create">Crear una nota</string>
+    <string name="downloading_notes">Descargando notas…</string>
     <string name="empty">Las notas que añadas aparecerán aquí</string>
     <string name="none">Sin resultados</string>
     <string name="text">Texto</string>
@@ -28,29 +26,28 @@
     <string name="system_mode">Predeterminado del sistema</string>
     <string name="light">Claro</string>
     <string name="dark">Oscuro</string>
-    <string name="offline">Sin conexión · cambios guardados en el dispositivo</string>
+    <string name="no_connection">Sin conexión.</string>
+    <string name="retry">Reintentar</string>
     <string name="conflict">Cambios pendientes · comprueba el servidor</string>
     <string name="expired">Vuelve a iniciar sesión</string>
     <string name="sync">Sincronizar</string>
     <string name="palette">Opciones de fondo</string>
     <string name="delete">Eliminar</string>
     <string name="purge">Eliminar definitivamente</string>
+    <string name="purge_this">¿Eliminar esta nota definitivamente?</string>
     <string name="restore">Restaurar</string>
     <string name="copy">Crear una copia</string>
     <string name="share">Enviar</string>
+    <string name="send_note">Enviar nota</string>
     <string name="collab">Colaboradores</string>
     <string name="history">Historial de versiones</string>
     <string name="cancel">Cancelar</string>
     <string name="save">Guardar</string>
-    <string name="menu">Menú de navegación</string>
-    <string name="account">Cuenta</string>
     <string name="templates">Plantillas</string>
     <string name="untitled">Nota vacía</string>
     <string name="locked">Bloqueada</string>
     <string name="calendar">Añadir al calendario</string>
     <string name="remove">Quitar</string>
-    <string name="links">Enlaces</string>
-    <string name="shared">Compartidas</string>
     <string name="accept">Abrir nota</string>
     <string name="extras">Extras de OpenKeep</string>
     <string name="summary">Resumir</string>
@@ -58,10 +55,8 @@
     <string name="doc_copy">Copiar a Documentos de Google</string>
     <string name="service">Servicio no disponible. Revisa la configuración en la Web.</string>
     <string name="search_note">Buscar en la nota</string>
-    <string name="viewer">Solo lectura</string>
     <string name="edit_label">Editar etiqueta</string>
     <string name="empty_trash">Vaciar papelera</string>
-    <string name="empty_confirm">¿Eliminar todas las notas de la papelera para siempre?</string>
     <string name="rename">Cambiar nombre</string>
     <string name="new_window">Abrir en otra ventana</string>
     <string name="markdown">Copiar como Markdown</string>
@@ -87,6 +82,7 @@
     <string name="quick_text">Crear notas de texto de forma predeterminada</string>
     <string name="quick_text_hint">Mantén pulsado para crear otros tipos de notas.</string>
     <string name="edit_labels">Editar</string>
+    <string name="note_color">Color de la nota</string>
     <string-array name="color_names">
         <item>Predeterminado</item>
         <item>Coral</item>
@@ -126,12 +122,8 @@
     <string name="search_images">Imágenes</string>
     <string name="search_links">URLs</string>
     <string name="search_clear">Borrar búsqueda</string>
-    <string name="ascending">Ascendente</string>
-    <string name="descending">Descendente</string>
     <string name="board_theme">Tema</string>
     <string name="no_matching_notes">No hay notas que coincidan</string>
-    <string name="compact">Compacto</string>
-    <string name="choose_layout">Elegir diseño</string>
     <string name="help_feedback">Ayuda y comentarios</string>
     <string name="things">Cosas</string>
     <string name="thing_books">Libros</string>
@@ -143,22 +135,29 @@
     <string name="thing_tv">TV</string>
     <string name="search_more">Más</string>
     <string name="search_less">Menos</string>
+    <string name="search_expanded">Expandido</string>
+    <string name="search_collapsed">Contraído</string>
+    <string name="search_within">Buscar en \"%s\"</string>
+    <plurals name="search_results">
+        <item quantity="one">Mostrando %d nota</item>
+        <item quantity="many">Mostrando %d de notas</item>
+        <item quantity="other">Mostrando %d notas</item>
+    </plurals>
     <string name="empty_trash_title">¿Vaciar la papelera?</string>
     <string name="empty_trash_message">Todas las notas de la papelera se eliminarán definitivamente.</string>
     <string name="trash_banner_week">Las notas de la papelera se eliminan después de 7 días</string>
     <string name="trash_banner_days">Las notas de la papelera se eliminan después de %d días</string>
-    <string name="trash_banner_close">Cerrar</string>
     <string name="settings_display">Opciones de visualización</string>
     <string name="settings_add_bottom">Añadir elementos nuevos al final</string>
     <string name="settings_move_checked">Mover elementos marcados al final</string>
     <string name="settings_link_previews">Mostrar vistas previas de enlaces</string>
+    <string name="settings_compact">Tarjetas compactas en la vista de una columna</string>
     <string name="settings_note_creation">Creación de notas</string>
     <string name="settings_sharing">Compartir</string>
     <string name="settings_enable_sharing">Habilitar la función para compartir</string>
     <string name="edit_labels_title">Editar etiquetas</string>
     <string name="delete_label_action">Eliminar etiqueta</string>
     <string name="delete_label_message">Eliminaremos esta etiqueta y la quitaremos de todas tus notas. Tus notas no se eliminarán.</string>
-    <string name="ed_done">Listo</string>
     <string name="enter_label_name">Escribe el nombre de la etiqueta</string>
     <string name="create_label_named">Crear “%s”</string>
     <plurals name="delete_note_title">
@@ -171,6 +170,28 @@
         <item quantity="many">Estas notas se moverán a la papelera y se eliminarán definitivamente de todos tus dispositivos después de %d días.</item>
         <item quantity="other">Estas notas se moverán a la papelera y se eliminarán definitivamente de todos tus dispositivos después de %d días.</item>
     </plurals>
+    <plurals name="leave_note_warning">
+        <item quantity="one">Esta nota ya no se compartirá contigo.</item>
+        <item quantity="many">Estas notas ya no se compartirán contigo.</item>
+        <item quantity="other">Estas notas ya no se compartirán contigo.</item>
+    </plurals>
+    <plurals name="trash_shared_note_warning">
+        <item quantity="one">Las personas con las que se compartió la nota eliminada no podrán verla.</item>
+        <item quantity="many">Las personas con las que se compartieron las notas eliminadas no podrán verlas.</item>
+        <item quantity="other">Las personas con las que se compartieron las notas eliminadas no podrán verlas.</item>
+    </plurals>
+    <plurals name="trash_reminders_title">
+        <item quantity="one">¿Eliminar la nota y el recordatorio?</item>
+        <item quantity="many">¿Eliminar las notas y los recordatorios?</item>
+        <item quantity="other">¿Eliminar las notas y los recordatorios?</item>
+    </plurals>
+    <plurals name="trash_reminders_message">
+        <item quantity="one">Hay un recordatorio guardado en OpenKeep vinculado a esta nota.</item>
+        <item quantity="many">Hay recordatorios guardados en OpenKeep vinculados a estas notas.</item>
+        <item quantity="other">Hay recordatorios guardados en OpenKeep vinculados a estas notas.</item>
+    </plurals>
+    <string name="delete_both">Eliminar ambos</string>
+    <string name="delete_note_only">Eliminar solo la nota</string>
     <string name="new_image_note">Nueva nota de imagen</string>
     <string name="new_drawing_note">Nueva nota de dibujo</string>
     <string name="new_audio_note">Nueva nota de audio</string>
@@ -222,8 +243,73 @@
         <item quantity="other">Notas restauradas</item>
     </plurals>
     <string name="empty_note_discarded">Nota vacía descartada</string>
+    <!-- The board: menus, headings, and what a card says aloud. -->
+    <string name="board_search">Buscar</string>
+    <string name="board_add_reminder">Añadir recordatorio</string>
+    <string name="board_color">Cambiar color</string>
+    <string name="board_add_label">Añadir etiqueta</string>
+    <string name="board_change_labels">Cambiar etiquetas</string>
+    <string name="sort_by">Ordenar por</string>
+    <string name="sort_choices">Opciones para ordenar las notas</string>
+    <string name="created_up">Fecha de creación en orden ascendente</string>
+    <string name="created_down">Fecha de creación en orden descendente</string>
+    <string name="edited_up">Fecha de modificación en orden ascendente</string>
+    <string name="edited_down">Fecha de modificación en orden descendente</string>
+    <string name="rename_label">Cambiar nombre de la etiqueta</string>
+    <string name="delete_label_title">¿Eliminar etiqueta?</string>
+    <plurals name="purge_ask">
+        <item quantity="one">¿Eliminar la nota definitivamente?</item>
+        <item quantity="many">¿Eliminar las notas definitivamente?</item>
+        <item quantity="other">¿Eliminar las notas definitivamente?</item>
+    </plurals>
+    <plurals name="section_pinned">
+        <item quantity="one">Sección de notas fijadas. %d nota</item>
+        <item quantity="many">Sección de notas fijadas. %d de notas</item>
+        <item quantity="other">Sección de notas fijadas. %d notas</item>
+    </plurals>
+    <plurals name="section_others">
+        <item quantity="one">Otra sección. %d nota</item>
+        <item quantity="many">Otra sección. %d de notas</item>
+        <item quantity="other">Otra sección. %d notas</item>
+    </plurals>
+    <plurals name="section_archived">
+        <item quantity="one">Sección de notas archivadas. %d nota</item>
+        <item quantity="many">Sección de notas archivadas. %d de notas</item>
+        <item quantity="other">Sección de notas archivadas. %d notas</item>
+    </plurals>
+    <string name="card_pinned">Nota fijada</string>
+    <string name="card_text">Nota de texto</string>
+    <string name="card_list">Lista</string>
+    <string name="card_audio">Contiene audio</string>
+    <string name="card_photo">Contiene fotos</string>
+    <string name="card_checked">Marcado</string>
+    <string name="card_unchecked">Sin marcar</string>
+    <string name="card_reminder">Recordatorio: %s</string>
+    <string name="card_recurring">Recordatorio periódico: %s</string>
+    <string name="reminder_done">Recordatorio completado: %s</string>
+    <string name="recurring_done">Recordatorio periódico completado: %s</string>
+    <string name="label_named">Etiqueta %s</string>
+    <string name="shared_with">Compartida con %s</string>
+    <string name="card_shared">Nota compartida con %s</string>
+    <string name="card_label">Con la etiqueta %s</string>
+    <string name="card_color">Color de fondo: %s</string>
+    <string name="card_select_or_drag">seleccionar o arrastrar</string>
+    <string name="card_select">seleccionar</string>
+    <string name="card_toggle">alternar selección</string>
+    <string name="day_time">%1$s, %2$s</string>
+    <string name="yesterday">Ayer</string>
+    <string name="today">Hoy</string>
+    <string name="tomorrow">Mañana</string>
+    <string name="navigate_up">Navegar hacia arriba</string>
+    <string name="choose_theme">Elegir tema</string>
+    <string name="theme_help">Para cambiar el tema del widget y las notificaciones de OpenKeep, gestiona los <a href="https://support.google.com/android/answer/9730472">ajustes de pantalla</a> de Android.</string>
+    <string name="settings_by_title">Ordenar notas por título</string>
+    <string name="label_limit">Has alcanzado el límite de etiquetas. Elimina una para añadir otra.</string>
     <string name="label_blank">Introduce un nombre de etiqueta</string>
     <string name="label_long">Introduce un nombre de etiqueta más corto</string>
-    <string name="label_slash">Los nombres de etiqueta no pueden contener “/”</string>
     <string name="label_exists">La etiqueta ya existe</string>
+    <string name="label_slash">Los nombres de etiqueta no pueden contener “/”</string>
+    <string name="label_on_some">Casilla marcada parcialmente</string>
+    <string name="label_check">marcar</string>
+    <string name="label_uncheck">desmarcar</string>
 </resources>

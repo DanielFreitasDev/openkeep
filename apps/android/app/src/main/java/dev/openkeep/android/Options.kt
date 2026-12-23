@@ -1,13 +1,10 @@
 package dev.openkeep.android
 
-import android.app.DatePickerDialog
-import android.app.TimePickerDialog
 import android.content.Intent
 import android.provider.CalendarContract
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.material.icons.Icons
@@ -15,30 +12,28 @@ import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import java.time.ZonedDateTime
 import kotlinx.coroutines.*
 import org.json.JSONArray
 import org.json.JSONObject
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Options(
+internal fun Options(
     page: String,
     account: Account,
     notes: List<JSONObject>,
-    labels: List<JSONObject>,
-    mode: Int,
-    theme: (Int) -> Unit,
+    book: LabelBook,
+    deleteLabel: (String) -> Unit,
     logout: () -> Unit,
     save: (JSONObject) -> Unit,
     mutate: (String) -> Unit,
@@ -59,54 +54,112 @@ fun Options(
         notes.forEach { save(it.cloneNote().put(field, data)) }
         dismiss()
     }
+    fun remind(reminder: JSONObject) {
+        if (android.os.Build.VERSION.SDK_INT >= 33)
+            permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        if (n?.reminder()?.asksFor(reminder) == true) dismiss() else update("reminder", reminder)
+    }
     // Sheets as the reference draws them: 28 dp top corners, no handle, the note's own color
     // for note actions, 48.76 dp rows with the icon at 24 dp and 16 sp text at 72 dp.
     val kind = page.substringBefore("/")
-    val listPage = kind in setOf("", "more", "noteMore", "noteExtras", "extras", "purge", "emptyTrash")
-    val noteScoped = notes.size == 1 && kind in setOf("noteMore", "noteExtras", "palette", "labels", "extras", "find")
+    val listPage = kind in setOf("noteMore", "noteExtras")
+    val noteScoped = notes.size == 1 && (listPage || kind == "palette" || kind == "find")
     if (kind == "collab" && n != null) {
         CollaboratorEditor(account, n) { runRemote {} }
         return
     }
-    if (kind == "labels") {
-        NoteLabelPicker(account, labels, notes, save) { menu("") }
-        return
-    }
-    if (kind == "editLabels") {
-        LabelEditor(account, labels) { runRemote {} }
-        return
-    }
-    if (kind == "settings") {
-        LaunchedEffect(Unit) {
-            c.startActivity(Intent(c, SettingsActivity::class.java))
-            dismiss()
-        }
-        return
-    }
     if (kind == "confirmTrash") {
-        // Keep confirms before moving notes to the trash and says when they will be purged.
+        // Keep confirms before moving notes to the trash and says when they will be purged, or
+        // what becomes of the ones that other people have too.
         val days = Account.prefs(c).getInt("trash_retention_days", 7)
-        KeepAlertDialog(
-            onDismissRequest = ::dismiss,
-            title = { Text(pluralStringResource(R.plurals.delete_note_title, notes.size)) },
-            text = { Text(pluralStringResource(R.plurals.trash_note_warning, notes.size, days)) },
-            confirmButton = { DialogButton({ dismiss(); mutate("trash") }) { Text(stringResource(R.string.delete)) } },
-            dismissButton = { DialogButton(::dismiss) { Text(stringResource(R.string.cancel)) } },
+        val (shared, alone) = notes.partition { it.rows("collaborators").size > 1 }
+        val warning =
+            when {
+                shared.isEmpty() -> R.plurals.trash_note_warning
+                alone.isEmpty() && shared.none { it.optString("role") == "owner" } ->
+                    R.plurals.leave_note_warning
+                else -> R.plurals.trash_shared_note_warning
+            }
+        var asking by remember { mutableStateOf(false) }
+        KeepDialog(
+            title = pluralStringResource(R.plurals.delete_note_title, notes.size),
+            message = pluralStringResource(warning, notes.size, days),
+            confirm = stringResource(R.string.delete),
+            act = {
+                asking = notes.any { it.reminder() != null }
+                if (asking) menu("trashReminders") else mutate("trash")
+            },
+            close = { if (!asking) dismiss() },
         )
         return
     }
+    if (kind == "trashReminders") {
+        KeepDialog(
+            title = pluralStringResource(R.plurals.trash_reminders_title, notes.size),
+            message = pluralStringResource(R.plurals.trash_reminders_message, notes.size),
+            confirm = stringResource(R.string.delete_note_only),
+            act = { mutate("trash") },
+            decline = stringResource(R.string.delete_both),
+            refuse = { mutate("trash/reminders") },
+            close = ::dismiss,
+        )
+        return
+    }
+    if (kind == "color") {
+        PickColor(notes, { mutate("color/$it") }, ::dismiss)
+        return
+    }
+    // Keep's quick choices are for a note without a reminder. Later on it goes straight here.
+    if (kind == "remind" || kind == "reminder" && n?.reminder() != null) {
+        if (n == null) return
+        PickReminder(n, account.hours(), ::remind, { menu("deleteReminder") }, ::dismiss)
+        return
+    }
+    if (kind == "deleteReminder") {
+        KeepDialog(
+            title = stringResource(R.string.delete_task),
+            message = stringResource(R.string.delete_task_message),
+            confirm = stringResource(R.string.delete),
+            act = { update("reminder", JSONObject.NULL) },
+            close = ::dismiss,
+        )
+        return
+    }
+    if (kind == "purge" || kind == "purgeThis") {
+        // Keep asks in other words in an open note, and in neither case under a title.
+        KeepDialog(
+            title = null,
+            message =
+                if (kind == "purgeThis") stringResource(R.string.purge_this)
+                else pluralStringResource(R.plurals.purge_ask, notes.size),
+            confirm = stringResource(R.string.delete),
+            act = { mutate("purge") },
+            close = ::dismiss,
+        )
+        return
+    }
+    if (kind == "copy") {
+        LaunchedEffect(Unit) {
+            if (n != null) copyNote(n, account, path, save, runRemote, ::dismiss)
+        }
+        return
+    }
+    val label = book.labels.find { it.id == page.substringAfter("/") }
+    if (kind == "renameLabel" && label != null) {
+        RenameLabel(label, book, ::dismiss)
+        return
+    }
+    if (kind == "deleteLabel" && label != null) {
+        DeleteLabel(label, book, { deleteLabel(label.id) }, ::dismiss)
+        return
+    }
     if (kind == "emptyTrash") {
-        // Keep asks in a dialog: "Empty Trash?" with Cancel and Empty Trash.
-        KeepAlertDialog(
-            onDismissRequest = ::dismiss,
-            title = { Text(stringResource(R.string.empty_trash_title)) },
-            text = { Text(stringResource(R.string.empty_trash_message)) },
-            confirmButton = {
-                DialogButton({ runRemote { account.request("POST", "/api/notes/trash/empty") } }) {
-                    Text(stringResource(R.string.empty_trash))
-                }
-            },
-            dismissButton = { DialogButton(::dismiss) { Text(stringResource(R.string.cancel)) } },
+        KeepDialog(
+            title = stringResource(R.string.empty_trash_title),
+            message = stringResource(R.string.empty_trash_message),
+            confirm = stringResource(R.string.empty_trash),
+            act = { runRemote { account.request("POST", "/api/notes/trash/empty") } },
+            close = ::dismiss,
         )
         return
     }
@@ -155,44 +208,6 @@ fun Options(
                 }
             }
             when (page.substringBefore("/")) {
-                "emptyTrash" -> {
-                    Text(stringResource(R.string.empty_confirm))
-                    option(R.string.purge) {
-                        runRemote { account.request("POST", "/api/notes/trash/empty") }
-                    }
-                    option(R.string.cancel, ::dismiss)
-                }
-                "label",
-                "deleteLabel" -> {
-                    val label = labels.find { it.id == page.substringAfter("/") }
-                    if (label != null) {
-                        if (page.startsWith("label/")) {
-                            var title by
-                                remember(label.id) { mutableStateOf(label.getString("name")) }
-                            OutlinedTextField(
-                                title,
-                                { title = it },
-                                label = { Text(stringResource(R.string.edit_label)) },
-                            )
-                            option(R.string.rename) {
-                                runRemote {
-                                    account.request(
-                                        "PATCH",
-                                        "/api/labels/" + label.id,
-                                        obj("name" to title.trim()),
-                                    )
-                                }
-                            }
-                            option(R.string.delete) { menu("deleteLabel/" + label.id) }
-                        } else {
-                            Text(stringResource(R.string.delete_label))
-                            option(R.string.delete) {
-                                runRemote { account.request("DELETE", "/api/labels/" + label.id) }
-                            }
-                            option(R.string.cancel, ::dismiss)
-                        }
-                    }
-                }
                 "account" -> {
                     Text(account.email, style = MaterialTheme.typography.titleMedium)
                     Text(account.url)
@@ -207,114 +222,6 @@ fun Options(
                         dismiss()
                         logout()
                     }
-                }
-                "settings" -> {
-                    val prefs=Account.prefs(c)
-                    var quick by remember { mutableStateOf(prefs.getBoolean("quick_text",false)) }
-                    Text(stringResource(R.string.settings),style=MaterialTheme.typography.titleLarge)
-                    Row(
-                        Modifier.fillMaxWidth().toggleable(quick,role=Role.Switch) {
-                            quick=it
-                            prefs.edit().putBoolean("quick_text",it).apply()
-                        }.padding(vertical=16.dp),
-                        verticalAlignment=Alignment.CenterVertically,
-                        horizontalArrangement=Arrangement.spacedBy(12.dp),
-                    ){
-                        Column(Modifier.weight(1f)){
-                            Text(stringResource(R.string.quick_text))
-                            Text(stringResource(R.string.quick_text_hint),
-                                style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Switch(quick,null)
-                    }
-                    HorizontalDivider()
-                    Text(stringResource(R.string.board_theme),Modifier.padding(vertical=12.dp),
-                        style=MaterialTheme.typography.titleMedium)
-                    listOf(R.string.system_mode, R.string.light, R.string.dark).forEachIndexed { index, res ->
-                        Row(Modifier.fillMaxWidth().heightIn(min=48.dp)
-                            .selectable(mode==index,role=Role.RadioButton) {theme(index)},
-                            verticalAlignment=Alignment.CenterVertically,
-                            horizontalArrangement=Arrangement.spacedBy(16.dp)) {
-                            RadioButton(mode==index,null)
-                            Text(stringResource(res))
-                        }
-                    }
-                }
-                "newLabel",
-                "collab" -> {
-                    val collaboration = page == "collab"
-                    var viewer by remember { mutableStateOf(false) }
-                    if (collaboration)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(viewer, { viewer = it })
-                            Text(stringResource(R.string.viewer))
-                        }
-                    val label = if (collaboration) R.string.email else R.string.new_label
-                    OutlinedTextField(
-                        value,
-                        { value = it },
-                        singleLine = true,
-                        label = { Text(stringResource(label)) },
-                    )
-                    Button(
-                        enabled = value.isNotBlank(),
-                        onClick = {
-                            runRemote {
-                                if (collaboration)
-                                    account.request(
-                                        "POST",
-                                        "$path/collaborators",
-                                        obj(
-                                            "email" to value.trim(),
-                                            "role" to if (viewer) "viewer" else "collaborator",
-                                        ),
-                                    )
-                                else
-                                    account.request(
-                                        "POST",
-                                        "/api/labels",
-                                        obj("name" to value.trim()),
-                                    )
-                            }
-                        },
-                    ) {
-                        Text(stringResource(R.string.save))
-                    }
-                    if (collaboration && n != null)
-                        n.rows("collaborators").forEach { person ->
-                            Text(person.optString("email"))
-                            if (
-                                person.optString("role") != "owner" &&
-                                    n.optString("role") == "owner"
-                            )
-                                option(R.string.remove) {
-                                    runRemote {
-                                        account.request(
-                                            "DELETE",
-                                            "$path/collaborators/" + person.getString("userId"),
-                                        )
-                                    }
-                                }
-                        }
-                }
-                "labels" -> {
-                    labels.forEach { label ->
-                        val checked = notes.all { label.id in it.ids() }
-                        Row(
-                            Modifier.fillMaxWidth().clickable {
-                                notes.forEach {
-                                    val ids =
-                                        if (checked) it.ids() - label.id else it.ids() + label.id
-                                    save(it.cloneNote().put("labelIds", JSONArray(ids)))
-                                }
-                            },
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Checkbox(checked, null, Modifier.padding(12.dp))
-                            Text(label.getString("name"))
-                        }
-                    }
-                    option(R.string.new_label) { menu("newLabel") }
                 }
                 "palette" -> {
                     // Measured on the reference: 24 dp side inset, "Color" and "Background"
@@ -372,15 +279,20 @@ fun Options(
                 "reminder" -> {
                     // Keep's sheet: "Remind me later", then Later today (or Tomorrow evening),
                     // Tomorrow morning and next week's weekday, each with its time, then "Pick a
-                    // date & time". OpenKeep's repeat and calendar extras follow.
-                    val zone = java.time.ZoneId.systemDefault()
-                    val nowLocal = ZonedDateTime.now(zone)
-                    val evening = nowLocal.toLocalDate().atTime(18, 0).atZone(zone)
+                    // date & time".
+                    val (morning, _, evening) = account.hours()
+                    val now = java.time.LocalDateTime.now()
+                    val today = now.toLocalDate()
                     val quick = buildList {
-                        if (nowLocal.isBefore(evening)) add(R.string.rem_later_today to evening)
-                        else add(R.string.rem_tomorrow_evening to evening.plusDays(1))
-                        add(R.string.rem_tomorrow_morning to nowLocal.toLocalDate().plusDays(1).atTime(8, 0).atZone(zone))
-                        add(0 to nowLocal.toLocalDate().plusWeeks(1).atTime(8, 0).atZone(zone))
+                        if (now < today.atTime(evening))
+                            add(stringResource(R.string.rem_later_today) to today.atTime(evening))
+                        else
+                            add(stringResource(R.string.rem_tomorrow_evening) to
+                                today.plusDays(1).atTime(evening))
+                        add(stringResource(R.string.rem_tomorrow_morning) to
+                            today.plusDays(1).atTime(morning))
+                        add(stringArrayResource(R.array.next_days)[today.dayOfWeek.ordinal] to
+                            today.plusWeeks(1).atTime(morning))
                     }
                     val clock = java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT)
                     Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically,
@@ -391,155 +303,20 @@ fun Options(
                     Text(stringResource(R.string.rem_subtitle), Modifier.padding(top = 4.dp, bottom = 16.dp),
                         style = keepStyle(16f), color = MaterialTheme.colorScheme.onSurface)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    quick.forEach { (label, at) ->
+                    for ((name, at) in quick) {
                         Row(
                             Modifier.fillMaxWidth().clickable(role = Role.Button) {
-                                if (android.os.Build.VERSION.SDK_INT >= 33)
-                                    permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                                update("reminder", obj("remindAt" to at.toInstant().toString(), "timezone" to zone.id, "rrule" to null))
+                                remind(ReminderPlan(at.toLocalDate(), at.toLocalTime()).reminder())
                             }.height(48.76.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(24.dp),
                         ) {
                             Icon(KeepIcons.schedule, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(
-                                if (label == 0) stringResource(R.string.rem_next_day,
-                                    at.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, androidx.compose.ui.platform.LocalConfiguration.current.locales[0])
-                                        .replaceFirstChar { it.titlecase() })
-                                else stringResource(label),
-                                Modifier.weight(1f), style = keepStyle(16f), color = MaterialTheme.colorScheme.onSurface)
+                            Text(name, Modifier.weight(1f), style = keepStyle(16f), color = MaterialTheme.colorScheme.onSurface)
                             Text(clock.format(at), style = keepStyle(16f), color = MaterialTheme.colorScheme.onSurface)
                         }
                     }
-                    val current = n?.optJSONObject("reminder")
-                    var rule by
-                        remember(n?.id) {
-                            mutableStateOf(
-                                current
-                                    ?.optString("rrule")
-                                    .orEmpty()
-                                    .takeUnless { it == "null" }
-                                    .orEmpty()
-                            )
-                        }
-                    val rules =
-                        listOf(
-                            "" to R.string.once,
-                            "FREQ=DAILY" to R.string.daily,
-                            "FREQ=WEEKLY" to R.string.weekly,
-                            "FREQ=MONTHLY" to R.string.monthly,
-                            "FREQ=YEARLY" to R.string.yearly,
-                        )
-                    option(R.string.rem_pick) {
-                        val now =
-                            current?.let {
-                                java.time.Instant.parse(it.getString("remindAt"))
-                                    .atZone(java.time.ZoneId.systemDefault())
-                            } ?: ZonedDateTime.now().plusHours(1)
-                        DatePickerDialog(
-                                c,
-                                { _, y, m, d ->
-                                    TimePickerDialog(
-                                            c,
-                                            { _, h, min ->
-                                                val date =
-                                                    ZonedDateTime.of(
-                                                        y,
-                                                        m + 1,
-                                                        d,
-                                                        h,
-                                                        min,
-                                                        0,
-                                                        0,
-                                                        now.zone,
-                                                    )
-                                                if (android.os.Build.VERSION.SDK_INT >= 33)
-                                                    permission.launch(
-                                                        android.Manifest.permission
-                                                            .POST_NOTIFICATIONS
-                                                    )
-                                                update(
-                                                    "reminder",
-                                                    obj(
-                                                        "remindAt" to date.toInstant().toString(),
-                                                        "timezone" to now.zone.id,
-                                                        "rrule" to rule.ifBlank { null },
-                                                    ),
-                                                )
-                                            },
-                                            now.hour,
-                                            now.minute,
-                                            android.text.format.DateFormat.is24HourFormat(c),
-                                        )
-                                        .show()
-                                },
-                                now.year,
-                                now.monthValue - 1,
-                                now.dayOfMonth,
-                            )
-                            .show()
-                    }
-                    var selecting by remember { mutableStateOf(false) }
-                    Box {
-                        OutlinedButton({ selecting = true }) {
-                            Text(
-                                rules.find { it.first == rule }?.let { stringResource(it.second) }
-                                    ?: rule
-                            )
-                        }
-                        DropdownMenu(selecting, { selecting = false }) {
-                            rules.forEach { (value, title) ->
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(title)) },
-                                    onClick = {
-                                        rule = value
-                                        selecting = false
-                                    },
-                                )
-                            }
-                        }
-                    }
-                    if (n != null && !n.isNull("reminder")) {
-                        if (notes.size == 1)
-                            option(R.string.snooze_hour) {
-                                runRemote {
-                                    account.request(
-                                        "POST",
-                                        "$path/reminder/snooze",
-                                        obj(
-                                            "until" to
-                                                java.time.Instant.now().plusSeconds(3600).toString()
-                                        ),
-                                    )
-                                }
-                            }
-                        option(R.string.remove) { update("reminder", JSONObject.NULL) }
-                        val calendar =
-                            Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
-                                .putExtra(CalendarContract.Events.TITLE, n.optString("title"))
-                                .putExtra(
-                                    CalendarContract.EXTRA_EVENT_BEGIN_TIME,
-                                    java.time.Instant.parse(
-                                            n.getJSONObject("reminder").getString("remindAt")
-                                        )
-                                        .toEpochMilli(),
-                                )
-                        if (
-                            !current?.optString("rrule").isNullOrBlank() &&
-                                !current!!.isNull("rrule")
-                        )
-                            calendar.putExtra(
-                                CalendarContract.Events.RRULE,
-                                current.getString("rrule"),
-                            )
-                        if (calendar.resolveActivity(c.packageManager) != null)
-                            option(R.string.calendar) { c.startActivity(calendar) }
-                    }
-                }
-                "extras" -> {
-                    option(R.string.summary) { menu("summarize") }
-                    option(R.string.suggest_title) { menu("title") }
-                    option(R.string.doc_copy) { menu("docs") }
+                    option(R.string.rem_pick) { menu("remind") }
                 }
                 "find" ->
                     if (n != null) {
@@ -556,9 +333,9 @@ fun Options(
                         if (found.isEmpty()) Text(stringResource(R.string.none))
                         found.forEach { Text(it, Modifier.padding(vertical = 8.dp)) }
                     }
+                "docs" -> DocCopies(account, notes, ::dismiss)
                 "summarize",
-                "title",
-                "docs" ->
+                "title" ->
                     if (n != null) {
                         var error by remember { mutableStateOf(false) }
                         LaunchedEffect(path, page) {
@@ -566,18 +343,14 @@ fun Options(
                                 value =
                                     withContext(Dispatchers.IO) {
                                         account.sync()
-                                        if (page == "docs")
-                                            JSONObject(account.request("POST", "$path/google-docs"))
-                                                .getString("url")
-                                        else
-                                            JSONObject(
-                                                    account.request(
-                                                        "POST",
-                                                        "$path/ai",
-                                                        obj("action" to page),
-                                                    )
+                                        JSONObject(
+                                                account.request(
+                                                    "POST",
+                                                    "$path/ai",
+                                                    obj("action" to page),
                                                 )
-                                                .getString("text")
+                                            )
+                                            .getString("text")
                                     }
                             } catch (e: Exception) {
                                 error = true
@@ -587,26 +360,17 @@ fun Options(
                         else if (value.isBlank()) CircularProgressIndicator()
                         else {
                             Text(value)
-                            if (page == "docs") {
-                                val uri = android.net.Uri.parse(value)
-                                if (uri.scheme == "https" && uri.host == "docs.google.com") {
-                                    option(R.string.ed_open) {
-                                        c.startActivity(Intent(Intent.ACTION_VIEW, uri))
-                                        dismiss()
-                                    }
-                                }
-                            } else
-                                option(R.string.save) {
-                                    if (page == "title") update("title", value)
-                                    else
-                                        update(
-                                            "bodyHtml",
-                                            n.optString("bodyHtml") +
-                                                "<p>" +
-                                                android.text.Html.escapeHtml(value) +
-                                                "</p>",
-                                        )
-                                }
+                            option(R.string.save) {
+                                if (page == "title") update("title", value)
+                                else
+                                    update(
+                                        "bodyHtml",
+                                        n.optString("bodyHtml") +
+                                            "<p>" +
+                                            android.text.Html.escapeHtml(value) +
+                                            "</p>",
+                                    )
+                            }
                         }
                     }
                 "history" -> {
@@ -648,15 +412,15 @@ fun Options(
                         )
                         if (!n.isNull("trashedAt")) {
                             option(R.string.restore) { mutate("restore") }
-                            option(R.string.purge) { menu("purge") }
+                            option(R.string.purge) { menu("purgeThis") }
                         } else {
                             // Keep's current order: Reminder, Find in note, Make a copy, Send,
                             // Labels, Delete, Help & feedback (Collaborator is in the header).
-                            val collaboratorInHeader = NoteSettings.get(c, "sharingEnabled") && !n.optBoolean("locked")
+                            val collaboratorInHeader = account.setting("sharingEnabled") && !n.optBoolean("locked")
                             if (collaboratorInHeader) option(R.string.ed_reminder_menu) { menu("reminder") }
                             if (!n.optBoolean("locked")) option(R.string.search_note) { menu("find") }
                             option(R.string.copy) { copyNote(n, account, path, save, runRemote, ::dismiss) }
-                            option(R.string.share) { sendNotes(c, notes); dismiss() }
+                            option(R.string.share) { menu("send") }
                             option(R.string.labels) { menu("labels") }
                             option(R.string.delete) { menu("confirmTrash") }
                             option(R.string.help_feedback) {
@@ -691,50 +455,18 @@ fun Options(
                             option(R.string.suggest_title) { menu("title") }
                             option(R.string.doc_copy) { menu("docs") }
                         }
-                    }
-                "purge" -> {
-                    option(R.string.purge) { mutate("purge") }
-                    option(R.string.cancel, ::dismiss)
-                }
-                else ->
-                    if (n != null) {
-                        if (!n.isNull("trashedAt")) {
-                            option(R.string.restore) { mutate("restore") }
-                            option(R.string.purge) { menu("purge") }
-                        } else {
-                            if (!n.isNull("pendingShareAt"))
-                                option(R.string.accept) { mutate("accept") }
-                            val archiveAction=if (notes.all { it.optBoolean("archived") }) R.string.ed_unarchive else R.string.ed_archive
-                            option(archiveAction) { mutate("archive") }
-                            option(R.string.delete) { menu("confirmTrash") }
-                            option(R.string.labels) { menu("labels") }
-                            option(R.string.palette) { menu("palette") }
-                            option(R.string.ed_reminder) { menu("reminder") }
-                            if (notes.size == 1 && !n.optBoolean("locked")) {
-                                option(R.string.search_note) { menu("find") }
-                                option(R.string.new_window) {
-                                    c.startActivity(
-                                        Intent(c, MainActivity::class.java)
-                                            .setAction(Intent.ACTION_VIEW)
-                                            .setData(
-                                                android.net.Uri.parse("openkeep://note/" + n.id)
-                                            )
-                                            .addFlags(
-                                                Intent.FLAG_ACTIVITY_NEW_DOCUMENT or
-                                                    Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
-                                                    Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
-                                            )
-                                    )
-                                    dismiss()
+                        val reminder = n.reminder()
+                        if (reminder != null) {
+                            option(R.string.snooze_hour) {
+                                runRemote {
+                                    val until = java.time.Instant.now().plusSeconds(3600)
+                                    val snooze = obj("until" to until.toString())
+                                    account.request("POST", "$path/reminder/snooze", snooze)
                                 }
-                                option(R.string.markdown) { copyMarkdown(c, n); dismiss() }
-                                if (n.optString("role") != "viewer")
-                                    option(R.string.extras) { menu("extras") }
-                                option(R.string.copy) { copyNote(n, account, path, save, runRemote, ::dismiss) }
-                                option(R.string.collab) { menu("collab") }
-                                option(R.string.history) { menu("history") }
                             }
-                            option(R.string.share) { sendNotes(c, notes); dismiss() }
+                            val event = calendarEvent(n, reminder)
+                            if (event.resolveActivity(c.packageManager) != null)
+                                option(R.string.calendar) { c.startActivity(event) }
                         }
                     }
             }
@@ -742,6 +474,50 @@ fun Options(
     }
 }
 
+/** Copies each of [notes] to a Google document and offers to open the copies. */
+@Composable
+private fun DocCopies(account: Account, notes: List<JSONObject>, dismiss: () -> Unit) {
+    val context = LocalContext.current
+    val copies = remember { mutableStateMapOf<String, android.net.Uri>() }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        try {
+            withContext(Dispatchers.IO) { account.sync() }
+            for (note in notes)
+                copies[note.id] =
+                    withContext(Dispatchers.IO) {
+                        val path = "/api/notes/" + note.id + "/google-docs"
+                        val answer = JSONObject(account.request("POST", path))
+                        android.net.Uri.parse(answer.getString("url"))
+                    }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            failed = true
+        }
+    }
+    for (note in notes) {
+        val copy = copies[note.id] ?: continue
+        if (copy.scheme != "https" || copy.host != "docs.google.com") continue
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                note.optString("title").ifBlank { copy.toString() },
+                Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = keepStyle(16f),
+            )
+            TextButton({
+                context.startActivity(Intent(Intent.ACTION_VIEW, copy))
+                dismiss()
+            }) {
+                Text(stringResource(R.string.ed_open))
+            }
+        }
+    }
+    if (failed) Text(stringResource(R.string.service))
+    else if (copies.size < notes.size) CircularProgressIndicator()
+}
 
 /** "Edited …" as the reference phrases it: just now, today's time, yesterday or a date. */
 @Composable
@@ -761,6 +537,17 @@ internal fun editedLabel(note: JSONObject): String {
                 if (at.year == now.year) "MMM d" else "MMM d, yyyy").format(at))
     }
 }
+
+/** Asks the device's calendar for an event at the time of the [reminder] of [note]. */
+private fun calendarEvent(note: JSONObject, reminder: JSONObject) =
+    Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI).apply {
+        val start = java.time.Instant.parse(reminder.getString("remindAt")).toEpochMilli()
+        putExtra(CalendarContract.Events.TITLE, note.optString("title"))
+        putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, start)
+        putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, reminder.optBoolean("allDay"))
+        if (!reminder.isNull("rrule"))
+            putExtra(CalendarContract.Events.RRULE, reminder.getString("rrule"))
+    }
 
 private fun copyMarkdown(c: android.content.Context, n: JSONObject) {
     val text = buildString {
@@ -791,19 +578,4 @@ private fun copyNote(
         save(copy)
         dismiss()
     } else runRemote { account.request("POST", "$path/copy") }
-}
-
-private fun sendNotes(c: android.content.Context, notes: List<JSONObject>) {
-    val text =
-        notes.joinToString("\n\n") { note ->
-            (listOf(note.optString("title"), note.plain()) + note.rows("items").map { it.optString("text") })
-                .filter { it.isNotEmpty() }
-                .joinToString("\n")
-        }
-    c.startActivity(
-        Intent.createChooser(
-            Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text),
-            null,
-        )
-    )
 }

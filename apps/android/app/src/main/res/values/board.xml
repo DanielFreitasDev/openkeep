@@ -1,5 +1,14 @@
+<!-- The board's measurements, with Keep's variants for large screens in the sibling folders. -->
 <resources>
+    <!-- Whether the orders of the notes come in a menu, for want of height or for plenty of width. -->
+    <bool name="board_sort_menu">false</bool>
     <dimen name="board_gap">8dp</dimen>
     <dimen name="board_edge">4dp</dimen>
-    <dimen name="board_padding">17dp</dimen>
+    <dimen name="board_edge_end">4dp</dimen>
+    <dimen name="board_top">0dp</dimen>
+    <dimen name="board_tile">88dp</dimen>
+    <dimen name="board_tiles_edge">8dp</dimen>
+    <dimen name="board_padding">16dp</dimen>
+    <dimen name="board_card_height">36dp</dimen>
+    <integer name="board_columns">2</integer>
 </resources>

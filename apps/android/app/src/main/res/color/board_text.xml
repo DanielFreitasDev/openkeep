@@ -1,0 +1,5 @@
+<!-- Text, as Google's theme colors it where the device has no colors of its own. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha=".38" android:color="?attr/colorOnSurface" android:state_enabled="false" />
+    <item android:color="?attr/colorOnSurface" />
+</selector>

@@ -1,0 +1,69 @@
+<!-- The row that makes a new label. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="56dp">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/labels_add"
+        style="@style/LabelsLead"
+        android:contentDescription="@string/new_label"
+        app:icon="@drawable/board_add"
+        app:iconTint="?attr/colorOnSurfaceVariant" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/labels_cancel"
+        style="@style/LabelsLead"
+        android:contentDescription="@string/cancel"
+        app:icon="@drawable/board_close"
+        app:iconTint="?attr/colorOnSurfaceVariant" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="56dp"
+        android:orientation="vertical">
+
+        <androidx.appcompat.widget.AppCompatEditText
+            android:id="@+id/labels_field"
+            style="@style/LabelsField"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:hint="@string/new_label"
+            android:importantForAutofill="no" />
+
+        <TextView
+            android:id="@+id/labels_error"
+            style="@style/LabelsError"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/labels_save"
+        style="@style/LabelsAction"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/save"
+        android:visibility="gone"
+        app:icon="@drawable/board_done"
+        app:iconTint="?attr/colorOnSurfaceVariant" />
+
+    <com.google.android.material.divider.MaterialDivider
+        android:id="@+id/labels_top"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone" />
+
+    <com.google.android.material.divider.MaterialDivider
+        android:id="@+id/labels_bottom"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:visibility="gone" />
+</FrameLayout>

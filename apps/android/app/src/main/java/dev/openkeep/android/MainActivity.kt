@@ -1,15 +1,18 @@
 package dev.openkeep.android
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.LocalContext
@@ -18,27 +21,47 @@ import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.compose.ui.res.*
 import androidx.compose.ui.unit.dp
 import androidx.core.text.htmlEncode
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import java.io.File
 import java.time.Instant
 import kotlinx.coroutines.*
+import org.json.JSONArray
 import org.json.JSONObject
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Material's pickers of a date and a time are fragments: they take their looks from here.
+        val prefs = Account.prefs(this)
+        // Settings creates the activity anew after changing it.
+        val mode = prefs.getInt("mode", 0)
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        val dark = if (mode == 0) night == Configuration.UI_MODE_NIGHT_YES else mode == 2
+        setTheme(boardTheme(dark))
+        theme.dress(dark)
+        layoutInflater.factory2 = BoardFactory
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         slowMotionForMeasurement()
-        setContent {
-            val prefs = Account.prefs(this)
-            var mode by remember { mutableIntStateOf(prefs.getInt("mode", 0)) }
-            // The theme may change in SettingsActivity; read it again when coming back.
-            androidx.lifecycle.compose.LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-                mode = prefs.getInt("mode", 0)
+        // The launch screen stays until there is something to show in its place.
+        var waiting = true
+        val content = findViewById<android.view.View>(android.R.id.content)
+        // A window that lives through recreate() goes back to fitting the content between the system
+        // bars, and Android 15 ignores the call that forbids it. This flag still does.
+        @Suppress("DEPRECATION")
+        content.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+        content.viewTreeObserver.addOnPreDrawListener(
+            object : android.view.ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    if (!waiting) content.viewTreeObserver.removeOnPreDrawListener(this)
+                    return !waiting
+                }
             }
-            val dark = if (mode == 0) isSystemInDarkTheme() else mode == 2
+        )
+        setContent {
             val scheme = openKeepColors(dark)
             SideEffect {
                 androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
@@ -63,31 +86,32 @@ class MainActivity : ComponentActivity() {
                     adding = false
                 }
                 LaunchedEffect(Unit) {
-                    withContext(Dispatchers.IO) {
-                        withTimeoutOrNull(1500) {
-                            runInterruptible { KeepFonts.load(applicationContext) }
-                        }
-                        runCatching {
-                            Things.load(
-                                assets.open("things-lexicon.json").bufferedReader().readText()
-                            )
-                        }
-                    }
                     account =
                         withContext(Dispatchers.IO) {
+                            launch {
+                                withTimeoutOrNull(1500) {
+                                    runInterruptible { KeepFonts.load(applicationContext) }
+                                }
+                            }
+                            launch {
+                                runCatching {
+                                    val words = assets.open("things-lexicon.json")
+                                    Things.load(words.bufferedReader().use { it.readText() })
+                                }
+                            }
                             runCatching { Account.restore(applicationContext) }.getOrNull()
                         }
                     ready = true
-                    account?.let { NoteSettings.refresh(applicationContext, it) }
-                    withContext(Dispatchers.IO) { runCatching { shortcuts(applicationContext) } }
+                    withContext(Dispatchers.IO) {
+                        runCatching { shortcuts(applicationContext) }
+                        runCatching { account?.pullTrashDays() }
+                    }
                 }
                 Surface(Modifier.fillMaxSize()) {
+                    if (!ready) return@Surface
+                    SideEffect { waiting = false }
                     val current = account
-                    if (!ready)
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator()
-                        }
-                    else if (adding || current == null)
+                    if (adding || current == null)
                         Login(
                             cancel = if (current != null) ({ adding = false }) else null,
                             done = ::complete,
@@ -107,11 +131,6 @@ class MainActivity : ComponentActivity() {
                             Workspace(
                                 current,
                                 if (requestHandled) Intent() else intent,
-                                mode,
-                                {
-                                    mode = it
-                                    prefs.edit().putInt("mode", it).apply()
-                                },
                                 { requestHandled = true },
                                 { accounts = true },
                             ) {
@@ -131,8 +150,6 @@ class MainActivity : ComponentActivity() {
 private fun Workspace(
     account: Account,
     intent: Intent,
-    mode: Int,
-    theme: (Int) -> Unit,
     markHandled: () -> Unit,
     accounts: () -> Unit,
     logout: () -> Unit,
@@ -142,8 +159,10 @@ private fun Workspace(
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current
     var notes by remember { mutableStateOf(emptyList<JSONObject>()) }
-    var labels by remember { mutableStateOf(emptyList<JSONObject>()) }
-    var selected by remember { mutableStateOf(setOf<String>()) }
+    var selected by
+        rememberSaveable(stateSaver = listSaver({ it.toList() }, { it.toSet() })) {
+            mutableStateOf(emptySet<String>())
+        }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     var launch by rememberSaveable { mutableStateOf<String?>(null) }
     /** Whether the next note on stage was opened from the board, which animates it. */
@@ -154,12 +173,19 @@ private fun Workspace(
     var held by remember { mutableStateOf(emptyMap<String, JSONObject>()) }
     /** What to do once the closing note is back in its card. */
     var farewell by remember { mutableStateOf<(() -> Unit)?>(null) }
-    var menu by remember { mutableStateOf("") }
+    var menu by rememberSaveable { mutableStateOf("") }
+    var settings by rememberSaveable { mutableStateOf(false) }
+    /** The state of the label picker while it is open. */
+    var picking by rememberSaveable { mutableStateOf<Bundle?>(null) }
     var conflict by remember { mutableStateOf<ChecklistConflict?>(null) }
     var reviewing by remember { mutableStateOf(false) }
     var status by remember { mutableIntStateOf(0) }
+    /** Whether the server was out of reach at the last try. Like Keep, the board says nothing. */
+    var offline by remember { mutableStateOf(false) }
     var revision by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
+    /** Whether the notes are yet to be read from the device, or to reach it for the first time. */
+    var loading by remember { mutableStateOf(true) }
     DisposableEffect(account) {
         val listener =
             android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, k ->
@@ -171,6 +197,7 @@ private fun Workspace(
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
     val notices = remember { Notices() }
+    val book = remember { LabelBook(account) { revision++ } }
     val current = notes.find { it.id == opened }
     val targets = if (current != null) listOf(current) else notes.filter { it.id in selected }
     suspend fun reload() {
@@ -179,33 +206,54 @@ private fun Workspace(
             withContext(Dispatchers.IO) {
                 account.db.notes().filterNot { it.optBoolean("purge") } to account.db.labels()
             }
-        if (revision == start) notes = fresh
-        labels = tags
+        if (revision == start) {
+            notes = fresh
+            book.show(tags)
+        }
+        loading = fresh.isEmpty() && !account.received
     }
     suspend fun refresh() {
         if (busy) return
         busy = true
+        val first = loading
+        if (first) notices.hold(resources.getString(R.string.downloading_notes))
         try {
-            account.sync()
+            account.sync { withContext(Dispatchers.Main.immediate) { reload() } }
             conflict = null
             status = 0
+            offline = false
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             conflict = e as? ChecklistConflict
+            offline = e is java.io.IOException && e !is ApiFailure
             status =
-                when (e) {
-                    is ChecklistConflict -> R.string.review_list
-                    is ApiFailure -> if (e.status == 401) R.string.expired else R.string.conflict
-                    is java.io.IOException -> R.string.offline
+                when {
+                    offline -> 0
+                    e is ChecklistConflict -> R.string.review_list
+                    e is ApiFailure && e.status == 401 -> R.string.expired
                     else -> R.string.conflict
                 }
         } finally {
+            if (first) notices.release()
             try {
                 reload()
             } finally {
+                loading = false
                 busy = false
             }
+        }
+    }
+    /** A sync somebody asked for: it says when it could not reach the server. */
+    fun retry() {
+        scope.launch {
+            refresh()
+            if (offline)
+                notices.show(
+                    resources.getString(R.string.no_connection),
+                    resources.getString(R.string.retry),
+                    act = ::retry,
+                )
         }
     }
     fun save(n: JSONObject) {
@@ -246,6 +294,40 @@ private fun Workspace(
         opened = n.id
         launch = kind
     }
+    fun label(targets: List<JSONObject>, id: String, on: Boolean) {
+        for (note in targets) {
+            val ids = if (on) note.ids() + id else note.ids() - id
+            save(note.cloneNote().put("labelIds", JSONArray(ids)))
+        }
+    }
+    fun deleteLabel(id: String) {
+        val gone = book.delete(id)
+        notes =
+            notes.map {
+                if (it.ids().none(gone::contains)) it
+                else it.cloneNote().put("labelIds", JSONArray(it.ids() - gone))
+            }
+    }
+    val outbound = rememberLauncherForActivityResult(StartActivityForResult()) { selected = emptySet() }
+    fun send(note: JSONObject) {
+        scope.launch {
+            val chooser = withContext(Dispatchers.IO) { account.sending(c, note) }
+            runCatching { outbound.launch(chooser) }
+        }
+    }
+    /** Opens one of the app's screens, dialogs or sheets; an empty name closes what is open. */
+    fun turn(page: String) {
+        menu = ""
+        when (page) {
+            "settings" -> settings = true
+            "labels" -> {
+                picking = LabelPicker.start(targets)
+                selected = emptySet()
+            }
+            "send" -> targets.singleOrNull()?.let(::send)
+            else -> menu = page
+        }
+    }
     /** Says what happened to [old] and offers to undo it. */
     fun announce(
         action: String,
@@ -275,11 +357,13 @@ private fun Workspace(
                 n.put("archived", prior.optBoolean("archived"))
                 n.put("pinned", prior.optBoolean("pinned"))
                 n.put("trashedAt", prior.opt("trashedAt") ?: JSONObject.NULL)
+                n.put("reminder", prior.opt("reminder") ?: JSONObject.NULL)
                 save(n)
             }
         }
     }
-    fun mutate(action: String, old: List<JSONObject> = targets) {
+    fun mutate(change: String, old: List<JSONObject> = targets) {
+        val action = change.substringBefore("/reminders")
         if (old.any { it.id in held }) return
         val archive = !old.all { it.optBoolean("archived") }
         val editing = current != null
@@ -302,10 +386,14 @@ private fun Workspace(
                     if (pin) n.put("archived", false)
                 }
                 "archive" -> n.put("archived", archive).put("pinned", false)
-                "trash" -> n.put("trashedAt", Instant.now().toString()).put("pinned", false)
+                "trash" -> {
+                    n.put("trashedAt", Instant.now().toString()).put("pinned", false)
+                    if (change != action) n.put("reminder", JSONObject.NULL)
+                }
                 "restore" -> n.put("trashedAt", JSONObject.NULL)
                 "purge" -> n.put("purge", true)
                 "accept" -> n.put("pendingShareAt", JSONObject.NULL)
+                else -> n.put("color", action.substringAfter("color/"))
             }
             save(n)
         }
@@ -323,6 +411,7 @@ private fun Workspace(
             refresh()
         }
     }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { notices.leave() }
     LaunchedEffect(lifecycle) {
         lifecycle.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             if (Account.active(c) != account.key) {
@@ -342,7 +431,7 @@ private fun Workspace(
                 }
             while (isActive) {
                 refresh()
-                delay(if (status == 0 && !account.usesBrowser) 60000 else 15000)
+                delay(if (status == 0 && !offline && !account.usesBrowser) 60000 else 15000)
             }
         }
     }
@@ -391,7 +480,7 @@ private fun Workspace(
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     val view = androidx.compose.ui.platform.LocalView.current
     LaunchedEffect(target) {
-        if (target != null) notices.leaveBoard()
+        if (target != null) notices.leave()
         when {
             target == null -> {
                 arriving = null
@@ -422,7 +511,7 @@ private fun Workspace(
                 Board(
                     account,
                     board,
-                    labels,
+                    book,
                     selected,
                     { selected = it },
                     {
@@ -439,14 +528,15 @@ private fun Workspace(
                     },
                     ::save,
                     { mutate(it) },
-                    { menu = it },
+                    ::turn,
                     busy,
+                    loading,
                     status,
                     {
                         if (status == R.string.expired) accounts()
-                        else if (conflict != null) reviewing = true else scope.launch { refresh() }
+                        else if (conflict != null) reviewing = true else retry()
                     },
-                    swipeArchive = { mutate("archive", listOf(it)) },
+                    archive = { mutate("archive", listOf(it)) },
                     notices = notices,
                 )
             }
@@ -462,8 +552,8 @@ private fun Workspace(
                         { menu = "palette" },
                         { menu = "reminder" },
                         launch,
-                        labels = labels,
-                        openMenu = { menu = it },
+                        labels = book.labels,
+                        openMenu = ::turn,
                         mutate = { mutate(it) },
                         notices = notices,
                         before = held[shown.id],
@@ -471,60 +561,57 @@ private fun Workspace(
                 }
         }
     }
+    if (settings) Settings(account, { revision++ }) { settings = false }
+    val memory = picking
+    if (memory != null) {
+        val ids = LabelPicker.notesOf(memory)
+        val labelled = notes.filter { it.id in ids }
+        PickLabels(book, memory, labelled, { id, on -> label(labelled, id, on) }) { picking = null }
+    }
     val problem = conflict
     if (reviewing && problem != null) {
-        KeepAlertDialog(
-            onDismissRequest = { reviewing = false },
-            title = { Text(stringResource(R.string.review_list)) },
-            text = {
-                Column(
-                    Modifier.verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(stringResource(R.string.keep_both_hint))
-                    for ((label, note) in
-                        listOf(
-                            R.string.on_device to problem.change.local,
-                            R.string.on_server to problem.remote,
-                        )) {
-                        Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
-                        Text(note.optString("title"))
-                        for (item in note.rows("items")) {
-                            Text(
-                                (if (item.optBoolean("checked")) "☑ " else "☐ ") +
-                                    item.optString("text")
-                            )
-                        }
+        KeepDialog(
+            title = stringResource(R.string.review_list),
+            confirm = stringResource(R.string.keep_both),
+            enabled = !busy,
+            act = {
+                scope.launch {
+                    busy = true
+                    try {
+                        account.keepBoth(problem)
+                        conflict = null
+                        reload()
+                    } catch (e: java.io.IOException) {
+                        status = R.string.conflict
+                    } finally {
+                        busy = false
+                    }
+                    refresh()
+                }
+            },
+            close = { reviewing = false },
+        ) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(stringResource(R.string.keep_both_hint))
+                for ((label, note) in
+                    listOf(
+                        R.string.on_device to problem.change.local,
+                        R.string.on_server to problem.remote,
+                    )) {
+                    Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
+                    Text(note.optString("title"))
+                    for (item in note.rows("items")) {
+                        Text(
+                            (if (item.optBoolean("checked")) "☑ " else "☐ ") +
+                                item.optString("text")
+                        )
                     }
                 }
-            },
-            confirmButton = {
-                DialogButton(
-                    enabled = !busy,
-                    onClick = {
-                        reviewing = false
-                        scope.launch {
-                            busy = true
-                            try {
-                                account.keepBoth(problem)
-                                conflict = null
-                                reload()
-                            } catch (e: java.io.IOException) {
-                                status = R.string.conflict
-                            } finally {
-                                busy = false
-                            }
-                            refresh()
-                        }
-                    },
-                ) {
-                    Text(stringResource(R.string.keep_both))
-                }
-            },
-            dismissButton = {
-                DialogButton({ reviewing = false }) { Text(stringResource(R.string.cancel)) }
-            },
-        )
+            }
+        }
     }
     if (widget != -1) {
         fun pick(target: String?) {
@@ -532,28 +619,29 @@ private fun Workspace(
             NotesWidget.refresh(c)
             widget = -1
         }
-        KeepAlertDialog(
-            onDismissRequest = { widget = -1 },
-            title = { Text(stringResource(R.string.notes)) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    notes
-                        .filter { !it.optBoolean("locked") && it.isNull("trashedAt") }
-                        .forEach { note ->
-                            Text(
-                                note
-                                    .optString("title")
-                                    .ifBlank { note.plain().take(60) }
-                                    .ifBlank { resources.getString(R.string.untitled) },
-                                Modifier.fillMaxWidth()
-                                    .clickable { pick(account.key + "/" + note.id) }
-                                    .padding(14.dp),
-                            )
-                        }
-                }
-            },
-            confirmButton = { DialogButton({ pick(null) }) { Text(stringResource(R.string.grid)) } },
-        )
+        KeepDialog(
+            title = stringResource(R.string.notes),
+            confirm = stringResource(R.string.grid),
+            act = { pick(null) },
+            decline = null,
+            close = { widget = -1 },
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                notes
+                    .filter { !it.optBoolean("locked") && it.isNull("trashedAt") }
+                    .forEach { note ->
+                        Text(
+                            note
+                                .optString("title")
+                                .ifBlank { note.plain().take(60) }
+                                .ifBlank { resources.getString(R.string.untitled) },
+                            Modifier.fillMaxWidth()
+                                .clickable { pick(account.key + "/" + note.id) }
+                                .padding(14.dp),
+                        )
+                    }
+            }
+        }
     }
     if (menu == "accounts")
         LaunchedEffect(Unit) {
@@ -565,13 +653,12 @@ private fun Workspace(
             menu,
             account,
             targets,
-            labels,
-            mode,
-            theme,
+            book,
+            ::deleteLabel,
             logout,
             ::save,
             { mutate(it) },
-            { menu = it },
+            ::turn,
         ) { work ->
             menu = ""
             scope.launch {
@@ -594,7 +681,7 @@ private fun Workspace(
  * unreliably by the emulator, which made recordings come out at random speeds.
  */
 @OptIn(androidx.compose.ui.InternalComposeUiApi::class)
-private fun ComponentActivity.slowMotionForMeasurement() {
+private fun FragmentActivity.slowMotionForMeasurement() {
     if (!BuildConfig.MEASURABLE) return
     val scale = intent.getFloatExtra("motionScale", 0f).takeIf { it > 0f } ?: return
     android.util.Log.i("OpenKeepMotion", "Compose motion slowed ${scale}x")

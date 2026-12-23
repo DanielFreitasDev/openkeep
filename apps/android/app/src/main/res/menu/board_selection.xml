@@ -1,0 +1,24 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:id="@+id/board_pin" android:icon="@drawable/board_pin"
+        android:title="@string/ed_pin" app:showAsAction="always" />
+    <item android:id="@+id/board_unpin" android:icon="@drawable/board_pinned"
+        android:title="@string/ed_unpin" app:showAsAction="always" />
+    <item android:id="@+id/board_reminder" android:icon="@drawable/board_add_alert"
+        android:title="@string/board_add_reminder" app:showAsAction="always" />
+    <item android:id="@+id/board_color" android:icon="@drawable/board_palette"
+        android:title="@string/board_color" app:showAsAction="always" />
+    <item android:id="@+id/board_labels" android:icon="@drawable/board_label"
+        android:title="@string/board_change_labels" app:showAsAction="always" />
+    <item android:id="@+id/board_archive" android:icon="@drawable/board_archive"
+        android:title="@string/ed_archive" app:showAsAction="ifRoom" />
+    <item android:id="@+id/board_unarchive" android:icon="@drawable/board_unarchive"
+        android:title="@string/ed_unarchive" app:showAsAction="ifRoom" />
+    <item android:id="@+id/board_restore" android:icon="@drawable/board_restore"
+        android:title="@string/restore" app:showAsAction="always|withText" />
+    <item android:id="@+id/board_accept" android:title="@string/accept" app:showAsAction="never" />
+    <item android:id="@+id/board_delete" android:title="@string/delete" app:showAsAction="never" />
+    <item android:id="@+id/board_copy" android:title="@string/copy" app:showAsAction="never" />
+    <item android:id="@+id/board_send" android:title="@string/share" app:showAsAction="never" />
+    <item android:id="@+id/board_docs" android:title="@string/doc_copy" app:showAsAction="never" />
+</menu>

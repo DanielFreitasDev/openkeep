@@ -1,0 +1,3 @@
+<resources>
+    <color name="board_pressed_dark">@android:color/system_accent1_300</color>
+</resources>

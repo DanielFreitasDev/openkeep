@@ -1,9 +1,9 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
+<!-- Portuguese says 0 in the singular as well; nothing here is ever about none. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="ImpliedQuantity">
     <string name="login">Fazer login</string>
-    <string name="url">URL do servidor</string>
     <string name="email">E-mail</string>
     <string name="password">Senha</string>
-    <string name="failure">Verifique o servidor e os dados de acesso</string>
     <string name="notes">Notas</string>
     <string name="search">Pesquisar no OpenKeep</string>
     <string name="archive">Arquivo</string>
@@ -15,8 +15,8 @@
     <string name="others">Outras</string>
     <string name="settings">Configurações</string>
     <string name="grid">Visualização em grade</string>
-    <string name="list">Visualização em lista</string>
     <string name="create">Criar uma nota</string>
+    <string name="downloading_notes">Baixando notas…</string>
     <string name="empty">As notas adicionadas aparecem aqui</string>
     <string name="none">Nenhum resultado</string>
     <string name="text">Texto</string>
@@ -28,29 +28,28 @@
     <string name="system_mode">Padrão do sistema</string>
     <string name="light">Claro</string>
     <string name="dark">Escuro</string>
-    <string name="offline">Off-line · alterações salvas no dispositivo</string>
+    <string name="no_connection">Sem conexão.</string>
+    <string name="retry">Repetir</string>
     <string name="conflict">Alterações pendentes · verifique o servidor</string>
     <string name="expired">Faça login novamente</string>
     <string name="sync">Sincronizar</string>
     <string name="palette">Opções de plano de fundo</string>
     <string name="delete">Excluir</string>
     <string name="purge">Excluir definitivamente</string>
+    <string name="purge_this">Excluir esta nota permanentemente?</string>
     <string name="restore">Restaurar</string>
     <string name="copy">Fazer uma cópia</string>
     <string name="share">Enviar</string>
+    <string name="send_note">Enviar nota</string>
     <string name="collab">Colaboradores</string>
     <string name="history">Histórico de versões</string>
     <string name="cancel">Cancelar</string>
     <string name="save">Salvar</string>
-    <string name="menu">Menu de navegação</string>
-    <string name="account">Conta</string>
     <string name="templates">Modelos</string>
     <string name="untitled">Nota vazia</string>
     <string name="locked">Bloqueada</string>
     <string name="calendar">Adicionar à agenda</string>
     <string name="remove">Remover</string>
-    <string name="links">Links</string>
-    <string name="shared">Compartilhadas</string>
     <string name="accept">Abrir nota</string>
     <string name="extras">Extras do OpenKeep</string>
     <string name="summary">Resumir</string>
@@ -58,10 +57,8 @@
     <string name="doc_copy">Copiar para o Google Docs</string>
     <string name="service">Serviço indisponível. Verifique as configurações na Web.</string>
     <string name="search_note">Encontrar na nota</string>
-    <string name="viewer">Somente leitura</string>
     <string name="edit_label">Editar marcador</string>
     <string name="empty_trash">Esvaziar lixeira</string>
-    <string name="empty_confirm">Excluir definitivamente todas as notas da lixeira?</string>
     <string name="rename">Renomear</string>
     <string name="new_window">Abrir em outra janela</string>
     <string name="markdown">Copiar como Markdown</string>
@@ -87,6 +84,7 @@
     <string name="quick_text">Crie notas de texto por padrão</string>
     <string name="quick_text_hint">Você pode tocar e manter pressionado para criar outros tipos de nota.</string>
     <string name="edit_labels">Editar</string>
+    <string name="note_color">Cor da nota</string>
     <string-array name="color_names">
         <item>Padrão</item>
         <item>Coral</item>
@@ -126,12 +124,8 @@
     <string name="search_images">Imagens</string>
     <string name="search_links">URLs</string>
     <string name="search_clear">Limpar pesquisa</string>
-    <string name="ascending">Crescente</string>
-    <string name="descending">Decrescente</string>
     <string name="board_theme">Tema</string>
     <string name="no_matching_notes">Nenhuma nota correspondente</string>
-    <string name="compact">Compact</string>
-    <string name="choose_layout">Escolher layout</string>
     <string name="help_feedback">Ajuda e Feedback</string>
     <string name="things">Coisas</string>
     <string name="thing_books">Livros</string>
@@ -143,22 +137,29 @@
     <string name="thing_tv">Televisão</string>
     <string name="search_more">Mais</string>
     <string name="search_less">Menos</string>
+    <string name="search_expanded">Aberto</string>
+    <string name="search_collapsed">Fechado</string>
+    <string name="search_within">Pesquisar em \"%s\"</string>
+    <plurals name="search_results">
+        <item quantity="one">Mostrando %d nota</item>
+        <item quantity="many">Mostrando %d de notas</item>
+        <item quantity="other">Mostrando %d notas</item>
+    </plurals>
     <string name="empty_trash_title">Esvaziar a lixeira?</string>
     <string name="empty_trash_message">Todas as notas na lixeira serão excluídas permanentemente.</string>
     <string name="trash_banner_week">As notas na lixeira são excluídas após sete dias</string>
     <string name="trash_banner_days">As notas na lixeira são excluídas após %d dias</string>
-    <string name="trash_banner_close">Fechar</string>
     <string name="settings_display">Opções de exibição</string>
     <string name="settings_add_bottom">Adicionar novos itens à parte inferior</string>
     <string name="settings_move_checked">Mover itens selecionados para a parte inferior</string>
     <string name="settings_link_previews">Exibir visualizações de links avançadas</string>
+    <string name="settings_compact">Cartões compactos na exibição em uma coluna</string>
     <string name="settings_note_creation">Criação de notas</string>
     <string name="settings_sharing">Compartilhamento</string>
     <string name="settings_enable_sharing">Ativar compartilhamento</string>
     <string name="edit_labels_title">Editar marcadores</string>
     <string name="delete_label_action">Excluir marcador</string>
     <string name="delete_label_message">Excluiremos esse marcador e o removeremos de todas as suas notas. As notas não serão excluídas.</string>
-    <string name="ed_done">Concluído</string>
     <string name="enter_label_name">Digite o nome do marcador</string>
     <string name="create_label_named">Criar “%s”</string>
     <!-- Keep's wording carries no number, so "one" (0 and 1 here) reads the same for both. -->
@@ -172,6 +173,28 @@
         <item quantity="many">Essas notas serão movidas para a lixeira e excluídas permanentemente de todos os seus dispositivos após %d dias.</item>
         <item quantity="other">Essas notas serão movidas para a lixeira e excluídas permanentemente de todos os seus dispositivos após %d dias.</item>
     </plurals>
+    <plurals name="leave_note_warning">
+        <item quantity="one">Esta nota não será mais compartilhada com você.</item>
+        <item quantity="many">Estas notas não serão mais compartilhadas com você.</item>
+        <item quantity="other">Estas notas não serão mais compartilhadas com você.</item>
+    </plurals>
+    <plurals name="trash_shared_note_warning">
+        <item quantity="one">A nota excluída não ficará visível para nenhuma pessoa com quem tenha sido compartilhada.</item>
+        <item quantity="many">As notas excluídas não ficarão visíveis para nenhuma pessoa com quem tenham sido compartilhadas.</item>
+        <item quantity="other">As notas excluídas não ficarão visíveis para nenhuma pessoa com quem tenham sido compartilhadas.</item>
+    </plurals>
+    <plurals name="trash_reminders_title">
+        <item quantity="one">Excluir a nota e o lembrete de tarefa?</item>
+        <item quantity="many">Excluir as notas e os lembretes de tarefa?</item>
+        <item quantity="other">Excluir as notas e os lembretes de tarefa?</item>
+    </plurals>
+    <plurals name="trash_reminders_message">
+        <item quantity="one">Há um lembrete no OpenKeep vinculado a esta nota.</item>
+        <item quantity="many">Há lembretes no OpenKeep vinculados a estas notas.</item>
+        <item quantity="other">Há lembretes no OpenKeep vinculados a estas notas.</item>
+    </plurals>
+    <string name="delete_both">Excluir os dois</string>
+    <string name="delete_note_only">Excluir apenas a nota</string>
     <string name="new_image_note">Nova nota de imagem</string>
     <string name="new_drawing_note">Nova nota com desenho</string>
     <string name="new_audio_note">Nova nota de áudio</string>
@@ -223,8 +246,73 @@
         <item quantity="other">Notas restauradas</item>
     </plurals>
     <string name="empty_note_discarded">Nota vazia descartada</string>
+    <!-- O quadro: menus, títulos de seção e o que o cartão diz em voz alta. Textos do Keep 5.26. -->
+    <string name="board_search">Pesquisa</string>
+    <string name="board_add_reminder">Adicionar lembrete</string>
+    <string name="board_color">Alterar cor</string>
+    <string name="board_add_label">Adicionar marcador</string>
+    <string name="board_change_labels">Alterar marcadores</string>
+    <string name="sort_by">Classificar por</string>
+    <string name="sort_choices">Opções de classificação das notas</string>
+    <string name="created_up">Data da criação em ordem crescente</string>
+    <string name="created_down">Data da criação em ordem decrescente</string>
+    <string name="edited_up">Data da modificação em ordem crescente</string>
+    <string name="edited_down">Data da modificação em ordem decrescente</string>
+    <string name="rename_label">Renomear marcador</string>
+    <string name="delete_label_title">Excluir marcador?</string>
+    <plurals name="purge_ask">
+        <item quantity="one">Excluir a nota definitivamente?</item>
+        <item quantity="many">Excluir as notas definitivamente?</item>
+        <item quantity="other">Excluir as notas definitivamente?</item>
+    </plurals>
+    <plurals name="section_pinned">
+        <item quantity="one">Seção fixada. %d nota</item>
+        <item quantity="many">Seção fixada. %d de notas</item>
+        <item quantity="other">Seção fixada. %d notas</item>
+    </plurals>
+    <plurals name="section_others">
+        <item quantity="one">Outra seção. %d nota</item>
+        <item quantity="many">Outra seção. %d de notas</item>
+        <item quantity="other">Outra seção. %d notas</item>
+    </plurals>
+    <plurals name="section_archived">
+        <item quantity="one">Seção arquivada. %d nota</item>
+        <item quantity="many">Seção arquivada. %d de notas</item>
+        <item quantity="other">Seção arquivada. %d notas</item>
+    </plurals>
+    <string name="card_pinned">Nota marcada</string>
+    <string name="card_text">Nota de texto</string>
+    <string name="card_list">Lista</string>
+    <string name="card_audio">Contém áudio</string>
+    <string name="card_photo">Contém foto</string>
+    <string name="card_checked">Marcados</string>
+    <string name="card_unchecked">Não marcados</string>
+    <string name="card_reminder">Lembrete: %s</string>
+    <string name="card_recurring">Lembrete recorrente: %s</string>
+    <string name="reminder_done">Lembrete concluído: %s</string>
+    <string name="recurring_done">Lembrete recorrente concluído: %s</string>
+    <string name="label_named">Marcador %s</string>
+    <string name="shared_with">Compartilhado com %s</string>
+    <string name="card_shared">Nota compartilhada com %s</string>
+    <string name="card_label">Com o marcador %s</string>
+    <string name="card_color">Cor do plano de fundo: %s</string>
+    <string name="card_select_or_drag">selecionar ou arrastar</string>
+    <string name="card_select">selecionar</string>
+    <string name="card_toggle">alternar seleção</string>
+    <string name="day_time">%1$s, %2$s</string>
+    <string name="yesterday">Ontem</string>
+    <string name="today">Hoje</string>
+    <string name="tomorrow">Amanhã</string>
+    <string name="navigate_up">Navegar para cima</string>
+    <string name="choose_theme">Escolher tema</string>
+    <string name="theme_help">Para mudar o tema das notificações e do widget do OpenKeep, gerencie as <a href="https://support.google.com/android/answer/9730472">configurações de tela e exibição</a> do Android.</string>
+    <string name="settings_by_title">Ordenar notas por título</string>
+    <string name="label_limit">Limite de marcadores atingido. Exclua um marcador existente para adicionar outro.</string>
     <string name="label_blank">Digite um nome de marcador</string>
     <string name="label_long">Digite um nome mais curto</string>
-    <string name="label_slash">Nomes de marcadores não podem conter “/”</string>
     <string name="label_exists">O marcador já existe</string>
+    <string name="label_slash">Nomes de marcadores não podem conter “/”</string>
+    <string name="label_on_some">Caixa de seleção parcialm. selecionada</string>
+    <string name="label_check">marcar</string>
+    <string name="label_uncheck">desmarcar</string>
 </resources>

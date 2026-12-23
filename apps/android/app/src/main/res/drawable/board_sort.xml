@@ -1,0 +1,6 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="32dp" android:height="32dp" android:gravity="center"
+        android:drawable="@android:color/transparent" />
+    <item android:width="16dp" android:height="20dp" android:gravity="center"
+        android:drawable="@drawable/board_sort_arrows" />
+</layer-list>

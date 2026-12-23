@@ -1,0 +1,29 @@
+<!-- Keep's Settings, screen and all, with OpenKeep's own switches in a group at the end. -->
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <com.google.android.material.appbar.AppBarLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/colorSurfaceContainer"
+        android:fitsSystemWindows="true"
+        android:paddingStart="@dimen/settings_start"
+        android:paddingEnd="@dimen/settings_end"
+        android:touchscreenBlocksFocus="false"
+        app:liftOnScroll="true"
+        app:liftOnScrollColor="?attr/colorSurfaceContainerHighest">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/settings_toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:touchscreenBlocksFocus="false"
+            app:navigationContentDescription="@string/navigate_up"
+            app:navigationIcon="@drawable/board_arrow_back"
+            app:navigationIconTint="?attr/colorOnSurfaceVariant" />
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <include layout="@layout/settings_rows" />
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

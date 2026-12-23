@@ -1,0 +1,76 @@
+<!-- Reminders, Archive, Trash, Templates or a label: the list under a plain app bar, as in Keep. -->
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurfaceContainer"
+    android:descendantFocusability="beforeDescendants"
+    android:focusable="false">
+
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+        android:id="@+id/board_refresh"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+
+        <include layout="@layout/board_list" />
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/board_tiles"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="?attr/colorSurfaceContainer"
+        android:clipToPadding="false"
+        android:visibility="gone"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior" />
+
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/board_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fitsSystemWindows="true"
+        android:touchscreenBlocksFocus="false"
+        app:liftOnScroll="true"
+        app:liftOnScrollTargetViewId="@id/board_list">
+
+        <FrameLayout
+            android:id="@+id/board_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            app:layout_scrollEffect="compress"
+            app:layout_scrollFlags="noScroll">
+
+            <com.google.android.material.appbar.MaterialToolbar
+                android:id="@+id/board_toolbar"
+                style="@style/Widget.Material3Expressive.Toolbar.OnSurface"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="0dp"
+                android:gravity="center"
+                android:touchscreenBlocksFocus="false"
+                app:navigationContentDescription="@string/a11y_drawer_open"
+                app:navigationIcon="@drawable/board_menu"
+                app:navigationIconTint="?attr/colorOnSurface" />
+
+            <include layout="@layout/board_search" />
+
+            <com.google.android.material.appbar.MaterialToolbar
+                android:id="@+id/board_selection"
+                style="@style/BoardSelectionBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@null"
+                android:visibility="gone" />
+        </FrameLayout>
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <include layout="@layout/board_foot" />
+
+    <TextView
+        android:id="@+id/board_spoken"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:accessibilityLiveRegion="polite" />
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

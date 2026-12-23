@@ -1,0 +1,23 @@
+<!-- The same orders in the menu that Keep shows on wide screens. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/sort_choices"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:contentDescription="@string/sort_choices"
+    android:orientation="vertical">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/sort_custom"
+        style="@style/SortInMenu"
+        android:text="@string/manual" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/sort_created"
+        style="@style/SortInMenu"
+        android:text="@string/created" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/sort_edited"
+        style="@style/SortInMenu"
+        android:text="@string/edited" />
+</LinearLayout>

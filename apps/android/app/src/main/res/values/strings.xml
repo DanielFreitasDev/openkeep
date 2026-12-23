@@ -1,9 +1,8 @@
 <resources>
+    <string name="app_name" translatable="false">OpenKeep</string>
     <string name="login">Sign in</string>
-    <string name="url">Server URL</string>
     <string name="email">Email</string>
     <string name="password">Password</string>
-    <string name="failure">Check your server and sign-in details</string>
     <string name="notes">Notes</string>
     <string name="search">Search OpenKeep</string>
     <string name="archive">Archive</string>
@@ -15,8 +14,8 @@
     <string name="others">Others</string>
     <string name="settings">Settings</string>
     <string name="grid">Grid view</string>
-    <string name="list">List view</string>
     <string name="create">Create a note</string>
+    <string name="downloading_notes">Downloading notes…</string>
     <string name="empty">Notes you add appear here</string>
     <string name="none">No results</string>
     <string name="text">Text</string>
@@ -28,29 +27,29 @@
     <string name="system_mode">System default</string>
     <string name="light">Light</string>
     <string name="dark">Dark</string>
-    <string name="offline">Offline · changes kept on device</string>
+    <string name="no_connection">No connection.</string>
+    <string name="retry">Retry</string>
     <string name="conflict">Changes pending · check the server</string>
     <string name="expired">Sign in again</string>
     <string name="sync">Sync</string>
     <string name="palette">Background options</string>
     <string name="delete">Delete</string>
     <string name="purge">Delete forever</string>
+    <string name="purge_this">Delete this note forever?</string>
     <string name="restore">Restore</string>
+    <string name="more_items" translatable="false">…</string>
     <string name="copy">Make a copy</string>
     <string name="share">Send</string>
+    <string name="send_note">Send note</string>
     <string name="collab">Collaborators</string>
     <string name="history">Version history</string>
     <string name="cancel">Cancel</string>
     <string name="save">Save</string>
-    <string name="menu">Navigation menu</string>
-    <string name="account">Account</string>
     <string name="templates">Templates</string>
     <string name="untitled">Empty note</string>
     <string name="locked">Locked</string>
     <string name="calendar">Add to calendar</string>
     <string name="remove">Remove</string>
-    <string name="links">Links</string>
-    <string name="shared">Shared</string>
     <string name="accept">Open note</string>
     <string name="extras">OpenKeep extras</string>
     <string name="summary">Summarize</string>
@@ -58,10 +57,8 @@
     <string name="doc_copy">Copy to Google Docs</string>
     <string name="service">This service is unavailable. Check the settings on the web.</string>
     <string name="search_note">Find in note</string>
-    <string name="viewer">View only</string>
     <string name="edit_label">Edit label</string>
     <string name="empty_trash">Empty Trash</string>
-    <string name="empty_confirm">Delete all trashed notes forever?</string>
     <string name="rename">Rename</string>
     <string name="new_window">Open in new window</string>
     <string name="markdown">Copy as Markdown</string>
@@ -87,6 +84,7 @@
     <string name="quick_text">Create text notes by default</string>
     <string name="quick_text_hint">You can always long press to create other note types.</string>
     <string name="edit_labels">Edit</string>
+    <string name="note_color">Note color</string>
     <string-array name="color_names">
         <item>Default</item>
         <item>Coral</item>
@@ -126,12 +124,8 @@
     <string name="search_images">Images</string>
     <string name="search_links">URLs</string>
     <string name="search_clear">Clear search</string>
-    <string name="ascending">Ascending</string>
-    <string name="descending">Descending</string>
     <string name="board_theme">Theme</string>
     <string name="no_matching_notes">No matching notes</string>
-    <string name="compact">Compact</string>
-    <string name="choose_layout">Choose layout</string>
     <string name="help_feedback">Help &amp; feedback</string>
     <string name="help_url" translatable="false">https://github.com/DanielFreitasDev/openkeep#readme</string>
     <string name="things">Things</string>
@@ -144,22 +138,28 @@
     <string name="thing_tv">TV</string>
     <string name="search_more">More</string>
     <string name="search_less">Less</string>
+    <string name="search_expanded">Expanded</string>
+    <string name="search_collapsed">Collapsed</string>
+    <string name="search_within">Search within \"%s\"</string>
+    <plurals name="search_results">
+        <item quantity="one">Showing %d note</item>
+        <item quantity="other">Showing %d notes</item>
+    </plurals>
     <string name="empty_trash_title">Empty Trash?</string>
     <string name="empty_trash_message">All notes in Trash will be permanently deleted.</string>
     <string name="trash_banner_week">Notes in Trash are deleted after 7 days</string>
     <string name="trash_banner_days">Notes in Trash are deleted after %d days</string>
-    <string name="trash_banner_close">Close</string>
     <string name="settings_display">Display options</string>
     <string name="settings_add_bottom">Add new items to bottom</string>
     <string name="settings_move_checked">Move checked items to bottom</string>
     <string name="settings_link_previews">Display rich link previews</string>
+    <string name="settings_compact">Compact cards in single-column view</string>
     <string name="settings_note_creation">Note creation</string>
     <string name="settings_sharing">Sharing</string>
     <string name="settings_enable_sharing">Enable sharing</string>
     <string name="edit_labels_title">Edit labels</string>
     <string name="delete_label_action">Delete label</string>
     <string name="delete_label_message">We’ll delete this label and remove it from all of your notes. Your notes won’t be deleted.</string>
-    <string name="ed_done">Done</string>
     <string name="enter_label_name">Enter label name</string>
     <string name="create_label_named">Create “%s”</string>
     <plurals name="delete_note_title">
@@ -170,6 +170,24 @@
         <item quantity="one">This note will be moved to trash and then deleted forever from all your devices after %d days.</item>
         <item quantity="other">These notes will be moved to trash and then deleted forever from all your devices after %d days.</item>
     </plurals>
+    <plurals name="leave_note_warning">
+        <item quantity="one">This note will no longer be shared with you.</item>
+        <item quantity="other">These notes will no longer be shared with you.</item>
+    </plurals>
+    <plurals name="trash_shared_note_warning">
+        <item quantity="one">Deleted note won’t be visible to anyone that the note was shared with.</item>
+        <item quantity="other">Deleted notes won’t be visible to anyone that the notes were shared with.</item>
+    </plurals>
+    <plurals name="trash_reminders_title">
+        <item quantity="one">Delete note and task reminder?</item>
+        <item quantity="other">Delete notes and task reminders?</item>
+    </plurals>
+    <plurals name="trash_reminders_message">
+        <item quantity="one">There is a reminder saved in OpenKeep attached to this note.</item>
+        <item quantity="other">There are reminders saved in OpenKeep attached to these notes.</item>
+    </plurals>
+    <string name="delete_both">Delete both</string>
+    <string name="delete_note_only">Delete note only</string>
     <string name="new_image_note">New image note</string>
     <string name="new_drawing_note">New drawing note</string>
     <string name="new_audio_note">New audio note</string>
@@ -214,8 +232,69 @@
         <item quantity="other">Notes restored</item>
     </plurals>
     <string name="empty_note_discarded">Empty note discarded</string>
+    <!-- The board: menus, headings, and what a card says aloud. Verbatim from Keep 5.26. -->
+    <string name="board_search">Search</string>
+    <string name="board_add_reminder">Add reminder</string>
+    <string name="board_color">Change color</string>
+    <string name="board_add_label">Add label</string>
+    <string name="board_change_labels">Change labels</string>
+    <string name="sort_by">Sort by</string>
+    <string name="sort_choices">Browse view sort options</string>
+    <string name="created_up">Date created in ascending order</string>
+    <string name="created_down">Date created in descending order</string>
+    <string name="edited_up">Date modified in ascending order</string>
+    <string name="edited_down">Date modified in descending order</string>
+    <string name="rename_label">Rename label</string>
+    <string name="delete_label_title">Delete label?</string>
+    <plurals name="purge_ask">
+        <item quantity="one">Delete note forever?</item>
+        <item quantity="other">Delete notes forever?</item>
+    </plurals>
+    <plurals name="section_pinned">
+        <item quantity="one">Pinned section. %d note</item>
+        <item quantity="other">Pinned section. %d notes</item>
+    </plurals>
+    <plurals name="section_others">
+        <item quantity="one">Other section. %d note</item>
+        <item quantity="other">Other section. %d notes</item>
+    </plurals>
+    <plurals name="section_archived">
+        <item quantity="one">Archived section. %d note</item>
+        <item quantity="other">Archived section. %d notes</item>
+    </plurals>
+    <string name="card_pinned">Pinned note</string>
+    <string name="card_text">Text note</string>
+    <string name="card_list">List note</string>
+    <string name="card_audio">Contains audio</string>
+    <string name="card_photo">Contains photo</string>
+    <string name="card_checked">Checked</string>
+    <string name="card_unchecked">Not Checked</string>
+    <string name="card_reminder">Reminder: %s</string>
+    <string name="card_recurring">Recurring reminder: %s</string>
+    <string name="reminder_done">Completed reminder: %s</string>
+    <string name="recurring_done">Completed recurring reminder: %s</string>
+    <string name="label_named">Label %s</string>
+    <string name="shared_with">Shared with %s</string>
+    <string name="card_shared">Note shared with %s</string>
+    <string name="card_label">Labeled %s</string>
+    <string name="card_color">Background Color %s</string>
+    <string name="card_select_or_drag">select or drag</string>
+    <string name="card_select">select</string>
+    <string name="card_toggle">toggle selection</string>
+    <string name="day_time">%1$s, %2$s</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="today">Today</string>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="navigate_up">Navigate up</string>
+    <string name="choose_theme">Choose theme</string>
+    <string name="theme_help">To change the theme of your OpenKeep widget and notifications, manage your Android <a href="https://support.google.com/android/answer/9730472">screen and display settings</a>.</string>
+    <string name="settings_by_title">Sort notes by title</string>
+    <string name="label_limit">Label limit reached. Delete an existing label to add a new one.</string>
     <string name="label_blank">Enter a label name</string>
     <string name="label_long">Enter a shorter label name</string>
-    <string name="label_slash">Label names can’t contain “/”</string>
     <string name="label_exists">Label already exists</string>
+    <string name="label_slash">Label names can’t contain “/”</string>
+    <string name="label_on_some">Partially checked checkbox</string>
+    <string name="label_check">check</string>
+    <string name="label_uncheck">uncheck</string>
 </resources>

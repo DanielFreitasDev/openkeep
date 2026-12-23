@@ -1,53 +1,40 @@
 package dev.openkeep.android
 
-import androidx.compose.foundation.*
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.*
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.*
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.*
-import androidx.compose.ui.res.*
-import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.*
-import androidx.compose.ui.unit.dp
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
+import java.text.Normalizer
+import java.util.Collections
+import java.util.WeakHashMap
 import org.json.JSONObject
 
-private data class NoteType(val name: Int, val icon: ImageVector)
+/** How a kind of note shows on its search tile. */
+internal class NoteType(@param:StringRes val name: Int, @param:DrawableRes val icon: Int)
 
-/** Keep's Things tiles, in Keep's order (alphabetical by id). */
-private val thingNames = linkedMapOf(
-    "BOOKS" to (R.string.thing_books to KeepIcons.book),
-    "FOOD" to (R.string.thing_food to KeepIcons.restaurant),
-    "MOVIES" to (R.string.thing_movies to KeepIcons.theaters),
-    "MUSIC" to (R.string.thing_music to KeepIcons.headset),
-    "PLACES" to (R.string.thing_places to KeepIcons.locationOn),
-    "TRAVEL" to (R.string.thing_travel to KeepIcons.flight),
-    "TV" to (R.string.thing_tv to KeepIcons.tv),
-)
+/** Keep's note types, in the order of its tiles. */
+internal val noteTypes =
+    linkedMapOf(
+        "is:reminder" to NoteType(R.string.reminders, R.drawable.board_notifications),
+        "is:list" to NoteType(R.string.search_lists, R.drawable.board_list),
+        "has:image" to NoteType(R.string.search_images, R.drawable.board_image),
+        "has:audio" to NoteType(R.string.search_audio, R.drawable.board_voice),
+        "has:drawing" to NoteType(R.string.search_drawings, R.drawable.board_drawing),
+        "has:link" to NoteType(R.string.search_links, R.drawable.board_link),
+    )
 
-private val categories = linkedMapOf(
-    "is:reminder" to NoteType(R.string.reminders, KeepIcons.notifications),
-    "is:list" to NoteType(R.string.search_lists, KeepIcons.checkBox),
-    "has:image" to NoteType(R.string.search_images, KeepIcons.image),
-    "has:audio" to NoteType(R.string.search_audio, KeepIcons.audio),
-    "has:drawing" to NoteType(R.string.search_drawings, KeepIcons.brush),
-    "has:link" to NoteType(R.string.search_links, KeepIcons.link),
-    "is:shared" to NoteType(R.string.shared, KeepIcons.group),
-)
+/** Keep's Things, in Keep's order (alphabetical by id). */
+internal val thingTypes =
+    linkedMapOf(
+        "BOOKS" to NoteType(R.string.thing_books, R.drawable.board_book),
+        "FOOD" to NoteType(R.string.thing_food, R.drawable.board_food),
+        "MOVIES" to NoteType(R.string.thing_movies, R.drawable.board_movie),
+        "MUSIC" to NoteType(R.string.thing_music, R.drawable.board_music),
+        "PLACES" to NoteType(R.string.thing_places, R.drawable.board_place),
+        "TRAVEL" to NoteType(R.string.thing_travel, R.drawable.board_flight),
+        "TV" to NoteType(R.string.thing_tv, R.drawable.board_tv),
+    )
 
 internal fun JSONObject.hasFilter(filter: String): Boolean {
     val value = filter.substringAfter(':')
@@ -55,191 +42,87 @@ internal fun JSONObject.hasFilter(filter: String): Boolean {
         filter == "is:reminder" -> !isNull("reminder")
         filter == "is:list" -> optString("type") == "list"
         filter == "has:link" -> optBoolean("hasLinks")
-        filter == "is:shared" -> rows("collaborators").size > 1
         filter.startsWith("color:") -> optString("color") == value
         filter.startsWith("has:") -> rows("attachments").any { it.optString("kind") == value }
         filter.startsWith("label:") -> value in ids()
         filter.startsWith("person:") -> rows("collaborators").any { it.optString("email") == value }
-        filter.startsWith("thing:") -> value in Things.classify(this)
+        filter.startsWith("thing:") -> value in things()
         else -> false
     }
 }
 
+/** Every word of [query] has to begin a word of the note. Quotes hold a phrase together. */
 internal fun JSONObject.matchesQuery(query: String, labels: Map<String, String>): Boolean {
-    if (query.isBlank()) return true
-    val text = buildString {
-        appendLine(optString("title"))
-        appendLine(plain())
-        ids().forEach { appendLine(labels[it].orEmpty()) }
-        rows("items").forEach { appendLine(it.optString("text")) }
-        rows("attachments").forEach { appendLine(it.optString("text", "")) }
-    }
-    return query.trim().split(" ").all {
-        if (it in categories || it.startsWith("color:") || it.startsWith("has:") || it.startsWith("thing:")) hasFilter(it)
-        else text.contains(it, ignoreCase = true)
-    }
+    val phrases = quoted.findAll(query).map { it.groupValues[1] }.toList()
+    val words = query.replace(quoted, " ").replace('"', ' ').split(' ').filter { it.isNotEmpty() }
+    val (operators, terms) = words.partition { it in noteTypes || operator.containsMatchIn(it) }
+    if (!operators.all(::hasFilter)) return false
+    if (terms.isEmpty() && phrases.isEmpty()) return true
+    val tags = ids().joinToString(" ") { labels[it].orEmpty() }
+    val text = searchText.getOrPut(this) { ownWords().folded() } + tags.folded()
+    return (terms + phrases).all { term -> term.folded().let { it.isEmpty() || it in text } }
 }
 
+private val quoted = Regex("\"(.*?)\"")
+private val operator = Regex("^(color|has|thing):.")
+
+/**
+ * What each note says, ready to be searched. Notes are never changed in place, so the text stays
+ * right for as long as the note is around.
+ */
+private val searchText = WeakHashMap<JSONObject, String>()
+
+/** What each note is about, which takes far longer to find out than to look up. */
+private val thingsOf = Collections.synchronizedMap(WeakHashMap<JSONObject, Set<String>>())
+
+internal fun JSONObject.things() = thingsOf.getOrPut(this) { Things.classify(this) }
+
+private fun JSONObject.ownWords() =
+    (listOf(optString("title"), plain()) +
+            rows("items").map { it.optString("text") } +
+            rows("attachments").map { if (it.isNull("text")) "" else it.optString("text") } +
+            rows("collaborators").flatMap { listOf(it.optString("name"), it.optString("email")) })
+        .joinToString(" ")
+
+/** The words of a text without accents or capitals, each after a space. */
+internal fun String.folded() =
+    Normalizer.normalize(this, Normalizer.Form.NFD)
+        .replace(marks, "")
+        .lowercase()
+        .split(separators)
+        .filter { it.isNotEmpty() }
+        .joinToString("") { " $it" }
+
+private val marks = Regex("\\p{Mn}+")
+private val separators = Regex("[^\\p{L}\\p{N}]+")
+
+/** What the search field says while [filter] narrows the search. */
 @Composable
-internal fun SearchHeader(
-    query: String, change: (String) -> Unit,
-    filter:String, clearFilter: () -> Unit,
-    labels: Map<String,String>, back: () -> Unit,
-) {
-    val theme = MaterialTheme.colorScheme
-    val keyboard = LocalSoftwareKeyboardController.current
-    val focus = remember { FocusRequester() }
-    val hint = stringResource(R.string.search)
-    // The reference: a 64 dp bar on the page color, a 56 dp back button, 16 sp query text
-    // and a hairline divider under it.
-    Column(Modifier.fillMaxWidth().background(theme.surfaceContainer)) {
-        Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(56.dp, 64.dp).clickable(role = Role.Button, onClick = back),
-                contentAlignment = Alignment.Center) {
-                Icon(KeepIcons.arrowBack, stringResource(R.string.a11y_navigate_up), tint = theme.onSurfaceVariant)
-            }
-            BasicTextField(
-                query, change,
-                Modifier.weight(1f).focusRequester(focus),
-                singleLine = true,
-                textStyle = KeepType.search.copy(color = theme.onSurface),
-                cursorBrush = SolidColor(theme.primary),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
-                decorationBox = { input ->
-                    Box {
-                        if (query.isEmpty()) Text(hint, color = theme.onSurfaceVariant, style = KeepType.search,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        input()
+internal fun filterHint(
+    filter: String,
+    labels: Map<String, String>,
+    notes: List<JSONObject>,
+): String {
+    noteTypes[filter]?.let {
+        return stringResource(it.name)
+    }
+    val value = filter.substringAfter(':')
+    val name =
+        when (filter.substringBefore(':')) {
+            "color" ->
+                stringArrayResource(R.array.color_names)[colors.indexOf(value).coerceAtLeast(0)]
+            "label" -> labels[value]
+            "thing" -> thingTypes[value]?.let { stringResource(it.name) }
+            else ->
+                notes
+                    .firstNotNullOfOrNull { note ->
+                        note.rows("collaborators").firstOrNull { it.optString("email") == value }
                     }
-                },
-            )
-            if (query.isNotEmpty()) Action(KeepIcons.close, R.string.search_clear) { change("") }
+                    ?.firstName()
         }
-        HorizontalDivider(thickness = with(LocalDensity.current) { 1.dp.roundToPx().toDp() },
-            color = theme.outlineVariant)
-    }
-    if (filter.isNotEmpty()) {
-        val value = filter.substringAfter(':')
-        val label = when {
-            filter in categories -> stringResource(categories.getValue(filter).name)
-            filter.startsWith("color:") -> stringArrayResource(R.array.color_names)[colors.indexOf(value)]
-            filter.startsWith("label:") -> labels[value].orEmpty()
-            filter.startsWith("thing:") -> thingNames[value]?.let { stringResource(it.first) } ?: value
-            else -> value
-        }
-        InputChip(
-            selected = true,
-            onClick = clearFilter,
-            label = { Text(label, maxLines=1, overflow=TextOverflow.Ellipsis) },
-            trailingIcon = { Icon(Icons.Outlined.Close, stringResource(R.string.search_clear), Modifier.size(18.dp)) },
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-    }
-    LaunchedEffect(Unit) { if (filter.isEmpty()) focus.requestFocus() }
+    return stringResource(R.string.search_within, name ?: value)
 }
 
-@Composable
-internal fun SearchCategories(
-    account: Account, notes: List<JSONObject>, labels: List<JSONObject>, select: (String) -> Unit,
-) {
-    val keyboard = LocalSoftwareKeyboardController.current
-    val theme = MaterialTheme.colorScheme
-    fun pick(filter: String) {
-        keyboard?.hide()
-        select(filter)
-    }
-    // Measured on the reference: 48 dp section headings (14 sp medium, 18 dp inset) and a
-    // four-column grid 8 dp from the edges, each cell 88 dp wide with a 72 x 56 dp
-    // secondaryContainer pill and a 12 sp medium label.
-    @Composable
-    fun group(title: Int, more: (@Composable () -> Unit)? = null, tiles: List<@Composable () -> Unit>) {
-        Row(Modifier.fillMaxWidth().height(48.dp).padding(start = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(title), Modifier.weight(1f).semantics { heading() },
-                style = keepStyle(14f, 500), color = theme.onSurface)
-            more?.invoke()
-        }
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-            val gap = ((maxWidth - 88.dp * 4) / 3).coerceAtLeast(0.dp)
-            Column {
-                tiles.chunked(4).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) { row.forEach { it() } }
-                }
-            }
-        }
-    }
-    @Composable
-    fun tile(label: String, key: String, icon: ImageVector? = null, color: Color? = null, caption: Boolean = true) {
-        Column(
-            Modifier.width(88.dp).height(93.dp)
-                .semantics(mergeDescendants = true) { if (!caption) contentDescription = label }
-                .clickable(role = Role.Button) { pick(key) }
-                .padding(top = if (caption) 2.dp else 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Box(
-                Modifier.size(72.dp, 56.dp).background(color ?: theme.secondaryContainer, CircleShape)
-                    .then(if (color != null) Modifier.border(1.dp, theme.outline, CircleShape) else Modifier),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (icon != null) Icon(icon, null, tint = if (color != null) theme.primary else theme.onSecondaryContainer)
-                else if (color == null)
-                    Text(label.take(1).uppercase(), style = keepStyle(22f), color = theme.onSecondaryContainer)
-            }
-            if (caption) Text(label, Modifier.padding(top = 8.dp), maxLines = 1,
-                overflow = TextOverflow.Ellipsis, style = keepStyle(12f, 500), color = theme.onSurface,
-                textAlign = TextAlign.Center)
-        }
-    }
-    val people = remember(notes, account) {
-        notes.flatMap { it.rows("collaborators") }.map { it.optString("email") }
-            .filter { it.isNotBlank() && it!=account.email }.distinct()
-    }
-    val usedColors = remember(notes) { notes.map { it.optString("color") }.toSet() }
-    val present = remember(notes) {
-        categories.keys.filter { key -> notes.any { it.hasFilter(key) } }.toSet()
-    }
-    val usedLabels = remember(notes, labels) {
-        labels.filter { label -> notes.any { label.id in it.ids() } }
-    }
-    Column(Modifier.background(theme.surfaceContainer).fillMaxSize()
-        .verticalScroll(rememberScrollState()).padding(top = 10.dp, bottom = 24.dp)) {
-        if (present.isNotEmpty()) group(R.string.types, tiles = categories.filterKeys { it in present }
-            .map { (key, type) -> @Composable { tile(stringResource(type.name), key, type.icon) } })
-        if (usedLabels.isNotEmpty()) group(R.string.labels, tiles = usedLabels.map {
-            @Composable { tile(it.getString("name"), "label:" + it.id, KeepIcons.label) } })
-        if (people.isNotEmpty()) group(R.string.people, tiles = people.map { @Composable { tile(it, "person:$it") } })
-        val things = remember(notes) {
-            val found = notes.flatMap { Things.classify(it) }.toSet()
-            thingNames.keys.filter { it in found }
-        }
-        if (things.isNotEmpty()) {
-            var all by rememberSaveable { mutableStateOf(false) }
-            val shown = if (all) things else things.take(4)
-            group(R.string.things,
-                more = if (things.size > 4) ({
-                    TextButton({ all = !all }) {
-                        Text(stringResource(if (all) R.string.search_less else R.string.search_more),
-                            style = keepStyle(14f, 500), color = theme.primary)
-                    }
-                }) else null,
-                tiles = shown.map { key ->
-                    val (name, icon) = thingNames.getValue(key)
-                    val thing: @Composable () -> Unit = { tile(stringResource(name), "thing:$key", icon) }
-                    thing
-                })
-        }
-        if (usedColors.isNotEmpty()) {
-            val names = stringArrayResource(R.array.color_names)
-            val swatches = colors.withIndex().filter { it.value in usedColors }.map { (index, color) ->
-                val swatch: @Composable () -> Unit = {
-                    tile(stringResource(R.string.color_swatch, names[index]), "color:$color",
-                        if (index == 0) KeepIcons.formatColorReset else null,
-                        color = if (index == 0) theme.surface else noteColor(obj("color" to color)), caption = false)
-                }
-                swatch
-            }
-            group(R.string.colors, tiles = swatches)
-        }
-    }
-}
+/** What a tile calls a person: the first name, or the address of somebody without a name. */
+internal fun JSONObject.firstName() =
+    optString("name").ifBlank { optString("email") }.substringBefore(' ')

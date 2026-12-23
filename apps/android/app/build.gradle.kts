@@ -44,6 +44,15 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     // Keep's sheets are Material Components BottomSheetDialogs: same window motion, dim and drag.
     implementation("com.google.android.material:material:1.14.0")
+    // Keep's board is built on these views. Using them gives the app its scrolling, drags and
+    // list animations instead of a copy of them.
+    implementation("androidx.fragment:fragment:1.8.9")
+    implementation("androidx.recyclerview:recyclerview:1.4.0")
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.2.0")
+    implementation("androidx.drawerlayout:drawerlayout:1.2.0")
+    implementation("androidx.constraintlayout:constraintlayout:2.2.1")
+    implementation("androidx.coordinatorlayout:coordinatorlayout:1.3.0")
+    implementation("com.google.android.flexbox:flexbox:3.0.0")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.1")
     implementation("androidx.work:work-runtime-ktx:2.10.2")

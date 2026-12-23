@@ -1,0 +1,56 @@
+<!-- Keep's "Edit labels" and its label picker, which has a field in place of the title. -->
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurface"
+    android:clickable="true"
+    android:focusable="false">
+
+    <com.google.android.material.appbar.AppBarLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fitsSystemWindows="true"
+        android:touchscreenBlocksFocus="false"
+        app:liftOnScroll="true">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/labels_toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:keyboardNavigationCluster="true"
+            android:touchscreenBlocksFocus="false"
+            app:layout_scrollEffect="compress"
+            app:layout_scrollFlags="scroll|enterAlways|snap"
+            app:navigationContentDescription="@string/ed_back"
+            app:navigationIcon="@drawable/board_arrow_back"
+            app:navigationIconTint="?attr/colorOnSurfaceVariant">
+
+            <androidx.appcompat.widget.AppCompatEditText
+                android:id="@+id/labels_query"
+                android:layout_width="match_parent"
+                android:layout_height="?attr/actionBarSize"
+                android:layout_gravity="center_vertical"
+                android:layout_marginStart="4dp"
+                android:background="@null"
+                android:gravity="center_vertical"
+                android:hint="@string/enter_label_name"
+                android:imeOptions="actionDone|flagNoExtractUi"
+                android:importantForAutofill="no"
+                android:inputType="textCapWords|textNoSuggestions"
+                android:longClickable="false"
+                android:paddingStart="12dp"
+                android:paddingEnd="16dp"
+                android:singleLine="true"
+                android:visibility="gone" />
+        </com.google.android.material.appbar.MaterialToolbar>
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/labels_list"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:keyboardNavigationCluster="true"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior" />
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

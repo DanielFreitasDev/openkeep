@@ -35,10 +35,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -371,13 +369,13 @@ internal fun EditorMedia(
             }
             finish()
         }
-        KeepAlertDialog(
-            onDismissRequest = { finish() },
-            title = { Text(stringResource(R.string.ed_record)) },
-            text = { Text("%02d:%02d".format(seconds / 60, seconds % 60)) },
-            confirmButton = {
-                DialogButton(onClick = { finish() }) { Text(stringResource(R.string.ed_stop)) }
-            },
+        KeepDialog(
+            title = stringResource(R.string.ed_record),
+            message = "%02d:%02d".format(seconds / 60, seconds % 60),
+            confirm = stringResource(R.string.ed_stop),
+            act = {},
+            decline = null,
+            close = ::finish,
         )
     }
     fun open(choice: String) {
@@ -552,28 +550,19 @@ internal fun EditorMedia(
         }
     }
     remove?.let { target ->
-        KeepAlertDialog(
-            onDismissRequest = { remove = null },
-            title = { Text(stringResource(R.string.ed_delete_attachment)) },
-            confirmButton = {
-                DialogButton(
-                    onClick = {
-                        remove = null
-                        if (target == playback.id) playback.release()
-                        run {
-                            withContext(Dispatchers.IO) {
-                                account.request("DELETE", "/api/attachments/$target")
-                            }
-                            viewer = null
-                        }
+        KeepDialog(
+            title = stringResource(R.string.ed_delete_attachment),
+            confirm = stringResource(R.string.ed_remove),
+            act = {
+                if (target == playback.id) playback.release()
+                run {
+                    withContext(Dispatchers.IO) {
+                        account.request("DELETE", "/api/attachments/$target")
                     }
-                ) {
-                    Text(stringResource(R.string.ed_remove))
+                    viewer = null
                 }
             },
-            dismissButton = {
-                DialogButton(onClick = { remove = null }) { Text(stringResource(R.string.ed_cancel)) }
-            },
+            close = { remove = null },
         )
     }
     viewer?.takeIf { it in imageIds }?.let { selected ->
@@ -608,18 +597,14 @@ internal fun EditorMedia(
             },
             { item ->
                 run {
-                    val copy = withContext(Dispatchers.IO) {
-                        val dir = File(context.cacheDir, "shared-images").apply { mkdirs() }
-                        dir.listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - 86400000L }
-                            ?.forEach { it.delete() }
-                        val type = item.getString("mime")
-                        val extension = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(type)
-                        account.file(item.id).copyTo(File.createTempFile("image-", "." + (extension ?: "img"), dir), true)
-                    }
+                    val copy =
+                        withContext(Dispatchers.IO) {
+                            sharedCopy(context, account.file(item.id), item.getString("mime"))
+                        }
                     context.startActivity(Intent.createChooser(
                         Intent(Intent.ACTION_SEND)
                             .setType(item.getString("mime"))
-                            .putExtra(Intent.EXTRA_STREAM, shareUri(copy))
+                            .putExtra(Intent.EXTRA_STREAM, copy)
                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
                 }
             },

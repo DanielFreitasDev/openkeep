@@ -46,7 +46,8 @@ private class Mark(val tag: String) : MetricAffectingSpan() {
 
 private val headings = (1..6).map { "h$it" }
 
-internal fun decodeBody(html: String): SpannableStringBuilder {
+/** Reads a body into text whose marks are the spans [style] gives for their tags. */
+internal fun decodeBody(html: String, style: (String) -> Any? = ::Mark): SpannableStringBuilder {
     val out = SpannableStringBuilder()
     fun read(node: Node) {
         if (node is TextNode) {
@@ -62,9 +63,8 @@ internal fun decodeBody(html: String): SpannableStringBuilder {
         val tag = if (name == "a") "a href=\"${escape(node.attr("href"))}\"" else name
         val start = out.length
         node.childNodes().forEach(::read)
-        if (name != "p" && out.length > start) {
-            out.setSpan(Mark(tag), start, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
+        if (name != "p" && out.length > start)
+            style(tag)?.let { out.setSpan(it, start, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
     }
     Jsoup.parseBodyFragment(html).body().childNodes().forEachIndexed { i, node ->
         if (i > 0 && node is Element && (node.tagName() == "p" || node.tagName() in headings))
@@ -117,7 +117,7 @@ internal fun encodeBody(text: Editable) = buildString {
 
 // The activity uses a platform theme, not AppCompat's, so the editor stays a platform EditText;
 // AppCompat only arrived as a dependency of the Material Components sheet.
-@android.annotation.SuppressLint("AppCompatCustomView")
+@android.annotation.SuppressLint("AppCompatCustomView", "ViewConstructor")
 internal class EditorField(context: Context, val rich: Boolean) : EditText(context) {
     var activeStyles by mutableStateOf(emptySet<String>())
         private set
@@ -310,7 +310,6 @@ internal fun EditField(
             field.isEnabled = enabled
             field.paint.isStrikeThruText = checked
             field.setTextColor(ink.copy(alpha = if (checked) .38f else 1f).toArgb())
-            field.setHintTextColor(ink.copy(alpha = .65f).toArgb())
             field.setLinkTextColor(ink.toArgb())
             if (field.latest != value) {
                 val pos = field.selectionStart

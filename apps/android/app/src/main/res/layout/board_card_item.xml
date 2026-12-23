@@ -1,0 +1,32 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:baselineAligned="true"
+    android:orientation="horizontal">
+
+    <Space
+        android:id="@+id/card_item_indent"
+        android:layout_width="0dp"
+        android:layout_height="match_parent" />
+
+    <ImageView
+        android:id="@+id/card_item_box"
+        android:layout_width="11sp"
+        android:layout_height="11sp"
+        android:layout_marginEnd="4sp"
+        android:baselineAlignBottom="true"
+        android:importantForAccessibility="no"
+        android:src="@drawable/board_checkbox"
+        app:tint="?attr/colorOnSurface" />
+
+    <TextView
+        android:id="@+id/card_item_text"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:breakStrategy="simple"
+        android:ellipsize="end"
+        android:maxLines="3"
+        android:textColor="?attr/colorOnSurface" />
+</LinearLayout>

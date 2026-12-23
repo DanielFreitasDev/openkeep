@@ -100,19 +100,4 @@ class MotionTest {
         assertEquals(1 - .1f * .8949f, held.scale, .0005f)
         assertEquals(1080 * held.scale, held.bounds(screen.size).width, .01f)
     }
-
-    @Test
-    fun thingsLetGoSettleLikeViewDragHelper() {
-        // Keep's drawer: 840 px wide in a 1080 px window; opened from a standstill it takes 512 ms.
-        fun drawer(delta: Float, velocity: Float) =
-            settleMillis(delta, velocity, 1080f, 840f, 1050f, 21000f)
-        assertEquals(512, drawer(840f, 0f))
-        assertEquals(384, drawer(-420f, 0f))
-        assertEquals("a slow drag counts as standing still", 384, drawer(420f, 1000f))
-        assertEquals("never slower than this", 600, drawer(840f, 1100f))
-        assertEquals("a fling goes by its speed", 4 * 102, drawer(420f, 5000f))
-        assertEquals(0, drawer(0f, 5000f))
-        assertEquals(0f, Settle.transform(0f), 0f)
-        assertEquals(.96875f, Settle.transform(.5f), .0001f)
-    }
 }
