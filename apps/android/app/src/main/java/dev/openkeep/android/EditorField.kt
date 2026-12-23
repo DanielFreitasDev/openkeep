@@ -233,14 +233,7 @@ internal fun EditField(
                 val size = if (title) 24f else 16f
                 val pixels = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, resources.displayMetrics)
                 setTextSize(TypedValue.COMPLEX_UNIT_PX, pixels.roundToInt().toFloat())
-                val provided =
-                    KeepFonts.typefaces[if (title) "Google Sans/400" else "Google Sans Text/400"]
-                if (provided != null) typeface = provided
-                else {
-                    typeface = resources.getFont(R.font.google_sans)
-                    fontVariationSettings =
-                        if (title) "'opsz' 18, 'wght' 400" else "'opsz' 17, 'wght' 400"
-                }
+                typeface = KeepFonts.face(context, 400, display = title)
                 letterSpacing = 0f
                 fontFeatureSettings = "calt off"
                 if (item) setLineSpacing(0f, 1.1f)

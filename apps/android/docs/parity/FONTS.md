@@ -58,6 +58,26 @@ Styles outside this path also name `sans-serif` and `sans-serif-medium`.
 Their concrete system fonts depend on the device. No Roboto binary is
 bundled in these four APKs.
 
+## The bundled fallback
+
+Devices without the provider draw with the open-source Google Sans in
+`app/src/main/res/font/google_sans.ttf` (SIL OFL 1.1, no reserved font name).
+It has the provider's ascent and descent (966 and −286 per 1,000), but its
+bounding box also has room for scripts with much taller letters: 1461 and
+−989, where the provider's regular weight has 1105 and −381. A `TextView`
+adds that room above its first line and below its last, so `yMax` and `yMin`
+in the bundled file's `head` table carry the provider's numbers. Repeat that
+after replacing the file:
+
+```python
+from fontTools.ttLib import TTFont
+
+path = "app/src/main/res/font/google_sans.ttf"
+font = TTFont(path, recalcBBoxes=False, recalcTimestamp=False)
+font["head"].yMax, font["head"].yMin = 1105, -381
+font.save(path)
+```
+
 ## Runtime findings (V3)
 
 The provider delivered `Google_Sans_Text-400/500/700` and `Google_Sans-400` to the reference
