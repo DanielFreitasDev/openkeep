@@ -456,8 +456,7 @@ internal class LabelPicker(
     }
 
     private fun finish(): Boolean {
-        if (offer() == R.string.create_label_named) add()
-        else toggle(twin() ?: return false)
+        if (offer() == R.string.create_label_named) add() else toggle(twin() ?: return false)
         return true
     }
 

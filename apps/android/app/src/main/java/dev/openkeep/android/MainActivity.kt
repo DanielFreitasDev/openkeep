@@ -49,7 +49,8 @@ class MainActivity : FragmentActivity() {
         // The launch screen stays until there is something to show in its place.
         var waiting = true
         val content = findViewById<android.view.View>(android.R.id.content)
-        // A window that lives through recreate() goes back to fitting the content between the system
+        // A window that lives through recreate() goes back to fitting the content between the
+        // system
         // bars, and Android 15 ignores the call that forbids it. This flag still does.
         @Suppress("DEPRECATION")
         content.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
@@ -308,7 +309,8 @@ private fun Workspace(
                 else it.cloneNote().put("labelIds", JSONArray(it.ids() - gone))
             }
     }
-    val outbound = rememberLauncherForActivityResult(StartActivityForResult()) { selected = emptySet() }
+    val outbound =
+        rememberLauncherForActivityResult(StartActivityForResult()) { selected = emptySet() }
     fun send(note: JSONObject) {
         scope.launch {
             val chooser = withContext(Dispatchers.IO) { account.sending(c, note) }

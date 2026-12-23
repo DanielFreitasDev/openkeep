@@ -49,7 +49,9 @@ internal data class Repeat(
                 if (until != null) add("UNTIL=${until.format(compact)}T235959Z")
                 if (times > 0) add("COUNT=$times")
                 if (days.isNotEmpty())
-                    add("BYDAY=" + inOrder().joinToString(",") { "${week ?: ""}${it.name.take(2)}" })
+                    add(
+                        "BYDAY=" + inOrder().joinToString(",") { "${week ?: ""}${it.name.take(2)}" }
+                    )
                 if (monthDay != null) add("BYMONTHDAY=$monthDay")
             }
             .joinToString(";")
@@ -117,7 +119,11 @@ internal data class Repeat(
 
         private fun read(rule: String): Repeat? {
             val parts =
-                rule.uppercase().removePrefix("RRULE:").split(';').filter(String::isNotBlank)
+                rule
+                    .uppercase()
+                    .removePrefix("RRULE:")
+                    .split(';')
+                    .filter(String::isNotBlank)
                     .associate { it.substringBefore('=').trim() to it.substringAfter('=').trim() }
             if (!known.containsAll(parts.keys)) return null
             val cycle = Cycle.valueOf(parts.getValue("FREQ"))

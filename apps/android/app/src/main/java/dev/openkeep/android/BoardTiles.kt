@@ -37,7 +37,11 @@ private class TileGroup(@param:StringRes val title: Int, var open: Boolean = fal
 }
 
 /** What stands at one position of the list: a heading, a tile or, without either, a gap. */
-private class TilePlace(val group: TileGroup, val tile: SearchTile? = null, val head: Boolean = false)
+private class TilePlace(
+    val group: TileGroup,
+    val tile: SearchTile? = null,
+    val head: Boolean = false,
+)
 
 /**
  * What the search offers while nothing is typed: tiles for all that the notes hold. Keep lays them
@@ -136,7 +140,10 @@ internal class BoardTiles(
         }
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, @LayoutRes type: Int): RecyclerView.ViewHolder {
+    override fun onCreateViewHolder(
+        parent: ViewGroup,
+        @LayoutRes type: Int,
+    ): RecyclerView.ViewHolder {
         val view = LayoutInflater.from(context).inflate(type, parent, false)
         when (type) {
             R.layout.board_tile_title -> {
@@ -185,7 +192,8 @@ internal class BoardTiles(
             places = groups.flatMap { places(it) }
             if (more == 0) return@setOnClickListener
             val from = holder.bindingAdapterPosition + few
-            if (group.open) notifyItemRangeInserted(from, more) else notifyItemRangeRemoved(from, more)
+            if (group.open) notifyItemRangeInserted(from, more)
+            else notifyItemRangeRemoved(from, more)
         }
     }
 
@@ -240,7 +248,8 @@ private fun BoardContext.searchTiles(
             .map { person ->
                 SearchTile("person:" + person.optString("email"), person.firstName())
             },
-        colors.withIndex()
+        colors
+            .withIndex()
             .filter { it.value in tints }
             .map { (index, color) ->
                 SearchTile(

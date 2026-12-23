@@ -1,15 +1,5 @@
 package dev.openkeep.android
 
-import androidx.compose.runtime.derivedStateOf
-import kotlinx.coroutines.launch
-import androidx.compose.ui.composed
-import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.layout.layout
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.runtime.mutableStateListOf
 import android.net.Uri
 import android.text.Html
 import android.text.SpannableStringBuilder
@@ -17,28 +7,36 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -46,10 +44,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import java.util.UUID
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -330,10 +330,7 @@ internal fun Editor(
                 label = "Editor app bar",
             )
         CompositionLocalProvider(LocalToolColor provides editorButtonColor(n)) {
-            Surface(
-                color = noteColor(n),
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            ) {
+            Surface(color = noteColor(n), contentColor = MaterialTheme.colorScheme.onSurface) {
                 Box(Modifier.fillMaxSize()) {
                     Background(n)
                     // Keep's editor takes the keyboard's final height at once; it does not follow
@@ -370,7 +367,8 @@ internal fun Editor(
                                     HeaderAction(KeepIcons.personAdd, R.string.ed_collaborator) {
                                         openMenu("collab")
                                     }
-                                else HeaderAction(KeepIcons.addAlert, R.string.ed_reminder, reminder)
+                                else
+                                    HeaderAction(KeepIcons.addAlert, R.string.ed_reminder, reminder)
                                 HeaderAction(
                                     if (archived) KeepIcons.unarchive else KeepIcons.archive,
                                     if (archived) R.string.ed_unarchive else R.string.ed_archive,
@@ -479,9 +477,11 @@ internal fun Editor(
                         Row(
                             Modifier.fillMaxWidth()
                                 .windowInsetsPadding(
-                                    WindowInsets.systemBars.union(WindowInsets.displayCutout).only(
-                                        WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
-                                    )
+                                    WindowInsets.systemBars
+                                        .union(WindowInsets.displayCutout)
+                                        .only(
+                                            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+                                        )
                                 )
                                 .height(72.dp)
                                 .padding(horizontal = 16.dp),
@@ -493,10 +493,16 @@ internal fun Editor(
                                 ToolAction(KeepIcons.addBox, R.string.ed_add, canEdit) {
                                     add = true
                                 }
-                                ToolAction(KeepIcons.palette, R.string.ed_color, available, action = palette)
+                                ToolAction(
+                                    KeepIcons.palette,
+                                    R.string.ed_color,
+                                    available,
+                                    action = palette,
+                                )
                                 ToolAction(
                                     KeepIcons.textFormat,
-                                    if (format) R.string.a11y_hide_formatting else R.string.a11y_show_formatting,
+                                    if (format) R.string.a11y_hide_formatting
+                                    else R.string.a11y_show_formatting,
                                     canEdit && draft.active?.rich == true,
                                 ) {
                                     format = true
@@ -519,7 +525,13 @@ internal fun Editor(
                                         draft.step(false)
                                     }
                                 }
-                                ToolAction(KeepIcons.moreVert, R.string.a11y_action, true, ToolShape.More, action = more)
+                                ToolAction(
+                                    KeepIcons.moreVert,
+                                    R.string.a11y_action,
+                                    true,
+                                    ToolShape.More,
+                                    action = more,
+                                )
                             }
                         }
                     }
@@ -565,7 +577,11 @@ private fun editorButtonColor(note: JSONObject): Color {
 }
 
 /** Tonal button shapes measured on the reference editor (inside a 48 dp touch target). */
-internal enum class ToolShape { Header, Round, More }
+internal enum class ToolShape {
+    Header,
+    Round,
+    More,
+}
 
 @Composable
 private fun HeaderAction(icon: ImageVector, label: Int, action: () -> Unit) {
@@ -585,7 +601,9 @@ private fun ToolAction(
 
 @Composable
 private fun ToolAction(icon: Int, label: Int, enabled: Boolean, action: () -> Unit) {
-    ToolButton(enabled, ToolShape.Round, action) { Icon(painterResource(icon), stringResource(label)) }
+    ToolButton(enabled, ToolShape.Round, action) {
+        Icon(painterResource(icon), stringResource(label))
+    }
 }
 
 @Composable
@@ -622,7 +640,8 @@ private fun ToolButton(
         ) {
             CompositionLocalProvider(
                 LocalContentColor provides
-                    if (enabled) colors.onSurfaceVariant else colors.onSurfaceVariant.copy(alpha = .38f)
+                    if (enabled) colors.onSurfaceVariant
+                    else colors.onSurfaceVariant.copy(alpha = .38f)
             ) {
                 icon()
             }
@@ -675,12 +694,7 @@ private fun ListOptions(draft: Draft, convert: () -> Unit) {
 }
 
 @Composable
-private fun CheckItems(
-    account: Account,
-    items: List<JSONObject>,
-    draft: Draft,
-    canEdit: Boolean,
-) {
+private fun CheckItems(account: Account, items: List<JSONObject>, draft: Draft, canEdit: Boolean) {
     var expanded by remember { mutableStateOf(true) }
     val context = LocalContext.current
     draft.addToBottom = account.setting("addItemsToBottom")
@@ -695,232 +709,262 @@ private fun CheckItems(
     // Keep's rows glide to their new places when an item is checked, added or removed.
     val mover = Modifier.keepPlacement()
     Column(Modifier.fillMaxWidth()) {
-    @Composable
-    fun footer() {
-        if (items.size < 1000 && canEdit) {
-            Row(
-                mover.fillMaxWidth()
-                    .clickable { draft.addItem() }
-                    .padding(start = 46.dp, end = 20.dp)
-                    .heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(KeepIcons.add, null, Modifier.padding(12.dp), tint)
-                // Keep's labels start 15 px (5.71 dp) after the icon's 48 dp box.
-                Text(
-                    stringResource(R.string.ed_item),
-                    Modifier.padding(start = 5.71.dp, end = 6.dp),
-                    color = tint,
-                    style = keepStyle(16f, contextual = false),
-                )
-            }
-        }
-    }
-    // New items at the top put the "List item" row there too.
-    if (!draft.addToBottom) footer()
-    for (complete in if (moveChecked) listOf(false, true) else listOf(false)) {
-        if (complete) {
-            if (draft.addToBottom) footer()
-            if (checked == 0) return@Column
-            Row(
-                mover.fillMaxWidth()
-                    .clickable { expanded = !expanded }
-                    .padding(horizontal = 6.dp)
-                    .heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    if (expanded) KeepIcons.expandMore else KeepIcons.expandLess,
-                    null,
-                    Modifier.padding(12.dp),
-                    tint,
-                )
-                Text(
-                    pluralStringResource(R.plurals.ed_checked_count, checked, checked),
-                    Modifier.padding(start = 5.71.dp, end = 20.dp),
-                    color = tint,
-                    style = keepStyle(16f, contextual = false),
-                )
-            }
-            if (!expanded) return@Column
-        }
-        val visible = if (moveChecked) items.filter { it.optBoolean("checked") == complete } else items
-        val rows: List<Pair<JSONObject, LeavingItem?>> = visible.map<JSONObject, Pair<JSONObject, LeavingItem?>> { it to null }.toMutableList().also { list ->
-            leaving.filter { it.fromChecked == complete }.forEach { g ->
-                list.add(g.index.coerceIn(0, list.size), g.entry to g)
-            }
-        }
-        rows.forEachIndexed { index, (entry, ghost) ->
-            val id = entry.getString("id")
-            val indented = entry.optInt("indent") > 0
-            val done = entry.optBoolean("checked")
-            val viewKey = draft.viewKey(id)
-            val live = ghost == null
-            key(if (live) viewKey else "leaving-$viewKey") {
-                var drag by remember { mutableStateOf(Offset.Zero) }
-                val leave = remember { Animatable(0f) }
-                // Only the collapse changes layout; the fade is drawn, so the row is measured once.
-                val collapsed by remember { derivedStateOf { leave.value >= LeavingItem.COLLAPSE_MS } }
-                if (ghost != null) LaunchedEffect(Unit) {
-                    leave.animateTo(LeavingItem.GONE_MS, tween(LeavingItem.GONE_MS.toInt(), easing = LinearEasing))
-                    leaving.remove(ghost)
-                }
+        @Composable
+        fun footer() {
+            if (items.size < 1000 && canEdit) {
                 Row(
-                    (if (live) mover else Modifier.leavingRow({ collapsed }) { leave.value })
-                        .padding(start = if (indented) 44.dp else 6.dp, end = 6.dp)
-                        .zIndex(if (drag == Offset.Zero) 0f else 1f)
-                        .graphicsLayer {
-                            translationX = drag.x
-                            translationY = drag.y
-                            shadowElevation = if (drag == Offset.Zero) 0f else 2.dp.toPx()
-                        }
-                        .background(
-                            if (drag == Offset.Zero) Color.Transparent else noteColor(draft.current)
-                        ),
-                    verticalAlignment = Alignment.Top,
+                    mover
+                        .fillMaxWidth()
+                        .clickable { draft.addItem() }
+                        .padding(start = 46.dp, end = 20.dp)
+                        .heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    var show by remember { mutableStateOf(false) }
-                    Box(Modifier.width(40.dp).wrapContentWidth(Alignment.Start, unbounded = true)) {
+                    Icon(KeepIcons.add, null, Modifier.padding(12.dp), tint)
+                    // Keep's labels start 15 px (5.71 dp) after the icon's 48 dp box.
+                    Text(
+                        stringResource(R.string.ed_item),
+                        Modifier.padding(start = 5.71.dp, end = 6.dp),
+                        color = tint,
+                        style = keepStyle(16f, contextual = false),
+                    )
+                }
+            }
+        }
+        // New items at the top put the "List item" row there too.
+        if (!draft.addToBottom) footer()
+        for (complete in if (moveChecked) listOf(false, true) else listOf(false)) {
+            if (complete) {
+                if (draft.addToBottom) footer()
+                if (checked == 0) return@Column
+                Row(
+                    mover
+                        .fillMaxWidth()
+                        .clickable { expanded = !expanded }
+                        .padding(horizontal = 6.dp)
+                        .heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        if (expanded) KeepIcons.expandMore else KeepIcons.expandLess,
+                        null,
+                        Modifier.padding(12.dp),
+                        tint,
+                    )
+                    Text(
+                        pluralStringResource(R.plurals.ed_checked_count, checked, checked),
+                        Modifier.padding(start = 5.71.dp, end = 20.dp),
+                        color = tint,
+                        style = keepStyle(16f, contextual = false),
+                    )
+                }
+                if (!expanded) return@Column
+            }
+            val visible =
+                if (moveChecked) items.filter { it.optBoolean("checked") == complete } else items
+            val rows: List<Pair<JSONObject, LeavingItem?>> =
+                visible
+                    .map<JSONObject, Pair<JSONObject, LeavingItem?>> { it to null }
+                    .toMutableList()
+                    .also { list ->
+                        leaving
+                            .filter { it.fromChecked == complete }
+                            .forEach { g -> list.add(g.index.coerceIn(0, list.size), g.entry to g) }
+                    }
+            rows.forEachIndexed { index, (entry, ghost) ->
+                val id = entry.getString("id")
+                val indented = entry.optInt("indent") > 0
+                val done = entry.optBoolean("checked")
+                val viewKey = draft.viewKey(id)
+                val live = ghost == null
+                key(if (live) viewKey else "leaving-$viewKey") {
+                    var drag by remember { mutableStateOf(Offset.Zero) }
+                    val leave = remember { Animatable(0f) }
+                    // Only the collapse changes layout; the fade is drawn, so the row is measured
+                    // once.
+                    val collapsed by remember {
+                        derivedStateOf { leave.value >= LeavingItem.COLLAPSE_MS }
+                    }
+                    if (ghost != null)
+                        LaunchedEffect(Unit) {
+                            leave.animateTo(
+                                LeavingItem.GONE_MS,
+                                tween(LeavingItem.GONE_MS.toInt(), easing = LinearEasing),
+                            )
+                            leaving.remove(ghost)
+                        }
+                    Row(
+                        (if (live) mover else Modifier.leavingRow({ collapsed }) { leave.value })
+                            .padding(start = if (indented) 44.dp else 6.dp, end = 6.dp)
+                            .zIndex(if (drag == Offset.Zero) 0f else 1f)
+                            .graphicsLayer {
+                                translationX = drag.x
+                                translationY = drag.y
+                                shadowElevation = if (drag == Offset.Zero) 0f else 2.dp.toPx()
+                            }
+                            .background(
+                                if (drag == Offset.Zero) Color.Transparent
+                                else noteColor(draft.current)
+                            ),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        var show by remember { mutableStateOf(false) }
                         Box(
-                            Modifier.pointerInput(id, canEdit, direction, live) {
-                                if (canEdit && live) {
-                                    detectDragGestures(
-                                        onDragStart = {
-                                            drag = Offset.Zero
-                                            haptic.performHapticFeedback(
-                                                HapticFeedbackType.LongPress
+                            Modifier.width(40.dp)
+                                .wrapContentWidth(Alignment.Start, unbounded = true)
+                        ) {
+                            Box(
+                                Modifier.pointerInput(id, canEdit, direction, live) {
+                                    if (canEdit && live) {
+                                        detectDragGestures(
+                                            onDragStart = {
+                                                drag = Offset.Zero
+                                                haptic.performHapticFeedback(
+                                                    HapticFeedbackType.LongPress
+                                                )
+                                            },
+                                            onDrag = { event, delta ->
+                                                event.consume()
+                                                drag += delta
+                                            },
+                                            onDragCancel = { drag = Offset.Zero },
+                                            onDragEnd = {
+                                                val shift =
+                                                    kotlin.math.round(drag.y / 48.dp.toPx()).toInt()
+                                                val indent =
+                                                    when {
+                                                        drag.x * direction >= 30.dp.toPx() -> 1
+                                                        drag.x * direction <= -30.dp.toPx() -> 0
+                                                        else -> null
+                                                    }
+                                                drag = Offset.Zero
+                                                if (shift != 0 || indent != null)
+                                                    draft.moveItem(id, shift, indent)
+                                            },
+                                        )
+                                    }
+                                }
+                            ) {
+                                // Checked rows have no handle on the reference.
+                                if (!done)
+                                    IconButton({ show = true }, enabled = canEdit) {
+                                        Icon(
+                                            KeepIcons.dragIndicator,
+                                            stringResource(R.string.ed_move),
+                                            tint = tint,
+                                        )
+                                    }
+                                else Spacer(Modifier.size(48.dp))
+                            }
+                            DropdownMenu(show, { show = false }) {
+                                for (delta in listOf(-1, 1)) {
+                                    DropdownMenuItem(
+                                        {
+                                            Text(
+                                                stringResource(
+                                                    if (delta < 0) R.string.ed_up
+                                                    else R.string.ed_down
+                                                )
                                             )
                                         },
-                                        onDrag = { event, delta ->
-                                            event.consume()
-                                            drag += delta
+                                        {
+                                            show = false
+                                            draft.moveItem(id, delta)
                                         },
-                                        onDragCancel = { drag = Offset.Zero },
-                                        onDragEnd = {
-                                            val shift =
-                                                kotlin.math.round(drag.y / 48.dp.toPx()).toInt()
-                                            val indent =
-                                                when {
-                                                    drag.x * direction >= 30.dp.toPx() -> 1
-                                                    drag.x * direction <= -30.dp.toPx() -> 0
-                                                    else -> null
-                                                }
-                                            drag = Offset.Zero
-                                            if (shift != 0 || indent != null)
-                                                draft.moveItem(id, shift, indent)
-                                        },
+                                        enabled = index + delta in visible.indices,
                                     )
                                 }
-                            }
-                        ) {
-                            // Checked rows have no handle on the reference.
-                            if (!done)
-                                IconButton({ show = true }, enabled = canEdit) {
-                                    Icon(KeepIcons.dragIndicator, stringResource(R.string.ed_move), tint = tint)
-                                }
-                            else Spacer(Modifier.size(48.dp))
-                        }
-                        DropdownMenu(show, { show = false }) {
-                            for (delta in listOf(-1, 1)) {
                                 DropdownMenuItem(
                                     {
                                         Text(
                                             stringResource(
-                                                if (delta < 0) R.string.ed_up else R.string.ed_down
+                                                if (indented) R.string.ed_outdent
+                                                else R.string.ed_indent
                                             )
                                         )
                                     },
                                     {
                                         show = false
-                                        draft.moveItem(id, delta)
+                                        draft.item(id) { a, i ->
+                                            a[i].put("indent", if (indented) 0 else 1)
+                                        }
                                     },
-                                    enabled = index + delta in visible.indices,
+                                    enabled = index > 0,
                                 )
                             }
-                            DropdownMenuItem(
-                                {
-                                    Text(
-                                        stringResource(
-                                            if (indented) R.string.ed_outdent
-                                            else R.string.ed_indent
-                                        )
+                        }
+                        val checkDescription =
+                            stringResource(
+                                if (done) R.string.ed_uncheck_item else R.string.ed_check
+                            ) + " " + entry.optString("text")
+                        Checkbox(
+                            checked = if (live) done else !done,
+                            onCheckedChange = { value ->
+                                if (!live) return@Checkbox
+                                // The row stays behind, checked, while the rest moves (Keep's
+                                // motion).
+                                if (moveChecked)
+                                    leaving.add(
+                                        LeavingItem(JSONObject(entry.toString()), done, index)
                                     )
-                                },
-                                {
-                                    show = false
-                                    draft.item(id) { a, i ->
-                                        a[i].put("indent", if (indented) 0 else 1)
-                                    }
-                                },
-                                enabled = index > 0,
-                            )
+                                draft.item(id) { a, i ->
+                                    a[i].put("checked", value)
+                                    if (!indented)
+                                        a.drop(i + 1)
+                                            .takeWhile { it.optInt("indent") == 1 }
+                                            .forEach { it.put("checked", value) }
+                                }
+                            },
+                            enabled = canEdit,
+                            colors =
+                                CheckboxDefaults.colors(
+                                    checkedColor = tint.copy(alpha = .38f),
+                                    uncheckedColor = tint,
+                                    checkmarkColor = noteColor(draft.current),
+                                ),
+                            modifier = Modifier.semantics { contentDescription = checkDescription },
+                        )
+                        EditField(
+                            entry.entryHtml(),
+                            R.string.ed_item,
+                            canEdit,
+                            Modifier.weight(1f)
+                                .align(Alignment.CenterVertically)
+                                .heightIn(min = 48.dp),
+                            true,
+                            live && draft.newItem == id,
+                            done,
+                            active = {
+                                if (!live) return@EditField
+                                it.tag = viewKey
+                                draft.active = it
+                                draft.newItem = ""
+                            },
+                            released = { if (live && draft.active === it) draft.active = null },
+                            next = { selection -> if (live) draft.addItem(id, selection) },
+                        ) { raw, text ->
+                            if (live)
+                                draft.item(id) { a, i -> a[i].put("text", text).put("html", raw) }
                         }
-                    }
-                    val checkDescription =
-                        stringResource(
-                            if (done) R.string.ed_uncheck_item else R.string.ed_check
-                        ) + " " + entry.optString("text")
-                    Checkbox(
-                        checked = if (live) done else !done,
-                        onCheckedChange = { value ->
-                            if (!live) return@Checkbox
-                            // The row stays behind, checked, while the rest moves (Keep's motion).
-                            if (moveChecked) leaving.add(LeavingItem(JSONObject(entry.toString()), done, index))
-                            draft.item(id) { a, i ->
-                                a[i].put("checked", value)
-                                if (!indented)
-                                    a.drop(i + 1)
-                                        .takeWhile { it.optInt("indent") == 1 }
-                                        .forEach { it.put("checked", value) }
+                        if (live && canEdit && draft.active?.tag == viewKey) {
+                            EdAction(Icons.Outlined.Close, R.string.ed_remove) {
+                                draft.active = null
+                                draft.item(id) { a, i -> a.removeAt(i) }
                             }
-                        },
-                        enabled = canEdit,
-                        colors =
-                            CheckboxDefaults.colors(
-                                checkedColor = tint.copy(alpha = .38f),
-                                uncheckedColor = tint,
-                                checkmarkColor = noteColor(draft.current),
-                            ),
-                        modifier = Modifier.semantics { contentDescription = checkDescription },
-                    )
-                    EditField(
-                        entry.entryHtml(),
-                        R.string.ed_item,
-                        canEdit,
-                        Modifier.weight(1f).align(Alignment.CenterVertically).heightIn(min = 48.dp),
-                        true,
-                        live && draft.newItem == id,
-                        done,
-                        active = {
-                            if (!live) return@EditField
-                            it.tag = viewKey
-                            draft.active = it
-                            draft.newItem = ""
-                        },
-                        released = { if (live && draft.active === it) draft.active = null },
-                        next = { selection -> if (live) draft.addItem(id, selection) },
-                    ) { raw, text ->
-                        if (live) draft.item(id) { a, i -> a[i].put("text", text).put("html", raw) }
+                        } else Spacer(Modifier.width(48.dp))
                     }
-                    if (live && canEdit && draft.active?.tag == viewKey) {
-                        EdAction(Icons.Outlined.Close, R.string.ed_remove) {
-                            draft.active = null
-                            draft.item(id) { a, i -> a.removeAt(i) }
-                        }
-                    } else Spacer(Modifier.width(48.dp))
                 }
             }
         }
-    }
-    if (!moveChecked && draft.addToBottom) footer()
+        if (!moveChecked && draft.addToBottom) footer()
     }
 }
 
 /**
- * An item that just changed section. Keep (5.26, measured at 10x) leaves it drawn where it
- * was, its box already toggled but its text still in the old style: it keeps its height for [COLLAPSE_MS] (so the new row in the other section appears one
- * row lower), then takes no space while the rows below glide over it, and fades out from
- * [FADE_MS] to [GONE_MS].
+ * An item that just changed section. Keep (5.26, measured at 10x) leaves it drawn where it was, its
+ * box already toggled but its text still in the old style: it keeps its height for [COLLAPSE_MS]
+ * (so the new row in the other section appears one row lower), then takes no space while the rows
+ * below glide over it, and fades out from [FADE_MS] to [GONE_MS].
  */
 private class LeavingItem(val entry: JSONObject, val fromChecked: Boolean, val index: Int) {
     companion object {
@@ -939,12 +983,16 @@ private fun Modifier.leavingRow(collapsed: () -> Boolean, elapsed: () -> Float) 
             layout(placeable.width, height) { placeable.place(0, 0) }
         }
         .graphicsLayer {
-            alpha = ((LeavingItem.GONE_MS - elapsed()) / (LeavingItem.GONE_MS - LeavingItem.FADE_MS)).coerceIn(0f, 1f)
+            alpha =
+                ((LeavingItem.GONE_MS - elapsed()) / (LeavingItem.GONE_MS - LeavingItem.FADE_MS))
+                    .coerceIn(0f, 1f)
         }
         .clearAndSetSemantics {}
         .pointerInput(Unit) {
             awaitPointerEventScope {
-                while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach {
+                    it.consume()
+                }
             }
         }
 
@@ -958,17 +1006,21 @@ private fun Modifier.keepPlacement(): Modifier = composed {
     val shift = remember { Animatable(0f) }
     var placed by remember { mutableStateOf<Float?>(null) }
     onPlaced { coordinates ->
-        val y = coordinates.positionInParent().y
-        val before = placed
-        placed = y
-        if (before != null && before != y) {
-            val from = before - y + shift.value
-            scope.launch {
-                shift.snapTo(from)
-                shift.animateTo(0f, tween(640, delayMillis = 35, easing = { 1f - (1f - it) * (1f - it) }))
+            val y = coordinates.positionInParent().y
+            val before = placed
+            placed = y
+            if (before != null && before != y) {
+                val from = before - y + shift.value
+                scope.launch {
+                    shift.snapTo(from)
+                    shift.animateTo(
+                        0f,
+                        tween(640, delayMillis = 35, easing = { 1f - (1f - it) * (1f - it) }),
+                    )
+                }
             }
         }
-    }.graphicsLayer { translationY = shift.value }
+        .graphicsLayer { translationY = shift.value }
 }
 
 @Composable
@@ -995,7 +1047,8 @@ private fun RowScope.FormattingBar(field: EditorField?, close: () -> Unit) {
     val enabled = field?.rich == true
     val colors = MaterialTheme.colorScheme
     val ink = colors.onSurfaceVariant
-    val hairline = with(androidx.compose.ui.platform.LocalDensity.current) { 1.dp.roundToPx().toDp() }
+    val hairline =
+        with(androidx.compose.ui.platform.LocalDensity.current) { 1.dp.roundToPx().toDp() }
     Row(
         Modifier.weight(1f).horizontalScroll(rememberScrollState()),
         verticalAlignment = Alignment.CenterVertically,
@@ -1006,21 +1059,36 @@ private fun RowScope.FormattingBar(field: EditorField?, close: () -> Unit) {
             Box(
                 Modifier.size(48.dp)
                     .semantics { selected = active }
-                    .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button) {
+                    .clickable(
+                        enabled = enabled,
+                        role = androidx.compose.ui.semantics.Role.Button,
+                    ) {
                         field?.toggle(tag)
                     },
                 contentAlignment = Alignment.Center,
             ) {
                 if (active)
-                    Box(Modifier.size(40.dp, 44.dp).clip(RoundedCornerShape(12.dp)).background(colors.surfaceContainer))
-                Icon(icon, label, Modifier.size(28.dp),
-                    tint = if (enabled) ink else ink.copy(alpha = .38f))
+                    Box(
+                        Modifier.size(40.dp, 44.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.surfaceContainer)
+                    )
+                Icon(
+                    icon,
+                    label,
+                    Modifier.size(28.dp),
+                    tint = if (enabled) ink else ink.copy(alpha = .38f),
+                )
             }
         }
         mark("h1", KeepIcons.formatH1Large, "H1")
         mark("h2", KeepIcons.formatH2Large, "H2")
         mark("p", KeepIcons.matchCase, stringResource(R.string.ed_normal))
-        VerticalDivider(Modifier.padding(horizontal = 2.dp).height(32.dp), hairline, colors.outlineVariant)
+        VerticalDivider(
+            Modifier.padding(horizontal = 2.dp).height(32.dp),
+            hairline,
+            colors.outlineVariant,
+        )
         mark("strong", KeepIcons.formatBoldSym, stringResource(R.string.ed_bold))
         mark("em", KeepIcons.formatItalicSym, stringResource(R.string.ed_italic))
         mark("u", KeepIcons.formatUnderlinedSym, stringResource(R.string.ed_underline))
@@ -1029,5 +1097,7 @@ private fun RowScope.FormattingBar(field: EditorField?, close: () -> Unit) {
             EdAction(KeepIcons.link, R.string.ed_link, enabled) { link = true }
     }
     VerticalDivider(Modifier.height(32.dp), hairline, colors.outlineVariant)
-    IconButton(close) { Icon(KeepIcons.close, stringResource(R.string.ed_hide_formatting), tint = ink) }
+    IconButton(close) {
+        Icon(KeepIcons.close, stringResource(R.string.ed_hide_formatting), tint = ink)
+    }
 }

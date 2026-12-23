@@ -226,11 +226,12 @@ private class ReminderDialog(
         val now = LocalDateTime.now()
         val pick = context.getString(R.string.time_pick)
         val times =
-            listOf(R.string.time_morning, R.string.time_afternoon, R.string.time_evening)
-                .zip(hours) { name, hour ->
-                    val ahead = plan.date != today || plan.isAhead(hour, now)
-                    Choice(context.getString(name), hour.words(), hour.words(), ahead)
-                } +
+            listOf(R.string.time_morning, R.string.time_afternoon, R.string.time_evening).zip(
+                hours
+            ) { name, hour ->
+                val ahead = plan.date != today || plan.isAhead(hour, now)
+                Choice(context.getString(name), hour.words(), hour.words(), ahead)
+            } +
                 Choice(context.getString(R.string.time_all_day)) +
                 Choice(pick, plan.time?.words() ?: pick)
         time.show(times, if (plan.time == null) hours.size else times.lastIndex)
@@ -314,10 +315,7 @@ private class ReminderDialog(
         if (state == null) picker.show() else picker.onRestoreInstanceState(state)
     }
 
-    fun save() =
-        plan.save().apply {
-            putBundle(REPEAT, custom?.onSaveInstanceState())
-        }
+    fun save() = plan.save().apply { putBundle(REPEAT, custom?.onSaveInstanceState()) }
 
     /** Takes what is above the dialog away with it. */
     fun leave() {

@@ -28,8 +28,7 @@ fun JSONObject.reminder(): JSONObject? = optJSONObject("reminder")
 fun JSONObject.shownReminder() = reminder()?.takeIf { isNull("trashedAt") }
 
 /** When this reminder is due: the time it was snoozed to or else its own. */
-fun JSONObject.due(): String =
-    getString(if (isNull("snoozedUntil")) "remindAt" else "snoozedUntil")
+fun JSONObject.due(): String = getString(if (isNull("snoozedUntil")) "remindAt" else "snoozedUntil")
 
 /** Whether [other] asks for what this reminder, still to come, asks for already. */
 fun JSONObject.asksFor(other: JSONObject): Boolean {

@@ -84,7 +84,11 @@ class RepeatTest {
         fun rule(form: RepeatForm, date: LocalDate) = form.repeat(date)!!.rule(date)
         assertEquals("FREQ=MONTHLY", rule(monthly, tuesday))
         assertEquals("FREQ=MONTHLY;BYDAY=4TU", rule(weekday, tuesday))
-        assertEquals("the last of its month", "FREQ=MONTHLY;BYDAY=-1TU", rule(weekday, tuesday.plusDays(7)))
+        assertEquals(
+            "the last of its month",
+            "FREQ=MONTHLY;BYDAY=-1TU",
+            rule(weekday, tuesday.plusDays(7)),
+        )
         val weekly = RepeatForm.of(Repeat(Cycle.WEEKLY), tuesday)
         assertEquals(setOf(DayOfWeek.TUESDAY), weekly.days)
         assertFalse("no day left", weekly.copy(days = emptySet()).isWhole)

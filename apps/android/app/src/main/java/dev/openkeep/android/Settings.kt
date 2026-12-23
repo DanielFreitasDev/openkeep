@@ -141,7 +141,8 @@ private class SettingsWindow(
 
     private fun chooseTheme(choose: (ThemeMode) -> Unit) {
         val current = ThemeMode.of(prefs.getInt("mode", 0))
-        val help = LayoutInflater.from(context).inflate(R.layout.settings_theme_help, null) as TextView
+        val help =
+            LayoutInflater.from(context).inflate(R.layout.settings_theme_help, null) as TextView
         help.movementMethod = LinkMovementMethod.getInstance()
         val dialog =
             MaterialAlertDialogBuilder(context)
@@ -158,7 +159,8 @@ private class SettingsWindow(
                 .create()
         dialog.listView.setOnHierarchyChangeListener(
             object : ViewGroup.OnHierarchyChangeListener {
-                override fun onChildViewAdded(list: View, row: View) = (row as TextView).keepType(16f)
+                override fun onChildViewAdded(list: View, row: View) =
+                    (row as TextView).keepType(16f)
 
                 override fun onChildViewRemoved(list: View, row: View) = Unit
             }

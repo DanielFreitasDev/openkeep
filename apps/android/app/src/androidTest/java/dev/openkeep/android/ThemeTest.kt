@@ -56,8 +56,10 @@ class ThemeTest {
 
     @Test
     fun theAppsOwnColorsAreTheSame() {
-        for (dark in listOf(false, true))
-            compare(BoardContext(context, dark, dynamic = false), fixedColors(dark))
+        for (dark in listOf(false, true)) compare(
+            BoardContext(context, dark, dynamic = false),
+            fixedColors(dark),
+        )
     }
 
     @Test

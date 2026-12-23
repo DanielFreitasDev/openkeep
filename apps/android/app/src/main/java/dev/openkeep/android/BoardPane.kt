@@ -591,7 +591,8 @@ internal abstract class BoardPane(
         )
     }
 
-    private fun draggable() = page.place.home && page.order == NoteOrder.CUSTOM && !page.searching && !selecting
+    private fun draggable() =
+        page.place.home && page.order == NoteOrder.CUSTOM && !page.searching && !selecting
 
     private fun toggle(holder: NoteHolder) {
         val id = holder.note.id
@@ -686,8 +687,7 @@ internal class LateSpinner(context: Context, attrs: AttributeSet?) : FrameLayout
             field = value
             removeCallbacks(if (value) leave else enter)
             if (value) postDelayed(enter, 1000)
-            else if (spinner.isVisible)
-                postDelayed(leave, since + 600 - SystemClock.uptimeMillis())
+            else if (spinner.isVisible) postDelayed(leave, since + 600 - SystemClock.uptimeMillis())
         }
 
     init {
@@ -697,7 +697,9 @@ internal class LateSpinner(context: Context, attrs: AttributeSet?) : FrameLayout
     }
 }
 
-/** The search field and its buttons. Keep brings the keyboard up as soon as they come into sight. */
+/**
+ * The search field and its buttons. Keep brings the keyboard up as soon as they come into sight.
+ */
 internal class QueryBar(context: Context, attrs: AttributeSet?) : RelativeLayout(context, attrs) {
     var whenShown: (() -> Unit)? = null
 

@@ -5,7 +5,9 @@ import androidx.core.content.edit
 import java.time.LocalTime
 import org.json.JSONObject
 
-/** The account's settings on the server (/api/settings) that this app goes by, and their defaults. */
+/**
+ * The account's settings on the server (/api/settings) that this app goes by, and their defaults.
+ */
 private val accountSettings =
     mapOf(
         "addItemsToBottom" to true,
@@ -40,10 +42,11 @@ internal fun Account.hours() =
     }
 
 /** Changes a setting here. The next sync tells the server. */
-internal fun Account.set(name: String, value: Boolean) = memory.edit {
-    putBoolean("setting-$name", value)
-    putBoolean("unsent-$name", true)
-}
+internal fun Account.set(name: String, value: Boolean) =
+    memory.edit {
+        putBoolean("setting-$name", value)
+        putBoolean("unsent-$name", true)
+    }
 
 private fun Account.unsent() =
     accountSettings.keys.filter { memory.getBoolean("unsent-$it", false) }
@@ -60,8 +63,10 @@ internal fun Account.pullSettings() {
     val names = accountSettings.keys.filter(fresh::has) - unsent().toSet()
     memory.edit {
         for (name in names) putBoolean("setting-$name", fresh.getBoolean(name))
-        for (name in accountHours.keys.filter(fresh::has))
-            putString("setting-$name", fresh.getString(name))
+        for (name in accountHours.keys.filter(fresh::has)) putString(
+            "setting-$name",
+            fresh.getString(name),
+        )
     }
 }
 

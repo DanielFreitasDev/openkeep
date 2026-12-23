@@ -113,7 +113,9 @@ internal data class RepeatForm(
     }
 }
 
-/** The place of this day among its month's days of the same name, as Keep counts: -1 is the last. */
+/**
+ * The place of this day among its month's days of the same name, as Keep counts: -1 is the last.
+ */
 private val LocalDate.week
     get() = if (isInLastWeek) -1 else weekOfMonth
 
@@ -170,8 +172,7 @@ internal class RepeatDialog(
 
         findViewById<TextView>(R.id.repeat_same_weekday).text =
             resources.nthDay(date.dayOfWeek, date.week)
-        findViewById<View>(R.id.repeat_last_day).isVisible =
-            date.dayOfMonth == date.lengthOfMonth()
+        findViewById<View>(R.id.repeat_last_day).isVisible = date.dayOfMonth == date.lengthOfMonth()
         month.setOnCheckedChangeListener { _, id ->
             change { copy(month = RepeatForm.Month.entries[months.indexOf(id)]) }
         }
@@ -355,8 +356,7 @@ private fun EditText.count(range: IntRange, changed: (Int?) -> Unit) {
     doAfterTextChanged { text ->
         val typed = text.toString().toIntOrNull()
         val number = typed?.coerceIn(range)
-        if (typed != number) text?.replace(0, text.length, "%d".format(number))
-        else changed(number)
+        if (typed != number) text?.replace(0, text.length, "%d".format(number)) else changed(number)
     }
 }
 

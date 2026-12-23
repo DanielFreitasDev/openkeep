@@ -69,7 +69,8 @@ internal fun KeepDialog(
                     setView(
                         composeView(context, host, parent) {
                             CompositionLocalProvider(
-                                LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,
+                                LocalContentColor provides
+                                    MaterialTheme.colorScheme.onSurfaceVariant,
                                 LocalTextStyle provides MaterialTheme.typography.bodyMedium,
                             ) {
                                 Box(Modifier.padding(horizontal = 24.dp)) { shown?.invoke() }

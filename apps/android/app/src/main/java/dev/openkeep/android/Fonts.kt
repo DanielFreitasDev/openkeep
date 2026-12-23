@@ -12,12 +12,12 @@ import androidx.core.provider.FontsContractCompat
 import java.io.File
 
 /**
- * The reference app asks the Google Play services font provider for Google Sans Text and
- * Google Sans. OpenKeep asks the same provider, so devices with Play services render the
- * same files with the same metrics. The files are not redistributable: OpenKeep never
- * bundles or copies them, it only reads the descriptors the provider hands out for this
- * run. Devices without the provider keep the bundled OFL Google Sans, whose vertical bounds
- * are set to the provider's so that lines are as tall (see docs/parity/FONTS.md).
+ * The reference app asks the Google Play services font provider for Google Sans Text and Google
+ * Sans. OpenKeep asks the same provider, so devices with Play services render the same files with
+ * the same metrics. The files are not redistributable: OpenKeep never bundles or copies them, it
+ * only reads the descriptors the provider hands out for this run. Devices without the provider keep
+ * the bundled OFL Google Sans, whose vertical bounds are set to the provider's so that lines are as
+ * tall (see docs/parity/FONTS.md).
  */
 internal object KeepFonts {
     /** Google Sans Text when the provider answered, otherwise null. */
@@ -43,7 +43,8 @@ internal object KeepFonts {
         return bundled.getOrPut("$family/$weight") {
             // Typeface.Builder reads variable fonts from files only. An update may bring another.
             val file = File(context.cacheDir, "google_sans.ttf")
-            val updated = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+            val updated =
+                context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
             if (file.lastModified() < updated)
                 context.resources.openRawResource(R.font.google_sans).use { font ->
                     file.outputStream().use { font.copyTo(it) }

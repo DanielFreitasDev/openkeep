@@ -126,7 +126,9 @@ internal class CardSwipe(private val pane: BoardPane, private val holder: NoteHo
         pane.leaving =
             card
                 .animate()
-                .translationX(if (card.translationX > 0) card.width.toFloat() else -card.width.toFloat())
+                .translationX(
+                    if (card.translationX > 0) card.width.toFloat() else -card.width.toFloat()
+                )
                 .alpha(0f)
                 .setListener(
                     object : AnimatorListenerAdapter() {

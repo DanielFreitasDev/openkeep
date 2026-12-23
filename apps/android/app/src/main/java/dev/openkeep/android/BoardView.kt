@@ -107,7 +107,8 @@ internal class BoardView(private val look: BoardContext, first: BoardPage) : Dra
         // The library's view keeps the insets to itself; the list and the veil need them.
         ViewCompat.setOnApplyWindowInsetsListener(drawer) { _, insets ->
             val edges = insets.edges
-            val start = if (drawer.layoutDirection == LAYOUT_DIRECTION_RTL) edges.right else edges.left
+            val start =
+                if (drawer.layoutDirection == LAYOUT_DIRECTION_RTL) edges.right else edges.left
             drawer.updatePaddingRelative(start = start)
             list.updatePadding(top = edges.top, bottom = gap + edges.bottom)
             insets
@@ -157,7 +158,9 @@ internal class BoardView(private val look: BoardContext, first: BoardPage) : Dra
         panes.removeView(old)
     }
 
-    /** Brings "Edit labels" in or out. Like Keep's it lies under the drawer, which may be closing. */
+    /**
+     * Brings "Edit labels" in or out. Like Keep's it lies under the drawer, which may be closing.
+     */
     private fun showEditor(slides: Boolean) {
         val memory = page.labelling
         val open = editor
@@ -194,7 +197,9 @@ internal class BoardView(private val look: BoardContext, first: BoardPage) : Dra
         get() = section == R.string.archive || section == R.string.labels
 }
 
-/** Notes: a search bar floats over the list and grows into the search field or the selection bar. */
+/**
+ * Notes: a search bar floats over the list and grows into the search field or the selection bar.
+ */
 internal class HomePane(
     context: BoardContext,
     parent: ViewGroup,
@@ -229,7 +234,8 @@ internal class HomePane(
             ColorStateList.valueOf(context.themeColor(colorSurfaceContainerHighest))
         )
         bar.setBackgroundColor(context.themeColor(colorSurfaceContainer))
-        search.backgroundTintList = ColorStateList.valueOf(context.themeColor(colorSurfaceContainer))
+        search.backgroundTintList =
+            ColorStateList.valueOf(context.themeColor(colorSurfaceContainer))
         if (greeting) greet() else searchBar.centerView = null
         start()
     }
@@ -248,7 +254,9 @@ internal class HomePane(
         root.doOnPreDraw { searchBar.post(searchBar::startOnLoadAnimation) }
     }
 
-    /** From the first selection on this also hides the darker color of a bar that notes are under. */
+    /**
+     * From the first selection on this also hides the darker color of a bar that notes are under.
+     */
     private fun tint(color: Int) {
         bar.backgroundTintList = ColorStateList.valueOf(context.themeColor(color))
     }
@@ -261,9 +269,7 @@ internal class HomePane(
 
     override fun inset(insets: Insets) {
         super.inset(insets)
-        list.updatePadding(
-            top = insets.top + context.pixels(80f) + dimension(R.dimen.board_top)
-        )
+        list.updatePadding(top = insets.top + context.pixels(80f) + dimension(R.dimen.board_top))
         header.updateLayoutParams<ViewGroup.MarginLayoutParams> {
             topMargin = insets.top
             leftMargin = insets.left
@@ -292,10 +298,9 @@ internal class HomePane(
     override fun showSearch(on: Boolean) {
         raise()
         scrim.isVisible = on
-        for (view in listOf(menu, account))
-            view.importantForAccessibility =
-                if (on) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-                else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        for (view in listOf(menu, account)) view.importantForAccessibility =
+            if (on) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
         if (on) searchBar.expand(search, bar, !root.isLaidOut)
         else if (searchBar.collapse(search, bar)) search.hold()
     }
@@ -360,8 +365,7 @@ internal class SectionPane(
         toolbar.menu.findItem(R.id.board_search).isVisible = !trash
         toolbar.menu.findItem(R.id.board_rename_label).isVisible = label
         toolbar.menu.findItem(R.id.board_delete_label).isVisible = label
-        toolbar.menu.findItem(R.id.board_empty_trash).isVisible =
-            trash && !page.empty && !selecting
+        toolbar.menu.findItem(R.id.board_empty_trash).isVisible = trash && !page.empty && !selecting
     }
 
     override fun showSearch(on: Boolean) {

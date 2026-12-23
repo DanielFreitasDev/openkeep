@@ -28,8 +28,7 @@ class WordsTest {
 
     private val tuesday = LocalDate.of(2026, 12, 22)
 
-    private fun Context.words(rule: String) =
-        Repeat.parse(rule)!!.from(tuesday).words(resources)
+    private fun Context.words(rule: String) = Repeat.parse(rule)!!.from(tuesday).words(resources)
 
     @Test
     fun rulesAreWordedAsKeepWordsThem() {
@@ -41,7 +40,10 @@ class WordsTest {
             "Every 2 weeks on Mon, Thu; until 1/22/2027",
             english.words("FREQ=WEEKLY;INTERVAL=2;BYDAY=TH,MO;UNTIL=20270122T235959Z"),
         )
-        assertEquals("Monthly (on the last day of the month)", english.words("FREQ=MONTHLY;BYMONTHDAY=-1"))
+        assertEquals(
+            "Monthly (on the last day of the month)",
+            english.words("FREQ=MONTHLY;BYMONTHDAY=-1"),
+        )
         assertEquals("Monthly (on every second Tuesday)", english.words("FREQ=MONTHLY;BYDAY=2TU"))
     }
 

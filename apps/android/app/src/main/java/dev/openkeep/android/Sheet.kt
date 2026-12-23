@@ -26,13 +26,17 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 
 /**
- * A modal sheet as Keep shows it: a Material Components [BottomSheetDialog], whose window
- * enters 20 % lower and fades in over 400 ms, dims what is behind to 32 % and follows the drag
- * and predictive back gestures. [content] composes inside it with the caller's composition
- * locals; leaving the composition plays the dialog's exit animation.
+ * A modal sheet as Keep shows it: a Material Components [BottomSheetDialog], whose window enters 20
+ * % lower and fades in over 400 ms, dims what is behind to 32 % and follows the drag and predictive
+ * back gestures. [content] composes inside it with the caller's composition locals; leaving the
+ * composition plays the dialog's exit animation.
  */
 @Composable
-internal fun KeepSheet(onDismissRequest: () -> Unit, color: Color, content: @Composable () -> Unit) {
+internal fun KeepSheet(
+    onDismissRequest: () -> Unit,
+    color: Color,
+    content: @Composable () -> Unit,
+) {
     val context = LocalContext.current
     val host = LocalView.current
     val parent = rememberCompositionContext()
@@ -64,10 +68,13 @@ internal fun KeepSheet(onDismissRequest: () -> Unit, color: Color, content: @Com
             androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
             @Suppress("DEPRECATION")
             window.navigationBarColor = android.graphics.Color.TRANSPARENT
-            if (android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
+            if (android.os.Build.VERSION.SDK_INT >= 29)
+                window.isNavigationBarContrastEnforced = false
         }
         // The Compose surface draws the sheet; the Material container stays transparent.
-        dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.background = null
+        dialog
+            .findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+            ?.background = null
         onDispose { dialog.dismiss() }
     }
 }

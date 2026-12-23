@@ -26,8 +26,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.view.doOnLayout
 import androidx.core.content.edit
+import androidx.core.view.doOnLayout
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import java.text.Collator
@@ -66,7 +66,9 @@ internal fun Board(
     var grid by remember { mutableStateOf(prefs.getBoolean("grid", true)) }
     var compact by remember { mutableStateOf(prefs.getBoolean("compact", false)) }
     var order by remember { mutableIntStateOf(prefs.getInt("order", NoteOrder.CUSTOM)) }
-    var ascending by remember { mutableStateOf(prefs.getBoolean("ascending", order == NoteOrder.TITLE)) }
+    var ascending by remember {
+        mutableStateOf(prefs.getBoolean("ascending", order == NoteOrder.TITLE))
+    }
     // Settings changes these from a window over the board.
     DisposableEffect(prefs) {
         val listener =
@@ -100,7 +102,16 @@ internal fun Board(
     val problem = if (status == 0) null else stringResource(status)
     val rows =
         remember(
-            notes, names, place, searching, query, filter, order, ascending, problem, banner,
+            notes,
+            names,
+            place,
+            searching,
+            query,
+            filter,
+            order,
+            ascending,
+            problem,
+            banner,
             resources,
         ) {
             val sections =
@@ -345,13 +356,11 @@ internal fun List<JSONObject>.listed(
         }.let { if (order == NoteOrder.CUSTOM || ascending) it else it.reversed() }
     val sections =
         when (place.section) {
-            R.string.trash -> listOf(BoardSection(null, filter { it.trashed() }.sortedWith(byLastEdit)))
+            R.string.trash ->
+                listOf(BoardSection(null, filter { it.trashed() }.sortedWith(byLastEdit)))
             R.string.templates ->
                 listOf(
-                    BoardSection(
-                        null,
-                        filter { !it.trashed() && it.template() }.sortedWith(chosen),
-                    )
+                    BoardSection(null, filter { !it.trashed() && it.template() }.sortedWith(chosen))
                 )
             R.string.archive ->
                 listOf(BoardSection(null, live.filter { it.archived() }.sortedWith(byPosition)))

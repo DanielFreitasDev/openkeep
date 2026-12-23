@@ -52,8 +52,7 @@ internal fun Resources.Theme.dress(dark: Boolean, dynamic: Boolean = true) {
     applyStyle(R.style.BoardCommon, true)
     if (!dynamic || Build.VERSION.SDK_INT < 31) return
     applyStyle(
-        if (dark)
-            MaterialR.style.ThemeOverlay_Material3Expressive_DynamicColors_Dark
+        if (dark) MaterialR.style.ThemeOverlay_Material3Expressive_DynamicColors_Dark
         else MaterialR.style.ThemeOverlay_Material3Expressive_DynamicColors_Light,
         true,
     )
@@ -73,8 +72,8 @@ internal fun Context.pixels(dp: Float) = (dp * resources.displayMetrics.density)
 
 /**
  * What an AppCompat activity does for its layouts and this app's activity does not: it puts
- * Material's views in place of the platform's. Menus and dialogs inflate layouts that need it.
- * Text also gets the app's font, which no style can name.
+ * Material's views in place of the platform's. Menus and dialogs inflate layouts that need it. Text
+ * also gets the app's font, which no style can name.
  */
 internal object BoardFactory : LayoutInflater.Factory2 {
     override fun onCreateView(

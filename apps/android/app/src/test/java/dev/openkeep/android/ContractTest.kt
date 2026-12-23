@@ -59,12 +59,16 @@ class ContractTest {
     fun onlyNotesWithNothingInThemAreBlank() {
         assertTrue(newNote().isBlankNote())
         assertTrue(newNote(true).isBlankNote())
-        assertTrue(newNote().put("title", "  ").put("bodyHtml", "<p>&nbsp;</p><p><br></p>").isBlankNote())
+        assertTrue(
+            newNote().put("title", "  ").put("bodyHtml", "<p>&nbsp;</p><p><br></p>").isBlankNote()
+        )
         val row = JSONArray().put(JSONObject().put("text", " "))
         assertTrue(newNote(true).put("items", row).isBlankNote())
         assertFalse(newNote().put("title", "a").isBlankNote())
         assertFalse(newNote().put("bodyHtml", "<p>a</p>").isBlankNote())
-        assertFalse(newNote(true).put("items", JSONArray().put(JSONObject().put("text", "a"))).isBlankNote())
+        assertFalse(
+            newNote(true).put("items", JSONArray().put(JSONObject().put("text", "a"))).isBlankNote()
+        )
         assertFalse(newNote().put("attachments", JSONArray().put(JSONObject())).isBlankNote())
         assertFalse(newNote().put("labelIds", JSONArray().put("1")).isBlankNote())
         assertFalse(newNote().put("reminder", JSONObject()).isBlankNote())

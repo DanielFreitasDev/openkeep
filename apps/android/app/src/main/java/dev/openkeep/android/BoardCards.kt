@@ -98,8 +98,9 @@ internal class CardImages(context: Context, attrs: AttributeSet?) : ViewGroup(co
         pictures = next
         isVisible = next.isNotEmpty()
         while (childCount > next.size) removeViewAt(childCount - 1)
-        while (childCount < next.size)
-            addView(ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP })
+        while (childCount < next.size) addView(
+            ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
+        )
         next.forEachIndexed { index, picture ->
             val view = getChildAt(index) as ImageView
             // The file may only arrive with a later sync.
@@ -275,8 +276,9 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
         text.updatePaddingRelative(end = pin)
         text.text = words.marked(query)
         val shown = rows.take(if (page.compact) 1 else 10)
-        while (items.childCount < shown.size)
-            LayoutInflater.from(context).inflate(R.layout.board_card_item, items).also {
+        while (items.childCount < shown.size) LayoutInflater.from(context)
+            .inflate(R.layout.board_card_item, items)
+            .also {
                 items.getChildAt(items.childCount - 1).apply {
                     findViewById<TextView>(R.id.card_item_text).keepType(14f, contextual = false)
                     findViewById<ImageView>(R.id.card_item_box).imageAlpha = 140
@@ -329,15 +331,14 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
         for (name in tags.fold()) details.addView(chip(name, colors.fill, colors.ink))
         val people = note.people(page.account)
         val faces = if (people.size > 3) 2 else people.size
-        for (email in people.take(faces))
-            details.addView(
-                disc(
-                    email.take(1).uppercase(),
-                    12f,
-                    context.themeColor(colorSecondaryContainer),
-                    context.themeColor(colorOnSecondaryContainer),
-                )
+        for (email in people.take(faces)) details.addView(
+            disc(
+                email.take(1).uppercase(),
+                12f,
+                context.themeColor(colorSecondaryContainer),
+                context.themeColor(colorOnSecondaryContainer),
             )
+        )
         if (people.size > faces) {
             val others = people.size - faces
             details.addView(
@@ -430,10 +431,17 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
             say(context.getString(R.string.untitled))
         note.shownReminder()?.let { say(Due(context, it).spoken) }
         if (people.isNotEmpty()) say(context.getString(R.string.card_shared, people.joinToString()))
-        for (id in note.ids()) page.labels[id]?.let { say(context.getString(R.string.card_label, it)) }
+        for (id in note.ids()) page.labels[id]?.let {
+            say(context.getString(R.string.card_label, it))
+        }
         if (tint != null) {
             val names = context.resources.getStringArray(R.array.color_names)
-            say(context.getString(R.string.card_color, names[colors.indexOf(note.optString("color"))]))
+            say(
+                context.getString(
+                    R.string.card_color,
+                    names[colors.indexOf(note.optString("color"))],
+                )
+            )
         }
         val drawing = art.indexOf(note.optString("background"))
         if (drawing > 0) say(context.resources.getStringArray(R.array.background_names)[drawing])
@@ -452,17 +460,16 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
             val attachments = note.rows("attachments")
             // A drawing over a photo stands for both.
             val covered =
-                attachments.filterNot { it.isNull("photoAttachmentId") }.map {
-                    it.optString("photoAttachmentId")
-                }
+                attachments
+                    .filterNot { it.isNull("photoAttachmentId") }
+                    .map { it.optString("photoAttachmentId") }
             return attachments
                 .filter { it.optString("kind") in pictureKinds && it.id !in covered }
                 .take(6)
                 .map {
                     val width = it.optInt("width")
                     val height = it.optInt("height")
-                    val ratio =
-                        if (width > 0 && height > 0) width.toDouble() / height else 1.0
+                    val ratio = if (width > 0 && height > 0) width.toDouble() / height else 1.0
                     CardImages.Picture(account.file(it.id), ratio.coerceIn(.2, 5.0))
                 }
         }
@@ -487,7 +494,11 @@ private fun Context.cardText(html: String): CharSequence {
                 "s" -> StrikethroughSpan()
                 "code" -> TypefaceSpan("monospace")
                 "h1" -> AbsoluteSizeSpan(cardSize(18f))
-                "h2", "h3", "h4", "h5", "h6" -> AbsoluteSizeSpan(cardSize(16f))
+                "h2",
+                "h3",
+                "h4",
+                "h5",
+                "h6" -> AbsoluteSizeSpan(cardSize(16f))
                 else -> null
             }
         }
@@ -545,8 +556,7 @@ internal class BoardAdapter(private val pane: BoardPane) :
 
     override fun getItemCount() = rows.size
 
-    override fun getItemId(position: Int) =
-        ids.getOrPut(rows[position].key) { ids.size.toLong() }
+    override fun getItemId(position: Int) = ids.getOrPut(rows[position].key) { ids.size.toLong() }
 
     override fun getItemViewType(position: Int) =
         when (rows[position]) {

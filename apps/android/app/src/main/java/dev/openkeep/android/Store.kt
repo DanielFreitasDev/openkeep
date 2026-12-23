@@ -173,8 +173,9 @@ class Store(c: Context, key: String) : SQLiteOpenHelper(c, "notes-$key.db", null
                     )
                     .use {
                         buildList {
-                            while (it.moveToNext())
-                                add(Triple(it.getString(0), it.getString(1), it.getString(2)))
+                            while (it.moveToNext()) add(
+                                Triple(it.getString(0), it.getString(1), it.getString(2))
+                            )
                         }
                     }
             for ((note, value, base) in tagged) execSQL(
@@ -194,14 +195,13 @@ class Store(c: Context, key: String) : SQLiteOpenHelper(c, "notes-$key.db", null
             )
             .use {
                 buildList {
-                    while (it.moveToNext())
-                        add(
-                            LabelChange(
-                                it.getString(0),
-                                it.getString(1),
-                                it.getString(2)?.let(::JSONObject)?.name.orEmpty(),
-                            )
+                    while (it.moveToNext()) add(
+                        LabelChange(
+                            it.getString(0),
+                            it.getString(1),
+                            it.getString(2)?.let(::JSONObject)?.name.orEmpty(),
                         )
+                    )
                 }
             }
 

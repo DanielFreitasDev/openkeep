@@ -71,8 +71,9 @@ class BoardTest {
     @Test
     fun aLongPressOnTheButtonOffersEveryKindOfNote() {
         button(R.string.create).longClick()
-        for (kind in listOf(R.string.text, R.string.audio, R.string.draw, R.string.image))
-            see(words(kind))
+        for (kind in listOf(R.string.text, R.string.audio, R.string.draw, R.string.image)) see(
+            words(kind)
+        )
         see(words(R.string.checklist)).click()
         miss(words(R.string.checklist))
         assertEquals("list", created.single().getString("type"))

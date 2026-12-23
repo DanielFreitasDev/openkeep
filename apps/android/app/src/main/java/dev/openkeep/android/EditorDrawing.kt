@@ -119,7 +119,12 @@ internal data class Page(val background: String, val strokes: List<Stroke>) {
                 strokeWidth = 2f
             }
         if (photo != null) {
-            canvas.drawBitmap(photo, null, android.graphics.Rect(0, 0, width, height), Paint(Paint.FILTER_BITMAP_FLAG))
+            canvas.drawBitmap(
+                photo,
+                null,
+                android.graphics.Rect(0, 0, width, height),
+                Paint(Paint.FILTER_BITMAP_FLAG),
+            )
         } else if (background != "none") {
             for (y in 64 until height step 64) {
                 if (background == "dots") {
@@ -289,17 +294,18 @@ internal fun EditorDrawing(
                         undo.add(page)
                         page = redo.removeAt(redo.lastIndex)
                     }
-                    if (photo == null) EdAction(Icons.Outlined.GridOn, R.string.ed_grid, !busy) {
-                        val before = page
-                        page =
-                            page.copy(
-                                background =
-                                    backgrounds[
-                                        (backgrounds.indexOf(page.background) + 1) %
-                                            backgrounds.size]
-                            )
-                        checkpoint(before)
-                    }
+                    if (photo == null)
+                        EdAction(Icons.Outlined.GridOn, R.string.ed_grid, !busy) {
+                            val before = page
+                            page =
+                                page.copy(
+                                    background =
+                                        backgrounds[
+                                            (backgrounds.indexOf(page.background) + 1) %
+                                                backgrounds.size]
+                                )
+                            checkpoint(before)
+                        }
                     Box {
                         EdAction(Icons.Outlined.MoreVert, R.string.ed_more, !sharing && !busy) {
                             actions = true

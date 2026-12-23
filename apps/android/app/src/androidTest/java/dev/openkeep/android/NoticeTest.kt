@@ -27,7 +27,9 @@ class NoticeTest {
 
     private fun bar(text: String): View? =
         List(host.childCount, host::getChildAt).find { bar ->
-            ArrayList<View>().also { bar.findViewsWithText(it, text, View.FIND_VIEWS_WITH_TEXT) }.isNotEmpty()
+            ArrayList<View>()
+                .also { bar.findViewsWithText(it, text, View.FIND_VIEWS_WITH_TEXT) }
+                .isNotEmpty()
         }
 
     private fun show(vararg texts: String) =

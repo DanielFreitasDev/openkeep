@@ -4,23 +4,23 @@ import android.content.Intent
 import android.provider.CalendarContract
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.res.stringArrayResource
-import androidx.compose.ui.semantics.*
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 import org.json.JSONArray
@@ -173,38 +173,48 @@ internal fun Options(
         ) {
             @Composable
             fun option(id: Int, action: () -> Unit) {
-                val icon = when (id) {
-                    R.string.delete -> KeepIcons.delete
-                    R.string.ed_archive -> KeepIcons.archive
-                    R.string.ed_unarchive -> KeepIcons.unarchive
-                    R.string.labels -> KeepIcons.label
-                    R.string.palette -> KeepIcons.palette
-                    R.string.ed_reminder, R.string.ed_reminder_menu -> KeepIcons.addAlert
-                    R.string.rem_pick -> KeepIcons.schedule
-                    R.string.search_note -> KeepIcons.search
-                    R.string.new_window -> Icons.AutoMirrored.Outlined.OpenInNew
-                    R.string.copy -> KeepIcons.contentCopy
-                    R.string.markdown -> Icons.Outlined.ContentPaste
-                    R.string.collab, R.string.ed_collaborator -> KeepIcons.personAdd
-                    R.string.share -> KeepIcons.share
-                    R.string.history -> Icons.Outlined.History
-                    R.string.extras -> Icons.Outlined.AutoAwesome
-                    R.string.help_feedback -> KeepIcons.help
-                    R.string.logout -> Icons.AutoMirrored.Outlined.Logout
-                    R.string.auth_accounts -> Icons.Outlined.ManageAccounts
-                    R.string.settings -> KeepIcons.settings
-                    R.string.restore -> KeepIcons.restore
-                    R.string.purge -> KeepIcons.deleteForever
-                    else -> null
-                }
+                val icon =
+                    when (id) {
+                        R.string.delete -> KeepIcons.delete
+                        R.string.ed_archive -> KeepIcons.archive
+                        R.string.ed_unarchive -> KeepIcons.unarchive
+                        R.string.labels -> KeepIcons.label
+                        R.string.palette -> KeepIcons.palette
+                        R.string.ed_reminder,
+                        R.string.ed_reminder_menu -> KeepIcons.addAlert
+                        R.string.rem_pick -> KeepIcons.schedule
+                        R.string.search_note -> KeepIcons.search
+                        R.string.new_window -> Icons.AutoMirrored.Outlined.OpenInNew
+                        R.string.copy -> KeepIcons.contentCopy
+                        R.string.markdown -> Icons.Outlined.ContentPaste
+                        R.string.collab,
+                        R.string.ed_collaborator -> KeepIcons.personAdd
+                        R.string.share -> KeepIcons.share
+                        R.string.history -> Icons.Outlined.History
+                        R.string.extras -> Icons.Outlined.AutoAwesome
+                        R.string.help_feedback -> KeepIcons.help
+                        R.string.logout -> Icons.AutoMirrored.Outlined.Logout
+                        R.string.auth_accounts -> Icons.Outlined.ManageAccounts
+                        R.string.settings -> KeepIcons.settings
+                        R.string.restore -> KeepIcons.restore
+                        R.string.purge -> KeepIcons.deleteForever
+                        else -> null
+                    }
                 Row(
-                    Modifier.fillMaxWidth().clickable(role=Role.Button,onClick=action)
-                        .heightIn(min=48.76.dp).padding(horizontal = if (listPage) 24.dp else 0.dp),
-                    verticalAlignment=Alignment.CenterVertically,
-                    horizontalArrangement=Arrangement.spacedBy(24.dp),
+                    Modifier.fillMaxWidth()
+                        .clickable(role = Role.Button, onClick = action)
+                        .heightIn(min = 48.76.dp)
+                        .padding(horizontal = if (listPage) 24.dp else 0.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
                 ) {
-                    if(icon!=null) Icon(icon,null,tint=MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(stringResource(id),style=keepStyle(16f),color=MaterialTheme.colorScheme.onSurface)
+                    if (icon != null)
+                        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        stringResource(id),
+                        style = keepStyle(16f),
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
                 }
             }
             when (page.substringBefore("/")) {
@@ -215,9 +225,9 @@ internal fun Options(
                         "OpenKeep " + BuildConfig.VERSION_NAME,
                         style = MaterialTheme.typography.labelMedium,
                     )
-                    HorizontalDivider(Modifier.padding(vertical=12.dp))
+                    HorizontalDivider(Modifier.padding(vertical = 12.dp))
                     option(R.string.auth_accounts) { menu("accounts") }
-                    option(R.string.settings) {menu("settings")}
+                    option(R.string.settings) { menu("settings") }
                     option(R.string.logout) {
                         dismiss()
                         logout()
@@ -227,51 +237,129 @@ internal fun Options(
                     // Measured on the reference: 24 dp side inset, "Color" and "Background"
                     // headings, 48 dp swatches 14.5 dp apart, 64 dp thumbnails 12 dp apart, a 2 dp
                     // primary ring and a 16 dp check badge on the chosen one.
-                    val scheme=MaterialTheme.colorScheme
-                    val names=stringArrayResource(R.array.color_names)
-                    val backgrounds=stringArrayResource(R.array.background_names)
-                    val dark=scheme.surface.luminance()<.5f
+                    val scheme = MaterialTheme.colorScheme
+                    val names = stringArrayResource(R.array.color_names)
+                    val backgrounds = stringArrayResource(R.array.background_names)
+                    val dark = scheme.surface.luminance() < .5f
                     @Composable
-                    fun swatch(size: androidx.compose.ui.unit.Dp, chosen: Boolean, description: String,
-                        pick: () -> Unit, content: @Composable BoxScope.() -> Unit) {
-                        Box(Modifier.size(size).selectable(chosen,role=Role.RadioButton,onClick=pick)
-                            .semantics { contentDescription=description }) {
-                            Box(Modifier.matchParentSize().clip(CircleShape)
-                                .border(if(chosen) 2.dp else 1.dp,
-                                    if(chosen) scheme.primary else scheme.outline,CircleShape),
-                                contentAlignment=Alignment.Center, content=content)
-                            if(chosen) Box(Modifier.align(Alignment.TopEnd).size(16.dp)
-                                .background(scheme.primary,CircleShape),contentAlignment=Alignment.Center) {
-                                Icon(KeepIcons.check,null,Modifier.size(12.dp),tint=scheme.onPrimary)
+                    fun swatch(
+                        size: androidx.compose.ui.unit.Dp,
+                        chosen: Boolean,
+                        description: String,
+                        pick: () -> Unit,
+                        content: @Composable BoxScope.() -> Unit,
+                    ) {
+                        Box(
+                            Modifier.size(size)
+                                .selectable(chosen, role = Role.RadioButton, onClick = pick)
+                                .semantics { contentDescription = description }
+                        ) {
+                            Box(
+                                Modifier.matchParentSize()
+                                    .clip(CircleShape)
+                                    .border(
+                                        if (chosen) 2.dp else 1.dp,
+                                        if (chosen) scheme.primary else scheme.outline,
+                                        CircleShape,
+                                    ),
+                                contentAlignment = Alignment.Center,
+                                content = content,
+                            )
+                            if (chosen)
+                                Box(
+                                    Modifier.align(Alignment.TopEnd)
+                                        .size(16.dp)
+                                        .background(scheme.primary, CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        KeepIcons.check,
+                                        null,
+                                        Modifier.size(12.dp),
+                                        tint = scheme.onPrimary,
+                                    )
+                                }
+                        }
+                    }
+                    Text(
+                        stringResource(R.string.ed_color_heading),
+                        style = keepStyle(16f),
+                        color = scheme.onSurface,
+                    )
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState())
+                            .padding(top = 12.dp, bottom = 24.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.5.dp),
+                    ) {
+                        colors.forEachIndexed { index, color ->
+                            val chosen = notes.all { it.optString("color", "default") == color }
+                            swatch(
+                                48.dp,
+                                chosen,
+                                stringResource(
+                                    if (chosen) R.string.ed_color_swatch_selected
+                                    else R.string.ed_color_swatch,
+                                    names[index],
+                                ),
+                                { update("color", color) },
+                            ) {
+                                Box(
+                                    Modifier.matchParentSize()
+                                        .background(
+                                            if (index == 0) scheme.surface
+                                            else noteColor(obj("color" to color))
+                                        )
+                                )
+                                if (index == 0)
+                                    Icon(
+                                        KeepIcons.formatColorReset,
+                                        null,
+                                        tint = scheme.onSurfaceVariant,
+                                    )
                             }
                         }
                     }
-                    Text(stringResource(R.string.ed_color_heading),style=keepStyle(16f),color=scheme.onSurface)
-                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(top=12.dp,bottom=24.dp),
-                        horizontalArrangement=Arrangement.spacedBy(14.5.dp)) {
-                        colors.forEachIndexed { index,color ->
-                            val chosen=notes.all { it.optString("color","default")==color }
-                            swatch(48.dp,chosen,stringResource(if(chosen) R.string.ed_color_swatch_selected else R.string.ed_color_swatch,names[index]),{update("color",color)}) {
-                                Box(Modifier.matchParentSize().background(
-                                    if(index==0) scheme.surface else noteColor(obj("color" to color))))
-                                if(index==0) Icon(KeepIcons.formatColorReset,null,tint=scheme.onSurfaceVariant)
-                            }
-                        }
-                    }
-                    Text(stringResource(R.string.ed_background_heading),style=keepStyle(16f),color=scheme.onSurface)
-                    Row(Modifier.horizontalScroll(rememberScrollState())
-                        .padding(start=6.dp,top=10.dp,bottom=26.dp),
-                        horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                        art.forEachIndexed { index,name ->
-                            val chosen=notes.all {it.optString("background","none")==name}
-                            swatch(64.dp,chosen,stringResource(R.string.ed_theme_swatch,backgrounds[index]),{update("background",name)}) {
-                                val tint=artThumb[name]
-                                Box(Modifier.matchParentSize().background(
-                                    if(tint==null) scheme.surface else Color(if(dark) tint.second else tint.first)))
-                                val drawing=BackgroundArt[name]
-                                if(drawing==null) Icon(KeepIcons.imageNotSupported,null,Modifier.size(28.dp),tint=scheme.onSurfaceVariant)
-                                else Icon(drawing,null,Modifier.size(28.dp),
-                                    tint=if(dark) Color(0xb3e8eaed) else Color(0x9e202124))
+                    Text(
+                        stringResource(R.string.ed_background_heading),
+                        style = keepStyle(16f),
+                        color = scheme.onSurface,
+                    )
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState())
+                            .padding(start = 6.dp, top = 10.dp, bottom = 26.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        art.forEachIndexed { index, name ->
+                            val chosen = notes.all { it.optString("background", "none") == name }
+                            swatch(
+                                64.dp,
+                                chosen,
+                                stringResource(R.string.ed_theme_swatch, backgrounds[index]),
+                                { update("background", name) },
+                            ) {
+                                val tint = artThumb[name]
+                                Box(
+                                    Modifier.matchParentSize()
+                                        .background(
+                                            if (tint == null) scheme.surface
+                                            else Color(if (dark) tint.second else tint.first)
+                                        )
+                                )
+                                val drawing = BackgroundArt[name]
+                                if (drawing == null)
+                                    Icon(
+                                        KeepIcons.imageNotSupported,
+                                        null,
+                                        Modifier.size(28.dp),
+                                        tint = scheme.onSurfaceVariant,
+                                    )
+                                else
+                                    Icon(
+                                        drawing,
+                                        null,
+                                        Modifier.size(28.dp),
+                                        tint = if (dark) Color(0xb3e8eaed) else Color(0x9e202124),
+                                    )
                             }
                         }
                     }
@@ -287,33 +375,74 @@ internal fun Options(
                         if (now < today.atTime(evening))
                             add(stringResource(R.string.rem_later_today) to today.atTime(evening))
                         else
-                            add(stringResource(R.string.rem_tomorrow_evening) to
-                                today.plusDays(1).atTime(evening))
-                        add(stringResource(R.string.rem_tomorrow_morning) to
-                            today.plusDays(1).atTime(morning))
-                        add(stringArrayResource(R.array.next_days)[today.dayOfWeek.ordinal] to
-                            today.plusWeeks(1).atTime(morning))
+                            add(
+                                stringResource(R.string.rem_tomorrow_evening) to
+                                    today.plusDays(1).atTime(evening)
+                            )
+                        add(
+                            stringResource(R.string.rem_tomorrow_morning) to
+                                today.plusDays(1).atTime(morning)
+                        )
+                        add(
+                            stringArrayResource(R.array.next_days)[today.dayOfWeek.ordinal] to
+                                today.plusWeeks(1).atTime(morning)
+                        )
                     }
-                    val clock = java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT)
-                    Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Icon(KeepIcons.notifications, null, tint = MaterialTheme.colorScheme.primary)
-                        Text(stringResource(R.string.rem_title), style = keepStyle(18f, 500), color = MaterialTheme.colorScheme.onSurface)
+                    val clock =
+                        java.time.format.DateTimeFormatter.ofLocalizedTime(
+                            java.time.format.FormatStyle.SHORT
+                        )
+                    Row(
+                        Modifier.padding(top = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(
+                            KeepIcons.notifications,
+                            null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            stringResource(R.string.rem_title),
+                            style = keepStyle(18f, 500),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
                     }
-                    Text(stringResource(R.string.rem_subtitle), Modifier.padding(top = 4.dp, bottom = 16.dp),
-                        style = keepStyle(16f), color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        stringResource(R.string.rem_subtitle),
+                        Modifier.padding(top = 4.dp, bottom = 16.dp),
+                        style = keepStyle(16f),
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     for ((name, at) in quick) {
                         Row(
-                            Modifier.fillMaxWidth().clickable(role = Role.Button) {
-                                remind(ReminderPlan(at.toLocalDate(), at.toLocalTime()).reminder())
-                            }.height(48.76.dp),
+                            Modifier.fillMaxWidth()
+                                .clickable(role = Role.Button) {
+                                    remind(
+                                        ReminderPlan(at.toLocalDate(), at.toLocalTime()).reminder()
+                                    )
+                                }
+                                .height(48.76.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(24.dp),
                         ) {
-                            Icon(KeepIcons.schedule, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(name, Modifier.weight(1f), style = keepStyle(16f), color = MaterialTheme.colorScheme.onSurface)
-                            Text(clock.format(at), style = keepStyle(16f), color = MaterialTheme.colorScheme.onSurface)
+                            Icon(
+                                KeepIcons.schedule,
+                                null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                name,
+                                Modifier.weight(1f),
+                                style = keepStyle(16f),
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                clock.format(at),
+                                style = keepStyle(16f),
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
                         }
                     }
                     option(R.string.rem_pick) { menu("remind") }
@@ -405,7 +534,9 @@ internal fun Options(
                     if (n != null) {
                         Text(
                             editedLabel(n),
-                            Modifier.fillMaxWidth().height(49.14.dp).padding(horizontal = 24.dp)
+                            Modifier.fillMaxWidth()
+                                .height(49.14.dp)
+                                .padding(horizontal = 24.dp)
                                 .wrapContentHeight(Alignment.CenterVertically),
                             style = keepStyle(16f, 500),
                             color = MaterialTheme.colorScheme.onSurface,
@@ -416,21 +547,33 @@ internal fun Options(
                         } else {
                             // Keep's current order: Reminder, Find in note, Make a copy, Send,
                             // Labels, Delete, Help & feedback (Collaborator is in the header).
-                            val collaboratorInHeader = account.setting("sharingEnabled") && !n.optBoolean("locked")
-                            if (collaboratorInHeader) option(R.string.ed_reminder_menu) { menu("reminder") }
-                            if (!n.optBoolean("locked")) option(R.string.search_note) { menu("find") }
-                            option(R.string.copy) { copyNote(n, account, path, save, runRemote, ::dismiss) }
+                            val collaboratorInHeader =
+                                account.setting("sharingEnabled") && !n.optBoolean("locked")
+                            if (collaboratorInHeader)
+                                option(R.string.ed_reminder_menu) { menu("reminder") }
+                            if (!n.optBoolean("locked"))
+                                option(R.string.search_note) { menu("find") }
+                            option(R.string.copy) {
+                                copyNote(n, account, path, save, runRemote, ::dismiss)
+                            }
                             option(R.string.share) { menu("send") }
                             option(R.string.labels) { menu("labels") }
                             option(R.string.delete) { menu("confirmTrash") }
                             option(R.string.help_feedback) {
                                 runCatching {
-                                    c.startActivity(Intent(Intent.ACTION_VIEW,
-                                        android.net.Uri.parse(resources.getString(R.string.help_url))))
+                                    c.startActivity(
+                                        Intent(
+                                            Intent.ACTION_VIEW,
+                                            android.net.Uri.parse(
+                                                resources.getString(R.string.help_url)
+                                            ),
+                                        )
+                                    )
                                 }
                                 dismiss()
                             }
-                            if (!n.optBoolean("locked")) option(R.string.extras) { menu("noteExtras") }
+                            if (!n.optBoolean("locked"))
+                                option(R.string.extras) { menu("noteExtras") }
                         }
                     }
                 "noteExtras" ->
@@ -448,7 +591,10 @@ internal fun Options(
                             )
                             dismiss()
                         }
-                        option(R.string.markdown) { copyMarkdown(c, n); dismiss() }
+                        option(R.string.markdown) {
+                            copyMarkdown(c, n)
+                            dismiss()
+                        }
                         option(R.string.history) { menu("history") }
                         if (n.optString("role") != "viewer") {
                             option(R.string.summary) { menu("summarize") }
@@ -483,13 +629,12 @@ private fun DocCopies(account: Account, notes: List<JSONObject>, dismiss: () -> 
     LaunchedEffect(Unit) {
         try {
             withContext(Dispatchers.IO) { account.sync() }
-            for (note in notes)
-                copies[note.id] =
-                    withContext(Dispatchers.IO) {
-                        val path = "/api/notes/" + note.id + "/google-docs"
-                        val answer = JSONObject(account.request("POST", path))
-                        android.net.Uri.parse(answer.getString("url"))
-                    }
+            for (note in notes) copies[note.id] =
+                withContext(Dispatchers.IO) {
+                    val path = "/api/notes/" + note.id + "/google-docs"
+                    val answer = JSONObject(account.request("POST", path))
+                    android.net.Uri.parse(answer.getString("url"))
+                }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -522,19 +667,29 @@ private fun DocCopies(account: Account, notes: List<JSONObject>, dismiss: () -> 
 /** "Edited …" as the reference phrases it: just now, today's time, yesterday or a date. */
 @Composable
 internal fun editedLabel(note: JSONObject): String {
-    val stamp = runCatching { java.time.Instant.parse(note.optString("updatedAt")) }.getOrNull()
-        ?: return stringResource(R.string.ed_edited_now)
+    val stamp =
+        runCatching { java.time.Instant.parse(note.optString("updatedAt")) }.getOrNull()
+            ?: return stringResource(R.string.ed_edited_now)
     val zone = java.time.ZoneId.systemDefault()
     val now = java.time.ZonedDateTime.now(zone)
     val at = stamp.atZone(zone)
-    val time = java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT).format(at)
+    val time =
+        java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT)
+            .format(at)
     return when {
-        java.time.Duration.between(stamp, now.toInstant()).seconds < 60 -> stringResource(R.string.ed_edited_now)
+        java.time.Duration.between(stamp, now.toInstant()).seconds < 60 ->
+            stringResource(R.string.ed_edited_now)
         at.toLocalDate() == now.toLocalDate() -> stringResource(R.string.ed_edited_today, time)
-        at.toLocalDate() == now.toLocalDate().minusDays(1) -> stringResource(R.string.ed_edited_yesterday, time)
-        else -> stringResource(R.string.ed_edited_before,
-            java.time.format.DateTimeFormatter.ofPattern(
-                if (at.year == now.year) "MMM d" else "MMM d, yyyy").format(at))
+        at.toLocalDate() == now.toLocalDate().minusDays(1) ->
+            stringResource(R.string.ed_edited_yesterday, time)
+        else ->
+            stringResource(
+                R.string.ed_edited_before,
+                java.time.format.DateTimeFormatter.ofPattern(
+                        if (at.year == now.year) "MMM d" else "MMM d, yyyy"
+                    )
+                    .format(at),
+            )
     }
 }
 

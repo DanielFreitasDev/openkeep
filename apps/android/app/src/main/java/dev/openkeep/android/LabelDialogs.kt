@@ -70,7 +70,12 @@ internal fun RenameLabel(label: JSONObject, book: LabelBook, close: () -> Unit) 
 
 /** Asks before [delete] runs. Labels under [label] go with it, which Keep does not have. */
 @Composable
-internal fun DeleteLabel(label: JSONObject, book: LabelBook, delete: () -> Unit, close: () -> Unit) {
+internal fun DeleteLabel(
+    label: JSONObject,
+    book: LabelBook,
+    delete: () -> Unit,
+    close: () -> Unit,
+) {
     val alone = remember { book.labels.within(label.id).size == 1 }
     KeepDialog(
         title = stringResource(if (alone) R.string.delete_label_title else R.string.delete_label),

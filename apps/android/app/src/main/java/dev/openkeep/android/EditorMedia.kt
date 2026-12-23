@@ -2,10 +2,10 @@ package dev.openkeep.android
 
 import android.Manifest
 import android.content.Intent
-import android.media.MediaPlayer
-import android.media.MediaMetadataRetriever
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
+import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.net.Uri
 import android.os.Build
@@ -17,25 +17,25 @@ import androidx.activity.result.contract.ActivityResultContracts.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -430,16 +430,25 @@ internal fun EditorMedia(
             // own actions follow. Rows 48.76 dp, icon at 24 dp, 16 sp label at 72 dp.
             Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
                 @Composable
-                fun option(label: Int, name: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
+                fun option(
+                    label: Int,
+                    name: String,
+                    icon: androidx.compose.ui.graphics.vector.ImageVector,
+                ) {
                     Row(
-                        Modifier.fillMaxWidth().clickable(enabled = enabled && !busy) { open(name) }
-                            .heightIn(min = 48.76.dp).padding(horizontal = 24.dp),
+                        Modifier.fillMaxWidth()
+                            .clickable(enabled = enabled && !busy) { open(name) }
+                            .heightIn(min = 48.76.dp)
+                            .padding(horizontal = 24.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(24.dp),
                     ) {
                         Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(stringResource(label), style = keepStyle(16f),
-                            color = MaterialTheme.colorScheme.onSurface)
+                        Text(
+                            stringResource(label),
+                            style = keepStyle(16f),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
                     }
                 }
                 option(R.string.ed_photo, "camera", KeepIcons.camera)
@@ -447,8 +456,11 @@ internal fun EditorMedia(
                 option(R.string.ed_record, "audio", KeepIcons.audio)
                 option(R.string.ed_draw, "draw", KeepIcons.brush)
                 val list = note.optString("type") == "list"
-                option(if (list) R.string.ed_hide_checks else R.string.ed_checkboxes, "list",
-                    if (list) KeepIcons.checkBoxBlank else KeepIcons.checkBox)
+                option(
+                    if (list) R.string.ed_hide_checks else R.string.ed_checkboxes,
+                    "list",
+                    if (list) KeepIcons.checkBoxBlank else KeepIcons.checkBox,
+                )
                 if (!list && note.optString("bodyHtml").isNotBlank())
                     option(R.string.ed_mixed, "mixed", KeepIcons.add)
                 option(R.string.ed_file, "file", Icons.Outlined.AttachFile)
@@ -460,34 +472,45 @@ internal fun EditorMedia(
     val images = attachments.filter { it.optString("kind") in setOf("image", "drawing") }
     val imageIds = images.map { it.id }
     val audioIds = attachments.filter { it.optString("kind") == "audio" }.map { it.id }
-    LaunchedEffect(audioIds) {
-        if (playback.id !in audioIds) playback.release()
-    }
+    LaunchedEffect(audioIds) { if (playback.id !in audioIds) playback.release() }
     if (images.isNotEmpty()) {
         Column(
             Modifier.padding(horizontal = 20.dp).clip(RoundedCornerShape(12.dp)),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            val count = when (images.size) {
-                1 -> 1
-                2, 4 -> 2
-                else -> 3
-            }
+            val count =
+                when (images.size) {
+                    1 -> 1
+                    2,
+                    4 -> 2
+                    else -> 3
+                }
             for (row in images.chunked(count)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     for (entry in row) key(entry.id, entry.optString("updatedAt")) {
-                        val preview = if (images.size == 1) Modifier.heightIn(min = 64.dp, max = 320.dp)
-                        else Modifier.aspectRatio(1f)
+                        val preview =
+                            if (images.size == 1) Modifier.heightIn(min = 64.dp, max = 320.dp)
+                            else Modifier.aspectRatio(1f)
                         Box(Modifier.weight(1f).then(preview).clickable { viewer = entry.id }) {
                             AsyncImage(
                                 model = account.file(entry.id),
-                                contentDescription = stringResource(if (entry.optString("kind") == "drawing") R.string.ed_draw else R.string.image),
-                                modifier = if (images.size > 1) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
-                                contentScale = if (images.size > 1) ContentScale.Crop else ContentScale.Fit,
+                                contentDescription =
+                                    stringResource(
+                                        if (entry.optString("kind") == "drawing") R.string.ed_draw
+                                        else R.string.image
+                                    ),
+                                modifier =
+                                    if (images.size > 1) Modifier.fillMaxSize()
+                                    else Modifier.fillMaxWidth(),
+                                contentScale =
+                                    if (images.size > 1) ContentScale.Crop else ContentScale.Fit,
                             )
                             if (entry.optBoolean("pending"))
-                                Icon(Icons.Outlined.CloudUpload, stringResource(R.string.ed_pending),
-                                    Modifier.align(Alignment.BottomEnd).padding(8.dp))
+                                Icon(
+                                    Icons.Outlined.CloudUpload,
+                                    stringResource(R.string.ed_pending),
+                                    Modifier.align(Alignment.BottomEnd).padding(8.dp),
+                                )
                         }
                     }
                 }
@@ -501,7 +524,10 @@ internal fun EditorMedia(
         val uploaded = !entry.optBoolean("pending")
         if (kind == "audio") {
             VoiceClip(
-                file, entry, playback, enabled && uploaded,
+                file,
+                entry,
+                playback,
+                enabled && uploaded,
                 { remove = attachment },
                 {
                     run {
@@ -513,36 +539,35 @@ internal fun EditorMedia(
                 ::error,
             )
         } else {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(
-                            onClick = {
-                                run {
-                                    val copy =
-                                        withContext(Dispatchers.IO) {
-                                            file.copyTo(
-                                                File.createTempFile(
-                                                    "view",
-                                                    ".tmp",
-                                                    context.cacheDir,
-                                                ),
-                                                true,
-                                            )
-                                        }
-                                    context.startActivity(
-                                        Intent(Intent.ACTION_VIEW)
-                                            .setDataAndType(shareUri(copy), entry.getString("mime"))
-                                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(
+                    onClick = {
+                        run {
+                            val copy =
+                                withContext(Dispatchers.IO) {
+                                    file.copyTo(
+                                        File.createTempFile("view", ".tmp", context.cacheDir),
+                                        true,
                                     )
                                 }
-                            },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text(
-                                entry.optString("filename"),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW)
+                                    .setDataAndType(shareUri(copy), entry.getString("mime"))
+                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             )
                         }
+                    },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(
+                        entry.optString("filename"),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 if (!uploaded) Icon(Icons.Outlined.CloudUpload, stringResource(R.string.ed_pending))
                 if (enabled && uploaded)
                     EdAction(Icons.Outlined.Close, R.string.ed_remove) { remove = attachment }
@@ -565,53 +590,80 @@ internal fun EditorMedia(
             close = { remove = null },
         )
     }
-    viewer?.takeIf { it in imageIds }?.let { selected ->
-        PhotoViewer(
-            account,
-            images,
-            selected,
-            enabled && !busy,
-            { viewer = null },
-            { remove = it.id },
-            { item ->
-                run {
-                    val edit = item.optString("kind") == "drawing"
-                    val data = withContext(Dispatchers.IO) {
-                        if (edit) JSONObject(account.request("GET", "/api/attachments/${item.id}/drawing"))
-                        else obj("photoAttachmentId" to item.id)
-                    }
-                    photo = if (data.isNull("photoAttachmentId")) null else {
-                        withContext(Dispatchers.IO) {
-                            val source = data.getString("photoAttachmentId")
-                            require(synced.any { it.id == source && it.optString("kind") == "image" })
-                            decodePhoto(account.file(source))
+    viewer
+        ?.takeIf { it in imageIds }
+        ?.let { selected ->
+            PhotoViewer(
+                account,
+                images,
+                selected,
+                enabled && !busy,
+                { viewer = null },
+                { remove = it.id },
+                { item ->
+                    run {
+                        val edit = item.optString("kind") == "drawing"
+                        val data =
+                            withContext(Dispatchers.IO) {
+                                if (edit)
+                                    JSONObject(
+                                        account.request(
+                                            "GET",
+                                            "/api/attachments/${item.id}/drawing",
+                                        )
+                                    )
+                                else obj("photoAttachmentId" to item.id)
+                            }
+                        photo =
+                            if (data.isNull("photoAttachmentId")) null
+                            else {
+                                withContext(Dispatchers.IO) {
+                                    val source = data.getString("photoAttachmentId")
+                                    require(
+                                        synced.any {
+                                            it.id == source && it.optString("kind") == "image"
+                                        }
+                                    )
+                                    decodePhoto(account.file(source))
+                                }
+                            }
+                        if (!edit) {
+                            data.put("width", photo!!.width).put("height", photo!!.height)
                         }
+                        replacing = if (edit) item.id else null
+                        viewer = null
+                        drawing = data
                     }
-                    if (!edit) {
-                        data.put("width", photo!!.width).put("height", photo!!.height)
+                },
+                { item ->
+                    run {
+                        val copy =
+                            withContext(Dispatchers.IO) {
+                                sharedCopy(context, account.file(item.id), item.getString("mime"))
+                            }
+                        context.startActivity(
+                            Intent.createChooser(
+                                Intent(Intent.ACTION_SEND)
+                                    .setType(item.getString("mime"))
+                                    .putExtra(Intent.EXTRA_STREAM, copy)
+                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                                null,
+                            )
+                        )
                     }
-                    replacing = if (edit) item.id else null
-                    viewer = null
-                    drawing = data
-                }
-            },
-            { item ->
-                run {
-                    val copy =
-                        withContext(Dispatchers.IO) {
-                            sharedCopy(context, account.file(item.id), item.getString("mime"))
-                        }
-                    context.startActivity(Intent.createChooser(
-                        Intent(Intent.ACTION_SEND)
-                            .setType(item.getString("mime"))
-                            .putExtra(Intent.EXTRA_STREAM, copy)
-                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
-                }
-            },
-        )
-    }
+                },
+            )
+        }
     drawing?.let { initial ->
-        EditorDrawing(initial, photo, busy, { drawing = null; photo = null }) { vector, render ->
+        EditorDrawing(
+            initial,
+            photo,
+            busy,
+            {
+                drawing = null
+                photo = null
+            },
+        ) { vector, render ->
             run {
                 withContext(Dispatchers.IO) {
                     require(vector.toByteArray().size <= 1024 * 1024)
@@ -647,17 +699,29 @@ private fun PhotoViewer(
     edit: (JSONObject) -> Unit,
     share: (JSONObject) -> Unit,
 ) {
-    val pager = rememberPagerState(initialPage = images.indexOfFirst { it.id == selected }) { images.size }
+    val pager =
+        rememberPagerState(initialPage = images.indexOfFirst { it.id == selected }) { images.size }
     val scope = rememberCoroutineScope()
     val current = images.getOrNull(pager.currentPage) ?: return
     var zoom by remember(current.id) { mutableFloatStateOf(1f) }
     var offset by remember(current.id) { mutableStateOf(Offset.Zero) }
     val canModify = editable && !current.optBoolean("pending")
-    Dialog(close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(
+        close,
+        properties =
+            DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding()) {
-                Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
-                    EdAction(Icons.AutoMirrored.Outlined.ArrowBack, R.string.ed_back, action = close)
+                Row(
+                    Modifier.fillMaxWidth().height(64.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    EdAction(
+                        Icons.AutoMirrored.Outlined.ArrowBack,
+                        R.string.ed_back,
+                        action = close,
+                    )
                     Spacer(Modifier.weight(1f))
                     EdAction(BoardIcons.draw, R.string.ed_edit_drawing, canModify) { edit(current) }
                     EdAction(Icons.Outlined.Share, R.string.share) { share(current) }
@@ -678,18 +742,23 @@ private fun PhotoViewer(
                         }
                     }
                     AsyncImage(
-                        account.file(item.id), stringResource(R.string.image),
-                        Modifier.fillMaxSize().clipToBounds()
+                        account.file(item.id),
+                        stringResource(R.string.image),
+                        Modifier.fillMaxSize()
+                            .clipToBounds()
                             .pointerInput(item.id) {
-                                detectTapGestures(onDoubleTap = { point ->
-                                    if (zoom == 1f) {
-                                        zoom = 2f
-                                        offset = Offset(size.width / 2f, size.height / 2f) - point
-                                    } else {
-                                        zoom = 1f
-                                        offset = Offset.Zero
+                                detectTapGestures(
+                                    onDoubleTap = { point ->
+                                        if (zoom == 1f) {
+                                            zoom = 2f
+                                            offset =
+                                                Offset(size.width / 2f, size.height / 2f) - point
+                                        } else {
+                                            zoom = 1f
+                                            offset = Offset.Zero
+                                        }
                                     }
-                                })
+                                )
                             }
                             .transformable(transform, canPan = { zoom > 1f })
                             .graphicsLayer {
@@ -710,11 +779,19 @@ private fun PhotoViewer(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        EdAction(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, R.string.ed_preceding, pager.currentPage > 0) {
+                        EdAction(
+                            Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
+                            R.string.ed_preceding,
+                            pager.currentPage > 0,
+                        ) {
                             scope.launch { pager.animateScrollToPage(pager.currentPage - 1) }
                         }
                         Text((pager.currentPage + 1).toString() + " / " + images.size)
-                        EdAction(Icons.AutoMirrored.Outlined.KeyboardArrowRight, R.string.ed_following, pager.currentPage < images.lastIndex) {
+                        EdAction(
+                            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                            R.string.ed_following,
+                            pager.currentPage < images.lastIndex,
+                        ) {
                             scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
                         }
                     }
@@ -727,8 +804,10 @@ private class VoicePlayback {
     private var player: MediaPlayer? = null
     var id by mutableStateOf<String?>(null)
         private set
+
     var playing by mutableStateOf(false)
         private set
+
     var ready by mutableStateOf(false)
         private set
 
@@ -788,19 +867,24 @@ private fun VoiceClip(
     transcribe: () -> Unit,
     error: () -> Unit,
 ) {
-    val duration by produceState(0, file, entry.optString("updatedAt")) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                val metadata = MediaMetadataRetriever()
-                try {
-                    metadata.setDataSource(file.path)
-                    metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toIntOrNull() ?: 0
-                } finally {
-                    metadata.release()
+    val duration by
+        produceState(0, file, entry.optString("updatedAt")) {
+            value =
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                            val metadata = MediaMetadataRetriever()
+                            try {
+                                metadata.setDataSource(file.path)
+                                metadata
+                                    .extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                                    ?.toIntOrNull() ?: 0
+                            } finally {
+                                metadata.release()
+                            }
+                        }
+                        .getOrDefault(0)
                 }
-            }.getOrDefault(0)
         }
-    }
     val active = playback.id == entry.id
     val playing = active && playback.playing
     var elapsed by remember { mutableIntStateOf(0) }
@@ -814,20 +898,28 @@ private fun VoiceClip(
     val seconds = (if (active) elapsed else duration) / 1000
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp, bottom = 8.dp)) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(16.dp)),
+            Modifier.fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .background(
+                    MaterialTheme.colorScheme.surfaceContainerHighest,
+                    RoundedCornerShape(16.dp),
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            EdAction(if (playing) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+            EdAction(
+                if (playing) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
                 if (playing) R.string.ed_pause else R.string.ed_audio,
                 !active || playback.ready,
-            ) { playback.toggle(entry.id, file, error) }
+            ) {
+                playback.toggle(entry.id, file, error)
+            }
             LinearProgressIndicator(
                 progress = { (elapsed.toFloat() / maxOf(1, duration)).coerceIn(0f, 1f) },
                 modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
             )
             Text("%d:%02d".format(seconds / 60, seconds % 60), Modifier.padding(horizontal = 4.dp))
-            if (entry.optBoolean("pending")) Icon(Icons.Outlined.CloudUpload, stringResource(R.string.ed_pending))
+            if (entry.optBoolean("pending"))
+                Icon(Icons.Outlined.CloudUpload, stringResource(R.string.ed_pending))
             if (editable) EdAction(BoardIcons.trash, R.string.ed_remove, action = remove)
         }
         if (!entry.isNull("text")) Text(entry.getString("text"))

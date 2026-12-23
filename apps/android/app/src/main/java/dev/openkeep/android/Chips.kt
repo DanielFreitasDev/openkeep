@@ -60,11 +60,7 @@ internal class Due(context: Context, reminder: JSONObject) {
         val words = name ?: format(day.atStartOfDay(here).toInstant(), date)
         text =
             if (timed)
-                context.getString(
-                    R.string.day_time,
-                    words,
-                    format(due, DateUtils.FORMAT_SHOW_TIME),
-                )
+                context.getString(R.string.day_time, words, format(due, DateUtils.FORMAT_SHOW_TIME))
             else words
         past = if (timed) due < Instant.now() else day < today
         val kind =
@@ -136,14 +132,13 @@ internal fun NoteDetails(
                 Due(context, reminder).show(this, colors)
                 setOnClickListener { opening("reminder") }
             }
-        for (name in names)
-            row.addChip().run {
-                text = name
-                setTextColor(colors.ink)
-                chipBackgroundColor = ColorStateList.valueOf(colors.fill)
-                contentDescription = context.getString(R.string.label_named, name)
-                setOnClickListener { opening("labels") }
-            }
+        for (name in names) row.addChip().run {
+            text = name
+            setTextColor(colors.ink)
+            chipBackgroundColor = ColorStateList.valueOf(colors.fill)
+            contentDescription = context.getString(R.string.label_named, name)
+            setOnClickListener { opening("labels") }
+        }
         for (person in people) row.addPerson(person).setOnClickListener { opening("collab") }
     }
 }

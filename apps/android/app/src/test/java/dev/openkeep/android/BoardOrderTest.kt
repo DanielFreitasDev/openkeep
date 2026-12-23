@@ -80,11 +80,7 @@ class BoardOrderTest {
                 note("snoozed", "reminder" to snoozed),
                 note("done", "reminder" to reminder("2026-12-01T00:00:00Z", done = true)),
                 note("none"),
-                note(
-                    "archived",
-                    "archived" to true,
-                    "reminder" to reminder("2026-12-24T00:00:00Z"),
-                ),
+                note("archived", "archived" to true, "reminder" to reminder("2026-12-24T00:00:00Z")),
             )
         assertEquals(
             listOf(null to listOf("archived", "later", "snoozed")),

@@ -231,7 +231,12 @@ internal fun EditField(
                         InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 // Whole pixels, like the sizes Views read from a theme.
                 val size = if (title) 24f else 16f
-                val pixels = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, resources.displayMetrics)
+                val pixels =
+                    TypedValue.applyDimension(
+                        TypedValue.COMPLEX_UNIT_SP,
+                        size,
+                        resources.displayMetrics,
+                    )
                 setTextSize(TypedValue.COMPLEX_UNIT_PX, pixels.roundToInt().toFloat())
                 typeface = KeepFonts.face(context, 400, display = title)
                 letterSpacing = 0f

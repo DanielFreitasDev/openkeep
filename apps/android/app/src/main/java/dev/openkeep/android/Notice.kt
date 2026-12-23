@@ -2,7 +2,6 @@ package dev.openkeep.android
 
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,14 +15,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.coordinatorlayout.widget.CoordinatorLayout
 import com.google.android.material.R as MaterialR
 import com.google.android.material.snackbar.BaseTransientBottomBar.BaseCallback.DISMISS_EVENT_CONSECUTIVE
 import com.google.android.material.snackbar.Snackbar
 
 /**
  * Keep's snackbars, which are the library's. One shows at a time: a new one waits for the one on
- * screen to fade out. What a snackbar announces shows only once it has faded in completely, or
- * when it never gets that far.
+ * screen to fade out. What a snackbar announces shows only once it has faded in completely, or when
+ * it never gets that far.
  */
 internal class Notices {
     /** The views the snackbars of the board and of the open note appear in. */

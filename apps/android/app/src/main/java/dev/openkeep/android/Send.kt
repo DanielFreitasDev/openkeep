@@ -20,8 +20,7 @@ internal fun Account.sending(context: Context, note: JSONObject): Intent {
     // A drawing over a photo stands for both, and an upload for what it replaces.
     val covered =
         stored.map { it.optString("photoAttachmentId") } + waiting.map { it.optString("replace") }
-    val media =
-        (stored.filterNot { it.id in covered } + waiting).filter { file(it.id).exists() }
+    val media = (stored.filterNot { it.id in covered } + waiting).filter { file(it.id).exists() }
     val types = media.map { it.optString("mime").substringBefore('/') }.toSet()
     val files = media.map { sharedCopy(context, file(it.id), it.optString("mime")) }
     val intent =

@@ -67,7 +67,8 @@ internal fun List<JSONObject>.arranged(byHand: Boolean): List<JSONObject> {
     // A label the server has not placed yet will come last.
     val order =
         if (byHand)
-            compareBy<JSONObject>({ !it.has("position") }, { it.optString("position") }).then(byName)
+            compareBy<JSONObject>({ !it.has("position") }, { it.optString("position") })
+                .then(byName)
         else byName
     val ids = mapTo(HashSet()) { it.id }
     val groups = groupBy { label -> label.parent?.takeIf { it in ids } }

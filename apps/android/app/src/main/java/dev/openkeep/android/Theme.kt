@@ -14,10 +14,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.text.font.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -45,9 +45,10 @@ internal val OpenKeepSans = googleSans(18f)
 internal val OpenKeepSansText = googleSans(17f)
 
 /**
- * A text style the way the reference's TextViews draw it: Google Sans Text (or Google Sans
- * when [display]) at [size] sp, with font padding, so line boxes reach the font's bounding
- * box like TextView's. Views round the sizes named in themes to whole pixels: 14 sp is 37 px at 420 dpi, not 36.75.
+ * A text style the way the reference's TextViews draw it: Google Sans Text (or Google Sans when
+ * [display]) at [size] sp, with font padding, so line boxes reach the font's bounding box like
+ * TextView's. Views round the sizes named in themes to whole pixels: 14 sp is 37 px at 420 dpi, not
+ * 36.75.
  */
 internal fun Density.keepStyle(
     size: Float,
@@ -88,8 +89,10 @@ internal fun keepStyle(
 /** The reference spaces the letters of its 12 sp text a little wider, in em. */
 internal const val CAPTION_TRACKING = .00833333f
 
-/** Material roles on the reference's families: Google Sans for display, headline and large
- * titles; Google Sans Text for the rest. Sizes and line heights stay Material 3's. */
+/**
+ * Material roles on the reference's families: Google Sans for display, headline and large titles;
+ * Google Sans Text for the rest. Sizes and line heights stay Material 3's.
+ */
 internal fun Density.keepTypography(): Typography {
     val base = Typography()
     fun TextStyle.on(display: Boolean) =
@@ -188,7 +191,19 @@ internal fun fixedColors(dark: Boolean): ColorScheme =
 
 val colors = "default coral peach sand mint sage fog storm dusk blossom clay chalk".split(" ")
 /** Background themes in the reference's order; the artwork is OpenKeep's own (BackgroundArt). */
-val art = listOf("none", "groceries", "food", "music", "travel", "recipes", "notes", "places", "video", "celebration")
+val art =
+    listOf(
+        "none",
+        "groceries",
+        "food",
+        "music",
+        "travel",
+        "recipes",
+        "notes",
+        "places",
+        "video",
+        "celebration",
+    )
 
 /** The Web client's palette tints for background thumbnails (light, dark). */
 internal val artThumb =
