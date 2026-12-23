@@ -3,6 +3,7 @@ package dev.openkeep.android
 import android.content.Context
 import androidx.work.*
 import java.io.IOException
+import java.time.Instant
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
@@ -14,6 +15,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal val syncLock = Mutex()
+
+/** For how long a snackbar can still take back what it announces, and a little more. */
+private const val UNDO_SECONDS = 10L
 
 fun schedule(c: Context) {
     val network = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
@@ -110,6 +114,19 @@ private fun Account.push(change: Change) {
             }
             request("DELETE", path)
         }
+        db.ack(change, null)
+        return
+    }
+    // Someone else's note has no trash here: deleting it ends the sharing with this person. That
+    // cannot be taken back, so it waits for as long as the snackbar offers to undo it.
+    if (
+        n.optString("role") != "owner" &&
+            !n.isNull("trashedAt") &&
+            remote?.isNull("trashedAt") != false
+    ) {
+        if (Instant.parse(n.getString("trashedAt")) > Instant.now().minusSeconds(UNDO_SECONDS))
+            return
+        if (remote != null) request("DELETE", "$path/collaborators/$user")
         db.ack(change, null)
         return
     }
@@ -299,11 +316,50 @@ private fun Account.transfer(data: JSONObject) {
     file(id).delete()
 }
 
-suspend fun Account.sync() =
+/** Sends what was done to the labels here. It goes before the notes, which may carry new ones. */
+private fun Account.pushLabels() {
+    for (change in db.labelChanges()) try {
+        when (change.kind) {
+            LabelChange.CREATE -> {
+                val made = request("POST", "/api/labels", obj("name" to change.name))
+                db.labelSent(change, JSONObject(made).id)
+            }
+            LabelChange.RENAME -> {
+                request("PATCH", "/api/labels/${change.id}", obj("name" to change.name))
+                db.labelSent(change)
+            }
+            LabelChange.DELETE -> {
+                request("DELETE", "/api/labels/${change.id}")
+                db.labelSent(change)
+            }
+        }
+    } catch (e: ApiFailure) {
+        if (e.status == 401 || e.status == 429 || e.status >= 500) throw e
+        // The server's word is final, but a label of the same name made elsewhere serves as well.
+        val twin =
+            if (change.kind == LabelChange.CREATE && e.status == 409)
+                JSONArray(request("GET", "/api/labels")).entriesList().find {
+                    it.isNull("parentId") && it.name.equals(change.name, ignoreCase = true)
+                }
+            else null
+        if (twin != null) db.labelSent(change, twin.id) else db.labelRefused(change)
+    }
+}
+
+/** Whether the account's notes have ever reached this device. */
+internal val Account.received
+    get() = context.getSharedPreferences(key, Context.MODE_PRIVATE).getBoolean("received", false)
+
+/**
+ * Sends what changed here and takes in what the server has. [arrived] runs once the notes are on
+ * the device, and again now and then while their attachments follow.
+ */
+suspend fun Account.sync(arrived: suspend () -> Unit = {}) =
     withContext(Dispatchers.IO) {
         syncLock.withLock {
             if (Account.active(context) != key) return@withLock
             var failure: IOException? = null
+            pushLabels()
             for (entry in db.pending()) try {
                 push(entry)
             } catch (e: ApiFailure) {
@@ -321,11 +377,19 @@ suspend fun Account.sync() =
                     .distinctBy { it.id }
             val labels = JSONArray(request("GET", "/api/labels")).entriesList()
             db.refresh(notes, labels)
+            // A server that refuses these is no reason to hold the notes back.
+            try {
+                pushSettings()
+                pullSettings()
+            } catch (_: ApiFailure) {}
             if (Account.active(context) == key) {
                 notes.forEach { updateAlarm(it) }
                 NotesWidget.refresh(context)
             }
             val prefs = context.getSharedPreferences(key, Context.MODE_PRIVATE)
+            prefs.edit().putBoolean("received", true).apply()
+            arrived()
+            var told = System.nanoTime()
             for (a in notes.flatMap { it.rows("attachments") }) {
                 val file = file(a.id)
                 val stamp = a.optString("updatedAt")
@@ -336,6 +400,10 @@ suspend fun Account.sync() =
                 }
                 if (!temp.renameTo(file)) throw IOException()
                 prefs.edit().putString("cache-" + a.id, stamp).apply()
+                if (System.nanoTime() - told > TimeUnit.SECONDS.toNanos(1)) {
+                    arrived()
+                    told = System.nanoTime()
+                }
             }
             failure?.let { throw it }
         }

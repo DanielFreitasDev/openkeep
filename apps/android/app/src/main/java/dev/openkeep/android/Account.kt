@@ -281,10 +281,16 @@ private constructor(
         }
     }
 
-    fun request(method: String, path: String, body: JSONObject? = null) =
-        send(method, path, body?.toString()?.toRequestBody("application/json".toMediaType())) {
-            it.string()
-        }
+    fun request(method: String, path: String, body: JSONObject? = null): String {
+        // A label made here keeps the id it was born with. Only the server knows it by another.
+        val labelled = path.startsWith("/api/notes") || path.startsWith("/api/labels")
+        val ids = if (labelled) db.labelIds().entries else emptySet()
+        fun real(text: String) =
+            ids.fold(text) { all, (mine, real) -> all.replace(mine, real) }
+        val payload = body?.toString()?.let(::real)?.toRequestBody("application/json".toMediaType())
+        val answer = send(method, real(path), payload) { it.string() }
+        return ids.fold(answer) { all, (mine, real) -> all.replace(real, mine) }
+    }
 
     fun file(id: String): File {
         UUID.fromString(id)

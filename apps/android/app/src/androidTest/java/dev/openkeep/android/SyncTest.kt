@@ -9,60 +9,42 @@ import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 class SyncTest {
     private val c = InstrumentationRegistry.getInstrumentation().targetContext
 
-    private fun login(index: Int = 2, fresh: Boolean = false): Account {
-        assumeTrue(InstrumentationRegistry.getArguments().getString("lab") == "true")
-        val data = JSONObject(File(c.filesDir, "account$index.json").readText())
-        if (!fresh)
-            Account.restore(c)?.let {
-                if (
-                    it.url == "http://127.0.0.1:18760" &&
-                        it.email == data.getString("email") &&
-                        runCatching {
-                                JSONObject(it.request("GET", "/api/auth/get-session"))
-                                    .getJSONObject("user")
-                                    .getString("id") == it.user
-                            }
-                            .getOrDefault(false)
-                )
-                    return it
-            }
-        return Account.signIn(
-            c,
-            "http://127.0.0.1:18760",
-            data.getString("email"),
-            data.getString("password"),
-        )
-    }
-
     @Test
     fun survivesLateAckAndMigration() {
-        val key = UUID.randomUUID().toString()
-        val name = "notes-$key.db"
-        c.openOrCreateDatabase(name, 0, null).use {
-            it.execSQL(
-                "CREATE TABLE notes(id TEXT PRIMARY KEY, value TEXT NOT NULL, base TEXT, rev INTEGER DEFAULT 0, dirty INTEGER DEFAULT 0)"
-            )
-            it.execSQL("CREATE TABLE labels(id TEXT PRIMARY KEY, value TEXT NOT NULL)")
-            it.execSQL(
-                "INSERT INTO notes(id,value,dirty) VALUES('1','{\"id\":\"1\",\"title\":\"draft\"}',1)"
-            )
-            it.version = 1
+        for (version in 1..2) {
+            val key = UUID.randomUUID().toString()
+            val name = "notes-$key.db"
+            c.openOrCreateDatabase(name, 0, null).use {
+                it.execSQL(
+                    "CREATE TABLE notes(id TEXT PRIMARY KEY, value TEXT NOT NULL, base TEXT, rev INTEGER DEFAULT 0, dirty INTEGER DEFAULT 0)"
+                )
+                it.execSQL("CREATE TABLE labels(id TEXT PRIMARY KEY, value TEXT NOT NULL)")
+                if (version > 1)
+                    it.execSQL("CREATE TABLE uploads(id TEXT PRIMARY KEY,value TEXT NOT NULL)")
+                it.execSQL(
+                    "INSERT INTO notes(id,value,dirty) VALUES('1','{\"id\":\"1\",\"title\":\"draft\"}',1)"
+                )
+                it.version = version
+            }
+            Store(c, key).use { db ->
+                assertTrue(db.uploads().isEmpty())
+                assertTrue(db.labelChanges().isEmpty())
+                assertTrue(db.labelIds().isEmpty())
+                val old = db.pending().single()
+                assertEquals("draft", old.local.getString("title"))
+                db.save(old.local.cloneNote().put("title", "edited"))
+                db.ack(old, old.local)
+            }
+            Store(c, key).use {
+                assertEquals("edited", it.pending().single().local.getString("title"))
+            }
+            c.deleteDatabase(name)
         }
-        Store(c, key).use { db ->
-            assertTrue(db.uploads().isEmpty())
-            val old = db.pending().single()
-            assertEquals("draft", old.local.getString("title"))
-            db.save(old.local.cloneNote().put("title", "edited"))
-            db.ack(old, old.local)
-        }
-        Store(c, key).use { assertEquals("edited", it.pending().single().local.getString("title")) }
-        c.deleteDatabase(name)
     }
 
     @Test
@@ -290,5 +272,107 @@ class SyncTest {
         assertEquals("Black tea", read(n.id))
         assertEquals("White tea", read(copy))
         assertEquals(2, a.db.notes().count { it.optString("title") == n.getString("title") })
+    }
+
+    @Test
+    fun labelsAreMadeRenamedAndDeletedWithoutAConnection(): Unit = runBlocking {
+        val a = login()
+        val name = "Label " + UUID.randomUUID().toString().take(8)
+        fun onServer() =
+            JSONArray(a.request("GET", "/api/labels")).entriesList().filter {
+                it.name.startsWith(name)
+            }
+        val label = a.db.createLabel(name)
+        val note = newNote().put("title", name).put("labelIds", JSONArray().put(label.id))
+        a.db.save(note)
+        a.db.renameLabel(label.id, "$name again")
+        assertTrue("nothing has been sent", onServer().isEmpty())
+        a.sync()
+        assertEquals("$name again", onServer().single().name)
+        fun read() = a.db.notes().single { it.id == note.id }
+        assertEquals("the device goes on with its own id", setOf(label.id), read().ids())
+        assertTrue(a.db.labels().any { it.id == label.id })
+        a.db.renameLabel(label.id, "$name once more")
+        a.sync()
+        assertEquals("$name once more", onServer().single().name)
+        a.db.deleteLabel(label.id)
+        assertTrue(read().ids().isEmpty())
+        a.sync()
+        assertTrue(onServer().isEmpty())
+        assertTrue(a.db.labels().none { it.id == label.id })
+        assertTrue(a.db.labelChanges().isEmpty())
+        // One that comes and goes before anyone else hears of it.
+        a.db.deleteLabel(a.db.createLabel(name).id)
+        assertTrue(a.db.labelChanges().isEmpty())
+        discard(a, note.id)
+    }
+
+    @Test
+    fun aLabelMadeElsewhereWithTheSameNameServesAsWell(): Unit = runBlocking {
+        val a = login()
+        val name = "Twin " + UUID.randomUUID().toString().take(8)
+        val theirs = JSONObject(a.request("POST", "/api/labels", obj("name" to name.uppercase())))
+        val ours = a.db.createLabel(name)
+        val note = newNote().put("title", name).put("labelIds", JSONArray().put(ours.id))
+        a.db.save(note)
+        a.sync()
+        val labels = JSONArray(a.request("GET", "/api/labels")).entriesList()
+        assertEquals(1, labels.count { it.name.equals(name, ignoreCase = true) })
+        assertEquals(1, a.db.labels().count { it.name.equals(name, ignoreCase = true) })
+        assertEquals(setOf(ours.id), a.db.notes().single { it.id == note.id }.ids())
+        a.request("DELETE", "/api/labels/" + theirs.id)
+        discard(a, note.id)
+    }
+
+    @Test
+    fun aSettingChangedWithoutAConnectionStaysUntilTheServerHasIt(): Unit = runBlocking {
+        val a = login()
+        a.sync()
+        val before = a.setting("addItemsToBottom")
+        a.set("addItemsToBottom", !before)
+        a.pullSettings()
+        assertEquals("not yet sent, so not taken back", !before, a.setting("addItemsToBottom"))
+        a.sync()
+        fun remote() = JSONObject(a.request("GET", "/api/settings")).getBoolean("addItemsToBottom")
+        assertEquals(!before, remote())
+        a.request("PATCH", "/api/settings", obj("addItemsToBottom" to before))
+        a.sync()
+        assertEquals("changed elsewhere since", before, a.setting("addItemsToBottom"))
+    }
+
+    @Test
+    fun leavingASharedNoteWaitsForAsLongAsItCanBeUndone(): Unit = runBlocking {
+        val owner = login(1, fresh = true)
+        val note = newNote().put("title", "Shared " + UUID.randomUUID().toString().take(8))
+        owner.db.save(note)
+        owner.sync()
+        val path = "/api/notes/" + note.id
+        val a = login(2, fresh = true)
+        owner.request("POST", "$path/collaborators", obj("email" to a.email))
+        a.sync()
+        fun mine() = a.db.notes().find { it.id == note.id }
+        fun people() = JSONObject(owner.request("GET", path)).rows("collaborators").size
+        fun trash(at: Instant?) =
+            a.db.save(mine()!!.cloneNote().put("trashedAt", at?.toString() ?: JSONObject.NULL))
+        assertNotEquals("owner", mine()!!.getString("role"))
+        trash(Instant.now())
+        a.sync()
+        assertEquals("there is still time to undo it", 2, people())
+        assertFalse(mine()!!.isNull("trashedAt"))
+        trash(null)
+        a.sync()
+        assertEquals(2, people())
+        assertTrue(mine()!!.isNull("trashedAt"))
+        trash(Instant.now().minusSeconds(11))
+        a.sync()
+        assertEquals(1, people())
+        assertNull(mine())
+        owner.request("POST", "$path/trash")
+        owner.request("DELETE", path)
+    }
+
+    private fun discard(a: Account, id: String) {
+        a.request("POST", "/api/notes/$id/trash")
+        a.request("DELETE", "/api/notes/$id")
     }
 }

@@ -222,4 +222,8 @@
         <item quantity="other">Notas restauradas</item>
     </plurals>
     <string name="empty_note_discarded">Nota vacía descartada</string>
+    <string name="label_blank">Introduce un nombre de etiqueta</string>
+    <string name="label_long">Introduce un nombre de etiqueta más corto</string>
+    <string name="label_slash">Los nombres de etiqueta no pueden contener “/”</string>
+    <string name="label_exists">La etiqueta ya existe</string>
 </resources>

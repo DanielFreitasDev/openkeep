@@ -223,4 +223,8 @@
         <item quantity="other">Notas restauradas</item>
     </plurals>
     <string name="empty_note_discarded">Nota vazia descartada</string>
+    <string name="label_blank">Digite um nome de marcador</string>
+    <string name="label_long">Digite um nome mais curto</string>
+    <string name="label_slash">Nomes de marcadores não podem conter “/”</string>
+    <string name="label_exists">O marcador já existe</string>
 </resources>

@@ -53,16 +53,17 @@ private fun openNote(c: Context, id: String): PendingIntent =
         flags,
     )
 
-private fun JSONObject.due(): String? {
-    val reminder = optJSONObject("reminder") ?: return null
+/** When the note's reminder should ring, or null when it should not. */
+private fun JSONObject.alarm(): String? {
+    val reminder = reminder() ?: return null
     if (optBoolean("locked") || !isNull("trashedAt") || reminder.optBoolean("done")) return null
-    return reminder.getString(if (reminder.isNull("snoozedUntil")) "remindAt" else "snoozedUntil")
+    return reminder.due()
 }
 
 fun Account.updateAlarm(note: JSONObject) {
     val prefs = context.getSharedPreferences(key, Context.MODE_PRIVATE)
     val stamp = "due-" + note.id
-    val due = note.due()
+    val due = note.alarm()
     if (prefs.getString(stamp, null) == due) return
     val manager = WorkManager.getInstance(context)
     val job = "$key-$stamp"
@@ -93,7 +94,7 @@ class ReminderWorker(c: Context, params: WorkerParameters) : Worker(c, params) {
         val note =
             account.db.notes().find { it.id == inputData.getString("note") }
                 ?: return Result.success()
-        if (note.due() != inputData.getString("due")) return Result.success()
+        if (note.alarm() != inputData.getString("due")) return Result.success()
         if (
             Build.VERSION.SDK_INT >= 33 &&
                 c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=

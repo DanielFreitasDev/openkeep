@@ -214,4 +214,8 @@
         <item quantity="other">Notes restored</item>
     </plurals>
     <string name="empty_note_discarded">Empty note discarded</string>
+    <string name="label_blank">Enter a label name</string>
+    <string name="label_long">Enter a shorter label name</string>
+    <string name="label_slash">Label names can’t contain “/”</string>
+    <string name="label_exists">Label already exists</string>
 </resources>

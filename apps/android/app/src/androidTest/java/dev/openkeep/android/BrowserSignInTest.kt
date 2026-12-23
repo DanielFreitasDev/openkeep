@@ -2,26 +2,21 @@ package dev.openkeep.android
 
 import android.net.Uri
 import androidx.test.platform.app.InstrumentationRegistry
-import java.io.File
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 class BrowserSignInTest {
     private val c = InstrumentationRegistry.getInstrumentation().targetContext
-    private val url = "http://127.0.0.1:18760"
 
     @Test
     fun browserCallbackAndCredentialSignInOpenTheSamePrivateCache() {
-        assumeTrue(InstrumentationRegistry.getArguments().getString("lab") == "true")
-        val server = discover(url)
+        val a = login(2, fresh = true)
+        val server = discover(a.url)
         assertTrue(server.browser)
-        val data = JSONObject(File(c.filesDir, "account2.json").readText())
-        val a = Account.signIn(c, url, data.getString("email"), data.getString("password"))
         val key = "session-${a.key}"
         val prefs = Account.prefs(c)
         fun session() = JSONObject(Vault.open(requireNotNull(prefs.getString(key, null))))
@@ -69,8 +64,7 @@ class BrowserSignInTest {
         assertTrue(session().getJSONObject("grant").getLong("until") > System.currentTimeMillis())
         a.logout()
         assertEquals(a.key, Account.active(c))
-        val other = JSONObject(File(c.filesDir, "account1.json").readText())
-        val b = Account.signIn(c, url, other.getString("email"), other.getString("password"))
+        val b = login(1, fresh = true)
         assertNotEquals(a.key, b.key)
         assertTrue(Account.saved(c).map { it.key }.containsAll(listOf(a.key, b.key)))
         assertEquals(a.key, Account.select(c, a.key).key)
