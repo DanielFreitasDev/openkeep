@@ -115,22 +115,34 @@ describe('renderDrawingPng', () => {
     expect(png.pixel(60, 20)).toEqual([255, 255, 255]);
   });
 
-  it('lets the highlighter show the paper through, and never darkens itself twice', () => {
-    const single = decodePng(
+  it('lets the pen swell along the stroke', () => {
+    const png = decodePng(
       renderDrawingPng(
         drawing({
-          strokes: [{ tool: 'highlighter', color: '#000000', size: 20, points: [10, 40, 110, 40] }],
+          strokes: [
+            {
+              tool: 'pen',
+              color: '#000000',
+              size: 12,
+              points: [20, 40, 100, 40],
+              widths: [4, 20],
+            },
+          ],
         }),
       ),
-    ).pixel(60, 40);
+    );
+    // Halfway along the line is halfway between the two widths.
+    expect(png.pixel(60, 45)).toEqual([0, 0, 0]);
+    expect(png.pixel(60, 47)).toEqual([255, 255, 255]);
+    // Thin at the start, round and full at the end.
+    expect(png.pixel(24, 43)).toEqual([255, 255, 255]);
+    expect(png.pixel(100, 48)).toEqual([0, 0, 0]);
+    expect(png.pixel(108, 40)).toEqual([0, 0, 0]);
+    expect(png.pixel(111, 40)).toEqual([255, 255, 255]);
+  });
 
-    // 45% of black over white paper — translucent, not solid.
-    expect(single[0]).toBeGreaterThan(120);
-    expect(single[0]).toBeLessThan(150);
-
-    // The same stroke doubling back over itself is one pass, so the overlap
-    // comes out the same shade rather than twice as dark.
-    const doubledBack = decodePng(
+  it('draws the highlighter with a flat tip, one even coat at 20%', () => {
+    const png = decodePng(
       renderDrawingPng(
         drawing({
           strokes: [
@@ -138,13 +150,39 @@ describe('renderDrawingPng', () => {
               tool: 'highlighter',
               color: '#000000',
               size: 20,
-              points: [10, 40, 110, 40, 10, 40],
+              points: [20, 40, 44, 40, 70, 41, 100, 40],
             },
           ],
         }),
       ),
-    ).pixel(60, 40);
-    expect(doubledBack).toEqual(single);
+    );
+    // Every pixel along it, joints included, is the same shade.
+    for (let x = 12; x < 108; x++) expect(png.pixel(x, 40)).toEqual([204, 204, 204]);
+    // Square ends, half the width past the path: the corner is inked too.
+    expect(png.pixel(11, 31)).toEqual([204, 204, 204]);
+    expect(png.pixel(8, 40)).toEqual([255, 255, 255]);
+  });
+
+  it('darkens the highlighter only where it goes over itself', () => {
+    const png = decodePng(
+      renderDrawingPng(
+        drawing({
+          strokes: [
+            {
+              tool: 'highlighter',
+              color: '#000000',
+              size: 12,
+              points: [10, 20, 100, 20, 100, 60, 50, 60, 50, 5],
+            },
+          ],
+        }),
+      ),
+    );
+    expect(png.pixel(30, 20)).toEqual([204, 204, 204]);
+    expect(png.pixel(50, 40)).toEqual([204, 204, 204]);
+    expect(png.pixel(50, 20)).toEqual([163, 163, 163]);
+    // A corner is not a crossing.
+    expect(png.pixel(97, 23)).toEqual([204, 204, 204]);
   });
 
   it('lays later strokes over earlier ones', () => {

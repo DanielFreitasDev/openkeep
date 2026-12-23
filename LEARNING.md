@@ -23,6 +23,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [What was typed right after a formatting button was lost](docs/learning/bug-format-button-kept-focus-a-frame.md) — TipTap's `focus()` is a frame late; start toolbar commands with `chainFromCaret`.
 - [An empty body merged as "" left a bogus Undo step](docs/learning/bug-empty-body-merge-bogus-undo.md) — `<p></p>` vs `""` made the merge effect `setContent` on every open; skip when both are empty.
 - [Ctrl+Shift+8 pressed twice raced the server's answer](docs/learning/bug-keyboard-toggle-raced-the-server.md) — aim a server-backed toggle at its pending target; announce only the real flip.
+- [The highlighter darkened the inside of bends, more so on a busy machine](docs/learning/bug-highlighter-darkened-inside-bends.md) — measure a bend by its inner edge, not by the sum of its turns; feed ink code uneven event times.
 
 ## Environment, dependency and library gotchas
 
@@ -63,6 +64,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [A cancelled passkey sheet is NotAllowedError; e2e needs the port variables](docs/learning/gotcha-webauthn-cancel-and-e2e-ports.md) — map `ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY` to "cancelled"; unexported ports reuse another checkout's stack.
 - [Testing the drawing editor's chrome has five traps](docs/learning/gotcha-drawing-chrome-testing.md) — new tips are pre-dismissed, Tailwind alpha computes to oklab, the hover wrapper holds the opacity, a Base UI menu closes on its own sibling button.
 - [Driving Keep's drawing page has four traps](docs/learning/gotcha-measuring-keep-drawing-page.md) — the tool in hand toggles its panel, a spare Escape saves a blank drawing, one DevTools client per browser, the outline is the pointer's.
+- [Clean test strokes hide how Keep's ink works](docs/learning/gotcha-keep-ink-model.md) — a spring model; ruled lines fit wrong models too, so replay a trembling, looping stroke.
 - [Checklist items are contenteditable fields, not textareas](docs/learning/gotcha-contenteditable-list-items.md) — assert with `toHaveText`; Enter arrives as `beforeinput`; the DOM is written only when it disagrees.
 - [A list's body may be a blank `<p></p>`; only text makes a mixed note](docs/learning/gotcha-list-blank-body-leftover.md) — use `isMixedNote`/`isBlankBody`, never `bodyHtml !== ''`.
 - [`turbo run dev` drops the checkout's port variables](docs/learning/gotcha-turbo-dev-drops-port-variables.md) — strict env mode; start a second checkout's stack with `--env-mode=loose`.

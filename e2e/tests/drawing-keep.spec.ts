@@ -1,6 +1,15 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { attachmentId, button, CANVAS, drawStroke, px, savedDrawing } from './drawing-helpers.js';
+import {
+  attachmentId,
+  button,
+  CANVAS,
+  drawPath,
+  drawStroke,
+  inkColumn,
+  px,
+  savedDrawing,
+} from './drawing-helpers.js';
 import { enableExtras, signUpFreshUser } from './helpers.js';
 
 /**
@@ -301,7 +310,92 @@ test('DRAW-01: colour, size and tool end up in the stroke that is saved', async 
     ['pen', '#00C853'],
     ['highlighter', '#8D6E63'],
   ]);
-  expect(drawing.strokes[0]?.size).toBe(20);
+  // Keep's widths for those dots. The pen swells from a fifth of its own, and
+  // its size says how wide it came out on average.
+  const [pen, highlighter] = drawing.strokes;
+  expect(highlighter?.size).toBe(12);
+  expect(highlighter?.widths).toBeUndefined();
+  expect(pen?.widths?.[0]).toBe(5.7);
+  expect(pen?.widths).toHaveLength((pen?.points.length ?? 0) / 2);
+  const total = pen?.widths?.reduce((sum, width) => sum + width, 0) ?? 0;
+  expect(pen?.size).toBeCloseTo(total / (pen?.widths?.length ?? 1), 1);
+});
+
+test('DRAW-01: the highlighter is a flat tip whose ink darkens only where it crosses itself', async ({
+  page,
+}) => {
+  await openDrawing(page);
+  await button(page, 'Open Highlighter Tool Color and Size Selector').click();
+  await button(page, 'Size 12').click();
+  await page.keyboard.press('Escape');
+  // Right, down, left, and up through the first side. 28.5px wide.
+  await drawPath(page, [
+    [400, 400],
+    [700, 400],
+    [700, 560],
+    [550, 560],
+    [550, 300],
+  ]);
+
+  // Keep's own colours for one coat and two of its yellow, on its paper.
+  const paper = [250, 250, 250];
+  const coat = [251, 238, 200];
+  const twice = [252, 228, 160];
+  // How far the farthest channel is: one level is only how a browser rounds the blend.
+  const off = async (x: number, y: number, color: number[]) => {
+    const [pixel = []] = await inkColumn(page, x, y);
+    return Math.max(...color.map((level, i) => Math.abs(level - (pixel[i] ?? 0))));
+  };
+  await expect.poll(() => off(450, 400, coat)).toBeLessThanOrEqual(1);
+  expect(await off(620, 400, coat)).toBeLessThanOrEqual(1);
+  expect(await off(550, 480, coat)).toBeLessThanOrEqual(1);
+  expect(await off(550, 400, twice)).toBeLessThanOrEqual(1);
+  // The first corner is one coat, inside of the elbow included.
+  expect(await off(692, 408, coat)).toBeLessThanOrEqual(1);
+  // Square ends, half the width past where the pen went down and up.
+  expect(await off(388, 389, coat)).toBeLessThanOrEqual(1);
+  expect(await off(388, 411, coat)).toBeLessThanOrEqual(1);
+  expect(await off(383, 400, paper)).toBeLessThanOrEqual(1);
+  expect(await off(561, 288, coat)).toBeLessThanOrEqual(1);
+});
+
+test('DRAW-01: the pen swells with the speed of the hand, and a tap leaves a dot', async ({
+  page,
+}) => {
+  await openDrawing(page);
+  await button(page, 'Open Calligraphy Tool Color and Size Selector').click();
+  await button(page, 'Size 8').click();
+  await page.keyboard.press('Escape');
+  const thickness = async (x: number, y: number) =>
+    (await inkColumn(page, x, y - 40, 80)).filter(([red = 255]) => red < 125).length;
+
+  await drawPath(
+    page,
+    [
+      [300, 300],
+      [460, 300],
+    ],
+    { step: 2, pause: 10 },
+  );
+  await expect.poll(() => thickness(420, 300)).toBeGreaterThan(2);
+  const slow = await thickness(420, 300);
+  expect(slow).toBeLessThanOrEqual(7);
+
+  await drawPath(
+    page,
+    [
+      [200, 450],
+      [1200, 450],
+    ],
+    { step: 50, pause: 0 },
+  );
+  await expect.poll(() => thickness(1100, 450)).toBeGreaterThan(slow * 2);
+  // It opens as it goes: thin where the pen went down.
+  expect(await thickness(204, 450)).toBeLessThanOrEqual(6);
+
+  // Keep's dot is 7px here; the edge pixel of a round shape is the browser's call.
+  await page.mouse.click(300, 600);
+  await expect.poll(async () => Math.abs((await thickness(300, 600)) - 7)).toBeLessThanOrEqual(1);
 });
 
 test('DRAW-01: the eraser has Clear Page in its menu; the selection tool has no menu', async ({

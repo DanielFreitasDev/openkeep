@@ -2147,13 +2147,23 @@
         }
       ]
     },
+    "DRAW-07": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "DRAW-07",
+          "section": "Drawing editor and picture viewer",
+          "line": 379
+        }
+      ]
+    },
     "VIEW-01": {
       "ambiguous": false,
       "uids": [
         {
           "uid": "VIEW-01",
           "section": "Drawing editor and picture viewer",
-          "line": 379
+          "line": 380
         }
       ]
     },
@@ -2163,7 +2173,7 @@
         {
           "uid": "DRAW-04",
           "section": "Drawings, as the Help Center documents them",
-          "line": 387
+          "line": 388
         }
       ]
     },
@@ -2173,7 +2183,7 @@
         {
           "uid": "DRAW-05",
           "section": "Drawings, as the Help Center documents them",
-          "line": 388
+          "line": 389
         }
       ]
     },
@@ -2183,7 +2193,7 @@
         {
           "uid": "DRAW-06",
           "section": "Drawings, as the Help Center documents them",
-          "line": 389
+          "line": 390
         }
       ]
     },
@@ -2193,7 +2203,7 @@
         {
           "uid": "EXTRA-01",
           "section": "OpenKeep extras switch",
-          "line": 395
+          "line": 396
         }
       ]
     },
@@ -2203,7 +2213,7 @@
         {
           "uid": "EXTRA-02",
           "section": "OpenKeep extras switch",
-          "line": 396
+          "line": 397
         }
       ]
     }

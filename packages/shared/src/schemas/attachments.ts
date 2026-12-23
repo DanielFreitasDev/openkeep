@@ -56,18 +56,28 @@ export type DrawingTool = z.infer<typeof zDrawingTool>;
 export const zDrawingBackground = z.enum(['none', 'squares', 'dots', 'rules']);
 export type DrawingBackground = z.infer<typeof zDrawingBackground>;
 
-export const zDrawingStroke = z.object({
-  tool: zDrawingTool,
-  color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-  /** Stroke width in canvas px. */
-  size: z.number().min(0.5).max(200),
-  /** Flat [x0, y0, x1, y1, …] in canvas coordinates. */
-  points: z
-    .array(z.number())
-    .min(2)
-    .max(LIMITS.drawingPointsPerStrokeMax * 2)
-    .refine((p) => p.length % 2 === 0, 'points must be x,y pairs'),
-});
+export const zDrawingStroke = z
+  .object({
+    tool: zDrawingTool,
+    color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    /** Stroke width in canvas px; for a stroke with `widths`, their average. */
+    size: z.number().min(0.5).max(200),
+    /** Flat [x0, y0, x1, y1, …] in canvas coordinates. */
+    points: z
+      .array(z.number())
+      .min(2)
+      .max(LIMITS.drawingPointsPerStrokeMax * 2)
+      .refine((p) => p.length % 2 === 0, 'points must be x,y pairs'),
+    /**
+     * Width at each point, for a pen whose line swells with its speed. Absent
+     * on an even stroke, and on every one drawn before the pen learned to.
+     */
+    widths: z.array(z.number().min(0).max(200)).max(LIMITS.drawingPointsPerStrokeMax).optional(),
+  })
+  .refine((s) => !s.widths || s.widths.length * 2 === s.points.length, {
+    message: 'widths must have one entry per point',
+    path: ['widths'],
+  });
 export type DrawingStroke = z.infer<typeof zDrawingStroke>;
 
 /** The editable vector form of a drawing; the image is its rendered export. */

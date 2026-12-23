@@ -1,6 +1,6 @@
 import { deflateSync } from 'node:zlib';
 import type { DrawingData, DrawingStroke } from '@openkeep/shared';
-import { DRAWING_GRID, TOOL_ALPHA } from '@openkeep/shared';
+import { DRAWING_GRID, flatStroke, type InkPolygon, TOOL_ALPHA } from '@openkeep/shared';
 
 /**
  * A PNG render of a drawing's vectors, without a canvas.
@@ -8,28 +8,42 @@ import { DRAWING_GRID, TOOL_ALPHA } from '@openkeep/shared';
  * The browser editor uploads the picture its own canvas already drew; an agent
  * composing strokes through MCP has no canvas, and the API stores the render
  * beside the vectors rather than deriving one. So the strokes are rasterized
- * here — the same geometry the editor paints (round caps and joins, per-tool
- * alpha, Keep's paper patterns), just resolved per pixel instead of by a 2D
- * context. Deliberately plain: no curve smoothing, because the smoothing the
- * editor applies is a live-input concern and an authored stroke is already the
- * shape it meant.
+ * here — the same geometry the editor paints (the pen's changing width, the
+ * highlighter's flat tip, per-tool alpha, Keep's paper patterns), just resolved
+ * per pixel instead of by a 2D context. Deliberately plain: no curve smoothing,
+ * because the smoothing the editor applies is a live-input concern and an
+ * authored stroke is already the shape it meant.
  */
 
-/** Distance from a point to a segment — a stroke is the union of capsules. */
-function segmentDistance(
-  px: number,
-  py: number,
-  ax: number,
-  ay: number,
-  bx: number,
-  by: number,
-): number {
-  const dx = bx - ax;
-  const dy = by - ay;
-  const lengthSq = dx * dx + dy * dy;
-  const t =
-    lengthSq === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lengthSq));
-  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+/** Two round tips and the straight edges between them. */
+interface Capsule {
+  ax: number;
+  ay: number;
+  a: number;
+  bx: number;
+  by: number;
+  b: number;
+}
+
+/** Signed distance from a point to a capsule's edge, negative inside. */
+function capsuleDistance(px: number, py: number, c: Capsule): number {
+  const dx = c.bx - c.ax;
+  const dy = c.by - c.ay;
+  const length = Math.hypot(dx, dy);
+  const taper = c.a - c.b;
+  if (length <= Math.abs(taper)) {
+    return Math.min(Math.hypot(px - c.ax, py - c.ay) - c.a, Math.hypot(px - c.bx, py - c.by) - c.b);
+  }
+  // Along the axis and away from it, from the first tip.
+  const along = ((px - c.ax) * dx + (py - c.ay) * dy) / length;
+  const away = Math.abs((px - c.ax) * dy - (py - c.ay) * dx) / length;
+  // The straight edge leans by the taper; past its ends, the tips take over.
+  const lean = taper / length;
+  const upright = Math.sqrt(1 - lean * lean);
+  const onEdge = along * upright - away * lean;
+  if (onEdge < 0) return Math.hypot(along, away) - c.a;
+  if (onEdge > length * upright) return Math.hypot(along - length, away) - c.b;
+  return along * lean + away * upright - c.a;
 }
 
 interface Canvas {
@@ -101,67 +115,149 @@ function drawGrid(canvas: Canvas, background: DrawingData['background']): void {
   }
 }
 
+interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** The pixels a shape can touch, clipped to the page; null when it misses it. */
+function pixelsOf(canvas: Canvas, xs: number[], ys: number[], reach: number): Box | null {
+  const box = {
+    left: Math.max(0, Math.floor(Math.min(...xs) - reach)),
+    top: Math.max(0, Math.floor(Math.min(...ys) - reach)),
+    right: Math.min(canvas.width - 1, Math.ceil(Math.max(...xs) + reach)),
+    bottom: Math.min(canvas.height - 1, Math.ceil(Math.max(...ys) + reach)),
+  };
+  return box.left > box.right || box.top > box.bottom ? null : box;
+}
+
 /**
- * One stroke, in two passes: accumulate coverage into a mask, then composite
- * the mask once. Compositing segment by segment would darken every overlap and
- * every joint, which is exactly what the editor's single-path pass avoids.
+ * Paint what the mask holds, once, and wipe it for the next shape. Compositing
+ * piece by piece instead would darken every joint of a translucent stroke.
  */
-function drawStroke(canvas: Canvas, mask: Uint8Array, stroke: DrawingStroke): void {
-  const { width, height } = canvas;
-  const points = stroke.points;
-  if (points.length < 2) return;
-  const radius = stroke.size / 2;
-  const reach = Math.ceil(radius + 1);
+function composite(
+  canvas: Canvas,
+  mask: Uint16Array,
+  touched: readonly Box[],
+  stroke: DrawingStroke,
+  coverage: (value: number) => number,
+): void {
+  if (touched.length === 0) return;
   const rgb = parseHex(stroke.color);
   const alpha = TOOL_ALPHA[stroke.tool];
-
-  let touchedLeft = width;
-  let touchedTop = height;
-  let touchedRight = -1;
-  let touchedBottom = -1;
-
-  // A lone point is a dot; otherwise every consecutive pair is a capsule.
-  const segments = points.length === 2 ? 1 : (points.length - 2) / 2;
-  for (let s = 0; s < segments; s++) {
-    const ax = points[s * 2] ?? 0;
-    const ay = points[s * 2 + 1] ?? 0;
-    const bx = points.length === 2 ? ax : (points[s * 2 + 2] ?? ax);
-    const by = points.length === 2 ? ay : (points[s * 2 + 3] ?? ay);
-
-    const left = Math.max(0, Math.floor(Math.min(ax, bx) - reach));
-    const right = Math.min(width - 1, Math.ceil(Math.max(ax, bx) + reach));
-    const top = Math.max(0, Math.floor(Math.min(ay, by) - reach));
-    const bottom = Math.min(height - 1, Math.ceil(Math.max(ay, by) + reach));
-    if (left > right || top > bottom) continue;
-
-    if (left < touchedLeft) touchedLeft = left;
-    if (top < touchedTop) touchedTop = top;
-    if (right > touchedRight) touchedRight = right;
-    if (bottom > touchedBottom) touchedBottom = bottom;
-
-    for (let y = top; y <= bottom; y++) {
-      for (let x = left; x <= right; x++) {
-        const distance = segmentDistance(x + 0.5, y + 0.5, ax, ay, bx, by);
-        const coverage = Math.min(1, Math.max(0, radius + 0.5 - distance));
-        if (coverage === 0) continue;
-        const index = y * width + x;
-        const scaled = Math.round(coverage * 255);
-        if (scaled > (mask[index] ?? 0)) mask[index] = scaled;
-      }
-    }
-  }
-
-  if (touchedRight < 0) return;
-  for (let y = touchedTop; y <= touchedBottom; y++) {
-    for (let x = touchedLeft; x <= touchedRight; x++) {
-      const index = y * width + x;
-      const coverage = mask[index] ?? 0;
-      if (coverage === 0) continue;
-      blend(canvas, index, rgb, (coverage / 255) * alpha);
-      // Reset as we go: the next stroke reuses the same buffer.
+  const left = touched.reduce((edge, box) => Math.min(edge, box.left), canvas.width);
+  const right = touched.reduce((edge, box) => Math.max(edge, box.right), 0);
+  const top = touched.reduce((edge, box) => Math.min(edge, box.top), canvas.height);
+  const bottom = touched.reduce((edge, box) => Math.max(edge, box.bottom), 0);
+  for (let y = top; y <= bottom; y++) {
+    for (let x = left; x <= right; x++) {
+      const index = y * canvas.width + x;
+      const value = mask[index] ?? 0;
+      if (value === 0) continue;
+      blend(canvas, index, rgb, coverage(value) * alpha);
       mask[index] = 0;
     }
   }
+}
+
+/** The pen and the marker: a chain of capsules, as wide at each point as the stroke is there. */
+function drawRoundStroke(canvas: Canvas, mask: Uint16Array, stroke: DrawingStroke): void {
+  const { points, widths, size } = stroke;
+  const radius = (i: number) => (widths?.[i] ?? size) / 2;
+  const touched: Box[] = [];
+  // A lone point is a dot; otherwise every consecutive pair is a capsule.
+  const segments = Math.max(1, points.length / 2 - 1);
+  for (let s = 0; s < segments; s++) {
+    const end = points.length === 2 ? s : s + 1;
+    const capsule: Capsule = {
+      ax: points[s * 2] ?? 0,
+      ay: points[s * 2 + 1] ?? 0,
+      a: radius(s),
+      bx: points[end * 2] ?? 0,
+      by: points[end * 2 + 1] ?? 0,
+      b: radius(end),
+    };
+    const reach = Math.max(capsule.a, capsule.b) + 1;
+    const box = pixelsOf(canvas, [capsule.ax, capsule.bx], [capsule.ay, capsule.by], reach);
+    if (!box) continue;
+    touched.push(box);
+    for (let y = box.top; y <= box.bottom; y++) {
+      for (let x = box.left; x <= box.right; x++) {
+        const covered = Math.min(1, 0.5 - capsuleDistance(x + 0.5, y + 0.5, capsule));
+        if (covered <= 0) continue;
+        const index = y * canvas.width + x;
+        mask[index] = Math.max(mask[index] ?? 0, Math.round(covered * 255));
+      }
+    }
+  }
+  composite(canvas, mask, touched, stroke, (value) => value / 255);
+}
+
+/** Sixteen samples to a pixel: polygons that share an edge then leave no seam. */
+const SAMPLES = [0.125, 0.375, 0.625, 0.875];
+const ALL_SAMPLES = 0xffff;
+
+function countSamples(bits: number): number {
+  let count = 0;
+  for (let rest = bits; rest; rest &= rest - 1) count++;
+  return count;
+}
+
+/** How far a point is inside a polygon (all wound the same way); negative outside. */
+function depthIn(polygon: InkPolygon, px: number, py: number): number {
+  let depth = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < polygon.length; i += 2) {
+    const j = (i + 2) % polygon.length;
+    const [ax, ay] = [polygon[i] ?? 0, polygon[i + 1] ?? 0];
+    const [dx, dy] = [(polygon[j] ?? 0) - ax, (polygon[j + 1] ?? 0) - ay];
+    const length = Math.hypot(dx, dy);
+    if (length === 0) continue;
+    depth = Math.min(depth, (dx * (py - ay) - dy * (px - ax)) / length);
+  }
+  return depth;
+}
+
+/** The highlighter: each stretch is painted once, so only a real crossing darkens. */
+function drawFlatStroke(canvas: Canvas, mask: Uint16Array, stroke: DrawingStroke): void {
+  for (const stretch of flatStroke(stroke.points, stroke.size)) {
+    const touched: Box[] = [];
+    for (const polygon of stretch) {
+      const xs = polygon.filter((_, i) => i % 2 === 0);
+      const ys = polygon.filter((_, i) => i % 2 === 1);
+      const box = pixelsOf(canvas, xs, ys, 1);
+      if (!box) continue;
+      touched.push(box);
+      for (let y = box.top; y <= box.bottom; y++) {
+        for (let x = box.left; x <= box.right; x++) {
+          const depth = depthIn(polygon, x + 0.5, y + 0.5);
+          if (depth < -0.71) continue;
+          let bits = 0;
+          if (depth > 0.71) bits = ALL_SAMPLES;
+          else {
+            for (let s = 0; s < 16; s++) {
+              const inside = depthIn(
+                polygon,
+                x + (SAMPLES[s % 4] ?? 0),
+                y + (SAMPLES[s >> 2] ?? 0),
+              );
+              if (inside >= -1e-9) bits |= 1 << s;
+            }
+          }
+          const index = y * canvas.width + x;
+          mask[index] = (mask[index] ?? 0) | bits;
+        }
+      }
+    }
+    composite(canvas, mask, touched, stroke, (bits) => countSamples(bits) / 16);
+  }
+}
+
+function drawStroke(canvas: Canvas, mask: Uint16Array, stroke: DrawingStroke): void {
+  if (stroke.points.length < 2) return;
+  if (stroke.tool === 'highlighter') drawFlatStroke(canvas, mask, stroke);
+  else drawRoundStroke(canvas, mask, stroke);
 }
 
 const CRC_TABLE = (() => {
@@ -241,7 +337,7 @@ export function renderDrawingPng(drawing: DrawingData): Buffer {
   }
   const canvas = paper(drawing.width, drawing.height);
   drawGrid(canvas, drawing.background);
-  const mask = new Uint8Array(drawing.width * drawing.height);
+  const mask = new Uint16Array(drawing.width * drawing.height);
   for (const stroke of drawing.strokes) drawStroke(canvas, mask, stroke);
   return encodePng(canvas);
 }

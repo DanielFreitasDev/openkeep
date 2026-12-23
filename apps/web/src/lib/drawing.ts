@@ -1,5 +1,5 @@
 import type { DrawingBackground, DrawingData, DrawingStroke, DrawingTool } from '@openkeep/shared';
-import { DRAWING_GRID, TOOL_ALPHA } from '@openkeep/shared';
+import { DRAWING_GRID, flatStroke, type InkPolygon, TOOL_ALPHA } from '@openkeep/shared';
 
 /** Keep's ink palette (sampled from keep.google.com), 4 rows × 7 swatches. */
 export const DRAWING_COLORS = [
@@ -36,18 +36,17 @@ export const DRAWING_COLORS = [
 /** Keep's white: the paper's own colour, so white ink covers without a trace. */
 export const DRAWING_WHITE = '#FAFAFA';
 
-/** Keep's 8 stroke sizes (dot diameters in the tool panel = pen widths). */
+/** The panel's eight size dots, by diameter. The lines they stand for: `INK_WIDTHS`. */
 export const DRAWING_SIZES = [2, 4, 8, 12, 16, 20, 24, 28] as const;
 
 /** What Keep calls them ("Size 1" … "Size 20"): names, not the dots' diameters. */
 export const DRAWING_SIZE_NAMES = [1, 2, 3, 4, 8, 12, 16, 20] as const;
 
-/** Marker and highlighter lay down broader ink than the pen at the same dot. */
-export const TOOL_WIDTH_FACTOR: Record<DrawingTool, number> = {
-  pen: 1,
-  marker: 2.2,
-  highlighter: 2.5,
-};
+/**
+ * How wide Keep draws at each size (measured on keep.google.com, DPR 1). The
+ * marker and the highlighter draw exactly this; the pen draws a share of it.
+ */
+export const INK_WIDTHS = [2.5, 3.5, 7, 12, 19, 28.5, 40, 53.5] as const;
 
 /** Keep's defaults: black pen, red marker, yellow highlighter. */
 export const TOOL_DEFAULTS: Record<DrawingTool, { color: string; sizeIndex: number }> = {
@@ -71,30 +70,101 @@ export function inkGlyphOpacity(selected: boolean): number {
 export const DRAWING_CANVAS_BG = '#FAFAFA';
 
 /**
- * Input smoothing in the spirit of Keep's open-source ink_stroke_modeler: the
- * modeled point chases the raw pointer with damped lag, killing hand jitter
- * without visibly trailing at touch/mouse event rates.
+ * The stroke's centre line as it is drawn, quadratics through the midpoints of
+ * its points, cut into straight steps nobody can see (and its widths with it).
  */
-export function createStrokeModeler() {
-  let x = 0;
-  let y = 0;
-  let primed = false;
-  return {
-    next(rx: number, ry: number): [number, number] {
-      if (!primed) {
-        x = rx;
-        y = ry;
-        primed = true;
-      } else {
-        x += (rx - x) * 0.55;
-        y += (ry - y) * 0.55;
-      }
-      return [x, y];
-    },
-  };
+function smoothLine(
+  points: readonly number[],
+  widths?: readonly number[],
+): { points: number[]; widths: number[] } {
+  const n = points.length / 2;
+  const x = (i: number) => points[i * 2] ?? 0;
+  const y = (i: number) => points[i * 2 + 1] ?? 0;
+  const w = (i: number) => widths?.[i] ?? 0;
+  const line = { points: [x(0), y(0)], widths: [w(0)] };
+  let [fromX, fromY, fromW] = [x(0), y(0), w(0)];
+  for (let i = 1; i < n - 1; i++) {
+    const toX = (x(i) + x(i + 1)) / 2;
+    const toY = (y(i) + y(i + 1)) / 2;
+    const toW = (w(i) + w(i + 1)) / 2;
+    // A step of 1/k strays from the curve by bend / 4k²; 0.05px holds at 2× too.
+    const bend = Math.hypot(fromX - 2 * x(i) + toX, fromY - 2 * y(i) + toY);
+    const steps = Math.min(24, Math.max(1, Math.ceil(Math.sqrt(bend * 5))));
+    for (let k = 1; k <= steps; k++) {
+      const t = k / steps;
+      const [a, b, c] = [(1 - t) ** 2, 2 * t * (1 - t), t * t];
+      line.points.push(a * fromX + b * x(i) + c * toX, a * fromY + b * y(i) + c * toY);
+      line.widths.push(a * fromW + b * w(i) + c * toW);
+    }
+    [fromX, fromY, fromW] = [toX, toY, toW];
+  }
+  if (n > 1) {
+    line.points.push(x(n - 1), y(n - 1));
+    line.widths.push(w(n - 1));
+  }
+  return line;
 }
 
-/** Paint one stroke as a single smoothed path (quadratics through midpoints). */
+/**
+ * A line whose width changes: every step is the hull of the two round tips it
+ * runs between, all wound the same way, so one fill is their union.
+ */
+function swellingPath(stroke: DrawingStroke): Path2D {
+  const { points, widths } = smoothLine(stroke.points, stroke.widths);
+  const path = new Path2D();
+  for (let i = 0; i + 1 < widths.length || i === 0; i++) {
+    const [ax, ay, a] = [points[i * 2] ?? 0, points[i * 2 + 1] ?? 0, (widths[i] ?? 0) / 2];
+    const bx = points[i * 2 + 2] ?? ax;
+    const by = points[i * 2 + 3] ?? ay;
+    const b = (widths[i + 1] ?? 0) / 2;
+    const length = Math.hypot(bx - ax, by - ay);
+    if (length <= Math.abs(a - b)) {
+      const [cx, cy, r] = a > b ? [ax, ay, a] : [bx, by, b];
+      path.moveTo(cx + r, cy);
+      path.arc(cx, cy, r, 0, Math.PI * 2);
+      continue;
+    }
+    const heading = Math.atan2(by - ay, bx - ax);
+    const spread = Math.acos((a - b) / length);
+    path.moveTo(ax + a * Math.cos(heading + spread), ay + a * Math.sin(heading + spread));
+    path.arc(ax, ay, a, heading + spread, heading - spread + Math.PI * 2);
+    path.arc(bx, by, b, heading - spread, heading + spread);
+    path.closePath();
+  }
+  return path;
+}
+
+function polygonsPath(polygons: readonly InkPolygon[]): Path2D {
+  const path = new Path2D();
+  for (const polygon of polygons) {
+    path.moveTo(polygon[0] ?? 0, polygon[1] ?? 0);
+    for (let i = 2; i + 1 < polygon.length; i += 2) {
+      path.lineTo(polygon[i] ?? 0, polygon[i + 1] ?? 0);
+    }
+    path.closePath();
+  }
+  return path;
+}
+
+/** The outlines a stroke is filled with, kept because every pan and zoom repaints the page. */
+const shapes = new WeakMap<DrawingStroke, { points: number; paths: Path2D[] }>();
+
+function strokeShape(s: DrawingStroke): Path2D[] {
+  const kept = shapes.get(s);
+  if (kept?.points === s.points.length) return kept.paths;
+  const paths =
+    s.tool === 'highlighter'
+      ? flatStroke(smoothLine(s.points).points, s.size).map(polygonsPath)
+      : [swellingPath(s)];
+  shapes.set(s, { points: s.points.length, paths });
+  return paths;
+}
+
+/**
+ * Paint one stroke as Keep's tool does: the highlighter with a flat tip whose
+ * ink darkens where it crosses itself, the pen with a line that swells, the
+ * marker (and a pen stroke from before the pen swelled) as one even path.
+ */
 export function drawStroke(ctx: CanvasRenderingContext2D, s: DrawingStroke): void {
   const pts = s.points;
   if (pts.length < 2) return;
@@ -102,16 +172,16 @@ export function drawStroke(ctx: CanvasRenderingContext2D, s: DrawingStroke): voi
   ctx.globalAlpha = TOOL_ALPHA[s.tool];
   ctx.strokeStyle = s.color;
   ctx.fillStyle = s.color;
-  ctx.lineWidth = s.size;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  if (pts.length === 2) {
-    ctx.beginPath();
-    ctx.arc(pts[0] ?? 0, pts[1] ?? 0, s.size / 2, 0, Math.PI * 2);
-    ctx.fill();
+  if (s.tool === 'highlighter' || s.widths) {
+    for (const path of strokeShape(s)) ctx.fill(path);
   } else {
+    ctx.lineWidth = s.size;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
     ctx.beginPath();
     ctx.moveTo(pts[0] ?? 0, pts[1] ?? 0);
+    // A lone point still leaves its dot: a line that goes nowhere has caps.
+    if (pts.length === 2) ctx.lineTo(pts[0] ?? 0, pts[1] ?? 0);
     let i = 2;
     for (; i < pts.length - 2; i += 2) {
       const mx = ((pts[i] ?? 0) + (pts[i + 2] ?? 0)) / 2;
@@ -198,10 +268,11 @@ function segDist(px: number, py: number, ax: number, ay: number, bx: number, by:
 
 /** Keep's eraser removes whole strokes: true when (x,y) touches this one. */
 export function strokeHitsPoint(s: DrawingStroke, x: number, y: number, radius: number): boolean {
-  const r = radius + s.size / 2;
   const pts = s.points;
-  if (pts.length === 2) return Math.hypot((pts[0] ?? 0) - x, (pts[1] ?? 0) - y) <= r;
+  const half = (i: number) => (s.widths?.[i] ?? s.size) / 2;
+  if (pts.length === 2) return Math.hypot((pts[0] ?? 0) - x, (pts[1] ?? 0) - y) <= radius + half(0);
   for (let i = 0; i + 3 < pts.length; i += 2) {
+    const r = radius + Math.max(half(i / 2), half(i / 2 + 1));
     if (segDist(x, y, pts[i] ?? 0, pts[i + 1] ?? 0, pts[i + 2] ?? 0, pts[i + 3] ?? 0) <= r) {
       return true;
     }
@@ -267,6 +338,7 @@ export function translateStroke(s: DrawingStroke, dx: number, dy: number): void 
     s.points[i] = (s.points[i] ?? 0) + dx;
     s.points[i + 1] = (s.points[i + 1] ?? 0) + dy;
   }
+  shapes.delete(s);
 }
 
 /** Selection chrome is measured in screen pixels, so the zoom divides out. */
@@ -319,8 +391,8 @@ export function inkBounds(
   let right = Number.NEGATIVE_INFINITY;
   let bottom = Number.NEGATIVE_INFINITY;
   for (const s of strokes) {
-    const half = s.size / 2;
     for (let i = 0; i + 1 < s.points.length; i += 2) {
+      const half = (s.widths?.[i / 2] ?? s.size) / 2;
       const x = s.points[i] ?? 0;
       const y = s.points[i + 1] ?? 0;
       left = Math.min(left, x - half);

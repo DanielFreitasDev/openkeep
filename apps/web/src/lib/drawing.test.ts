@@ -1,7 +1,6 @@
 import type { DrawingStroke } from '@openkeep/shared';
 import { describe, expect, it } from 'vitest';
 import {
-  createStrokeModeler,
   DRAWING_COLORS,
   DRAWING_SIZES,
   inkBounds,
@@ -39,19 +38,20 @@ describe('drawing engine', () => {
     expect(strokeHitsPoint(s, 50, 20, 2)).toBe(false);
   });
 
+  it('a pen stroke is as wide to touch, and to measure, as it is there', () => {
+    const swelling: DrawingStroke = {
+      ...stroke([0, 50, 100, 50, 200, 50], 10),
+      widths: [2, 4, 40],
+    };
+    expect(strokeHitsPoint(swelling, 20, 60, 2)).toBe(false);
+    expect(strokeHitsPoint(swelling, 180, 60, 2)).toBe(true);
+    expect(inkBounds([swelling])).toEqual({ left: -1, top: 30, right: 220, bottom: 70 });
+  });
+
   it('single-point strokes (dots) are hit-testable', () => {
     const dot = stroke([30, 30], 10);
     expect(strokeHitsPoint(dot, 33, 33, 1)).toBe(true);
     expect(strokeHitsPoint(dot, 45, 45, 1)).toBe(false);
-  });
-
-  it('the stroke modeler starts on the raw point and chases later ones', () => {
-    const m = createStrokeModeler();
-    expect(m.next(10, 10)).toEqual([10, 10]);
-    const [x, y] = m.next(20, 10);
-    expect(x).toBeGreaterThan(10);
-    expect(x).toBeLessThan(20);
-    expect(y).toBe(10);
   });
 
   it('palette and sizes mirror Keep (28 swatches, 8 dots)', () => {

@@ -111,6 +111,7 @@ Real Keep migrated reminders to Google Tasks (Oct 2025). OpenKeep implements the
 ## Drawings
 
 - Full-screen Keep-style drawing editor, with Keep's names and layout: Selection, Eraser (+ Clear Page), Calligraphy, Marker and Highlighter tools, each with a colour-and-size selector (7 colours and a chevron for the rest of the 28, 8 sizes), grid paper (Square / Dots / Rules / None), Undo / Redo, Fullscreen Mode (a floating 800×600 card and back), and More Options: New drawing / Export as image / Delete current drawing. A one-time tip ("Taking long notes? …") says the page grows as you reach the bottom.
+- **The ink behaves like Keep's**: a stroke smooths out a trembling hand; the calligraphy pen swells with speed and thins in tight turns; the marker is even; the highlighter is a flat, translucent tip that darkens only where it crosses itself.
 - Entry points: composer "New note with drawing", editor menu / mobile add sheet, FAB "Drawing"; tapping a drawing in the editor re-opens it with its strokes (vectors stored server-side next to the PNG render).
 - The note shows the render cropped to the ink, Keep-style; an untouched drawing is discarded ("Empty note discarded").
 - **Selection Tool**: loop around strokes to pick them up (it takes only strokes the loop encloses whole), drag to move them, Delete to remove them (with extras a "Delete selection" button too); Escape lets the selection go.

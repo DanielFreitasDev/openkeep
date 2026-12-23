@@ -31,7 +31,9 @@ const zDrawing = z
         z.object({
           tool: z
             .enum(['pen', 'marker', 'highlighter'])
-            .describe('pen and marker are opaque; highlighter is translucent'),
+            .describe(
+              'pen and marker are opaque and round; highlighter is a flat tip at 20% opacity, darker where it crosses itself',
+            ),
           color: z
             .string()
             .regex(/^#[0-9a-fA-F]{6}$/)
@@ -42,6 +44,13 @@ const zDrawing = z
             .min(2)
             .max(LIMITS.drawingPointsPerStrokeMax * 2)
             .describe('Flat [x0, y0, x1, y1, …]; a single pair draws a dot'),
+          widths: z
+            .array(z.number().min(0).max(200))
+            .max(LIMITS.drawingPointsPerStrokeMax)
+            .optional()
+            .describe(
+              'Width at each point, one per x,y pair, for a pen line that swells; keep it when writing back a drawing that has it',
+            ),
         }),
       )
       .max(LIMITS.drawingStrokesMax)

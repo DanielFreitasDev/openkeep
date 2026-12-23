@@ -508,11 +508,14 @@ describe('drawings', () => {
       client,
       {
         attachment_id: created.attachment_id,
-        drawing: { ...drawing, strokes: [...strokes, ...strokes] },
+        drawing: { ...drawing, strokes: [...strokes, { ...strokes[0], widths: [2, 7] }] },
       },
       caps,
     );
-    expect(client.drawings.get(created.attachment_id)?.strokes).toHaveLength(2);
+    const stored = client.drawings.get(created.attachment_id)?.strokes;
+    expect(stored).toHaveLength(2);
+    // A pen line the editor drew keeps its shape on the way through an agent.
+    expect(stored?.[1]?.widths).toEqual([2, 7]);
   });
 
   it('refuses to invent the backdrop of a drawing made over a photo', async () => {

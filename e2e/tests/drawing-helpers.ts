@@ -15,6 +15,54 @@ export async function drawStroke(page: Page, dx = 0, dy = 0) {
   await page.mouse.up();
 }
 
+/**
+ * A stroke at the pace of a hand: `step` px every `pause` ms at the most. The
+ * ink trails the pointer, so corners taken in no time at all are cut.
+ */
+export async function drawPath(
+  page: Page,
+  corners: [number, number][],
+  { step = 8, pause = 8 }: { step?: number; pause?: number } = {},
+) {
+  const [start = [0, 0], ...rest] = corners;
+  await page.mouse.move(...start);
+  await page.mouse.down();
+  let [x, y] = start;
+  for (const [toX, toY] of rest) {
+    const steps = Math.max(1, Math.round(Math.hypot(toX - x, toY - y) / step));
+    for (let i = 1; i <= steps; i++) {
+      await page.mouse.move(x + ((toX - x) * i) / steps, y + ((toY - y) * i) / steps);
+      if (pause) await page.waitForTimeout(pause);
+    }
+    [x, y] = [toX, toY];
+  }
+  await page.mouse.up();
+}
+
+/** The colours of a column of the page's finished ink, from `top` down (DPR 1). */
+export async function inkColumn(page: Page, x: number, top: number, height = 1) {
+  return page.locator(`canvas:not([aria-label])`).evaluate(
+    (canvas, [left, first, rows]) => {
+      const surface = canvas as unknown as {
+        getBoundingClientRect(): { left: number; top: number };
+        getContext(kind: '2d'): {
+          getImageData(x: number, y: number, w: number, h: number): { data: ArrayLike<number> };
+        };
+      };
+      const box = surface.getBoundingClientRect();
+      const { data } = surface
+        .getContext('2d')
+        .getImageData(left - box.left, first - box.top, 1, rows);
+      return Array.from({ length: rows }, (_, i) => [
+        data[i * 4],
+        data[i * 4 + 1],
+        data[i * 4 + 2],
+      ]);
+    },
+    [x, top, height] as const,
+  );
+}
+
 /** A button by its exact accessible name. */
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
@@ -34,7 +82,13 @@ export async function savedDrawing(context: BrowserContext, id: string) {
     width: number;
     height: number;
     background: string;
-    strokes: { tool: string; color: string; size: number; points: number[] }[];
+    strokes: {
+      tool: string;
+      color: string;
+      size: number;
+      points: number[];
+      widths?: number[];
+    }[];
     photoAttachmentId: string | null;
   };
 }

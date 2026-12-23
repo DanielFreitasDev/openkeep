@@ -128,6 +128,21 @@ describe('drawings', () => {
     expect((data.json() as DrawingData).strokes).toHaveLength(2);
   });
 
+  it('keeps the widths of a pen stroke, one per point, and accepts no other count', async () => {
+    const swelling = drawing([{ ...PEN_STROKE, widths: [1.5, 4.25, 6] }]);
+    const res = await create(swelling);
+    expect(res.statusCode).toBe(201);
+    const data = await t.app.inject({
+      method: 'GET',
+      url: `/api/attachments/${(res.json() as Attachment).id}/drawing`,
+      headers: { cookie },
+    });
+    expect(data.json() as DrawingData).toEqual(swelling);
+
+    const short = await create(drawing([{ ...PEN_STROKE, widths: [1.5, 4.25] }]));
+    expect(short.statusCode).toBe(400);
+  });
+
   it('rejects invalid drawing data with 400', async () => {
     const res = await create({ version: 1, width: 800, height: 600 });
     expect(res.statusCode).toBe(400);

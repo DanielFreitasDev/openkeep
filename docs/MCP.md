@@ -183,7 +183,7 @@ Every upload takes base64 (`data_base64`) over any transport, and a local `path`
 
 ### Drawings from vectors alone
 
-A drawing is stored as stroke vectors plus a rendered picture. `create_drawing` and `update_drawing` take the vectors — flat `[x0, y0, x1, y1, …]` point arrays in a canvas of the given size, with a `pen`, `marker` or `highlighter` tool — and rasterize the PNG themselves, so an agent that has no canvas can still draw. Pass `png_base64` instead when you already have the render; a drawing made over a photo requires it, since its backdrop cannot be reconstructed from strokes. `get_drawing` hands the vectors back in the same shape, so read → edit → write works the way it does for note bodies.
+A drawing is stored as stroke vectors plus a rendered picture. `create_drawing` and `update_drawing` take the vectors — flat `[x0, y0, x1, y1, …]` point arrays in a canvas of the given size, with a `pen`, `marker` or `highlighter` tool — and rasterize the PNG themselves, so an agent that has no canvas can still draw. The highlighter is a flat tip at 20% opacity that darkens where a stroke crosses itself; a pen stroke may carry `widths`, its width at each point, for a line that swells, and the ones drawn in the editor do. Pass `png_base64` instead when you already have the render; a drawing made over a photo requires it, since its backdrop cannot be reconstructed from strokes. `get_drawing` hands the vectors back in the same shape, so read → edit → write works the way it does for note bodies.
 
 Also exposed: resources `openkeep://notes` (active-note cards) and `openkeep://notes/{id}` (full note JSON), plus two prompts — `capture_note` and `daily_review`.
 

@@ -27,21 +27,19 @@ import { useNoteMutations } from '../../hooks/use-note-mutations.js';
 import { useTip } from '../../hooks/use-tip.js';
 import { attachmentFileUrl, fetchDrawingData } from '../../lib/attachments-api.js';
 import {
-  createStrokeModeler,
   DRAWING_CANVAS_BG,
-  DRAWING_SIZES,
   drawGrid,
   drawLassoPath,
   drawPageEdge,
   drawSelectionBox,
   drawStroke,
   drawStrokes,
+  INK_WIDTHS,
   inkBounds,
   renderDrawing,
   strokeHitsPoint,
   strokesInPolygon,
   TOOL_DEFAULTS,
-  TOOL_WIDTH_FACTOR,
   translateStroke,
 } from '../../lib/drawing.js';
 import {
@@ -52,6 +50,7 @@ import {
   ZOOM_STEP,
   zoomAt,
 } from '../../lib/drawing-view.js';
+import { type InkStroke, startInk } from '../../lib/ink-stroke.js';
 import { useSnackbarStore } from '../../stores/snackbar.js';
 import { Icon } from '../Icon.js';
 import {
@@ -165,8 +164,8 @@ function DrawingEditor({
   const strokesRef = useRef<DrawingStroke[]>([]);
   const undoRef = useRef<UndoOp[]>([]);
   const redoRef = useRef<UndoOp[]>([]);
-  const currentRef = useRef<DrawingStroke | null>(null);
-  const modelerRef = useRef(createStrokeModeler());
+  /** The stroke being drawn. */
+  const inkRef = useRef<InkStroke | null>(null);
   const eraseRef = useRef<{ index: number; stroke: DrawingStroke }[] | null>(null);
   const dirtyRef = useRef(false);
   const doneRef = useRef(false);
@@ -337,16 +336,16 @@ function DrawingEditor({
     const dpr = window.devicePixelRatio || 1;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const cur = currentRef.current;
+    const ink = inkRef.current;
     const lasso = lassoRef.current;
     const sel = selRef.current;
-    if (!cur && !lasso && sel.length === 0) return;
+    if (!ink && !lasso && sel.length === 0) return;
     const view = applyView(canvas);
     if (!view) return;
     const { scale } = viewRef.current;
     view.save();
     clipToPage(view);
-    if (cur) drawStroke(view, cur);
+    if (ink) drawStroke(view, ink.shown());
     if (lasso) drawLassoPath(view, lasso, scale);
     const box = sel.length > 0 ? inkBounds(sel) : null;
     if (box) drawSelectionBox(view, box, scale);
@@ -525,19 +524,16 @@ function DrawingEditor({
    */
   const rollPage = () => {
     autoScrollRef.current = 0;
-    const cur = currentRef.current;
+    const ink = inkRef.current;
     const p = lastPointerRef.current;
     const canvas = liveCanvasRef.current;
-    if (!cur || !p || !canvas) return;
+    if (!ink || !p || !canvas) return;
     if (p.y < canvas.getBoundingClientRect().bottom - EXTEND_EDGE) return;
     extendUnder(p.y);
     panBy(0, -EXTEND_SPEED);
     extendUnder(p.y);
-    if (cur.points.length < LIMITS.drawingPointsPerStrokeMax * 2) {
-      const [x, y] = toCanvasPoint({ clientX: p.x, clientY: p.y });
-      const [mx, my] = modelerRef.current.next(x, y);
-      cur.points.push(mx, my);
-    }
+    const [x, y] = toCanvasPoint({ clientX: p.x, clientY: p.y });
+    ink.move(x, y, performance.now());
     scheduleLive();
     autoScrollRef.current = requestAnimationFrame(rollPage);
   };
@@ -566,15 +562,9 @@ function DrawingEditor({
     dirtyRef.current = true;
   };
 
-  const commitStroke = () => {
-    const cur = currentRef.current;
-    currentRef.current = null;
-    if (!cur || cur.points.length < 2) {
-      redrawLive();
-      return;
-    }
-    strokesRef.current.push(cur);
-    undoRef.current.push({ kind: 'add', stroke: cur });
+  const commitStroke = (stroke: DrawingStroke) => {
+    strokesRef.current.push(stroke);
+    undoRef.current.push({ kind: 'add', stroke });
     redoRef.current = [];
     const canvas = staticCanvasRef.current;
     if (canvas) {
@@ -582,7 +572,7 @@ function DrawingEditor({
       if (view) {
         view.save();
         clipToPage(view);
-        drawStroke(view, cur);
+        drawStroke(view, stroke);
         view.restore();
       }
     }
@@ -603,7 +593,7 @@ function DrawingEditor({
   /** Drop whatever gesture is mid-flight (a second finger landed, say). */
   const abandonGesture = () => {
     stopRolling();
-    currentRef.current = null;
+    inkRef.current = null;
     eraseRef.current = null;
     lassoRef.current = null;
     moveRef.current = null;
@@ -724,14 +714,9 @@ function DrawingEditor({
     }
     if (strokesRef.current.length >= LIMITS.drawingStrokesMax) return;
     const state = toolState[tool];
-    modelerRef.current = createStrokeModeler();
-    const [mx, my] = modelerRef.current.next(x, y);
-    currentRef.current = {
-      tool,
-      color: state.color,
-      size: (DRAWING_SIZES[state.sizeIndex] ?? 4) * TOOL_WIDTH_FACTOR[tool],
-      points: [mx, my],
-    };
+    const size = INK_WIDTHS[state.sizeIndex] ?? INK_WIDTHS[1];
+    const look = { tool, color: state.color, size };
+    inkRef.current = startInk(look, x, y, e.timeStamp, viewRef.current.scale);
     scheduleLive();
   };
 
@@ -775,8 +760,8 @@ function DrawingEditor({
       scheduleLive();
       return;
     }
-    const cur = currentRef.current;
-    if (!cur) return;
+    const ink = inkRef.current;
+    if (!ink) return;
     // Drawing past the bottom of the paper adds more of it; parking the pen
     // there hands the job to the frame loop, which keeps the stroke alive.
     lastPointerRef.current = { x: e.clientX, y: e.clientY };
@@ -788,13 +773,8 @@ function DrawingEditor({
       stopRolling();
     }
     for (const ev of events) {
-      if (cur.points.length >= LIMITS.drawingPointsPerStrokeMax * 2) break;
       const [x, y] = toCanvasPoint(ev);
-      const [mx, my] = modelerRef.current.next(x, y);
-      const lastX = cur.points[cur.points.length - 2] ?? Number.NaN;
-      const lastY = cur.points[cur.points.length - 1] ?? Number.NaN;
-      if (Math.hypot(mx - lastX, my - lastY) < 0.35) continue;
-      cur.points.push(mx, my);
+      ink.move(x, y, ev.timeStamp);
     }
     scheduleLive();
   };
@@ -848,12 +828,11 @@ function DrawingEditor({
       redrawLive();
       return;
     }
-    const cur = currentRef.current;
-    if (cur) {
-      // Land exactly where the pointer lifted (the modeler trails behind).
+    const ink = inkRef.current;
+    if (ink) {
+      inkRef.current = null;
       const [x, y] = toCanvasPoint(e);
-      if (cur.points.length < LIMITS.drawingPointsPerStrokeMax * 2) cur.points.push(x, y);
-      commitStroke();
+      commitStroke(ink.end(x, y, e.timeStamp));
     }
   };
 

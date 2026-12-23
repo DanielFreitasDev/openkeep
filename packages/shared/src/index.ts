@@ -10,6 +10,7 @@ export * from './lib/content-hash.js';
 export * from './lib/fractional.js';
 export * from './lib/html-tokens.js';
 export * from './lib/id.js';
+export * from './lib/ink.js';
 export * from './lib/item-html.js';
 export * from './lib/labels.js';
 export * from './lib/markdown.js';
