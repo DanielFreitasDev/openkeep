@@ -3,6 +3,7 @@ package dev.openkeep.android
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /** The whole app, signed in to the lab's server. */
@@ -35,5 +36,21 @@ class WorkspaceTest {
             miss(context.getString(R.string.sort_by))
         }
         login().db.save(note.put("purge", true).put("discard", true))
+    }
+
+    @Test
+    fun whoSignsOutOfOneAccountGoesOnWithTheNext() {
+        val (first, second) = listOf(1, 2).map { login(it) }
+        assertEquals(second.key, Account.active(context))
+        ActivityScenario.launch(MainActivity::class.java).use {
+            see(button(R.string.a11y_account)).click()
+            see(context.getString(R.string.logout)).click()
+            soon("the other account is in use") {
+                Account.active(context).takeIf { it == first.key }
+            }
+            see(button(R.string.create))
+            see(button(R.string.a11y_account)).click()
+            see(first.email)
+        }
     }
 }

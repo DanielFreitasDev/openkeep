@@ -187,11 +187,14 @@ private fun Workspace(
     var busy by remember { mutableStateOf(false) }
     /** Whether the notes are yet to be read from the device, or to reach it for the first time. */
     var loading by remember { mutableStateOf(true) }
+    /** Whether somebody signs out in this window, which then goes on with the next account. */
+    var signingOut by remember { mutableStateOf(false) }
     DisposableEffect(account) {
+        // Another window chose another account.
         val listener =
             android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, k ->
-                if (k == "active" && Account.active(c) != null && Account.active(c) != account.key)
-                    (c as? android.app.Activity)?.finish()
+                val active = if (k == "active" && !signingOut) Account.active(c) else null
+                if (active != null && active != account.key) (c as? android.app.Activity)?.finish()
             }
         val prefs = Account.prefs(c)
         prefs.registerOnSharedPreferenceChangeListener(listener)
@@ -416,7 +419,7 @@ private fun Workspace(
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { notices.leave() }
     LaunchedEffect(lifecycle) {
         lifecycle.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            if (Account.active(c) != account.key) {
+            if (!signingOut && Account.active(c) != account.key) {
                 (c as? android.app.Activity)?.finish()
                 return@repeatOnLifecycle
             }
@@ -657,7 +660,10 @@ private fun Workspace(
             targets,
             book,
             ::deleteLabel,
-            logout,
+            {
+                signingOut = true
+                logout()
+            },
             ::save,
             { mutate(it) },
             ::turn,

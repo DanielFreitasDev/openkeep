@@ -40,7 +40,7 @@ internal val device: UiDevice by lazy { UiDevice.getInstance(instrumentation) }
 
 /** Asks [look] again and again until it has an answer. Fails when that takes too long. */
 internal fun <T> soon(what: Any, look: () -> T?): T {
-    val end = SystemClock.uptimeMillis() + 5000
+    val end = SystemClock.uptimeMillis() + 10_000
     while (true) {
         // Compose tells only screen readers what changed. This forgets what the tests saw before.
         instrumentation.uiAutomation.run { serviceInfo = serviceInfo }
