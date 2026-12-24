@@ -1,3 +1,117 @@
+# [1.62.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.61.0...v1.62.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **api:** give notes made at the same moment a place each ([82e09ff](https://github.com/DanielFreitasDev/openKeep/commit/82e09ff09b800c237d823002018bbb9ce6337f82))
+* **api:** sign each version of a note with who wrote it ([2e753c8](https://github.com/DanielFreitasDev/openKeep/commit/2e753c845a3f308332a03e9886842c63b7326589))
+* **api:** take a queued picture when its note is in the trash ([7e0ffe0](https://github.com/DanielFreitasDev/openKeep/commit/7e0ffe0e2a5578cf58fb3080cf65986ec3486f15))
+* **deps:** patch the high-severity advisories in domutils ([add53c5](https://github.com/DanielFreitasDev/openKeep/commit/add53c522138160b998840e431ff89f60f033c00)), closes [hi#severity](https://github.com/hi/issues/severity)
+* **google:** take the task away together with its note ([c116182](https://github.com/DanielFreitasDev/openKeep/commit/c11618234676c9677d98523e9908c5becd4ccc41))
+* let a recording be played from any point ([5f2c441](https://github.com/DanielFreitasDev/openKeep/commit/5f2c441057c06b601dc45b7762ba71d731ce0dcc))
+* **reminders:** refuse repetition rules that stop the server ([44adf90](https://github.com/DanielFreitasDev/openKeep/commit/44adf90fc476cead47fa0ed5ee5ba57ccd25c1be))
+* **reminders:** repeat the last notice of a series too ([0e81857](https://github.com/DanielFreitasDev/openKeep/commit/0e818578e156ccfba41c671f1cbed0a2c408b1cd))
+* **reminders:** start and end repetitions on the right day ([f3055bd](https://github.com/DanielFreitasDev/openKeep/commit/f3055bd901a7364997684cf02181c3a6a6b0d4f6))
+* **server:** merge once a text that has all of the other ([49dc2af](https://github.com/DanielFreitasDev/openKeep/commit/49dc2af9bf216712a6df4e19d04a8f4f3d6a65f9))
+* **server:** read drawings too when grabbing image text ([b1050f8](https://github.com/DanielFreitasDev/openKeep/commit/b1050f8d9494a5b15cdd830b708e162e08cdc3b2))
+* **trash:** empty only what was on the screen ([75887d0](https://github.com/DanielFreitasDev/openKeep/commit/75887d02dbe3cf353c18854d0900f7e7e64fc311))
+* **web:** ask before signing out over a refused edit ([43df075](https://github.com/DanielFreitasDev/openKeep/commit/43df075689a4d0e152d2ce785bbf29be34e12402))
+* **web:** dim what is behind a question asked over an open note ([a692fdb](https://github.com/DanielFreitasDev/openKeep/commit/a692fdbfa7d3745881148e21119a1dc1210c3297))
+* **web:** give a new note its reminder and people in the end ([e529e4a](https://github.com/DanielFreitasDev/openKeep/commit/e529e4a670c108e2448151b64eb0e541e8b042ab))
+* **web:** grab image text with Keep's messages, also offline ([6e25466](https://github.com/DanielFreitasDev/openKeep/commit/6e25466bea0b085b1eaefb691920848754fe126e))
+* **web:** keep a new list that is closed right after its first words ([99d4768](https://github.com/DanielFreitasDev/openKeep/commit/99d47686f599db54401ce4061d2e651722682f04))
+* **web:** keep a note the server refused until it takes it ([5374b17](https://github.com/DanielFreitasDev/openKeep/commit/5374b173b87cc5218b5a0e422a256416fb98013c))
+* **web:** keep a removed picture off after a reload ([3ba85e0](https://github.com/DanielFreitasDev/openKeep/commit/3ba85e0c0a25169d11c266c07c27627842676bbc))
+* **web:** keep the caret in the note after a formatting button ([47f60a8](https://github.com/DanielFreitasDev/openKeep/commit/47f60a892a92ad52df07c7a8d2658070ef15e548))
+* **web:** keep the unsent changes of every open tab ([8931788](https://github.com/DanielFreitasDev/openKeep/commit/8931788e76ef056befb41779a318a3df1fa94e8c))
+* **web:** keep unsent changes when the session ends ([fd8b661](https://github.com/DanielFreitasDev/openKeep/commit/fd8b661588395ef369e053126ca3edcfc791c42a))
+* **web:** keep what is done while the notes are being fetched ([2864e45](https://github.com/DanielFreitasDev/openKeep/commit/2864e459c74a5d793b4e047e35d3f42e8b577a5d))
+* **web:** keep words typed during a save from being doubled ([ab19a81](https://github.com/DanielFreitasDev/openKeep/commit/ab19a81919f0615c7eeaa6ca53c8eb529bbc23c1))
+* **web:** leave a note being written alone in the other tabs ([f77324a](https://github.com/DanielFreitasDev/openKeep/commit/f77324ab1e46a3afb5c3fd9323aa07c945ba3f0e))
+* **web:** leave Undo off on an empty note that was only opened ([0a63f1f](https://github.com/DanielFreitasDev/openKeep/commit/0a63f1f13c724d5b1eab5edc292d51be8153a395))
+* **web:** let two quick Ctrl+Shift+8 presses cancel out ([a834381](https://github.com/DanielFreitasDev/openKeep/commit/a8343814bcb3eefaceb608b7717b226729512a3d))
+* **web:** open a picture over its note, as Keep does ([7406663](https://github.com/DanielFreitasDev/openKeep/commit/7406663d771b3e93c2234e39b478026949056954))
+* **web:** send each tab's unsent changes once ([fa5e8fb](https://github.com/DanielFreitasDev/openKeep/commit/fa5e8fb6b8176c04e43a4aa4d68ad8d7b4cbef7b))
+* **web:** send what waited for the connection from any tab ([9ce4c73](https://github.com/DanielFreitasDev/openKeep/commit/9ce4c73da89d1284796c2cfeba429b232149a65b))
+* **web:** show the focus ring on controls that hid it ([367364e](https://github.com/DanielFreitasDev/openKeep/commit/367364e1f292229ba6633717464520e9a8b44105))
+* **web:** stop icon buttons from losing a click ([94a8401](https://github.com/DanielFreitasDev/openKeep/commit/94a84018b0f7b6b7c927e7c133672679212136a4))
+* **web:** stop keeping an error in a picture's place ([7c2f50d](https://github.com/DanielFreitasDev/openKeep/commit/7c2f50d0f4bd5f8c1e4f935a63ceca4c06230ce7))
+* **web:** take refused list rows along into the text ([13c810d](https://github.com/DanielFreitasDev/openKeep/commit/13c810d53ec0556b252507d64c4db10a9b853c30))
+
+
+### Features
+
+* **api:** keep a note out of a group of search results ([eaadb23](https://github.com/DanielFreitasDev/openKeep/commit/eaadb235bd7722d1e2ddb2d5566a7f8d765aa376))
+* **api:** let a client name a drawing and its place in the note ([87f54ce](https://github.com/DanielFreitasDev/openKeep/commit/87f54ce24c0eded9a348b382568ef00ea47a3792))
+* **api:** let a client name the list items it creates ([046742d](https://github.com/DanielFreitasDev/openKeep/commit/046742d93ca325e89aaa7b2426454406d5d71c17))
+* **api:** merge labels, and allow a hundred of them ([ae44d1e](https://github.com/DanielFreitasDev/openKeep/commit/ae44d1e7bad87c3c7aeed8b70415d4fc0d7dc5b3))
+* **api:** put a note at the top of the section it moves to ([8c68502](https://github.com/DanielFreitasDev/openKeep/commit/8c68502fa90748cad94024d44a6802fe95e694b4))
+* **api:** remember when the completed items are folded ([965f4eb](https://github.com/DanielFreitasDev/openKeep/commit/965f4eb469920fdd39d1daa98021a0a0ad40482f))
+* **api:** show and hide checkboxes without cutting any text ([65a1a50](https://github.com/DanielFreitasDev/openKeep/commit/65a1a5007b5bfe7038327778a7d59fc373545885))
+* find links by one rule and remember the previews taken off ([e505e7b](https://github.com/DanielFreitasDev/openKeep/commit/e505e7bcdff50e8311e404fa35b1fcd1a4e370c5))
+* **google:** copy several notes to one Google Doc ([d627d13](https://github.com/DanielFreitasDev/openKeep/commit/d627d132b38f3e2f17f4726b89c2575bf07e40b1))
+* **mcp:** frame a drawing's picture as Keep does ([eb6d050](https://github.com/DanielFreitasDev/openKeep/commit/eb6d05040ac4128d68968e2e14c25a94882108c3))
+* **mcp:** merge labels ([9fe6448](https://github.com/DanielFreitasDev/openKeep/commit/9fe6448da35bb102773747d683b7cdf2fbbf0c0f))
+* **reminders:** set a reminder for the whole day ([bb305a3](https://github.com/DanielFreitasDev/openKeep/commit/bb305a3a1d508ab53f8ae6797b469c0506e52b4b))
+* **reminders:** tell a reminder that rang from a completed one ([d9d9135](https://github.com/DanielFreitasDev/openKeep/commit/d9d9135386162c1851a3468b8f3b7cbedc8e86d7)), closes [#84](https://github.com/DanielFreitasDev/openKeep/issues/84)
+* **sharing:** let whoever can edit a note share it ([7dc273f](https://github.com/DanielFreitasDev/openKeep/commit/7dc273f63cc5cb8afed8da620dc3491164adfaeb)), closes [#82](https://github.com/DanielFreitasDev/openKeep/issues/82)
+* **web:** ask questions with Keep's buttons ([df7a896](https://github.com/DanielFreitasDev/openKeep/commit/df7a896ff5a367d78c87181f4c32f863132f7efd))
+* **web:** draw on several pages, without waiting to save ([409b0a2](https://github.com/DanielFreitasDev/openKeep/commit/409b0a21e3ca128332eb8520e26ff1b05c6250e7)), closes [#83](https://github.com/DanielFreitasDev/openKeep/issues/83)
+* **web:** draw strokes with Keep's ink ([abd499e](https://github.com/DanielFreitasDev/openKeep/commit/abd499e4576700dd8d62ad8d9c79e39cb0ad114a))
+* **web:** drop, paste and pick several pictures at once ([5d98ccd](https://github.com/DanielFreitasDev/openKeep/commit/5d98ccdc05594b9b6fe71ccd43083d206e24504f))
+* **web:** edit labels by Keep's rules ([872c898](https://github.com/DanielFreitasDev/openKeep/commit/872c89868b08faed9c956f86fc100422c7726595))
+* **web:** edit notes and lists as Keep does ([a7c6ae9](https://github.com/DanielFreitasDev/openKeep/commit/a7c6ae9972290f4db2bbf55894623b50b8a97bc2)), closes [#85](https://github.com/DanielFreitasDev/openKeep/issues/85)
+* **web:** fit dialogs to narrow windows as Keep does ([bdd02a7](https://github.com/DanielFreitasDev/openKeep/commit/bdd02a7588d62cfbe8ad9c485ceb7c570d705aed))
+* **web:** keep list edits and conversions made offline ([3955527](https://github.com/DanielFreitasDev/openKeep/commit/3955527be3bf91dafb427d289317caf72760bb79)), closes [#80](https://github.com/DanielFreitasDev/openKeep/issues/80)
+* **web:** keep narrow windows still, as Keep does ([d9b6955](https://github.com/DanielFreitasDev/openKeep/commit/d9b69551758dff367b1f96c1ffac738e884b1d08)), closes [#87](https://github.com/DanielFreitasDev/openKeep/issues/87)
+* **web:** lay out a note's pictures as Keep does ([162d170](https://github.com/DanielFreitasDev/openKeep/commit/162d170efb2a87a87d091f8d27f19ca846631112))
+* **web:** let the formatting button follow the caret ([a4aae02](https://github.com/DanielFreitasDev/openKeep/commit/a4aae02c41b0f5fc1e921cad106162b5fcd3a456)), closes [#90](https://github.com/DanielFreitasDev/openKeep/issues/90)
+* **web:** list labels from A to Z unless the extras are on ([68cb2c5](https://github.com/DanielFreitasDev/openKeep/commit/68cb2c52129749416f6fcf97250cf49e81b3531b))
+* **web:** match Keep's drawing toolbar, colors and photo pages ([2fb3835](https://github.com/DanielFreitasDev/openKeep/commit/2fb38357fb29d29326e6105ea4ec51e6572952a4))
+* **web:** name controls and announce changes as Keep does ([1ad32a0](https://github.com/DanielFreitasDev/openKeep/commit/1ad32a08c2a730275a940717e3693708ecb4121f))
+* **web:** only read without a connection, unless the extras are on ([49dd7b1](https://github.com/DanielFreitasDev/openKeep/commit/49dd7b1a9b70618b9b433c585be01a1b400a9226)), closes [#79](https://github.com/DanielFreitasDev/openKeep/issues/79)
+* **web:** open menus and panels where Keep does ([8de8513](https://github.com/DanielFreitasDev/openKeep/commit/8de85130bc84a463ec80ae97864aa4bce0fef0ee)), closes [#88](https://github.com/DanielFreitasDev/openKeep/issues/88)
+* **web:** order cards, notes and the composer for the keyboard ([23c3fe0](https://github.com/DanielFreitasDev/openKeep/commit/23c3fe06c23ddffb0e01ef21391525d3d2396c11))
+* **web:** page through a note's versions, with their authors ([f48f50a](https://github.com/DanielFreitasDev/openKeep/commit/f48f50a6a8f65b7c9debdf00d93e8b3fbbad0eb8))
+* **web:** play recordings as Keep does ([9355a41](https://github.com/DanielFreitasDev/openKeep/commit/9355a41b074780a9b867c9ec65339dbbfd88a37f))
+* **web:** say that the notes are loading ([476c1bb](https://github.com/DanielFreitasDev/openKeep/commit/476c1bbdb0e3b0fe5875a5cb8fa3dec2a629cfd3))
+* **web:** say when the server cannot be reached ([e6de5e8](https://github.com/DanielFreitasDev/openKeep/commit/e6de5e818885bba11d7a95445b1e97fe8bde5c88))
+* **web:** search as Keep does, with the operators as an extra ([ef2e61d](https://github.com/DanielFreitasDev/openKeep/commit/ef2e61dfa4b28fe051ae40aee731e142141b9b9d))
+* **web:** set and follow reminders as Keep does ([f2f77dd](https://github.com/DanielFreitasDev/openKeep/commit/f2f77dd875da87970ee76f985fbea832e8146aed))
+* **web:** share notes with Keep's dialog ([2369025](https://github.com/DanielFreitasDev/openKeep/commit/236902571402401cde66645b1eb0f7c98bcf4d1f))
+* **web:** show messages the way Keep does ([5ba91d2](https://github.com/DanielFreitasDev/openKeep/commit/5ba91d24cc910f66694888862d8ff883797bf689))
+* **web:** show on a card what Keep shows of a note ([769281b](https://github.com/DanielFreitasDev/openKeep/commit/769281b740238ace05bdde3de4e5bdbffdd7bbda))
+* **web:** show one tip at a time, as Keep does ([122f466](https://github.com/DanielFreitasDev/openKeep/commit/122f4669e7060ead8f1267abb0b177bbd71d5714))
+* **web:** show the collaborators in the note's own place ([da75330](https://github.com/DanielFreitasDev/openKeep/commit/da75330af1d659229d4d5e13fd70842ed104c6ff)), closes [#89](https://github.com/DanielFreitasDev/openKeep/issues/89)
+* **web:** show the keyboard's focus as Keep does ([6d45f27](https://github.com/DanielFreitasDev/openKeep/commit/6d45f2730ca40c4e056331cb87dce9531f8db91e))
+* **web:** undo any action on whole notes, from the board too ([60bd674](https://github.com/DanielFreitasDev/openKeep/commit/60bd67429d672279c989b73ce6e54e08ec4b1da5)), closes [#81](https://github.com/DanielFreitasDev/openKeep/issues/81)
+* **web:** undo the removal of a picture ([6cd9c79](https://github.com/DanielFreitasDev/openKeep/commit/6cd9c7918a45326053c3dc469d7d86a7ab6384a0))
+* **web:** use Keep's words for menus, notices and questions ([e045256](https://github.com/DanielFreitasDev/openKeep/commit/e04525663ca90a4d90ea08c3b5cceb558aa0152a))
+* **web:** walk through "Edit labels" with Keep's keys ([5dd0660](https://github.com/DanielFreitasDev/openKeep/commit/5dd06603dec15c4fc4eda944305afe31aa02263f))
+* **web:** walk through search with Keep's keys ([4f4391c](https://github.com/DanielFreitasDev/openKeep/commit/4f4391c09a64ec0df3e7eca9422dca0066ec55be))
+* **web:** write dates as Keep does in each language ([570045e](https://github.com/DanielFreitasDev/openKeep/commit/570045e17e82efb9cd09a69a54d3348300f93b4f))
+
+
+### Performance Improvements
+
+* **api:** stop reading the drawings' strokes to list the notes ([25b6f24](https://github.com/DanielFreitasDev/openKeep/commit/25b6f24b94774b99afd2b261dfa8452e0fafe194))
+
+
+### Android 1.62.0
+
+[Download the signed APK](https://github.com/DanielFreitasDev/openkeep/releases/download/v1.62.0/OpenKeep-Android.apk)
+and [verify the checksum](https://github.com/DanielFreitasDev/openkeep/releases/download/v1.62.0/OpenKeep-Android.apk.sha256).
+
+### Run it
+
+```sh
+docker pull ghcr.io/danielfreitasdev/openkeep:1.62.0
+```
+
+Or download `compose.yml` below (image pinned to `1.62.0`), set the env vars it lists,
+and `docker compose up -d`. Deployment guide:
+[docs/DEPLOYMENT.md](https://github.com/DanielFreitasDev/openkeep/blob/v1.62.0/docs/DEPLOYMENT.md).
+
 # [1.61.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.60.0...v1.61.0) (2026-12-22)
 
 
