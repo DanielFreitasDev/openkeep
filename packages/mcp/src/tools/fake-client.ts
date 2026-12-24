@@ -191,6 +191,7 @@ export class FakeOpenKeepClient implements OpenKeepClient {
       note.hasLinks = hasWebLink(patch.bodyHtml);
     }
     if (patch.hiddenLinks !== undefined) note.hiddenLinks = patch.hiddenLinks;
+    if (patch.hiddenThings !== undefined) note.hiddenThings = patch.hiddenThings;
     this.touch(note);
     return {
       id,
@@ -198,6 +199,7 @@ export class FakeOpenKeepClient implements OpenKeepClient {
       bodyHtml: note.bodyHtml,
       hasLinks: note.hasLinks,
       hiddenLinks: note.hiddenLinks ?? [],
+      hiddenThings: note.hiddenThings ?? [],
       updatedAt: note.updatedAt,
     };
   }

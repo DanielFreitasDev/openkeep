@@ -127,6 +127,7 @@ function toFullNote(
       ? false
       : note.hasLinks || hasWebLink([note.bodyText, ...items.map((i) => i.text)].join('\n')),
     hiddenLinks: redact ? [] : note.hiddenLinks,
+    hiddenThings: redact ? [] : note.hiddenThings,
     ...(redact || linkPreviews.length === 0 ? {} : { linkPreviews }),
     items: redact ? [] : items.map(toItemDto),
     labelIds,
@@ -744,12 +745,20 @@ export async function patchNoteContent(
 
     const update: Partial<typeof notes.$inferInsert> = {};
     if (patch.hiddenLinks) update.hiddenLinks = patch.hiddenLinks;
+    if (patch.hiddenThings) update.hiddenThings = patch.hiddenThings;
     if (incoming.title !== undefined) update.title = incoming.title.slice(0, LIMITS.noteTitleMax);
     if (derived) Object.assign(update, derived);
 
     const [updated] = await tx
       .update(notes)
-      .set({ ...update, lastEditedBy: userId })
+      .set({
+        ...update,
+        // To wave a preview or a category away is no edit of the note: it keeps
+        // its date, and the version filed next the name of who wrote it.
+        ...(Object.keys(incoming).length > 0
+          ? { lastEditedBy: userId }
+          : { updatedAt: sql`${notes.updatedAt}` }),
+      })
       .where(eq(notes.id, noteId))
       .returning();
     const u = updated!;
@@ -759,6 +768,7 @@ export async function patchNoteContent(
       bodyHtml: u.bodyHtml,
       hasLinks: u.hasLinks,
       hiddenLinks: u.hiddenLinks,
+      hiddenThings: u.hiddenThings,
       updatedAt: u.updatedAt.toISOString(),
       ...(merged.length > 0 ? { merged } : {}),
     };
@@ -983,6 +993,7 @@ export async function copyNote(
         bodyText: note.bodyText,
         hasLinks: note.hasLinks,
         hiddenLinks: note.hiddenLinks,
+        hiddenThings: note.hiddenThings,
         lastEditedBy: userId,
       })
       .returning();

@@ -2052,6 +2052,22 @@
                           "maxLength": 2000
                         }
                       },
+                      "hiddenThings": {
+                        "maxItems": 7,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "BOOKS",
+                            "FOOD",
+                            "MOVIES",
+                            "MUSIC",
+                            "PLACES",
+                            "TRAVEL",
+                            "TV"
+                          ]
+                        }
+                      },
                       "linkPreviews": {
                         "type": "array",
                         "items": {
@@ -2642,6 +2658,22 @@
                         "maxLength": 2000
                       }
                     },
+                    "hiddenThings": {
+                      "maxItems": 7,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "BOOKS",
+                          "FOOD",
+                          "MOVIES",
+                          "MUSIC",
+                          "PLACES",
+                          "TRAVEL",
+                          "TV"
+                        ]
+                      }
+                    },
                     "linkPreviews": {
                       "type": "array",
                       "items": {
@@ -3114,6 +3146,22 @@
                         "maxLength": 2000
                       }
                     },
+                    "hiddenThings": {
+                      "maxItems": 7,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "BOOKS",
+                          "FOOD",
+                          "MOVIES",
+                          "MUSIC",
+                          "PLACES",
+                          "TRAVEL",
+                          "TV"
+                        ]
+                      }
+                    },
                     "linkPreviews": {
                       "type": "array",
                       "items": {
@@ -3558,6 +3606,22 @@
                       "maxLength": 2000
                     }
                   },
+                  "hiddenThings": {
+                    "maxItems": 7,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "BOOKS",
+                        "FOOD",
+                        "MOVIES",
+                        "MUSIC",
+                        "PLACES",
+                        "TRAVEL",
+                        "TV"
+                      ]
+                    }
+                  },
                   "base": {
                     "type": "object",
                     "properties": {
@@ -3631,6 +3695,22 @@
                         "maxLength": 2000
                       }
                     },
+                    "hiddenThings": {
+                      "maxItems": 7,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "BOOKS",
+                          "FOOD",
+                          "MOVIES",
+                          "MUSIC",
+                          "PLACES",
+                          "TRAVEL",
+                          "TV"
+                        ]
+                      }
+                    },
                     "updatedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -3653,6 +3733,7 @@
                     "bodyHtml",
                     "hasLinks",
                     "hiddenLinks",
+                    "hiddenThings",
                     "updatedAt"
                   ],
                   "additionalProperties": false
@@ -4010,6 +4091,22 @@
                       "items": {
                         "type": "string",
                         "maxLength": 2000
+                      }
+                    },
+                    "hiddenThings": {
+                      "maxItems": 7,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "BOOKS",
+                          "FOOD",
+                          "MOVIES",
+                          "MUSIC",
+                          "PLACES",
+                          "TRAVEL",
+                          "TV"
+                        ]
                       }
                     },
                     "linkPreviews": {
@@ -4482,6 +4579,22 @@
                       "items": {
                         "type": "string",
                         "maxLength": 2000
+                      }
+                    },
+                    "hiddenThings": {
+                      "maxItems": 7,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "BOOKS",
+                          "FOOD",
+                          "MOVIES",
+                          "MUSIC",
+                          "PLACES",
+                          "TRAVEL",
+                          "TV"
+                        ]
                       }
                     },
                     "linkPreviews": {
@@ -4982,6 +5095,22 @@
                       "items": {
                         "type": "string",
                         "maxLength": 2000
+                      }
+                    },
+                    "hiddenThings": {
+                      "maxItems": 7,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "BOOKS",
+                          "FOOD",
+                          "MOVIES",
+                          "MUSIC",
+                          "PLACES",
+                          "TRAVEL",
+                          "TV"
+                        ]
                       }
                     },
                     "linkPreviews": {
@@ -5560,6 +5689,22 @@
                         "maxLength": 2000
                       }
                     },
+                    "hiddenThings": {
+                      "maxItems": 7,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "BOOKS",
+                          "FOOD",
+                          "MOVIES",
+                          "MUSIC",
+                          "PLACES",
+                          "TRAVEL",
+                          "TV"
+                        ]
+                      }
+                    },
                     "linkPreviews": {
                       "type": "array",
                       "items": {
@@ -6100,6 +6245,22 @@
                       "items": {
                         "type": "string",
                         "maxLength": 2000
+                      }
+                    },
+                    "hiddenThings": {
+                      "maxItems": 7,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "BOOKS",
+                          "FOOD",
+                          "MOVIES",
+                          "MUSIC",
+                          "PLACES",
+                          "TRAVEL",
+                          "TV"
+                        ]
                       }
                     },
                     "linkPreviews": {
@@ -6694,6 +6855,22 @@
                       "items": {
                         "type": "string",
                         "maxLength": 2000
+                      }
+                    },
+                    "hiddenThings": {
+                      "maxItems": 7,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "BOOKS",
+                          "FOOD",
+                          "MOVIES",
+                          "MUSIC",
+                          "PLACES",
+                          "TRAVEL",
+                          "TV"
+                        ]
                       }
                     },
                     "linkPreviews": {
@@ -8355,6 +8532,22 @@
                         "items": {
                           "type": "string",
                           "maxLength": 2000
+                        }
+                      },
+                      "hiddenThings": {
+                        "maxItems": 7,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "BOOKS",
+                            "FOOD",
+                            "MOVIES",
+                            "MUSIC",
+                            "PLACES",
+                            "TRAVEL",
+                            "TV"
+                          ]
                         }
                       },
                       "linkPreviews": {

@@ -288,6 +288,13 @@
       "when": 1798015545163,
       "tag": "0040_reminder-completed",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798023005759,
+      "tag": "0041_note-hidden-things",
+      "breakpoints": true
     }
   ]
 }

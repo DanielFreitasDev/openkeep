@@ -260,9 +260,12 @@ function coalesce(qc: QueryClient, vars: ContentVars): PatchNoteContent {
       if (text !== undefined) next.baseText = { ...next.baseText, [field]: text };
     }
   }
-  // The removed previews go as a whole list, so the last one says it all.
+  // What was waved away goes as a whole list, so the last one says it all.
   if (vars.patch.hiddenLinks && !later.some((v) => v.patch.hiddenLinks)) {
     send.hiddenLinks = vars.patch.hiddenLinks;
+  }
+  if (vars.patch.hiddenThings && !later.some((v) => v.patch.hiddenThings)) {
+    send.hiddenThings = vars.patch.hiddenThings;
   }
   return send;
 }
@@ -386,6 +389,7 @@ const contentOf = (patch: PatchNoteContent): Partial<FullNote> => {
   if (patch.title !== undefined) out.title = patch.title;
   if (patch.bodyHtml !== undefined) out.bodyHtml = patch.bodyHtml;
   if (patch.hiddenLinks !== undefined) out.hiddenLinks = patch.hiddenLinks;
+  if (patch.hiddenThings !== undefined) out.hiddenThings = patch.hiddenThings;
   return out;
 };
 
@@ -687,6 +691,7 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
             bodyHtml: n?.bodyHtml ?? '',
             hasLinks: n?.hasLinks ?? false,
             hiddenLinks: n?.hiddenLinks ?? [],
+            hiddenThings: n?.hiddenThings ?? [],
             updatedAt: n?.updatedAt ?? new Date().toISOString(),
             superseded: true,
           };
@@ -743,6 +748,7 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
         merge.hasLinks = result.hasLinks;
       }
       if (!later.has('hiddenLinks')) merge.hiddenLinks = result.hiddenLinks;
+      if (!later.has('hiddenThings')) merge.hiddenThings = result.hiddenThings;
       setNotes((old) => mergeNote(old, result.id, merge));
       // Resumed-after-reload mutations may lose their context; sentAt 0 keeps
       // the clear equality-only, which never over-clears.

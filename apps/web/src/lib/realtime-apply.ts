@@ -61,6 +61,7 @@ const HANDLERS: { [T in WsEvent as T['type']]: (qc: QueryClient, p: T['payload']
       bodyHtml: p.bodyHtml,
       hasLinks: p.hasLinks,
       hiddenLinks: p.hiddenLinks,
+      hiddenThings: p.hiddenThings,
       updatedAt: p.updatedAt,
     }),
   'note.trashed': (qc, p) => mergeIfKnown(qc, p.id, { trashedAt: p.trashedAt, pinned: false }),

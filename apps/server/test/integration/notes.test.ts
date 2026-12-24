@@ -719,6 +719,14 @@ describe('notes core', () => {
       expect(before).toEqual([]);
 
       const hers = await edit(ana, 'hers');
+      // To take the note out of a "Things" category is no edit of it.
+      const out = await t.app.inject({
+        method: 'PATCH',
+        url: `/api/notes/${mine.id}`,
+        headers: { cookie },
+        payload: { hiddenThings: ['TRAVEL'] },
+      });
+      expect(out.json()).toMatchObject({ hiddenThings: ['TRAVEL'], updatedAt: hers.updatedAt });
       const again = await edit(cookie, 'mine again');
       expect((await history(mine.id)).map(written)).toEqual([
         ['Ana', hers.updatedAt],

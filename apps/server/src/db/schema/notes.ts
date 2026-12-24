@@ -1,3 +1,4 @@
+import type { ThingCategory } from '@openkeep/shared';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -53,6 +54,8 @@ export const notes = pgTable(
     hasLinks: boolean().notNull().default(false),
     /** Addresses in the note whose preview somebody took off: they stay off. */
     hiddenLinks: text().array().notNull().default(sql`'{}'::text[]`),
+    /** The "Things" somebody took the note out of: it is never put back in them. */
+    hiddenThings: text().array().$type<ThingCategory[]>().notNull().default(sql`'{}'::text[]`),
     /** Owner-scoped soft delete (7-day retention). */
     trashedAt: timestamp({ withTimezone: true }),
     lastEditedBy: text().references(() => user.id, { onDelete: 'set null' }),

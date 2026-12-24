@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LIMITS } from '../constants/limits.js';
+import { THING_CATEGORIES } from '../lib/things.js';
 import { zAttachment, zLinkPreview } from './attachments.js';
 import { zId, zNoteBackground, zNoteColor, zNoteRole } from './common.js';
 import { zCollaborator } from './realtime.js';
@@ -41,6 +42,9 @@ export type KeepSharee = z.infer<typeof zKeepSharee>;
 /** Addresses in a note whose preview somebody took off (Keep's "Remove"). */
 export const zHiddenLinks = z.array(z.string().max(LIMITS.linkUrlMax)).max(LIMITS.hiddenLinksMax);
 
+/** The "Things" a note was taken out of by hand (Keep's "Remove from results"). */
+export const zHiddenThings = z.array(z.enum(THING_CATEGORIES)).max(THING_CATEGORIES.length);
+
 /** A note as the requesting user sees it: shared content + their per-user state. */
 export const zFullNote = z.object({
   id: zId,
@@ -48,8 +52,9 @@ export const zFullNote = z.object({
   title: z.string(),
   bodyHtml: z.string(),
   hasLinks: z.boolean(),
-  /** Optional for the copies a browser kept from before it existed. */
+  /** Optional, this and the next, for the copies a browser kept from before they existed. */
   hiddenLinks: zHiddenLinks.optional(),
+  hiddenThings: zHiddenThings.optional(),
   /**
    * The previews this server already holds for the note's addresses, `url` as
    * the note writes it, so the card paints whole; a missing one is asked for.
@@ -160,8 +165,9 @@ export const zPatchNoteContent = z
   .object({
     title: z.string().max(LIMITS.noteTitleMax),
     bodyHtml: z.string().max(LIMITS.noteBodyHtmlMax),
-    /** The whole list, last writer wins. */
+    /** Whole lists, last writer wins. */
     hiddenLinks: zHiddenLinks,
+    hiddenThings: zHiddenThings,
     base: zContentBase,
     baseText: zContentBaseText,
   })
@@ -175,6 +181,7 @@ export const zNoteContentResult = z.object({
   bodyHtml: z.string(),
   hasLinks: z.boolean(),
   hiddenLinks: zHiddenLinks,
+  hiddenThings: zHiddenThings,
   updatedAt: z.iso.datetime(),
   /**
    * Fields whose server copy had moved since the `base` the client sent, so

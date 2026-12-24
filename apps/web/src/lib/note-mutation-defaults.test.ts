@@ -45,6 +45,7 @@ describe('writes to one note', () => {
             bodyHtml,
             hasLinks: false,
             hiddenLinks: [],
+            hiddenThings: [],
             updatedAt: '2026-08-02T00:00:00Z',
           }),
         );
