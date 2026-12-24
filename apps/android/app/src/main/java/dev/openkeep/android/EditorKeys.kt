@@ -12,7 +12,7 @@ internal fun EditorView.press(event: KeyEvent): Boolean {
         KeyEvent.KEYCODE_ENTER ->
             when {
                 ctrl -> carryOut { events.close() }
-                root.findFocus()?.isClickable == true || !editable -> false
+                root.rootView.findFocus()?.isClickable == true || !editable -> false
                 else -> carryOut { write() }
             }
         KeyEvent.KEYCODE_D -> act && available && carryOut { events.mutate("trash") }

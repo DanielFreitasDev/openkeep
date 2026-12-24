@@ -1,5 +1,6 @@
 package dev.openkeep.android
 
+import android.view.KeyEvent
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -34,6 +35,26 @@ class WorkspaceTest {
             }
             device.pressBack()
             miss(context.getString(R.string.sort_by))
+        }
+        login().forget(note)
+    }
+
+    @Test
+    fun keysPressedOnAnotherScreenAreNotForTheNoteUnderIt() {
+        val note = newNote().put("title", "Covered")
+        login().db.save(note)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            see(By.descContains("Covered. ")).click()
+            see(button(R.string.a11y_action)).click()
+            see(context.getString(R.string.labels)).click()
+            see(context.getString(R.string.enter_label_name))
+            device.pressKeyCode(KeyEvent.KEYCODE_F, KeyEvent.META_CTRL_ON)
+            see(button(R.string.ed_back)).click()
+            see(button(R.string.a11y_action))
+            miss(By.res(context.packageName, "editor_find"))
+            // The note has its keys back.
+            device.pressKeyCode(KeyEvent.KEYCODE_F, KeyEvent.META_CTRL_ON)
+            see(By.res(context.packageName, "editor_find"))
         }
         login().forget(note)
     }

@@ -25,11 +25,18 @@ internal class Shortcuts {
 
     var board: ((KeyEvent) -> Boolean)? = null
 
+    /** Whether a screen is over the note, which can then only be closed, together with it. */
+    var covered = false
+
     fun press(event: KeyEvent): Boolean {
         if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount > 0) return false
         drawing?.let {
             return it(event)
         }
+        val closes =
+            event.keyCode == KeyEvent.KEYCODE_ESCAPE ||
+                event.keyCode == KeyEvent.KEYCODE_ENTER && event.isCtrlPressed
+        if (covered && !closes) return false
         return note?.invoke(event) == true || board?.invoke(event) == true
     }
 }

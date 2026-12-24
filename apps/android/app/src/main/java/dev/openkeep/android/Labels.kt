@@ -50,6 +50,32 @@ internal fun ViewGroup.slideOut(view: View) {
     removeView(view)
 }
 
+/** Shows [screen] over everything else in the window, for as long as it is composed. */
+@Composable
+internal fun ShowScreen(screen: ViewGroup, close: () -> Unit) {
+    val activity = checkNotNull(LocalActivity.current)
+    // Turning the device brings the screen back without the slide.
+    var shown by rememberSaveable { mutableStateOf(false) }
+    DisposableEffect(Unit) {
+        val window: ViewGroup = activity.findViewById(android.R.id.content)
+        val covered = window.children.filterIsInstance<ViewGroup>().toList()
+        if (shown) window.addView(screen) else window.slideIn(screen)
+        shown = true
+        covered.forEach { it.reachable = false }
+        val shortcuts = (activity as? MainActivity)?.shortcuts
+        shortcuts?.covered = true
+        onDispose {
+            shortcuts?.covered = false
+            // The window goes as well, and what has the focus in it is to have it in the next.
+            if (activity.isChangingConfigurations) return@onDispose
+            covered.forEach { it.reachable = true }
+            Typing.stop(screen)
+            window.slideOut(screen)
+        }
+    }
+    BackHandler(onBack = close)
+}
+
 /**
  * A list of labels under an app bar, made of the same classes as Keep's. [memory] is what outlives
  * the screen when the device is turned.
@@ -568,7 +594,7 @@ internal class LabelPicker(
     }
 }
 
-/** Shows the label picker over everything else in the window, for as long as it is composed. */
+/** Shows the label picker for as long as it is composed. */
 @Composable
 internal fun PickLabels(
     book: LabelBook,
@@ -577,26 +603,12 @@ internal fun PickLabels(
     put: (id: String, on: Boolean) -> Unit,
     close: () -> Unit,
 ) {
-    val activity = checkNotNull(LocalActivity.current)
     val context = boardContext()
     val putting by rememberUpdatedState(put)
     val closing by rememberUpdatedState(close)
     val picker = remember {
         LabelPicker(context, book, memory, { closing() }) { id, on -> putting(id, on) }
     }
-    // Turning the device brings the screen back without the slide.
-    var shown by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(notes, book.labels) { picker.show(notes) }
-    DisposableEffect(Unit) {
-        val window: ViewGroup = activity.findViewById(android.R.id.content)
-        val covered = window.children.filterIsInstance<ViewGroup>().toList()
-        if (shown) window.addView(picker.root) else window.slideIn(picker.root)
-        shown = true
-        covered.forEach { it.reachable = false }
-        onDispose {
-            covered.forEach { it.reachable = true }
-            window.slideOut(picker.root)
-        }
-    }
-    BackHandler(onBack = close)
+    ShowScreen(picker.root, close)
 }
