@@ -184,7 +184,7 @@ class MainActivity : FragmentActivity() {
                                     entrance = Entrance.Accounts
                                     adding = true
                                 },
-                                { complete(it, Entrance.Accounts) },
+                                ::complete,
                             )
                         }
                 }
@@ -206,7 +206,7 @@ private fun Workspace(
     markHandled: () -> Unit,
     accounts: () -> Unit,
     signIn: () -> Unit,
-    change: (Account) -> Unit,
+    change: (Account, Entrance) -> Unit,
 ) {
     val c = LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
@@ -314,17 +314,18 @@ private fun Workspace(
         }
         if (again) refresh()
     }
-    /** Goes on with [next], unless somebody has signed out of that one meanwhile. */
-    fun changeTo(next: Account) {
+    /** Goes on with [next]. [refused] runs if somebody has signed out of that one meanwhile. */
+    fun changeTo(next: Account, by: Entrance, refused: () -> Unit) {
         changing = true
         scope.launch {
             val selected =
                 withContext(Dispatchers.IO) {
                     runCatching { Account.select(c, next.key) }.getOrNull()
                 }
-            if (selected != null) return@launch change(selected)
+            if (selected != null) return@launch change(selected, by)
             changing = false
             residents.accounts = withContext(Dispatchers.IO) { Account.saved(c) }
+            refused()
         }
     }
     /** A sync somebody asked for: it says when it could not reach the server. */
@@ -651,6 +652,12 @@ private fun Workspace(
         covered = target != null && stage.covering,
         ::close,
         entrance,
+        residents.accounts.size,
+        { forward, refused ->
+            val all = residents.accounts
+            val place = all.indexOfFirst { it.key == account.key } + if (forward) 1 else -1
+            changeTo(all[place.mod(all.size)], Entrance.Swipe, refused)
+        },
     ) { turn ->
         val shown = notes.find { it.id == stage.shown }
         if (shown != null)
@@ -756,7 +763,7 @@ private fun Workspace(
             account,
             residents.accounts,
             object : AccountEvents {
-                override fun choose(account: Account) = changeTo(account)
+                override fun choose(account: Account) = changeTo(account, Entrance.Accounts) {}
 
                 override fun add() = signIn()
 

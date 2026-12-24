@@ -63,6 +63,8 @@ internal fun Board(
     covered: Boolean = false,
     leave: () -> Unit = {},
     entrance: Entrance = Entrance.Launch,
+    accounts: Int = 1,
+    turnAccount: (Boolean, () -> Unit) -> Unit = { _, _ -> },
     note: @Composable (turn: (String) -> Unit) -> Unit = {},
 ) {
     // To lay the cards out anew for every letter that is typed over them would slow the typing.
@@ -235,6 +237,9 @@ internal fun Board(
                     else -> menu(page)
                 }
 
+            override fun turnAccount(forward: Boolean, refused: () -> Unit) =
+                turnAccount(forward, refused)
+
             override fun closeLabels() {
                 labelling = null
             }
@@ -244,6 +249,7 @@ internal fun Board(
         BoardPage(
             entrance = arriving,
             account = account,
+            accounts = accounts,
             dark = look.dark,
             place = place,
             title = names[label] ?: stringResource(section),

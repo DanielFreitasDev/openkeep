@@ -120,6 +120,12 @@ internal interface BoardEvents {
 
     fun menu(page: String)
 
+    /**
+     * Goes on with the next account on the device, or the one before. [refused] runs if that one is
+     * not there any more.
+     */
+    fun turnAccount(forward: Boolean, refused: () -> Unit)
+
     fun closeLabels()
 }
 
@@ -130,6 +136,9 @@ internal enum class Entrance {
 
     /** They come from the accounts, and may have changed to another one there. */
     Accounts,
+
+    /** They changed to another account with a swipe over the disc of the last one. */
+    Swipe,
 }
 
 /** Everything the board shows at one moment. The views compare it with the moment before. */
@@ -137,6 +146,8 @@ internal class BoardPage(
     /** What has just brought the board up, or null for one that comes back. */
     val entrance: Entrance?,
     val account: Account,
+    /** How many accounts there are on the device, or 0 while that is not known. */
+    val accounts: Int,
     val dark: Boolean,
     val place: BoardPlace,
     val title: String,

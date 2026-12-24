@@ -5,6 +5,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Direction
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -97,10 +98,12 @@ class WorkspaceTest {
     }
 
     @Test
-    fun thePageOfTheAccountsGoesOnWithAnother() {
+    fun theDiscGoesOnWithTheOtherAccounts() {
         val (first, second) = listOf(login(1), login(2)).sortedBy { it.email }
         Account.select(context, first.key)
         ActivityScenario.launch(MainActivity::class.java).use {
+            see(disc(first)).swipe(Direction.DOWN, 1f, 1_000)
+            see(disc(second)).swipe(Direction.UP, 1f, 1_000)
             see(disc(first)).click()
             see(By.res(context.packageName, "account_menu_rest"))
                 .findObject(By.textStartsWith(second.name ?: second.email))

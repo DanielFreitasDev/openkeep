@@ -297,7 +297,7 @@ internal class HomePane(
     private val searchBar: SearchBar = root.findViewById(R.id.board_search_bar)
     private val scrim: View = root.findViewById(R.id.board_scrim)
     private val menu: View = root.findViewById(R.id.board_menu)
-    private val account: View = root.findViewById(R.id.board_account)
+    private val account: ViewGroup = root.findViewById(R.id.board_account)
 
     /** The bar's buttons join it when the lockup has played. */
     private var greeting = first.entrance == Entrance.Launch
@@ -305,7 +305,13 @@ internal class HomePane(
     init {
         menu.setOnClickListener { openDrawer() }
         account.setOnClickListener { events.menu("account") }
-        root.findViewById<TextView>(R.id.board_initial).show(page.account, 16f)
+        val letter: TextView = root.findViewById(R.id.board_initial)
+        letter.show(page.account, 16f)
+        val disc =
+            AccountDisc(account, letter, { page.accounts }) { forward, refused ->
+                events.turnAccount(forward, refused)
+            }
+        if (first.entrance == Entrance.Swipe) disc.arrive()
         searchBar.textView.keepType(16f)
         searchBar.inflateMenu(R.menu.board_home)
         searchBar.setOnMenuItemClickListener { item ->

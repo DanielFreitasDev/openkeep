@@ -6,6 +6,7 @@ import android.view.View
 import android.view.View.MeasureSpec
 import android.view.ViewGroup
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,6 +37,9 @@ class BoardTest {
     private val shown = Shown()
     private var chosen by mutableStateOf(emptySet<String>())
     private var covered by mutableStateOf(false)
+    private var accounts by mutableIntStateOf(1)
+    private val turns = mutableListOf<Boolean>()
+    private val menus = mutableListOf<String>()
     private lateinit var stage: NoteStage
     private val created = mutableListOf<JSONObject>()
     private val opened = mutableListOf<String>()
@@ -64,7 +68,7 @@ class BoardTest {
                 { note, _ -> created += note },
                 { _, _ -> },
                 {},
-                {},
+                { menus += it },
                 busy = false,
                 loading = false,
                 status = 0,
@@ -73,6 +77,11 @@ class BoardTest {
                 look = look,
                 stage = stage,
                 covered = covered,
+                accounts = accounts,
+                turnAccount = { forward, refused ->
+                    turns += forward
+                    refused()
+                },
             )
         }
         card("Blue hour")
@@ -149,6 +158,23 @@ class BoardTest {
         miss(By.desc(words(R.string.ed_pin)))
         assertEquals("a tap only took it out of the selection", 1, opened.size)
         assertTrue(chosen.isEmpty())
+    }
+
+    @Test
+    fun aSwipeOverTheDiscGoesOnOnlyWhereThereIsAnotherAccount() {
+        fun swipe(way: Direction) {
+            val disc = By.descContains(words(R.string.a11y_account)).enabled(true)
+            see(disc).swipe(way, 1f, 1_000)
+            see(disc)
+        }
+        swipe(Direction.DOWN)
+        swipe(Direction.UP)
+        assertEquals(emptyList<Boolean>(), turns)
+        accounts = 2
+        swipe(Direction.DOWN)
+        swipe(Direction.UP)
+        assertEquals(listOf(true, false), turns)
+        assertEquals("a swipe is no tap", emptyList<String>(), menus)
     }
 
     @Test
