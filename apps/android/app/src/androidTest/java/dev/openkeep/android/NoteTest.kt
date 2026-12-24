@@ -6,8 +6,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.children
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -39,6 +41,15 @@ class NoteTest {
         }
     }
 
+    private fun list(vararg items: String) =
+        newNote(true)
+            .put(
+                "items",
+                JSONArray(
+                    items.map { obj("id" to it, "text" to it, "checked" to it.endsWith("!")) }
+                ),
+            )
+
     /** Asks the note something once it has settled. */
     private fun <T> ask(what: EditorView.() -> T): T {
         InstrumentationRegistry.getInstrumentation().waitForIdleSync()
@@ -69,4 +80,29 @@ class NoteTest {
         assertTrue("one can go on writing", ask { field?.text?.isEmpty() == true })
         assertFalse(ask { draft.canUndo })
     }
+
+    @Test
+    fun aNewItemComesNoFartherIntoSightThanItsCaretNeeds() {
+        open(list(*Array(30) { "Item $it" }))
+        see("Item 0")
+        ask {
+            // The last one that shows as a whole gets a neighbor.
+            val whole = list.rows.children.filter { it is ItemView && it.bottom <= bottom() }
+            val last = list.rows.rowOf(whole.maxBy { it.top }) as ItemRow
+            draft.split(last.id, ITEM_MAX, ITEM_MAX)
+        }
+        val (row, caret) =
+            ask {
+                val field = checkNotNull(field)
+                val item = field.parent as ItemView
+                val text = field.layout
+                val line = item.top + field.top + field.totalPaddingTop + text.getLineBottom(0)
+                item.bottom - bottom() to line - bottom()
+            }
+        assertTrue("the caret is in sight, but for $caret pixels", caret <= 0)
+        assertTrue("the rest of the row is not, but for $row pixels", row > 0)
+    }
+
+    /** Where the part of the list that shows ends. */
+    private fun EditorView.bottom() = list.rows.scrollY + list.rows.height
 }

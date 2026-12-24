@@ -274,8 +274,10 @@ internal class EditorView(
             return
         }
         draft.caret = null
+        val known = rowOf(caret.field)?.let { list.rows.view(it.key) }?.isLaidOut == true
         val field = textOf(caret.field) as? EditorField ?: return
-        field.requestFocus()
+        // The list shows all of a row it had before, but of a new one no more than the caret needs.
+        if (known) field.requestFocus() else field.focusInPlace()
         val length = field.length()
         val start = minOf(caret.at ?: length, length)
         field.setSelection(start, (caret.end ?: length).coerceIn(start, length))
@@ -327,12 +329,17 @@ internal class EditorView(
         val row = rowOf(Caret.BODY) ?: return null
         val view = list.rows.seek(row.key, scroll = false) ?: return null
         val field = (row as TextRow).text(view) as? EditorField ?: return null
-        field.revealOnFocusHint = false
-        field.requestFocus()
-        field.revealOnFocusHint = true
+        field.focusInPlace()
         field.isQuiet = true
         Typing.start(field)
         return field
+    }
+
+    /** Takes the focus without having the list scroll for it. */
+    private fun EditorField.focusInPlace() {
+        revealOnFocusHint = false
+        requestFocus()
+        revealOnFocusHint = true
     }
 
     /** Goes from the title to what follows it. */
