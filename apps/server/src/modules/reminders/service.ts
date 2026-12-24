@@ -223,8 +223,10 @@ export async function fireDueReminders(db: Db, now = new Date()): Promise<FiredR
         .set({
           rangAt: occurrence,
           snoozedUntil: null,
+          // What was dismissed or completed is the time before this one.
+          acknowledgedAt: null,
           followUpAt,
-          ...(next ? { remindAt: next, acknowledgedAt: null } : { done: true }),
+          ...(next ? { remindAt: next } : { done: true }),
         })
         .where(own(rem.userId, rem.noteId));
 

@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { noteMembers } from '../../src/db/schema/notes.js';
 import { reminders } from '../../src/db/schema/reminders.js';
-import { fireDueReminders } from '../../src/modules/reminders/service.js';
+import { fireDueReminders, fireReminderFollowUps } from '../../src/modules/reminders/service.js';
 import type { TestApp } from './harness.js';
 import { createTestApp } from './harness.js';
 
@@ -260,6 +260,24 @@ describe('reminders', () => {
       expect(await reminderOf(note.id)).toMatchObject({ done: true, completedAt: null });
       expect((await act(note.id, 'complete')).json()).toMatchObject({ done: true });
       expect((await reminderOf(note.id))?.completedAt).not.toBeNull();
+    });
+
+    it('leaves its last time a second notice of its own', async () => {
+      const note = await createNote('Last of two');
+      await setReminder(note.id, {
+        remindAt: iso(now - MIN),
+        timezone: TZ,
+        rrule: 'FREQ=DAILY;COUNT=2',
+      });
+      await fireDueReminders(t.db);
+      await t.app.inject({
+        method: 'POST',
+        url: `/api/notes/${note.id}/reminder/dismiss`,
+        headers: { cookie },
+      });
+      await fireDueReminders(t.db, new Date(now + DAY));
+      const again = await fireReminderFollowUps(t.db, new Date(now + 2 * DAY));
+      expect(again).toContainEqual(expect.objectContaining({ noteId: note.id, followUp: true }));
     });
 
     it('is undone by a new time or by putting it off', async () => {
