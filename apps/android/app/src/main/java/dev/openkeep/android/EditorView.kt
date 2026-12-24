@@ -431,7 +431,7 @@ internal class EditorView(
 
     /** Turns the text into a list, or the list into text. */
     fun convert(keepChecked: Boolean = true, keepText: Boolean = false) {
-        if (editable && !draft.convert(keepChecked, keepText)) say(R.string.ed_limit)
+        if (editable) draft.convert(keepChecked, keepText)?.let(::say)
     }
 
     fun pin() {

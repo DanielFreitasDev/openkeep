@@ -48,7 +48,9 @@
     <string name="ed_edit_drawing">Editar dibujo</string>
     <string name="ed_close">Cerrar</string>
     <string name="ed_error">No se pudo completar esta acción. Comprueba el archivo, los permisos y la conexión.</string>
-    <string name="ed_limit">Límite de tamaño alcanzado</string>
+    <string name="ed_too_many_lines">No podemos mostrar las casillas debido a un límite de elementos de la lista. Prueba a reducir el número de líneas.</string>
+    <string name="ed_line_too_long">No podemos mostrar las casillas debido a un límite de caracteres. Prueba a acortar la longitud de las líneas.</string>
+    <string name="ed_text_too_long">No podemos ocultar las casillas debido a un límite de caracteres. Prueba a acortar o quitar elementos de la lista.</string>
     <string name="ed_no_text">No se puede reconocer el texto.</string>
     <string name="ed_html">Editar HTML</string>
     <string name="ed_delete_attachment">¿Quitar archivo adjunto?</string>

@@ -3,6 +3,7 @@ package dev.openkeep.android
 import android.os.SystemClock
 import android.text.Html
 import android.text.SpannableStringBuilder
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -272,20 +273,25 @@ internal class Draft(initial: JSONObject) {
         return fitting == text
     }
 
-    /** Turns the text of the note into a list or the list into text. Fails if it is too long. */
-    fun convert(keepChecked: Boolean = true, keepText: Boolean = false): Boolean {
+    /**
+     * Turns the text of the note into a list or the list into text. Should there be too much of it,
+     * the note stays as it is, and this answers what to say.
+     */
+    @StringRes
+    fun convert(keepChecked: Boolean = true, keepText: Boolean = false): Int? {
         val body = current.optString("bodyHtml")
         if (current.isList) {
             // Writing goes on in a line of its own.
             val whole = current.asText(keepChecked) + "<p></p>"
-            if (whole.length > BODY_MARKUP_MAX || decodeBody(whole).length > BODY_MAX) return false
+            if (whole.length > BODY_MARKUP_MAX || decodeBody(whole).length > BODY_MAX)
+                return R.string.ed_text_too_long
             caret = Caret(Caret.BODY)
             update {
                 put("bodyHtml", whole)
                 put("items", JSONArray())
                 put("type", "text")
             }
-            return true
+            return null
         }
         // A block or link that only the web app has cannot become an item. The body stays above
         // the list then, just as when both are asked for.
@@ -295,12 +301,9 @@ internal class Draft(initial: JSONObject) {
             for (line in decodeBody(body).lines()) {
                 if (line.isBlank()) continue
                 val item = listEntry(line)
-                if (
-                    line.length > ITEM_MAX ||
-                        items.size >= ITEMS_MAX ||
-                        item.optString("html").length > ITEM_MARKUP_MAX
-                )
-                    return false
+                if (items.size >= ITEMS_MAX) return R.string.ed_too_many_lines
+                if (line.length > ITEM_MAX || item.optString("html").length > ITEM_MARKUP_MAX)
+                    return R.string.ed_line_too_long
                 items += item
             }
         if (items.isEmpty()) items += listEntry()
@@ -310,7 +313,7 @@ internal class Draft(initial: JSONObject) {
             put("type", "list")
             put("items", JSONArray(items))
         }
-        return true
+        return null
     }
 
     private fun items(

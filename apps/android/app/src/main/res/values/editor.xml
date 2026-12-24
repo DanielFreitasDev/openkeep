@@ -49,7 +49,9 @@
     <string name="ed_edit_drawing">Edit drawing</string>
     <string name="ed_close">Close</string>
     <string name="ed_error">Could not complete this action. Check the file, permissions and connection.</string>
-    <string name="ed_limit">Size limit reached</string>
+    <string name="ed_too_many_lines">We can\'t show checkboxes due to a limit on list items. Try reducing the number of lines.</string>
+    <string name="ed_line_too_long">We can\'t show checkboxes due to a character limit. Try shortening the lengths of your lines.</string>
+    <string name="ed_text_too_long">We can\'t hide checkboxes due to a character limit. Try shortening or removing list items.</string>
     <string name="ed_no_text">Can’t recognize text.</string>
     <string name="ed_html">Edit HTML</string>
     <string name="ed_delete_attachment">Remove attachment?</string>

@@ -209,7 +209,7 @@ class EditorTest {
         val item = draft.items().single().id
         assertEquals(Caret(item), draft.caret)
         draft.type(item, "Milk & honey")
-        assertTrue(draft.convert())
+        assertNull(draft.convert())
         assertEquals("text", draft.current.getString("type"))
         assertEquals(
             "<p>Header</p><p>Milk &amp; honey</p><p></p>",
@@ -232,7 +232,7 @@ class EditorTest {
     fun everyLineBecomesAnItemWithItsLooks() {
         val source = "<h2>Market</h2><p><strong>MilkTea</strong><br>Apples</p>"
         val draft = draft(source)
-        assertTrue(draft.convert())
+        assertNull(draft.convert())
         assertEquals("", draft.current.getString("bodyHtml"))
         assertEquals(listOf("Market", "MilkTea", "Apples"), draft.words())
         assertEquals("<h2>Market</h2>", draft.items().first().getString("html"))
@@ -253,7 +253,7 @@ class EditorTest {
         val source = "<p>First</p><p>" + "x".repeat(ITEM_MAX + 1) + "</p>"
         val draft = draft(source)
         draft.save = { fail("nothing has changed") }
-        assertFalse(draft.convert())
+        assertEquals(R.string.ed_line_too_long, draft.convert())
         assertEquals(source, draft.current.getString("bodyHtml"))
         assertEquals("text", draft.current.getString("type"))
         assertFalse(draft.canUndo)
@@ -262,15 +262,15 @@ class EditorTest {
     @Test
     fun checkedItemsFollowTheOthersOrAreLeftOut() {
         val draft = draft("<p>A</p><p>B</p><p>C</p>")
-        assertTrue(draft.convert())
+        assertNull(draft.convert())
         val (a, b, c) = draft.items().map { it.id }
         draft.check(b, true)
         draft.move(c, a)
         assertEquals(listOf("C", "A", "B"), draft.words())
-        assertTrue(draft.convert(keepChecked = false))
+        assertNull(draft.convert(keepChecked = false))
         assertEquals("C\nA\n", decodeBody(draft.current.getString("bodyHtml")).toString())
         draft.step(back = true)
-        assertTrue(draft.convert())
+        assertNull(draft.convert())
         assertEquals("C\nA\nB\n", decodeBody(draft.current.getString("bodyHtml")).toString())
     }
 
@@ -278,10 +278,10 @@ class EditorTest {
     fun aTextThatNoItemCanHoldStaysAboveTheList() {
         val source = "<p><a href=\"https://example.org\">Details</a></p>"
         val draft = draft(source)
-        assertTrue(draft.convert())
+        assertNull(draft.convert())
         assertEquals(source, draft.current.getString("bodyHtml"))
         assertEquals(listOf(""), draft.words())
-        assertTrue(draft.convert())
+        assertNull(draft.convert())
         assertEquals("$source<p></p>", draft.current.getString("bodyHtml"))
     }
 
