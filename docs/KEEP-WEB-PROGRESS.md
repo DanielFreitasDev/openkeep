@@ -346,24 +346,38 @@ word counts, public links) turn the extras switch on first.
   push (this batch): CI 50464989113, release v1.56.1, deploy 50465847719,
   all green.
 
+## Batch 15 — the rest of Keep's web (2026-12-20 to 23)
+
+Measured on the account area by area, and read off Keep's own script and
+stylesheets where a state cannot be reached by hand (those files are Google's
+and stay out of the repository). The numbers are in the matrix, the reasons in
+DECISIONS #77 to #90.
+
+- **Words.** Every text of Keep's that has a place here was compared with its
+  script in English, Portuguese and Spanish: 604 entries in
+  [keep-strings](parity/keep-strings/README.md), which a test holds to.
+- **Cards, lists and the editor** write, indent, undo, convert and warn about
+  limits as Keep does, and list items take formatting.
+- **Whole notes.** Pinning, archiving, deleting and the like happen in one
+  place with one history, so Undo and Ctrl+Z work on the board as well.
+- **Search, labels, sharing, reminders, pictures, drawings, recordings and
+  version history** follow Keep's flows, keys, limits and messages.
+- **Narrow windows and the keyboard.** Below 440px the notes keep their least
+  width and the page stays where it is; the focus goes where Keep's goes, and
+  looks as it does there.
+- **Offline.** Keep on the web only reads, and by default so does OpenKeep;
+  editing offline is an extra, with an outbox for all that is done to a note.
+- **Final comparison** of 25 screens from a production build, at 1440px in
+  three combinations of language and theme and at 390px in one: every
+  difference left is declared, comes from the data, or is a slip of Keep's.
+
 ## Next
 
-What is left, and why it is not done yet:
+No row of the matrix is pending or partial. What stays different is declared
+there: brand, what only Google's services can do, accessibility where Keep
+shuts somebody out, and slips of Keep's that are not copied. Not planned:
 
-1. **Drawing editor and image viewer**: not compared. Both need notes with a
-   drawing or a picture on the test account, which these batches avoided
-   creating.
-2. **Search cards folding to one row** behind Keep's "More" (the control is
-   in Keep's DOM, hidden while a card holds four tiles or fewer); not seen
-   at work, so not built.
-3. **Things** ("Coisas") on the search screen: Keep classifies notes with
-   Google's models; stays on the roadmap.
-4. **Formatting list items** (COMP-02): Keep formats a list's items; OpenKeep
-   items are plain text, so this is a data-model change.
-5. **Route format** (EDIT-07): Keep's `#NOTE/<id>` against OpenKeep's
-   `?note=<uuid>`; a declared divergence.
-6. **Version history list text**: greyscale where Keep's is subpixel (see
-   the learning note on Chrome's subpixel text).
-7. **English wording** for the one-time tips: translated, not read off Keep.
-8. **OpenKeep extras** (EXTRA-01): the menus, the search screen and the editor
-   are audited; a last pass over the remaining extras is open.
+1. **Things** (SRCH-08): Google classifies notes with a private model, and
+   OpenKeep's rules agree with it exactly on 12 of the 18 notes compared.
+2. **Google Groups and contacts** in the share dialog (SHARE-03), and
+   **reminders that belong to no note** (REM-03).

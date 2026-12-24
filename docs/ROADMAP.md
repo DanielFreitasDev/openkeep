@@ -4,8 +4,11 @@
 > (with the date, e.g. `[x] ... — done on 2026-08-02`). Originally written in pt-BR as a working
 > document; it has since been translated to English like the rest of the repo's docs.
 >
-> Last updated: **2026-08-03** (session undo/redo for the title and list items;
-> before that: protecting a note with a PIN/password;
+> Last updated: **2026-12-23** (nothing here is open any more; the last items to go were
+> local-first offline, text and list in one note, OCR and transcription, the AI helpers, SSO and
+> passkeys, S3 storage, Google Docs and Tasks, the browser extension and Spanish;
+> before that: session undo/redo for the title and list items;
+> protecting a note with a PIN/password;
 > outgoing webhooks;
 > per-account storage quotas;
 > instance admin panel;
