@@ -95,8 +95,12 @@ private fun JSONObject.goesOnFrom(base: JSONObject): Boolean {
     return delta(base, "type", "title", "bodyHtml", *stateFields).length() > 0 ||
         rows("items").toString() != base.rows("items").toString() ||
         ids() != base.ids() ||
+        roles() != base.roles() ||
         reminder != null && base.reminder()?.became(reminder) != true
 }
+
+/** What those who share this note may do to it, by address. */
+private fun JSONObject.roles() = sharees().mapValues { it.value.optString("role") }
 
 /** What of a note is one person's own, and goes its own way to the server. */
 private val stateFields =
@@ -228,14 +232,15 @@ private fun Account.send(from: JSONObject, to: JSONObject, remote: JSONObject?) 
     for (id in n.ids() - base.ids()) request("PUT", "$path/labels/$id")
     if (base.reminder().toString() != n.reminder().toString())
         syncReminder(path, base.reminder(), n.reminder())
+    syncPeople(path, base, n, remote)
     // In the trash, or without the person who leaves it, the note takes nothing more from here.
     if (n.isTrashedSince(base))
         for (added in db.uploads()) if (added.getString("note") == n.id) transfer(added)
 }
 
 /**
- * This base with the words that were sent last in it, as far as the server [remote] has them. When
- * its answer got lost they still count as sent, or they would pass for somebody else's.
+ * This base with what was sent last in it, as far as the server [remote] has it. When its answer
+ * got lost that still counts as sent, or it would pass for somebody else's doing.
  */
 private fun JSONObject.arrived(remote: JSONObject?): JSONObject {
     val sent = optJSONObject(SENT) ?: return this
@@ -249,7 +254,9 @@ private fun JSONObject.arrived(remote: JSONObject?): JSONObject {
         val there = items[item.id]?.takeIf { it.words() == sent.optString(item.id) } ?: continue
         item.put("text", there.opt("text")).put("html", there.opt("html"))
     }
-    return base
+    val people = remote?.sharees().orEmpty() - base.sharees().keys
+    val invited = people.filterKeys(sent::has).values
+    return base.put("collaborators", JSONArray(base.rows("collaborators") + invited))
 }
 
 /**
@@ -286,6 +293,49 @@ private fun Account.syncReminder(path: String, base: JSONObject?, next: JSONObje
     if (!same || done == null && snoozed == null) request("PUT", "$path/reminder", next)
     if (done != null) complete(path, done)
     if (snoozed != null) request("POST", "$path/reminder/snooze", obj("until" to "$snoozed"))
+}
+
+/**
+ * Sends who came to the note here, who left it, and who may do something else to it than before.
+ * Nobody is asked about somebody whom the server will not have on it: they stay off, and the note
+ * remembers why.
+ */
+private fun Account.syncPeople(
+    path: String,
+    base: JSONObject,
+    next: JSONObject,
+    remote: JSONObject?,
+) {
+    val before = base.sharees()
+    val after = next.sharees()
+    val there = remote?.sharees().orEmpty()
+    for (email in before.keys - after.keys) {
+        val person = there[email] ?: continue
+        try {
+            request("DELETE", "$path/collaborators/${person.getString("userId")}")
+        } catch (e: ApiFailure) {
+            // Some people only the owner may take off, who may have been faster at it, too.
+            if (e.status != 403 && !e.isGone) throw e
+        }
+    }
+    for ((email, person) in after) {
+        val role = person.getString("role")
+        val old = before[email]
+        val now = there[email]
+        if (old == null && now != null || old?.optString("role") == role) continue
+        try {
+            if (now != null) {
+                val user = now.getString("userId")
+                request("PATCH", "$path/collaborators/$user", obj("role" to role))
+            } else {
+                db.sending(next.id, obj(email to true))
+                request("POST", "$path/collaborators", obj("email" to email, "role" to role))
+            }
+        } catch (e: ApiFailure) {
+            if (!e.isRefusal) throw e
+            if (now == null && e.code != "already_collaborator") db.refuse(next.id, email, e.code)
+        }
+    }
 }
 
 /** Tells the server that what the reminder went off for was [done] by then. */

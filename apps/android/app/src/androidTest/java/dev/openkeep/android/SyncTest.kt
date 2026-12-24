@@ -688,6 +688,19 @@ class SyncTest {
         a.sync()
         assertEquals("Lost answers", local().getString("title"))
         assertEquals(local().told(), JSONObject(a.request("GET", path)).told())
+        // Somebody who came to the note that way can still be taken off it.
+        val other = JSONObject(File(c.filesDir, "account1.json").readText()).getString("email")
+        lose("POST") {
+            getJSONArray("collaborators").put(obj("email" to other, "role" to "viewer"))
+        }
+        a.db.save(
+            local().apply {
+                val owner = rows("collaborators").filter { it.getString("role") == "owner" }
+                put("collaborators", JSONArray(owner))
+            }
+        )
+        a.sync()
+        assertTrue(JSONObject(a.request("GET", path)).sharees().isEmpty())
         discard(a, note.id)
     }
 
@@ -806,6 +819,50 @@ class SyncTest {
         assertNull(mine())
         assertTrue(a.db.pending().isEmpty() && a.db.uploads().isEmpty())
         owner.request("DELETE", path)
+    }
+
+    @Test
+    fun peopleComeToANoteAndLeaveItWithoutAConnection(): Unit = runBlocking {
+        val other = login(1, fresh = true).email
+        val a = login(2, fresh = true)
+        val note = newNote().put("title", "People")
+        val path = "/api/notes/" + note.id
+        fun here() = a.db.notes().single { it.id == note.id }
+        fun JSONObject.roles() = sharees().mapValues { it.value.getString("role") }
+        fun share(vararg people: Pair<String, String>) {
+            val owner = here().rows("collaborators").filter { it.optString("role") == "owner" }
+            val others = people.map { (email, role) -> obj("email" to email, "role" to role) }
+            a.db.save(here().cloneNote().put("collaborators", JSONArray(owner + others)))
+        }
+        suspend fun sync(): Map<String, String> {
+            a.sync()
+            val there = JSONObject(a.request("GET", path))
+            assertEquals(there.roles(), here().roles())
+            return there.roles()
+        }
+        val nobody = "nobody@example.com"
+        a.db.save(note)
+        share(other to "collaborator", nobody to "viewer")
+        assertEquals(mapOf(other to "collaborator"), sync())
+        val refusal = here().rows(REFUSED).single()
+        assertEquals(nobody, refusal.getString("email"))
+        assertEquals("collaborator_not_registered", refusal.getString("reason"))
+        // Whoever is taken off the note and put on it to look only is not to change it any more.
+        share(other to "viewer")
+        assertEquals(mapOf(other to "viewer"), sync())
+        assertTrue(here().has(REFUSED))
+        share(other to "viewer", nobody to "viewer")
+        assertFalse("there is another chance", here().has(REFUSED))
+        sync()
+        assertTrue("which came to nothing", here().has(REFUSED))
+        a.db.forgive(note.id)
+        assertFalse(here().has(REFUSED))
+        // Somebody else was faster at it.
+        val user = here().sharees().getValue(other).getString("userId")
+        a.request("DELETE", "$path/collaborators/$user")
+        share()
+        assertTrue(sync().isEmpty())
+        discard(a, note.id)
     }
 
     private fun discard(a: Account, id: String) {

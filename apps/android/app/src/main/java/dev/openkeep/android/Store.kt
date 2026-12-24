@@ -10,8 +10,11 @@ import org.json.JSONObject
 
 data class Change(val local: JSONObject, val base: JSONObject?, val revision: Long)
 
-/** Where the base of a note has the words that were sent last. */
+/** Where the base of a note has what was sent last. */
 internal const val SENT = "_sent"
+
+/** Where a note has the people whom the server would not have on it. */
+internal const val REFUSED = "refused"
 
 /** Something done to a label that the server is yet to hear of. */
 internal class LabelChange(val id: String, val kind: String, val name: String) {
@@ -66,6 +69,10 @@ class Store internal constructor(private val c: Context, key: String) :
             db.execSQL("CREATE TABLE label_changes(id TEXT PRIMARY KEY, kind TEXT NOT NULL)")
             // The server may give what was made here an id of its own. Here it keeps the first one.
             db.execSQL("CREATE TABLE ids(mine TEXT PRIMARY KEY, real TEXT NOT NULL)")
+            // Whom the server would not have on a note, and why.
+            db.execSQL(
+                "CREATE TABLE refused(note TEXT, email TEXT, reason TEXT NOT NULL, PRIMARY KEY(note, email))"
+            )
             // What the server has of a note's attachments, which edits to the note leave alone.
             db.execSQL("ALTER TABLE notes ADD COLUMN media TEXT NOT NULL DEFAULT '[]'")
             val notes =
@@ -97,22 +104,57 @@ class Store internal constructor(private val c: Context, key: String) :
             buildList { while (cursor.moveToNext()) add(JSONObject(cursor.getString(0))) }
         }
 
-    /** The notes, each with its attachments as they will be once the server has heard of it all. */
+    /**
+     * The notes, each with its attachments as they will be once the server has heard of it all, and
+     * with the people whom it could not be shared with.
+     */
     fun notes(): List<JSONObject> {
         val rows = mutableListOf<Pair<String, String>>()
         var waiting = emptyMap<String, List<JSONObject>>()
+        var refused = emptyMap<String, List<JSONObject>>()
         transaction {
             rawQuery("SELECT value,media FROM notes ORDER BY rowid DESC", null).use {
                 while (it.moveToNext()) rows.add(it.getString(0) to it.getString(1))
             }
             waiting = uploads().groupBy { it.getString("note") }
+            refused = refusals().groupBy { it.getString("note") }
         }
         return rows.map { (value, media) ->
             val note = JSONObject(value)
+            // Somebody who is put on the note once more gets another chance.
+            val people = note.sharees()
+            val without = refused[note.id].orEmpty().filter { it.getString("email") !in people }
+            note.put(REFUSED, if (without.isEmpty()) null else JSONArray(without))
             val stored = JSONArray(media).entriesList()
             note.put("attachments", JSONArray(attachments(stored, waiting[note.id].orEmpty())))
         }
     }
+
+    /** Whom the server would not have on which note, and why. */
+    private fun refusals() =
+        readableDatabase
+            .rawQuery("SELECT note,email,reason FROM refused ORDER BY rowid", null)
+            .use {
+                buildList {
+                    while (it.moveToNext()) add(
+                        obj(
+                            "note" to it.getString(0),
+                            "email" to it.getString(1),
+                            "reason" to it.getString(2),
+                        )
+                    )
+                }
+            }
+
+    /** The server will not have the person with the address [email] on [note]. */
+    fun refuse(note: String, email: String, reason: String) =
+        writableDatabase.execSQL(
+            "INSERT OR REPLACE INTO refused VALUES(?,?,?)",
+            arrayOf(note, email, reason),
+        )
+
+    /** Forgets whom the server would not have on [note]. */
+    fun forgive(note: String) = writableDatabase.delete("refused", "note=?", arrayOf(note))
 
     /** The notes that have a reminder, without their attachments. */
     fun reminded() = read("SELECT value FROM notes WHERE value LIKE '%\"reminder\":{%'")
@@ -196,14 +238,14 @@ class Store internal constructor(private val c: Context, key: String) :
     }
 
     /**
-     * The server may have these [words] of the note [id] from now on, by field or by item, even if
-     * its answer never arrives.
+     * The server may have this [news] of the note [id] from now on, even if its answer never
+     * arrives: words by field or by item, and the addresses of new people.
      */
-    fun sending(id: String, words: JSONObject) = transaction {
+    fun sending(id: String, news: JSONObject) = transaction {
         val base = read("SELECT base FROM notes WHERE id=? AND base NOT NULL", id).firstOrNull()
         if (base == null) return@transaction
         val sent = base.optJSONObject(SENT) ?: JSONObject()
-        for (key in words.keys()) sent.put(key, words.get(key))
+        for (key in news.keys()) sent.put(key, news.get(key))
         execSQL("UPDATE notes SET base=? WHERE id=?", arrayOf(base.put(SENT, sent).toString(), id))
     }
 
@@ -362,6 +404,13 @@ class Store internal constructor(private val c: Context, key: String) :
                 arrayOf(n.id, value, value),
             )
             execSQL("UPDATE notes SET media=? WHERE id=?", arrayOf(n.media(), n.id))
+        }
+        val there = notes.filter { it.isNull("trashedAt") }.associateBy { it.id }
+        for (refusal in refusals()) {
+            val note = refusal.getString("note")
+            val email = refusal.getString("email")
+            if (there[note]?.sharees()?.contains(email) != false)
+                delete("refused", "note=? AND email=?", arrayOf(note, email))
         }
     }
 }

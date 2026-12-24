@@ -26,10 +26,14 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 
-class ApiFailure(val status: Int, private val code: String = "") : IOException("HTTP $status") {
+class ApiFailure(val status: Int, val code: String = "") : IOException("HTTP $status") {
     /** Whether it is OpenKeep that does not know what was asked for, and not a proxy before it. */
     val isGone
         get() = status == 404 && code == "not_found"
+
+    /** Whether OpenKeep has understood what was asked for and will not do it, now or later. */
+    val isRefusal
+        get() = status in setOf(400, 403, 404, 409) && code.isNotEmpty() && !isGone
 
     /** Whether it has nothing to do with what was asked for, so that another try may go well. */
     val isPassing

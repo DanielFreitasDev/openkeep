@@ -46,6 +46,12 @@ fun newNote(list: Boolean = false) =
         "background" to "none",
     )
 
+/** Everybody who shares this note but its owner, by address. */
+internal fun JSONObject.sharees() =
+    rows("collaborators")
+        .filter { it.optString("role") != "owner" }
+        .associateBy { it.optString("email").lowercase() }
+
 private val blankMarkup = Regex("</?(?:p|br)\\b[^>]*>|&nbsp;|\\s", RegexOption.IGNORE_CASE)
 
 /** Whether the body holds text, which a list can also have above its items. */
