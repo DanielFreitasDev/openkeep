@@ -49,7 +49,7 @@ test('bulk labels: mixed selection shows an indeterminate box; one click applies
   await expect(page.getByText('2 selected')).toBeVisible();
 
   await bar(page).getByRole('button', { name: 'More', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Add label' }).click();
+  await page.getByRole('menuitem', { name: 'Change labels' }).click();
   const box = page.getByRole('checkbox', { name: 'Projects' });
   await expect(box).toBeChecked({ indeterminate: true });
 
@@ -62,7 +62,7 @@ test('bulk labels: mixed selection shows an indeterminate box; one click applies
 
   // Reopened, it is now fully checked; unchecking strips both notes.
   await bar(page).getByRole('button', { name: 'More', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Add label' }).click();
+  await page.getByRole('menuitem', { name: 'Change labels' }).click();
   await expect(page.getByRole('checkbox', { name: 'Projects' })).toBeChecked();
   await page.getByRole('checkbox', { name: 'Projects' }).uncheck();
   await page.keyboard.press('Escape');
@@ -79,6 +79,8 @@ test('bulk reminder: one preset sets both notes, one delete clears both', async 
   page,
 }) => {
   await signUpFreshUser(context);
+  // Keep offers a reminder for one selected note only.
+  await enableExtras(context);
   await page.goto('/');
   await expect(page.getByLabel('Take a note…')).toBeVisible();
 

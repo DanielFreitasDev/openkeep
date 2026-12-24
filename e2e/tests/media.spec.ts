@@ -6,6 +6,7 @@ import {
   composeNote,
   enableExtras,
   openNoteCard,
+  settledEditor,
   signUpFreshUser,
 } from './helpers.js';
 
@@ -57,8 +58,9 @@ test('editor image upload renders on card; delete removes it', async ({ page }) 
   await expect(cardByTitle(page, 'Picture note')).toBeVisible();
   await page.getByRole('button', { name: 'Clear search' }).click();
 
-  // Delete from the editor.
+  // Delete from the editor, once it has landed: the button moves with it until then.
   await cardByTitle(page, 'Picture note').click();
+  await settledEditor(page);
   await dialog.locator('img[src*="/api/attachments/"]').hover();
   await dialog.getByRole('button', { name: 'Remove image' }).click();
   await expect(dialog.locator('img[src*="/api/attachments/"]')).toHaveCount(0);

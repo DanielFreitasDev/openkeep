@@ -107,7 +107,7 @@ test('roving tab stop (OpenKeep extra): one stop per grid, arrows move it', asyn
 
   // Pinning splits the board in two sections — one stop each, not one total.
   await page.keyboard.press('f');
-  await expect(page.getByText('Pinned')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pinned' })).toBeVisible();
   await expect(stops).toHaveCount(2);
 });
 

@@ -158,6 +158,6 @@ test('FAB → Drawing opens the canvas; an untouched drawing is discarded', asyn
   await page.getByRole('button', { name: 'Drawing', exact: true }).click();
   await expect(page.locator('canvas[aria-label="Drawing"]')).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();
-  await expect(page.getByText('Empty note discarded')).toBeVisible();
+  await expect(page.getByText('Empty drawing discarded')).toBeVisible();
   await expect(page.locator('[data-note-id]')).toHaveCount(0);
 });
