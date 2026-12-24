@@ -10,6 +10,9 @@ import org.json.JSONObject
 
 data class Change(val local: JSONObject, val base: JSONObject?, val revision: Long)
 
+/** Where the base of a note has the words that were sent last. */
+internal const val SENT = "_sent"
+
 /** Something done to a label that the server is yet to hear of. */
 internal class LabelChange(val id: String, val kind: String, val name: String) {
     companion object {
@@ -190,6 +193,18 @@ class Store internal constructor(private val c: Context, key: String) :
             "UPDATE notes SET base=? WHERE id=? AND base IS NULL",
             arrayOf(sent.cloneNote().put("_creating", true).toString(), n.id),
         )
+    }
+
+    /**
+     * The server may have these [words] of the note [id] from now on, by field or by item, even if
+     * its answer never arrives.
+     */
+    fun sending(id: String, words: JSONObject) = transaction {
+        val base = read("SELECT base FROM notes WHERE id=? AND base NOT NULL", id).firstOrNull()
+        if (base == null) return@transaction
+        val sent = base.optJSONObject(SENT) ?: JSONObject()
+        for (key in words.keys()) sent.put(key, words.get(key))
+        execSQL("UPDATE notes SET base=? WHERE id=?", arrayOf(base.put(SENT, sent).toString(), id))
     }
 
     /** The note as the server has it, but for a reminder that is further along [here]. */

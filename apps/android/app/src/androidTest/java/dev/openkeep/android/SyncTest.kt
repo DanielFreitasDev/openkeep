@@ -5,6 +5,7 @@ import android.graphics.Color
 import androidx.annotation.ColorInt
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import java.io.IOException
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.UUID
@@ -12,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -637,6 +639,56 @@ class SyncTest {
         val color = optString("color").takeIf { it != "default" }
         val trash = "trash".takeIf { !isNull("trashedAt") }
         return listOfNotNull(lines, color, trash).joinToString(" ")
+    }
+
+    @Test
+    fun whatWasSentIsKnownAlsoIfTheAnswerGotLost(): Unit = runBlocking {
+        val a = login()
+        val note = newNote(true).put("title", "Lost answers")
+        a.db.save(note.put("items", JSONArray(listOf("one", "two").map(::entry))))
+        a.sync()
+        val path = "/api/notes/" + note.id
+        fun local() = a.db.notes().single { it.id == note.id }.cloneNote()
+        /** Has [change] sent, which arrives, although this device never hears of it. */
+        suspend fun lose(method: String, change: JSONObject.() -> Unit) {
+            a.db.save(local().apply(change))
+            val b = Account.restore(c)!!
+            val field = Account::class.java.getDeclaredField("client").apply { isAccessible = true }
+            val client = (field.get(b) as OkHttpClient).newBuilder()
+            client.addInterceptor { chain ->
+                val answer = chain.proceed(chain.request())
+                if (chain.request().method == method) {
+                    answer.close()
+                    throw IOException("lost")
+                }
+                answer
+            }
+            field.set(b, client.build())
+            assertThrows(IOException::class.java) { runBlocking { b.sync() } }
+        }
+        fun JSONObject.write(line: Int, text: String) {
+            rows("items")[line].put("text", text).put("html", "<p>$text</p>")
+        }
+        // Whoever goes on writing has not written against somebody else.
+        lose("PATCH") { write(0, "one helo") }
+        a.db.save(local().apply { write(0, "one hello") })
+        a.sync()
+        assertEquals("[]one hello,[]two", local().told())
+        lose("POST") { getJSONArray("items").put(entry("thre")) }
+        a.db.save(
+            local().apply {
+                write(2, "three")
+                put("items", JSONArray(rows("items").sortedBy { it.optString("text") }))
+            }
+        )
+        a.sync()
+        assertEquals("[]one hello,[]three,[]two", local().told())
+        lose("PATCH") { put("title", "Lost anwsers") }
+        a.db.save(local().put("title", "Lost answers"))
+        a.sync()
+        assertEquals("Lost answers", local().getString("title"))
+        assertEquals(local().told(), JSONObject(a.request("GET", path)).told())
+        discard(a, note.id)
     }
 
     @Test

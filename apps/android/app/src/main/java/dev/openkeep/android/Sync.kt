@@ -171,7 +171,7 @@ private fun Account.push(change: Change) {
         request("POST", "/api/notes", create)
         base = create
     }
-    base = base ?: remote ?: throw ApiFailure(409)
+    base = (base ?: remote ?: throw ApiFailure(409)).arrived(remote)
     // Whoever goes on with a note takes it out of the trash that somebody else put it in.
     val restored = !base.isNull("trashedAt") && n.isNull("trashedAt")
     if (remote?.isNull("trashedAt") == false && (restored || n.goesOnFrom(base)))
@@ -198,7 +198,10 @@ private fun Account.push(change: Change) {
         n = n.asTextNote()
     }
     val patch = contentPatch(base, n)
-    if (patch.length() > 0) request("PATCH", path, patch)
+    if (patch.length() > 0) {
+        db.sending(n.id, patch.delta(JSONObject(), "title", "bodyHtml"))
+        request("PATCH", path, patch)
+    }
     val state = n.delta(base, *stateFields)
     if (state.length() > 0) request("PATCH", "$path/state", state)
     if (n.isList && n.rows("items").toString() != base.rows("items").toString())
@@ -213,6 +216,25 @@ private fun Account.push(change: Change) {
         request("POST", "$path/trash")
     }
     db.ack(change, fetch(n.id) ?: throw ApiFailure(409))
+}
+
+/**
+ * This base with the words that were sent last in it, as far as the server [remote] has them. When
+ * its answer got lost they still count as sent, or they would pass for somebody else's.
+ */
+private fun JSONObject.arrived(remote: JSONObject?): JSONObject {
+    val sent = optJSONObject(SENT) ?: return this
+    val base = cloneNote()
+    for (field in listOf("title", "bodyHtml")) if (
+        sent.has(field) && sent.opt(field) == remote?.opt(field)
+    )
+        base.put(field, sent.get(field))
+    val items = remote?.rows("items").orEmpty().associateBy { it.id }
+    for (item in base.rows("items")) {
+        val there = items[item.id]?.takeIf { it.words() == sent.optString(item.id) } ?: continue
+        item.put("text", there.opt("text")).put("html", there.opt("html"))
+    }
+    return base
 }
 
 /**
@@ -306,6 +328,8 @@ private fun JSONObject.takeWords(item: JSONObject, original: JSONObject?, there:
 /** The position of the item that is number [index] in a list. */
 private fun placed(index: Int) = "a0" + index.toString().padStart(6, '0') + "V"
 
+private fun String.bare() = replace("-", "")
+
 /** Sends what differs between the lists [base] and [next], to go on top of the one [remote] has. */
 private fun Account.syncItems(
     path: String,
@@ -316,6 +340,11 @@ private fun Account.syncItems(
     if (remote.optBoolean("locked") || remote.optString("role") == "viewer") throw ApiFailure(409)
     val before = base.rows("items").associateBy { it.id }
     val current = remote.rows("items").associateByTo(mutableMapOf()) { it.id }
+    // The answer to an item that was sent may have got lost. Its position has the id from here.
+    for (id in next.rows("items").map { itemId(it.id) }) if (id !in current)
+        current.values
+            .find { it.optString("position").endsWith("V${id.bare()}V") }
+            ?.let { learn(id, it.id) }
     // What was taken off the list elsewhere stays away, unless somebody went on with it here.
     val items =
         next.rows("items").filter {
@@ -337,15 +366,15 @@ private fun Account.syncItems(
         data.takeWords(item, original, there)
         if (there != null) {
             if (reordered) data.put("position", placed(i))
-            if (data.length() > 0) request("PATCH", "$path/items/$id", data)
+            if (data.length() > 0) {
+                if (data.has("text")) db.sending(next.id, obj(id to data.words()))
+                request("PATCH", "$path/items/$id", data)
+            }
             val changed = on != (original?.optBoolean("checked") ?: false)
             wanted[id] = if (changed) on else checked.getValue(id)
         } else {
-            val position = placed(i) + id.replace("-", "") + "V"
-            data.put("position", position).put("checked", on)
-            val added =
-                current.values.singleOrNull { it.optString("position") == position }
-                    ?: JSONObject(request("POST", "$path/items", data))
+            data.put("position", placed(i) + "${id.bare()}V").put("checked", on)
+            val added = JSONObject(request("POST", "$path/items", data))
             learn(id, added.id)
             checked[added.id] = added.optBoolean("checked")
             wanted[added.id] = on
