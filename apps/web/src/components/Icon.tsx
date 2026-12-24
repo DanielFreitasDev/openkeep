@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+
 interface IconProps {
   /** Raw SVG markup from a @material-symbols/svg-700 `?raw` import. */
   svg: string;
@@ -15,6 +17,9 @@ interface IconProps {
  * Enforces explicit a11y: either a label or decorative (aria-hidden).
  */
 export function Icon({ svg, label, size = 24, className, style }: IconProps) {
+  // The same object while the drawing is the same: React writes the markup again
+  // for a new one, and an icon is rendered with every change around it.
+  const drawing = useMemo(() => ({ __html: svg }), [svg]);
   const a11y = label
     ? ({ role: 'img', 'aria-label': label } as const)
     : ({ 'aria-hidden': true } as const);
@@ -24,7 +29,7 @@ export function Icon({ svg, label, size = 24, className, style }: IconProps) {
       style={{ ...style, width: size, height: size }}
       {...a11y}
       // biome-ignore lint/security/noDangerouslySetInnerHtml: static build-time SVG assets
-      dangerouslySetInnerHTML={{ __html: svg }}
+      dangerouslySetInnerHTML={drawing}
     />
   );
 }
