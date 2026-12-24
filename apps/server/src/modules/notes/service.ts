@@ -54,6 +54,7 @@ import {
 import type { Storage } from '../../lib/storage.js';
 import type { QuotaOpts } from '../attachments/service.js';
 import {
+  attachmentColumns,
   attachmentKeysForNotes,
   copyAttachments,
   toAttachmentDto,
@@ -194,7 +195,7 @@ async function loadAttachments(
   const map = new Map<string, AttachmentRow[]>();
   if (noteIds.length === 0) return map;
   const rows = await db
-    .select()
+    .select(attachmentColumns)
     .from(attachmentsTable)
     .where(inArray(attachmentsTable.noteId, noteIds))
     .orderBy(asc(attachmentsTable.createdAt), asc(attachmentsTable.id));

@@ -5,7 +5,7 @@ import {
   LIMITS,
   sanitizeAttachmentFilename,
 } from '@openkeep/shared';
-import { and, asc, count, eq, inArray, type SQL, sql, sum } from 'drizzle-orm';
+import { and, asc, count, eq, getTableColumns, inArray, type SQL, sql, sum } from 'drizzle-orm';
 import sharp, { type FormatEnum, type Metadata } from 'sharp';
 import type { Db } from '../../db/client.js';
 import { attachments } from '../../db/schema/attachments.js';
@@ -17,6 +17,15 @@ import type { Storage } from '../../lib/storage.js';
 import { assertNoteAccess, assertNotTrashed } from '../notes/access.js';
 
 type AttachmentRow = typeof attachments.$inferSelect;
+
+/**
+ * A row without a drawing's strokes, which can be megabytes: all that is asked
+ * of them, but to draw on, is which photo they are on.
+ */
+export const attachmentColumns = {
+  ...getTableColumns(attachments),
+  drawingData: sql<unknown>`jsonb_build_object('photoAttachmentId', ${attachments.drawingData}->'photoAttachmentId')`,
+};
 
 export function toAttachmentDto(row: AttachmentRow): Attachment {
   return {
@@ -630,9 +639,13 @@ export async function getDrawingData(
   userId: string,
   attachmentId: string,
 ): Promise<DrawingData> {
-  const att = await findForUser(db, userId, attachmentId);
-  if (att.kind !== 'drawing' || att.drawingData == null) throw errors.notFound();
-  return att.drawingData as DrawingData;
+  const { id } = await findForUser(db, userId, attachmentId);
+  const [row] = await db
+    .select({ drawing: attachments.drawingData })
+    .from(attachments)
+    .where(and(eq(attachments.id, id), eq(attachments.kind, 'drawing')));
+  if (!row?.drawing) throw errors.notFound();
+  return row.drawing as DrawingData;
 }
 
 /**
@@ -764,7 +777,7 @@ export function attachmentDisposition(filename: string): string {
  */
 async function findForUser(db: Db, userId: string, attachmentId: string): Promise<AttachmentRow> {
   const [row] = await db
-    .select({ att: attachments, locked: noteMembers.locked })
+    .select({ att: attachmentColumns, locked: noteMembers.locked })
     .from(attachments)
     .innerJoin(noteMembers, eq(noteMembers.noteId, attachments.noteId))
     .where(and(eq(attachments.id, attachmentId), eq(noteMembers.userId, userId)))

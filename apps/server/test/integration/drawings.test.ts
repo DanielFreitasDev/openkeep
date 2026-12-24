@@ -1,8 +1,10 @@
 import type { Attachment, DrawingData, FullNote } from '@openkeep/shared';
 import { newId } from '@openkeep/shared';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { attachments } from '../../src/db/schema/attachments.js';
+import { attachmentColumns } from '../../src/modules/attachments/service.js';
 import type { TestApp } from './harness.js';
 import { createTestApp } from './harness.js';
 
@@ -83,6 +85,12 @@ describe('drawings', () => {
     const list = await t.app.inject({ method: 'GET', url: '/api/notes', headers: { cookie } });
     const note = (list.json() as FullNote[]).find((n) => n.id === noteId);
     expect(note?.attachments.some((a) => a.id === att.id && a.kind === 'drawing')).toBe(true);
+    // The strokes, which can be megabytes, are not read for it.
+    const [row] = await t.db
+      .select(attachmentColumns)
+      .from(attachments)
+      .where(eq(attachments.id, att.id));
+    expect(row?.drawingData).toEqual({ photoAttachmentId: null });
 
     const data = await t.app.inject({
       method: 'GET',

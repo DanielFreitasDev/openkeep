@@ -8,7 +8,7 @@ import { AppError, errors } from '../../lib/errors.js';
 import type { Storage } from '../../lib/storage.js';
 import type { Realtime } from '../../realtime/registry.js';
 import { contentAudience } from '../../realtime/registry.js';
-import { toAttachmentDto } from '../attachments/service.js';
+import { attachmentColumns, toAttachmentDto } from '../attachments/service.js';
 import { assertNoteAccess, assertNotTrashed } from '../notes/access.js';
 import type { MediaEngines } from './engines.js';
 import { normalizeEngineText } from './engines.js';
@@ -221,7 +221,7 @@ export async function grabImageText(
   const { note } = await assertNoteAccess(db, userId, noteId, 'editor');
   assertNotTrashed(note);
   const rows = await db
-    .select()
+    .select(attachmentColumns)
     .from(attachments)
     .where(and(eq(attachments.noteId, noteId), inArray(attachments.kind, ['image', 'drawing'])))
     .orderBy(asc(attachments.createdAt), asc(attachments.id));

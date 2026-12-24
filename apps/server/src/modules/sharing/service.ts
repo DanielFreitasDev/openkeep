@@ -18,7 +18,7 @@ import { noteShareLinks } from '../../db/schema/sharing.js';
 import { AppError, errors } from '../../lib/errors.js';
 import type { Storage } from '../../lib/storage.js';
 import type { AttachmentFile } from '../attachments/service.js';
-import { streamAttachment, toAttachmentDto } from '../attachments/service.js';
+import { attachmentColumns, streamAttachment, toAttachmentDto } from '../attachments/service.js';
 import { toItemDto } from '../items/content.js';
 import { assertNoteAccess, assertNotTrashed } from '../notes/access.js';
 
@@ -405,7 +405,7 @@ export async function publicNoteByToken(
     .where(eq(noteItems.noteId, noteId))
     .orderBy(asc(noteItems.position), asc(noteItems.id));
   const atts = await db
-    .select()
+    .select(attachmentColumns)
     .from(attachments)
     .where(eq(attachments.noteId, noteId))
     .orderBy(asc(attachments.createdAt), asc(attachments.id));
@@ -440,7 +440,7 @@ export async function openPublicAttachment(
   const noteId = await noteIdForToken(db, token, new Date());
   if (noteId === null) throw errors.notFound();
   const [att] = await db
-    .select()
+    .select(attachmentColumns)
     .from(attachments)
     .where(and(eq(attachments.id, attachmentId), eq(attachments.noteId, noteId)))
     .limit(1);
