@@ -21,10 +21,14 @@ import {
   writeNote,
 } from '../lib/note-mutation-defaults.js';
 import { notesQuery } from '../lib/notes-api.js';
+import { PAGE } from '../lib/page.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
 import { useDraftRestore } from './use-draft-restore.js';
 
 const { asked } = vi.hoisted(() => {
+  const held = [{ name: 'openkeep:page:another tab' }];
+  const locks = { request: async () => undefined, query: async () => ({ held }) };
+  Object.defineProperty(navigator, 'locks', { value: locks });
   return { asked: vi.fn() };
 });
 vi.mock('../lib/api.js', async (importOriginal) => ({
@@ -97,8 +101,10 @@ it('sends what the server never got of the texts and lists, and forgets the rest
   const ana = { email: 'ana@example.com', role: 'collaborator' as const };
   unmade('made', { labelIds: ['L'], reminder, invites: [ana] });
   saveNoteDraftFields('made', { title: 'made, and more' }, { title: 'made' });
-  unmade('left', { archived: true });
+  unmade('left', { archived: true, openIn: 'a tab that was closed' });
   // Nobody has finished writing these two.
+  unmade('half', { openIn: PAGE });
+  unmade('half, elsewhere', { openIn: 'another tab' });
   // This one is still in the outbox, which sends it by itself.
   unmade('queued', { reminder });
 
@@ -156,7 +162,7 @@ it('sends what the server never got of the texts and lists, and forgets the rest
   // The one refused again says so, and comes with all that was its own.
   await waitFor(() => expect(useSnackbarStore.getState().current?.actionLabel).toBe('Retry'));
   useSnackbarStore.getState().act();
-  await waitFor(() => expect(listUnmadeIds()).toEqual([]));
+  await waitFor(() => expect(listUnmadeIds().sort()).toEqual(['half', 'half, elsewhere']));
   // The first try and its label are two more.
   await waitFor(() => expect(writes()).toHaveLength(15));
   expect(writes()).toEqual(

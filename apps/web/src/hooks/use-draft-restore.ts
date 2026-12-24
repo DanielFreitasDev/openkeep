@@ -31,6 +31,7 @@ import {
 } from '../lib/note-mutation-defaults.js';
 import { mergeNote } from '../lib/note-selectors.js';
 import { notesQuery } from '../lib/notes-api.js';
+import { isPageOpen } from '../lib/page.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
 import { useCollaboratorMutations } from './use-collaborator-mutations.js';
 import { useLabelMutations } from './use-label-mutations.js';
@@ -233,7 +234,7 @@ export function useDraftRestore() {
     // from the local copy (DECISIONS #63), which already shows these edits and
     // would make every draft look delivered.
     void fetchServerNotes()
-      .then((list) => resubmitRef.current(list, queuedItems, leftBehind()))
+      .then(async (list) => resubmitRef.current(list, queuedItems, await leftBehind()))
       .catch(() => {
         // Unreachable after all: try again on the next boot.
         resubmitted = false;
@@ -273,8 +274,15 @@ function resendRows(
   return sent;
 }
 
-/** The notes still to be made. */
-const leftBehind = () => listUnmadeIds().flatMap((id) => readUnmade(id) ?? []);
+/**
+ * The notes still to be made that nobody is writing by now: one in an open
+ * composer, here or in another tab, has more words to come.
+ */
+async function leftBehind(): Promise<UnmadeNote[]> {
+  const all = listUnmadeIds().flatMap((id) => readUnmade(id) ?? []);
+  const open = await Promise.all(all.map(({ openIn }) => (openIn ? isPageOpen(openIn) : false)));
+  return all.filter((_, i) => !open[i]);
+}
 
 /** The corpus as the server has it, with nothing local laid over it. */
 const fetchServerNotes = () => api<FullNote[]>('/api/notes');

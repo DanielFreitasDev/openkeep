@@ -124,3 +124,25 @@ test('a note composed while the server is unreachable is recreated after reload'
     )
     .toContain('typed before the failure');
 });
+
+test('a note being composed in one tab is left alone by another', async ({ context, page }) => {
+  await page.getByLabel('Take a note…').click();
+  const body = page.getByRole('textbox', { name: 'Take a note…' });
+  await body.fill('half a sen');
+  await expect
+    .poll(() => page.evaluate<string>('JSON.stringify(Object.entries(localStorage))'))
+    .toContain('half a sen');
+
+  // That one has looked by then for what an earlier page may have left behind.
+  const other = await context.newPage();
+  await other.goto('/', { waitUntil: 'networkidle' });
+  await expect(other.getByLabel('Take a note…')).toBeVisible();
+  await body.fill('half a sentence, and the rest');
+  await page.locator('main').getByRole('button', { name: 'Close' }).click();
+
+  const bodies = async () => {
+    const res = await context.request.get('/api/notes');
+    return ((await res.json()) as { bodyHtml: string }[]).map((n) => n.bodyHtml);
+  };
+  await expect.poll(bodies).toEqual(['<p>half a sentence, and the rest</p>']);
+});

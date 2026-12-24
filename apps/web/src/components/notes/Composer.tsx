@@ -78,6 +78,7 @@ import { noteKey } from '../../lib/note-keys.js';
 import { CONVERT_REFUSED, noteMade } from '../../lib/note-mutation-defaults.js';
 import { selectHasTemplates } from '../../lib/note-selectors.js';
 import { notesQuery } from '../../lib/notes-api.js';
+import { PAGE } from '../../lib/page.js';
 import { checkPictures, pastedPictures, refusedPicture } from '../../lib/pictures.js';
 import { sessionQuery, settingsQuery } from '../../lib/queries.js';
 import { switchView } from '../../lib/switch-view.js';
@@ -428,6 +429,7 @@ export function Composer({
         labelIds,
         reminder,
         invites,
+        openIn: PAGE,
       });
     }, 300);
     return () => clearTimeout(timer);

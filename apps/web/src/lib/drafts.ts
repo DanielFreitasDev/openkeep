@@ -101,6 +101,8 @@ export interface UnmadeNote {
   /** Where it was put meanwhile. */
   archived?: boolean;
   trashed?: boolean;
+  /** The page (`PAGE`) whose composer has it, up to the moment that closes. */
+  openIn?: string;
   savedAt: number;
 }
 

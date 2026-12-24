@@ -573,7 +573,7 @@ export function remakeNote(qc: QueryClient, unmade: UnmadeNote) {
   const since = readNoteDraft(id);
   const note = { ...unmade.note, ...(since && wordsOf(since)) };
   // They are the note's own from here on: a mirror now is of what comes after.
-  saveUnmade({ ...unmade, note, savedAt: since?.savedAt ?? unmade.savedAt });
+  saveUnmade({ ...unmade, note, openIn: undefined, savedAt: since?.savedAt ?? unmade.savedAt });
   removeNoteDraft(id);
   // On the board at once, with the pictures that are still waiting for it.
   qc.setQueryData(notesQuery.queryKey, (old) =>
