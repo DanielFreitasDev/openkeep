@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
+import { useIsMutating, useQuery } from '@tanstack/react-query';
+import { noteMutationKeys } from '../lib/note-mutation-defaults.js';
 import { corpusConfirmedByServer, notesQuery } from '../lib/notes-api.js';
 
 /**
@@ -17,4 +18,22 @@ export function useNotesCorpus() {
     query.isSuccess &&
     (corpusConfirmedByServer() || query.fetchStatus === 'paused' || query.errorUpdatedAt > 0);
   return { notes: query.data, settled };
+}
+
+/**
+ * One note of it, for a view that is about that note alone.
+ *
+ * A note created and opened in the same breath (share target, app shortcut,
+ * mobile FAB) is optimistic-only until its POST acks. On a cold boot the
+ * corpus fetch can resolve in that window and overwrite the optimistic row,
+ * which used to read as "this note does not exist": `gone` waits for it.
+ */
+export function useCorpusNote(noteId: string) {
+  const { notes, settled } = useNotesCorpus();
+  const note = notes?.find((n) => n.id === noteId);
+  const creating = useIsMutating({
+    mutationKey: noteMutationKeys.create,
+    predicate: (m) => (m.state.variables as { id?: string } | undefined)?.id === noteId,
+  });
+  return { note, settled, gone: settled && !note && creating === 0 };
 }
