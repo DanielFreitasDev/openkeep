@@ -91,6 +91,8 @@ test('connect a client: sign in, consent, callback, then disconnect it', async (
   expect(landed.searchParams.get('state')).toBe('e2e-state');
   const code = landed.searchParams.get('code');
   expect(code).toBeTruthy();
+  // The browser is there before the test takes it anywhere else.
+  await expect(page.getByText('connected')).toBeVisible();
 
   const token = await request.post('/api/auth/oauth2/token', {
     form: {

@@ -141,7 +141,7 @@ test('offline: reload and a fresh tab boot from the local copy, search, write, a
   page,
 }) => {
   // Two boots, a second tab and a replay: longer than the default budget.
-  test.setTimeout(90_000);
+  test.slow();
   await installOfflineSwitch(context);
   await signUpFreshUser(context);
   await enableExtras(context);
@@ -332,7 +332,7 @@ test('a drawing opened again has the ink it was last left with, offline too', as
   context,
   page,
 }) => {
-  test.setTimeout(60_000);
+  test.slow();
   await installOfflineSwitch(context);
   await signUpFreshUser(context);
   await page.goto('/');

@@ -31,6 +31,9 @@ async function placeOf(locator: Locator) {
   return [box.x, box.y, box.width, box.height].map((v) => Math.round(v * 100) / 100);
 }
 
+/** Where a place ends on the right, to the pixel: the two numbers it adds are rounded already. */
+const rightOf = ([x, , width]: number[]) => Math.round(x! + width!);
+
 test.beforeEach(async ({ context, page }) => {
   await signUpFreshUser(context);
   await seedNote(context, { title: 'Narrow note', bodyHtml: '<p>body</p>' });
@@ -139,7 +142,7 @@ test('NARROW-08: the page does not move sideways, except for the focus', async (
   const account = page.getByRole('button', { name: 'OpenKeep account' });
   const accountAt = await placeOf(account);
   // Every control of the header is on the screen: nothing wraps or hides.
-  expect(accountAt[0]! + accountAt[2]!).toBeLessThanOrEqual(390);
+  expect(rightOf(accountAt)).toBeLessThanOrEqual(390);
   await expect(page.getByRole('button', { name: 'Main menu' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeVisible();
 
@@ -159,8 +162,7 @@ test('NARROW-08: the page does not move sideways, except for the focus', async (
   expect((await placeOf(pin))[0]).toBeGreaterThan(390 - 20);
   await pin.focus();
   await expect.poll(async () => (await scrolled())[0]).toBeGreaterThan(0);
-  const [x, , width] = await placeOf(pin);
-  expect(x! + width!).toBeLessThanOrEqual(390);
+  expect(rightOf(await placeOf(pin))).toBeLessThanOrEqual(390);
   // The header and the rail keep their places.
   expect((await placeOf(nav))[0]).toBe(0);
   expect((await placeOf(account))[0]).toBe(accountAt[0]);
@@ -249,15 +251,15 @@ test('NARROW-08: what is not a note follows the window', async ({ context, page 
   // An empty view keeps its words beside the rail.
   const goTo = (name: string) => page.getByRole('navigation').getByRole('link', { name }).click();
   await goTo('Archive');
-  const [x, , width] = await placeOf(page.getByText('Your archived notes appear here'));
-  expect(x).toBeGreaterThanOrEqual(80);
-  expect(x! + width!).toBeLessThanOrEqual(390);
+  const words = await placeOf(page.getByText('Your archived notes appear here'));
+  expect(words[0]).toBeGreaterThanOrEqual(80);
+  expect(rightOf(words)).toBeLessThanOrEqual(390);
 
   // The notice of the Trash wraps, and its button is cut short rather than pushed out.
   await goTo('Trash');
   await expect(cardByTitle(page, 'Gone')).toBeVisible();
   const empty = await placeOf(page.getByRole('button', { name: 'Empty Trash' }));
-  expect(empty[0]! + empty[2]!).toBeLessThanOrEqual(390);
+  expect(rightOf(empty)).toBeLessThanOrEqual(390);
 
   await goTo('Notes');
   // Off the rail, which opens over the notes while the pointer is on it.

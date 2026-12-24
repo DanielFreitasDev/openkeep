@@ -280,7 +280,7 @@ test.describe('CARD-17: link previews', () => {
   });
 
   test('one that is taken off stays off, and Undo brings it back', async ({ context, page }) => {
-    test.setTimeout(60_000);
+    test.slow();
     const id = await seedNote(context, { title: 'Links', bodyHtml: p('Read later', ...SITES) });
     const editedAt = async () => {
       const res = await context.request.get(`/api/notes/${id}`);

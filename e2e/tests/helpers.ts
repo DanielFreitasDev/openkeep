@@ -178,14 +178,27 @@ export function cardByTitle(page: Page, title: string) {
  * toggle, file chips or a reminder can be a control of its own (as in Keep);
  * a fixed point near the top is no better, since a recording's player sits
  * above the title. The click goes to the open control, where the title shows
- * through; a card without a visible title is clicked near its top left.
+ * through; a card without a visible title is clicked near its top left. The
+ * card and its title are read until they hold still: from a board that is still
+ * taking its places the point would be another card's.
  */
 export async function openNoteCard(page: Page, title: string) {
   const open = cardByTitle(page, title);
   await expect(open).toBeVisible();
   const heading = cardRootByTitle(page, title).getByText(title, { exact: true }).first();
-  const card = await open.boundingBox();
-  const text = (await heading.isVisible()) ? await heading.boundingBox() : null;
+  const read = async () => ({
+    card: await open.boundingBox(),
+    text: (await heading.isVisible()) ? await heading.boundingBox() : null,
+  });
+  let places = await read();
+  await expect
+    .poll(async () => {
+      const before = JSON.stringify(places);
+      places = await read();
+      return JSON.stringify(places) === before;
+    }, `the card "${title}" holds still`)
+    .toBe(true);
+  const { card, text } = places;
   const position =
     card && text
       ? { x: text.x - card.x + Math.min(8, text.width / 2), y: text.y - card.y + text.height / 2 }
@@ -261,6 +274,16 @@ export async function openSharedNote(page: Page, title: string) {
     await question.getByRole('button', { name: 'Open note' }).click();
   }
   await expect(editor).toBeVisible();
+}
+
+/** Presses a tile of the search page once its card has risen into place: until then it slips from under the pointer. */
+export async function pressSearchTile(page: Page, card: string, name: string) {
+  const region = page.getByRole('region', { name: card });
+  await region.evaluate(async (el) => {
+    type Moving = { getAnimations(): { finished: Promise<unknown> }[] };
+    await Promise.all((el as unknown as Moving).getAnimations().map((a) => a.finished));
+  });
+  await region.getByRole('button', { name }).click();
 }
 
 /** The editor morphs open from its card; pixel math has to wait for it to land. */

@@ -80,7 +80,9 @@ test.describe('board and header', () => {
     await expect(banner).toBeVisible();
     await expect(banner).toHaveCSS('font-size', '17px');
     await expect(banner).toHaveCSS('font-style', 'italic');
-    expect(await page.evaluate("document.fonts.check('italic 400 17px Roboto')")).toBe(true);
+    await expect
+      .poll(() => page.evaluate("document.fonts.check('italic 400 17px Roboto')"))
+      .toBe(true);
     expect((await box(banner)).y).toBe(88);
     // With nothing to empty there is no button, and the banner is 52px high.
     expect((await box(banner.locator('xpath=..'))).height).toBe(52);
@@ -308,7 +310,10 @@ test.describe('dialogs', () => {
     const owner = page.getByText('(Owner)', { exact: true });
     await expect(owner).toBeVisible();
     await expect(owner).toHaveCSS('font-style', 'italic');
-    expect(await page.evaluate("document.fonts.check('italic 400 13px Roboto')")).toBe(true);
+    // The text shows before its font has come.
+    await expect
+      .poll(() => page.evaluate("document.fonts.check('italic 400 13px Roboto')"))
+      .toBe(true);
   });
 });
 

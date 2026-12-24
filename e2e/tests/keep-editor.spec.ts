@@ -393,13 +393,14 @@ test('MENU-04: the reminder box covers its button near the foot of the window, t
   const reminder = await boxOf(menu);
   expect(reminder.x).toBeCloseTo(bellBox.x, 0);
   expect(reminder.y).toBeLessThan(bellBox.y + bellBox.height);
-  // It stays where it is while the date and time take the place of the menu.
+  // It stays where it is while the date and time take the place of the menu,
+  // which is the shorter one in the evening ("Later today" is gone): then the
+  // box moves up as far as it takes to keep "Save" in the window.
   await menu.getByRole('menuitem', { name: 'Pick date & time' }).click();
   await expect(box).toBeVisible();
   const picking = await boxOf(box);
   expect(picking.x).toBeCloseTo(reminder.x, 0);
-  expect(picking.y).toBeCloseTo(reminder.y, 0);
-  expect(picking.y + picking.height).toBeLessThanOrEqual(height);
+  expect(picking.y).toBeCloseTo(Math.min(reminder.y, height - picking.height), 0);
   await page.keyboard.press('Escape');
   await expect(box).toHaveCount(0);
 

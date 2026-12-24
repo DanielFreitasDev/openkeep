@@ -67,7 +67,7 @@ test('axe: the search screen’s Things card passes expanded, in light and dark'
   context,
   page,
 }) => {
-  test.setTimeout(90_000);
+  test.slow();
   await signUpFreshUser(context);
   await page.goto('/');
   for (const note of [
@@ -330,7 +330,7 @@ test("A11Y-05: Keep's screen-reader map — landmarks, skip link, checkbox annou
   context,
   page,
 }) => {
-  test.setTimeout(90_000);
+  test.slow();
   await signUpFreshUser(context);
   await page.goto('/');
   await expect(page.getByLabel('Take a note…')).toBeVisible();

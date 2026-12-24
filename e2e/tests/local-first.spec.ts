@@ -85,7 +85,7 @@ test('offline: create, edit, archive, trash, restore and delete survive a reload
   page,
 }) => {
   // Two loads of the page and a long way in between.
-  test.setTimeout(60_000);
+  test.slow();
   for (const title of ['Edit me', 'Archive me', 'Trash me', 'Restore me', 'Gone forever']) {
     await composeNote(page, { title, body: `${title} body` });
   }
@@ -200,7 +200,7 @@ test('offline: a list’s items are edited, ticked, added and deleted, and all o
   page,
 }) => {
   // Two loads of the page and a long way in between.
-  test.setTimeout(60_000);
+  test.slow();
   await context.request.post('/api/notes', {
     data: {
       type: 'list',

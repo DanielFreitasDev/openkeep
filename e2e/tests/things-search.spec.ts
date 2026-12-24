@@ -4,6 +4,7 @@ import {
   cardRootByTitle,
   composeNote,
   openNoteCard,
+  pressSearchTile,
   signUpFreshUser,
 } from './helpers.js';
 import { serverNote } from './local-data.js';
@@ -110,10 +111,7 @@ test('Things: a tile filters the board, and combines with text and the other fil
 }) => {
   await seed(page);
   await page.getByRole('textbox', { name: 'Search' }).click();
-  await page
-    .getByRole('region', { name: 'Things' })
-    .getByRole('button', { name: 'Movies' })
-    .click();
+  await pressSearchTile(page, 'Things', 'Movies');
 
   await expect(page).toHaveURL(/#search\/categories%253DMOVIES$/);
   await expect(cardByTitle(page, 'Movie night')).toBeVisible();
@@ -181,7 +179,7 @@ test('Things: a note that does not belong is taken out of the results, for good'
   await page.keyboard.press('Escape');
 
   await searchBox(page).click();
-  await page.getByRole('region', { name: 'Things' }).getByRole('button', { name: 'Food' }).click();
+  await pressSearchTile(page, 'Things', 'Food');
   await expect(cardByTitle(page, 'Tomato soup')).toBeVisible();
 
   // From a card: it goes, and nothing is said.
@@ -292,7 +290,7 @@ test('search tiles write Keep’s addresses, and those addresses open the same f
   await page.goto('/#search');
 
   // The label tile: `tags=<name>`, and typed text goes first (Keep).
-  await page.getByRole('region', { name: 'Labels' }).getByRole('button', { name: 'Work' }).click();
+  await pressSearchTile(page, 'Labels', 'Work');
   await expect(page).toHaveURL(/\/#search\/tags%253DWork$/);
   await expect(cardByTitle(page, 'Plain note')).toBeVisible();
   await page.getByRole('textbox', { name: 'Search' }).fill('a b');
@@ -300,7 +298,7 @@ test('search tiles write Keep’s addresses, and those addresses open the same f
 
   // The colour tile: Keep's word for the colour, Mint is "green".
   await page.goto('/#search');
-  await page.getByRole('region', { name: 'Colors' }).getByRole('button', { name: 'Mint' }).click();
+  await pressSearchTile(page, 'Colors', 'Mint');
   await expect(page).toHaveURL(/\/#search\/color%253Dgreen$/);
   await expect(cardByTitle(page, 'Mint note')).toBeVisible();
   await expect(cardByTitle(page, 'Plain note')).toHaveCount(0);

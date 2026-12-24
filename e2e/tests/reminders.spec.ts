@@ -327,7 +327,9 @@ test('REM-05: a date and a time can be typed, and what is none is not saved', as
   await date.fill('someday');
   await page.keyboard.press('Tab');
   await expect(date).toHaveValue(written(new Date()));
+  // Late in the evening half past nine of today is gone by: the new day is taken in first.
   await date.fill(written(inDays(3)));
+  await page.keyboard.press('Tab');
   await save.click();
   await expect(card.getByRole('button', { name: /^Task set for .*, 9:30.PM$/ })).toBeVisible();
 });

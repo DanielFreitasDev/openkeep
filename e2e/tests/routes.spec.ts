@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { BrowserContext, Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { cardByTitle, openNoteCard, signUpFreshUser } from './helpers.js';
+import { cardByTitle, openNoteCard, pressSearchTile, signUpFreshUser } from './helpers.js';
 
 /**
  * EDIT-07: the address bar follows keep.google.com. Views live in the fragment
@@ -207,12 +207,12 @@ test('the type and Things tiles write Keep’s fragment; text goes first', async
   const box = page.getByRole('textbox', { name: 'Search' });
 
   await box.click();
-  await page.getByRole('region', { name: 'Things' }).getByRole('button', { name: 'Food' }).click();
+  await pressSearchTile(page, 'Things', 'Food');
   await expect.poll(() => address(page)).toBe('/#search/categories%253DFOOD');
   await expect(cardByTitle(page, 'Pizza night')).toBeVisible();
 
   await page.goto('/#search');
-  await page.getByRole('region', { name: 'Types' }).getByRole('button', { name: 'Lists' }).click();
+  await pressSearchTile(page, 'Types', 'Lists');
   await expect.poll(() => address(page)).toBe('/#search/list');
   await expect(cardByTitle(page, 'Compras')).toBeVisible();
   // A tile first, then text: Keep still writes the text first.

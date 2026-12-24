@@ -338,7 +338,7 @@ test.describe('with the OpenKeep extras on', () => {
   });
 
   test('has no serious accessibility violations in light and dark', async ({ context, page }) => {
-    test.setTimeout(60_000);
+    test.slow();
     await seedMonth(context);
     await page.goto('/reminders');
     await page.getByRole('button', { name: 'Calendar', exact: true }).click();
