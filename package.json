@@ -35,12 +35,12 @@
     "parity:compare": "node scripts/parity/text-compare.mjs"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.5",
+    "@biomejs/biome": "2.6.11",
     "@semantic-release/changelog": "7.0.0",
     "@semantic-release/exec": "7.1.0",
     "@semantic-release/git": "11.0.1",
     "semantic-release": "25.0.8",
-    "turbo": "2.10.7",
+    "turbo": "2.11.17",
     "typescript": "7.0.2"
   }
 }
