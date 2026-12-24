@@ -1,3 +1,6 @@
+import type { EditorState } from '@tiptap/pm/state';
+import { type HistoryItem, sameItems } from './field-history.js';
+
 /**
  * The composer's own undo/redo (COMP-03), for what TipTap's history cannot
  * see: switching the draft between a note and a list, and editing the list's
@@ -9,21 +12,15 @@
  * second is one step.
  */
 
-/** One row of the composer's list as a step remembers it. */
-export interface ComposerRow {
-  key: string;
-  text: string;
-  /** The item's rich form (COMP-02); `''` when it is plain. */
-  html: string;
-}
-
 export interface ComposerSnapshot {
   mode: 'text' | 'list';
   /** A text and a checklist in one draft (R13, an OpenKeep extra). */
   mixed: boolean;
-  rows: readonly ComposerRow[];
+  rows: readonly HistoryItem[];
   /** The body as it read when the step was taken (restored on a mode switch). */
   bodyHtml: string;
+  /** The same body with its caret and its own undo, where it was on screen. */
+  body?: EditorState | undefined;
 }
 
 export interface ComposerHistory {
@@ -47,19 +44,9 @@ export function createComposerHistory(present: ComposerSnapshot = EMPTY_COMPOSER
   return { past: [], future: [], present, group: null };
 }
 
-function sameRows(a: readonly ComposerRow[], b: readonly ComposerRow[]): boolean {
-  return (
-    a.length === b.length &&
-    a.every((x, i) => {
-      const y = b[i];
-      return y !== undefined && x.key === y.key && x.text === y.text && x.html === y.html;
-    })
-  );
-}
-
 /** The body is not compared: its typing is TipTap's to undo. */
 export function sameComposerSnapshot(a: ComposerSnapshot, b: ComposerSnapshot): boolean {
-  return a.mode === b.mode && a.mixed === b.mixed && sameRows(a.rows, b.rows);
+  return a.mode === b.mode && a.mixed === b.mixed && sameItems(a.rows, b.rows);
 }
 
 export function recordComposerStep(

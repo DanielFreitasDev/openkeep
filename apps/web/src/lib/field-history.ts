@@ -1,8 +1,11 @@
+import type { EditorState } from '@tiptap/pm/state';
+
 /**
  * Session undo/redo for the two surfaces TipTap does not cover: the note
  * title (a native textarea) and the checklist items (rich text fields whose
  * browser history this app turns off), neither with a history of its own
- * that could follow the item ops.
+ * that could follow the item ops. Showing or hiding the checkboxes is a step
+ * too, as in Keep.
  *
  * A step is a whole snapshot rather than an inverse operation: the item ops
  * are already a small algebra (add, split, merge, check with cascade, indent,
@@ -28,6 +31,8 @@ export interface FieldSnapshot {
   title: string;
   /** null on a text note — the body is TipTap's, with its own history. */
   items: readonly HistoryItem[] | null;
+  /** The body as it was, own history included: what a step that converts the note needs. */
+  body?: EditorState | undefined;
 }
 
 export interface FieldHistory {
@@ -49,7 +54,10 @@ export function createHistory(present: FieldSnapshot): FieldHistory {
   return { past: [], future: [], present, group: null };
 }
 
-function sameItems(a: readonly HistoryItem[] | null, b: readonly HistoryItem[] | null): boolean {
+export function sameItems(
+  a: readonly HistoryItem[] | null,
+  b: readonly HistoryItem[] | null,
+): boolean {
   if (a === null || b === null) return a === b;
   if (a.length !== b.length) return false;
   return a.every((x, i) => {
@@ -65,6 +73,10 @@ function sameItems(a: readonly HistoryItem[] | null, b: readonly HistoryItem[] |
     );
   });
 }
+
+/** Whether a step between the two turns the text into a list, or back. */
+export const converts = (a: FieldSnapshot, b: FieldSnapshot) =>
+  (a.items === null) !== (b.items === null);
 
 export function sameSnapshot(a: FieldSnapshot, b: FieldSnapshot): boolean {
   return a.title === b.title && sameItems(a.items, b.items);

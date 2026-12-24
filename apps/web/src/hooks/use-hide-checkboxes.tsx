@@ -1,11 +1,9 @@
 import { AlertDialog } from '@base-ui/react/alert-dialog';
-import type { FullNote } from '@openkeep/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import closeSvg from '../assets/icons/close.svg?raw';
 import { Icon } from '../components/Icon.js';
 import { useExtras } from './use-extras.js';
-import { useNoteMutations } from './use-note-mutations.js';
 
 const buttonClass =
   'rounded-[4px] px-6 py-2 font-display font-medium text-sm leading-5 tracking-[0.25px] outline-none hover:bg-(--k-close-hover) focus-visible:bg-(--k-close-hover)';
@@ -17,29 +15,27 @@ const buttonClass =
  * conversion keeps everything — it converts straight away.
  *
  * Returns the request function and the dialog to render next to the trigger.
- * `onConverted` runs once the note has become text (the editor announces it).
+ * `hide` does it, and hears whether it was asked for with the shortcut.
  */
 export function useHideCheckboxes(
-  note: FullNote,
   hasChecked: () => boolean,
-  onConverted?: () => void,
+  hide: (how: { deleteChecked: boolean; byKey: boolean }) => void,
 ) {
   const { t } = useTranslation('editor');
-  const m = useNoteMutations();
   const extras = useExtras();
-  const [open, setOpen] = useState(false);
+  const [asking, setAsking] = useState<{ byKey: boolean } | null>(null);
 
-  const convert = () => {
-    m.convert.mutate({ id: note.id, to: 'text' });
-    onConverted?.();
+  const request = ({ byKey = false } = {}) => {
+    if (!extras && hasChecked()) setAsking({ byKey });
+    else hide({ deleteChecked: false, byKey });
   };
-  const request = () => {
-    if (!extras && hasChecked()) setOpen(true);
-    else convert();
+  const answer = (deleteChecked: boolean) => {
+    setAsking(null);
+    hide({ deleteChecked, byKey: asking?.byKey ?? false });
   };
 
   const dialog = (
-    <AlertDialog.Root open={open} onOpenChange={setOpen}>
+    <AlertDialog.Root open={asking !== null} onOpenChange={(open) => !open && setAsking(null)}>
       <AlertDialog.Portal>
         <AlertDialog.Popup className="-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 w-[430px] max-w-[calc(100vw-32px)] rounded-lg bg-surface px-6 pt-6 pb-2 shadow-(--elevation-3) outline-none">
           <AlertDialog.Title
@@ -52,20 +48,14 @@ export function useHideCheckboxes(
             <button
               type="button"
               className={`${buttonClass} mr-4 text-(--k-close-text)`}
-              onClick={() => {
-                setOpen(false);
-                m.deleteChecked.mutateAsync(note.id).then(convert, () => undefined);
-              }}
+              onClick={() => answer(true)}
             >
               {t('common:delete')}
             </button>
             <button
               type="button"
               className={`${buttonClass} text-primary`}
-              onClick={() => {
-                setOpen(false);
-                convert();
-              }}
+              onClick={() => answer(false)}
             >
               {t('keepCheckedItems')}
             </button>

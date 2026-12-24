@@ -3,10 +3,11 @@ import closeSvg from '@material-symbols/svg-700/outlined/close.svg?raw';
 import type { FullNote } from '@openkeep/shared';
 import { labelPathMap } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAi } from '../../hooks/use-ai.js';
 import { useLabelMutations } from '../../hooks/use-label-mutations.js';
+import { useSettled } from '../../hooks/use-settled.js';
 import { labelSuggestions } from '../../lib/ai-api.js';
 import { labelsQuery } from '../../lib/labels-api.js';
 import { Icon } from '../Icon.js';
@@ -19,15 +20,6 @@ const SETTLE_MS = 3_000;
 
 /** Notes whose suggestions were dismissed in this session. */
 const dismissedNotes = new Set<string>();
-
-function useSettled<T>(value: T, ms: number): T {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), ms);
-    return () => clearTimeout(timer);
-  }, [value, ms]);
-  return settled;
-}
 
 /**
  * Up to three of the account's labels that fit an unlabelled note, as chips

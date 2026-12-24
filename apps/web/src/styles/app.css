@@ -72,6 +72,9 @@
   --note-clay: #e9e3d4;
   --note-chalk: #efeff1;
 
+  --k-link: #1155cc;
+  --k-link-visited: #6611cc;
+
   /* Keep web's chrome, measured on keep.google.com (light). */
   --k-icon: #444746;
   --k-header-line: #dadce0;
@@ -153,6 +156,9 @@
   --k-menu-disabled: rgba(0, 0, 0, 0.54);
   --k-menu-hover: rgba(0, 0, 0, 0.08);
   --k-menu-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 2px 6px 2px rgba(60, 64, 67, 0.15);
+  /* The active row of the menus at the caret, and the one the title's starts on. */
+  --k-caret-row: rgba(95, 99, 104, 0.161);
+  --k-caret-row-faint: rgba(95, 99, 104, 0.039);
   /* Keep's "Label note" picker (measured 2026-12-19). */
   --k-label-picker-bg: #fff;
   --k-label-picker-text: #202124;
@@ -184,14 +190,25 @@
   --k-search-open-icon: #5f6368;
   --k-search-open-text: #444746;
   --k-search-open-placeholder: #1f1f1f;
-  /* Keep's reminder chip (REM-02): the pill, its time and the task icon's
-     stand-in (Keep draws Google Tasks' own art there). */
+  /* The frame Keep draws around what has the focus, in a chip or a question. */
+  --k-focus-frame: rgba(0, 0, 0, 0.6);
+  /* Keep's chips under a note (REM-02, CARD-16): the pill, its 1px outline
+     (dark theme only) and its words; the task icon's stand-in (Keep draws
+     Google Tasks' own art there); the disc that counts the people who did not
+     fit. */
   --k-chip-bg: rgba(0, 0, 0, 0.08);
+  --k-chip-outline: transparent;
   --k-chip-text: #3c4043;
   --k-chip-task: #3186ff;
-  /* Keep's alert dialogs (SHARE-02): the 4% wash under a text button. */
+  --k-people-more-bg: rgba(0, 0, 0, 0.5);
+  --k-people-more-outline: transparent;
+  --k-people-more-text: #fff;
+  /* Keep's questions (SHARE-02, DLG-01): the 4% wash under an answer pointed
+     at and the 12% one under the answer with the focus. */
   --k-alert-button-hover: rgba(95, 99, 104, 0.04);
+  --k-alert-button-focus: rgba(95, 99, 104, 0.12);
   --k-alert-primary-hover: rgba(66, 133, 244, 0.04);
+  --k-alert-primary-focus: rgba(66, 133, 244, 0.12);
   /* Keep's reminder menu. */
   --k-reminder-border: rgba(0, 0, 0, 0.2);
   --k-reminder-title: #202124;
@@ -201,6 +218,8 @@
   --k-reminder-rule: #e0e0e0;
   /* Keep's checklist (editor and composer). */
   --k-list-row-focus: rgba(0, 0, 0, 0.15);
+  /* Where a dragged item would land: the same in both themes. */
+  --k-row-gap: rgba(0, 0, 0, 0.05);
   --k-list-rule: rgba(0, 0, 0, 0.1);
   --k-list-done-text: #5f6368;
   --k-palette-selected: #a142f4;
@@ -231,6 +250,12 @@
   --k-composer-hint: rgba(0, 0, 0, 0.6);
   --k-divider: rgba(0, 0, 0, 0.1);
   --k-glyph: #000;
+  /* The toolbar over a card that is only pictures (Keep, 2026-12-22). */
+  --k-picture-strip: rgba(250, 250, 250, 0.8);
+  /* A link preview: its wash, the lines between them, the square behind its picture. */
+  --k-preview-bg: rgba(250, 250, 250, 0.8);
+  --k-preview-line: rgba(0, 0, 0, 0.12);
+  --k-preview-picture: #fff;
   --k-edited-text: rgba(0, 0, 0, 0.8);
   --k-close-text: rgba(0, 0, 0, 0.87);
   --k-close-hover: rgba(95, 99, 104, 0.157);
@@ -291,11 +316,17 @@
   --surface-hover: rgba(232, 234, 237, 0.08);
   --on-surface: #e8eaed;
   --on-surface-variant: #9aa0a6;
-  /* Not measured on Keep's dark theme: the chip keeps the look it had. */
-  --k-chip-bg: rgba(232, 234, 237, 0.08);
-  --k-chip-text: #9aa0a6;
-  --k-alert-button-hover: rgba(232, 234, 237, 0.04);
+  --k-chip-bg: transparent;
+  --k-chip-outline: rgba(154, 160, 166, 0.54);
+  --k-chip-text: #e8eaed;
+  --k-focus-frame: rgba(255, 255, 255, 0.6);
+  --k-people-more-bg: transparent;
+  --k-people-more-outline: rgba(218, 220, 224, 0.87);
+  --k-people-more-text: #e8eaed;
+  --k-alert-button-hover: rgba(154, 160, 166, 0.04);
+  --k-alert-button-focus: rgba(154, 160, 166, 0.12);
   --k-alert-primary-hover: rgba(138, 180, 248, 0.04);
+  --k-alert-primary-focus: rgba(138, 180, 248, 0.12);
   --outline: #5f6368;
   --outline-variant: #3c4043;
   --primary: #8ab4f8;
@@ -306,6 +337,9 @@
   --scrim: rgba(0, 0, 0, 0.7);
   --fab-container: #004a77;
   --on-fab-container: #c2e7ff;
+
+  --k-link: #e8eaed;
+  --k-link-visited: #e8eaed;
 
   --note-default: #202124;
   --note-coral: #77172e;
@@ -385,6 +419,8 @@
   --k-menu-disabled: rgba(232, 234, 237, 0.54);
   --k-menu-hover: rgba(255, 255, 255, 0.08);
   --k-menu-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.6), 0 2px 6px 2px rgba(0, 0, 0, 0.3);
+  --k-caret-row: rgba(154, 160, 166, 0.161);
+  --k-caret-row-faint: rgba(154, 160, 166, 0.039);
   --k-label-picker-bg: #2d2e30;
   --k-label-picker-text: #e8eaed;
   --k-label-picker-input: #e8eaed;
@@ -440,6 +476,10 @@
   --k-composer-hint: rgba(255, 255, 255, 0.6);
   --k-divider: rgba(255, 255, 255, 0.1);
   --k-glyph: #fff;
+  --k-picture-strip: linear-gradient(rgba(216, 216, 216, 0.9), rgba(32, 33, 36, 0.9));
+  --k-preview-bg: rgba(255, 255, 255, 0.08);
+  --k-preview-line: rgba(218, 220, 224, 0.54);
+  --k-preview-picture: #202124;
   --k-edited-text: rgba(255, 255, 255, 0.8);
   --k-close-text: #dadce0;
   --k-close-hover: rgba(232, 234, 237, 0.157);
@@ -462,18 +502,22 @@
   --note-fade: 0.71;
 }
 :root:not(.dark) [data-note-color='coral'] {
+  --k-link: #0e48ad;
   --on-surface-variant: #45474b;
   --k-nav-icon: #45474b;
   --k-list-done-text: #45474b;
   --note-fade: 0.72;
 }
 :root:not(.dark) [data-note-color='peach'] {
+  --k-link: #0d3f97;
+  --k-link-visited: #5b0fb6;
   --on-surface-variant: #3b3d41;
   --k-nav-icon: #3b3d41;
   --k-list-done-text: #3b3d41;
   --note-fade: 0.76;
 }
 :root:not(.dark) [data-note-color='sage'] {
+  --k-link: #1153c8;
   --on-surface-variant: #505358;
   --k-nav-icon: #505358;
   --k-list-done-text: #505358;
@@ -484,11 +528,13 @@
   --k-list-done-text: #575b60;
 }
 :root:not(.dark) [data-note-color='storm'] {
+  --k-link: #0f4cb6;
   --on-surface-variant: #484b50;
   --k-nav-icon: #484b50;
   --k-list-done-text: #484b50;
 }
 :root:not(.dark) [data-note-color='dusk'] {
+  --k-link: #0f4bb4;
   --on-surface-variant: #474a4e;
   --k-nav-icon: #474a4e;
   --k-list-done-text: #474a4e;
@@ -906,12 +952,69 @@ body::-webkit-scrollbar-thumb:vertical:active {
   opacity: 0.12;
   pointer-events: none;
 }
+/* A note's links: the addresses and `#labels` in its words (keep.google.com,
+   2026-12-22). In the dark theme they keep the words' own colour. */
 .note-body a,
-.note-body .note-link,
-.note-editor a {
-  color: var(--primary);
+.note-editor a,
+.card-link {
+  color: var(--k-link);
   text-decoration: underline;
-  text-underline-offset: 2px;
+}
+.note-body a:visited,
+.note-editor a:visited,
+.card-link:visited {
+  color: var(--k-link-visited);
+}
+/* In an open note a click in the words only places the caret, and the bubble
+   there opens the link (`CaretHelp`); for who may only read it, links are live. */
+.note-editor a {
+  pointer-events: none;
+}
+.note-editor[data-live-links] a {
+  pointer-events: auto;
+}
+/* The links of a list item, painted over its words (`lib/field-links.ts`). */
+::highlight(note-link) {
+  color: var(--k-link);
+  text-decoration: underline;
+}
+/* The card's words let the pointer through to what opens it; a link takes it. */
+.card-link {
+  pointer-events: auto;
+}
+.card-link:focus-visible {
+  outline: 2px solid var(--primary);
+  border-radius: 2px;
+}
+/* A title with links: the layer under the field draws the words (TitleField). */
+.title-over-links,
+.title-over-links::selection {
+  -webkit-text-fill-color: transparent;
+}
+/* A list item held by its handle: over the others, following the pointer (Keep). */
+[data-lifted] {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+  box-shadow: 0 2px 1px rgba(0, 0, 0, 0.08);
+  scale: 1.02;
+  transition: scale 0.3s;
+}
+[data-lifted],
+[data-lifted] * {
+  cursor: move;
+}
+/* A line with nothing in it, on a card. */
+.note-body .blank-line {
+  display: block;
+  min-height: 18px;
+  margin: 0;
+}
+/* Where the note is shown whole, a line is a line. */
+.note-body[data-whole] .blank-line {
+  min-height: 24px;
 }
 .note-body s,
 .note-editor s {

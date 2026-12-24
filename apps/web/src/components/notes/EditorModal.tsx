@@ -33,56 +33,86 @@ import {
 } from '@openkeep/shared';
 import { useIsMutating, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import { isHistoryTransaction } from '@tiptap/pm/history';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
-import { type MouseEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  type MouseEvent,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import addAlertSvg from '../../assets/icons/add-alert.svg?raw';
 import archiveSvg from '../../assets/icons/archive.svg?raw';
 import autoAwesomeSvg from '../../assets/icons/auto-awesome.svg?raw';
+import deleteForeverSvg from '../../assets/icons/delete-forever.svg?raw';
 import imageSvg from '../../assets/icons/image.svg?raw';
 import moreSvg from '../../assets/icons/more-vert.svg?raw';
 import paletteSvg from '../../assets/icons/palette.svg?raw';
 import personAddSvg from '../../assets/icons/person-add.svg?raw';
-import pinSvg from '../../assets/icons/pin.svg?raw';
-import pinFilledSvg from '../../assets/icons/pin-filled.svg?raw';
 import redoSvg from '../../assets/icons/redo.svg?raw';
+import restoreSvg from '../../assets/icons/restore-from-trash.svg?raw';
 import formatSvg from '../../assets/icons/text-format.svg?raw';
 import undoSvg from '../../assets/icons/undo.svg?raw';
 import { useAi } from '../../hooks/use-ai.js';
 import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js';
 import { audioRecordingSupported, useAudioRecorder } from '../../hooks/use-audio-recorder.js';
 import { useAutosave } from '../../hooks/use-autosave.js';
+import { useCardLinks } from '../../hooks/use-card-links.js';
 import { useNoteFromTemplate } from '../../hooks/use-create-note.js';
 import { useExtras } from '../../hooks/use-extras.js';
 import { useFieldHistory } from '../../hooks/use-field-history.js';
 import { useCopyToGoogleDocs, useGoogleIntegration } from '../../hooks/use-google.js';
 import { useHideCheckboxes } from '../../hooks/use-hide-checkboxes.js';
 import { useKeyScope } from '../../hooks/use-key-scope.js';
+import { useNoteLabels } from '../../hooks/use-label-mutations.js';
 import { useKeepCompact } from '../../hooks/use-layout.js';
+import { type LimitNotices, useLimitNotices } from '../../hooks/use-limit-notices.js';
+import { useNoteLinkPreviews } from '../../hooks/use-link-previews.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
+import { useNotePeople } from '../../hooks/use-note-people.js';
 import { useNotesCorpus } from '../../hooks/use-notes-corpus.js';
+import { useOfflineLocked } from '../../hooks/use-online.js';
 import { usePrintNote } from '../../hooks/use-print-note.js';
 import { useProtectionMutations, useRevealed } from '../../hooks/use-protection.js';
+import { type BandTipId, useTipBand } from '../../hooks/use-tip.js';
 import { ApiError } from '../../lib/api.js';
 import { grabImageTextApi } from '../../lib/attachments-api.js';
 import { countBody, countedText, isNearBodyLimit } from '../../lib/body-count.js';
+import { setBodyLinks } from '../../lib/body-links.js';
+import { bodyReads, focusBody, mergeBody, newBody, putBody } from '../../lib/body-state.js';
 import { formatCreatedTooltip, formatEdited } from '../../lib/dates.js';
 import { downloadNoteMarkdown } from '../../lib/download-markdown.js';
 import { takeEditorOrigin } from '../../lib/editor-origin.js';
-import type { FieldSnapshot, HistoryItem } from '../../lib/field-history.js';
+import { converts, type FieldSnapshot, type HistoryItem } from '../../lib/field-history.js';
 import { applyFind, findInText, findMatchCount } from '../../lib/find-in-note.js';
 import { currentNoteId } from '../../lib/keep-history.js';
 import { isKeepCompact, isPhoneLayout } from '../../lib/layout.js';
-import { noteMutationKeys } from '../../lib/note-mutation-defaults.js';
+import { moreBelowShadow, watchMoreBelow } from '../../lib/more-below.js';
+import { noteKey } from '../../lib/note-keys.js';
+import {
+  type ConvertVars,
+  contentUnderWay,
+  convertRefusal,
+  noteMutationKeys,
+  writeNote,
+} from '../../lib/note-mutation-defaults.js';
 import { canEditContent, isViewer } from '../../lib/note-permissions.js';
 import { noteWritesSettled } from '../../lib/note-queue.js';
-import { removeNote, selectImageStack } from '../../lib/note-selectors.js';
+import {
+  isLinksOnly,
+  isPictureOnly,
+  removeNote,
+  selectImageStack,
+} from '../../lib/note-selectors.js';
 import { deleteNoteForever, notesQuery, trashNote } from '../../lib/notes-api.js';
 import { metaQuery, settingsQuery } from '../../lib/queries.js';
 import { scrollbarGutter } from '../../lib/scrollbar.js';
 import {
   chainFromCaret,
-  KEEP_INPUT_RULES,
   NOTE_INPUT_RULES,
   noteExtensions,
   returnCaretOnCancel,
@@ -91,46 +121,67 @@ import { useSnackbarStore } from '../../stores/snackbar.js';
 import { useUiStore } from '../../stores/ui.js';
 import { BottomSheet, SheetItem } from '../BottomSheet.js';
 import { Icon } from '../Icon.js';
-import { cardButtonClass, IconButton } from '../IconButton.js';
+import { cardButtonClass, IconButton, LockedIconButton } from '../IconButton.js';
 import { NoteLabelChips } from '../labels/LabelChips.js';
 import { labelPickerPopupClass, NoteLabelPicker } from '../labels/LabelPicker.js';
 import { LabelSuggestions } from '../labels/LabelSuggestions.js';
 import { keepMenuItemClass, keepMenuPopupClass } from '../menu-styles.js';
 import { AiReviewDialog } from './AiReviewDialog.js';
 import { AudioRecorderBar } from './AudioRecorderBar.js';
+import { CaretHelp } from './CaretHelp.js';
 import type { ChecklistHandle, ItemFormatState } from './ChecklistEditor.js';
 import { ChecklistEditor } from './ChecklistEditor.js';
+import { ChipRow } from './ChipRow.js';
 import { ColorPicker } from './ColorPicker.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
-import { displayGroups } from './checklist-logic.js';
+import { byPosition, displayGroups, indentTipDue } from './checklist-logic.js';
 import { FindBar } from './FindBar.js';
 import { FormatBar, ItemFormatBar } from './FormatBar.js';
-import { LinkPreviewChips } from './LinkPreviewChips.js';
-import { ListIndentTip } from './ListIndentTip.js';
+import { OpenLinkPreviews } from './LinkPreviews.js';
 import { NoteBackgroundArt } from './NoteBackground.js';
 import { NoteBacklinks } from './NoteBacklinks.js';
 import { NoteFileChips } from './NoteFileChips.js';
 import { NoteImages } from './NoteImages.js';
 import { NotePicker, pickNoteLink } from './NotePicker.js';
-import { PalettePopover } from './PalettePopover.js';
-import { PinTip } from './PinTip.js';
+import { LockedPaletteButton, PalettePopover } from './PalettePopover.js';
+import { PeopleDiscs } from './PeopleDiscs.js';
+import { pinGlyph } from './pin-glyph.js';
 import { NoteReminderChip } from './ReminderChip.js';
 import { NoteReminderPicker } from './ReminderPicker.js';
 import { NoteShareDialog } from './ShareDialog.js';
 import { isPendingShare } from './SharedFromBand.js';
-import { UndoRedoTip } from './UndoRedoTip.js';
+import { TipBand } from './TipBand.js';
+import { TitleField, type TitleHandle } from './TitleField.js';
 import { VersionHistoryDialog } from './VersionHistoryDialog.js';
 
 /** Stands in for "there is no committed value to compare against". */
 const UNTRACKED = Symbol('untracked');
 
+/** What goes with showing or hiding the checkboxes here, once it is on screen. */
+interface Conversion {
+  /** The note as it was, for Undo to give back; null when this is the Undo. */
+  before: FieldSnapshot | null;
+  /** The caret goes to the end of what the note has become. */
+  caret: boolean;
+  /** By the shortcut, which says one thing more than the menu (Keep). */
+  byKey: boolean;
+  /** The shortcut once more, before this was on screen. */
+  again: boolean;
+  /** The completed items go, rather than become lines. */
+  deleteChecked?: boolean;
+}
+
 type MobileSheet = 'add' | 'palette' | 'more' | 'reminder' | 'labels' | null;
+
+/** What Keep leaves of the window above and below its tallest open note. */
+const EDITOR_MARGIN = 90;
 
 /**
  * Keep sets the floating editor 27.5% of the way down the height it leaves
  * free (its 16px frame included; below 600px the dialog runs edge to edge and
- * the frame goes) and eases it there when the note grows or shrinks; the
- * phone layer uses the full-screen sheet instead.
+ * the frame goes) and eases it there when the note grows or shrinks. One that
+ * fills the height it may take starts 30px down, frame aside (MATRIX OPEN-01).
+ * The phone layer uses the full-screen sheet instead.
  */
 function placeEditorDialog(node: HTMLElement) {
   if (isPhoneLayout()) {
@@ -139,7 +190,8 @@ function placeEditorDialog(node: HTMLElement) {
   }
   const frame = isKeepCompact() ? 0 : 16;
   const free = window.innerHeight - node.offsetHeight - 2 * frame;
-  node.style.top = `${Math.max(frame, free * 0.275 + frame)}px`;
+  const full = free - 2 * frame <= EDITOR_MARGIN;
+  node.style.top = `${(full ? 30 : free * 0.275) + frame}px`;
 }
 
 /**
@@ -188,7 +240,7 @@ function htmlToShareText(html: string): string {
 }
 
 /**
- * Word/character count for the body. The body cap (19,999 characters) used to
+ * Word/character count for the body. The body cap (20,000 characters) used to
  * be invisible until a save bounced off it, so the character half switches to
  * "used / max" once the note is within 10% of the ceiling.
  */
@@ -246,9 +298,6 @@ function MobileAction({
     </button>
   );
 }
-
-/** How long Keep leaves a "Grab image text" message up (measured: about ten seconds). */
-const GRAB_MESSAGE_MS = 10_000;
 
 /** Route-driven editor: open when ?note=<id> is present on any shell route. */
 export function EditorModal() {
@@ -391,7 +440,16 @@ function EditorBody({
   // view-only freezes just the shared content — this person keeps their own
   // pin, color, labels and reminder, so the chrome around it stays live.
   const viewOnly = isViewer(note);
-  const canEdit = canEditContent(note);
+  /**
+   * Keep's offline editor (MATRIX OFF-08): the title, the text and the items
+   * take no input, the toolbar dims to 25% and does nothing, and formatting,
+   * undo, redo and "+ List item" go away; "Edited" and Close stay. What was
+   * typed before the connection dropped is already queued and syncs later.
+   * With the OpenKeep extras on, the note stays editable offline.
+   */
+  const offlineLocked = useOfflineLocked();
+  const canEditOnline = canEditContent(note);
+  const canEdit = canEditOnline && !offlineLocked;
   const extras = useExtras();
   const google = useGoogleIntegration();
   const copyToGoogleDocs = useCopyToGoogleDocs();
@@ -409,11 +467,12 @@ function EditorBody({
    */
   const mixedNow = isMixedNote(note);
   // Sticky for the session: emptying the text while typing must not take the
-  // field away under the caret. A conversion starts over.
+  // field away under the caret. A conversion starts over (before it is painted:
+  // "Add checkboxes" must not blink the text away).
   const [listBodyOpen, setListBodyOpen] = useState(mixedNow);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the type is the trigger — a conversion decides afresh
-  useEffect(() => setListBodyOpen(isMixedNote(note)), [note.type]);
-  useEffect(() => {
+  useLayoutEffect(() => setListBodyOpen(isMixedNote(note)), [note.type]);
+  useLayoutEffect(() => {
     if (mixedNow) setListBodyOpen(true);
   }, [mixedNow]);
   const listBody = isList && listBodyOpen;
@@ -421,10 +480,13 @@ function EditorBody({
   const showBody = !isList || listBody;
   /**
    * What the "A" bar formats: the body or the checklist items (Keep formats
-   * list items too). A mixed note follows the half that last had the caret.
+   * list items too). A mixed note follows the half that last had the caret;
+   * from the title, or a checkbox, there is nothing to format.
    */
-  const [formatTarget, setFormatTarget] = useState<'body' | 'items'>(isList ? 'items' : 'body');
-  const formatItems = isList && (formatTarget === 'items' || !listBody);
+  const [formatTarget, setFormatTarget] = useState<'body' | 'items' | null>(
+    isList ? 'items' : 'body',
+  );
+  const formatItems = isList && (formatTarget !== 'body' || !listBody);
   const [itemFormat, setItemFormat] = useState<ItemFormatState | null>(null);
   const navigate = useNavigate();
   const noteFromTemplate = useNoteFromTemplate();
@@ -483,9 +545,8 @@ function EditorBody({
   };
 
   /**
-   * A click on a link to another note stays inside the app. Capture phase, so
-   * it lands before both the browser's own navigation and TipTap's
-   * open-in-a-new-tab handler — a note link is not an outbound link.
+   * A click on a link to another note stays inside the app, for who may only
+   * read this one: its links are live (`CaretHelp` opens the writer's).
    */
   const interceptNoteLink = (e: MouseEvent) => {
     const href = (e.target as HTMLElement).closest?.('a[href]')?.getAttribute('href');
@@ -499,15 +560,17 @@ function EditorBody({
   const { data: settings } = useQuery(settingsQuery);
   const queryClient = useQueryClient();
   const show = useSnackbarStore((s) => s.show);
+  /** What the note's own words link to: an address, or a label of it typed as `#label`. */
+  const links = useCardLinks(note);
   const [showFormatBar, setShowFormatBar] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
   /** The AI action under review (summary or title), while its dialog is open. */
   const [aiAction, setAiAction] = useState<AiNoteAction | null>(null);
-  const [labelPicker, setLabelPicker] = useState<{ open: boolean; seed: string }>({
-    open: false,
-    seed: '',
-  });
+  const [labelPicker, setLabelPicker] = useState(false);
+  const { put: putLabel, create: createLabel } = useNoteLabels(note.id);
+  const tips = useTipBand();
+  const tipAboutHash = () => tips.raise('quick-labels');
   const [notePicker, setNotePicker] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const toolbarRef = useRef<HTMLDivElement | null>(null);
@@ -515,7 +578,7 @@ function EditorBody({
   // the extras dialog opens over the editor instead.
   const keepShareOver = showShare && !extras && !isPhoneLayout();
   const [sheet, setSheet] = useState<MobileSheet>(null);
-  const titleRef = useRef<HTMLTextAreaElement | null>(null);
+  const titleRef = useRef<TitleHandle | null>(null);
   /** Which of the two histories the toolbar buttons should reach for first. */
   const lastSurfaceRef = useRef<'body' | 'fields'>('fields');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -602,15 +665,20 @@ function EditorBody({
    * Like the morph below, this runs from the ref callback, because Base UI
    * mounts the popup after the effects of the tree that renders it.
    */
-  const attachScroll = (node: HTMLDivElement | null) => {
+  const [moreBelow, setMoreBelow] = useState(false);
+  const attachScroll = (node: HTMLDivElement) => {
     scrollRef.current = node;
-    if (!node) return;
     const toTop = () => {
       node.scrollTop = 0;
     };
     toTop();
     node.addEventListener('focusin', toTop);
     window.setTimeout(() => node.removeEventListener('focusin', toTop), 250);
+    const unwatch = watchMoreBelow(node, setMoreBelow);
+    return () => {
+      unwatch();
+      scrollRef.current = null;
+    };
   };
 
   // Morph open from the clicked card's rect (desktop; deep links skip this).
@@ -746,9 +814,6 @@ function EditorBody({
   );
 
   const bodyEmptyRef = useRef(htmlIsBlank(note.bodyHtml));
-  // Keep confirms the change aloud: "Checkboxes hidden" (Help Center, screen readers).
-  // "Checkboxes hidden" is announced by the flip itself (see `announcedListRef`).
-  const hideCheckboxes = useHideCheckboxes(note, () => checklistRef.current?.hasChecked() ?? false);
   /** Whether this session has typed into the body (merges respect the caret until then). */
   const bodyTouchedRef = useRef(false);
   /** Read by TipTap's callbacks, which outlive the render that created them. */
@@ -756,32 +821,38 @@ function EditorBody({
   isListRef.current = isList;
   const showBodyRef = useRef(showBody);
   showBodyRef.current = showBody;
+  const limitsRef = useRef<LimitNotices | null>(null);
+  const typedInBodyRef = useRef(() => {});
   const editor = useEditor(
     {
-      // Keep's `#` quick-labeling lives in the shared extension, which also
-      // knows when `#` is markdown heading syntax instead.
-      extensions: noteExtensions(
-        t('notePlaceholder'),
-        (seed) => setLabelPicker({ open: true, seed }),
-        () => setNotePicker(true),
-        { markdownPaste: extras },
-      ),
+      extensions: noteExtensions(t('notePlaceholder'), () => setNotePicker(true), {
+        markdownPaste: extras,
+        onFull: (full) => limitsRef.current?.text(full),
+      }),
       content: note.bodyHtml,
       editable: canEdit,
       // The markdown extension owns pasted plain text end to end; StarterKit's
       // own paste rules are looser (they italicize `2 * 3 * 4`) and would fire
       // on the text this one deliberately leaves alone.
-      enableInputRules: extras ? NOTE_INPUT_RULES : KEEP_INPUT_RULES,
+      enableInputRules: extras && NOTE_INPUT_RULES,
       enablePasteRules: false,
-      onUpdate: ({ editor: ed }) => {
+      onUpdate: ({ editor: ed, transaction }) => {
+        // The line that makes room under a last table: nobody wrote it.
+        if (!transaction.docChanged) return;
         // A checklist keeps its words in its items: the TipTap instance behind
         // it is empty and must never write the body, or opening a list could
         // save "<p></p>" over the text a later conversion back depends on.
         // A mixed note's body is on screen, and writes like a text note's.
         if (!showBodyRef.current) return;
+        // Become a list a moment ago, and not on screen yet: same thing.
+        const now = queryClient
+          .getQueryData(notesQuery.queryKey)
+          ?.find((n) => n.id === noteIdRef.current);
+        if (now?.type === 'list' && !isListRef.current && !isMixedNote(now)) return;
         bodyTouchedRef.current = true;
         bodyEmptyRef.current = ed.isEmpty;
         lastSurfaceRef.current = 'body';
+        if (!isHistoryTransaction(transaction)) typedInBodyRef.current();
         autosave.markDirty('bodyHtml', ed.getHTML());
       },
       // Leaving a field commits it: the debounce is there to batch keystrokes,
@@ -801,6 +872,10 @@ function EditorBody({
     editor?.setEditable(canEdit, false);
   }, [editor, canEdit]);
 
+  useEffect(() => {
+    if (editor) setBodyLinks(editor, links);
+  }, [editor, links]);
+
   // ------------------------------------------------------ session undo/redo
   /**
    * TipTap's history covers the body; the title (a native textarea) and the
@@ -808,7 +883,8 @@ function EditorBody({
    * Ctrl+Z. They get a ring buffer of snapshots
    * for the life of the editing session (see `lib/field-history.ts`) —
    * recorded as each edit lands, applied by writing the title back into its
-   * uncontrolled textarea and handing the rows to the checklist.
+   * uncontrolled textarea and handing the rows to the checklist. Showing or
+   * hiding the checkboxes is a step among them, as in Keep.
    */
   const readFields = (): FieldSnapshot => ({
     title: titleRef.current?.value ?? note.title,
@@ -825,30 +901,46 @@ function EditorBody({
           }),
         ))
       : null,
+    body: showBody ? editor?.state : undefined,
   });
   const readFieldsRef = useRef(readFields);
   readFieldsRef.current = readFields;
-  const history = useFieldHistory(() => readFieldsRef.current(), `${note.id}:${note.type}`);
+  const history = useFieldHistory(() => readFieldsRef.current());
+  typedInBodyRef.current = history.typedInBody;
 
   const applyFields = (snapshot: FieldSnapshot) => {
-    const el = titleRef.current;
-    if (el && el.value !== snapshot.title) {
-      el.value = snapshot.title;
-      el.style.height = 'auto';
-      el.style.height = `${el.scrollHeight}px`;
+    if (titleRef.current?.value !== snapshot.title) {
+      titleRef.current?.write(snapshot.title);
       // Undoing to the value the server already holds is not a save; the
       // autosave drops it, and the dirty flag it would have set with it.
       autosave.markDirty('title', snapshot.title);
     }
-    if (snapshot.items) checklistRef.current?.restore(snapshot.items);
+    const { items, body } = snapshot;
+    if ((items !== null) === isList) {
+      if (items) checklistRef.current?.restore(items);
+      return;
+    }
+    // The checkboxes come, or go, again: with the note as it was, to the letter.
+    if (editor && body) putBody(editor, body);
+    convert(
+      {
+        to: items ? 'list' : 'text',
+        back: {
+          bodyHtml: editor && body && !editor.isEmpty ? editor.getHTML() : '',
+          items: [...(items ?? [])]
+            .sort(byPosition)
+            .map(({ key, position: _position, ...item }) => ({ id: key, ...item })),
+        },
+      },
+      { before: null, caret: true },
+    );
   };
 
   /**
    * Ctrl+Z / Ctrl+Y across both histories. A keystroke belongs to the surface
-   * it was typed in — inside the body ProseMirror's own keymap claims it, so
-   * this only runs for the title and the items — while the toolbar buttons
-   * follow the surface edited last and fall back to the other one when it has
-   * nothing left to give.
+   * it was typed in (inside the body, to ProseMirror's own keymap while its
+   * history has a step to give), the toolbar buttons follow the surface edited
+   * last, and both fall back to the other one when that has nothing left.
    */
   const runHistory = (dir: 'undo' | 'redo', prefer: 'body' | 'fields') => {
     if (!canEdit) return;
@@ -861,10 +953,16 @@ function EditorBody({
       return true;
     };
     const fields = () => {
-      const snapshot = history.walk(dir, readFields());
-      if (!snapshot) return false;
-      applyFields(snapshot);
-      lastSurfaceRef.current = 'fields';
+      const live = readFields();
+      const step = history.next(dir);
+      if (!step) return false;
+      const switches = converts(step, live);
+      // A conversion is taken back only after what was typed since it.
+      if (switches && body()) return true;
+      history.walk(dir, live);
+      applyFields(step);
+      // The next one is in the text's own history, if it is a text again.
+      lastSurfaceRef.current = switches && step.items === null ? 'body' : 'fields';
       return true;
     };
     for (const run of prefer === 'body' ? [body, fields] : [fields, body]) {
@@ -877,6 +975,33 @@ function EditorBody({
     (dir === 'undo' ? (editor?.can().undo() ?? false) : (editor?.can().redo() ?? false));
   const canUndo = history.canUndo || bodyHistory('undo');
   const canRedo = history.canRedo || bodyHistory('redo');
+
+  // ----------------------------------------------------------- Keep's tips
+  const settingsKnown = settings !== undefined;
+  const itemsMove = isList && canEdit && !trashed;
+  useLayoutEffect(() => {
+    // Looked at again with every change of the list (Keep).
+    if (settings && itemsMove && indentTipDue(note.items, settings.moveCheckedToBottom)) {
+      tips.raise('list-indent');
+    }
+  }, [settings, itemsMove, note.items, tips.raise]);
+  /** One more tip is only looked for as the note opens. */
+  const openedRef = useRef(false);
+  const openingTips: BandTipId[] = [];
+  if (canEditOnline && !trashed) {
+    if (note.labelIds.length > 0) openingTips.push('quick-labels');
+    if (!note.pinned) openingTips.push('pin-notes');
+  }
+  const raiseOpeningTip = useEffectEvent(() => tips.raise(...openingTips));
+  useLayoutEffect(() => {
+    if (!settingsKnown || openedRef.current) return;
+    openedRef.current = true;
+    raiseOpeningTip();
+  }, [settingsKnown]);
+  const changed = (canUndo || canRedo) && canEdit && !trashed;
+  useEffect(() => {
+    if (changed) tips.raise('undo-redo');
+  }, [changed, tips.raise]);
 
   // ------------------------------------------------------- grab image text
   /**
@@ -901,52 +1026,83 @@ function EditorBody({
     setAnnouncements((list) => [...list, { id, text }]);
     setTimeout(() => setAnnouncements((list) => list.filter((a) => a.id !== id)), 7000);
   };
-  // Keep's screen-reader guide (A11Y-05): toggling the checkboxes is announced
-  // "Checkboxes shown" / "Checkboxes hidden" — whichever road flipped it
-  // (the menu, Ctrl+Shift+8, a collaborator's edit landing here).
-  const announcedListRef = useRef(isList);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `announce` is rebuilt each render; the flip of `isList` is the only trigger
-  useEffect(() => {
-    if (announcedListRef.current === isList) return;
-    announcedListRef.current = isList;
-    announce(t(isList ? 'checkboxesShown' : 'checkboxesHidden'));
-  }, [isList]);
+  const sendToGoogleDocs = () => {
+    autosave.flush();
+    void copyToGoogleDocs(note.id);
+  };
+  const limits = useLimitNotices({
+    copyToGoogleDocs: google.available ? sendToGoogleDocs : undefined,
+    deleteChecked: () => checklistRef.current?.deleteChecked(),
+    announce,
+  });
+  limitsRef.current = limits;
+
+  // --------------------------------------------- showing and hiding checkboxes
+  /** The conversion made here that is not on screen yet. */
+  const conversionRef = useRef<Conversion | null>(null);
   /**
-   * Ctrl+Shift+8 (or 9) toggles note ↔ list. Each conversion waits for the
-   * server, so a second press can come before `isList` has flipped: it then
-   * sets where the note should end up, sent once the first answer lands. Two
-   * quick presses end where they started, as on Keep, and the requests never
-   * race. What is spoken is the flip's own announcement, above.
+   * Shows or hides the checkboxes. Like any edit, it is on screen at once and
+   * goes to the server behind what was typed before it, which leaves first: no
+   * word misses the list (Keep, which converts on the spot).
    */
-  const listTargetRef = useRef<boolean | null>(null);
-  const sendListTarget = (toList: boolean) => {
-    const settle = {
-      onError: () => {
-        listTargetRef.current = null;
-      },
+  const convert = (change: Omit<ConvertVars, 'id' | 'how'>, then: Partial<Conversion> = {}) => {
+    autosave.flush();
+    checklistRef.current?.flush();
+    const conversion: Conversion = {
+      before: readFields(),
+      caret: false,
+      byKey: false,
+      again: false,
+      ...then,
     };
-    if (toList) m.convert.mutate({ id: note.id, to: 'list' }, settle);
-    else if (!extras && (checklistRef.current?.hasChecked() ?? false)) {
-      // Keep asks first about the ticked items; the dialog takes it from here.
-      listTargetRef.current = null;
-      hideCheckboxes.request();
-    } else m.convert.mutate({ id: note.id, to: 'text' }, settle);
+    conversionRef.current = conversion;
+    if (then.deleteChecked) m.deleteChecked.mutate(note.id);
+    writeNote(queryClient, noteMutationKeys.convert, { id: note.id, ...change }).catch(
+      (err: unknown) => {
+        if (conversionRef.current === conversion) conversionRef.current = null;
+        // The snackbar is out of a screen reader's reach while the note is open.
+        const refused = convertRefusal(err);
+        if (refused) announce(refused);
+      },
+    );
   };
+  const hideCheckboxes = useHideCheckboxes(
+    () => checklistRef.current?.hasChecked() ?? false,
+    ({ deleteChecked, byKey }) => convert({ to: 'text' }, { deleteChecked, byKey, caret: byKey }),
+  );
+  /** Ctrl+Shift+8 (or 9). Pressed twice in a row, it ends where it started. */
   const toggleListByKeys = () => {
-    const pending = listTargetRef.current !== null;
-    const target = !(listTargetRef.current ?? isList);
-    listTargetRef.current = target;
-    if (!pending) sendListTarget(target);
+    if (conversionRef.current) conversionRef.current.again = !conversionRef.current.again;
+    else if (isList) hideCheckboxes.request({ byKey: true });
+    else convert({ to: 'list' }, { byKey: true, caret: true });
   };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the flip is the trigger; the target lives in a ref
-  useEffect(() => {
-    const target = listTargetRef.current;
-    if (target === null) return;
-    if (target === isList) listTargetRef.current = null;
-    else sendListTarget(target);
-  }, [isList]);
-  /** Set once text has been grabbed into this note: Keep's undo/redo tip follows it. */
-  const [undoTipArmed, setUndoTipArmed] = useState(false);
+  const shownTypeRef = useRef(note.type);
+  // The note has changed type, by the hand of this person or of another.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the change of type is the only trigger
+  useLayoutEffect(() => {
+    if (shownTypeRef.current === note.type) return;
+    shownTypeRef.current = note.type;
+    const made = conversionRef.current;
+    conversionRef.current = null;
+    limits.text(false);
+    if (made?.before !== null) {
+      // The text that comes back is the list's: nothing typed before is behind it.
+      if (editor && !isList) {
+        newBody(editor, note.bodyHtml);
+        bodyEmptyRef.current = editor.isEmpty;
+      }
+      history.converted(made?.before ?? null);
+      lastSurfaceRef.current = 'fields';
+    }
+    // What Keep says: the shortcut, and then any conversion.
+    if (made?.byKey) announce(t(isList ? 'checkboxesShown' : 'checkboxesHidden'));
+    announce(t(isList ? 'convertedToList' : 'convertedToText'));
+    if (made?.caret) {
+      if (isList) checklistRef.current?.startTyping();
+      else if (editor) focusBody(editor, 'end');
+    }
+    if (made?.again) toggleListByKeys();
+  }, [note.type]);
   const grabbingRef = useRef(false);
   /**
    * The words of each picture: from the server, or — with no connection —
@@ -964,9 +1120,9 @@ function EditorBody({
       return pictures.map((a) => a.text ?? '');
     }
   };
-  /** Keep's grab messages are snackbars that stay about ten seconds. */
+  /** Keep's grab messages are snackbars. */
   const grabMessage = (text: string) => {
-    show({ message: text, durationMs: GRAB_MESSAGE_MS });
+    show({ message: text });
     // Said twice on purpose: the snackbar is outside the modal dialog, so a
     // screen reader inside the note only hears its own live region.
     announce(text);
@@ -986,10 +1142,18 @@ function EditorBody({
         .flatMap((text) => text.split('\n'))
         .map((line) => line.trim())
         .filter((line) => line !== '');
+      // All of it or nothing: a note that would run over its limit stays as it
+      // is (Keep's script, 2026-12-22).
+      const fits = isList
+        ? checklistRef.current?.appendItems(lines) === true
+        : `${htmlToPlainText(editor?.getHTML() ?? '')}\n${lines.join('\n')}`.length <=
+          LIMITS.noteBodyTextMax;
+      if (!fits) {
+        grabMessage(t('noteTooLarge'));
+        return;
+      }
       grabMessage(t('imageTextGrabbed'));
-      if (isList) {
-        checklistRef.current?.appendItems(lines);
-      } else if (editor) {
+      if (!isList && editor) {
         const paragraphs = lines.map((text) => ({
           type: 'paragraph',
           content: [{ type: 'text', text }],
@@ -1004,13 +1168,12 @@ function EditorBody({
         }
       }
       announce(t('newTextAddedToEnd'));
-      setUndoTipArmed(true);
     } finally {
       grabbingRef.current = false;
     }
   };
 
-  // Counted off the plain text the server derives, so the "/ 19,999" the user
+  // Counted off the plain text the server derives, so the "/ 20,000" the user
   // sees is the same number the body limit is enforced against.
   const bodyText = useEditorState({
     editor,
@@ -1039,11 +1202,7 @@ function EditorBody({
    * merge below from writing the server's older value back over it.
    */
   const applyAiTitle = (text: string) => {
-    const el = titleRef.current;
-    if (!el) return;
-    el.value = text;
-    el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
+    titleRef.current?.write(text);
     autosave.markDirty('title', text);
     lastSurfaceRef.current = 'fields';
     history.record({ title: text, items: readFields().items }, `ai-title-${Date.now()}`);
@@ -1146,66 +1305,42 @@ function EditorBody({
       ?.scrollIntoView({ block: 'nearest' });
   }, [find.open, findIndex, findQuery]);
 
-  // After list→text conversion the (previously hidden) TipTap instance holds
-  // stale content — sync it when the note flips to text and the editor is empty.
-  useEffect(() => {
-    if (showBody && editor?.isEmpty && note.bodyHtml !== '' && !autosave.isDirty('bodyHtml')) {
-      editor.commands.setContent(note.bodyHtml, { emitUpdate: false });
-      bodyEmptyRef.current = editor.isEmpty;
-    }
-  }, [showBody, editor, note.bodyHtml, autosave]);
-
   // Collaborator edits merge into the open editor, field-level LWW: only
   // non-dirty, unfocused surfaces update (dirty/focused fields win locally;
   // in-flight own PATCHes are excluded so the ack echo can't revert them).
+  // Leaving a field saves it, and the note of this render is then the one from
+  // before: put back, it would take the typing off the screen and out of the undo.
+  const savedNote = !m.patchContent.isPending;
   useEffect(() => {
-    const el = titleRef.current;
-    if (el && !autosave.isDirty('title') && !m.patchContent.isPending && el.value !== note.title) {
-      // Dirty tracking guards typing; a focused-but-clean title merges with
-      // its caret preserved (the dialog autofocuses the title on open).
-      const focused = document.activeElement === el;
-      const start = el.selectionStart;
-      const end = el.selectionEnd;
-      el.value = note.title;
-      el.style.height = 'auto';
-      el.style.height = `${el.scrollHeight}px`;
-      if (focused) {
-        const len = note.title.length;
-        el.setSelectionRange(Math.min(start, len), Math.min(end, len));
-      }
-    }
-  }, [note.title, autosave, m.patchContent.isPending]);
+    // Dirty tracking guards typing; a focused-but-clean title merges with
+    // its caret preserved (the dialog autofocuses the title on open).
+    if (savedNote && !autosave.isDirty('title') && !contentUnderWay(queryClient, note.id))
+      titleRef.current?.write(note.title);
+  }, [note.id, note.title, autosave, savedNote, queryClient]);
 
   useEffect(() => {
     if (
       showBody &&
       editor &&
+      savedNote &&
       !autosave.isDirty('bodyHtml') &&
-      !m.patchContent.isPending &&
+      !contentUnderWay(queryClient, note.id) &&
       // The body holds the caret from the moment a note opens (Keep), so a
       // collaborator's edit merges into a focused body too — as long as this
       // session has not typed in it, with the caret kept where it was.
       (!editor.isFocused || !bodyTouchedRef.current) &&
-      editor.getHTML() !== note.bodyHtml &&
-      // An empty body reads "<p></p>" here and "" on the server: the same
-      // nothing. Rewriting it put a step in the body's history on every open,
-      // and Undo showed enabled on an untouched note at the next render.
-      !(note.bodyHtml === '' && editor.isEmpty)
+      // Compared as texts, not as html: the server writes nothing where the
+      // editor has "<p></p>", and tight list items where it has paragraphs.
+      !bodyReads(editor, note.bodyHtml)
     ) {
-      const focused = editor.isFocused;
-      const { from, to } = editor.state.selection;
-      editor.commands.setContent(note.bodyHtml, { emitUpdate: false });
-      if (focused) {
-        const max = editor.state.doc.content.size - 1;
-        editor.commands.setTextSelection({ from: Math.min(from, max), to: Math.min(to, max) });
-      }
+      mergeBody(editor, note.bodyHtml);
       bodyEmptyRef.current = editor.isEmpty;
     }
-  }, [showBody, editor, note.bodyHtml, autosave, m.patchContent.isPending]);
+  }, [showBody, editor, note.id, note.bodyHtml, autosave, savedNote, queryClient]);
 
   // A brand-new text note (mobile FAB) starts writing in the body, like Keep.
   useEffect(() => {
-    if (isNew && !isList && canEdit) editor?.commands.focus('end');
+    if (isNew && !isList && canEdit && editor) focusBody(editor, 'end');
   }, [isNew, isList, canEdit, editor]);
 
   /**
@@ -1305,33 +1440,29 @@ function EditorBody({
   };
 
   // ------------------------------------------------------- mixed notes (R13)
-  /** Set by "Add checkboxes": the checklist that opens takes the caret. */
-  const startChecklistRef = useRef(false);
   /**
    * "Add checkboxes": a checklist under the text, which stays as it is — a
    * mixed note. Keep's "Show checkboxes" (which turns the text into the items)
    * is still there beside it.
    */
-  const addCheckboxes = () => {
-    autosave.flush();
-    startChecklistRef.current = true;
-    m.convert.mutate({ id: note.id, to: 'list', keepText: true });
-  };
-  useEffect(() => {
-    if (!isList || !startChecklistRef.current) return;
-    startChecklistRef.current = false;
-    checklistRef.current?.startTyping();
-  }, [isList]);
+  const addCheckboxes = () => convert({ to: 'list', keepText: true }, { caret: true });
   /** "Add text": a text field above a list's checklist. */
   const addText = () => {
     // The instance may still hold the text the note had before it became a
     // list; what the field opens with is the note's own (blank) body.
-    editor?.commands.setContent(note.bodyHtml, { emitUpdate: false });
+    if (editor) newBody(editor, note.bodyHtml);
     bodyEmptyRef.current = true;
     setListBodyOpen(true);
     setFormatTarget('body');
-    requestAnimationFrame(() => editor?.commands.focus('end'));
+    focusBodyRef.current = true;
   };
+  /** The text takes the caret once it is on screen. */
+  const focusBodyRef = useRef(false);
+  useLayoutEffect(() => {
+    if (!focusBodyRef.current || !editor) return;
+    focusBodyRef.current = false;
+    focusBody(editor, 'end');
+  });
 
   /** The note as it reads right now, including edits the autosave still owes. */
   const currentNote = (): FullNote => ({
@@ -1353,6 +1484,34 @@ function EditorBody({
   };
 
   const isDefaultColor = note.color === 'default';
+  const hasPictures = selectImageStack(note.attachments).length > 0;
+  const others = useNotePeople(note);
+  const hasChips = note.reminder !== null || note.labelIds.length > 0 || others.length > 0;
+  const previews = useNoteLinkPreviews(note);
+  // Keep's bar gives up its margins on a note that is nothing but pictures or
+  // link previews, as on its card (MATRIX CARD-13, CARD-17).
+  const tightToolbar = isPictureOnly(note) || isLinksOnly(note, previews);
+  /** "Remove" on link previews: they stay off this note, with Undo (Keep). */
+  const removePreviews = (urls: string[]) => {
+    const before = note.hiddenLinks ?? [];
+    const save = (hiddenLinks: string[]) =>
+      m.patchContent.mutate({ id: note.id, patch: { hiddenLinks } });
+    save([...before, ...urls].slice(-LIMITS.hiddenLinksMax));
+    const message = t('notes:linkPreviewsRemoved', { count: urls.length });
+    show({ message, actionLabel: t('common:undo'), onAction: () => save(before) });
+    announce(message);
+  };
+  /** Keep answers a click on a trashed note's words with the way back to them. */
+  const explainTrash = (e: MouseEvent) => {
+    if (!trashed || (e.target as HTMLElement).closest('a, button')) return;
+    show({
+      message: t('trash:cantEdit'),
+      ...(offlineLocked
+        ? {}
+        : { actionLabel: t('trash:restore'), onAction: () => m.restoreWithUndo(note) }),
+    });
+    announce(t('trash:cantEdit'));
+  };
 
   /**
    * Where the focus lands on open. Left to itself, Base UI takes the first
@@ -1363,15 +1522,25 @@ function EditorBody({
    */
   const initialFocus = (openType: string) => {
     if (openType === 'touch') return popupRef.current;
-    if (!canEdit) return titleRef.current;
+    if (!canEdit) return titleRef.current?.element ?? null;
     if (isList) {
       const first = popupRef.current?.querySelector<HTMLElement>(
         `[role="textbox"][aria-label="${CSS.escape(t('listItemName'))}"][contenteditable="true"]`,
       );
-      return first ?? titleRef.current;
+      return first ?? titleRef.current?.element ?? null;
     }
-    return (editor?.view.dom as HTMLElement | undefined) ?? titleRef.current;
+    return (editor?.view.dom as HTMLElement | undefined) ?? titleRef.current?.element ?? null;
   };
+
+  /** Keep's links are inert in an open note, except here for who may only read it. */
+  const liveLinks = viewOnly && !trashed && !offlineLocked;
+  const bodyField = (
+    <EditorContent
+      editor={editor}
+      className="note-editor"
+      data-live-links={liveLinks || undefined}
+    />
+  );
 
   return (
     <Dialog.Root
@@ -1409,10 +1578,10 @@ function EditorBody({
           data-note-color={note.color}
           // 600px wide with 16px of page either side at least; below 600px
           // Keep runs it edge to edge.
-          className={`fixed inset-0 z-40 flex flex-col pt-[env(safe-area-inset-top)] outline-none md:inset-auto md:rounded-lg md:border md:pt-0 md:shadow-(--elevation-3) md:transition-[top] md:duration-[130ms] ${
+          className={`group/editor fixed inset-0 z-40 flex flex-col pt-[env(safe-area-inset-top)] outline-none md:inset-auto md:rounded-lg md:border md:pt-0 md:shadow-(--elevation-3) md:transition-[top] md:duration-[130ms] md:max-h-[calc(100vh-90px)] ${
             compact
-              ? 'md:left-0 md:max-h-screen md:w-full'
-              : 'md:left-[max(16px,calc(50%-300px))] md:max-h-[calc(100vh-32px)] md:w-[min(600px,calc(100%-32px))]'
+              ? 'md:left-0 md:w-full'
+              : 'md:left-[max(16px,calc(50%-300px))] md:w-[min(600px,calc(100%-32px))]'
           }`}
           style={{
             background: `var(--note-${note.color})`,
@@ -1420,53 +1589,47 @@ function EditorBody({
             // Keep's Collaborators dialog takes the editor's place.
             visibility: keepShareOver ? 'hidden' : undefined,
           }}
+          // Before the text's own editor, which takes these two keys even when
+          // its history has nothing to give.
+          onKeyDownCapture={(e) => {
+            const key = noteKey(e);
+            // Nothing to undo into a note that takes no input (offline, view-only).
+            if ((key !== 'undo' && key !== 'redo') || !canEdit) return;
+            const target = e.target as HTMLElement;
+            // A field of a menu or a dialog over the note has an undo of its own.
+            if (!e.currentTarget.contains(target)) return;
+            const inBody = editor?.view.dom.contains(target) === true;
+            if (inBody && (key === 'undo' ? editor?.can().undo() : editor?.can().redo())) return;
+            // The title's native undo would fight this one, and the item
+            // fields turn the browser's off, so theirs does nothing at all.
+            e.preventDefault();
+            e.stopPropagation();
+            const inField = target.isContentEditable || target.tagName === 'TEXTAREA';
+            runHistory(key, inBody ? 'body' : inField ? 'fields' : lastSurfaceRef.current);
+          }}
           onKeyDown={(e) => {
-            if (e.key === 'Escape' || (e.key === 'Enter' && e.ctrlKey)) {
+            const key = noteKey(e);
+            if (key === 'close') {
               e.preventDefault();
               e.stopPropagation();
               flushAndClose();
-            } else if (
-              e.ctrlKey &&
-              e.shiftKey &&
-              (e.key === '8' || e.key === '9' || e.code === 'Digit8' || e.code === 'Digit9') &&
-              canEdit
-            ) {
-              // Keep toggles note ↔ list with Ctrl+Shift+8 or Ctrl+Shift+9 and
-              // confirms it aloud ("Checkboxes shown" / "Checkboxes hidden").
+            } else if (key === 'list' && canEdit) {
               e.preventDefault();
               toggleListByKeys();
-            } else if ((e.ctrlKey || e.metaKey) && e.key === '\\' && canEdit && editor) {
-              // Keep's Ctrl+\: clear the formatting where the caret is.
+            } else if (key === 'clearFormatting' && canEdit && editor) {
               e.preventDefault();
               editor.chain().focus().unsetAllMarks().clearNodes().run();
-            } else if (
-              (e.altKey && e.key === 'F10') ||
-              ((e.ctrlKey || e.metaKey) && e.altKey && e.code === 'KeyT')
-            ) {
-              // Keep's Alt+F10 / Ctrl+Alt+T: to the note's toolbar.
+            } else if (key === 'toolbar') {
               e.preventDefault();
               toolbarRef.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus();
-            } else if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key)) {
-              const dir = e.key.toLowerCase() === 'y' || e.shiftKey ? 'redo' : 'undo';
-              const inBody = editor?.view.dom.contains(e.target as Node) === true;
-              // Typed inside the body: ProseMirror's keymap already has the
-              // keystroke — until its own history runs out, at which point the
-              // fields keep the shortcut alive instead of it going dead. Its
-              // handler runs before this one, so a keystroke it took is marked
-              // handled: asking `can().undo()` now would ask about the NEXT
-              // step, and the body's last undo would take a field step with it.
-              if (inBody && e.defaultPrevented) return;
-              if (inBody && (dir === 'undo' ? editor?.can().undo() : editor?.can().redo())) return;
-              // The title's native undo would fight this one, and the item
-              // fields turn the browser's off, so theirs does nothing at all.
+            } else if (key === 'save') {
               e.preventDefault();
-              e.stopPropagation();
-              runHistory(dir, inBody ? 'body' : 'fields');
+              autosave.flush();
             }
           }}
         >
           <NoteBackgroundArt background={note.background} />
-          {!isList && canEdit && !trashed && <PinTip note={note} />}
+          {tips.tip === 'pin-notes' && <TipBand tip={tips.tip} onGone={tips.lower} />}
 
           {/* Mobile top bar: back + pin / reminder / archive (Keep-app chrome). */}
           <div className="flex flex-none items-center px-1.5 pt-1.5 pb-0.5 md:hidden">
@@ -1485,7 +1648,7 @@ function EditorBody({
             {!trashed && (
               <div className="ml-auto flex items-center gap-2 pr-1">
                 <MobileAction
-                  svg={note.pinned ? pinFilledSvg : pinSvg}
+                  svg={pinGlyph(note.pinned, false)}
                   label={note.pinned ? t('notes:unpinNote') : t('notes:pinNote')}
                   active={note.pinned}
                   onClick={() => m.togglePin(note)}
@@ -1526,127 +1689,155 @@ function EditorBody({
             />
           )}
 
-          {/* Images, title and body scroll as one, so the note grows to show
-              the picture and reads on below it (Keep) instead of peering at it
-              through a fixed window. */}
-          <div ref={attachScroll} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-            <NoteImages
-              note={note}
-              editable={canEdit}
-              viewable
-              transcripts={extras ? { engineOn: meta?.media.transcription === true } : null}
-            />
-
-            {/* The pin hangs in the title row, so attachments above it keep
-                their own controls clear. */}
-            <div className="relative flex flex-none items-start">
-              <textarea
-                ref={titleRef}
-                defaultValue={note.title}
-                placeholder={t('titlePlaceholder')}
-                aria-label={t('titlePlaceholder')}
-                rows={1}
-                maxLength={999}
-                readOnly={!canEdit}
-                onChange={(e) => {
-                  autosave.markDirty('title', e.target.value);
-                  lastSurfaceRef.current = 'fields';
-                  history.record({ title: e.target.value, items: readFields().items }, 'title');
-                  e.target.style.height = 'auto';
-                  e.target.style.height = `${e.target.scrollHeight}px`;
-                }}
-                onBlur={() => autosave.flush()}
-                data-find-current={titleIsCurrent ? 'true' : undefined}
-                className={`block w-full resize-none bg-transparent px-4 pt-4 font-display text-[20px] text-on-surface leading-6 tracking-[0.125px] outline-none placeholder:font-medium placeholder:text-(--k-composer-hint) placeholder:tracking-normal max-md:pb-2 ${
-                  titleHits > 0
-                    ? titleIsCurrent
-                      ? 'find-field find-field-current'
-                      : 'find-field'
-                    : ''
-                }`}
+          {/* Everything between the bars scrolls as one, chips and previews
+              included, so the note grows to show a picture and reads on below
+              it (Keep) instead of peering at it through a fixed window. */}
+          <div ref={attachScroll} className="min-h-0 flex-1 overflow-y-auto">
+            <div className={`flex min-h-full flex-col ${hasPictures ? 'relative' : ''}`}>
+              <NoteImages
+                note={note}
+                editable={canEdit}
+                viewable
+                transcripts={extras ? { engineOn: meta?.media.transcription === true } : null}
               />
-              {!trashed && (
-                <div
-                  className={`absolute top-3 z-10 opacity-71 max-md:hidden ${compact ? 'right-[15px]' : 'right-5'}`}
-                >
-                  <IconButton
-                    svg={note.pinned ? pinFilledSvg : pinSvg}
-                    label={note.pinned ? t('notes:unpinNote') : t('notes:pinNote')}
-                    size={34}
-                    iconSize={24}
-                    bare
-                    className={cardButtonClass}
-                    onClick={() => m.togglePin(note)}
-                  />
-                </div>
-              )}
-            </div>
 
-            {/* biome-ignore lint/a11y/noStaticElementInteractions: tapping the empty area below the text focuses the body (mobile) */}
-            {/* biome-ignore lint/a11y/useKeyWithClickEvents: pointer affordance only — keyboard users are already inside the editor */}
-            <div
-              // Lists run edge to edge, as Keep's rows do; text keeps the 16px gutter.
-              className={`min-h-[42px] flex-1 pt-3 ${isList ? 'pb-0' : 'px-4 pb-1'}`}
-              onClickCapture={interceptNoteLink}
-              onClick={(e) => {
-                if (!isList && canEdit && e.target === e.currentTarget)
-                  editor?.commands.focus('end');
-              }}
-            >
-              {isList ? (
-                <>
-                  {/* A mixed note's text, above its checklist (DECISIONS #72). */}
-                  {listBody && (
-                    <div className="px-4 pb-2">
-                      <EditorContent editor={editor} className="note-editor" />
-                    </div>
-                  )}
-                  <ChecklistEditor
-                    note={note}
-                    readOnly={!canEdit}
-                    moveCheckedToBottom={settings?.moveCheckedToBottom ?? true}
-                    addItemsToBottom={settings?.addItemsToBottom ?? true}
-                    handleRef={checklistRef}
-                    find={find.open ? checklistFind : undefined}
-                    onStep={(items, groupKey) => {
-                      lastSurfaceRef.current = 'fields';
-                      history.record(
-                        { title: titleRef.current?.value ?? note.title, items },
-                        groupKey,
-                      );
-                    }}
-                    onFormatState={setItemFormat}
-                    onItemFocus={() => setFormatTarget('items')}
-                  />
-                </>
-              ) : (
-                <EditorContent editor={editor} className="note-editor" />
-              )}
-            </div>
-          </div>
+              {/* The pin hangs from the note's top-right corner and scrolls with
+                it: over the first picture where there is one (Keep), in the
+                title row otherwise, clear of a recording's player. */}
+              <div className={`flex flex-none items-start ${hasPictures ? '' : 'relative'}`}>
+                <TitleField
+                  handleRef={titleRef}
+                  defaultValue={note.title}
+                  // Offline Keep takes the hint away along with the typing.
+                  placeholder={offlineLocked ? '' : t('titlePlaceholder')}
+                  label={t('titlePlaceholder')}
+                  readOnly={!canEdit}
+                  links={links}
+                  onClick={explainTrash}
+                  onChange={(value) => {
+                    autosave.markDirty('title', value);
+                    limits.title(value.length);
+                    lastSurfaceRef.current = 'fields';
+                    history.record({ title: value, items: readFields().items }, 'title');
+                  }}
+                  onLeave={() => {
+                    if (isList && !listBody) checklistRef.current?.enter();
+                    else if (editor) focusBody(editor, 'start');
+                  }}
+                  onFocus={() => {
+                    setFormatTarget(null);
+                    setShowFormatBar(false);
+                    limits.text(false);
+                  }}
+                  onBlur={() => autosave.flush()}
+                  found={titleHits > 0 ? (titleIsCurrent ? 'current' : 'hit') : undefined}
+                  className="px-4 pt-4 font-display text-[20px] text-on-surface leading-6 tracking-[0.125px] placeholder:font-medium placeholder:text-(--k-composer-hint) max-md:pb-2"
+                />
+                {!trashed && (
+                  // Keep dims the pin a step further while the pointer is over the note.
+                  <div
+                    className={`absolute top-3 z-10 opacity-71 transition-opacity duration-[218ms] ease-in group-hover/editor:opacity-54 max-md:hidden ${compact ? 'right-[15px]' : 'right-5'}`}
+                  >
+                    {offlineLocked ? (
+                      <LockedIconButton
+                        svg={pinGlyph(note.pinned, hasPictures)}
+                        label={note.pinned ? t('notes:unpinNote') : t('notes:pinNote')}
+                        iconSize={24}
+                      />
+                    ) : (
+                      <IconButton
+                        svg={pinGlyph(note.pinned, hasPictures)}
+                        label={note.pinned ? t('notes:unpinNote') : t('notes:pinNote')}
+                        size={34}
+                        iconSize={24}
+                        bare
+                        className={cardButtonClass}
+                        onClick={() => m.togglePin(note)}
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
 
-          <NoteFileChips note={note} editable={canEdit && !trashed} />
-          <LinkPreviewChips note={note} />
-          <NoteBacklinks note={note} onOpen={openNote} />
-          <NoteLabelChips note={note} />
-          <LabelSuggestions note={note} text={`${note.title}\n${trimmed}`} />
-
-          {/* Keep's last row (REM-02, measured 2026-12-19): the reminder chip
-              at the left and "Edited" at the right, centred on one line, 5px
-              10px around a line at least 25px high. A phone shows "Edited"
-              elsewhere, so there the row only holds a chip. */}
-          <div
-            className={`flex min-h-[35px] items-center px-[10px] py-[5px] ${note.reminder ? '' : 'max-md:hidden'}`}
-          >
-            <NoteReminderChip note={note} />
-            <div className="ml-auto flex items-start gap-2 text-right max-md:hidden">
-              {extras && <BodyCounts words={words} chars={counted.length} lang={lang} />}
-              <span
-                className="mt-1.5 mr-1.5 cursor-default font-sans text-(--k-edited-text) text-xs leading-4 tracking-[0.3px]"
-                data-tooltip={formatCreatedTooltip(note.createdAt, lang)}
+              {/* biome-ignore lint/a11y/noStaticElementInteractions: tapping the empty area below the text focuses the body (mobile) */}
+              {/* biome-ignore lint/a11y/useKeyWithClickEvents: pointer affordance only — keyboard users are already inside the editor */}
+              <div
+                // Lists run edge to edge, as Keep's rows do; text keeps the 16px gutter.
+                className={`min-h-[42px] flex-1 pt-3 ${isList ? 'pb-0' : 'px-4 pb-1'}`}
+                onClickCapture={interceptNoteLink}
+                onClick={(e) => {
+                  explainTrash(e);
+                  if (!isList && canEdit && editor && e.target === e.currentTarget)
+                    focusBody(editor, 'end');
+                }}
               >
-                {t('edited', { time: formatEdited(note.updatedAt, lang) })}
-              </span>
+                {isList ? (
+                  <>
+                    {/* A mixed note's text, above its checklist (DECISIONS #72). */}
+                    {listBody && <div className="px-4 pb-2">{bodyField}</div>}
+                    <ChecklistEditor
+                      noteId={note.id}
+                      items={note.items}
+                      collapsed={note.completedCollapsed ?? false}
+                      onCollapse={(completedCollapsed) =>
+                        m.patchState.mutate({ id: note.id, patch: { completedCollapsed } })
+                      }
+                      readOnly={!canEdit}
+                      offlineLocked={offlineLocked}
+                      moveCheckedToBottom={settings?.moveCheckedToBottom ?? true}
+                      addItemsToBottom={settings?.addItemsToBottom ?? true}
+                      handleRef={checklistRef}
+                      find={find.open ? checklistFind : undefined}
+                      onStep={(items, groupKey) => {
+                        lastSurfaceRef.current = 'fields';
+                        history.record(
+                          { title: titleRef.current?.value ?? note.title, items },
+                          groupKey,
+                        );
+                      }}
+                      onFormatState={setItemFormat}
+                      onItemFocus={(inside) => setFormatTarget(inside ? 'items' : null)}
+                      announce={announce}
+                      limits={limits}
+                      labels={links.labels}
+                    />
+                  </>
+                ) : (
+                  bodyField
+                )}
+              </div>
+
+              {/* A phone shows "Edited" elsewhere, so there the row is only for
+                chips, or to say that the note is in the Trash. */}
+              <ChipRow className={hasChips || trashed ? '' : 'max-md:hidden'}>
+                <NoteReminderChip note={note} />
+                <NoteLabelChips note={note} />
+                <PeopleDiscs
+                  people={others}
+                  onOpen={trashed || offlineLocked ? undefined : () => setShowShare(true)}
+                />
+                <div
+                  className={`ml-auto flex items-start gap-2 text-right ${trashed ? '' : 'max-md:hidden'}`}
+                >
+                  {extras && <BodyCounts words={words} chars={counted.length} lang={lang} />}
+                  <span
+                    className="mt-1.5 mr-1.5 cursor-default font-sans text-(--k-edited-text) text-xs leading-4 tracking-[0.3px]"
+                    data-tooltip={formatCreatedTooltip(note.createdAt, lang)}
+                  >
+                    {(trashed || note.archived) &&
+                      `${t(trashed ? 'trash:noteInTrash' : 'trash:noteInArchive')}\u00a0\u00a0•\u00a0\u00a0`}
+                    {t('edited', { time: formatEdited(note.updatedAt, lang) })}
+                  </span>
+                </div>
+              </ChipRow>
+              <NoteFileChips note={note} editable={canEdit && !trashed} />
+              <OpenLinkPreviews
+                previews={previews}
+                announce={announce}
+                onRemove={canEdit && !trashed ? removePreviews : undefined}
+              />
+              <NoteBacklinks note={note} onOpen={openNote} />
+              <LabelSuggestions note={note} text={`${note.title}\n${trimmed}`} />
             </div>
           </div>
 
@@ -1667,7 +1858,7 @@ function EditorBody({
 
           <div
             ref={toolbarRef}
-            className={`relative my-1 flex flex-none items-center ${trashed ? 'px-2' : 'max-md:hidden'}`}
+            className={`relative flex flex-none items-center ${tightToolbar ? '' : 'my-1'} ${moreBelowShadow(moreBelow)} ${trashed ? '' : 'max-md:hidden'}`}
           >
             {/* Keep floats its bar over the note, lined up with its button. */}
             {showFormatBar &&
@@ -1684,26 +1875,74 @@ function EditorBody({
                 <FormatBar editor={editor} className={compact ? 'left-[3px]' : 'left-2'} />
               ))}
             {trashed ? (
+              offlineLocked ? (
+                <>
+                  <LockedIconButton
+                    svg={deleteForeverSvg}
+                    label={t('trash:deleteForever')}
+                    className={barGap}
+                  />
+                  <LockedIconButton
+                    svg={restoreSvg}
+                    label={t('trash:restore')}
+                    className={barGap}
+                  />
+                </>
+              ) : (
+                <>
+                  <IconButton
+                    svg={deleteForeverSvg}
+                    label={t('trash:deleteForever')}
+                    size={34}
+                    iconSize={18}
+                    bare
+                    className={`${cardButtonClass} ${barGap}`}
+                    onClick={() => setConfirmDelete(true)}
+                  />
+                  <IconButton
+                    svg={restoreSvg}
+                    label={t('trash:restore')}
+                    size={34}
+                    iconSize={18}
+                    bare
+                    className={`${cardButtonClass} ${barGap}`}
+                    onClick={() => m.restoreWithUndo(note)}
+                  />
+                </>
+              )
+            ) : offlineLocked ? (
               <>
-                <span className="pl-2 text-on-surface-variant text-sm">
-                  {t('trash:noteInTrash')}
-                </span>
-                <button
-                  type="button"
-                  className="ml-auto rounded px-4 py-2 font-medium text-primary text-sm hover:bg-(--surface-hover)"
-                  onClick={() => {
-                    m.restoreWithUndo(note);
-                  }}
-                >
-                  {t('trash:restore')}
-                </button>
-                <button
-                  type="button"
-                  className="rounded px-4 py-2 font-medium text-primary text-sm hover:bg-(--surface-hover)"
-                  onClick={() => setConfirmDelete(true)}
-                >
-                  {t('trash:deleteForever')}
-                </button>
+                {viewOnly && (
+                  <span className="pr-1 pl-2 text-on-surface-variant text-sm">
+                    {t('sharing:viewOnly')}
+                  </span>
+                )}
+                {/* Keep's offline bar: the same buttons, dimmed and inert, the
+                    image one renamed; no formatting, undo or redo. */}
+                <LockedPaletteButton className={barGap} />
+                <LockedIconButton
+                  svg={addAlertSvg}
+                  label={t('reminders:addReminder')}
+                  className={barGap}
+                />
+                <LockedIconButton
+                  svg={personAddSvg}
+                  label={t('sharing:collaborator')}
+                  className={barGap}
+                />
+                {canEditOnline && (
+                  <LockedIconButton
+                    svg={imageSvg}
+                    label={t('notes:imageUploadsUnavailable')}
+                    className={barGap}
+                  />
+                )}
+                <LockedIconButton
+                  svg={archiveSvg}
+                  label={note.archived ? t('notes:unarchiveNote') : t('notes:archiveNote')}
+                  className={barGap}
+                />
+                <LockedIconButton svg={moreSvg} label={t('notes:more')} className={barGap} />
               </>
             ) : (
               <>
@@ -1721,6 +1960,7 @@ function EditorBody({
                     iconSize={18}
                     bare
                     className={`${cardButtonClass} ${barGap} ${showFormatBar ? 'bg-(--k-hover-strong) opacity-87' : ''}`}
+                    disabled={formatTarget === null && !showFormatBar}
                     onClick={() => setShowFormatBar((v) => !v)}
                   />
                 )}
@@ -1823,7 +2063,7 @@ function EditorBody({
                       <Menu.Popup className={keepMenuPopupClass}>
                         <Menu.Item
                           className={keepMenuItemClass}
-                          onClick={() => setLabelPicker({ open: true, seed: '' })}
+                          onClick={() => setLabelPicker(true)}
                         >
                           {note.labelIds.length > 0
                             ? t('labels:changeLabels')
@@ -1868,11 +2108,7 @@ function EditorBody({
                             className={keepMenuItemClass}
                             onClick={() => {
                               if (isList) hideCheckboxes.request();
-                              else {
-                                m.convert.mutate({ id: note.id, to: 'list' });
-                                // What Keep says when a note becomes a list.
-                                announce(t('convertedToList'));
-                              }
+                              else convert({ to: 'list' });
                             }}
                           >
                             {isList ? t('hideCheckboxes') : t('showCheckboxes')}
@@ -1887,13 +2123,7 @@ function EditorBody({
                           </Menu.Item>
                         )}
                         {google.available && (
-                          <Menu.Item
-                            className={keepMenuItemClass}
-                            onClick={() => {
-                              autosave.flush();
-                              void copyToGoogleDocs(note.id);
-                            }}
-                          >
+                          <Menu.Item className={keepMenuItemClass} onClick={sendToGoogleDocs}>
                             {t('copyToGoogleDocs')}
                           </Menu.Item>
                         )}
@@ -2012,8 +2242,9 @@ function EditorBody({
             </button>
           </div>
 
-          {isList && canEdit && !trashed && <ListIndentTip rows={note.items.length} />}
-          {canEdit && !trashed && <UndoRedoTip armed={undoTipArmed} />}
+          {tips.tip && tips.tip !== 'pin-notes' && (
+            <TipBand key={tips.tip} tip={tips.tip} onGone={tips.lower} />
+          )}
           <div aria-live="polite" className="sr-only">
             {announcements.map((a) => (
               <p key={a.id}>{a.text}</p>
@@ -2147,7 +2378,7 @@ function EditorBody({
                 label={t('checkboxes')}
                 onClick={() => {
                   setSheet(null);
-                  m.convert.mutate({ id: note.id, to: 'list' });
+                  convert({ to: 'list' });
                 }}
               />
             )}
@@ -2203,7 +2434,7 @@ function EditorBody({
             onOpenChange={(o) => !o && setSheet(null)}
             label={note.labelIds.length > 0 ? t('labels:changeLabels') : t('labels:addLabel')}
           >
-            <NoteLabelPicker note={note} initialFilter="" />
+            <NoteLabelPicker note={note} onAdded={tipAboutHash} />
           </BottomSheet>
 
           <BottomSheet
@@ -2439,12 +2670,24 @@ function EditorBody({
               </Popover.Portal>
             </Popover.Root>
           )}
-          {labelPicker.open && (
+          {!trashed && !offlineLocked && (
+            <CaretHelp
+              editor={showBody ? editor : null}
+              list={checklistRef}
+              links={links}
+              canEdit={canEdit}
+              onLabel={putLabel}
+              onCreateLabel={createLabel}
+              onOpenNote={openNote}
+              announce={announce}
+            />
+          )}
+          {labelPicker && (
             <Popover.Root
               open
               onOpenChange={(o, details) => {
                 if (o) return;
-                setLabelPicker({ open: false, seed: '' });
+                setLabelPicker(false);
                 returnCaretOnCancel(editor, details.reason);
               }}
             >
@@ -2456,7 +2699,7 @@ function EditorBody({
               <Popover.Portal>
                 <Popover.Positioner className="z-50" sideOffset={2}>
                   <Popover.Popup className={labelPickerPopupClass}>
-                    <NoteLabelPicker note={note} initialFilter={labelPicker.seed} />
+                    <NoteLabelPicker note={note} onAdded={tipAboutHash} />
                   </Popover.Popup>
                 </Popover.Positioner>
               </Popover.Portal>

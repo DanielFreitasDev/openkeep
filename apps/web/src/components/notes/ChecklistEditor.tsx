@@ -1,16 +1,12 @@
-import {
-  draggable,
-  dropTargetForElements,
-  monitorForElements,
-} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
-import type { DragLocationHistory } from '@atlaskit/pragmatic-drag-and-drop/types';
-import type { FullNote, NoteItem, PatchItemInput } from '@openkeep/shared';
+import type { NoteItem, PatchItemInput, RichItem } from '@openkeep/shared';
 import {
   deleteItemRange,
   itemFields,
+  itemRunsText,
   joinItems,
   LIMITS,
-  positionBetween,
+  newId,
+  positionsBetween,
   richItemOf,
   splitItem,
 } from '@openkeep/shared';
@@ -26,74 +22,44 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import addSvg from '../../assets/icons/add.svg?raw';
-import checkedSvg from '../../assets/icons/check-box.svg?raw';
-import uncheckedSvg from '../../assets/icons/check-box-blank.svg?raw';
 import chevronSvg from '../../assets/icons/chevron-right-18.svg?raw';
-import closeSvg from '../../assets/icons/close.svg?raw';
-import dragSvg from '../../assets/icons/drag-handle.svg?raw';
 import { useExtras } from '../../hooks/use-extras.js';
+import type { LimitNotices } from '../../hooks/use-limit-notices.js';
 import { useReorderFlip } from '../../hooks/use-reorder-flip.js';
-import { clearDraftItems, saveNoteDraftItems } from '../../lib/drafts.js';
-import { liftedRowPreview } from '../../lib/drag-preview.js';
+import { useRowDrag } from '../../hooks/use-row-drag.js';
+import type { CardLinks } from '../../lib/card-html.js';
+import { saveNoteDraftItems } from '../../lib/drafts.js';
 import type { HistoryItem } from '../../lib/field-history.js';
+import { paintFieldLinks } from '../../lib/field-links.js';
 import { itemSelection, itemTextLength, setItemSelection } from '../../lib/item-dom.js';
 import { applyItemFormat, type ItemFormatState, itemFormatState } from '../../lib/item-format.js';
-import {
-  createItemApi,
-  deleteCheckedApi,
-  deleteItemApi,
-  patchItemApi,
-  uncheckAllApi,
-  updateCachedItems,
-} from '../../lib/items-api.js';
-import { dropSlot, moveToSlot } from '../../lib/reorder.js';
-import { useSnackbarStore } from '../../stores/snackbar.js';
+import { noteMutationKeys, writeNote } from '../../lib/note-mutation-defaults.js';
+import { withAt } from '../../lib/reorder.js';
 import { Icon } from '../Icon.js';
-import { IconButton } from '../IconButton.js';
-import type { ChecklistRow } from './checklist-logic.js';
+import { type ChecklistFind, ChecklistItem, type ItemActions } from './ChecklistItem.js';
+import type { ChecklistRow, RowPatch } from './checklist-logic.js';
 import {
-  applyCheck,
+  adoptedBy,
+  applyPatches,
   byPosition,
-  canIndent,
+  completedRows,
   displayGroups,
-  indentAfterDrop,
-  indentFromDragX,
-  moveWithinGroup,
+  indentUnder,
+  levelUnder,
   nextSelectedKey,
-  positionAfterRow,
-  positionAtIndex,
+  nudge,
+  patchesTo,
+  placeAfter,
+  positionsAfterRow,
+  rowBlock,
   selectableRows,
+  unindent,
 } from './checklist-logic.js';
-import { type ItemFormat, itemFormatFromKey, RichItemField } from './RichItemField.js';
-
-/**
- * How far right (negative: left) the pointer has travelled from the drag
- * handle it grabbed — the horizontal half of the drop gesture.
- */
-function dragTravelX(data: Record<string, unknown>, location: DragLocationHistory): number {
-  const originX = typeof data.originX === 'number' ? data.originX : location.initial.input.clientX;
-  return location.current.input.clientX - originX;
-}
-
-/**
- * The slot the pointer is over right now — an index into `group` with the
- * dragged row lifted out, or null when the gesture names no new slot (see
- * `dropSlot`), which leaves the preview showing the slot it already had.
- */
-function slotUnderPointer(
-  group: readonly ChecklistRow[],
-  dragKey: string,
-  location: DragLocationHistory,
-): number | null {
-  const target = location.current.dropTargets[0];
-  const overKey = target?.data.rowKey;
-  if (!target || typeof overKey !== 'string') return null;
-  const rect = (target.element as HTMLElement).getBoundingClientRect();
-  const clientY = location.current.input.clientY ?? rect.top + rect.height / 2;
-  return dropSlot(group, dragKey, overKey, clientY < rect.top + rect.height / 2);
-}
+import type { ItemFormat } from './RichItemField.js';
 
 export interface ChecklistHandle {
+  /** Sends the text still in its debounce, for a write that has to come after it. */
+  flush: () => void;
   uncheckAll: () => void;
   deleteChecked: () => void;
   hasChecked: () => boolean;
@@ -105,45 +71,56 @@ export interface ChecklistHandle {
   selectItem: (delta: 1 | -1) => void;
   /** `Shift+N` / `Shift+P`: move the selected item one slot. */
   moveItem: (delta: 1 | -1) => void;
-  /** New unchecked rows after the last one, as one undo step ("Grab image text"). */
-  appendItems: (texts: readonly string[]) => void;
+  /** New unchecked rows after the last one, as one undo step ("Grab image text"). False: they do not fit, and none came. */
+  appendItems: (texts: readonly string[]) => boolean;
   /** Keep's format bar on the item that holds (or last held) the caret. */
   format: (command: ItemFormat) => void;
   /** Whether a row has had the caret, i.e. whether the format bar has something to act on. */
   hasActiveItem: () => boolean;
-  /** The caret into the list: its last row, or a first one when it has none. */
+  /** The caret into the list: at the end of its last row, or in a first one when it has none. */
   startTyping: () => void;
+  /** The caret at the very start of the list, where Enter in the title takes it. */
+  enter: () => void;
+  /** The caret into one row. */
+  focusItem: (key: string, caret: number) => void;
+  /** The completed items but the one that has the caret, in their order. */
+  completed: () => ChecklistRow[];
+  /** The item that has the caret turns out to be a completed one: it takes its words and its place. */
+  takeCompleted: (key: string) => void;
 }
 
 export type { ItemFormatState } from '../../lib/item-format.js';
 
 /** Rows → the shape an undo step remembers (no server ids: see field-history). */
 function toHistoryItems(rows: readonly ChecklistRow[]): HistoryItem[] {
-  return rows.map((r) => ({
-    key: r.key,
-    text: r.text,
-    html: r.html,
-    checked: r.checked,
-    indent: r.indent,
-    position: r.position,
-  }));
+  return rows.map(({ id: _, ...item }) => item);
 }
 
-/**
- * Which rows the find bar hit, and which one is the current match. Item text
- * lives in a rich item field, so the row is highlighted as a whole — the words
- * themselves can only be marked up in the rich-text body.
- */
-export interface ChecklistFind {
-  hits: ReadonlySet<string>;
-  current: string | null;
-}
+const rowOf = (item: NoteItem | HistoryItem): ChecklistRow => ({
+  key: 'key' in item ? item.key : item.id,
+  id: 'key' in item ? null : item.id,
+  text: item.text,
+  html: item.html,
+  checked: item.checked,
+  indent: item.indent,
+  position: item.position,
+});
+
+const plainRuns = (text: string) => [{ text }];
 
 interface ChecklistEditorProps {
-  note: FullNote;
+  /** The note the rows are saved to; null while it is still being composed. */
+  noteId: string | null;
+  /** The note's rows, followed as they change; a draft's are read once. */
+  items: readonly (NoteItem | HistoryItem)[];
   readOnly: boolean;
+  /** Keep offline: read-only, with the boxes dimmed to 15% (MATRIX OFF-08). */
+  offlineLocked?: boolean;
   moveCheckedToBottom: boolean;
   addItemsToBottom: boolean;
+  /** The completed items are folded away; the card folds with the open note (Keep). */
+  collapsed: boolean;
+  onCollapse: (collapsed: boolean) => void;
   handleRef?: React.Ref<ChecklistHandle>;
   find?: ChecklistFind;
   /**
@@ -154,47 +131,48 @@ interface ChecklistEditorProps {
   /** The active item's formatting moved (caret, selection or a format command). */
   onFormatState?: (state: ItemFormatState | null) => void;
   /** A row took the caret: the format bar now acts on the items. */
-  onItemFocus?: () => void;
+  onItemFocus?: (inside: boolean) => void;
+  /** Says what a list command did, as Keep does, in the live region at hand. */
+  announce: (text: string) => void;
+  /** Hears when an item, or the list, takes nothing more. */
+  limits: Pick<LimitNotices, 'text' | 'items'>;
+  /** The note's labels: a `#label` in an item is coloured as a link, like an address. */
+  labels: CardLinks['labels'];
 }
 
 /**
- * The Keep checklist editor. Rows live in LOCAL state while the editor is
- * open (source of truth for typing); every change syncs to the item-level
- * endpoints, serialized per row so edits to a just-created row wait for its
- * server id. The ['notes'] cache is updated after each server ack.
+ * The Keep checklist editor, in an open note and in the composer. Rows live in
+ * LOCAL state while it is open (source of truth for typing); in a note, every
+ * change is an item-level write of the outbox (DECISIONS #80), which shows it
+ * on the board at once, sends the writes to one row in order, and keeps them
+ * through an outage and a reload.
  */
 export function ChecklistEditor({
-  note,
+  noteId,
+  items,
   readOnly,
+  offlineLocked = false,
   moveCheckedToBottom,
   addItemsToBottom,
+  collapsed,
+  onCollapse,
   handleRef,
   find,
   onStep,
   onFormatState,
   onItemFocus,
+  announce,
+  limits,
+  labels,
 }: ChecklistEditorProps) {
   const { t } = useTranslation('editor');
   const queryClient = useQueryClient();
-  const show = useSnackbarStore((s) => s.show);
   const extras = useExtras();
-  const noteId = note.id;
 
-  const [rows, setRows] = useState<ChecklistRow[]>(() =>
-    note.items.map((i) => ({
-      key: i.id,
-      id: i.id,
-      text: i.text,
-      html: i.html,
-      checked: i.checked,
-      indent: i.indent,
-      position: i.position,
-    })),
-  );
+  const [rows, setRows] = useState<ChecklistRow[]>(() => items.map(rowOf));
   const rowsRef = useRef(rows);
   rowsRef.current = rows;
 
-  const [collapsed, setCollapsed] = useState(false);
   /**
    * The "selected item" `n`/`p`/`Shift+N`/`Shift+P` operate on — a focus that
    * does NOT type: the row's own box holds it, not the text field inside it, so
@@ -203,25 +181,26 @@ export function ChecklistEditor({
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const selectedKeyRef = useRef(selectedKey);
   selectedKeyRef.current = selectedKey;
-  const creations = useRef(new Map<string, Promise<string | null>>());
   const textTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const inputRefs = useRef(new Map<string, HTMLDivElement>());
+  const addRef = useRef<HTMLButtonElement | null>(null);
   /** The row the format bar acts on, and its last selection (the bar takes focus). */
   const activeRef = useRef<{ key: string; start: number; end: number } | null>(null);
   const onFormatStateRef = useRef(onFormatState);
   onFormatStateRef.current = onFormatState;
+  const announceRef = useRef(announce);
+  announceRef.current = announce;
   const rowRefs = useRef(new Map<string, HTMLDivElement>());
-  const focusRequest = useRef<{ key: string; caret: number } | null>(null);
-  const listRef = useRef<HTMLDivElement | null>(null);
+  /** Where the caret goes once the rows are on screen ('add': the row that adds one). */
+  const focusRequest = useRef<{ key: string; caret: number } | 'add' | null>(null);
   /** Rows with a PATCH in flight — the remote merge must not revert them. */
   const pendingPatch = useRef(new Map<string, number>());
-  /** True after any local edit — gates the draft mirror below. */
+  /** Set by a local edit, cleared once the draft mirror below has it. */
   const dirtiedRef = useRef(false);
   /**
    * Set by a local op just before it changes the rows, and consumed by the
    * effect that reports the step. Reporting from an effect rather than from
-   * the op is what makes a step the rows React actually committed — several
-   * ops in one batch (Enter, which splits a row, is two) are one step, and a
+   * the op is what makes a step the rows React actually committed, and a
    * `setRows` nobody asked for (the remote merge, a restore, an id landing
    * from the server) leaves the marker unset and is not a step at all.
    */
@@ -236,6 +215,18 @@ export function ChecklistEditor({
     onStepRef.current?.(toHistoryItems(rows), step.key);
   }, [rows]);
 
+  /**
+   * A local edit: the rows it leaves, and the field it happened in (null: a
+   * structural change). The ref leads the commit, so the next op of the same
+   * event, or the sync timer, reads what this one wrote.
+   */
+  const commit = useCallback((next: ChecklistRow[], groupKey: string | null) => {
+    dirtiedRef.current = true;
+    pendingStepRef.current = { key: groupKey };
+    rowsRef.current = next;
+    setRows(next);
+  }, []);
+
   const beginPatch = useCallback((key: string) => {
     pendingPatch.current.set(key, (pendingPatch.current.get(key) ?? 0) + 1);
   }, []);
@@ -247,57 +238,66 @@ export function ChecklistEditor({
 
   // ---------------------------------------------------------------- sync
 
-  const withServerId = useCallback((key: string, fn: (id: string) => void) => {
-    const row = rowsRef.current.find((r) => r.key === key);
-    if (row?.id) {
-      fn(row.id);
-      return;
-    }
-    void creations.current.get(key)?.then((id) => {
-      if (id) fn(id);
-    });
-  }, []);
-
-  const cacheUpsert = useCallback(
-    (item: NoteItem) => {
-      updateCachedItems(queryClient, noteId, (items) => {
-        const idx = items.findIndex((i) => i.id === item.id);
-        if (idx === -1) return [...items, item];
-        const next = [...items];
-        next[idx] = item;
-        return next;
-      });
-    },
-    [queryClient, noteId],
-  );
-
-  const cacheRemove = useCallback(
-    (itemId: string) => {
-      updateCachedItems(queryClient, noteId, (items) => items.filter((i) => i.id !== itemId));
-    },
+  /**
+   * One write of this list, through the outbox: it is on the board at once,
+   * waits for the connection when there is none, and says so itself when the
+   * server refuses it. A draft has nowhere to write yet.
+   */
+  const send = useCallback(
+    <T,>(
+      mutationKey: readonly string[],
+      vars: (noteId: string) => unknown,
+    ): Promise<T | undefined> =>
+      noteId === null
+        ? Promise.resolve(undefined)
+        : writeNote<T>(queryClient, mutationKey, vars(noteId)).catch(() => undefined),
     [queryClient, noteId],
   );
 
   const patchServer = useCallback(
-    (key: string, patch: Parameters<typeof patchItemApi>[2]) => {
-      beginPatch(key);
-      withServerId(key, (id) => {
-        void patchItemApi(noteId, id, patch)
-          .then((result) => {
-            cacheUpsert(result.item);
-            for (const c of result.cascaded) cacheUpsert(c);
-          })
-          .catch(() => show({ message: t('common:saveFailed') }))
-          .finally(() => endPatch(key));
+    (key: string, patch: PatchItemInput, touched: readonly string[] = [key]) => {
+      for (const k of touched) beginPatch(k);
+      void send(noteMutationKeys.patchItem, (id) => ({ noteId: id, itemId: key, patch })).then(
+        () => {
+          for (const k of touched) endPatch(k);
+        },
+      );
+    },
+    [send, beginPatch, endPatch],
+  );
+
+  /** A new row's key is its id, on the server too; `id` is set once it is there. */
+  const createOnServer = useCallback(
+    ({ key, ...item }: HistoryItem) => {
+      void send<NoteItem>(noteMutationKeys.createItem, (id) => ({
+        noteId: id,
+        item: { id: key, ...item },
+      })).then((created) => {
+        if (!created) return;
+        setRows((prev) => prev.map((r) => (r.key === key ? { ...r, id: created.id } : r)));
       });
     },
-    [withServerId, noteId, cacheUpsert, beginPatch, endPatch, show, t],
+    [send],
+  );
+
+  const dropTextTimer = useCallback((key: string) => {
+    clearTimeout(textTimers.current.get(key));
+    textTimers.current.delete(key);
+  }, []);
+
+  const deleteOnServer = useCallback(
+    (key: string) => {
+      // A debounced text for a row that is going away would otherwise land
+      // as a PATCH on an id the DELETE has already taken.
+      dropTextTimer(key);
+      void send(noteMutationKeys.deleteItem, (id) => ({ noteId: id, itemId: key }));
+    },
+    [send, dropTextTimer],
   );
 
   const scheduleTextSync = useCallback(
     (key: string) => {
-      const existing = textTimers.current.get(key);
-      if (existing) clearTimeout(existing);
+      dropTextTimer(key);
       textTimers.current.set(
         key,
         setTimeout(() => {
@@ -307,217 +307,237 @@ export function ChecklistEditor({
         }, 400),
       );
     },
-    [patchServer],
+    [patchServer, dropTextTimer],
   );
 
-  // Flush pending text syncs on unmount/close.
-  useEffect(
-    () => () => {
-      for (const [key, timer] of textTimers.current) {
-        clearTimeout(timer);
-        const row = rowsRef.current.find((r) => r.key === key);
-        if (row) patchServer(key, { text: row.text, html: row.html });
-      }
-      textTimers.current.clear();
-    },
-    [patchServer],
-  );
+  const flushTexts = useCallback(() => {
+    for (const [key, timer] of textTimers.current) {
+      clearTimeout(timer);
+      const row = rowsRef.current.find((r) => r.key === key);
+      if (row) patchServer(key, { text: row.text, html: row.html });
+    }
+    textTimers.current.clear();
+  }, [patchServer]);
 
-  // Mirror local rows to the draft store after any local edit; the boot-time
-  // reconcile replays whatever never reached the server (see drafts.ts).
+  // Text still in its debounce goes out when the note closes, and when the page
+  // does: the outbox is what a reload keeps.
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flushTexts();
+    };
+    window.addEventListener('pagehide', flushTexts);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', flushTexts);
+      document.removeEventListener('visibilitychange', onVisibility);
+      flushTexts();
+    };
+  }, [flushTexts]);
+
+  // Mirror local rows to the draft store after any local edit: what a crash
+  // inside the debounce, or a write the server refused, leaves for the next
+  // boot. The outbox drops it once the list's writes have landed.
   useEffect(() => {
     if (!dirtiedRef.current || readOnly) return;
-    saveNoteDraftItems(
-      noteId,
-      rows.map((r) => ({
-        id: r.id,
-        key: r.key,
-        text: r.text,
-        html: r.html,
-        checked: r.checked,
-        indent: r.indent,
-        position: r.position,
-      })),
-    );
+    dirtiedRef.current = false;
+    if (noteId !== null) saveNoteDraftItems(noteId, rows);
   }, [rows, noteId, readOnly]);
-
-  // On close, drop the mirror only when nothing is left unsynced — otherwise
-  // it stays for the boot-time reconcile to deliver.
-  useEffect(
-    () => () => {
-      if (
-        dirtiedRef.current &&
-        navigator.onLine &&
-        rowsRef.current.every((r) => r.id !== null) &&
-        textTimers.current.size === 0 &&
-        pendingPatch.current.size === 0
-      ) {
-        clearDraftItems(noteId);
-      }
-    },
-    [noteId],
-  );
 
   // ---------------------------------------------------------------- ops
 
-  const addRow = useCallback(
-    (afterKey: string | null, seedText = '', indent: 0 | 1 = 0, caret = 0, seedHtml = '') => {
-      dirtiedRef.current = true;
-      pendingStepRef.current = { key: null };
-      const key = crypto.randomUUID();
-      const position = positionAfterRow(rowsRef.current, afterKey);
-      const row: ChecklistRow = {
-        key,
-        id: null,
-        text: seedText,
-        html: seedHtml,
-        checked: false,
-        indent,
-        position,
-      };
-      setRows((prev) => [...prev, row]);
-      focusRequest.current = { key, caret };
+  /** Sends some patches, in their order, and gives the rows they leave. */
+  const sendPatches = useCallback(
+    (from: ChecklistRow[], patches: readonly RowPatch[]): ChecklistRow[] =>
+      patches.reduce((now, patch) => {
+        const next = applyPatches(now, [patch]);
+        const { key, ...fields } = patch;
+        // Rows ticked along with this one are pending too until the answer is
+        // in, so the remote merge can't briefly revert them.
+        const touched = next.filter((r, i) => r !== now[i]).map((r) => r.key);
+        if (fields.text !== undefined) dropTextTimer(key);
+        patchServer(key, fields, touched);
+        return next;
+      }, from),
+    [patchServer, dropTextTimer],
+  );
 
-      const creation = createItemApi(noteId, {
-        text: seedText,
-        html: seedHtml,
-        checked: false,
-        indent,
-        position,
-      })
-        .then((item) => {
-          setRows((prev) => prev.map((r) => (r.key === key ? { ...r, id: item.id } : r)));
-          const current = rowsRef.current.find((r) => r.key === key);
-          cacheUpsert({
-            ...item,
-            text: current?.text ?? item.text,
-            html: current?.html ?? item.html,
-          });
-          return item.id;
-        })
-        .catch(() => {
-          // Keep the row local (id null): typing continues and the draft
-          // mirror recreates it at next boot; it just can't sync this session.
-          show({ message: t('common:saveFailed') });
-          return null;
-        });
-      creations.current.set(key, creation);
-      return key;
+  /** A structural edit made of patches; `said` is what a screen reader hears of it. */
+  const change = useCallback(
+    (patches: readonly RowPatch[], said: string) => {
+      if (patches.length === 0) return;
+      commit(sendPatches(rowsRef.current, patches), null);
+      announceRef.current(said);
     },
-    [noteId, cacheUpsert, show, t],
+    [commit, sendPatches],
+  );
+
+  const createRows = useCallback(
+    (added: readonly HistoryItem[]) => {
+      for (const item of added) createOnServer(item);
+      return added.map(rowOf);
+    },
+    [createOnServer],
+  );
+
+  const addRow = useCallback(
+    (afterKey: string | null) => {
+      if (rowsRef.current.length >= LIMITS.itemsPerNoteMax) return;
+      const [position] = positionsAfterRow(rowsRef.current, afterKey);
+      const key = newId();
+      const item = { key, text: '', html: '', checked: false, indent: 0 as const };
+      const added = createRows([{ ...item, position: position! }]);
+      commit([...rowsRef.current, ...added], null);
+      focusRequest.current = { key, caret: 0 };
+      announceRef.current(t('itemAdded'));
+    },
+    [commit, createRows, t],
   );
 
   const changeText = useCallback(
     (key: string, text: string, html: string, groupKey: string | null = `item:${key}`) => {
-      dirtiedRef.current = true;
-      pendingStepRef.current = { key: groupKey };
-      const next = rowsRef.current.map((r) => (r.key === key ? { ...r, text, html } : r));
-      // The ref leads the commit: a split's second op, or the sync timer,
-      // reads the row this op just wrote.
-      rowsRef.current = next;
-      setRows(next);
+      commit(
+        rowsRef.current.map((r) => (r.key === key ? { ...r, text, html } : r)),
+        groupKey,
+      );
       scheduleTextSync(key);
     },
-    [scheduleTextSync],
+    [commit, scheduleTextSync],
   );
 
-  const toggleCheck = useCallback(
-    (key: string, checked: boolean) => {
-      dirtiedRef.current = true;
-      pendingStepRef.current = { key: null };
-      // Cascaded rows (parent auto-check) are pending too until the ack lands,
-      // so the remote merge can't briefly revert them.
-      const next = applyCheck(rowsRef.current, key, checked).rows;
-      const affected = next
-        .filter((r) => rowsRef.current.find((p) => p.key === r.key)?.checked !== r.checked)
-        .map((r) => r.key);
-      for (const k of affected) beginPatch(k);
-      setRows(next);
-      withServerId(key, (id) => {
-        void patchItemApi(noteId, id, { checked })
-          .then((result) => {
-            cacheUpsert(result.item);
-            for (const c of result.cascaded) cacheUpsert(c);
-          })
-          .catch(() => show({ message: t('common:saveFailed') }))
-          .finally(() => {
-            for (const k of affected) endPatch(k);
-          });
-      });
+  /** The rows on screen beside this one: the open ones, or the completed ones. */
+  const groupOf = useCallback(
+    (key: string) => {
+      const groups = displayGroups(rowsRef.current, moveCheckedToBottom);
+      return groups.checked.some((r) => r.key === key) ? groups.checked : groups.unchecked;
     },
-    [withServerId, noteId, cacheUpsert, beginPatch, endPatch, show, t],
+    [moveCheckedToBottom],
   );
 
-  const setIndent = useCallback(
-    (key: string, indent: 0 | 1) => {
-      if (indent === 1 && !canIndent(rowsRef.current, key)) return;
-      dirtiedRef.current = true;
-      pendingStepRef.current = { key: null };
-      setRows((prev) => prev.map((r) => (r.key === key ? { ...r, indent } : r)));
-      patchServer(key, { indent });
-    },
-    [patchServer],
-  );
-
+  /** The × of a row: its sub-items go with it, and the caret to the row after it (Keep). */
   const removeRow = useCallback(
-    (key: string, focusPrev = false) => {
-      dirtiedRef.current = true;
-      pendingStepRef.current = { key: null };
-      const ordered = [...rowsRef.current].sort(byPosition);
-      const idx = ordered.findIndex((r) => r.key === key);
-      const prev = ordered[idx - 1];
-      const row = ordered[idx];
-      if (!row) return;
-      if (focusPrev && prev) {
-        focusRequest.current = { key: prev.key, caret: prev.text.length };
-      }
-      if (activeRef.current?.key === key) activeRef.current = null;
-      setRows((list) => list.filter((r) => r.key !== key));
-      const timer = textTimers.current.get(key);
-      if (timer) clearTimeout(timer);
-      textTimers.current.delete(key);
-      withServerId(key, (id) => {
-        void deleteItemApi(noteId, id)
-          .then(() => cacheRemove(id))
-          .catch(() => show({ message: t('common:saveFailed') }));
-      });
+    (key: string) => {
+      const gone = new Set(rowBlock(rowsRef.current, key).map((r) => r.key));
+      if (gone.size === 0) return;
+      const group = groupOf(key);
+      const at = group.findIndex((r) => r.key === key);
+      const next =
+        group.slice(at).find((r) => !gone.has(r.key)) ??
+        group.slice(0, at).findLast((r) => !gone.has(r.key));
+      focusRequest.current = next ? { key: next.key, caret: next.text.length } : 'add';
+      if (activeRef.current && gone.has(activeRef.current.key)) activeRef.current = null;
+      commit(
+        rowsRef.current.filter((r) => !gone.has(r.key)),
+        null,
+      );
+      for (const k of gone) deleteOnServer(k);
+      announceRef.current(t('itemDeleted'));
     },
-    [withServerId, noteId, cacheRemove, show, t],
+    [commit, deleteOnServer, groupOf, t],
   );
 
   /**
-   * Enter inside an item: both halves keep their marks, and Enter at the end
-   * of a heading starts a Normal item (Keep).
+   * Enter inside an item, and a paste of several lines: what is before the
+   * caret stays, each line that follows is a new row, and what is after the
+   * caret ends the last one. Both halves keep their marks, and Enter at the
+   * end of a heading starts a Normal item. Under a row with sub-items, the new
+   * ones are the first of them (Keep).
    */
-  const splitRow = useCallback(
-    (key: string, caret: number, end = caret) => {
-      const row = rowsRef.current.find((r) => r.key === key);
+  const breakRow = useCallback(
+    (key: string, start: number, end: number, lines: readonly string[] = ['', '']) => {
+      const before = rowsRef.current;
+      const row = before.find((r) => r.key === key);
       if (!row) return;
-      const rich = deleteItemRange(richItemOf(row), caret, end);
-      const [head, tail] = splitItem(rich, Math.min(caret, end)).map(itemFields) as [
-        { text: string; html: string },
-        { text: string; html: string },
-      ];
-      changeText(key, head.text, head.html, null);
-      addRow(key, tail.text, row.indent, 0, tail.html);
+      // A full list takes no more rows, and a paste as many of its lines as fit (Keep).
+      const fitting = lines.slice(0, Math.max(0, LIMITS.itemsPerNoteMax - before.length) + 1);
+      if (fitting.length === 1 && lines[0] === '') return;
+      const [head, tail] = splitItem(
+        deleteItemRange(richItemOf(row), start, end),
+        Math.min(start, end),
+      );
+      const last = fitting.length - 1;
+      let caret = 0;
+      const texts = fitting.map((line, i): RichItem => {
+        const before = i === 0 ? head.runs : [];
+        const after = i === last ? tail.runs : [];
+        const room = LIMITS.itemTextMax - itemRunsText([...before, ...after]).length;
+        const words = line.slice(0, Math.max(0, room));
+        caret = itemRunsText(before).length + words.length;
+        return {
+          block: i === 0 ? head.block : i === last ? tail.block : 'p',
+          runs: [...before, ...plainRuns(words), ...after],
+        };
+      });
+      const [kept, ...rest] = texts.map(itemFields);
+      const positions = positionsAfterRow(before, key, rest.length);
+      const indent = levelUnder(before, key);
+      const added = createRows(
+        rest.map((fields, i) => ({
+          key: newId(),
+          ...fields,
+          checked: row.checked,
+          indent,
+          position: positions[i]!,
+        })),
+      );
+      commit([...before.map((r) => (r.key === key ? { ...r, ...kept } : r)), ...added], null);
+      scheduleTextSync(key);
+      focusRequest.current = { key: added.at(-1)?.key ?? key, caret };
+      announceRef.current(t(lines.length > 2 || lines.join('') ? 'itemsPasted' : 'itemSplit'));
     },
-    [changeText, addRow],
+    [commit, createRows, scheduleTextSync, t],
   );
 
-  const mergeIntoPrevious = useCallback(
-    (key: string) => {
-      const ordered = [...rowsRef.current].sort(byPosition);
-      const idx = ordered.findIndex((r) => r.key === key);
-      const prev = ordered[idx - 1];
-      const row = ordered[idx];
-      if (!prev || !row) return;
-      const junction = prev.text.length;
-      const joined = itemFields(joinItems(richItemOf(prev), richItemOf(row)));
-      changeText(prev.key, joined.text, joined.html, null);
-      focusRequest.current = { key: prev.key, caret: junction };
-      removeRow(key);
+  /** A row goes away into another, which reads `fields` from then on and keeps its sub-items. */
+  const foldRow = useCallback(
+    (key: string, intoKey: string, fields: Pick<HistoryItem, 'text' | 'html'>, caret: number) => {
+      const moved = sendPatches(rowsRef.current, adoptedBy(rowsRef.current, key, intoKey));
+      commit(
+        moved
+          .filter((r) => r.key !== key)
+          .map((r) => (r.key === intoKey ? { ...r, ...fields } : r)),
+        null,
+      );
+      scheduleTextSync(intoKey);
+      deleteOnServer(key);
+      focusRequest.current = { key: intoKey, caret };
     },
-    [changeText, removeRow],
+    [commit, sendPatches, scheduleTextSync, deleteOnServer],
+  );
+
+  /** The first row on screen has nothing to join, and stays, even empty (Keep). */
+  const mergeUp = useCallback(
+    (key: string) => {
+      const group = groupOf(key);
+      const at = group.findIndex((r) => r.key === key);
+      const row = group[at];
+      const into = group[at - 1];
+      if (!row || !into || into.text.length + row.text.length > LIMITS.itemTextMax) return;
+      const joined = itemFields(joinItems(richItemOf(into), richItemOf(row)));
+      foldRow(key, into.key, joined, into.text.length);
+      announceRef.current(t('itemsMerged'));
+    },
+    [foldRow, groupOf, t],
+  );
+
+  const completedNow = useCallback(
+    () =>
+      rowsRef.current.filter((r) => r.checked && r.key !== activeRef.current?.key).sort(byPosition),
+    [],
+  );
+
+  /** Keep takes the completed item's words with a space after them, ready for more. */
+  const takeCompleted = useCallback(
+    (key: string) => {
+      const into = rowsRef.current.find((r) => r.key === activeRef.current?.key);
+      const taken = completedNow().find((r) => r.key === key);
+      if (!into || !taken) return;
+      const { runs } = richItemOf(taken);
+      const ends = taken.text.endsWith(' ') || taken.text.length >= LIMITS.itemTextMax;
+      const words = ends ? runs : [...runs, ...plainRuns(' ')];
+      const fields = itemFields({ block: richItemOf(into).block, runs: words });
+      foldRow(key, into.key, fields, fields.text.length);
+    },
+    [completedNow, foldRow],
   );
 
   // ------------------------------------------------------------- selection
@@ -536,50 +556,46 @@ export function ChecklistEditor({
     [selectableNow],
   );
 
+  /** A row moves inside the group it is displayed in, never across the completed divider. */
   const moveRow = useCallback(
     (key: string | null, delta: 1 | -1) => {
       if (readOnly || !key) return;
-      const rows = rowsRef.current;
-      const row = rows.find((r) => r.key === key);
-      if (!row) return;
-      // A row moves inside the group it is displayed in; `Shift+N` on the last
-      // unchecked row does not push it under the completed divider.
-      const groups = displayGroups(rows, moveCheckedToBottom);
-      const group = groups.checked.some((r) => r.key === key) ? groups.checked : groups.unchecked;
-      const patch = moveWithinGroup(rows, group, key, delta);
-      if (!patch) return;
-      dirtiedRef.current = true;
-      pendingStepRef.current = { key: null };
-      setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
-      patchServer(key, patch);
+      change(nudge(rowsRef.current, groupOf(key), key, delta), t('itemMoved'));
     },
-    [readOnly, moveCheckedToBottom, patchServer],
+    [readOnly, change, groupOf, t],
   );
   const moveItem = useCallback(
     (delta: 1 | -1) => moveRow(selectedKeyRef.current, delta),
     [moveRow],
   );
 
-  /** Keep's Ctrl+O / Ctrl+P: the caret to the next or previous item on screen. */
-  const focusRelative = useCallback(
+  const indentRow = useCallback(
     (key: string, delta: 1 | -1) => {
+      if (delta === 1) {
+        change(indentUnder(rowsRef.current, groupOf(key), key), t('itemIndented'));
+      } else change(unindent(rowsRef.current, key), t('itemUnindented'));
+    },
+    [change, groupOf, t],
+  );
+
+  /** The caret to the row above or below on screen: at its near end, or always at its end. */
+  const focusRelative = useCallback(
+    (key: string, delta: 1 | -1, nearEnd: boolean) => {
       const onScreen = selectableNow();
       const target = onScreen[onScreen.findIndex((r) => r.key === key) + delta];
       const el = target && inputRefs.current.get(target.key);
       if (!el) return;
       el.focus();
-      setItemSelection(el, itemTextLength(el));
+      setItemSelection(el, nearEnd && delta === 1 ? 0 : itemTextLength(el));
     },
     [selectableNow],
   );
 
-  /**
-   * Escape inside an item's text field: step out of the field onto the item
-   * itself. Without it the selection would be unreachable from where people
-   * actually are — the editor opens with a field focused, and every bare
-   * letter belongs to that field.
-   */
-  const selectRow = useCallback((key: string) => setSelectedKey(key), []);
+  /** The caret into a row, once it is on screen. */
+  const focusItem = useCallback((key: string, caret: number) => {
+    focusRequest.current = { key, caret };
+    setRows((prev) => [...prev]);
+  }, []);
 
   /** Enter on a selected row: hand the keystrokes back to its text field. */
   const editSelected = useCallback((key: string) => {
@@ -589,99 +605,26 @@ export function ChecklistEditor({
     setSelectedKey(null);
   }, []);
 
-  const deselect = useCallback((key: string) => {
-    setSelectedKey((current) => (current === key ? null : current));
-  }, []);
-
   /**
-   * Put the rows back the way an undo/redo step remembers them. Rows are
-   * matched by local key, so a row the step brings back is created afresh
-   * server-side under the key later steps already point at; everything else
-   * is the smallest patch that makes the row read like the snapshot.
+   * Put the rows back the way an undo/redo step remembers them. A row the
+   * step brings back is created again under the key later steps already point
+   * at; everything else is the smallest patch that makes the row read like the
+   * snapshot.
    */
   const restore = useCallback(
     (snapshot: readonly HistoryItem[]) => {
       dirtiedRef.current = true;
-      const current = rowsRef.current;
-      const byKey = new Map(current.map((r) => [r.key, r]));
+      const known = new Map(rowsRef.current.map((r) => [r.key, r]));
       const wanted = new Set(snapshot.map((s) => s.key));
-      const dropTimer = (key: string) => {
-        const timer = textTimers.current.get(key);
-        if (timer) clearTimeout(timer);
-        textTimers.current.delete(key);
-      };
-
-      for (const row of current) {
-        if (wanted.has(row.key)) continue;
-        // A debounced text for a row that is going away would otherwise land
-        // as a PATCH on an id the DELETE has already taken.
-        dropTimer(row.key);
-        withServerId(row.key, (id) => {
-          void deleteItemApi(noteId, id)
-            .then(() => cacheRemove(id))
-            .catch(() => show({ message: t('common:saveFailed') }));
-        });
-      }
-
-      setRows(
-        snapshot.map((s) => ({
-          key: s.key,
-          id: byKey.get(s.key)?.id ?? null,
-          text: s.text,
-          html: s.html,
-          checked: s.checked,
-          indent: s.indent,
-          position: s.position,
-        })),
-      );
-
-      for (const s of snapshot) {
-        const row = byKey.get(s.key);
-        if (!row) {
-          const creation = createItemApi(noteId, {
-            text: s.text,
-            html: s.html,
-            checked: s.checked,
-            indent: s.indent,
-            position: s.position,
-          })
-            .then((item) => {
-              setRows((prev) => prev.map((r) => (r.key === s.key ? { ...r, id: item.id } : r)));
-              const live = rowsRef.current.find((r) => r.key === s.key);
-              cacheUpsert({
-                ...item,
-                text: live?.text ?? item.text,
-                html: live?.html ?? item.html,
-              });
-              return item.id;
-            })
-            .catch(() => {
-              show({ message: t('common:saveFailed') });
-              return null;
-            });
-          creations.current.set(s.key, creation);
-          continue;
-        }
-        if (
-          row.text === s.text &&
-          row.html === s.html &&
-          row.checked === s.checked &&
-          row.indent === s.indent &&
-          row.position === s.position
-        ) {
-          continue;
-        }
-        dropTimer(s.key);
-        patchServer(s.key, {
-          text: s.text,
-          html: s.html,
-          checked: s.checked,
-          indent: s.indent,
-          position: s.position,
-        });
-      }
+      for (const key of known.keys()) if (!wanted.has(key)) deleteOnServer(key);
+      const missing = snapshot.filter((s) => !known.has(s.key));
+      const back = new Map(createRows(missing).map((r) => [r.key, r]));
+      const rows = snapshot.map((s) => known.get(s.key) ?? back.get(s.key)!);
+      const next = sendPatches(rows, patchesTo(rows, snapshot));
+      rowsRef.current = next;
+      setRows(next);
     },
-    [noteId, withServerId, patchServer, cacheUpsert, cacheRemove, show, t],
+    [sendPatches, createRows, deleteOnServer],
   );
 
   // -------------------------------------------------------------- format
@@ -714,10 +657,12 @@ export function ChecklistEditor({
       const selection = el ? itemSelection(el) : null;
       if (selection) activeRef.current = { key, ...selection };
       else if (activeRef.current?.key !== key) activeRef.current = { key, start: 0, end: 0 };
-      onItemFocus?.();
+      onItemFocus?.(true);
+      const row = rowsRef.current.find((r) => r.key === key);
+      limits.text((row?.text.length ?? 0) >= LIMITS.itemTextMax);
       reportFormat();
     },
-    [reportFormat, onItemFocus],
+    [reportFormat, onItemFocus, limits],
   );
 
   /**
@@ -731,7 +676,7 @@ export function ChecklistEditor({
       if (readOnly) return;
       const active = activeRef.current;
       const row = active && rowsRef.current.find((r) => r.key === active.key);
-      if (!active || !row || row.checked) return;
+      if (!active || !row) return;
       const el = inputRefs.current.get(row.key);
       const live = el && document.activeElement === el ? itemSelection(el) : null;
       const start = live?.start ?? active.start;
@@ -763,91 +708,154 @@ export function ChecklistEditor({
   useImperativeHandle(
     handleRef,
     () => ({
+      flush: flushTexts,
       hasChecked: () => rowsRef.current.some((r) => r.checked),
       snapshot: () => toHistoryItems(rowsRef.current),
       restore,
       selectItem,
       moveItem,
+      focusItem,
+      completed: completedNow,
+      takeCompleted,
       appendItems: (texts) => {
-        if (texts.length === 0) return;
-        const current = toHistoryItems(rowsRef.current);
-        let after = [...rowsRef.current].sort(byPosition).at(-1)?.position ?? null;
-        const added = texts.map((text): HistoryItem => {
-          const position = positionBetween(after, null);
-          after = position;
-          return {
-            key: crypto.randomUUID(),
-            text: text.slice(0, LIMITS.itemTextMax),
+        if (
+          rowsRef.current.length + texts.length > LIMITS.itemsPerNoteMax ||
+          texts.some((text) => text.length > LIMITS.itemTextMax)
+        )
+          return false;
+        const last = [...rowsRef.current].sort(byPosition).at(-1)?.position ?? null;
+        const positions = positionsBetween(last, null, texts.length);
+        const added = createRows(
+          texts.map((text, i) => ({
+            key: newId(),
+            text,
             html: '',
             checked: false,
             indent: 0,
-            position,
-          };
-        });
-        // Restore already knows how to create the rows it is missing; marking
-        // the change first is what makes it one step for undo.
-        pendingStepRef.current = { key: null };
-        restore([...current, ...added]);
+            position: positions[i]!,
+          })),
+        );
+        commit([...rowsRef.current, ...added], null);
+        return true;
       },
       format: (command) => formatActive(command),
       hasActiveItem: () => activeRef.current !== null,
       startTyping: () => {
         if (readOnly) return;
         const last = [...rowsRef.current].sort(byPosition).at(-1);
-        if (!last) addRow(null);
-        else {
-          focusRequest.current = { key: last.key, caret: last.text.length };
-          setRows((prev) => [...prev]);
-        }
+        if (last) focusItem(last.key, last.text.length);
+        else addRow(null);
+      },
+      enter: () => {
+        if (readOnly) return;
+        const first = selectableNow()[0];
+        if (first) focusItem(first.key, 0);
+        else addRow(null);
       },
       uncheckAll: () => {
-        dirtiedRef.current = true;
-        pendingStepRef.current = { key: null };
-        setRows((prev) => prev.map((r) => ({ ...r, checked: false })));
-        void uncheckAllApi(noteId).then((res) =>
-          updateCachedItems(queryClient, noteId, () => res.items),
+        commit(
+          rowsRef.current.map((r) => ({ ...r, checked: false })),
+          null,
         );
+        void send(noteMutationKeys.uncheckAll, (id) => id);
+        announceRef.current(t('allItemsUnchecked'));
       },
       deleteChecked: () => {
-        dirtiedRef.current = true;
-        pendingStepRef.current = { key: null };
-        setRows((prev) => prev.filter((r) => !r.checked));
-        void deleteCheckedApi(noteId).then((res) =>
-          updateCachedItems(queryClient, noteId, () => res.items),
+        commit(
+          rowsRef.current.filter((r) => !r.checked),
+          null,
         );
+        void send(noteMutationKeys.deleteChecked, (id) => id);
+        announceRef.current(t('checkedItemsDeleted'));
       },
     }),
-    [noteId, queryClient, restore, selectItem, moveItem, formatActive, readOnly, addRow],
+    [
+      send,
+      flushTexts,
+      restore,
+      selectItem,
+      moveItem,
+      focusItem,
+      completedNow,
+      takeCompleted,
+      formatActive,
+      readOnly,
+      addRow,
+      createRows,
+      commit,
+      selectableNow,
+      t,
+    ],
   );
+
+  const listRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => paintFieldLinks(listRef.current!, labels), [labels]);
 
   // ---------------------------------------------------------------- dnd
 
-  const [dragKey, setDragKey] = useState<string | null>(null);
+  const groups = useMemo(
+    () => displayGroups(rows, moveCheckedToBottom),
+    [rows, moveCheckedToBottom],
+  );
+  const completed = useMemo(
+    () => (moveCheckedToBottom ? completedRows(rows) : []),
+    [rows, moveCheckedToBottom],
+  );
+
+  /** The rows that stay put while one is dragged: its sub-items go with it, out of sight. */
+  const othersOf = (key: string) => {
+    const lifted = new Set(rowBlock(rows, key).map((r) => r.key));
+    return groups.unchecked.filter((r) => !lifted.has(r.key));
+  };
+
+  const { drag, boxProps, handleProps } = useRowDrag({
+    rowRefs,
+    othersOf,
+    canIndent: (key) => groups.unchecked.findIndex((r) => r.key === key) > 0,
+    onDrop: (dropped) => {
+      const { key } = dropped;
+      const row = rows.find((r) => r.key === key);
+      if (dropped.mode === 'indent') {
+        if (row && row.indent !== dropped.indent) indentRow(key, dropped.indent === 1 ? 1 : -1);
+        return;
+      }
+      const above = othersOf(key)[dropped.slot - 1]?.key ?? null;
+      const was = groups.unchecked[groups.unchecked.findIndex((r) => r.key === key) - 1]?.key;
+      if (above !== (was ?? null)) change(placeAfter(rows, key, above), t('itemMoved'));
+    },
+  });
+  const dragKey = drag?.key ?? null;
+
   /**
-   * Indent the current drag would apply on release. A 24px threshold is
-   * invisible without it — the row shifts under the pointer so the gesture
-   * announces itself before the drop.
+   * The rows on screen and, mid-drag, the gap the lifted one is over. That one
+   * is out of the flow (`data-lifted`), so its place among the others is only
+   * where it would go back to.
    */
-  const [dragIndent, setDragIndent] = useState<0 | 1 | null>(null);
-  /**
-   * Slot the current drag would land in. The list renders in that order while
-   * the drag lasts — Keep's gesture is a live one: the row travels with the
-   * pointer and the rest of the list opens the gap it is heading for, so the
-   * drop only confirms what is already on screen.
-   */
-  const [dropIndex, setDropIndex] = useState<number | null>(null);
-  const dropIndexRef = useRef(dropIndex);
-  dropIndexRef.current = dropIndex;
+  const shown = useMemo((): (ChecklistRow | null)[] => {
+    const lifted = drag?.mode === 'order' ? groups.unchecked.find((r) => r.key === drag.key) : null;
+    if (!lifted || drag?.mode !== 'order') return groups.unchecked;
+    const under = new Set(rowBlock(rows, lifted.key).map((r) => r.key));
+    const others = groups.unchecked.filter((r) => !under.has(r.key));
+    return withAt<ChecklistRow | null>(withAt(others, drag.slot, lifted), drag.slot + 1, null);
+  }, [rows, groups.unchecked, drag]);
+  const settled = useMemo(
+    () => shown.filter((r): r is ChecklistRow => r !== null && r.key !== dragKey),
+    [shown, dragKey],
+  );
+  useReorderFlip(rowRefs, settled, drag?.mode === 'order' ? drag.slot : null);
 
   // ------------------------------------------------------------ remote merge
   // Collaborator edits land in the ['notes'] cache (WS deltas); fold them into
   // the open editor's rows, field-level LWW: anything locally dirty (pending
-  // text debounce, in-flight PATCH, focused input, active drag) wins.
+  // text debounce, in-flight PATCH, focused input, active drag) wins. A draft
+  // has no other side.
   useEffect(() => {
+    if (noteId === null) return;
+    const remote = items.map(rowOf);
     setRows((prev) => {
-      const byId = new Map(prev.filter((r) => r.id).map((r) => [r.id as string, r]));
+      const byId = new Map(prev.filter((r) => r.id).map((r) => [r.id, r]));
       const localKeys = new Set(prev.map((r) => r.key));
-      const remoteIds = new Set(note.items.map((i) => i.id));
+      const remoteIds = new Set(remote.map((r) => r.id));
       let changed = false;
 
       let next = prev;
@@ -857,20 +865,10 @@ export function ChecklistEditor({
       }
 
       const additions: ChecklistRow[] = [];
-      for (const item of note.items) {
+      for (const item of remote) {
         const row = byId.get(item.id);
         if (!row) {
-          if (!localKeys.has(item.id)) {
-            additions.push({
-              key: item.id,
-              id: item.id,
-              text: item.text,
-              html: item.html,
-              checked: item.checked,
-              indent: item.indent,
-              position: item.position,
-            });
-          }
+          if (!localKeys.has(item.key)) additions.push(item);
           continue;
         }
         if (pendingPatch.current.has(row.key) || textTimers.current.has(row.key)) continue;
@@ -899,63 +897,18 @@ export function ChecklistEditor({
       }
       return changed ? next : prev;
     });
-  }, [note.items, dragKey]);
-  useEffect(() => {
-    const el = listRef.current;
-    if (!el || readOnly) return;
-    return monitorForElements({
-      canMonitor: ({ source }) => source.data.noteId === noteId,
-      onDrag: ({ source, location }) => {
-        const key = source.data.rowKey as string;
-        const row = rowsRef.current.find((r) => r.key === key);
-        if (!row) return;
-        const next = indentFromDragX(dragTravelX(source.data, location), row.indent);
-        setDragIndent((prev) => (prev === next ? prev : next));
-        const group = displayGroups(rowsRef.current, moveCheckedToBottom).unchecked;
-        const slot = slotUnderPointer(group, key, location);
-        if (slot !== null) setDropIndex((prev) => (prev === slot ? prev : slot));
-      },
-      onDrop: ({ source, location }) => {
-        const key = source.data.rowKey as string;
-        const group = displayGroups(rowsRef.current, moveCheckedToBottom).unchecked;
-        // Released over no row at all (past the end of the list, over the "add
-        // item" row): the gap the preview is holding open is the answer.
-        const slot = slotUnderPointer(group, key, location) ?? dropIndexRef.current;
-        setDragKey(null);
-        setDragIndent(null);
-        setDropIndex(null);
-        const row = rowsRef.current.find((r) => r.key === key);
-        if (!row) return;
-        const patch: PatchItemInput = {};
-
-        // Vertical half: the slot the preview has been showing all along.
-        const from = group.findIndex((r) => r.key === key);
-        if (slot !== null && slot !== from) {
-          patch.position = positionAtIndex(group, key, slot);
-        }
-
-        // Horizontal half, judged against where the row LANDS (see the helper).
-        const nextIndent = indentAfterDrop(
-          rowsRef.current,
-          key,
-          patch.position,
-          dragTravelX(source.data, location),
-        );
-        if (nextIndent !== row.indent) patch.indent = nextIndent;
-
-        if (patch.position === undefined && patch.indent === undefined) return;
-        pendingStepRef.current = { key: null };
-        setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
-        patchServer(key, patch);
-      },
-    });
-  }, [noteId, readOnly, patchServer, moveCheckedToBottom]);
+  }, [noteId, items, dragKey]);
 
   // ---------------------------------------------------------------- focus
 
   useLayoutEffect(() => {
     const req = focusRequest.current;
     if (!req) return;
+    if (req === 'add') {
+      focusRequest.current = null;
+      addRef.current?.focus();
+      return;
+    }
     const el = inputRefs.current.get(req.key);
     if (el) {
       focusRequest.current = null;
@@ -977,34 +930,73 @@ export function ChecklistEditor({
     if (selectedKey !== null && !rows.some((r) => r.key === selectedKey)) setSelectedKey(null);
   }, [rows, selectedKey]);
 
-  const groups = useMemo(
-    () => displayGroups(rows, moveCheckedToBottom),
-    [rows, moveCheckedToBottom],
-  );
   const checkedCount = rows.filter((r) => r.checked).length;
-
-  // The order on screen: the committed one, except mid-drag, where the dragged
-  // row already sits in the slot it is heading for.
-  const displayed = useMemo(
-    () =>
-      dragKey !== null && dropIndex !== null
-        ? moveToSlot(groups.unchecked, dragKey, dropIndex)
-        : groups.unchecked,
-    [groups.unchecked, dragKey, dropIndex],
+  const full = rows.length >= LIMITS.itemsPerNoteMax;
+  const ticked = checkedCount > 0;
+  useEffect(() => {
+    if (!readOnly) limits.items(rows.length, ticked);
+  }, [limits, readOnly, rows.length, ticked]);
+  // A list that goes away (its checkboxes hidden) is not full any more.
+  useEffect(
+    () => () => {
+      limits.items(0, false);
+      limits.text(false);
+    },
+    [limits],
   );
-  useReorderFlip(rowRefs, displayed, dragKey !== null);
+
+  const actions: ItemActions = {
+    onText: (key, text, html) => {
+      changeText(key, text, html);
+      limits.text(text.length >= LIMITS.itemTextMax);
+    },
+    onFormat: (key, command) => {
+      trackSelection(key);
+      formatActive(command);
+    },
+    onActivate: trackSelection,
+    onCheck: (key, checked) => {
+      change([{ key, checked }], t('itemToggled'));
+      onItemFocus?.(false);
+    },
+    onIndent: indentRow,
+    onRemove: removeRow,
+    onBreak: breakRow,
+    onMergeUp: mergeUp,
+    onLeave: (key, delta) => focusRelative(key, delta, true),
+    onFocusRelative: (key, delta) => focusRelative(key, delta, false),
+    onMove: moveRow,
+    onEdit: editSelected,
+    onDeselect: (key) => setSelectedKey((current) => (current === key ? null : current)),
+  };
+  const rowProps = {
+    readOnly,
+    offlineLocked,
+    inputRefs,
+    rowRefs,
+    extras,
+    /**
+     * Escape inside an item's text field: step out of the field onto the item
+     * itself. Without it the selection would be unreachable from where people
+     * actually are — the editor opens with a field focused, and every bare
+     * letter belongs to that field.
+     */
+    onSelect: setSelectedKey,
+    find,
+    actions,
+  };
 
   const addPlaceholder = (
     // Keep's "+ Item da lista" row: 38px, the glyph under the checkboxes and
     // the hint in Google Sans 15, the whole row at 71%.
     <button
+      ref={addRef}
       type="button"
       aria-label={t('addListItem')}
-      className="relative flex h-[38px] w-full flex-none items-start p-[5px] text-left text-on-surface opacity-(--note-fade)"
+      className="-outline-offset-2 relative flex h-[38px] w-full flex-none items-start rounded-[4px] p-[5px] text-left text-on-surface opacity-(--note-fade) outline-(--k-focus-frame) hover:opacity-87 focus-visible:opacity-87 focus-visible:outline-2"
       onClick={() => {
-        const ordered = [...rowsRef.current].sort(byPosition);
-        const afterKey = addItemsToBottom ? (ordered.at(-1)?.key ?? null) : null;
-        addRow(afterKey);
+        const last = [...rowsRef.current].sort(byPosition).at(-1);
+        addRow(addItemsToBottom ? (last?.key ?? null) : null);
       }}
     >
       <span className="absolute top-[10px] left-6 flex h-[18px] w-[18px] text-(--k-glyph)">
@@ -1018,39 +1010,29 @@ export function ChecklistEditor({
 
   return (
     <div ref={listRef} className="flex flex-col">
-      {!readOnly && !addItemsToBottom && addPlaceholder}
-      {displayed.map((row) => (
-        <Row
-          key={row.key}
-          row={row}
-          noteId={noteId}
-          readOnly={readOnly}
-          dragging={dragKey === row.key}
-          indent={dragKey === row.key && dragIndent !== null ? dragIndent : row.indent}
-          onDragStart={() => setDragKey(row.key)}
-          inputRefs={inputRefs}
-          rowRefs={rowRefs}
-          selected={selectedKey === row.key}
-          find={find}
-          onText={changeText}
-          onFormat={(key, command) => {
-            trackSelection(key);
-            formatActive(command);
-          }}
-          onActivate={trackSelection}
-          onCheck={toggleCheck}
-          onIndent={setIndent}
-          onRemove={removeRow}
-          onSplit={splitRow}
-          onMergePrev={mergeIntoPrevious}
-          onFocusRelative={focusRelative}
-          onMoveRow={moveRow}
-          onEdit={editSelected}
-          onSelect={extras ? selectRow : undefined}
-          onDeselect={deselect}
-        />
-      ))}
-      {!readOnly && addItemsToBottom && addPlaceholder}
+      {!readOnly && !full && !addItemsToBottom && addPlaceholder}
+      <div {...boxProps} className="relative flex flex-col">
+        {shown.map((row) =>
+          row === null ? (
+            <div
+              key="gap"
+              aria-hidden
+              className="flex-none bg-(--k-row-gap)"
+              style={{ height: drag?.mode === 'order' ? drag.height : 0 }}
+            />
+          ) : (
+            <ChecklistItem
+              key={row.key}
+              {...rowProps}
+              row={row}
+              indent={drag?.mode === 'indent' && drag.key === row.key ? drag.indent : row.indent}
+              handleProps={readOnly ? undefined : handleProps(row.key)}
+              selected={selectedKey === row.key}
+            />
+          ),
+        )}
+      </div>
+      {!readOnly && !full && addItemsToBottom && addPlaceholder}
 
       {checkedCount > 0 && moveCheckedToBottom && (
         <div>
@@ -1060,14 +1042,14 @@ export function ChecklistEditor({
           <div className="h-6">
             <button
               type="button"
-              className="ml-[15px] flex h-[18px] items-center font-display text-(--k-list-done-text) text-[15px]"
+              className="-outline-offset-2 group/done ml-[15px] flex h-[18px] items-center rounded-[4px] font-display text-(--k-list-done-text) text-[15px] outline-(--k-focus-frame) hover:text-on-surface focus-visible:outline-2"
               aria-expanded={!collapsed}
-              onClick={() => setCollapsed((c) => !c)}
+              onClick={() => onCollapse(!collapsed)}
             >
               <Icon
                 svg={chevronSvg}
                 size={18}
-                className={`mr-[10px] text-(--k-glyph) opacity-54 transition-transform ${collapsed ? '' : 'rotate-90'}`}
+                className={`mr-[10px] text-(--k-glyph) opacity-54 group-hover/done:opacity-87 ${collapsed ? '-rotate-90' : 'rotate-90'}`}
               />
               {t('completedItems', { count: checkedCount })}
             </button>
@@ -1075,288 +1057,17 @@ export function ChecklistEditor({
           {/* A find hit down here beats the collapse: hiding the match the
               counter is pointing at would read as a broken search. */}
           {(!collapsed || groups.checked.some((r) => r.id !== null && find?.hits.has(r.id))) &&
-            groups.checked.map((row) => (
-              <Row
-                key={row.key}
+            completed.map(({ row, ghost }) => (
+              <ChecklistItem
+                key={ghost ? `over:${row.key}` : row.key}
+                {...rowProps}
                 row={row}
-                noteId={noteId}
-                readOnly={readOnly}
-                dragging={false}
                 indent={row.indent}
-                onDragStart={() => {}}
-                inputRefs={inputRefs}
-                rowRefs={rowRefs}
-                selected={selectedKey === row.key}
-                find={find}
-                onText={changeText}
-                onFormat={(key, command) => {
-                  trackSelection(key);
-                  formatActive(command);
-                }}
-                onActivate={trackSelection}
-                onCheck={toggleCheck}
-                onIndent={setIndent}
-                onRemove={removeRow}
-                onSplit={splitRow}
-                onMergePrev={mergeIntoPrevious}
-                onFocusRelative={focusRelative}
-                onMoveRow={moveRow}
-                onEdit={editSelected}
-                onSelect={extras ? selectRow : undefined}
-                onDeselect={deselect}
+                ghost={ghost}
+                selected={!ghost && selectedKey === row.key}
               />
             ))}
         </div>
-      )}
-    </div>
-  );
-}
-
-interface RowProps {
-  row: ChecklistRow;
-  noteId: string;
-  readOnly: boolean;
-  dragging: boolean;
-  /** `row.indent`, except mid-drag, where it previews the pending level. */
-  indent: 0 | 1;
-  onDragStart: () => void;
-  inputRefs: React.RefObject<Map<string, HTMLDivElement>>;
-  rowRefs: React.RefObject<Map<string, HTMLDivElement>>;
-  /** Holds the non-typing item focus (`n`/`p`). */
-  selected: boolean;
-  find?: ChecklistFind;
-  onText: (key: string, text: string, html: string) => void;
-  /** A formatting shortcut inside the item. */
-  onFormat: (key: string, command: ItemFormat) => void;
-  /** The caret or the selection is in this item now. */
-  onActivate: (key: string) => void;
-  onCheck: (key: string, checked: boolean) => void;
-  onIndent: (key: string, indent: 0 | 1) => void;
-  onRemove: (key: string, focusPrev?: boolean) => void;
-  /** Enter: split at the caret; a selection is taken out first. */
-  onSplit: (key: string, caret: number, end?: number) => void;
-  onMergePrev: (key: string) => void;
-  /** Keep's Ctrl+O / Ctrl+P. */
-  onFocusRelative: (key: string, delta: 1 | -1) => void;
-  /** Keep's Ctrl+Shift+O / Ctrl+Shift+P. */
-  onMoveRow: (key: string, delta: 1 | -1) => void;
-  onEdit: (key: string) => void;
-  /** Escape steps out of the field onto the item; absent, Escape closes the note. */
-  onSelect?: (key: string) => void;
-  onDeselect: (key: string) => void;
-}
-
-function Row({
-  row,
-  noteId,
-  readOnly,
-  dragging,
-  indent,
-  onDragStart,
-  inputRefs,
-  rowRefs,
-  selected,
-  find,
-  onText,
-  onFormat,
-  onActivate,
-  onCheck,
-  onIndent,
-  onRemove,
-  onSplit,
-  onMergePrev,
-  onFocusRelative,
-  onMoveRow,
-  onEdit,
-  onSelect,
-  onDeselect,
-}: RowProps) {
-  const { t } = useTranslation('editor');
-  const rootRef = useRef<HTMLDivElement | null>(null);
-  const handleRef = useRef<HTMLButtonElement | null>(null);
-  const textRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const el = rootRef.current;
-    const handle = handleRef.current;
-    if (!el || readOnly || row.checked) return;
-    const cleanups = [
-      dropTargetForElements({
-        element: el,
-        getData: () => ({ rowKey: row.key, noteId }),
-      }),
-    ];
-    if (handle) {
-      cleanups.push(
-        draggable({
-          element: el,
-          dragHandle: handle,
-          getInitialData: () => {
-            // The grab point for the indent gesture is the HANDLE, not the
-            // pointer: `dragstart` can fire a few pixels into the movement (and
-            // in automation, at the destination), while the handle's box is
-            // exactly where the row still sits.
-            const rect = handle.getBoundingClientRect();
-            return { rowKey: row.key, noteId, originX: rect.left + rect.width / 2 };
-          },
-          onGenerateDragPreview: ({ nativeSetDragImage, location }) =>
-            liftedRowPreview({ nativeSetDragImage, element: el, input: location.current.input }),
-          onDragStart,
-        }),
-      );
-    }
-    return () => {
-      for (const c of cleanups) c();
-    };
-  }, [row.key, row.checked, noteId, readOnly, onDragStart]);
-
-  const hit = row.id !== null && find?.hits.has(row.id) === true;
-  const currentHit = hit && find?.current === row.id;
-  return (
-    /* biome-ignore lint/a11y/noStaticElementInteractions: the row is where the n/p selection parks — a focus destination, not a control (its checkbox, text and delete button are the controls) */
-    <div
-      ref={(el) => {
-        rootRef.current = el;
-        if (el) rowRefs.current.set(row.key, el);
-        else rowRefs.current.delete(row.key);
-      }}
-      data-find-current={currentHit ? 'true' : undefined}
-      data-indent={indent}
-      data-selected={selected ? 'true' : undefined}
-      // Reachable by script, never by Tab: Tab belongs to the fields inside.
-      tabIndex={-1}
-      onKeyDown={(e) => {
-        // Only while the row itself holds the focus; once the text field has it,
-        // every key is text again.
-        if (e.target !== e.currentTarget) return;
-        // Enter goes back into the field; Escape is left alone, so it reaches
-        // the modal and closes the note — one step further out, as expected.
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          onEdit(row.key);
-        }
-      }}
-      onBlur={(e) => {
-        if (e.target === e.currentTarget) onDeselect(row.key);
-      }}
-      // The ring follows the selection, not the DOM focus — a row is only ever
-      // focused because it was selected, and it must not look picked while the
-      // caret is in the field inside it.
-      // Keep's row: 36px between two 1px rules that show while the caret is
-      // in it; drag handle, box, text and delete at fixed offsets.
-      className={`group/row relative flex min-h-[38px] flex-none items-start border-transparent border-y outline-offset-1 outline-(--primary) focus-within:border-(--k-list-row-focus) motion-safe:transition-[margin-left] motion-safe:duration-100 ${
-        selected ? 'outline-2' : ''
-      } ${indent === 1 ? 'ml-7' : ''} ${dragging ? 'opacity-0' : ''} ${row.checked ? 'opacity-(--note-fade)' : ''} ${
-        hit ? (currentHit ? 'find-field find-field-current' : 'find-field') : ''
-      }`}
-    >
-      {!readOnly && !row.checked && (
-        <button
-          ref={handleRef}
-          type="button"
-          aria-label={t('dragItem')}
-          className="absolute top-[3px] left-0 flex h-6 w-6 cursor-move text-(--k-glyph) opacity-54"
-          tabIndex={-1}
-        >
-          <Icon svg={dragSvg} size={24} />
-        </button>
-      )}
-      {/* biome-ignore lint/a11y/useSemanticElements: a native checkbox cannot carry the Material box glyph */}
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={row.checked}
-        disabled={readOnly}
-        aria-label={row.text || t('listItemPlaceholder')}
-        onClick={() => onCheck(row.key, !row.checked)}
-        // A 24x24 target (WCAG 2.5.8) with Keep's 18px box drawn in its middle,
-        // where it always sat: 7px down, 24px in.
-        className="absolute top-[4px] left-[21px] flex h-6 w-6 p-[3px] text-(--k-glyph) opacity-54 hover:opacity-87 disabled:cursor-default disabled:hover:opacity-54"
-      >
-        <Icon svg={row.checked ? checkedSvg : uncheckedSvg} size={18} />
-      </button>
-      <RichItemField
-        text={row.text}
-        html={row.html}
-        readOnly={readOnly}
-        checked={row.checked}
-        label={t('listItemName')}
-        fieldRef={(el) => {
-          textRef.current = el;
-          if (el) inputRefs.current.set(row.key, el);
-          else inputRefs.current.delete(row.key);
-        }}
-        className={`mt-[5px] mr-[45px] mb-[5px] ml-[53px] block min-h-[26px] min-w-0 flex-1 bg-transparent pt-0 pb-[2px] font-text text-[14.6667px] text-on-surface leading-6 outline-none ${
-          row.checked ? 'line-through' : ''
-        }`}
-        onChange={(text, html) => onText(row.key, text, html)}
-        onEnter={(start, end) => onSplit(row.key, start, end)}
-        onSelect={() => onActivate(row.key)}
-        onFocus={() => onActivate(row.key)}
-        onKeyDown={(e) => {
-          // Keep's list keys work while typing: Ctrl+O / Ctrl+P go to the next
-          // or previous item, and with Shift move this one the same way — O
-          // to the next position (down), P to the previous one, as Keep's help
-          // reads ("next/previous") and as Keep does.
-          const letter = e.key.toLowerCase();
-          if ((e.ctrlKey || e.metaKey) && !e.altKey && (letter === 'o' || letter === 'p')) {
-            e.preventDefault();
-            e.stopPropagation();
-            if (e.shiftKey) {
-              if (!readOnly) onMoveRow(row.key, letter === 'o' ? 1 : -1);
-            } else onFocusRelative(row.key, letter === 'o' ? 1 : -1);
-            return;
-          }
-          if (readOnly || row.checked) return;
-          const el = e.currentTarget;
-          const command = itemFormatFromKey(e);
-          if (command) {
-            // The item's own formatting, not the browser's nor the body's.
-            e.preventDefault();
-            e.stopPropagation();
-            onFormat(row.key, command);
-            return;
-          }
-          if (e.key === 'Escape') {
-            // Keep closes the note from an item like from anywhere else; the
-            // non-typing item selection (n/p, Shift+N/P) is an OpenKeep extra.
-            if (!onSelect) return;
-            // Step out of the field onto the item — the note stays open, and
-            // the next Escape (from the item) closes it as usual.
-            e.preventDefault();
-            e.stopPropagation();
-            onSelect(row.key);
-          } else if (e.key === 'Backspace') {
-            const selection = itemSelection(el);
-            if (selection?.start !== 0 || selection.end !== 0) return;
-            e.preventDefault();
-            if (row.text === '') onRemove(row.key, true);
-            else onMergePrev(row.key);
-          } else if (
-            (e.key === ']' && (e.ctrlKey || e.metaKey)) ||
-            (e.key === 'Tab' && !e.shiftKey)
-          ) {
-            e.preventDefault();
-            onIndent(row.key, 1);
-          } else if (
-            (e.key === '[' && (e.ctrlKey || e.metaKey)) ||
-            (e.key === 'Tab' && e.shiftKey)
-          ) {
-            e.preventDefault();
-            onIndent(row.key, 0);
-          }
-        }}
-      />
-      {!readOnly && (
-        <IconButton
-          svg={closeSvg}
-          label={t('deleteItem')}
-          size={26}
-          iconSize={18}
-          bare
-          className="absolute top-1 right-3 inline-flex items-center justify-center rounded-full text-(--k-glyph) opacity-0 outline-none hover:bg-(--k-hover-strong) focus-visible:bg-(--k-hover-strong) focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"
-          onClick={() => onRemove(row.key)}
-        />
       )}
     </div>
   );

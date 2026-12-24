@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   createHistory,
   type FieldHistory,
@@ -18,7 +18,7 @@ import {
  * edit that arrived between two steps lands on the opposite stack instead of
  * being quietly dropped.
  */
-export function useFieldHistory(baseline: () => FieldSnapshot, resetKey: string) {
+export function useFieldHistory(baseline: () => FieldSnapshot) {
   const baselineRef = useRef(baseline);
   baselineRef.current = baseline;
   // Lazy ref init, React's documented pattern — and the baseline has to be
@@ -42,18 +42,21 @@ export function useFieldHistory(baseline: () => FieldSnapshot, resetKey: string)
     );
   }, [ensure]);
 
-  // Converting the note (text ⇄ list) rewrites its content on the server;
-  // steps recorded against the shape it had can no longer be applied to it.
-  const mountedRef = useRef(false);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the key is the trigger — a conversion, not a value the effect reads
-  useEffect(() => {
-    if (!mountedRef.current) {
-      mountedRef.current = true;
-      return;
-    }
-    ref.current = createHistory(baselineRef.current());
-    sync();
-  }, [resetKey, sync]);
+  /**
+   * The note has just become a list, or a text. Done here, it is a step like
+   * any other, from the note as it was `before`; done on another device it is
+   * not, and what was recorded against the shape the note had is of no use.
+   */
+  const converted = useCallback(
+    (before: FieldSnapshot | null) => {
+      const now = baselineRef.current();
+      ref.current = before
+        ? recordStep({ ...ensure(), present: before, group: null }, now, null, Date.now())
+        : createHistory(now);
+      sync();
+    },
+    [ensure, sync],
+  );
 
   const record = useCallback(
     (next: FieldSnapshot, groupKey: string | null) => {
@@ -74,5 +77,26 @@ export function useFieldHistory(baseline: () => FieldSnapshot, resetKey: string)
     [ensure, sync],
   );
 
-  return { record, walk, canUndo: depth.undo > 0, canRedo: depth.redo > 0 };
+  /** Something was typed in the text: what had been undone is not to be redone (Keep has one history). */
+  const typedInBody = useCallback(() => {
+    if (!ref.current?.future.length) return;
+    ref.current = { ...ref.current, future: [] };
+    sync();
+  }, [sync]);
+
+  /** The step `walk` would take next. */
+  const next = useCallback(
+    (dir: 'undo' | 'redo') => (dir === 'undo' ? ensure().past : ensure().future).at(-1),
+    [ensure],
+  );
+
+  return {
+    record,
+    converted,
+    typedInBody,
+    walk,
+    next,
+    canUndo: depth.undo > 0,
+    canRedo: depth.redo > 0,
+  };
 }

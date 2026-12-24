@@ -8,11 +8,21 @@ import {
   redoComposer,
   undoComposer,
 } from './composer-history.js';
+import type { HistoryItem } from './field-history.js';
+
+const row = (key: string, text: string): HistoryItem => ({
+  key,
+  text,
+  html: '',
+  checked: false,
+  indent: 0,
+  position: key,
+});
 
 const list = (texts: string[]): ComposerSnapshot => ({
   mode: 'list',
   mixed: false,
-  rows: texts.map((text, i) => ({ key: `k${i}`, text, html: '' })),
+  rows: texts.map((text, i) => row(`k${i}`, text)),
   bodyHtml: '',
 });
 
@@ -43,14 +53,16 @@ describe('composer history (COMP-03)', () => {
     expect(undoComposer(h, h.present)?.present).toEqual(list(['mil']));
   });
 
-  it('a formatting change is a step (the html differs)', () => {
-    const plain = list(['x']);
-    const bold: ComposerSnapshot = {
-      ...plain,
-      rows: [{ key: 'k0', text: 'x', html: '<p><strong>x</strong></p>' }],
-    };
-    const h = recordComposerStep(createComposerHistory(plain), bold, null, 0);
-    expect(h.past).toEqual([plain]);
+  it.each<[string, Partial<HistoryItem>]>([
+    ['a format', { html: '<p><strong>x</strong></p>' }],
+    ['a tick', { checked: true }],
+    ['an indentation', { indent: 1 }],
+    ['a move', { position: 'k9' }],
+  ])('%s is a step', (_, change) => {
+    const before = list(['x']);
+    const after = { ...before, rows: [{ ...row('k0', 'x'), ...change }] };
+    const h = recordComposerStep(createComposerHistory(before), after, null, 0);
+    expect(h.past).toEqual([before]);
   });
 
   it('nothing to undo or redo returns null, and new typing drops the redo stack', () => {

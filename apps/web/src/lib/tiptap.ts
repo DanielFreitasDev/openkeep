@@ -17,77 +17,21 @@ import {
   textblockTypeInputRule,
 } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
+import { BodyLimit } from './body-limit.js';
+import { BodyLinks } from './body-links.js';
 import { FindInNote } from './find-in-note.js';
-
-/**
- * Keep's `#` quick-labeling, minus the one place it collided with markdown.
- *
- * `#` used to be swallowed everywhere, which meant `# ` never reached the
- * heading input rule. Now the character types normally at the start of an
- * empty block — the only place a markdown heading can begin — and an input
- * rule reclaims the gesture the moment the next character proves it was a
- * label after all (`#s…` opens the picker seeded with `s`). Anywhere else in
- * the text, `#` still opens the picker straight away, exactly as before.
- */
-const QuickLabel = Extension.create<{ onQuickLabel?: (seed: string) => void }>({
-  name: 'quickLabel',
-
-  addOptions() {
-    return { onQuickLabel: undefined };
-  },
-
-  addInputRules() {
-    return [
-      new InputRule({
-        // `#` or `##` immediately followed by a non-space, non-`#` character.
-        // Disjoint from the heading rule, which needs whitespace; longer runs
-        // are left alone so `###…` can still become a deeper heading.
-        find: /^(#{1,2})([^\s#])$/,
-        handler: ({ range, match, chain }) => {
-          chain().deleteRange(range).run();
-          this.options.onQuickLabel?.(match[2] ?? '');
-        },
-      }),
-    ];
-  },
-
-  addProseMirrorPlugins() {
-    const { onQuickLabel } = this.options;
-    return [
-      new Plugin({
-        props: {
-          handleKeyDown: (view, event) => {
-            if (event.key !== '#' || event.ctrlKey || event.metaKey) return false;
-            const { $from, empty } = view.state.selection;
-            // Heading syntax can only be building up while the block holds
-            // nothing but the hashes typed so far — that covers every level
-            // up to `######` and still hands `#` to the picker mid-text.
-            const typedSoFar = $from.parent.textBetween(0, $from.parentOffset);
-            const buildingHeading =
-              empty &&
-              $from.parentOffset === $from.parent.content.size &&
-              /^#{0,5}$/.test(typedSoFar);
-            if (buildingHeading) return false;
-            event.preventDefault();
-            onQuickLabel?.('');
-            return true;
-          },
-        },
-      }),
-    ];
-  },
-});
+import { RoomBelow } from './room-below.js';
 
 /**
  * `[[` — linking one note to another (Obsidian's gesture, not Keep's: Keep
  * treats every note as an isolated post-it).
  *
- * An input rule rather than a keydown handler, unlike `#`: the second bracket
- * is what makes the gesture, so there is nothing to decide on the first one —
- * a lone `[` is still the start of an ordinary markdown link. Input rules do
- * not run inside code, which is exactly right here too: `[[` in a code block
- * is code. The two characters are eaten and the picker takes over, so what
- * lands in the note is the link, never the brackets.
+ * An input rule rather than a keydown handler: the second bracket is what
+ * makes the gesture, so there is nothing to decide on the first one — a lone
+ * `[` is still the start of an ordinary markdown link. Input rules do not run
+ * inside code, which is exactly right here too: `[[` in a code block is code.
+ * The two characters are eaten and the picker takes over, so what lands in the
+ * note is the link, never the brackets.
  */
 const NoteLinkGesture = Extension.create<{ onNoteLink?: () => void }>({
   name: 'noteLinkGesture',
@@ -211,21 +155,15 @@ const MarkdownGestures = Extension.create({
  * Which extensions may run input rules — a whitelist, because the only way to
  * take StarterKit's looser mark rules out of the chain is to leave their
  * extensions off this list (a rule that matches first wins, so adding stricter
- * rules alongside them would change nothing).
+ * rules alongside them would change nothing). All of them are OpenKeep extras:
+ * Keep has no markdown as you type.
  */
-/**
- * The input rules Keep itself has: only `#label` quick-labeling. Markdown as
- * you type, `[[` note links and the mark gestures are OpenKeep extras.
- */
-export const KEEP_INPUT_RULES = ['quickLabel'];
-
 export const NOTE_INPUT_RULES = [
   'heading',
   'blockquote',
   'bulletList',
   'orderedList',
   'horizontalRule',
-  'quickLabel',
   'noteLinkGesture',
   'markdownGestures',
 ];
@@ -302,24 +240,30 @@ const RectangularTables = Extension.create({
  * expresses (NOTE_HTML_TAGS on the server sanitizer, DECISIONS #26). Shared so
  * the composer and the editor modal stay identical.
  *
- * `onQuickLabel` receives the seed the user already typed, so the label picker
- * opens filtered; `onNoteLink` opens the note picker for the `[[` gesture.
+ * `onNoteLink` opens the note picker for the `[[` gesture.
  */
 export function noteExtensions(
   placeholder: string,
-  onQuickLabel?: (seed: string) => void,
   onNoteLink?: () => void,
-  /** OpenKeep extras: pasting markdown as rich text (Keep pastes it as plain text). */
-  { markdownPaste = true }: { markdownPaste?: boolean } = {},
+  {
+    markdownPaste = true,
+    onFull,
+  }: {
+    /** OpenKeep extras: pasting markdown as rich text (Keep pastes it as plain text). */
+    markdownPaste?: boolean;
+    /** Whether the text has reached the most a note takes. */
+    onFull?: (full: boolean) => void;
+  } = {},
 ) {
   return [
     StarterKit.configure({
       heading: { levels: [1, 2, 3, 4, 5, 6] },
+      trailingNode: false,
       link: {
-        // Typed URLs stay plain text: that is what feeds the link-preview
-        // chips, and autolinking would rewrite a URL mid-typing.
+        // A typed address stays plain text, and `BodyLinks` shows it as a link.
         autolink: false,
-        openOnClick: true,
+        // A click in the words only places the caret (`CaretHelp` opens the link).
+        openOnClick: false,
         protocols: ['mailto'],
         HTMLAttributes: { target: '_blank', rel: 'noopener noreferrer nofollow' },
       },
@@ -335,10 +279,12 @@ export function noteExtensions(
     SimpleTableHeader,
     RectangularTables,
     Placeholder.configure({ placeholder }),
-    QuickLabel.configure({ onQuickLabel }),
     NoteLinkGesture.configure({ onNoteLink }),
     MarkdownGestures,
     ...(markdownPaste ? [MarkdownPaste] : []),
+    RoomBelow,
+    BodyLinks,
+    BodyLimit.configure({ onFull }),
     // Idle until the editor's find bar hands it a query (the composer never
     // does), and decoration-only either way.
     FindInNote,

@@ -153,6 +153,7 @@ export function ReminderChip({
       <ConfirmDialog
         open={asking}
         onOpenChange={setAsking}
+        title={t('deleteTaskTitle')}
         text={t('deleteTaskText')}
         confirmLabel={t('common:delete')}
         onConfirm={onDelete}

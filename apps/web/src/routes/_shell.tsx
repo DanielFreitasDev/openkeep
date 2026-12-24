@@ -36,7 +36,7 @@ import { useRevealExpiry } from '../hooks/use-protection.js';
 import { usePushRegistration } from '../hooks/use-push.js';
 import { useRealtime } from '../hooks/use-realtime.js';
 import { useReminderToasts } from '../hooks/use-reminder-toasts.js';
-import { useRetireDarkPromo } from '../hooks/use-tip.js';
+import { useRetireDarkPromo, useRetirePinTip } from '../hooks/use-tip.js';
 import { useUnsavedGuard } from '../hooks/use-unsaved-guard.js';
 import { setPhoneLayer, setReflow } from '../lib/layout.js';
 import { activateAccount, resolveSession } from '../lib/local-account.js';
@@ -104,6 +104,7 @@ function ShellLayout() {
   useRealtime();
   const darkTheme = useUiStore((s) => isDarkEffective(s.theme));
   useRetireDarkPromo(darkTheme);
+  useRetirePinTip();
   useReminderToasts();
   usePushRegistration();
   useAppKeys();

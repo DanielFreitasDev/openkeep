@@ -1,5 +1,11 @@
 import type { ItemBlock, ItemMark } from '@openkeep/shared';
-import { renderItemHtml, richItemOf, runsToInlineHtml } from '@openkeep/shared';
+import {
+  deleteItemRange,
+  LIMITS,
+  renderItemHtml,
+  richItemOf,
+  runsToInlineHtml,
+} from '@openkeep/shared';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { itemSelection, readItemRuns, setItemSelection } from '../../lib/item-dom.js';
 
@@ -39,18 +45,19 @@ interface RichItemFieldProps {
   text: string;
   html: string;
   readOnly: boolean;
-  /** Ticked rows are struck through and not typed into (Keep). */
-  checked: boolean;
+  /** There to be read only, and told as out of reach (a completed item's parent). */
+  disabled?: boolean;
   label: string;
   className: string;
   fieldRef: (el: HTMLDivElement | null) => void;
   /** The field's new content, both forms (`html` is `''` when plain). */
   onChange: (text: string, html: string) => void;
   /**
-   * Enter, from the keyboard or a soft keyboard: split at the caret. A
-   * selection is replaced by the split, as in any editor (ProseMirror, Keep).
+   * Enter, from the keyboard or a soft keyboard, or a paste of several
+   * `lines`: the item breaks at the caret. A selection is replaced by the
+   * break, as in any editor (ProseMirror, Keep).
    */
-  onEnter: (start: number, end: number) => void;
+  onBreak: (start: number, end: number, lines?: readonly string[]) => void;
   onKeyDown?: (e: React.KeyboardEvent<HTMLDivElement>) => void;
   /** The caret or the selection moved inside the field (for the format bar). */
   onSelect?: () => void;
@@ -68,12 +75,12 @@ export function RichItemField({
   text,
   html,
   readOnly,
-  checked,
+  disabled = false,
   label,
   className,
   fieldRef,
   onChange,
-  onEnter,
+  onBreak,
   onKeyDown,
   onSelect,
   onFocus,
@@ -84,8 +91,8 @@ export function RichItemField({
   const block = rich.block;
   const blockRef = useRef(block);
   blockRef.current = block;
-  const onEnterRef = useRef(onEnter);
-  onEnterRef.current = onEnter;
+  const onBreakRef = useRef(onBreak);
+  onBreakRef.current = onBreak;
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
@@ -120,7 +127,7 @@ export function RichItemField({
         if (readOnly) return;
         const length = el.textContent?.length ?? 0;
         const selection = itemSelection(el) ?? { start: length, end: length };
-        onEnterRef.current(selection.start, selection.end);
+        onBreakRef.current(selection.start, selection.end);
       } else if (e.inputType.startsWith('format') || e.inputType.startsWith('history')) {
         e.preventDefault();
       }
@@ -129,7 +136,7 @@ export function RichItemField({
     return () => el.removeEventListener('beforeinput', onBeforeInput);
   }, [readOnly]);
 
-  const editable = !readOnly && !checked;
+  const editable = !readOnly && !disabled;
   return (
     // biome-ignore lint/a11y/useSemanticElements: a rich text field; no native element holds formatted text
     <div
@@ -138,28 +145,42 @@ export function RichItemField({
         fieldRef(el);
       }}
       role="textbox"
-      tabIndex={0}
+      tabIndex={disabled ? -1 : 0}
       aria-label={label}
       aria-multiline="false"
-      aria-readonly={editable ? undefined : true}
+      aria-readonly={readOnly || undefined}
+      aria-disabled={disabled || undefined}
       contentEditable={editable}
       suppressContentEditableWarning
       spellCheck
       data-block={block}
-      data-checked={checked || undefined}
       className={`list-item-text ${className}`}
       onInput={(e) => {
-        const runs = readItemRuns(e.currentTarget);
+        const el = e.currentTarget;
+        let runs = readItemRuns(el);
+        const typed = runs.reduce((n, r) => n + r.text.length, 0);
+        const over = typed - LIMITS.itemTextMax;
+        if (over > 0) {
+          // A full item takes nothing more, and a paste as far as it fits (Keep).
+          const caret = itemSelection(el)?.start ?? typed;
+          const from = Math.max(0, caret - over);
+          runs = deleteItemRange({ block: blockRef.current, runs }, from, from + over).runs;
+          el.innerHTML = runsToInlineHtml(runs);
+          setItemSelection(el, from, from);
+        }
         const nextText = runs.map((r) => r.text).join('');
         onChangeRef.current(nextText, renderItemHtml({ block: blockRef.current, runs }));
       }}
       onPaste={(e) => {
         // Pasted text arrives as text: an item holds its own formatting, not
-        // the styles of the page it was copied from.
+        // the styles of the page it was copied from. Each of its lines is an
+        // item (Keep).
         e.preventDefault();
         if (!editable) return;
-        const pasted = e.clipboardData.getData('text/plain').replace(/\r?\n/g, ' ');
-        e.currentTarget.ownerDocument.execCommand('insertText', false, pasted);
+        const lines = e.clipboardData.getData('text/plain').split(/\r\n|\r|\n/);
+        const selection = lines.length > 1 ? itemSelection(e.currentTarget) : null;
+        if (selection) onBreak(selection.start, selection.end, lines);
+        else e.currentTarget.ownerDocument.execCommand('insertText', false, lines.join(' '));
       }}
       onDrop={(e) => e.preventDefault()}
       onKeyDown={onKeyDown}

@@ -8,7 +8,7 @@ The v1.0 scope: full parity with the Google Keep **web** app as researched in Ju
 - Simple tables *(divergence)*: the formatting bar inserts a 3×3 with a header row and, once the caret is in it, offers the row/column edits; pasted (or imported) GFM (`| a | b |` over `| --- |`) becomes the same grid; typing the pipes line by line stays text. Simple is the contract, not a stage — no merged cells, no column widths, no alignment, because a `|---|` row cannot carry them and every table has to survive the trip to `.md` and back. See DECISIONS #37.
 - Markdown is the note's second language *(divergence)*: the syntax formats as you type it, pasted markdown converts, a note downloads as `.md`, and `.md` files (or a zipped vault) import back — see [ROADMAP.md](ROADMAP.md) §3.1 and DECISIONS #26.
 - Autosave (debounced; flush on close/navigation and when the title or body loses focus). No explicit save button.
-- Limits: body 19,999 characters, title ~999 characters.
+- Limits: body 20,000 characters, title 999, checklist item 1,000, 1,000 items per note. The editor stops there and says so, as Keep does; "Show checkboxes" and "Hide checkboxes" refuse a note that would not fit instead of cutting it.
 - "Empty note discarded" when a composer/editor closes with no content.
 - Edited timestamp in editor footer, with created-date tooltip on hover.
 - Session-scoped Undo/Redo inside the editor (cleared when the editor closes), over the body, the title and the list items — Ctrl+Z / Ctrl+Y or the toolbar buttons. Typing coalesces per field; adding, splitting, checking, indenting, reordering or deleting a row is one step each, and undoing a deleted row puts it back on the server.
@@ -16,7 +16,7 @@ The v1.0 scope: full parity with the Google Keep **web** app as researched in Ju
 - Version history: markdown snapshots per editing session, dated list, download as `.md`; in-place restore keeps the formatting (small enhancement over Keep).
 - "Make a copy": copies content, color, labels, images; does **not** copy reminders, collaborators, or pin state.
 - **Note links** *(divergence — OpenKeep extra)*: typing `[[` in the body opens a note picker and inserts a link to the chosen note, which opens in the same tab; the target shows a "Mentioned in N notes" panel listing the notes that link to it.
-- **Word and character count** *(divergence — OpenKeep extra)*: the editor footer (the "More" sheet on phones) shows the body's words and characters; from 90% of the 19,999-character limit it turns into "used / 19,999" in red.
+- **Word and character count** *(divergence — OpenKeep extra)*: the editor footer (the "More" sheet on phones) shows the body's words and characters; from 90% of the 20,000-character limit it turns into "used / 19,999" in red.
 
 ## Checklists
 

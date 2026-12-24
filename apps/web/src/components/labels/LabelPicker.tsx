@@ -1,15 +1,15 @@
-import addSvg from '@material-symbols/svg-700/outlined/add.svg?raw';
-import type { FullNote, Label } from '@openkeep/shared';
-import { flattenLabelTree, labelPath, splitLabelPath } from '@openkeep/shared';
+import type { FullNote } from '@openkeep/shared';
+import { flattenLabelTree, LIMITS, labelPath } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import checkedSvg from '../../assets/icons/check-box.svg?raw';
 import searchSvg from '../../assets/icons/search.svg?raw';
-import { useLabelMutations } from '../../hooks/use-label-mutations.js';
+import { useLabelMutations, useNoteLabels } from '../../hooks/use-label-mutations.js';
 import { labelsQuery } from '../../lib/labels-api.js';
 import { normalizeForSearch, selectBulkLabels } from '../../lib/note-selectors.js';
 import { Icon } from '../Icon.js';
+import { CreateLabelText } from './CreateLabelText.js';
 
 /** Material's indeterminate box, for a label only some of the picked notes carry. */
 const indeterminateSvg =
@@ -32,20 +32,23 @@ export function LabelPicker({
   selectedIds,
   mixedIds = [],
   onToggle,
-  initialFilter = '',
+  onCreate,
+  onAdded,
   title,
 }: {
   selectedIds: string[];
   /** Labels only some of the notes carry — rendered indeterminate (bulk). */
   mixedIds?: string[];
   onToggle: (labelId: string, on: boolean) => void;
-  initialFilter?: string;
+  /** Makes the label at a typed path, and puts it on the notes. */
+  onCreate: (path: string) => void;
+  /** A label was put on, whether it was there or has just been made. */
+  onAdded?: () => void;
   title?: string;
 }) {
   const { t } = useTranslation('labels');
   const { data: labels } = useQuery(labelsQuery);
-  const m = useLabelMutations();
-  const [filter, setFilter] = useState(initialFilter);
+  const [filter, setFilter] = useState('');
 
   const nq = normalizeForSearch(filter.trim());
   /**
@@ -61,30 +64,11 @@ export function LabelPicker({
       normalizeForSearch(l.name) === nq || normalizeForSearch(labelPath(labels ?? [], l.id)) === nq,
   );
 
-  /**
-   * Typing a path creates the chain: "Work/Ideas" makes Ideas under Work,
-   * creating Work first when it is missing. Anything else would leave the
-   * separator meaning one thing in the URL and another in this box.
-   */
-  const createAndAssign = async () => {
-    const segments = splitLabelPath(filter);
-    if (segments.length === 0) return;
-    let parentId: string | null = null;
-    let created: Label | null = null;
-    for (const segment of segments) {
-      const existing = (labels ?? []).find(
-        (l) => l.parentId === parentId && l.name.toLowerCase() === segment.toLowerCase(),
-      );
-      if (existing) {
-        parentId = existing.id;
-        created = existing;
-        continue;
-      }
-      created = await m.create.mutateAsync({ name: segment, parentId }).catch(() => null);
-      if (!created) return;
-      parentId = created.id;
-    }
-    if (created) onToggle(created.id, true);
+  const full = (labels?.length ?? 0) >= LIMITS.labelsPerUserMax;
+  const create = () => {
+    if (full) return;
+    onCreate(filter);
+    onAdded?.();
     setFilter('');
   };
 
@@ -98,14 +82,14 @@ export function LabelPicker({
           placeholder={t('enterLabelName')}
           aria-label={t('enterLabelName')}
           maxLength={225}
-          // biome-ignore lint/a11y/noAutofocus: Keep focuses the filter on open (incl. `#` quick-label)
+          // biome-ignore lint/a11y/noAutofocus: Keep focuses the filter on open
           autoFocus
           // Keep's field has no rule; OpenKeep draws one while it has the
           // keyboard focus, which it always has here (WCAG 2.4.7).
           className="block h-5 w-full border-transparent border-b bg-transparent py-[2px] pr-[22px] pl-[2px] text-(--k-label-picker-input) text-[13px] leading-[normal] outline-none placeholder:text-(--k-label-picker-placeholder) focus-visible:border-(--primary)"
           onChange={(e) => setFilter(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && filter.trim() && !exactExists) void createAndAssign();
+            if (e.key === 'Enter' && filter.trim() && !exactExists) create();
           }}
         />
         <span
@@ -142,7 +126,10 @@ export function LabelPicker({
                     if (el) el.indeterminate = mixed;
                   }}
                   className="peer absolute inset-0 m-0 h-full w-full cursor-pointer appearance-none opacity-0"
-                  onChange={(e) => onToggle(label.id, e.target.checked)}
+                  onChange={(e) => {
+                    onToggle(label.id, e.target.checked);
+                    if (e.target.checked) onAdded?.();
+                  }}
                 />
                 <span
                   aria-hidden="true"
@@ -163,11 +150,11 @@ export function LabelPicker({
       {filter.trim() !== '' && !exactExists && (
         <button
           type="button"
-          className="flex items-center gap-2 border-(--outline-variant) border-t px-2.5 py-2 text-[13px] hover:bg-(--k-menu-hover)"
-          onClick={() => void createAndAssign()}
+          disabled={full}
+          className="flex min-h-[30px] items-start border-(--outline-variant) border-t px-2.5 pt-[5px] pb-[3px] text-left text-[13px] leading-[normal] enabled:hover:bg-(--k-menu-hover)"
+          onClick={create}
         >
-          <Icon svg={addSvg} size={16} />
-          <span className="truncate">{t('createNamed', { name: filter.trim() })}</span>
+          <CreateLabelText name={filter.trim()} full={full} />
         </button>
       )}
     </div>
@@ -182,35 +169,27 @@ export function BulkLabelPicker({ notes }: { notes: FullNote[] }) {
   const { t } = useTranslation('labels');
   const m = useLabelMutations();
   const { checked, mixed } = selectBulkLabels(notes);
+  const toggle = (labelId: string, on: boolean) => {
+    for (const note of notes) {
+      if (note.labelIds.includes(labelId) !== on)
+        m.setNoteLabel.mutate({ noteId: note.id, labelId, on });
+    }
+  };
   return (
     <LabelPicker
       title={t('labelNotes')}
       selectedIds={checked}
       mixedIds={mixed}
-      onToggle={(labelId, on) => {
-        for (const note of notes) {
-          if (note.labelIds.includes(labelId) !== on)
-            m.setNoteLabel.mutate({ noteId: note.id, labelId, on });
-        }
-      }}
+      onToggle={toggle}
+      onCreate={(path) => void m.createPath(path).then((label) => label && toggle(label.id, true))}
     />
   );
 }
 
 /** The picker wired to a persisted note's label assignments. */
-export function NoteLabelPicker({
-  note,
-  initialFilter,
-}: {
-  note: FullNote;
-  initialFilter?: string;
-}) {
-  const m = useLabelMutations();
+export function NoteLabelPicker({ note, onAdded }: { note: FullNote; onAdded?: () => void }) {
+  const { put, create } = useNoteLabels(note.id);
   return (
-    <LabelPicker
-      selectedIds={note.labelIds}
-      onToggle={(labelId, on) => m.setNoteLabel.mutate({ noteId: note.id, labelId, on })}
-      initialFilter={initialFilter}
-    />
+    <LabelPicker selectedIds={note.labelIds} onToggle={put} onCreate={create} onAdded={onAdded} />
   );
 }

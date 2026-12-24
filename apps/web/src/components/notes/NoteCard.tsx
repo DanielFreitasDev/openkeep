@@ -239,7 +239,13 @@ export const NoteCard = memo(function NoteCard({
 
   const isDefaultColor = note.color === 'default';
   const hasChecked = note.items.some((i) => i.checked);
-  const hideCheckboxes = useHideCheckboxes(note, () => hasChecked);
+  const hideCheckboxes = useHideCheckboxes(
+    () => hasChecked,
+    ({ deleteChecked }) => {
+      if (deleteChecked) m.deleteChecked.mutate(note.id);
+      m.convert.mutate({ id: note.id, to: 'text' });
+    },
+  );
   const wordless = isWordless(note);
   /** Keep's card says so unless a label is there to tell the note by. */
   const isEmpty = wordless && note.attachments.length === 0 && note.labelIds.length === 0;

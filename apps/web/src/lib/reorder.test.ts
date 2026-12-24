@@ -1,61 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { dropSlot, moveToSlot } from './reorder.js';
+import { slotUnder, withAt } from './reorder.js';
 
-const rows = [{ key: 'a' }, { key: 'b' }, { key: 'c' }, { key: 'd' }];
+describe('slotUnder', () => {
+  const heights = [38, 62, 38];
 
-describe('dropSlot', () => {
-  it('reads the top half of a row as "insert before it"', () => {
-    expect(dropSlot(rows, 'd', 'b', true)).toBe(1);
-    expect(dropSlot(rows, 'd', 'a', true)).toBe(0);
+  it('counts the rows whose middle the lifted row’s top edge has passed', () => {
+    expect(slotUnder(-20, heights)).toBe(0);
+    expect(slotUnder(18, heights)).toBe(0);
+    expect(slotUnder(19, heights)).toBe(1);
+    // The second row is two lines tall: its middle is at 38 + 31.
+    expect(slotUnder(68, heights)).toBe(1);
+    expect(slotUnder(69, heights)).toBe(2);
+    expect(slotUnder(119, heights)).toBe(3);
   });
 
-  it('reads the bottom half as "insert after it"', () => {
-    expect(dropSlot(rows, 'd', 'b', false)).toBe(2);
-    expect(dropSlot(rows, 'a', 'd', false)).toBe(3);
-  });
-
-  // The pointer names a row in the list as it reads now — dragged row included
-  // — while the slot is an index into the list once that row is lifted out.
-  it('discounts the dragged row for every slot below it', () => {
-    expect(dropSlot(rows, 'a', 'b', false)).toBe(1);
-    expect(dropSlot(rows, 'a', 'c', true)).toBe(1);
-    expect(dropSlot(rows, 'a', 'c', false)).toBe(2);
-  });
-
-  it('names no slot for the dragged row itself, or for a row it does not know', () => {
-    expect(dropSlot(rows, 'a', 'a', true)).toBeNull();
-    expect(dropSlot(rows, 'a', 'zz', true)).toBeNull();
-    expect(dropSlot(rows, 'zz', 'a', true)).toBeNull();
-  });
-
-  it('round-trips: the slot a neighbouring drop names is the neighbouring order', () => {
-    expect(
-      moveToSlot(rows, 'a', dropSlot(rows, 'a', 'b', false) as number).map((r) => r.key),
-    ).toEqual(['b', 'a', 'c', 'd']);
-    expect(
-      moveToSlot(rows, 'd', dropSlot(rows, 'd', 'c', true) as number).map((r) => r.key),
-    ).toEqual(['a', 'b', 'd', 'c']);
+  it('stays at the end past the last row, and at 0 in an empty list', () => {
+    expect(slotUnder(5000, heights)).toBe(3);
+    expect(slotUnder(5000, [])).toBe(0);
   });
 });
 
-describe('moveToSlot', () => {
-  it('lifts the row out and puts it back at the slot', () => {
-    expect(moveToSlot(rows, 'a', 2).map((r) => r.key)).toEqual(['b', 'c', 'a', 'd']);
-    expect(moveToSlot(rows, 'c', 0).map((r) => r.key)).toEqual(['c', 'a', 'b', 'd']);
-  });
-
-  it('leaves the order alone when the row lands where it already is', () => {
-    expect(moveToSlot(rows, 'b', 1).map((r) => r.key)).toEqual(['a', 'b', 'c', 'd']);
-  });
-
-  it('clamps out-of-range slots to the ends', () => {
-    expect(moveToSlot(rows, 'a', 99).map((r) => r.key)).toEqual(['b', 'c', 'd', 'a']);
-    expect(moveToSlot(rows, 'd', -3).map((r) => r.key)).toEqual(['d', 'a', 'b', 'c']);
-  });
-
-  it('is a copy, and a no-op for a row it does not hold', () => {
-    const same = moveToSlot(rows, 'zz', 0);
-    expect(same).not.toBe(rows);
-    expect(same.map((r) => r.key)).toEqual(['a', 'b', 'c', 'd']);
+describe('withAt', () => {
+  it('puts the item in its slot, clamped to the list', () => {
+    expect(withAt(['a', 'b'], 1, 'x')).toEqual(['a', 'x', 'b']);
+    expect(withAt(['a', 'b'], 9, 'x')).toEqual(['a', 'b', 'x']);
+    expect(withAt(['a', 'b'], -1, 'x')).toEqual(['x', 'a', 'b']);
   });
 });

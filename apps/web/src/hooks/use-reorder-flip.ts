@@ -2,12 +2,11 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { Keyed } from '../lib/reorder.js';
 import { prefersReducedMotion } from './use-mount-transition.js';
 
-/** Keep's row slide: short, and out of the way before the pointer moves again. */
-const FLIP_MS = 160;
-const FLIP_EASING = 'cubic-bezier(0.2, 0, 0, 1)';
+/** Keep's row slide. */
+const FLIP = 'transform 0.3s';
 
 /**
- * Slide the rows into their new slots whenever the rendered order changes
+ * Slide the rows into their new slots whenever the gap of a drag moves
  * (FLIP): every row that moved is snapped back to where it was and then
  * transitioned to zero, so the list re-flows in front of the pointer instead of
  * teleporting under it. Offsets are measured with `offsetTop`, which is layout,
@@ -20,11 +19,14 @@ const FLIP_EASING = 'cubic-bezier(0.2, 0, 0, 1)';
 export function useReorderFlip(
   elements: React.RefObject<Map<string, HTMLElement>>,
   rows: readonly Keyed[],
-  active: boolean,
+  /** The slot the gap is at, or null with no drag. */
+  gap: number | null,
 ): void {
+  const active = gap !== null;
   const previous = useRef<Map<string, number> | null>(null);
   const frames = useRef<number[]>([]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `gap` is the trigger — where the rows are is measured
   useLayoutEffect(() => {
     const map = elements.current;
     if (!map || !active || prefersReducedMotion()) {
@@ -50,12 +52,12 @@ export function useReorderFlip(
       el.style.transform = `translateY(${was - top}px)`;
       frames.current.push(
         requestAnimationFrame(() => {
-          el.style.transition = `transform ${FLIP_MS}ms ${FLIP_EASING}`;
+          el.style.transition = FLIP;
           el.style.transform = '';
         }),
       );
     }
-  }, [rows, active, elements]);
+  }, [rows, active, gap, elements]);
 
   // The drop commits the order the preview was already showing, so there is
   // nothing left to animate — just the inline styles to hand back.

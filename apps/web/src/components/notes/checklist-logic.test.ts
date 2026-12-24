@@ -1,214 +1,250 @@
+import { positionsBetween } from '@openkeep/shared';
 import { describe, expect, it } from 'vitest';
-import type { ChecklistRow } from './checklist-logic.js';
+import type { ChecklistRow, RowPatch } from './checklist-logic.js';
 import {
+  adoptedBy,
   applyCheck,
-  canIndent,
-  DRAG_INDENT_PX,
+  applyPatches,
+  byPosition,
+  completedRows,
   displayGroups,
-  indentAfterDrop,
-  indentFromDragX,
-  moveWithinGroup,
+  indentTipDue,
+  indentUnder,
+  levelUnder,
   nextSelectedKey,
-  positionAfterRow,
-  positionAtIndex,
+  nudge,
+  patchesTo,
+  placeAfter,
+  positionsAfterRow,
+  rowBlock,
   selectableRows,
-  splitText,
+  unindent,
 } from './checklist-logic.js';
 
-let n = 0;
-const row = (over: Partial<ChecklistRow>): ChecklistRow => {
-  n += 1;
-  return {
-    key: `k${n}`,
-    id: `id${n}`,
-    text: `item ${n}`,
-    html: '',
-    checked: false,
-    indent: 0,
-    position: `a${String(n).padStart(3, '0')}`,
-    ...over,
+/** A list written as it reads: `aa bb >b1 *cc` has b1 under bb, and cc ticked. */
+function list(text: string): ChecklistRow[] {
+  const words = text.split(' ');
+  const positions = positionsBetween(null, null, words.length);
+  return words.map((word, i) => {
+    const key = word.replace(/[>*]/g, '');
+    return {
+      key,
+      id: key,
+      text: key,
+      html: '',
+      checked: word.includes('*'),
+      indent: word.includes('>') ? 1 : 0,
+      position: positions[i]!,
+    };
+  });
+}
+
+const read = (rows: readonly ChecklistRow[]) =>
+  [...rows]
+    .sort(byPosition)
+    .map((r) => `${r.indent ? '>' : ''}${r.checked ? '*' : ''}${r.key}`)
+    .join(' ');
+
+/** The open rows, as the editor shows them with "move checked items to bottom". */
+const open = (rows: readonly ChecklistRow[]) => displayGroups(rows, true).unchecked;
+
+describe('the list as a tree of two levels (measured on Keep, 2026-12-22)', () => {
+  const up = (rows: ChecklistRow[], key: string) => nudge(rows, open(rows), key, -1);
+  const down = (rows: ChecklistRow[], key: string) => nudge(rows, open(rows), key, 1);
+
+  it.each<[string, string, (rows: ChecklistRow[]) => RowPatch[], string]>([
+    ['a parent goes up', 'aa bb >b1 >b2 cc dd', (r) => up(r, 'bb'), 'bb >b1 >b2 aa cc dd'],
+    ['down past a parent', 'aa bb >b1 >b2 cc dd', (r) => down(r, 'aa'), 'bb >aa >b1 >b2 cc dd'],
+    ['down past a plain row', 'bb >b1 >b2 aa cc dd', (r) => down(r, 'aa'), 'bb >b1 >b2 cc aa dd'],
+    ['down to the end', 'bb >b1 >b2 cc aa dd', (r) => down(r, 'aa'), 'bb >b1 >b2 cc dd aa'],
+    ['a sub-item leaves below', 'bb >b1 >b2 cc aa', (r) => down(r, 'b2'), 'bb >b1 cc b2 aa'],
+    ['a sub-item goes up', 'bb >b1 cc b2 aa dd', (r) => up(r, 'b2'), 'bb >b1 b2 cc aa dd'],
+    ['a sub-item among its own', 'bb >b1 >b2 cc', (r) => down(r, 'b1'), 'bb >b2 b1 cc'],
+    ['a parent past a parent', 'aa >a1 bb >b1 cc', (r) => down(r, 'aa'), 'bb >b1 aa >a1 cc'],
+    ['the first row stays', 'aa bb', (r) => up(r, 'aa'), 'aa bb'],
+    ['the last row stays', 'aa bb', (r) => down(r, 'bb'), 'aa bb'],
+    [
+      'dropped past a parent',
+      'bb >b1 b2 cc aa dd',
+      (r) => placeAfter(r, 'bb', 'aa'),
+      'b2 cc aa bb >b1 dd',
+    ],
+    [
+      'dropped among sub-items',
+      'aa >a1 >a2 bb',
+      (r) => placeAfter(r, 'bb', 'a1'),
+      'aa >a1 >bb >a2',
+    ],
+    [
+      'a parent under a parent',
+      'aa >a1 bb >b1',
+      (r) => placeAfter(r, 'bb', 'aa'),
+      'aa >bb >b1 >a1',
+    ],
+    ['dropped at the top', 'aa >a1 bb', (r) => placeAfter(r, 'a1', null), 'a1 aa bb'],
+    ['indented', 'bb >b1 dd', (r) => indentUnder(r, open(r), 'dd'), 'bb >b1 >dd'],
+    [
+      'indented, its own along',
+      'aa bb >b1 cc',
+      (r) => indentUnder(r, open(r), 'bb'),
+      'aa >bb >b1 cc',
+    ],
+    ['no one to go under', 'aa bb', (r) => indentUnder(r, open(r), 'aa'), 'aa bb'],
+    ['unindented, adopting', 'bb >b1 >b2 cc', (r) => unindent(r, 'b1'), 'bb b1 >b2 cc'],
+    ['unindented, the last', 'bb >b1 >b2 cc', (r) => unindent(r, 'b2'), 'bb >b1 b2 cc'],
+  ])('%s: %s', (_, before, act, after) => {
+    const rows = list(before);
+    expect(read(applyPatches(rows, act(rows)))).toBe(after);
+  });
+
+  it('goes past the completed rows it does not show', () => {
+    const rows = list('aa *xx bb');
+    expect(read(applyPatches(rows, down(rows, 'aa')))).toBe('*xx bb aa');
+    // The new parent's hidden sub-items stay before the row that joins them.
+    const tree = list('aa >*a1 *xx bb');
+    expect(read(applyPatches(tree, indentUnder(tree, open(tree), 'bb')))).toBe('aa >*a1 >bb *xx');
+  });
+
+  it('an open row takes the tick off the parent it lands under', () => {
+    const rows = list('*aa >*a1 bb');
+    const patches = placeAfter(rows, 'bb', 'aa');
+    expect(read(applyPatches(rows, patches))).toBe('aa >bb >*a1');
+    // Out of its parent, a completed sub-item has the open one after it under it.
+    const out = list('aa >*a1 >a2');
+    expect(read(applyPatches(out, unindent(out, 'a1')))).toBe('aa a1 >a2');
+  });
+
+  it('writes what moved, and the level only of the row that was moved', () => {
+    const rows = list('aa bb >b1 cc');
+    expect(placeAfter(rows, 'bb', null)).toEqual([
+      { key: 'bb', position: expect.any(String) },
+      { key: 'b1', position: expect.any(String) },
+    ]);
+    expect(indentUnder(rows, rows, 'cc')).toEqual([{ key: 'cc', indent: 1 }]);
+  });
+
+  it('knows a row with its sub-items, and the level of what is added under it', () => {
+    const rows = list('aa bb >b1 >b2 cc');
+    expect(rowBlock(rows, 'bb').map((r) => r.key)).toEqual(['bb', 'b1', 'b2']);
+    expect(rowBlock(rows, 'b1').map((r) => r.key)).toEqual(['b1']);
+    expect(['aa', 'bb', 'b1'].map((key) => levelUnder(rows, key))).toEqual([0, 1, 1]);
+  });
+
+  it('the sub-items of a row joined to the one above follow it there', () => {
+    const rows = list('aa *xx bb >b1 cc');
+    const moved = applyPatches(rows, adoptedBy(rows, 'bb', 'aa')).filter((r) => r.key !== 'bb');
+    expect(read(moved)).toBe('aa >b1 *xx cc');
+    // Nothing in between: the merge alone leaves them in place.
+    expect(adoptedBy(list('aa bb >b1'), 'bb', 'aa')).toEqual([]);
+  });
+
+  it('puts new rows between a row and the next', () => {
+    const rows = list('aa bb');
+    const [aa, bb] = rows.map((r) => r.position) as [string, string];
+    const between = positionsAfterRow(rows, 'aa', 2);
+    expect([aa, ...between, bb]).toEqual([aa, ...between, bb].sort());
+    expect(positionsAfterRow(rows, null)[0]! < aa).toBe(true);
+    expect(positionsAfterRow(rows, 'bb')[0]! > bb).toBe(true);
+  });
+});
+
+describe('ticking', () => {
+  it.each([
+    ['a parent takes its sub-items', 'aa >a1 >a2 bb >b1', 'aa', true, '*aa >*a1 >*a2 bb >b1'],
+    ['a sub-item goes alone', 'aa >a1 >a2', 'a1', true, 'aa >*a1 >a2'],
+    ['opening a parent opens them', '*aa >*a1 >*a2', 'aa', false, 'aa >a1 >a2'],
+    ['opening a sub-item opens its parent', '*aa >*a1 >*a2', 'a1', false, 'aa >a1 >*a2'],
+  ] as const)('%s', (_, before, key, checked, after) => {
+    expect(read(applyCheck(list(before), key, checked))).toBe(after);
+  });
+});
+
+describe('undo and redo of a list', () => {
+  const back = (from: string, to: string) => {
+    const rows = list(from);
+    const wanted = list(to).map(({ id: _, ...row }) => row);
+    const patches = patchesTo(rows, wanted);
+    expect(read(applyPatches(rows, patches))).toBe(to);
+    return patches;
   };
-};
 
-describe('checklist logic', () => {
-  it('splits text at the caret', () => {
-    expect(splitText('milk and eggs', 4)).toEqual(['milk', ' and eggs']);
-    expect(splitText('abc', 0)).toEqual(['', 'abc']);
-    expect(splitText('abc', 3)).toEqual(['abc', '']);
+  it('writes nothing for rows that already read as they should', () => {
+    expect(back('aa >a1 *bb', 'aa >a1 *bb')).toEqual([]);
   });
 
-  it('never allows indenting the first item', () => {
-    const rows = [row({}), row({})];
-    expect(canIndent(rows, rows[0]!.key)).toBe(false);
-    expect(canIndent(rows, rows[1]!.key)).toBe(true);
+  it('gives a parent’s tick back without losing the tick a sub-item had on its own', () => {
+    // The parent was ticked with one sub-item already done: undone, only that one stays.
+    expect(back('*aa >*a1 >*a2', 'aa >*a1 >a2')).toEqual([
+      { key: 'aa', checked: false },
+      { key: 'a1', checked: true },
+    ]);
+    expect(back('aa >*a1 >a2', '*aa >*a1 >*a2')).toEqual([{ key: 'aa', checked: true }]);
   });
 
-  it('reads horizontal drag travel as indent, and small travel as nothing', () => {
-    expect(indentFromDragX(DRAG_INDENT_PX, 0)).toBe(1);
-    expect(indentFromDragX(-DRAG_INDENT_PX, 1)).toBe(0);
-    // Below the threshold the gesture is a plain reorder, in either direction.
-    expect(indentFromDragX(DRAG_INDENT_PX - 1, 0)).toBeNull();
-    expect(indentFromDragX(1 - DRAG_INDENT_PX, 1)).toBeNull();
-    // Already at the level the gesture asks for: nothing to write.
-    expect(indentFromDragX(DRAG_INDENT_PX * 4, 1)).toBeNull();
-    expect(indentFromDragX(-DRAG_INDENT_PX * 4, 0)).toBeNull();
+  it('puts text, level and place back before the ticks', () => {
+    const rows = list('aa bb >*b1');
+    const wanted = list('*bb >*b1 aa').map(({ id: _, ...row }) => row);
+    const patches = patchesTo(rows, wanted);
+    expect(patches.at(-1)).toEqual({ key: 'bb', checked: true });
+    expect(read(applyPatches(rows, patches))).toBe('*bb >*b1 aa');
+  });
+});
+
+describe('what is on screen', () => {
+  it('groups the completed rows below, or leaves them where they are', () => {
+    const rows = list('*aa bb');
+    const below = displayGroups(rows, true);
+    expect(read(below.unchecked)).toBe('bb');
+    expect(read(below.checked)).toBe('*aa');
+    const inPlace = displayGroups(rows, false);
+    expect(read(inPlace.unchecked)).toBe('*aa bb');
+    expect(inPlace.checked).toEqual([]);
   });
 
-  it('computes insert positions between neighbors', () => {
-    const rows = [row({ position: 'a0' }), row({ position: 'a2' })];
-    const afterFirst = positionAfterRow(rows, rows[0]!.key);
-    expect(afterFirst > 'a0' && afterFirst < 'a2').toBe(true);
-    const atStart = positionAfterRow(rows, null);
-    expect(atStart < 'a0').toBe(true);
-    const atEnd = positionAfterRow(rows, rows[1]!.key);
-    expect(atEnd > 'a2').toBe(true);
+  it('shows whose the completed sub-items are, once for each parent still open', () => {
+    const shown = (text: string) =>
+      completedRows(list(text)).map(({ row, ghost }) => (ghost ? `(${row.key})` : row.key));
+    expect(shown('aa >*a1 >a2 >*a3 *bb >*b1 *cc')).toEqual(['(aa)', 'a1', 'a3', 'bb', 'b1', 'cc']);
+    expect(shown('aa >a1')).toEqual([]);
+  });
+});
+
+describe("Keep's tip about indenting", () => {
+  it.each<[string, string, boolean]>([
+    ['one row has nothing to go under', 'aa', false],
+    ['two rows', 'aa bb', true],
+    ['one is indented already', 'aa bb >b1', false],
+    ['the completed one is in its own group', 'aa *bb', false],
+    ['an indented completed row counts as indented', 'aa bb >*b1', false],
+  ])('%s', (_name, rows, due) => {
+    expect(indentTipDue(list(rows), true)).toBe(due);
   });
 
-  it('computes move-to-index positions excluding the moving row', () => {
-    const rows = [row({ position: 'a0' }), row({ position: 'a1' }), row({ position: 'a2' })];
-    const moved = positionAtIndex(rows, rows[2]!.key, 0);
-    expect(moved < 'a0').toBe(true);
-    const middle = positionAtIndex(rows, rows[0]!.key, 1);
-    expect(middle > 'a1' && middle < 'a2').toBe(true);
-  });
-
-  it('cascades parent check to its indent-1 run only', () => {
-    const rows = [
-      row({ position: 'a0', indent: 0 }),
-      row({ position: 'a1', indent: 1 }),
-      row({ position: 'a2', indent: 1 }),
-      row({ position: 'a3', indent: 0 }),
-      row({ position: 'a4', indent: 1 }),
-    ];
-    const { rows: next, cascadedKeys } = applyCheck(rows, rows[0]!.key, true);
-    expect(cascadedKeys.sort()).toEqual([rows[1]!.key, rows[2]!.key].sort());
-    expect(next.filter((r) => r.checked)).toHaveLength(3);
-    expect(next.find((r) => r.key === rows[4]!.key)?.checked).toBe(false);
-  });
-
-  it('checking a child does not cascade', () => {
-    const rows = [row({ indent: 0, position: 'a0' }), row({ indent: 1, position: 'a1' })];
-    const { cascadedKeys } = applyCheck(rows, rows[1]!.key, true);
-    expect(cascadedKeys).toEqual([]);
-  });
-
-  it('groups checked rows below when move-to-bottom is on, inline otherwise', () => {
-    const rows = [row({ position: 'a0', checked: true }), row({ position: 'a1', checked: false })];
-    const grouped = displayGroups(rows, true);
-    expect(grouped.unchecked.map((r) => r.position)).toEqual(['a1']);
-    expect(grouped.checked.map((r) => r.position)).toEqual(['a0']);
-
-    const inline = displayGroups(rows, false);
-    expect(inline.unchecked.map((r) => r.position)).toEqual(['a0', 'a1']);
-    expect(inline.checked).toEqual([]);
+  it('counts completed rows when they stay in place', () => {
+    expect(indentTipDue(list('aa *bb'), false)).toBe(true);
   });
 });
 
 describe('item selection (n / p)', () => {
   it('walks the completed group only while it is expanded', () => {
-    const rows = [row({ position: 'a0' }), row({ position: 'a1', checked: true })];
-    const groups = displayGroups(rows, true);
-    expect(selectableRows(groups, false).map((r) => r.position)).toEqual(['a0', 'a1']);
-    expect(selectableRows(groups, true).map((r) => r.position)).toEqual(['a0']);
+    const groups = displayGroups(list('aa *bb'), true);
+    expect(selectableRows(groups, false).map((r) => r.key)).toEqual(['aa', 'bb']);
+    expect(selectableRows(groups, true).map((r) => r.key)).toEqual(['aa']);
   });
 
   it('starts at the end the key comes from', () => {
-    const rows = [row({}), row({}), row({})];
-    expect(nextSelectedKey(rows, null, 1)).toBe(rows[0]!.key);
-    expect(nextSelectedKey(rows, null, -1)).toBe(rows[2]!.key);
+    const rows = list('aa bb cc');
+    expect(nextSelectedKey(rows, null, 1)).toBe('aa');
+    expect(nextSelectedKey(rows, null, -1)).toBe('cc');
     // A selection that no longer exists reads as no selection at all.
-    expect(nextSelectedKey(rows, 'gone', 1)).toBe(rows[0]!.key);
+    expect(nextSelectedKey(rows, 'gone', 1)).toBe('aa');
   });
 
   it('stops at both ends instead of wrapping', () => {
-    const rows = [row({}), row({})];
-    expect(nextSelectedKey(rows, rows[0]!.key, 1)).toBe(rows[1]!.key);
-    expect(nextSelectedKey(rows, rows[1]!.key, 1)).toBe(rows[1]!.key);
-    expect(nextSelectedKey(rows, rows[0]!.key, -1)).toBe(rows[0]!.key);
+    const rows = list('aa bb');
+    expect(nextSelectedKey(rows, 'aa', 1)).toBe('bb');
+    expect(nextSelectedKey(rows, 'bb', 1)).toBe('bb');
+    expect(nextSelectedKey(rows, 'aa', -1)).toBe('aa');
     expect(nextSelectedKey([], null, 1)).toBeNull();
-  });
-});
-
-describe('item move (Shift+N / Shift+P)', () => {
-  it('swaps with the neighbouring slot and refuses to leave the list', () => {
-    const rows = [row({ position: 'a0' }), row({ position: 'a1' }), row({ position: 'a2' })];
-    const down = moveWithinGroup(rows, rows, rows[0]!.key, 1);
-    expect(down?.position).toSatisfy((p: string) => p > 'a1' && p < 'a2');
-    const up = moveWithinGroup(rows, rows, rows[2]!.key, -1);
-    expect(up?.position).toSatisfy((p: string) => p > 'a0' && p < 'a1');
-
-    expect(moveWithinGroup(rows, rows, rows[0]!.key, -1)).toBeNull();
-    expect(moveWithinGroup(rows, rows, rows[2]!.key, 1)).toBeNull();
-  });
-
-  it('un-indents a row it lifts to the top, like the drag gesture does', () => {
-    const rows = [row({ position: 'a0' }), row({ position: 'a1', indent: 1 })];
-    expect(moveWithinGroup(rows, rows, rows[1]!.key, -1)?.indent).toBe(0);
-  });
-
-  it('treats the completed divider as a wall', () => {
-    const rows = [
-      row({ position: 'a0' }),
-      row({ position: 'a1' }),
-      row({ position: 'a2', checked: true }),
-    ];
-    const { unchecked, checked } = displayGroups(rows, true);
-    // The last unchecked row has nowhere to go: the checked one is not a slot.
-    expect(moveWithinGroup(rows, unchecked, rows[1]!.key, 1)).toBeNull();
-    // And the lone checked row moves nowhere inside its own group.
-    expect(moveWithinGroup(rows, checked, rows[2]!.key, -1)).toBeNull();
-  });
-});
-
-describe('the indent a dropped row lands with', () => {
-  /** Three rows, the middle one indented — the shape the audit's e2e builds. */
-  const list = () => {
-    const rows = [
-      row({ key: 'a', position: 'a1' }),
-      row({ key: 'b', position: 'a2', indent: 1 }),
-      row({ key: 'c', position: 'a3' }),
-    ];
-    return rows;
-  };
-
-  it('puts an indented row dragged to the top at indent 0', () => {
-    const rows = list();
-    const top = positionAtIndex(rows, 'b', 0);
-    expect(top < 'a1').toBe(true);
-    // A plain reorder: no sideways travel at all.
-    expect(indentAfterDrop(rows, 'b', top, 0)).toBe(0);
-    // Sideways noise below the threshold is no different.
-    expect(indentAfterDrop(rows, 'b', top, DRAG_INDENT_PX - 1)).toBe(0);
-    // Even a drag further right cannot indent the first item.
-    expect(indentAfterDrop(rows, 'b', top, DRAG_INDENT_PX * 3)).toBe(0);
-  });
-
-  it('puts a row dragged right AND to the top at indent 0', () => {
-    const rows = list();
-    const top = positionAtIndex(rows, 'c', 0);
-    expect(indentAfterDrop(rows, 'c', top, DRAG_INDENT_PX * 2)).toBe(0);
-  });
-
-  it('keeps the indent of an indented row that stays below the first item', () => {
-    const rows = list();
-    const after = positionAtIndex(rows, 'b', 2);
-    expect(indentAfterDrop(rows, 'b', after, 0)).toBe(1);
-    // Not moved at all, not pushed sideways: nothing changes.
-    expect(indentAfterDrop(rows, 'b', undefined, 0)).toBe(1);
-  });
-
-  it('indents a row that lands below the first item, and un-indents on a left drag', () => {
-    const rows = list();
-    expect(indentAfterDrop(rows, 'c', undefined, DRAG_INDENT_PX)).toBe(1);
-    expect(indentAfterDrop(rows, 'b', undefined, -DRAG_INDENT_PX)).toBe(0);
-  });
-
-  it('judges the first item by where it lands, not where it started', () => {
-    const rows = list();
-    // The first row dragged right while staying first: still never indented.
-    expect(indentAfterDrop(rows, 'a', undefined, DRAG_INDENT_PX * 2)).toBe(0);
-    // The first row dragged down under another: it may indent there.
-    const below = positionAtIndex(rows, 'a', 1);
-    expect(indentAfterDrop(rows, 'a', below, DRAG_INDENT_PX * 2)).toBe(1);
   });
 });

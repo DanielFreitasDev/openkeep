@@ -6,11 +6,9 @@ import { useFieldHistory } from './use-field-history.js';
 
 const snap = (title: string): FieldSnapshot => ({ title, items: null });
 
-function setup(initialKey = 'n1:text') {
+function setup() {
   let live = snap('start');
-  const hook = renderHook(({ resetKey }) => useFieldHistory(() => live, resetKey), {
-    initialProps: { resetKey: initialKey },
-  });
+  const hook = renderHook(() => useFieldHistory(() => live));
   return {
     hook,
     setLive: (next: FieldSnapshot) => {
@@ -57,8 +55,24 @@ describe('useFieldHistory', () => {
     expect(result).toBeNull();
   });
 
-  it('empties both stacks when the note is converted (the reset key changes)', () => {
-    const { hook, setLive } = setup('n1:text');
+  it('takes a conversion made here back, to the note as it was right before', () => {
+    const { hook, setLive } = setup();
+    act(() => hook.result.current.record(snap('titled'), 'title'));
+    // The text typed since is not a step of this history, but the state is.
+    const before = { ...snap('titled'), body: { doc: 'typed' } as never };
+    const list: FieldSnapshot = { title: 'titled', items: [] };
+    setLive(list);
+    act(() => hook.result.current.converted(before));
+    expect(hook.result.current.next('undo')).toBe(before);
+    act(() => {
+      hook.result.current.walk('undo', list);
+    });
+    expect(hook.result.current.next('redo')).toBe(list);
+    expect(hook.result.current.next('undo')).toEqual(snap('start'));
+  });
+
+  it('empties both stacks when somebody else converts the note', () => {
+    const { hook, setLive } = setup();
     act(() => hook.result.current.record(snap('one'), null));
     act(() => hook.result.current.record(snap('two'), 'title'));
     act(() => {
@@ -69,7 +83,7 @@ describe('useFieldHistory', () => {
 
     // The conversion rewrites the note; the new baseline is what is on screen.
     setLive(snap('converted'));
-    hook.rerender({ resetKey: 'n1:list' });
+    act(() => hook.result.current.converted(null));
     expect(hook.result.current.canUndo).toBe(false);
     expect(hook.result.current.canRedo).toBe(false);
 
@@ -80,12 +94,5 @@ describe('useFieldHistory', () => {
       back = hook.result.current.walk('undo', snap('after'));
     });
     expect(back).toEqual(snap('converted'));
-  });
-
-  it('keeps the ring when the reset key stays the same across renders', () => {
-    const { hook } = setup('n1:text');
-    act(() => hook.result.current.record(snap('one'), null));
-    hook.rerender({ resetKey: 'n1:text' });
-    expect(hook.result.current.canUndo).toBe(true);
   });
 });
