@@ -4963,7 +4963,14 @@
       "selector": "role=alertdialog >> text",
       "channel": "text",
       "openkeep": {
-        "key": "notes:deleteSomeShared"
+        "key": "notes:deleteSomeShared",
+        "deviationIn": {
+          "es": {
+            "deviation": "grammar",
+            "why": "Keep's Spanish sentence lost a word (\"los usuarios con los se hayan compartido\"); OpenKeep keeps the \"que\".",
+            "value": "Si eliminas las notas compartidas, los usuarios con los que se hayan compartido ya no podrán verlas."
+          }
+        }
       }
     },
     {
@@ -5328,6 +5335,1168 @@
       "channel": "name",
       "openkeep": {
         "key": "search:type_audio"
+      }
+    },
+    {
+      "id": "collaborators.add",
+      "surface": "Collaborators dialog",
+      "state": "an address being typed",
+      "selector": "dialog >> check beside the address",
+      "channel": "name",
+      "openkeep": {
+        "key": "sharing:addCollaborator"
+      }
+    },
+    {
+      "id": "collaborators.delete",
+      "surface": "Collaborators dialog",
+      "state": "somebody the note is shared with",
+      "selector": "dialog >> × of a person",
+      "channel": "name",
+      "openkeep": {
+        "key": "sharing:deletePerson",
+        "params": {
+          "who": "ana@example.com"
+        }
+      }
+    },
+    {
+      "id": "collaborators.tooMany",
+      "surface": "Collaborators dialog",
+      "state": "fifty people on the note",
+      "selector": "dialog >> under the address",
+      "channel": "text",
+      "openkeep": {
+        "key": "sharing:tooManyPeople"
+      }
+    },
+    {
+      "id": "collaborators.exists",
+      "surface": "Collaborators dialog",
+      "state": "the address of somebody on the note",
+      "selector": "dialog >> under the address",
+      "channel": "text",
+      "openkeep": {
+        "key": "sharing:emailExists"
+      }
+    },
+    {
+      "id": "collaborators.invalid",
+      "surface": "Collaborators dialog",
+      "state": "something that is no address",
+      "selector": "dialog >> under the address",
+      "channel": "text",
+      "openkeep": {
+        "key": "sharing:emailInvalid"
+      }
+    },
+    {
+      "id": "collaborators.offline",
+      "surface": "Collaborators dialog",
+      "state": "no connection",
+      "selector": "dialog >> footer",
+      "channel": "text",
+      "openkeep": {
+        "key": "sharing:cannotShareOffline"
+      }
+    },
+    {
+      "id": "collaborators.off",
+      "surface": "Collaborators dialog",
+      "state": "sharing turned off in Settings",
+      "selector": "dialog >> footer; snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "sharing:sharingOff"
+      }
+    },
+    {
+      "id": "snackbar.turnOnSharing",
+      "surface": "Snackbar",
+      "state": "Collaborator pressed with sharing turned off",
+      "selector": "snackbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "sharing:turnOnSharing"
+      }
+    },
+    {
+      "id": "collaborators.discard",
+      "surface": "Collaborators dialog",
+      "state": "closed with people added or removed",
+      "selector": "role=alertdialog >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "sharing:discardChanges"
+      }
+    },
+    {
+      "id": "collaborators.discard.yes",
+      "surface": "Collaborators dialog",
+      "state": "closed with people added or removed",
+      "selector": "role=alertdialog >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "common:discard"
+      }
+    },
+    {
+      "id": "dialog.ok",
+      "surface": "Any question",
+      "state": "a question with one answer",
+      "selector": "role=alertdialog >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "common:ok"
+      }
+    },
+    {
+      "id": "pictures.drop",
+      "surface": "Pictures",
+      "state": "files dragged over the board or a note",
+      "selector": "cover >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:dropImagesHere"
+      }
+    },
+    {
+      "id": "pictures.uploading",
+      "surface": "Pictures",
+      "state": "a picture on its way",
+      "selector": "note >> bar over the pictures",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:uploadingImage"
+      }
+    },
+    {
+      "id": "pictures.failed",
+      "surface": "Pictures",
+      "state": "a picture that could not be sent",
+      "selector": "note >> strip under the pictures",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:uploadFailedNotice"
+      }
+    },
+    {
+      "id": "pictures.retry",
+      "surface": "Pictures",
+      "state": "a picture that could not be sent",
+      "selector": "note >> strip under the pictures >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:retryUpload"
+      }
+    },
+    {
+      "id": "snackbar.cannotUpload",
+      "surface": "Snackbar",
+      "state": "a file that is no picture Keep takes, or too big a one",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:cannotUploadPicture",
+        "params": {
+          "types": "GIF, JPEG, JPG, PNG",
+          "size": 10,
+          "pixels": 25
+        }
+      }
+    },
+    {
+      "id": "live.imagesAdded.one",
+      "surface": "Live region",
+      "state": "a picture added to a note",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "notes:imagesAdded",
+        "params": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": "live.imagesAdded.other",
+      "surface": "Live region",
+      "state": "pictures added to a note",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "notes:imagesAdded",
+        "params": {
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": "recording.play",
+      "surface": "Recording",
+      "state": "a note with a recording",
+      "selector": "player >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:playAudio"
+      }
+    },
+    {
+      "id": "recording.pause",
+      "surface": "Recording",
+      "state": "a recording being played",
+      "selector": "player >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:pauseAudio"
+      }
+    },
+    {
+      "id": "recording.remove",
+      "surface": "Recording",
+      "state": "a recording played once",
+      "selector": "player >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:removeAudio"
+      }
+    },
+    {
+      "id": "recording.download",
+      "surface": "Recording",
+      "state": "a recording played once",
+      "selector": "player >> link",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:downloadAudio"
+      }
+    },
+    {
+      "id": "snackbar.audioDeleted",
+      "surface": "Snackbar",
+      "state": "a recording removed",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:audioDeleted"
+      }
+    },
+    {
+      "id": "versionHistory.more",
+      "surface": "Version history",
+      "state": "more than ten versions",
+      "selector": "dialog >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:versionsMore"
+      }
+    },
+    {
+      "id": "versionHistory.failed",
+      "surface": "Version history",
+      "state": "the versions could not be loaded",
+      "selector": "dialog >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:versionsFailed"
+      }
+    },
+    {
+      "id": "versionHistory.retry",
+      "surface": "Version history",
+      "state": "the versions could not be loaded",
+      "selector": "dialog >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:versionsRetry"
+      }
+    },
+    {
+      "id": "versionHistory.deletedAccount",
+      "surface": "Version history",
+      "state": "written by an account that is gone",
+      "selector": "dialog >> row >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:versionAuthorGone"
+      }
+    },
+    {
+      "id": "drawing.previousPage",
+      "surface": "Drawing",
+      "state": "a note with more than one drawing",
+      "selector": "pager >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:previousPage"
+      }
+    },
+    {
+      "id": "drawing.nextPage",
+      "surface": "Drawing",
+      "state": "a note with more than one drawing",
+      "selector": "pager >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:nextPage"
+      }
+    },
+    {
+      "id": "drawing.deletePage",
+      "surface": "Drawing",
+      "state": "a note with more than one drawing",
+      "selector": "pager >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:deletePage"
+      }
+    },
+    {
+      "id": "drawing.newPage",
+      "surface": "Drawing",
+      "state": "a note with more than one drawing",
+      "selector": "pager >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:newPage"
+      }
+    },
+    {
+      "id": "drawing.pageOf",
+      "surface": "Drawing",
+      "state": "a note with more than one drawing",
+      "selector": "pager >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "drawing:pageOf",
+        "params": {
+          "page": 1,
+          "total": 2
+        }
+      }
+    },
+    {
+      "id": "drawing.drawWithTouch",
+      "surface": "Drawing",
+      "state": "More Options menu open, once a stylus was used",
+      "selector": "role=menuitem",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:drawWithTouch"
+      }
+    },
+    {
+      "id": "drawing.panWithTouch",
+      "surface": "Drawing",
+      "state": "More Options menu open, touch drawing on",
+      "selector": "role=menuitem",
+      "channel": "name",
+      "openkeep": {
+        "key": "drawing:panWithTouch"
+      }
+    },
+    {
+      "id": "drawing.penDetected",
+      "surface": "Drawing",
+      "state": "a stylus used for the first time",
+      "selector": "standing snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "drawing:penDetected"
+      }
+    },
+    {
+      "id": "drawing.nearSizeLimit",
+      "surface": "Drawing",
+      "state": "a drawing of 8 MB",
+      "selector": "standing snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "drawing:nearSizeLimit"
+      }
+    },
+    {
+      "id": "drawing.atSizeLimit",
+      "surface": "Drawing",
+      "state": "a drawing of 9.5 MB",
+      "selector": "standing snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "drawing:atSizeLimit"
+      }
+    },
+    {
+      "id": "snackbar.drawingOnline",
+      "surface": "Snackbar",
+      "state": "a drawing whose ink is not on the device, opened without a connection",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "drawing:availableOnline"
+      }
+    },
+    {
+      "id": "snackbar.emptyDrawing",
+      "surface": "Snackbar",
+      "state": "a new drawing left untouched",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "drawing:emptyDiscarded"
+      }
+    },
+    {
+      "id": "live.previousDrawing",
+      "surface": "Live region",
+      "state": "the pager",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "drawing:previousOpened"
+      }
+    },
+    {
+      "id": "live.nextDrawing",
+      "surface": "Live region",
+      "state": "the pager",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "drawing:nextOpened"
+      }
+    },
+    {
+      "id": "live.newDrawing",
+      "surface": "Live region",
+      "state": "the pager",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "drawing:newOpened"
+      }
+    },
+    {
+      "id": "live.canvasGrew",
+      "surface": "Live region",
+      "state": "a stroke near the foot of the page",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "drawing:pageGrew"
+      }
+    },
+    {
+      "id": "live.canvasCannotGrow",
+      "surface": "Live region",
+      "state": "a stroke near the foot of the tallest page",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "drawing:pageCannotGrow"
+      }
+    },
+    {
+      "id": "reminderPick.back",
+      "surface": "Reminder box",
+      "state": "Pick date & time open",
+      "selector": "back arrow",
+      "channel": "name",
+      "openkeep": {
+        "key": "shell:goBack"
+      }
+    },
+    {
+      "id": "reminderPick.dateOptions",
+      "surface": "Reminder box",
+      "state": "Pick date & time open",
+      "selector": "arrow of the date",
+      "channel": "name",
+      "openkeep": {
+        "key": "reminders:dateOptions"
+      }
+    },
+    {
+      "id": "reminderPick.timeOptions",
+      "surface": "Reminder box",
+      "state": "Pick date & time open",
+      "selector": "arrow of the time",
+      "channel": "name",
+      "openkeep": {
+        "key": "reminders:timeOptions"
+      }
+    },
+    {
+      "id": "reminderPick.repeatOptions",
+      "surface": "Reminder box",
+      "state": "Pick date & time open",
+      "selector": "arrow of the repeat",
+      "channel": "name",
+      "openkeep": {
+        "key": "reminders:repeatOptions"
+      }
+    },
+    {
+      "id": "reminderPick.custom",
+      "surface": "Reminder box",
+      "state": "the list of times or of repeats open",
+      "selector": "list >> last row",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:recurCustom"
+      }
+    },
+    {
+      "id": "repeat.every",
+      "surface": "Repeat",
+      "state": "a custom repeat",
+      "selector": "label of the interval",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:every"
+      }
+    },
+    {
+      "id": "repeat.day",
+      "surface": "Repeat",
+      "state": "the list of units open",
+      "selector": "list >> row",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:unitDay"
+      }
+    },
+    {
+      "id": "repeat.week",
+      "surface": "Repeat",
+      "state": "the list of units open",
+      "selector": "list >> row",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:unitWeek"
+      }
+    },
+    {
+      "id": "repeat.month",
+      "surface": "Repeat",
+      "state": "the list of units open",
+      "selector": "list >> row",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:unitMonth"
+      }
+    },
+    {
+      "id": "repeat.year",
+      "surface": "Repeat",
+      "state": "the list of units open",
+      "selector": "list >> row",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:unitYear"
+      }
+    },
+    {
+      "id": "repeat.monthSame",
+      "surface": "Repeat",
+      "state": "every month",
+      "selector": "role=radio",
+      "channel": "name",
+      "openkeep": {
+        "key": "reminders:monthSame"
+      }
+    },
+    {
+      "id": "repeat.monthLast",
+      "surface": "Repeat",
+      "state": "every month, on its last day",
+      "selector": "role=radio",
+      "channel": "name",
+      "openkeep": {
+        "key": "reminders:monthLast"
+      }
+    },
+    {
+      "id": "repeat.ends",
+      "surface": "Repeat",
+      "state": "a custom repeat",
+      "selector": "label of the end",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:ends"
+      }
+    },
+    {
+      "id": "repeat.never",
+      "surface": "Repeat",
+      "state": "a custom repeat",
+      "selector": "role=radio",
+      "channel": "name",
+      "openkeep": {
+        "key": "reminders:endsNever"
+      }
+    },
+    {
+      "id": "repeat.after",
+      "surface": "Repeat",
+      "state": "a custom repeat",
+      "selector": "role=radio >> before the number",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:endsAfter"
+      }
+    },
+    {
+      "id": "repeat.occurrences",
+      "surface": "Repeat",
+      "state": "a custom repeat",
+      "selector": "role=radio >> after the number",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:endsTimes"
+      }
+    },
+    {
+      "id": "repeat.on",
+      "surface": "Repeat",
+      "state": "a custom repeat",
+      "selector": "role=radio >> before the date",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:endsOn"
+      }
+    },
+    {
+      "id": "repeat.endDateOptions",
+      "surface": "Repeat",
+      "state": "a custom repeat",
+      "selector": "arrow of the end date",
+      "channel": "name",
+      "openkeep": {
+        "key": "reminders:endDateOptions"
+      }
+    },
+    {
+      "id": "repeat.done",
+      "surface": "Repeat",
+      "state": "a custom repeat",
+      "selector": "role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "reminders:repeatDone"
+      }
+    },
+    {
+      "id": "repeat.times",
+      "surface": "Repeat",
+      "state": "ends after a number of times",
+      "selector": "sentence >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:occursTimes",
+        "params": {
+          "times": 5
+        }
+      }
+    },
+    {
+      "id": "repeat.until",
+      "surface": "Repeat",
+      "state": "ends on a date",
+      "selector": "sentence >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:occursUntil",
+        "params": {
+          "date": "1/2/27"
+        }
+      }
+    },
+    {
+      "id": "reminderBand.complete",
+      "surface": "Open note",
+      "state": "its reminder has gone by",
+      "selector": "band >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "reminders:markComplete"
+      }
+    },
+    {
+      "id": "reminderBand.sent",
+      "surface": "Open note",
+      "state": "its reminder has gone by",
+      "selector": "band >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:sentAt",
+        "params": {
+          "when": "8:00"
+        }
+      }
+    },
+    {
+      "id": "deleteQuestion.task.title.one",
+      "surface": "Delete question",
+      "state": "a note whose reminder is in Google Tasks",
+      "selector": "role=alertdialog",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:deleteTasksTitle",
+        "params": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": "deleteQuestion.task.title.other",
+      "surface": "Delete question",
+      "state": "notes whose reminders are in Google Tasks",
+      "selector": "role=alertdialog",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:deleteTasksTitle",
+        "params": {
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": "deleteQuestion.task.text.one",
+      "surface": "Delete question",
+      "state": "a note whose reminder is in Google Tasks",
+      "selector": "role=alertdialog >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:deleteTasksText",
+        "params": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": "deleteQuestion.task.text.other",
+      "surface": "Delete question",
+      "state": "notes whose reminders are in Google Tasks",
+      "selector": "role=alertdialog >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:deleteTasksText",
+        "params": {
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": "deleteQuestion.task.both",
+      "surface": "Delete question",
+      "state": "a note whose reminder is in Google Tasks",
+      "selector": "role=alertdialog >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:deleteBoth"
+      }
+    },
+    {
+      "id": "deleteQuestion.task.noteOnly",
+      "surface": "Delete question",
+      "state": "a note whose reminder is in Google Tasks",
+      "selector": "role=alertdialog >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:deleteNoteOnly"
+      }
+    },
+    {
+      "id": "noteMenu.removeFromResults",
+      "surface": "Note menu",
+      "state": "the results of a Things category",
+      "selector": "role=menuitem",
+      "channel": "name",
+      "openkeep": {
+        "key": "search:removeFromResults"
+      }
+    },
+    {
+      "id": "repeat.daily.one",
+      "surface": "Repeat",
+      "state": "every so many days",
+      "selector": "sentence >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:repeatsDaily"
+      }
+    },
+    {
+      "id": "repeat.daily.other",
+      "surface": "Repeat",
+      "state": "every so many days",
+      "selector": "sentence >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:repeatsEveryDays",
+        "params": {
+          "every": 2
+        }
+      }
+    },
+    {
+      "id": "repeat.weekly.one",
+      "surface": "Repeat",
+      "state": "every so many weeks",
+      "selector": "sentence >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:repeatsWeekly"
+      }
+    },
+    {
+      "id": "repeat.weekly.other",
+      "surface": "Repeat",
+      "state": "every so many weeks",
+      "selector": "sentence >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:repeatsEveryWeeks",
+        "params": {
+          "every": 2
+        }
+      }
+    },
+    {
+      "id": "repeat.lastDay.one",
+      "surface": "Repeat",
+      "state": "the last day of the month",
+      "selector": "sentence >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:repeatsMonthlyLastDay"
+      }
+    },
+    {
+      "id": "repeat.lastDay.other",
+      "surface": "Repeat",
+      "state": "the last day of the month",
+      "selector": "sentence >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:repeatsEveryMonthsLastDay",
+        "params": {
+          "every": 2
+        }
+      }
+    },
+    {
+      "id": "repeat.sameDay.one",
+      "surface": "Repeat",
+      "state": "the same day each month",
+      "selector": "sentence >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:repeatsMonthlySameDay"
+      }
+    },
+    {
+      "id": "repeat.sameDay.other",
+      "surface": "Repeat",
+      "state": "the same day each month",
+      "selector": "sentence >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:repeatsEveryMonthsSameDay",
+        "params": {
+          "every": 2
+        }
+      }
+    },
+    {
+      "id": "repeat.yearly.one",
+      "surface": "Repeat",
+      "state": "every so many years",
+      "selector": "sentence >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:repeatsYearly"
+      }
+    },
+    {
+      "id": "repeat.yearly.other",
+      "surface": "Repeat",
+      "state": "every so many years",
+      "selector": "sentence >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:repeatsEveryYears",
+        "params": {
+          "every": 2
+        }
+      }
+    },
+    {
+      "id": "repeat.weekly.on.one",
+      "surface": "Repeat",
+      "state": "every week on some days",
+      "selector": "sentence >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:repeatsWeeklyOn",
+        "params": {
+          "days": "X"
+        }
+      }
+    },
+    {
+      "id": "repeat.weekly.on.other",
+      "surface": "Repeat",
+      "state": "every so many weeks on some days",
+      "selector": "sentence >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:repeatsEveryWeeksOn",
+        "params": {
+          "every": 2,
+          "days": "X"
+        }
+      }
+    },
+    {
+      "id": "live.personAdded",
+      "surface": "Live region",
+      "state": "an address added in Collaborators",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "sharing:personAdded",
+        "params": {
+          "who": "Ana"
+        }
+      }
+    },
+    {
+      "id": "live.personRemoved",
+      "surface": "Live region",
+      "state": "a person taken off in Collaborators",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "sharing:personRemoved",
+        "params": {
+          "who": "Ana"
+        }
+      }
+    },
+    {
+      "id": "repeat.weekday.first",
+      "surface": "Repeat",
+      "state": "every month, on a weekday",
+      "selector": "role=radio",
+      "channel": "name",
+      "openkeep": {
+        "key": "reminders:monthWeekday",
+        "params": {
+          "week": "@reminders:week1",
+          "day": "X"
+        }
+      }
+    },
+    {
+      "id": "repeat.monthly.first",
+      "surface": "Repeat",
+      "state": "a weekday of every month",
+      "selector": "sentence >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:repeatsMonthlyWeekday",
+        "params": {
+          "week": "@reminders:week1",
+          "day": "X"
+        }
+      }
+    },
+    {
+      "id": "repeat.months.first",
+      "surface": "Repeat",
+      "state": "a weekday every so many months",
+      "selector": "sentence >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:repeatsEveryMonthsWeekday",
+        "params": {
+          "every": 2,
+          "week": "@reminders:week1",
+          "day": "X"
+        }
+      }
+    },
+    {
+      "id": "repeat.weekday.second",
+      "surface": "Repeat",
+      "state": "every month, on a weekday",
+      "selector": "role=radio",
+      "channel": "name",
+      "openkeep": {
+        "key": "reminders:monthWeekday",
+        "params": {
+          "week": "@reminders:week2",
+          "day": "X"
+        }
+      }
+    },
+    {
+      "id": "repeat.monthly.second",
+      "surface": "Repeat",
+      "state": "a weekday of every month",
+      "selector": "sentence >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:repeatsMonthlyWeekday",
+        "params": {
+          "week": "@reminders:week2",
+          "day": "X"
+        }
+      }
+    },
+    {
+      "id": "repeat.months.second",
+      "surface": "Repeat",
+      "state": "a weekday every so many months",
+      "selector": "sentence >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:repeatsEveryMonthsWeekday",
+        "params": {
+          "every": 2,
+          "week": "@reminders:week2",
+          "day": "X"
+        }
+      }
+    },
+    {
+      "id": "repeat.weekday.third",
+      "surface": "Repeat",
+      "state": "every month, on a weekday",
+      "selector": "role=radio",
+      "channel": "name",
+      "openkeep": {
+        "key": "reminders:monthWeekday",
+        "params": {
+          "week": "@reminders:week3",
+          "day": "X"
+        }
+      }
+    },
+    {
+      "id": "repeat.monthly.third",
+      "surface": "Repeat",
+      "state": "a weekday of every month",
+      "selector": "sentence >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:repeatsMonthlyWeekday",
+        "params": {
+          "week": "@reminders:week3",
+          "day": "X"
+        }
+      }
+    },
+    {
+      "id": "repeat.months.third",
+      "surface": "Repeat",
+      "state": "a weekday every so many months",
+      "selector": "sentence >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:repeatsEveryMonthsWeekday",
+        "params": {
+          "every": 2,
+          "week": "@reminders:week3",
+          "day": "X"
+        }
+      }
+    },
+    {
+      "id": "repeat.weekday.fourth",
+      "surface": "Repeat",
+      "state": "every month, on a weekday",
+      "selector": "role=radio",
+      "channel": "name",
+      "openkeep": {
+        "key": "reminders:monthWeekday",
+        "params": {
+          "week": "@reminders:week4",
+          "day": "X"
+        }
+      }
+    },
+    {
+      "id": "repeat.monthly.fourth",
+      "surface": "Repeat",
+      "state": "a weekday of every month",
+      "selector": "sentence >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:repeatsMonthlyWeekday",
+        "params": {
+          "week": "@reminders:week4",
+          "day": "X"
+        }
+      }
+    },
+    {
+      "id": "repeat.months.fourth",
+      "surface": "Repeat",
+      "state": "a weekday every so many months",
+      "selector": "sentence >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:repeatsEveryMonthsWeekday",
+        "params": {
+          "every": 2,
+          "week": "@reminders:week4",
+          "day": "X"
+        }
+      }
+    },
+    {
+      "id": "repeat.weekday.last",
+      "surface": "Repeat",
+      "state": "every month, on a weekday",
+      "selector": "role=radio",
+      "channel": "name",
+      "openkeep": {
+        "key": "reminders:monthWeekday",
+        "params": {
+          "week": "@reminders:weekLast",
+          "day": "X"
+        }
+      }
+    },
+    {
+      "id": "repeat.monthly.last",
+      "surface": "Repeat",
+      "state": "a weekday of every month",
+      "selector": "sentence >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:repeatsMonthlyWeekday",
+        "params": {
+          "week": "@reminders:weekLast",
+          "day": "X"
+        }
+      }
+    },
+    {
+      "id": "repeat.months.last",
+      "surface": "Repeat",
+      "state": "a weekday every so many months",
+      "selector": "sentence >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:repeatsEveryMonthsWeekday",
+        "params": {
+          "every": 2,
+          "week": "@reminders:weekLast",
+          "day": "X"
+        }
       }
     }
   ],

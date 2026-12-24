@@ -154,18 +154,18 @@ Pass the endpoint straight to the Messages API (beta header `mcp-client-2025-11-
 
 The process probes the connection at startup and fails fast on stderr with an actionable message (bad URL, revoked token, server down).
 
-## Tool catalog (60 tools)
+## Tool catalog (61 tools)
 
 | Area | Tools |
 |---|---|
 | Notes | `list_notes` (`view`: `active`, `archived`, `trash`, `templates`), `get_note`, `create_note` (composite: content + labels + reminder + state in one call), `update_note`, `set_note_state` (incl. `is_template`), `trash_note`, `restore_note`, `delete_note_forever`, `empty_trash`, `copy_note` (a copy is never a template), `convert_note`, `merge_notes` (first id is the target; sources go to the trash), `delete_all_notes` (empties the account, `confirm` literal required) |
 | Checklists | `add_checklist_items` (batch), `update_checklist_item`, `delete_checklist_item`, `uncheck_all_items`, `delete_checked_items` |
-| Labels | `list_labels`, `create_label`, `rename_label` (a path in `new_name` also moves it), `delete_label` (takes its sub-labels), `add_label_to_note` (by path, creates the whole chain when missing), `remove_label_from_note` — every one addresses a label by **path** (`Work/Clients/ACME`); a flat account keeps passing a bare name |
+| Labels | `list_labels`, `create_label`, `rename_label` (a path in `new_name` also moves it), `merge_labels` (the notes and sub-labels of `name` go to `into`), `delete_label` (takes its sub-labels), `add_label_to_note` (by path, creates the whole chain when missing), `remove_label_from_note` — every one addresses a label by **path** (`Work/Clients/ACME`); a flat account keeps passing a bare name |
 | Reminders | `set_reminder` (RFC 5545 RRULE + IANA timezone, defaulting to the account setting; `all_day` for a reminder with a date and no time; with a rule, the first occurrence is the first one it falls on), `remove_reminder`, `snooze_reminder`, `complete_reminder` (what it was for is done; a repeating one goes on to its next occurrence), `dismiss_reminder` (only the notice: it is not repeated a day later) |
 | Calendar feed | `get_calendar_feed`, `rotate_calendar_feed` (mints the `.ics` address, breaking subscribers), `revoke_calendar_feed` |
 | Search | `search_notes` (FTS with `headline` match highlighting; `q` accepts the same operators as the app's search box — `label:` (a path, always matching the sub-labels under it), `color:`, `has:`, `is:`, `before:`/`after:`, `-` to exclude) |
-| Versions | `list_note_versions`, `get_note_version`, `restore_note_version` |
-| Collaborators | `list_collaborators`, `add_collaborator` (`role`: `collaborator` = can edit, `viewer` = read-only), `set_collaborator_role`, `remove_collaborator` |
+| Versions | `list_note_versions` (each with the name of who wrote it), `get_note_version`, `restore_note_version` |
+| Collaborators | `list_collaborators`, `add_collaborator` (`role`: `collaborator` = can edit, `viewer` = read-only), `set_collaborator_role`, `remove_collaborator`. Whoever can edit a note adds and removes people; roles, and taking a viewer off, are the owner's |
 | Public link | `get_share_link`, `create_share_link` (optional `expires_in_days`; replaces any existing link), `revoke_share_link` |
 | Attachments | `upload_image`, `upload_audio`, `upload_file` (any allowed non-media file; `filename` decides the stored name), `get_attachment`, `delete_attachment` |
 | Drawings | `get_drawing` (the editable stroke vectors), `create_drawing`, `update_drawing` |
@@ -173,7 +173,7 @@ The process probes the connection at startup and fails fast on stderr with an ac
 | Settings | `get_settings`, `update_settings`, `get_storage_usage` |
 | Import/Export | `export_notes`, `get_job`, `import_markdown`, `download_export` ★, `import_takeout` ★ |
 
-★ = stdio-only (needs your local filesystem). The HTTP endpoint advertises 58 tools.
+★ = stdio-only (needs your local filesystem). The HTTP endpoint advertises 59 tools.
 
 Every upload takes base64 (`data_base64`) over any transport, and a local `path` when the server runs on your own machine over stdio. `import_markdown` mirrors that with `files` (inline text) and `paths`.
 
@@ -183,7 +183,7 @@ Every upload takes base64 (`data_base64`) over any transport, and a local `path`
 
 ### Drawings from vectors alone
 
-A drawing is stored as stroke vectors plus a rendered picture. `create_drawing` and `update_drawing` take the vectors — flat `[x0, y0, x1, y1, …]` point arrays in a canvas of the given size, with a `pen`, `marker` or `highlighter` tool — and rasterize the PNG themselves, so an agent that has no canvas can still draw. The highlighter is a flat tip at 20% opacity that darkens where a stroke crosses itself; a pen stroke may carry `widths`, its width at each point, for a line that swells, and the ones drawn in the editor do. Pass `png_base64` instead when you already have the render; a drawing made over a photo requires it, since its backdrop cannot be reconstructed from strokes. `get_drawing` hands the vectors back in the same shape, so read → edit → write works the way it does for note bodies.
+A drawing is stored as stroke vectors plus a rendered picture. `create_drawing` and `update_drawing` take the vectors — flat `[x0, y0, x1, y1, …]` point arrays in a canvas of the given size, with a `pen`, `marker` or `highlighter` tool — and rasterize the PNG themselves, so an agent that has no canvas can still draw. The highlighter is a flat tip at 20% opacity that darkens where a stroke crosses itself; a pen stroke may carry `widths`, its width at each point, for a line that swells, and the ones drawn in the editor do. The picture is framed as the editor frames it: as wide as the page, on Keep's light grey paper (`#fafafa`), without the grid. A drawing takes up to 10,000 strokes of 10,000 points each and 8 MB. Pass `png_base64` instead when you already have the render; a drawing made over a photo requires it, since its backdrop cannot be reconstructed from strokes. `get_drawing` hands the vectors back in the same shape, so read → edit → write works the way it does for note bodies.
 
 Also exposed: resources `openkeep://notes` (active-note cards) and `openkeep://notes/{id}` (full note JSON), plus two prompts — `capture_note` and `daily_review`.
 
@@ -209,6 +209,6 @@ HTML appears only on request — `get_note`/`list_notes` accept `include_html`, 
 - **Webhooks have no tools, by design.** `/api/webhooks` is session-only for the same reason token management is: an endpoint that could mint a webhook could quietly forward every note it can read to a URL of its choosing. Set them up in Settings; an agent then benefits from them without being able to point them anywhere.
 - **OAuth connections are managed in the browser too** — `/api/oauth/connections` rejects PATs, so a connected app cannot inspect or revoke the grants of another.
 - **Protected notes are invisible to MCP.** A note you protect arrives with its title, body, checklist and images empty and never appears in `search_notes`; every tool that would read or write its content answers 423 `note_locked`. Unlocking means retyping the account password or PIN, which a token cannot be asked to do — so the protection holds for agents by construction, not by policy.
-- Push subscriptions and fractional drag positions are intentionally absent from the tool surface.
+- Push subscriptions, fractional drag positions and what only a screen shows (a link preview taken off a note, a note taken out of a Things result, a folded list of completed items) are intentionally absent from the tool surface.
 
 Everything else the REST API exposes to a token has a tool. The gaps above are the ones the API itself closes to tokens, not omissions in the catalog.

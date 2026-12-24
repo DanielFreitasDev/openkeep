@@ -4,7 +4,7 @@ import { cardByTitle, enableExtras, openNoteCard, signUpFreshUser } from './help
 import { goOffline, goOnline, installOfflineSwitch, waitForLocalCopy } from './local-data.js';
 
 /**
- * Showing and hiding the checkboxes (MATRIX CONV-01, CONV-02). As in Keep, it
+ * Showing and hiding the checkboxes (MATRIX CONV-05, CONV-06). As in Keep, it
  * happens on the spot, whatever was typed a moment before is in it, the caret
  * goes on from where the words end, and Ctrl+Z takes it back.
  */

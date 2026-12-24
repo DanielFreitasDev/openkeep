@@ -1387,9 +1387,9 @@ a conscious divergence from Keep → when delivered, mark 🔀 in PARITY.md.
   tags (`es-MX` → es, `pt-PT` → pt-BR); `<html lang>` and every date helper follow the active locale. A key
   the active language lacks now logs `[i18n] missing key ns:key`, which is what the Spanish e2e walk (board,
   composer, editor, labels, settings, search, reminders, archive, trash) fails on.
-  **Honest limits:** nothing in `es` is verified against keep.google.com — `docs/i18n/es-status.md` lists
-  per namespace what is believed to be Keep's wording and what is free translation, for the maintainer to
-  check. There is still no language picker (the language is the browser's), and the server and the
+  **Honest limits:** at release nothing in `es` was verified against keep.google.com; since 2026-12-22 every
+  string Keep has is compared with Keep's own Spanish, and `docs/i18n/es-status.md` lists what is free
+  translation, for a native reader to check. There is still no language picker (the language is the browser's), and the server and the
   service worker's push text are English-only; both are listed there as follow-ups.
 
 - [x] **Per-user quotas** *(impact low · effort M)* — done on 2026-08-01
@@ -1441,7 +1441,7 @@ a conscious divergence from Keep → when delivered, mark 🔀 in PARITY.md.
 
 ### 3.6 AI (optional, always opt-in, BYO key)
 
-The foundation is already strong: MCP with 60 tools + PATs means **external agents already do everything** (Claude
+The foundation is already strong: MCP with 61 tools + PATs means **external agents already do everything** (Claude
 can already summarize/organize your notes today). The items below are built-in conveniences —
 all off by default, with the user's key (`ANTHROPIC_API_KEY`/OpenAI-compat via env) and
 traffic going through the normal REST (the same path as MCP, DECISIONS #20).

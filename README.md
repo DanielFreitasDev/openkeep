@@ -6,7 +6,7 @@
 
 **Your notes on the web and Android, hosted on your own server.**
 
-Use one OpenKeep account in your browser and the native Android app. Make a shopping list at your desk and open it at the market. Your instance stores the notes, attachments and accounts. Both clients keep a local copy for offline edits and sync when you reconnect. [Android recovery guide](apps/android/docs/OFFLINE.md) · [Web offline behavior](docs/FEATURES.md#offline-divergence--keep-web-has-no-offline-mode)
+Use one OpenKeep account in your browser and the native Android app. Make a shopping list at your desk and open it at the market. Your instance stores the notes, attachments and accounts. Both clients keep a local copy, so your notes open without a connection. The Android app edits offline, and so does the web app once OpenKeep extras are on; both sync when you reconnect. [Android recovery guide](apps/android/docs/OFFLINE.md) · [Web offline behavior](docs/FEATURES.md#offline-divergence--keep-web-has-no-offline-mode)
 
 [**Download the Android APK**](https://github.com/DanielFreitasDev/openkeep/releases/latest/download/OpenKeep-Android.apk) · [Android app](#-android-app) · [Release history](https://github.com/DanielFreitasDev/openkeep/releases)
 
@@ -91,48 +91,63 @@ The **Saturday market** list is open on both devices. Checking **Lemons** in the
 
 The catalog below covers the Web app and server. See the [Android matrix](apps/android/docs/parity/MATRIX.md) for mobile coverage.
 
+Out of the box the Web app looks and behaves like Google Keep. What Keep does not have waits behind one switch in the account menu, **OpenKeep extras**; those items are marked *(extra)*.
+
 <table>
 <tr>
 <td valign="top" width="50%">
 
 **📝 Notes and checklists**
-- Rich text (headings, bold, italic, underline), simple tables and Markdown as you type
-- Checklists with indenting, drag to reorder and a collapsible "Completed items" section
-- Autosave, version history with `.md` download, in-editor undo and redo
+- Rich text, and checklists with sub-items, drag to reorder and a collapsible "Completed items" section
+- Autosave, undo and redo, version history with `.md` download
+- Markdown as you type, tables, links between notes and find in a note *(extra)*
 
 **🗂 Organization**
-- Pin, archive and a 7-day trash; manual drag ordering in grid or list view
+- Pin, archive and a 7-day trash, with undo; manual drag ordering in grid or list view
 - 12 colors and 9 original background illustrations, in light and dark
-- Labels with sub-labels, colors and emoji, plus `#` quick-labeling
-- Note templates and PIN-protected notes
+- Labels, and `#` to add one while you type; sub-labels, colors and emoji *(extra)*
+- Templates, PIN-protected notes, sorting and merging *(extra)*
 
 **⏰ Reminders**
-- Morning/afternoon/evening presets, any date and time, and recurrence
-- Web-push notifications and an iCalendar feed
+- Any date and time, whole days, and repeats such as "every 2 weeks on Monday"; web-push notifications
+- A month calendar and an iCalendar feed *(extra)*
+
+**🤝 Sharing**
+- Collaborators by email, synced in about a second, each with their own pin, color, labels and reminders
+- View-only collaborators and public read-only links that can expire *(extra)*
+
+**🖼 Media**
+- Images you pick, paste or drop; the words in them are searchable and can be copied into the note
+- Drawings with several pages, pens, eraser and lasso, even on top of a photo
+- Rich link previews
+- Audio recording with transcripts, and any file (PDF, documents, archives) *(extra)*
 
 </td>
 <td valign="top" width="50%">
 
-**🤝 Sharing**
-- Collaborators who **can edit** or **can view**, synced in about a second
-- Your own pin, color, labels and reminders on every shared note
-- Public read-only links that can expire
-
-**🖼 Media**
-- Images, in-browser audio recording, and any file (PDF, documents, archives)
-- Drawings with pens, zoom and lasso selection, even on top of a photo
-- Rich link previews
-
 **🔍 Search and speed**
-- Accent-insensitive full-text search (English and Portuguese) with filter tiles and operators such as `label:`, `color:` and `has:`
-- Interface in English, Brazilian Portuguese and Spanish, picked from the browser's language; adding a language is a folder of JSON files (see [CONTRIBUTING](CONTRIBUTING.md#translations))
+- Accent-insensitive full-text search (English and Portuguese) with filter tiles for types, labels, people, colors and *Things*
+- Operators such as `label:` and `has:`, and saved searches *(extra)*
 - Multi-select with bulk actions and Keep's complete keyboard map (press `?`)
+- Interface in English, Brazilian Portuguese and Spanish, picked from the browser's language; adding a language is a folder of JSON files (see [CONTRIBUTING](CONTRIBUTING.md#translations))
+
+**📶 Without a connection**
+- Your notes open, search and read from a local copy
+- Everything can be edited too, and syncs when you reconnect *(extra)*
+
+**🤖 Your own AI provider** *(extra)*
+- Search by meaning, summaries, titles, label suggestions and drafted lists, through Ollama, OpenAI, Anthropic or a compatible server; off until you turn it on
 
 **🔌 Integrations**
 - An MCP server for AI assistants, plus signed outgoing webhooks
+- Copy to Google Docs and reminders in Google Tasks, on an instance with a Google client
 - A browser extension that saves the page or selection you are reading as a note
 - Create a note by email through a secret address, once the operator turns the receiver on
 - Google Takeout and Markdown import; JSON export
+
+**🔐 Your server**
+- Passkeys, two-step verification and single sign-on with your identity provider
+- Attachments on disk or in an S3-compatible bucket, storage quotas and an administration panel
 
 </td>
 </tr>

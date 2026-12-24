@@ -4,7 +4,7 @@ description: Keep's menus and dialogs show colour-fringed (subpixel) text, and O
 type: project
 category: gotcha
 date: 2026-12-19
-updated: 2026-12-19
+updated: 2026-12-23
 ---
 In pixel diffs against keep.google.com, a popup's text can differ by up to about 40 levels everywhere while sitting at the same place. Keep's text is subpixel-antialiased, with colour fringes. OpenKeep's came out greyscale.
 
@@ -40,3 +40,5 @@ Still open: text inside the history's scrolling list stays greyscale. Its icons 
 - Chrome dithers CSS gradients, and the dither pattern depends on the layer the gradient is rasterized in. Two correct renders of the same wash differ by 1–2 levels in about half their pixels (Keep's two pages: 11,723 of 27,808 band pixels). Report counts above 2 levels alongside "any change" before calling a gradient different.
 - Hover states need a browser that reports `(hover: hover)`. A CDP-driven Chrome on a virtual display without a pointer reports `none`, and OpenKeep's no-hover rules (the reminder chip's ×, card toolbars) apply; start the capture browser with `--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4`.
 **Evidence (addendum):** `notes/SharedFromBand.tsx`; e2e `sharing-first-open.spec.ts` ("SHARE-02: the band and the question have Keep’s boxes"); the band at rest went from 22,301 changed pixels (1,134 above 40 levels) to 10 above 40 with greyscale words (English capture, avatars masked); fringe counts of the band's words and of a later card's chip text with no change, a layer, and the opacity (2026-12-19).
+
+**Also (2026-12-23, the reminder picker):** all of Keep's reminder box (menu, date and time, repeats, their lists) is greyscale, and the bands atop a note are subpixel. Inside a greyscale box, an opaque background on the calendar's *cells* turned their words subpixel again; the colour belongs on the `tbody`. Two layout traps of the same box: `w-fit` on an absolutely placed list shrinks to the narrow field that contains it (use `w-max`), and `scrollIntoView` also scrolls sideways and every ancestor (set the list's own `scrollTop`).

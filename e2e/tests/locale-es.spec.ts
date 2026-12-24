@@ -7,7 +7,7 @@ import { cardByTitle, cardRootByTitle, signUpFreshUser } from './helpers.js';
  * "missing key" warning (a key the Spanish bundle lacks falls back to English
  * silently, which only the warning reveals) and a raw key on screen.
  *
- * Spanish wording is unverified against keep.google.com (docs/i18n/es-status.md).
+ * The wording itself is compared with Keep's elsewhere (docs/i18n/es-status.md).
  */
 test.use({ locale: 'es-ES' });
 

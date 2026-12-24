@@ -6,7 +6,7 @@
 
 **Suas notas no navegador e no Android, no servidor que você escolheu.**
 
-Entre com a mesma conta do OpenKeep nos dois dispositivos. Faça a lista de compras na Web e abra a lista no app Android nativo. A instância que você hospeda guarda as notas, os anexos e as contas. Os dois clientes guardam uma cópia local para editar sem internet e sincronizam ao reconectar. [Recuperação no Android](apps/android/docs/OFFLINE.md) · [Uso offline na Web](docs/FEATURES.md#offline-divergence--keep-web-has-no-offline-mode)
+Entre com a mesma conta do OpenKeep nos dois dispositivos. Faça a lista de compras na Web e abra a lista no app Android nativo. A instância que você hospeda guarda as notas, os anexos e as contas. Os dois clientes guardam uma cópia local, então suas notas abrem mesmo sem internet. O app Android edita offline, e a Web também, com os recursos extras do OpenKeep ligados; os dois sincronizam ao reconectar. [Recuperação no Android](apps/android/docs/OFFLINE.md) · [Uso offline na Web](docs/FEATURES.md#offline-divergence--keep-web-has-no-offline-mode)
 
 [**Baixar APK para Android**](https://github.com/DanielFreitasDev/openkeep/releases/latest/download/OpenKeep-Android.apk) · [App Android](#-app-android) · [Histórico de versões](https://github.com/DanielFreitasDev/openkeep/releases)
 
@@ -91,48 +91,63 @@ A lista **Saturday market** aparece nos dois dispositivos. Ao marcar **Lemons** 
 
 O catálogo abaixo cobre o app Web e o servidor. A [matriz do Android](apps/android/docs/parity/MATRIX.md) detalha a cobertura no celular.
 
+Por padrão, o app Web tem a aparência e o comportamento do Google Keep. O que o Keep não tem fica atrás de uma única chave no menu da conta, **Recursos extras do OpenKeep**; esses itens estão marcados com *(extra)*.
+
 <table>
 <tr>
 <td valign="top" width="50%">
 
 **📝 Notas e listas**
-- Texto formatado (títulos, negrito, itálico, sublinhado), tabelas simples e Markdown enquanto você digita
-- Listas com recuo, reordenação por arrastar e a seção recolhível de itens concluídos
-- Salvamento automático, histórico de versões com download em `.md`, desfazer e refazer no editor
+- Texto formatado e listas com subitens, reordenação por arrastar e a seção recolhível de itens concluídos
+- Salvamento automático, desfazer e refazer, histórico de versões com download em `.md`
+- Markdown enquanto você digita, tabelas, links entre notas e busca dentro da nota *(extra)*
 
 **🗂 Organização**
-- Fixar, arquivar e lixeira de 7 dias; ordem manual por arrastar, em grade ou em lista
+- Fixar, arquivar e lixeira de 7 dias, com desfazer; ordem manual por arrastar, em grade ou em lista
 - 12 cores e 9 ilustrações de fundo originais, nos temas claro e escuro
-- Marcadores com submarcadores, cores e emoji, além de marcação rápida com `#`
-- Modelos de nota e notas protegidas por PIN
+- Marcadores, e `#` para aplicar um enquanto você digita; submarcadores, cores e emoji *(extra)*
+- Modelos de nota, notas protegidas por PIN, ordenação e união de notas *(extra)*
 
 **⏰ Lembretes**
-- Atalhos de manhã, tarde e noite, qualquer data e hora, e recorrência
-- Notificações push e um feed iCalendar
+- Qualquer data e hora, o dia todo e repetições como "a cada 2 semanas na segunda-feira"; notificações push
+- Calendário do mês e um feed iCalendar *(extra)*
+
+**🤝 Compartilhamento**
+- Colaboradores por e-mail, sincronizados em cerca de um segundo, cada um com sua fixação, cor, marcadores e lembretes
+- Colaboradores que só podem ver e links públicos só para leitura, que podem expirar *(extra)*
+
+**🖼 Mídia**
+- Imagens escolhidas, coladas ou soltas na nota; as palavras delas entram na busca e podem ser copiadas para o texto
+- Desenhos com várias páginas, canetas, borracha e seleção por laço, inclusive sobre uma foto
+- Prévias de links
+- Gravação de áudio com transcrição e qualquer arquivo (PDF, documentos, compactados) *(extra)*
 
 </td>
 <td valign="top" width="50%">
 
-**🤝 Compartilhamento**
-- Colaboradores que **podem editar** ou **podem ver**, sincronizados em cerca de um segundo
-- Sua própria fixação, cor, marcadores e lembretes em cada nota compartilhada
-- Links públicos só para leitura, que podem expirar
-
-**🖼 Mídia**
-- Imagens, gravação de áudio no navegador e qualquer arquivo (PDF, documentos, compactados)
-- Desenhos com canetas, zoom e seleção por laço, inclusive sobre uma foto
-- Prévias de links
-
 **🔍 Busca e agilidade**
-- Busca em todo o texto, sem diferenciar acentos (inglês e português), com filtros e operadores como `label:`, `color:` e `has:`
-- Interface em inglês, português do Brasil e espanhol, escolhida pelo idioma do navegador; para incluir outro idioma basta uma pasta de arquivos JSON (veja [CONTRIBUTING](CONTRIBUTING.md#translations), em inglês)
+- Busca em todo o texto, sem diferenciar acentos (inglês e português), com filtros por tipo, marcador, pessoa, cor e *Coisas*
+- Operadores como `label:` e `has:`, e buscas salvas *(extra)*
 - Seleção múltipla com ações em lote e o mapa completo de atalhos do Keep (tecle `?`)
+- Interface em inglês, português do Brasil e espanhol, escolhida pelo idioma do navegador; para incluir outro idioma basta uma pasta de arquivos JSON (veja [CONTRIBUTING](CONTRIBUTING.md#translations), em inglês)
+
+**📶 Sem conexão**
+- Suas notas abrem, com busca e leitura, a partir de uma cópia local
+- Tudo também pode ser editado e sincroniza quando a conexão volta *(extra)*
+
+**🤖 Seu próprio provedor de IA** *(extra)*
+- Busca por significado, resumos, títulos, sugestões de marcadores e rascunhos de listas, com Ollama, OpenAI, Anthropic ou um servidor compatível; desligado até você ativar
 
 **🔌 Integrações**
 - Um servidor MCP para assistentes de IA e webhooks de saída assinados
+- Copiar para o Google Docs e lembretes no Google Tarefas, em instâncias com um cliente do Google
 - Uma extensão de navegador que salva como nota a página ou o trecho que você está lendo
 - Criar uma nota por e-mail por meio de um endereço secreto, quando o operador liga o receptor
 - Importação do Google Takeout e de Markdown; exportação em JSON
+
+**🔐 Seu servidor**
+- Chaves de acesso, verificação em duas etapas e login único com o seu provedor de identidade
+- Anexos em disco ou em um bucket compatível com S3, cotas de armazenamento e um painel de administração
 
 </td>
 </tr>

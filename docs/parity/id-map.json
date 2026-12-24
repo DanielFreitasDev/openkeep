@@ -8,7 +8,7 @@
         {
           "uid": "SHELL-01",
           "section": "Shell",
-          "line": 24
+          "line": 25
         }
       ]
     },
@@ -18,7 +18,7 @@
         {
           "uid": "SHELL-02",
           "section": "Shell",
-          "line": 25
+          "line": 26
         }
       ]
     },
@@ -28,7 +28,7 @@
         {
           "uid": "SHELL-03",
           "section": "Shell",
-          "line": 26
+          "line": 27
         }
       ]
     },
@@ -38,7 +38,7 @@
         {
           "uid": "SHELL-04",
           "section": "Shell",
-          "line": 27
+          "line": 28
         }
       ]
     },
@@ -48,7 +48,7 @@
         {
           "uid": "SHELL-05",
           "section": "Shell",
-          "line": 28
+          "line": 29
         }
       ]
     },
@@ -58,7 +58,7 @@
         {
           "uid": "SHELL-06",
           "section": "Shell",
-          "line": 29
+          "line": 30
         }
       ]
     },
@@ -68,7 +68,7 @@
         {
           "uid": "SHELL-07",
           "section": "Shell",
-          "line": 30
+          "line": 31
         }
       ]
     },
@@ -78,7 +78,7 @@
         {
           "uid": "SHELL-08",
           "section": "Shell",
-          "line": 31
+          "line": 32
         }
       ]
     },
@@ -88,12 +88,12 @@
         {
           "uid": "SHELL-09.shell",
           "section": "Shell",
-          "line": 32
+          "line": 33
         },
         {
           "uid": "SHELL-09.batch5",
           "section": "Selection, cards, snackbar, header",
-          "line": 159
+          "line": 186
         }
       ]
     },
@@ -103,7 +103,7 @@
         {
           "uid": "SHELL-10",
           "section": "Shell",
-          "line": 33
+          "line": 34
         }
       ]
     },
@@ -113,7 +113,7 @@
         {
           "uid": "SHELL-11",
           "section": "Shell",
-          "line": 34
+          "line": 35
         }
       ]
     },
@@ -123,7 +123,7 @@
         {
           "uid": "SHELL-12",
           "section": "Shell",
-          "line": 35
+          "line": 36
         }
       ]
     },
@@ -133,7 +133,7 @@
         {
           "uid": "NAV-01",
           "section": "Navigation drawer",
-          "line": 41
+          "line": 42
         }
       ]
     },
@@ -143,7 +143,7 @@
         {
           "uid": "NAV-02",
           "section": "Navigation drawer",
-          "line": 42
+          "line": 43
         }
       ]
     },
@@ -153,7 +153,7 @@
         {
           "uid": "NAV-03",
           "section": "Navigation drawer",
-          "line": 43
+          "line": 44
         }
       ]
     },
@@ -163,7 +163,7 @@
         {
           "uid": "NAV-04",
           "section": "Navigation drawer",
-          "line": 44
+          "line": 45
         }
       ]
     },
@@ -173,7 +173,7 @@
         {
           "uid": "NAV-05",
           "section": "Navigation drawer",
-          "line": 45
+          "line": 46
         }
       ]
     },
@@ -183,7 +183,7 @@
         {
           "uid": "NAV-06",
           "section": "Navigation drawer",
-          "line": 46
+          "line": 47
         }
       ]
     },
@@ -193,7 +193,7 @@
         {
           "uid": "NAV-07",
           "section": "Navigation drawer",
-          "line": 47
+          "line": 48
         }
       ]
     },
@@ -203,7 +203,7 @@
         {
           "uid": "NAV-08",
           "section": "Navigation drawer",
-          "line": 48
+          "line": 49
         }
       ]
     },
@@ -213,7 +213,7 @@
         {
           "uid": "FONT-01",
           "section": "Typography",
-          "line": 54
+          "line": 55
         }
       ]
     },
@@ -223,7 +223,7 @@
         {
           "uid": "FONT-02",
           "section": "Typography",
-          "line": 55
+          "line": 56
         }
       ]
     },
@@ -233,7 +233,7 @@
         {
           "uid": "FONT-03",
           "section": "Typography",
-          "line": 56
+          "line": 57
         }
       ]
     },
@@ -243,7 +243,7 @@
         {
           "uid": "FONT-04",
           "section": "Typography",
-          "line": 57
+          "line": 58
         }
       ]
     },
@@ -253,12 +253,12 @@
         {
           "uid": "COMP-01.composer",
           "section": "Composer",
-          "line": 63
+          "line": 64
         },
         {
           "uid": "COMP-01.batch4",
           "section": "Composer, checklists, settings and labels",
-          "line": 142
+          "line": 156
         }
       ]
     },
@@ -268,12 +268,12 @@
         {
           "uid": "COMP-02.composer",
           "section": "Composer",
-          "line": 64
+          "line": 65
         },
         {
           "uid": "COMP-02.batch4",
           "section": "Composer, checklists, settings and labels",
-          "line": 143
+          "line": 157
         }
       ]
     },
@@ -283,12 +283,12 @@
         {
           "uid": "COMP-03.composer",
           "section": "Composer",
-          "line": 65
+          "line": 66
         },
         {
           "uid": "COMP-03.batch4",
           "section": "Composer, checklists, settings and labels",
-          "line": 144
+          "line": 158
         }
       ]
     },
@@ -298,7 +298,7 @@
         {
           "uid": "COMP-04",
           "section": "Composer",
-          "line": 66
+          "line": 67
         }
       ]
     },
@@ -308,7 +308,7 @@
         {
           "uid": "COMP-05",
           "section": "Composer",
-          "line": 67
+          "line": 68
         }
       ]
     },
@@ -318,7 +318,7 @@
         {
           "uid": "GRID-01",
           "section": "Board and cards",
-          "line": 73
+          "line": 74
         }
       ]
     },
@@ -328,7 +328,7 @@
         {
           "uid": "GRID-02",
           "section": "Board and cards",
-          "line": 74
+          "line": 75
         }
       ]
     },
@@ -338,7 +338,7 @@
         {
           "uid": "GRID-03",
           "section": "Board and cards",
-          "line": 75
+          "line": 76
         }
       ]
     },
@@ -348,7 +348,7 @@
         {
           "uid": "GRID-04",
           "section": "Board and cards",
-          "line": 76
+          "line": 77
         }
       ]
     },
@@ -358,7 +358,7 @@
         {
           "uid": "GRID-05",
           "section": "Board and cards",
-          "line": 77
+          "line": 78
         }
       ]
     },
@@ -368,7 +368,7 @@
         {
           "uid": "CARD-01",
           "section": "Board and cards",
-          "line": 78
+          "line": 79
         }
       ]
     },
@@ -378,7 +378,7 @@
         {
           "uid": "CARD-02",
           "section": "Board and cards",
-          "line": 79
+          "line": 80
         }
       ]
     },
@@ -388,7 +388,7 @@
         {
           "uid": "CARD-03",
           "section": "Board and cards",
-          "line": 80
+          "line": 81
         }
       ]
     },
@@ -398,7 +398,7 @@
         {
           "uid": "CARD-04",
           "section": "Board and cards",
-          "line": 81
+          "line": 82
         }
       ]
     },
@@ -408,7 +408,7 @@
         {
           "uid": "CARD-05",
           "section": "Board and cards",
-          "line": 82
+          "line": 83
         }
       ]
     },
@@ -418,7 +418,7 @@
         {
           "uid": "CARD-06",
           "section": "Board and cards",
-          "line": 83
+          "line": 84
         }
       ]
     },
@@ -428,7 +428,7 @@
         {
           "uid": "CARD-08",
           "section": "Board and cards",
-          "line": 84
+          "line": 85
         }
       ]
     },
@@ -438,7 +438,7 @@
         {
           "uid": "CARD-09",
           "section": "Board and cards",
-          "line": 85
+          "line": 86
         }
       ]
     },
@@ -448,7 +448,7 @@
         {
           "uid": "CARD-10",
           "section": "Board and cards",
-          "line": 86
+          "line": 87
         }
       ]
     },
@@ -458,7 +458,7 @@
         {
           "uid": "CARD-11",
           "section": "Board and cards",
-          "line": 87
+          "line": 88
         }
       ]
     },
@@ -468,7 +468,57 @@
         {
           "uid": "CARD-12",
           "section": "Board and cards",
-          "line": 88
+          "line": 89
+        }
+      ]
+    },
+    "CARD-13": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "CARD-13",
+          "section": "Board and cards",
+          "line": 90
+        }
+      ]
+    },
+    "CARD-14": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "CARD-14",
+          "section": "Board and cards",
+          "line": 91
+        }
+      ]
+    },
+    "CARD-15": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "CARD-15",
+          "section": "Board and cards",
+          "line": 92
+        }
+      ]
+    },
+    "CARD-16": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "CARD-16",
+          "section": "Board and cards",
+          "line": 93
+        }
+      ]
+    },
+    "CARD-17": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "CARD-17",
+          "section": "Board and cards",
+          "line": 94
         }
       ]
     },
@@ -478,7 +528,7 @@
         {
           "uid": "GRID-06",
           "section": "Board and cards",
-          "line": 89
+          "line": 95
         }
       ]
     },
@@ -488,7 +538,7 @@
         {
           "uid": "S1-01",
           "section": "First mandatory scenario",
-          "line": 95
+          "line": 101
         }
       ]
     },
@@ -498,7 +548,7 @@
         {
           "uid": "S1-02",
           "section": "First mandatory scenario",
-          "line": 96
+          "line": 102
         }
       ]
     },
@@ -508,7 +558,7 @@
         {
           "uid": "S1-03",
           "section": "First mandatory scenario",
-          "line": 97
+          "line": 103
         }
       ]
     },
@@ -518,7 +568,7 @@
         {
           "uid": "EDIT-01",
           "section": "Editor",
-          "line": 103
+          "line": 109
         }
       ]
     },
@@ -528,7 +578,7 @@
         {
           "uid": "EDIT-02",
           "section": "Editor",
-          "line": 104
+          "line": 110
         }
       ]
     },
@@ -538,7 +588,7 @@
         {
           "uid": "EDIT-03",
           "section": "Editor",
-          "line": 105
+          "line": 111
         }
       ]
     },
@@ -548,7 +598,67 @@
         {
           "uid": "EDIT-04",
           "section": "Editor",
-          "line": 106
+          "line": 112
+        }
+      ]
+    },
+    "OPEN-01": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "OPEN-01",
+          "section": "Editor",
+          "line": 113
+        }
+      ]
+    },
+    "OPEN-02": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "OPEN-02",
+          "section": "Editor",
+          "line": 114
+        }
+      ]
+    },
+    "OPEN-03": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "OPEN-03",
+          "section": "Editor",
+          "line": 115
+        }
+      ]
+    },
+    "TITLE-01": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "TITLE-01",
+          "section": "Editor",
+          "line": 116
+        }
+      ]
+    },
+    "LINK-01": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "LINK-01",
+          "section": "Editor",
+          "line": 117
+        }
+      ]
+    },
+    "LINK-02": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "LINK-02",
+          "section": "Editor",
+          "line": 118
         }
       ]
     },
@@ -558,7 +668,7 @@
         {
           "uid": "EDIT-05",
           "section": "Editor",
-          "line": 107
+          "line": 119
         }
       ]
     },
@@ -568,7 +678,7 @@
         {
           "uid": "EDIT-10",
           "section": "Editor",
-          "line": 108
+          "line": 120
         }
       ]
     },
@@ -578,7 +688,7 @@
         {
           "uid": "EDIT-06",
           "section": "Editor",
-          "line": 109
+          "line": 121
         }
       ]
     },
@@ -588,7 +698,7 @@
         {
           "uid": "EDIT-07",
           "section": "Editor",
-          "line": 110
+          "line": 122
         }
       ]
     },
@@ -598,7 +708,7 @@
         {
           "uid": "ROUTE-06",
           "section": "Editor",
-          "line": 111
+          "line": 123
         }
       ]
     },
@@ -608,7 +718,7 @@
         {
           "uid": "ROUTE-07",
           "section": "Editor",
-          "line": 112
+          "line": 124
         }
       ]
     },
@@ -618,7 +728,7 @@
         {
           "uid": "ROUTE-08",
           "section": "Editor",
-          "line": 113
+          "line": 125
         }
       ]
     },
@@ -628,7 +738,7 @@
         {
           "uid": "ROUTE-09",
           "section": "Editor",
-          "line": 114
+          "line": 126
         }
       ]
     },
@@ -638,7 +748,7 @@
         {
           "uid": "CONV-01",
           "section": "List ↔ text conversion",
-          "line": 120
+          "line": 132
         }
       ]
     },
@@ -648,7 +758,7 @@
         {
           "uid": "CONV-02",
           "section": "List ↔ text conversion",
-          "line": 121
+          "line": 133
         }
       ]
     },
@@ -658,7 +768,7 @@
         {
           "uid": "CONV-03",
           "section": "List ↔ text conversion",
-          "line": 122
+          "line": 134
         }
       ]
     },
@@ -668,7 +778,27 @@
         {
           "uid": "CONV-04",
           "section": "List ↔ text conversion",
-          "line": 123
+          "line": 135
+        }
+      ]
+    },
+    "CONV-05": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "CONV-05",
+          "section": "List ↔ text conversion",
+          "line": 136
+        }
+      ]
+    },
+    "CONV-06": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "CONV-06",
+          "section": "List ↔ text conversion",
+          "line": 137
         }
       ]
     },
@@ -678,7 +808,7 @@
         {
           "uid": "PAL-01",
           "section": "Palette and tooltips",
-          "line": 129
+          "line": 143
         }
       ]
     },
@@ -688,7 +818,7 @@
         {
           "uid": "PAL-02",
           "section": "Palette and tooltips",
-          "line": 130
+          "line": 144
         }
       ]
     },
@@ -698,7 +828,7 @@
         {
           "uid": "PAL-03",
           "section": "Palette and tooltips",
-          "line": 131
+          "line": 145
         }
       ]
     },
@@ -708,7 +838,7 @@
         {
           "uid": "PAL-04",
           "section": "Palette and tooltips",
-          "line": 132
+          "line": 146
         }
       ]
     },
@@ -718,7 +848,7 @@
         {
           "uid": "PAL-05",
           "section": "Palette and tooltips",
-          "line": 133
+          "line": 147
         }
       ]
     },
@@ -728,7 +858,7 @@
         {
           "uid": "PAL-06",
           "section": "Palette and tooltips",
-          "line": 134
+          "line": 148
         }
       ]
     },
@@ -738,7 +868,7 @@
         {
           "uid": "TIP-01",
           "section": "Palette and tooltips",
-          "line": 135
+          "line": 149
         }
       ]
     },
@@ -748,7 +878,17 @@
         {
           "uid": "TIP-02",
           "section": "Palette and tooltips",
-          "line": 136
+          "line": 150
+        }
+      ]
+    },
+    "COMP-07": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "COMP-07",
+          "section": "Composer, checklists, settings and labels",
+          "line": 159
         }
       ]
     },
@@ -758,12 +898,82 @@
         {
           "uid": "LIST-01.batch4",
           "section": "Composer, checklists, settings and labels",
-          "line": 145
+          "line": 160
         },
         {
           "uid": "LIST-01.pages",
           "section": "Pages and views",
-          "line": 191
+          "line": 230
+        }
+      ]
+    },
+    "LIST-02": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "LIST-02",
+          "section": "Composer, checklists, settings and labels",
+          "line": 161
+        }
+      ]
+    },
+    "LIST-03": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "LIST-03",
+          "section": "Composer, checklists, settings and labels",
+          "line": 162
+        }
+      ]
+    },
+    "LIST-04": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "LIST-04",
+          "section": "Composer, checklists, settings and labels",
+          "line": 163
+        }
+      ]
+    },
+    "LIST-05": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "LIST-05",
+          "section": "Composer, checklists, settings and labels",
+          "line": 164
+        }
+      ]
+    },
+    "LIST-06": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "LIST-06",
+          "section": "Composer, checklists, settings and labels",
+          "line": 165
+        }
+      ]
+    },
+    "LIST-07": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "LIST-07",
+          "section": "Composer, checklists, settings and labels",
+          "line": 166
+        }
+      ]
+    },
+    "LIST-08": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "LIST-08",
+          "section": "Composer, checklists, settings and labels",
+          "line": 167
         }
       ]
     },
@@ -773,7 +983,27 @@
         {
           "uid": "ONB-02",
           "section": "Composer, checklists, settings and labels",
-          "line": 146
+          "line": 168
+        }
+      ]
+    },
+    "ONB-03": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "ONB-03",
+          "section": "Composer, checklists, settings and labels",
+          "line": 169
+        }
+      ]
+    },
+    "ONB-04": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "ONB-04",
+          "section": "Composer, checklists, settings and labels",
+          "line": 170
         }
       ]
     },
@@ -783,7 +1013,7 @@
         {
           "uid": "SET-01",
           "section": "Composer, checklists, settings and labels",
-          "line": 147
+          "line": 171
         }
       ]
     },
@@ -793,7 +1023,7 @@
         {
           "uid": "LAB-01",
           "section": "Composer, checklists, settings and labels",
-          "line": 148
+          "line": 172
         }
       ]
     },
@@ -803,7 +1033,7 @@
         {
           "uid": "LAB-02",
           "section": "Composer, checklists, settings and labels",
-          "line": 149
+          "line": 173
         }
       ]
     },
@@ -813,7 +1043,27 @@
         {
           "uid": "LAB-03",
           "section": "Composer, checklists, settings and labels",
-          "line": 150
+          "line": 174
+        }
+      ]
+    },
+    "LAB-04": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "LAB-04",
+          "section": "Composer, checklists, settings and labels",
+          "line": 175
+        }
+      ]
+    },
+    "LAB-05": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "LAB-05",
+          "section": "Composer, checklists, settings and labels",
+          "line": 176
         }
       ]
     },
@@ -823,7 +1073,7 @@
         {
           "uid": "SEL-01",
           "section": "Selection, cards, snackbar, header",
-          "line": 156
+          "line": 182
         }
       ]
     },
@@ -833,7 +1083,7 @@
         {
           "uid": "SEL-02",
           "section": "Selection, cards, snackbar, header",
-          "line": 157
+          "line": 183
         }
       ]
     },
@@ -843,7 +1093,17 @@
         {
           "uid": "SNK-01",
           "section": "Selection, cards, snackbar, header",
-          "line": 158
+          "line": 184
+        }
+      ]
+    },
+    "LIM-01": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "LIM-01",
+          "section": "Selection, cards, snackbar, header",
+          "line": 185
         }
       ]
     },
@@ -853,7 +1113,57 @@
         {
           "uid": "KBD-01",
           "section": "Selection, cards, snackbar, header",
-          "line": 160
+          "line": 187
+        }
+      ]
+    },
+    "BOARD-01": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "BOARD-01",
+          "section": "Actions on notes",
+          "line": 195
+        }
+      ]
+    },
+    "BOARD-02": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "BOARD-02",
+          "section": "Actions on notes",
+          "line": 196
+        }
+      ]
+    },
+    "BOARD-03": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "BOARD-03",
+          "section": "Actions on notes",
+          "line": 197
+        }
+      ]
+    },
+    "KEY-05": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "KEY-05",
+          "section": "Actions on notes",
+          "line": 198
+        }
+      ]
+    },
+    "DLG-01": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "DLG-01",
+          "section": "Actions on notes",
+          "line": 199
         }
       ]
     },
@@ -863,7 +1173,7 @@
         {
           "uid": "DARK-01",
           "section": "Dark theme",
-          "line": 166
+          "line": 205
         }
       ]
     },
@@ -873,7 +1183,7 @@
         {
           "uid": "DARK-02",
           "section": "Dark theme",
-          "line": 167
+          "line": 206
         }
       ]
     },
@@ -883,7 +1193,7 @@
         {
           "uid": "DARK-03",
           "section": "Dark theme",
-          "line": 168
+          "line": 207
         }
       ]
     },
@@ -893,7 +1203,7 @@
         {
           "uid": "DARK-04",
           "section": "Dark theme",
-          "line": 169
+          "line": 208
         }
       ]
     },
@@ -903,7 +1213,7 @@
         {
           "uid": "NARROW-01",
           "section": "Narrow windows",
-          "line": 178
+          "line": 217
         }
       ]
     },
@@ -913,7 +1223,7 @@
         {
           "uid": "NARROW-02",
           "section": "Narrow windows",
-          "line": 179
+          "line": 218
         }
       ]
     },
@@ -923,7 +1233,7 @@
         {
           "uid": "NARROW-03",
           "section": "Narrow windows",
-          "line": 180
+          "line": 219
         }
       ]
     },
@@ -933,7 +1243,7 @@
         {
           "uid": "NARROW-04",
           "section": "Narrow windows",
-          "line": 181
+          "line": 220
         }
       ]
     },
@@ -943,7 +1253,7 @@
         {
           "uid": "NARROW-05",
           "section": "Narrow windows",
-          "line": 182
+          "line": 221
         }
       ]
     },
@@ -953,7 +1263,7 @@
         {
           "uid": "NARROW-06",
           "section": "Narrow windows",
-          "line": 183
+          "line": 222
         }
       ]
     },
@@ -963,7 +1273,7 @@
         {
           "uid": "NARROW-07",
           "section": "Narrow windows",
-          "line": 184
+          "line": 223
         }
       ]
     },
@@ -973,7 +1283,7 @@
         {
           "uid": "NARROW-08",
           "section": "Narrow windows",
-          "line": 185
+          "line": 224
         }
       ]
     },
@@ -983,7 +1293,7 @@
         {
           "uid": "PAGE-01",
           "section": "Pages and views",
-          "line": 192
+          "line": 231
         }
       ]
     },
@@ -993,7 +1303,7 @@
         {
           "uid": "PAGE-02",
           "section": "Pages and views",
-          "line": 193
+          "line": 232
         }
       ]
     },
@@ -1003,7 +1313,7 @@
         {
           "uid": "PAGE-03",
           "section": "Pages and views",
-          "line": 194
+          "line": 233
         }
       ]
     },
@@ -1013,7 +1323,7 @@
         {
           "uid": "PAGE-04",
           "section": "Pages and views",
-          "line": 195
+          "line": 234
         }
       ]
     },
@@ -1023,7 +1333,7 @@
         {
           "uid": "PAGE-05",
           "section": "Pages and views",
-          "line": 196
+          "line": 235
         }
       ]
     },
@@ -1033,7 +1343,17 @@
         {
           "uid": "PAGE-06",
           "section": "Pages and views",
-          "line": 197
+          "line": 236
+        }
+      ]
+    },
+    "PAGE-07": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "PAGE-07",
+          "section": "Pages and views",
+          "line": 237
         }
       ]
     },
@@ -1043,7 +1363,7 @@
         {
           "uid": "ROUTE-01",
           "section": "Pages and views",
-          "line": 198
+          "line": 238
         }
       ]
     },
@@ -1053,7 +1373,7 @@
         {
           "uid": "ROUTE-02",
           "section": "Pages and views",
-          "line": 199
+          "line": 239
         }
       ]
     },
@@ -1063,7 +1383,7 @@
         {
           "uid": "ROUTE-03",
           "section": "Pages and views",
-          "line": 200
+          "line": 240
         }
       ]
     },
@@ -1073,7 +1393,7 @@
         {
           "uid": "ROUTE-04",
           "section": "Pages and views",
-          "line": 201
+          "line": 241
         }
       ]
     },
@@ -1083,7 +1403,7 @@
         {
           "uid": "ROUTE-05",
           "section": "Pages and views",
-          "line": 202
+          "line": 242
         }
       ]
     },
@@ -1093,7 +1413,7 @@
         {
           "uid": "KEY-01",
           "section": "Keyboard shortcuts",
-          "line": 208
+          "line": 248
         }
       ]
     },
@@ -1103,7 +1423,7 @@
         {
           "uid": "KEY-02",
           "section": "Keyboard shortcuts",
-          "line": 209
+          "line": 249
         }
       ]
     },
@@ -1113,7 +1433,7 @@
         {
           "uid": "KEY-03",
           "section": "Keyboard shortcuts",
-          "line": 210
+          "line": 250
         }
       ]
     },
@@ -1123,7 +1443,7 @@
         {
           "uid": "KEY-04",
           "section": "Keyboard shortcuts",
-          "line": 211
+          "line": 251
         }
       ]
     },
@@ -1133,7 +1453,7 @@
         {
           "uid": "FMT-01",
           "section": "Keyboard shortcuts",
-          "line": 212
+          "line": 252
         }
       ]
     },
@@ -1143,7 +1463,17 @@
         {
           "uid": "HIST-01",
           "section": "Keyboard shortcuts",
-          "line": 213
+          "line": 253
+        }
+      ]
+    },
+    "HIST-02": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "HIST-02",
+          "section": "Keyboard shortcuts",
+          "line": 254
         }
       ]
     },
@@ -1153,7 +1483,7 @@
         {
           "uid": "COMP-06",
           "section": "Keyboard shortcuts",
-          "line": 214
+          "line": 255
         }
       ]
     },
@@ -1163,7 +1493,7 @@
         {
           "uid": "DARK-05",
           "section": "Keyboard shortcuts",
-          "line": 215
+          "line": 256
         }
       ]
     },
@@ -1173,7 +1503,7 @@
         {
           "uid": "SRCH-01",
           "section": "Keyboard shortcuts",
-          "line": 216
+          "line": 257
         }
       ]
     },
@@ -1183,7 +1513,7 @@
         {
           "uid": "DARK-06",
           "section": "Keyboard shortcuts",
-          "line": 217
+          "line": 258
         }
       ]
     },
@@ -1193,7 +1523,7 @@
         {
           "uid": "SRCH-02",
           "section": "Keyboard shortcuts",
-          "line": 218
+          "line": 259
         }
       ]
     },
@@ -1203,7 +1533,7 @@
         {
           "uid": "SRCH-03",
           "section": "Keyboard shortcuts",
-          "line": 219
+          "line": 260
         }
       ]
     },
@@ -1213,7 +1543,7 @@
         {
           "uid": "SRCH-04",
           "section": "Keyboard shortcuts",
-          "line": 220
+          "line": 261
         }
       ]
     },
@@ -1223,7 +1553,7 @@
         {
           "uid": "FMT-02",
           "section": "Keyboard shortcuts",
-          "line": 221
+          "line": 262
         }
       ]
     },
@@ -1233,7 +1563,7 @@
         {
           "uid": "SC-01",
           "section": "Keyboard shortcuts",
-          "line": 222
+          "line": 263
         }
       ]
     },
@@ -1243,7 +1573,7 @@
         {
           "uid": "SRCH-05",
           "section": "Keyboard shortcuts",
-          "line": 223
+          "line": 264
         }
       ]
     },
@@ -1253,7 +1583,7 @@
         {
           "uid": "SRCH-06",
           "section": "Keyboard shortcuts",
-          "line": 224
+          "line": 265
         }
       ]
     },
@@ -1263,7 +1593,7 @@
         {
           "uid": "SRCH-07",
           "section": "Keyboard shortcuts",
-          "line": 225
+          "line": 266
         }
       ]
     },
@@ -1273,7 +1603,7 @@
         {
           "uid": "SRCH-08",
           "section": "Keyboard shortcuts",
-          "line": 226
+          "line": 267
         }
       ]
     },
@@ -1283,7 +1613,7 @@
         {
           "uid": "SRCH-09",
           "section": "Keyboard shortcuts",
-          "line": 227
+          "line": 268
         }
       ]
     },
@@ -1293,7 +1623,7 @@
         {
           "uid": "SRCH-10",
           "section": "Keyboard shortcuts",
-          "line": 228
+          "line": 269
         }
       ]
     },
@@ -1303,7 +1633,27 @@
         {
           "uid": "SRCH-11",
           "section": "Keyboard shortcuts",
-          "line": 229
+          "line": 270
+        }
+      ]
+    },
+    "SRCH-12": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "SRCH-12",
+          "section": "Keyboard shortcuts",
+          "line": 271
+        }
+      ]
+    },
+    "SRCH-13": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "SRCH-13",
+          "section": "Keyboard shortcuts",
+          "line": 272
         }
       ]
     },
@@ -1313,7 +1663,7 @@
         {
           "uid": "CARD-07",
           "section": "Keyboard shortcuts",
-          "line": 230
+          "line": 273
         }
       ]
     },
@@ -1323,7 +1673,7 @@
         {
           "uid": "A11Y-01",
           "section": "Keyboard shortcuts",
-          "line": 231
+          "line": 274
         }
       ]
     },
@@ -1333,7 +1683,7 @@
         {
           "uid": "A11Y-02",
           "section": "Keyboard shortcuts",
-          "line": 232
+          "line": 275
         }
       ]
     },
@@ -1343,7 +1693,7 @@
         {
           "uid": "A11Y-03",
           "section": "Keyboard shortcuts",
-          "line": 233
+          "line": 276
         }
       ]
     },
@@ -1353,7 +1703,7 @@
         {
           "uid": "A11Y-04",
           "section": "Keyboard shortcuts",
-          "line": 234
+          "line": 277
         }
       ]
     },
@@ -1363,7 +1713,7 @@
         {
           "uid": "A11Y-05",
           "section": "Keyboard shortcuts",
-          "line": 235
+          "line": 278
         }
       ]
     },
@@ -1373,7 +1723,7 @@
         {
           "uid": "EDIT-08",
           "section": "Keyboard shortcuts",
-          "line": 236
+          "line": 279
         }
       ]
     },
@@ -1383,7 +1733,7 @@
         {
           "uid": "EDIT-09",
           "section": "Keyboard shortcuts",
-          "line": 237
+          "line": 280
         }
       ]
     },
@@ -1393,7 +1743,7 @@
         {
           "uid": "MENU-01",
           "section": "Keyboard shortcuts",
-          "line": 238
+          "line": 281
         }
       ]
     },
@@ -1403,7 +1753,7 @@
         {
           "uid": "MENU-02",
           "section": "Keyboard shortcuts",
-          "line": 239
+          "line": 282
         }
       ]
     },
@@ -1413,7 +1763,7 @@
         {
           "uid": "MENU-03",
           "section": "Keyboard shortcuts",
-          "line": 240
+          "line": 283
         }
       ]
     },
@@ -1423,7 +1773,7 @@
         {
           "uid": "EN-01",
           "section": "English wording",
-          "line": 251
+          "line": 294
         }
       ]
     },
@@ -1433,7 +1783,7 @@
         {
           "uid": "EN-02",
           "section": "English wording",
-          "line": 252
+          "line": 295
         }
       ]
     },
@@ -1443,7 +1793,7 @@
         {
           "uid": "EN-03",
           "section": "English wording",
-          "line": 253
+          "line": 296
         }
       ]
     },
@@ -1453,7 +1803,7 @@
         {
           "uid": "EN-04",
           "section": "English wording",
-          "line": 254
+          "line": 297
         }
       ]
     },
@@ -1463,7 +1813,7 @@
         {
           "uid": "EN-05",
           "section": "English wording",
-          "line": 255
+          "line": 298
         }
       ]
     },
@@ -1473,7 +1823,7 @@
         {
           "uid": "EN-06",
           "section": "English wording",
-          "line": 256
+          "line": 299
         }
       ]
     },
@@ -1483,7 +1833,7 @@
         {
           "uid": "EN-07",
           "section": "English wording",
-          "line": 257
+          "line": 300
         }
       ]
     },
@@ -1493,7 +1843,7 @@
         {
           "uid": "EN-08",
           "section": "English wording",
-          "line": 258
+          "line": 301
         }
       ]
     },
@@ -1503,7 +1853,7 @@
         {
           "uid": "EN-09",
           "section": "English wording",
-          "line": 259
+          "line": 302
         }
       ]
     },
@@ -1513,7 +1863,7 @@
         {
           "uid": "EN-10",
           "section": "English wording",
-          "line": 260
+          "line": 303
         }
       ]
     },
@@ -1523,7 +1873,7 @@
         {
           "uid": "EN-11",
           "section": "English wording",
-          "line": 261
+          "line": 304
         }
       ]
     },
@@ -1533,7 +1883,7 @@
         {
           "uid": "EN-12",
           "section": "English wording",
-          "line": 262
+          "line": 305
         }
       ]
     },
@@ -1543,7 +1893,7 @@
         {
           "uid": "TXT-01",
           "section": "Literal text parity",
-          "line": 270
+          "line": 313
         }
       ]
     },
@@ -1553,7 +1903,7 @@
         {
           "uid": "TXT-02",
           "section": "Literal text parity",
-          "line": 271
+          "line": 314
         }
       ]
     },
@@ -1563,7 +1913,7 @@
         {
           "uid": "TXT-03",
           "section": "Literal text parity",
-          "line": 272
+          "line": 315
         }
       ]
     },
@@ -1573,7 +1923,7 @@
         {
           "uid": "TXT-04",
           "section": "Literal text parity",
-          "line": 273
+          "line": 316
         }
       ]
     },
@@ -1583,7 +1933,7 @@
         {
           "uid": "TXT-05",
           "section": "Literal text parity",
-          "line": 274
+          "line": 317
         }
       ]
     },
@@ -1593,7 +1943,7 @@
         {
           "uid": "TXT-06",
           "section": "Literal text parity",
-          "line": 275
+          "line": 318
         }
       ]
     },
@@ -1603,7 +1953,7 @@
         {
           "uid": "TXT-07",
           "section": "Literal text parity",
-          "line": 276
+          "line": 319
         }
       ]
     },
@@ -1613,7 +1963,7 @@
         {
           "uid": "TXT-08",
           "section": "Literal text parity",
-          "line": 277
+          "line": 320
         }
       ]
     },
@@ -1623,7 +1973,7 @@
         {
           "uid": "TXT-09",
           "section": "Literal text parity",
-          "line": 278
+          "line": 321
         }
       ]
     },
@@ -1633,7 +1983,7 @@
         {
           "uid": "TXT-10",
           "section": "Literal text parity",
-          "line": 279
+          "line": 322
         }
       ]
     },
@@ -1643,7 +1993,7 @@
         {
           "uid": "TXT-11",
           "section": "Literal text parity",
-          "line": 280
+          "line": 323
         }
       ]
     },
@@ -1653,7 +2003,7 @@
         {
           "uid": "TXT-12",
           "section": "Literal text parity",
-          "line": 281
+          "line": 324
         }
       ]
     },
@@ -1663,7 +2013,7 @@
         {
           "uid": "TXT-13",
           "section": "Literal text parity",
-          "line": 282
+          "line": 325
         }
       ]
     },
@@ -1673,7 +2023,7 @@
         {
           "uid": "BUG-01",
           "section": "Bugs found and fixed along the way",
-          "line": 288
+          "line": 331
         }
       ]
     },
@@ -1683,7 +2033,7 @@
         {
           "uid": "BUG-02",
           "section": "Bugs found and fixed along the way",
-          "line": 289
+          "line": 332
         }
       ]
     },
@@ -1693,7 +2043,7 @@
         {
           "uid": "BUG-03",
           "section": "Bugs found and fixed along the way",
-          "line": 290
+          "line": 333
         }
       ]
     },
@@ -1703,7 +2053,7 @@
         {
           "uid": "BUG-04",
           "section": "Bugs found and fixed along the way",
-          "line": 291
+          "line": 334
         }
       ]
     },
@@ -1713,7 +2063,7 @@
         {
           "uid": "EXT-01",
           "section": "OpenKeep extras gating",
-          "line": 297
+          "line": 340
         }
       ]
     },
@@ -1723,7 +2073,7 @@
         {
           "uid": "EXT-02",
           "section": "OpenKeep extras gating",
-          "line": 298
+          "line": 341
         }
       ]
     },
@@ -1733,7 +2083,7 @@
         {
           "uid": "EXT-03",
           "section": "OpenKeep extras gating",
-          "line": 299
+          "line": 342
         }
       ]
     },
@@ -1743,7 +2093,7 @@
         {
           "uid": "EXT-04",
           "section": "OpenKeep extras gating",
-          "line": 300
+          "line": 343
         }
       ]
     },
@@ -1753,7 +2103,7 @@
         {
           "uid": "EXT-05",
           "section": "OpenKeep extras gating",
-          "line": 301
+          "line": 344
         }
       ]
     },
@@ -1763,7 +2113,7 @@
         {
           "uid": "EXT-06",
           "section": "OpenKeep extras gating",
-          "line": 302
+          "line": 345
         }
       ]
     },
@@ -1773,7 +2123,7 @@
         {
           "uid": "EXT-07",
           "section": "OpenKeep extras gating",
-          "line": 303
+          "line": 346
         }
       ]
     },
@@ -1783,7 +2133,7 @@
         {
           "uid": "EXT-09",
           "section": "OpenKeep extras gating",
-          "line": 304
+          "line": 347
         }
       ]
     },
@@ -1793,7 +2143,7 @@
         {
           "uid": "EXT-10",
           "section": "OpenKeep extras gating",
-          "line": 305
+          "line": 348
         }
       ]
     },
@@ -1803,7 +2153,37 @@
         {
           "uid": "EXT-11",
           "section": "OpenKeep extras gating",
-          "line": 306
+          "line": 349
+        }
+      ]
+    },
+    "EXT-12": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "EXT-12",
+          "section": "OpenKeep extras gating",
+          "line": 350
+        }
+      ]
+    },
+    "EXT-13": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "EXT-13",
+          "section": "OpenKeep extras gating",
+          "line": 351
+        }
+      ]
+    },
+    "EXT-14": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "EXT-14",
+          "section": "OpenKeep extras gating",
+          "line": 352
         }
       ]
     },
@@ -1813,7 +2193,7 @@
         {
           "uid": "EXT-08",
           "section": "OpenKeep extras gating",
-          "line": 307
+          "line": 353
         }
       ]
     },
@@ -1823,7 +2203,7 @@
         {
           "uid": "REM-01",
           "section": "Reminders and sharing",
-          "line": 313
+          "line": 359
         }
       ]
     },
@@ -1833,7 +2213,47 @@
         {
           "uid": "REM-02",
           "section": "Reminders and sharing",
-          "line": 314
+          "line": 360
+        }
+      ]
+    },
+    "REM-05": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "REM-05",
+          "section": "Reminders and sharing",
+          "line": 361
+        }
+      ]
+    },
+    "REM-06": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "REM-06",
+          "section": "Reminders and sharing",
+          "line": 362
+        }
+      ]
+    },
+    "REM-07": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "REM-07",
+          "section": "Reminders and sharing",
+          "line": 363
+        }
+      ]
+    },
+    "REM-08": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "REM-08",
+          "section": "Reminders and sharing",
+          "line": 364
         }
       ]
     },
@@ -1843,7 +2263,7 @@
         {
           "uid": "REM-03",
           "section": "Reminders and sharing",
-          "line": 315
+          "line": 365
         }
       ]
     },
@@ -1853,7 +2273,7 @@
         {
           "uid": "REM-04",
           "section": "Reminders and sharing",
-          "line": 316
+          "line": 366
         }
       ]
     },
@@ -1863,7 +2283,17 @@
         {
           "uid": "SHARE-01",
           "section": "Reminders and sharing",
-          "line": 317
+          "line": 367
+        }
+      ]
+    },
+    "SHARE-07": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "SHARE-07",
+          "section": "Reminders and sharing",
+          "line": 368
         }
       ]
     },
@@ -1873,7 +2303,7 @@
         {
           "uid": "SHARE-02",
           "section": "Reminders and sharing",
-          "line": 318
+          "line": 369
         }
       ]
     },
@@ -1883,7 +2313,7 @@
         {
           "uid": "SHARE-03",
           "section": "Reminders and sharing",
-          "line": 319
+          "line": 370
         }
       ]
     },
@@ -1893,7 +2323,7 @@
         {
           "uid": "SHARE-04",
           "section": "Reminders and sharing",
-          "line": 320
+          "line": 371
         }
       ]
     },
@@ -1903,7 +2333,7 @@
         {
           "uid": "SHARE-05",
           "section": "Reminders and sharing",
-          "line": 321
+          "line": 372
         }
       ]
     },
@@ -1913,7 +2343,7 @@
         {
           "uid": "SHARE-06",
           "section": "Reminders and sharing",
-          "line": 322
+          "line": 373
         }
       ]
     },
@@ -1923,7 +2353,7 @@
         {
           "uid": "GOOG-01",
           "section": "Google integrations",
-          "line": 330
+          "line": 381
         }
       ]
     },
@@ -1933,7 +2363,7 @@
         {
           "uid": "GOOG-02",
           "section": "Google integrations",
-          "line": 331
+          "line": 382
         }
       ]
     },
@@ -1943,7 +2373,7 @@
         {
           "uid": "GOOG-03",
           "section": "Google integrations",
-          "line": 332
+          "line": 383
         }
       ]
     },
@@ -1953,7 +2383,7 @@
         {
           "uid": "GOOG-04",
           "section": "Google integrations",
-          "line": 333
+          "line": 384
         }
       ]
     },
@@ -1963,7 +2393,7 @@
         {
           "uid": "GOOG-05",
           "section": "Google integrations",
-          "line": 334
+          "line": 385
         }
       ]
     },
@@ -1973,7 +2403,7 @@
         {
           "uid": "GOOG-06",
           "section": "Google integrations",
-          "line": 335
+          "line": 386
         }
       ]
     },
@@ -1983,7 +2413,7 @@
         {
           "uid": "GOOG-07",
           "section": "Google integrations",
-          "line": 336
+          "line": 387
         }
       ]
     },
@@ -1993,7 +2423,7 @@
         {
           "uid": "CLIP-01",
           "section": "Browser extension",
-          "line": 344
+          "line": 395
         }
       ]
     },
@@ -2003,7 +2433,7 @@
         {
           "uid": "CLIP-02",
           "section": "Browser extension",
-          "line": 345
+          "line": 396
         }
       ]
     },
@@ -2013,7 +2443,7 @@
         {
           "uid": "PROMO-01",
           "section": "Onboarding and notices",
-          "line": 351
+          "line": 402
         }
       ]
     },
@@ -2023,7 +2453,7 @@
         {
           "uid": "PROMO-02",
           "section": "Onboarding and notices",
-          "line": 352
+          "line": 403
         }
       ]
     },
@@ -2033,7 +2463,7 @@
         {
           "uid": "MEDIA-01",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 360
+          "line": 411
         }
       ]
     },
@@ -2043,7 +2473,7 @@
         {
           "uid": "MEDIA-02",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 361
+          "line": 412
         }
       ]
     },
@@ -2053,7 +2483,7 @@
         {
           "uid": "MEDIA-03",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 362
+          "line": 413
         }
       ]
     },
@@ -2063,7 +2493,7 @@
         {
           "uid": "MEDIA-04",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 363
+          "line": 414
         }
       ]
     },
@@ -2073,7 +2503,7 @@
         {
           "uid": "MEDIA-05",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 364
+          "line": 415
         }
       ]
     },
@@ -2083,7 +2513,7 @@
         {
           "uid": "MEDIA-06",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 365
+          "line": 416
         }
       ]
     },
@@ -2093,7 +2523,7 @@
         {
           "uid": "MEDIA-07",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 366
+          "line": 417
         }
       ]
     },
@@ -2103,7 +2533,7 @@
         {
           "uid": "MEDIA-08",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 367
+          "line": 418
         }
       ]
     },
@@ -2113,7 +2543,47 @@
         {
           "uid": "MEDIA-09",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 368
+          "line": 419
+        }
+      ]
+    },
+    "PIC-01": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "PIC-01",
+          "section": "Pictures and recordings (OCR, transcription)",
+          "line": 420
+        }
+      ]
+    },
+    "PIC-02": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "PIC-02",
+          "section": "Pictures and recordings (OCR, transcription)",
+          "line": 421
+        }
+      ]
+    },
+    "PIC-03": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "PIC-03",
+          "section": "Pictures and recordings (OCR, transcription)",
+          "line": 422
+        }
+      ]
+    },
+    "AUD-01": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "AUD-01",
+          "section": "Pictures and recordings (OCR, transcription)",
+          "line": 423
         }
       ]
     },
@@ -2123,7 +2593,7 @@
         {
           "uid": "DRAW-01",
           "section": "Drawing editor and picture viewer",
-          "line": 376
+          "line": 431
         }
       ]
     },
@@ -2133,7 +2603,7 @@
         {
           "uid": "DRAW-02",
           "section": "Drawing editor and picture viewer",
-          "line": 377
+          "line": 432
         }
       ]
     },
@@ -2143,7 +2613,7 @@
         {
           "uid": "DRAW-03",
           "section": "Drawing editor and picture viewer",
-          "line": 378
+          "line": 433
         }
       ]
     },
@@ -2153,7 +2623,17 @@
         {
           "uid": "DRAW-07",
           "section": "Drawing editor and picture viewer",
-          "line": 379
+          "line": 434
+        }
+      ]
+    },
+    "DRAW-08": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "DRAW-08",
+          "section": "Drawing editor and picture viewer",
+          "line": 435
         }
       ]
     },
@@ -2163,7 +2643,7 @@
         {
           "uid": "VIEW-01",
           "section": "Drawing editor and picture viewer",
-          "line": 380
+          "line": 436
         }
       ]
     },
@@ -2173,7 +2653,7 @@
         {
           "uid": "DRAW-04",
           "section": "Drawings, as the Help Center documents them",
-          "line": 388
+          "line": 444
         }
       ]
     },
@@ -2183,7 +2663,7 @@
         {
           "uid": "DRAW-05",
           "section": "Drawings, as the Help Center documents them",
-          "line": 389
+          "line": 445
         }
       ]
     },
@@ -2193,7 +2673,147 @@
         {
           "uid": "DRAW-06",
           "section": "Drawings, as the Help Center documents them",
-          "line": 390
+          "line": 446
+        }
+      ]
+    },
+    "OFF-01": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "OFF-01",
+          "section": "Offline",
+          "line": 454
+        }
+      ]
+    },
+    "OFF-02": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "OFF-02",
+          "section": "Offline",
+          "line": 455
+        }
+      ]
+    },
+    "OFF-03": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "OFF-03",
+          "section": "Offline",
+          "line": 456
+        }
+      ]
+    },
+    "OFF-04": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "OFF-04",
+          "section": "Offline",
+          "line": 457
+        }
+      ]
+    },
+    "OFF-05": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "OFF-05",
+          "section": "Offline",
+          "line": 458
+        }
+      ]
+    },
+    "OFF-06": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "OFF-06",
+          "section": "Offline",
+          "line": 459
+        }
+      ]
+    },
+    "OFF-07": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "OFF-07",
+          "section": "Offline",
+          "line": 460
+        }
+      ]
+    },
+    "OFF-08": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "OFF-08",
+          "section": "Offline",
+          "line": 461
+        }
+      ]
+    },
+    "OFF-09": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "OFF-09",
+          "section": "Offline",
+          "line": 462
+        }
+      ]
+    },
+    "OFF-10": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "OFF-10",
+          "section": "Offline",
+          "line": 463
+        }
+      ]
+    },
+    "OFF-11": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "OFF-11",
+          "section": "Offline",
+          "line": 464
+        }
+      ]
+    },
+    "OFF-12": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "OFF-12",
+          "section": "Offline",
+          "line": 465
+        }
+      ]
+    },
+    "OFF-13": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "OFF-13",
+          "section": "Offline",
+          "line": 466
+        }
+      ]
+    },
+    "SESS-01": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "SESS-01",
+          "section": "Offline",
+          "line": 467
         }
       ]
     },
@@ -2203,7 +2823,7 @@
         {
           "uid": "EXTRA-01",
           "section": "OpenKeep extras switch",
-          "line": 396
+          "line": 473
         }
       ]
     },
@@ -2213,7 +2833,7 @@
         {
           "uid": "EXTRA-02",
           "section": "OpenKeep extras switch",
-          "line": 397
+          "line": 474
         }
       ]
     }

@@ -229,7 +229,7 @@ export function boardActions(qc: QueryClient) {
 
   /**
    * Keep's "Remove from results": notes that do not belong in a "Things"
-   * category leave it for good, for everyone on them (MATRIX SRCH-11). Keep
+   * category leave it for good, for everyone on them (MATRIX SRCH-12). Keep
    * says nothing of it either.
    */
   const takeOutOf = (thing: ThingCategory, notes: FullNote[]) => {

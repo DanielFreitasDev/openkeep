@@ -63,7 +63,7 @@
   "sharedWithPerson": "Compartida con {{who}}",
   "sharedFromLabel": "Compartida por {{email}}, {{time}}",
   "pendingTitle": "Esta nota se ha compartido contigo",
-  "pendingBody": "El propietario de esta nota es {{email}}. Solo debes abrir notas de personas de confianza. ¿Qué quieres hacer?",
+  "pendingBody": "Esta nota es propiedad de {{email}}. Solo debes abrir notas de personas de confianza. ¿Qué método quieres utilizar?",
   "pendingDelete": "Eliminar nota",
   "pendingOpen": "Abrir nota"
 }

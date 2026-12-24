@@ -4,11 +4,11 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 
 ## Bugs and fixes
 
-- [Writes to one note are ordered, and no-op saves are dropped](docs/learning/bug-offline-writes-ordered-per-note.md) — new note mutations go through `noteWriteChain`; concurrent replays let the stale save win.
-- [Shortcuts on Enter must leave focused controls alone](docs/learning/bug-enter-swallowed-by-shortcuts.md) — the grid's bare Enter swallowed every focused link and button.
+- [Writes to one note are ordered, and no-op saves are dropped](docs/learning/bug-offline-writes-ordered-per-note.md) — every write goes through the note's queue (`lib/note-queue.ts`); a lost request is resent in place, a 401 waits for the sign-in.
+- [Shortcuts on Enter must leave focused controls alone](docs/learning/bug-enter-swallowed-by-shortcuts.md) — the grid's bare Enter swallowed every focused link and button; keys pressed in an open menu are the menu's.
 - [Authenticate WebSockets in preValidation](docs/learning/bug-websocket-auth-before-upgrade.md) — `@fastify/websocket` upgrades inside the handler; checks there come too late.
-- [Unstable refs and draggable cards swallow clicks](docs/learning/bug-unstable-ref-and-drag-eat-clicks.md) — inline ref callbacks caused a render loop that detached buttons mid-click.
-- [A drag preview must show only drops the order can deliver](docs/learning/bug-drag-preview-must-match-drop.md) — reuse `dropSlot`; index math must lift the dragged row out first.
+- [Unstable refs and draggable cards swallow clicks](docs/learning/bug-unstable-ref-and-drag-eat-clicks.md) — inline ref callbacks, or an icon's markup rebuilt on render, detach what is pressed mid-click.
+- [A drag preview must show only drops the order can deliver](docs/learning/bug-drag-preview-must-match-drop.md) — reuse `slotUnder`; index math must lift the dragged row out first.
 - [The editor's hidden body must not write while the note is a list](docs/learning/bug-hidden-editor-wrote-list-body.md) — TipTap behind a checklist saved `<p></p>` over the body.
 - [Keep the editor's dialog `trap-focus`, or Base UI restores the page lock](docs/learning/bug-scroll-lock-base-ui-restore.md) — Base UI's own lock saved ours and left the board unable to scroll.
 - [A Postgres timestamp read into a JS Date loses its microseconds](docs/learning/bug-timestamp-microseconds-through-js-date.md) — compare copied stamps at millisecond precision, or the embedding sweep never ends.
@@ -19,11 +19,16 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Ctrl+Shift+O moves a list item down, Ctrl+Shift+P up](docs/learning/bug-move-item-shortcut-direction.md) — OpenKeep had it reversed; o is "next", p "previous", as Keep's help and Keep do.
 - [A view that closes on a missing note must wait for the server](docs/learning/bug-deep-link-closed-on-local-copy.md) — the device's copy can predate a note made elsewhere; use `useNotesCorpus().settled`, not `isSuccess`.
 - [A search box fed straight from the address drops fast keystrokes](docs/learning/bug-search-box-drops-keystrokes.md) — keep a local draft; ignore late echoes of what was typed.
-- [The body's last Ctrl+Z also undid a title edit](docs/learning/bug-body-undo-took-a-field-step.md) — the dialog's keydown runs after ProseMirror's; check `defaultPrevented` first.
+- [The body's last Ctrl+Z also undid a title edit](docs/learning/bug-body-undo-took-a-field-step.md) — ProseMirror prevents the key even with nothing to undo; decide in the capture phase.
 - [What was typed right after a formatting button was lost](docs/learning/bug-format-button-kept-focus-a-frame.md) — TipTap's `focus()` is a frame late; start toolbar commands with `chainFromCaret`.
-- [An empty body merged as "" left a bogus Undo step](docs/learning/bug-empty-body-merge-bogus-undo.md) — `<p></p>` vs `""` made the merge effect `setContent` on every open; skip when both are empty.
+- [Opening a note or another device's edit must not enter the Undo history](docs/learning/bug-empty-body-merge-bogus-undo.md) — seed and merge the body through `lib/body-state.ts`; even a no-op `setContent` is a step.
 - [Ctrl+Shift+8 pressed twice raced the server's answer](docs/learning/bug-keyboard-toggle-raced-the-server.md) — aim a server-backed toggle at its pending target; announce only the real flip.
 - [The highlighter darkened the inside of bends, more so on a busy machine](docs/learning/bug-highlighter-darkened-inside-bends.md) — measure a bend by its inner edge, not by the sum of its turns; feed ink code uneven event times.
+- [A list asked for before a write and answered after it takes the write back](docs/learning/bug-late-list-took-writes-back.md) — `awaitList` keeps what changed meanwhile; React Query does not.
+- [Six ways the drawing editor lost ink](docs/learning/bug-drawing-editor-lost-ink.md) — never save what has not loaded, version addresses whose answer changes, give back what an abandoned gesture did.
+- [A version belongs to who wrote it, not to who replaced it](docs/learning/bug-version-filed-under-next-editor.md) — and what is no edit must not move `updated_at` or `last_edited_by`.
+- [A sync that mirrors a reminder must hear about the note too](docs/learning/bug-google-task-outlived-its-note.md) — trash, merge, leave and restore call `googleTasksMirror(...).note`.
+- [An RRULE's first day and its UNTIL](docs/learning/bug-recurrence-first-day-and-until.md) — the day it was set on may be no occurrence; `UNTIL` is an instant in UTC.
 
 ## Environment, dependency and library gotchas
 
@@ -76,7 +81,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Error messages quote user content, so scrubbing patterns alone leak it](docs/learning/gotcha-error-report-free-text.md) — empty quoted prose and ORM query echoes before an error report leaves.
 - [A process listener for crashes replaces Node's exit-on-crash default](docs/learning/gotcha-node-crash-listeners.md) — flush briefly and `exit(1)` by hand; install only with reporting on.
 - [Keep's 440px page, scrollbars and the viewport meta in tests](docs/learning/gotcha-narrow-440-viewport-and-scrollbars.md) — a Keep viewport of V is V − 12 headless; the meta already matches Keep's on phones.
-- [Two tip bands can share one editor, each with "Got it"](docs/learning/gotcha-two-tip-bands-share-got-it.md) — scope its button to its band; wait for a menu before asserting what it lacks, or Escape closes the note.
+- [One tip band at a time, a different one an hour later](docs/learning/gotcha-two-tip-bands-share-got-it.md) — give a tip test its tip alone; wait for a menu before asserting what it lacks, or Escape closes the note.
 - [A hover shadow cast by an opaque box darkens its rounded corners](docs/learning/gotcha-shadow-corners-opaque-box.md) — Keep casts the card's from a transparent box under it; so does the grid's wrapper (`cardShadowClass`).
 - [Measure Keep on touch with emulation on before load and a CDP touch hold](docs/learning/gotcha-keep-touch-measurement.md) — Keep hides card controls until focus; a tap and a long press both open the note.
 - [Keep's Things need a named work for Books, Movies, Music and TV](docs/learning/gotcha-keep-things-named-works.md) — medium-only notes get nothing on Keep; the held-out set disagrees word for word, so it stays a declared deviation.
@@ -87,6 +92,18 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Keep Android's editor layout changes with its remote flags](docs/learning/gotcha-keep-android-remote-layout.md) — Collaborator moved into the header, Reminder into the more menu.
 - [Playwright role locators still see an inert subtree](docs/learning/gotcha-inert-is-not-hidden-to-playwright.md) — pair `inert` with `aria-hidden` for a surface kept under another; don't clear focus-return state in an effect cleanup.
 - [Keep's JS bundles are minified per language](docs/learning/gotcha-keep-bundle-strings-per-locale.md) — read localized strings by identifier-free code anchors, save the sources in the language window; the viewer is English everywhere.
+- [Keep's own script is the most precise reference; live probes have traps](docs/learning/gotcha-keep-script-and-live-probes.md) — script-made drags and `.click()` mislead, Trusted Types, inner spans hide underlines.
+- [Keep orders a note's pictures by a sort value before their dates](docs/learning/gotcha-keep-picture-order.md) — the web adds at the end; a phone's note shows the newest first.
+- [IndexedDB writes right before a reload need `tx.commit()`](docs/learning/gotcha-indexeddb-commit-before-reload.md) — five of eight were lost without it.
+- [React Query mutations: vanishing callbacks, endless awaits, late `isPending`](docs/learning/gotcha-react-query-mutations-and-unmounts.md) — per-call callbacks die with the component; `mutateAsync` never settles offline.
+- [Base UI dialogs over dialogs](docs/learning/gotcha-base-ui-nested-dialogs.md) — no veil without `forceRender`, no close on an outside press, a closing popup still holds the focus.
+- [A recording cannot be moved within unless the server answers byte ranges](docs/learning/gotcha-recordings-need-byte-ranges.md) — 206 from the API and the service worker; the Cache API refuses it.
+- [The React Compiler freezes what a component reads from a mutable object](docs/learning/gotcha-react-compiler-frozen-reads.md) — `getHTML()`, registries and `new Date()` in render.
+- [The API dev server restarts before a new migration exists](docs/learning/gotcha-dev-server-restarts-before-migration.md) — `touch` a server file after `db:generate`, or every read fails on the missing column.
+- [Drizzle: insert … select needs every column, and `$onUpdate` fires on every update](docs/learning/gotcha-drizzle-insert-select-columns.md) — set the column to itself to leave it alone.
+- [E2E: states that last a second, first visits to a route, and focus](docs/learning/gotcha-e2e-short-states-and-first-visits.md) — record them in the page or hold the server's answer.
+- [happy-dom: what the web component tests must stub](docs/learning/gotcha-happy-dom-gaps.md) — `Image`, `execCommand`, `caches`, `:focus-visible`.
+- [Tailwind 4 moves things with `translate`, not `transform`](docs/learning/gotcha-tailwind-translate-is-its-own-property.md) — transition that property; variants win by stylesheet order.
 
 ## Architecture decisions
 

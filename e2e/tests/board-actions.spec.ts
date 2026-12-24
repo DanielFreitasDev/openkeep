@@ -11,7 +11,7 @@ import {
 
 /**
  * What is done to whole notes from a card, the selection bar, the keyboard or
- * the open note (MATRIX BOARD-01…03, SEL-01, VIEW-01): Keep's order, words,
+ * the open note (MATRIX BOARD-01…03, SEL-01, PAGE-07): Keep's order, words,
  * Undo and questions, measured on keep.google.com and read in its script on
  * 2026-12-22.
  */
