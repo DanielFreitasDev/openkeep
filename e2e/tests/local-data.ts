@@ -69,6 +69,7 @@ export async function serverNote(context: BrowserContext, title: string) {
     bodyHtml: string;
     archived: boolean;
     trashedAt: string | null;
+    hiddenThings: string[];
     attachments: { id: string; kind: string }[];
   }[];
   return notes.find((n) => n.title === title);

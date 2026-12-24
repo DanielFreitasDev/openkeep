@@ -101,8 +101,10 @@ test('bulk reminder: one preset sets both notes, one delete clears both', async 
   await expect(chipOne).toBeVisible();
   await expect(chipTwo).toBeVisible();
 
-  // The picker offers "Delete reminder" because the selection already has one.
+  // Now it opens on the date of the first one; the menu behind it deletes both.
   await bar(page).getByRole('button', { name: 'Remind me' }).click();
+  await expect(page.getByRole('textbox', { name: 'Add a time' })).toHaveValue(/^8:00.AM$/);
+  await page.getByRole('button', { name: 'Go back' }).click();
   await page.getByRole('menuitem', { name: 'Delete reminder' }).click();
   await expect(chipOne).toHaveCount(0);
   await expect(chipTwo).toHaveCount(0);

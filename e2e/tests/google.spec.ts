@@ -122,17 +122,8 @@ test('a copy Google cannot make ends in an error snackbar, and the card menu off
   await expect(page.getByText('Copy to Google Docs failed', { exact: true })).toBeVisible();
 });
 
-test('reminders go to Google Tasks once switched on, and the reminder menu says so', async ({
-  context,
-  page,
-}) => {
-  const email = await setUp(context, page);
-  await createNote(context, {
-    title: 'OKP lembrete Tarefas',
-    bodyHtml: '<p>teste sintético de lembrete</p>',
-  });
-  await page.goto('/');
-
+/** Turns "Save reminders in Google Tasks" on, by way of Google's consent screen. */
+async function saveInGoogleTasks(page: Page, email: string) {
   await page.getByRole('button', { name: 'Account' }).click();
   await page.getByRole('menuitem', { name: 'Google', exact: true }).click();
   const dialog = page.getByRole('dialog');
@@ -147,6 +138,22 @@ test('reminders go to Google Tasks once switched on, and the reminder menu says 
     page.getByRole('dialog').getByRole('checkbox', { name: 'Save reminders in Google Tasks' }),
   ).toBeChecked();
   await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+}
+
+const tasksOf = (email: string) =>
+  [...fake.tasks.values()].filter((task) => task.sub === `g-${email}`).map((task) => task.title);
+
+test('reminders go to Google Tasks once switched on, and the reminder menu says so', async ({
+  context,
+  page,
+}) => {
+  const email = await setUp(context, page);
+  await createNote(context, {
+    title: 'OKP lembrete Tarefas',
+    bodyHtml: '<p>teste sintético de lembrete</p>',
+  });
+  await page.goto('/');
+  await saveInGoogleTasks(page, email);
 
   const card = cardRootByTitle(page, 'OKP lembrete Tarefas');
   await card.hover();
@@ -155,11 +162,10 @@ test('reminders go to Google Tasks once switched on, and the reminder menu says 
   await expect(page.getByText('Your reminders are saved in OpenKeep')).toHaveCount(0);
   await page.getByRole('menuitem', { name: 'Tomorrow' }).click();
 
-  const mine = () => [...fake.tasks.values()].filter((task) => task.sub === `g-${email}`);
-  await expect
-    .poll(() => mine().map((task) => task.title), { timeout: 20_000 })
-    .toEqual(['OKP lembrete Tarefas - teste sintético de lembrete']);
-  expect(mine()[0]?.notes).toMatch(/\/\?note=[0-9a-f-]{36}$/);
+  const title = 'OKP lembrete Tarefas - teste sintético de lembrete';
+  await expect.poll(() => tasksOf(email), { timeout: 20_000 }).toEqual([title]);
+  const task = [...fake.tasks.values()].find((t) => t.title === title);
+  expect(task?.notes).toMatch(/\/\?note=[0-9a-f-]{36}$/);
 
   // Disconnect: Google revokes the grant, the switch goes off.
   await page.getByRole('button', { name: 'Account' }).click();
@@ -170,6 +176,48 @@ test('reminders go to Google Tasks once switched on, and the reminder menu says 
     page.getByRole('dialog').getByRole('checkbox', { name: 'Save reminders in Google Tasks' }),
   ).not.toBeChecked();
   expect(fake.grantedScopes(email)).toEqual([]);
+});
+
+test('deleting a note asks about the task its reminder has in Google Tasks', async ({
+  context,
+  page,
+}) => {
+  const email = await setUp(context, page);
+  for (const title of ['Keep my task', 'Take my task']) {
+    const id = await createNote(context, { title, bodyHtml: '' });
+    const reminder = {
+      remindAt: new Date(Date.now() + 86_400_000),
+      timezone: 'America/Fortaleza',
+    };
+    await context.request.put(`/api/notes/${id}/reminder`, { data: reminder });
+  }
+  await page.goto('/');
+  await saveInGoogleTasks(page, email);
+  await expect
+    .poll(() => tasksOf(email).sort(), { timeout: 20_000 })
+    .toEqual(['Keep my task', 'Take my task']);
+
+  const question = page.getByRole('alertdialog', { name: 'Delete note and task reminder?' });
+  const deleteNote = async (title: string) => {
+    const card = cardRootByTitle(page, title);
+    await card.hover();
+    await card.getByRole('button', { name: 'More', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Delete note' }).click();
+    await expect(question).toBeVisible();
+  };
+  // A click beside the question calls it off.
+  await deleteNote('Keep my task');
+  await page.mouse.click(40, 600);
+  await expect(question).toHaveCount(0);
+  await expect(cardRootByTitle(page, 'Keep my task')).toBeVisible();
+
+  await deleteNote('Keep my task');
+  await question.getByRole('button', { name: 'Delete note only' }).click();
+  await expect(cardRootByTitle(page, 'Keep my task')).toHaveCount(0);
+  await deleteNote('Take my task');
+  await question.getByRole('button', { name: 'Delete both' }).click();
+  await expect(cardRootByTitle(page, 'Take my task')).toHaveCount(0);
+  await expect.poll(() => tasksOf(email), { timeout: 20_000 }).toEqual(['Keep my task']);
 });
 
 test('a refusal at Google is explained and nothing is copied', async ({ context, page }) => {

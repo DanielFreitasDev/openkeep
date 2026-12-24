@@ -163,3 +163,41 @@ test('FAB → Drawing opens the canvas; an untouched drawing is discarded', asyn
   await page.getByRole('dialog').getByRole('button', { name: 'Back', exact: true }).click();
   await expect(page.locator('[data-note-id]')).toHaveCount(0);
 });
+
+for (const width of [390, 320]) {
+  test(`the reminder sheet holds its lists and its calendar in ${width}px`, async ({
+    context,
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await seedNote(context, { title: 'Remind me here' });
+    await page.reload();
+    await cardByTitle(page, 'Remind me here').click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Remind me' }).click();
+    await page.getByRole('menuitem', { name: 'Pick date & time' }).click();
+
+    const box = page.locator('[data-reminder-box]');
+    const fits = () => box.evaluate((el) => el.scrollWidth <= el.clientWidth);
+    await box.getByRole('button', { name: 'Time options' }).click();
+    await expect(box.getByRole('menuitem', { name: 'Custom' })).toBeInViewport({ ratio: 1 });
+    await box.getByRole('menuitem', { name: 'All day' }).click();
+    await box.getByRole('button', { name: 'Repeat options' }).click();
+    await box.getByRole('menuitem', { name: 'Custom' }).click();
+
+    // The widest of its views, and then the calendar at the foot of it.
+    await box.getByRole('button', { name: 'Repeat options' }).click();
+    await box.getByRole('menuitem', { name: 'Month' }).click();
+    expect(await fits()).toBe(true);
+    await box.getByRole('button', { name: 'End date options' }).click();
+    await expect(box.getByRole('grid')).toBeInViewport({ ratio: 1 });
+    expect(await fits()).toBe(true);
+    await box.getByRole('gridcell', { name: /^15 / }).click();
+    await expect(box.getByText(/Occurs until /)).toBeVisible();
+    await box.getByRole('button', { name: 'Done' }).click();
+    await box.getByRole('button', { name: 'Save' }).click();
+    await expect(box).toHaveCount(0);
+    await expect(
+      page.getByRole('dialog').getByRole('button', { name: /^Recurring task set for / }),
+    ).toBeVisible();
+  });
+}

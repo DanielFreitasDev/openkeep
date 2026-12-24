@@ -1,11 +1,52 @@
-import { expect, type Locator, test } from '@playwright/test';
+import { type BrowserContext, expect, type Locator, test } from '@playwright/test';
 import {
   cardByTitle,
   cardRootByTitle,
   composeNote,
   enableExtras,
+  openNoteCard,
+  settledEditor,
   signUpFreshUser,
 } from './helpers.js';
+
+/** Where the browser is (playwright.config.ts), which the machine running the tests may not be. */
+const TIMEZONE = 'America/Fortaleza';
+const DAY = 86_400_000;
+const inDays = (n: number) => new Date(Date.now() + n * DAY);
+/** Longer ago than the notice of one that has just gone by, which would be in the way. */
+const anHourAgo = () => new Date(Date.now() - 3_600_000);
+/** "Dec 28, 2026": a day as the date field writes it. */
+const written = (day: Date) =>
+  new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: TIMEZONE }).format(day);
+/** "28 Dec": a day as the calendar's cells are named. */
+const cellName = (day: Date) => {
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat('en-US', { ...options, timeZone: TIMEZONE }).format(day);
+  return `${part({ day: 'numeric' })} ${part({ month: 'short' })}`;
+};
+
+async function noteWithReminder(
+  context: BrowserContext,
+  title: string,
+  reminder: { remindAt: Date; rrule?: string; allDay?: boolean },
+) {
+  const res = await context.request.post('/api/notes', {
+    data: { type: 'text', title, bodyHtml: '<p>words</p>' },
+  });
+  const { id } = (await res.json()) as { id: string };
+  const put = await context.request.put(`/api/notes/${id}/reminder`, {
+    data: { timezone: TIMEZONE, ...reminder },
+  });
+  expect(put.ok(), `setting the reminder failed: ${put.status()}`).toBeTruthy();
+  return id;
+}
+
+async function serverReminder(context: BrowserContext, id: string) {
+  const note = (await (await context.request.get(`/api/notes/${id}`)).json()) as {
+    reminder: { remindAt: string; rrule: string | null; completedAt: string | null } | null;
+  };
+  return note.reminder;
+}
 
 test.beforeEach(async ({ context, page }) => {
   await signUpFreshUser(context);
@@ -29,11 +70,13 @@ test('set preset reminder → chip appears; reminders view lists it; delete clea
   await page.getByRole('link', { name: 'Reminders' }).click();
   await expect(cardByTitle(page, 'Call mom')).toBeVisible();
 
-  // Edit → delete via the chip: it opens "Pick date & time", whose back arrow reaches the menu.
+  // Its × asks first.
   await cardRootByTitle(page, 'Call mom').hover();
-  await chip.click();
-  await page.getByRole('button', { name: 'Go back' }).click();
-  await page.getByRole('menuitem', { name: 'Delete reminder' }).click();
+  await page.getByRole('button', { name: 'Delete task for Call mom' }).click();
+  await page
+    .getByRole('alertdialog', { name: 'Delete task?' })
+    .getByRole('button', { name: 'Delete', exact: true })
+    .click();
   await expect(chip).toHaveCount(0);
   await expect(page.getByText('Notes with upcoming reminders appear here')).toBeVisible();
 });
@@ -56,22 +99,34 @@ test("REM-02: Keep's task chip — its name, the prefilled picker on click, and 
   await chip.click();
   await expect(page.getByText('Pick date & time', { exact: true })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: 'Tomorrow' })).toHaveCount(0);
-  const tomorrow = new Date(Date.now() + 86_400_000);
-  const shortDate = new Intl.DateTimeFormat('en', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(tomorrow);
-  await expect(page.getByText(shortDate)).toBeVisible();
-  await expect(page.getByText('8:00 AM', { exact: true })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Add a date' })).toHaveValue(written(inDays(1)));
+  await expect(page.getByRole('textbox', { name: 'Add a time' })).toHaveValue(/^8:00.AM$/);
   await expect(page.getByText('Does not repeat')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Go back' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Go back' })).toBeFocused();
   await page.keyboard.press('Escape');
+  await expect(chip).toBeFocused();
 
-  // The × is named after the note, and deletes the reminder.
+  // So does the bell, once there is a reminder.
+  const bell = card.getByRole('button', { name: 'Remind me' });
+  await card.hover();
+  await bell.click();
+  await expect(page.getByText('Pick date & time', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('tooltip')).toHaveText('Go back');
+  await page.keyboard.press('Escape');
+  await expect(bell).toBeFocused();
+
+  // The × is named after the note, and asks before it deletes the reminder.
   await card.hover();
   await card.getByRole('button', { name: 'Delete task for Call mom' }).click();
+  const question = page.getByRole('alertdialog', { name: 'Delete task?' });
+  await question.getByRole('button', { name: 'Cancel' }).click();
+  await expect(question).toHaveCount(0);
+  await expect(chip).toBeVisible();
+  await card.hover();
+  await card.getByRole('button', { name: 'Delete task for Call mom' }).click();
+  await question.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(question).toHaveCount(0);
   await expect(chip).toHaveCount(0);
 });
 
@@ -175,16 +230,15 @@ test('custom date & time with recurrence shows recurring chip in editor', async 
   await page.getByRole('menuitem', { name: 'Pick date & time' }).click();
 
   // Keep's three fields: the day from the calendar, a custom time, a weekly repeat.
-  const future = new Date(Date.now() + 48 * 3600 * 1000);
-  const longDate = new Intl.DateTimeFormat('en-US', { dateStyle: 'long' }).format(future);
+  const day = page.getByRole('gridcell', { name: cellName(inDays(2)), exact: true });
   await page.getByRole('button', { name: 'Date options' }).click();
-  if ((await page.getByRole('button', { name: longDate }).count()) === 0) {
-    await page.getByRole('button', { name: 'Next month' }).click();
-  }
-  await page.getByRole('button', { name: longDate }).click();
+  await expect(page.getByRole('grid')).toBeVisible();
+  if ((await day.count()) === 0) await page.getByRole('button', { name: 'Next month' }).click();
+  await day.click();
+  await expect(page.getByRole('textbox', { name: 'Add a date' })).toHaveValue(written(inDays(2)));
   await page.getByRole('button', { name: 'Time options' }).click();
   await page.getByRole('menuitem', { name: 'Custom' }).click();
-  await page.getByLabel('Add a time').fill('09:30');
+  await page.keyboard.type('09:30');
   await page.getByRole('button', { name: 'Repeat options' }).click();
   await page.getByRole('menuitem', { name: 'Weekly' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
@@ -216,7 +270,9 @@ test("a reminder for the whole day: Keep's slot, the chip's date alone, and the 
     'Custom',
   ]);
   await page.getByRole('menuitem', { name: 'All day' }).click();
-  await expect(page.getByText('All day', { exact: true })).toBeVisible();
+  const time = page.getByRole('textbox', { name: 'Add a time' });
+  await expect(time).toHaveValue('All day');
+  await page.getByRole('textbox', { name: 'Add a date' }).fill(written(inDays(1)));
   await page.getByRole('button', { name: 'Save' }).click();
 
   const chip = card.getByRole('button', { name: 'Task set for Tomorrow', exact: true });
@@ -227,11 +283,178 @@ test("a reminder for the whole day: Keep's slot, the chip's date alone, and the 
   // Open again, it still says "All day"; a time of day ends that.
   await card.hover();
   await chip.click();
-  await expect(page.getByText('All day', { exact: true })).toBeVisible();
+  await expect(time).toHaveValue('All day');
   await page.getByRole('button', { name: 'Time options' }).click();
   await page.getByRole('menuitem', { name: 'Evening' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(card.getByRole('button', { name: 'Task set for Tomorrow, 6:00 PM' })).toBeVisible();
+});
+
+test('REM-05: a date and a time can be typed, and what is none is not saved', async ({ page }) => {
+  await composeNote(page, { title: 'Dentist', body: 'bring the card' });
+  const card = cardRootByTitle(page, 'Dentist');
+  await card.hover();
+  await card.getByRole('button', { name: 'Remind me' }).click();
+  await page.getByRole('menuitem', { name: 'Pick date & time' }).click();
+  const date = page.getByRole('textbox', { name: 'Add a date' });
+  const time = page.getByRole('textbox', { name: 'Add a time' });
+  const save = page.getByRole('button', { name: 'Save' });
+  const list = page.getByRole('menu', { name: 'Time options' });
+
+  // The pointer opens the list and leaves the focus in the field, to type in.
+  await time.click();
+  await expect(list).toBeVisible();
+  await expect(time).toBeFocused();
+  await time.fill('25:00');
+  await page.keyboard.press('Enter');
+  await expect(list).toHaveCount(0);
+  await expect(time).toHaveValue('25:00');
+  await expect(time).toHaveAttribute('aria-invalid', 'true');
+  await expect(save).toHaveAttribute('aria-disabled', 'true');
+  await save.click({ force: true });
+  await expect(page.getByText('Pick date & time', { exact: true })).toBeVisible();
+
+  await time.fill('9:30 pm');
+  await date.fill(written(inDays(3)));
+  await expect(time).toHaveValue(/^9:30.PM$/);
+  await page.keyboard.press('Tab');
+  await expect(time).not.toHaveAttribute('aria-invalid', 'true');
+
+  // A day gone by is refused through the time it gives, and anything else is today.
+  await date.fill(written(inDays(-3)));
+  await page.keyboard.press('Tab');
+  await expect(time).toHaveAttribute('aria-invalid', 'true');
+  await date.fill('someday');
+  await page.keyboard.press('Tab');
+  await expect(date).toHaveValue(written(new Date()));
+  await date.fill(written(inDays(3)));
+  await save.click();
+  await expect(card.getByRole('button', { name: /^Task set for .*, 9:30.PM$/ })).toBeVisible();
+});
+
+test('REM-06: a repeat of its own, said in a sentence and found again as it was set', async ({
+  context,
+  page,
+}) => {
+  // The first Monday two days away or more.
+  const weekday = (day: Date) =>
+    new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: TIMEZONE }).format(day);
+  const monday = [2, 3, 4, 5, 6, 7, 8].map(inDays).find((day) => weekday(day) === 'Mon')!;
+  const id = await noteWithReminder(context, 'Water plants', { remindAt: monday });
+  await page.reload();
+  const card = cardRootByTitle(page, 'Water plants');
+  await card.hover();
+  await card.getByRole('button', { name: 'Remind me' }).click();
+
+  const box = page.locator('[data-reminder-box]');
+  const choose = async (option: string) => {
+    await box.getByRole('button', { name: 'Repeat options' }).click();
+    await box.getByRole('menuitem', { name: option, exact: true }).click();
+  };
+  await choose('Custom');
+  await expect(box.getByRole('button', { name: 'Go back' })).toBeFocused();
+  await expect(box.getByText('Repeats daily')).toBeVisible();
+  await choose('Week');
+  await expect(box.getByRole('button', { name: 'Mon' })).toHaveAttribute('aria-pressed', 'true');
+  await box.getByRole('button', { name: 'Thu' }).click();
+  await box.getByRole('textbox', { name: 'Repeat interval' }).fill('2');
+  await box.getByRole('textbox', { name: 'occurrences' }).fill('5');
+  const sentence = 'Repeats every 2 weeks on Monday and Thursday. Occurs 5 times';
+  await expect(box.getByText(sentence, { exact: true })).toBeVisible();
+  await box.getByRole('button', { name: 'Done' }).click();
+
+  await expect(box.getByText(sentence, { exact: true })).toBeVisible();
+  await box.getByRole('button', { name: 'Save' }).click();
+  await expect(card.getByRole('button', { name: /^Recurring task set for / })).toBeVisible();
+  await expect
+    .poll(async () => (await serverReminder(context, id))?.rrule)
+    .toBe('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH;COUNT=5');
+
+  await page.reload();
+  await card.hover();
+  await card.getByRole('button', { name: 'Remind me' }).click();
+  await expect(box.getByText(sentence, { exact: true })).toBeVisible();
+  await choose('Custom');
+  await expect(box.getByRole('textbox', { name: 'Repeat interval' })).toHaveValue('2');
+  await expect(box.getByRole('button', { name: 'Thu' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(box.getByRole('radio', { name: /^After/ })).toBeChecked();
+});
+
+test('REM-07: an open note says when its reminder was sent, and the tick completes it', async ({
+  context,
+  page,
+}) => {
+  const id = await noteWithReminder(context, 'Pay rent', { remindAt: anHourAgo() });
+  await page.reload();
+  const band = page.locator('[data-sent-band]');
+
+  // Gone by, and not complete: dimmed, its words whole.
+  const chip = cardRootByTitle(page, 'Pay rent').locator('[data-reminder-chip]');
+  await expect(chip).toHaveCSS('opacity', '0.54');
+  await expect(chip).toHaveCSS('text-decoration-line', 'none');
+  await openNoteCard(page, 'Pay rent');
+  await expect(band).toHaveText(/^Sent (Today|Yesterday), /);
+  await band.getByRole('button', { name: 'Mark task as complete.' }).click();
+  await expect(band).toHaveCount(0);
+  await expect(
+    page.getByRole('dialog').getByRole('button', { name: /^Completed task set for / }),
+  ).toBeVisible();
+  await expect
+    .poll(async () => (await serverReminder(context, id))?.completedAt)
+    .toEqual(expect.any(String));
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(chip).toHaveCSS('text-decoration-line', 'line-through');
+});
+
+test('REM-07: completing a reminder that repeats takes it to its next time', async ({
+  context,
+  page,
+}) => {
+  const id = await noteWithReminder(context, 'Take pills', {
+    remindAt: anHourAgo(),
+    rrule: 'FREQ=DAILY',
+  });
+  await page.reload();
+  await openNoteCard(page, 'Take pills');
+  const band = page.locator('[data-sent-band]');
+  await band.getByRole('button', { name: 'Mark task as complete.' }).click();
+  await expect(band).toHaveCount(0);
+  const next = page.getByRole('dialog').locator('[data-reminder-chip]');
+  await expect(next).toHaveText(/^(Today|Tomorrow), /);
+  await expect(next).toHaveCSS('opacity', '1');
+  await expect
+    .poll(async () => Date.parse((await serverReminder(context, id))?.remindAt ?? ''))
+    .toBeGreaterThan(Date.now());
+  await page.keyboard.press('Escape');
+
+  // Nothing is left to say when it is opened again.
+  await openNoteCard(page, 'Take pills');
+  await settledEditor(page);
+  await expect(band).toHaveCount(0);
+});
+
+test('REM-08: the Reminders page goes by time, and leaves out what is complete', async ({
+  context,
+  page,
+}) => {
+  await noteWithReminder(context, 'Next week', { remindAt: inDays(7) });
+  await noteWithReminder(context, 'Last week', { remindAt: inDays(-7) });
+  await noteWithReminder(context, 'In two days', { remindAt: inDays(2) });
+  await page.goto('/#reminders');
+  await page.reload();
+  const titles = page.locator('[data-note-id] [data-card-open]');
+  const order = () => titles.evaluateAll((cards) => cards.map((c) => c.getAttribute('aria-label')));
+  await expect.poll(order).toEqual(['Last week', 'In two days', 'Next week']);
+
+  await openNoteCard(page, 'Last week');
+  await page.getByRole('button', { name: 'Mark task as complete.' }).click();
+  await expect(page.locator('[data-sent-band]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect.poll(order).toEqual(['In two days', 'Next week']);
+  await page.getByRole('link', { name: 'Notes', exact: true }).click();
+  await expect(cardByTitle(page, 'Last week')).toBeVisible();
 });
 
 test('calendar feed: create the link, it serves the reminder, revoking kills it', async ({

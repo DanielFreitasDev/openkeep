@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { cardByTitle, cardRootByTitle, composeNote, signUpFreshUser } from './helpers.js';
+import {
+  cardByTitle,
+  cardRootByTitle,
+  composeNote,
+  openNoteCard,
+  signUpFreshUser,
+} from './helpers.js';
+import { serverNote } from './local-data.js';
 
 /** One note per Things category, in Keep's order: Books … TV. */
 const NOTES = [
@@ -149,6 +156,66 @@ test('Things: the tiles follow the notes as they are deleted', async ({ page }) 
   await expect
     .poll(() => tiles(page.getByRole('region', { name: 'Things' })))
     .toEqual(['Music', 'Places', 'TV']);
+});
+
+test('Things: a note that does not belong is taken out of the results, for good', async ({
+  context,
+  page,
+}) => {
+  await seed(page, [
+    { title: 'Pizza night', body: 'recipe: flour, cheese and tomato' },
+    { title: 'Tomato soup', body: 'recipe: tomato and bread' },
+    { title: 'Birthday cake', body: 'recipe: flour, eggs and butter' },
+  ]);
+  const remove = page.getByRole('menuitem', { name: 'Remove from results' });
+  const menuOf = async (title: string) => {
+    await cardRootByTitle(page, title).hover();
+    await cardRootByTitle(page, title).getByRole('button', { name: 'More', exact: true }).click();
+    await expect(page.getByRole('menuitem', { name: 'Make a copy' })).toBeVisible();
+  };
+  // Nowhere but in the results of a category.
+  await menuOf('Pizza night');
+  await expect(remove).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await searchBox(page).click();
+  await page.getByRole('region', { name: 'Things' }).getByRole('button', { name: 'Food' }).click();
+  await expect(cardByTitle(page, 'Tomato soup')).toBeVisible();
+
+  // From a card: it goes, and nothing is said.
+  await menuOf('Pizza night');
+  await remove.click();
+  await expect(cardByTitle(page, 'Pizza night')).toHaveCount(0);
+  await expect(page.locator('[data-snackbars] output')).toHaveCount(0);
+
+  // From the selection bar.
+  await cardRootByTitle(page, 'Tomato soup').hover();
+  await cardRootByTitle(page, 'Tomato soup')
+    .getByRole('button', { name: /^Select/ })
+    .click();
+  await page.getByTestId('selection-bar').getByRole('button', { name: 'More' }).click();
+  await remove.click();
+  await expect(cardByTitle(page, 'Tomato soup')).toHaveCount(0);
+  await expect(page.getByTestId('selection-bar')).toHaveCount(0);
+
+  // From the open note, which stays open.
+  await openNoteCard(page, 'Birthday cake');
+  const editor = page.getByRole('dialog');
+  await editor.getByRole('button', { name: 'More', exact: true }).click();
+  await remove.click();
+  await expect(editor).toBeVisible();
+  await editor.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.getByText('No matching results.')).toBeVisible();
+
+  // The notes are untouched, and stay out of the category.
+  await expect
+    .poll(async () => (await serverNote(context, 'Birthday cake'))?.hiddenThings)
+    .toEqual(['FOOD']);
+  await page.goto('/#home');
+  await page.reload();
+  await expect(cardByTitle(page, 'Pizza night')).toBeVisible();
+  await searchBox(page).click();
+  await expect(page.getByRole('region', { name: 'Things' })).toHaveCount(0);
 });
 
 test('search tiles: Keep’s blue Things icons, and More as Keep’s text button', async ({ page }) => {

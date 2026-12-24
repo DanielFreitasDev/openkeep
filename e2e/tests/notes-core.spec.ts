@@ -562,9 +562,9 @@ test("the composer's More menu is Keep's: label, drawing, checkboxes, a greyed-o
   page,
 }) => {
   await page.getByLabel('Take a note…').click();
-  await page.getByRole('textbox', { name: 'Take a note…' }).fill('eggs\nmilk');
   const more = page.getByRole('button', { name: 'More', exact: true });
   const menu = page.getByRole('menu');
+  // With nothing written there is nothing to copy, send or delete.
   await more.click();
   await expect(menu.getByRole('menuitem')).toHaveText([
     'Add label',
@@ -578,7 +578,12 @@ test("the composer's More menu is Keep's: label, drawing, checkboxes, a greyed-o
     'true',
   );
 
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+
   // Each line of the draft becomes an item, and back.
+  await page.getByRole('textbox', { name: 'Take a note…' }).fill('eggs\nmilk');
+  await more.click();
   await menu.getByRole('menuitem', { name: 'Show checkboxes' }).click();
   const items = page.getByRole('textbox', { name: 'List item' });
   await expect(items).toHaveCount(2);
