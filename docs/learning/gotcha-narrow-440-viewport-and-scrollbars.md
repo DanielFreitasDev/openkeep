@@ -1,15 +1,18 @@
 ---
-name: Keep's 440px page, scrollbars and the viewport meta in tests
-description: How to compare Keep's sideways-scrolling 440px page in headless Chromium, and why the viewport meta needs no change for phones
-type: reference
+name: Keep's narrow window cuts its notes and does not scroll; scrollTo hides that
+description: How to tell a page that scrolls sideways from one that is only wider than its window, and how to compare Keep's narrow layout in tests
+type: project
 category: gotcha
 date: 2026-12-19
+updated: 2026-12-23
 ---
-Keep's overflow numbers (62px at 390, 13 at 439, 12 at 440, 11 at 441) were measured with a 12px classic scrollbar; headless Chromium hides scrollbars, so a Keep viewport of V is a viewport of V − 12 in `narrow.spec.ts`.
+In a window under 440px Keep's cards and composer keep 344px and are cut at the edge. The page has `body { min-width: 360px; overflow-x: hidden }`: the wheel, the arrows and a finger do not move it, only the focus and scripts do.
 
-**Problem/Context:** NARROW-08 asks for Keep's 440px minimum page. Comparing raw viewport widths gives numbers that are 12px off, and the phone behavior is easy to misjudge.
-**Why it matters:** the equivalent widths (378/427/428/429) reproduce Keep's overflow exactly; testing 390/439/440/441 raw only proves `440 − width`.
+**Problem/Context:** the first reading took `scrollWidth − clientWidth` (62px at 390) and a `scrollTo` that worked for a page that scrolls sideways, and OpenKeep was built to scroll (DECISIONS #69, corrected by #87). `scrollTo` also works on a page with `overflow-x: hidden`.
 **How to apply:**
-- Hold the page with `.keep-page { min-width: 440px }` on the shell root; the header and rail are `position: fixed` and stay on the window, as in Keep.
-- With Playwright `isMobile` emulation, our viewport meta and Keep's (with `maximum-scale=2.0`) give the same result: `innerWidth` 441, `clientWidth` 390, scale 1. Dropping `initial-scale` is what makes the page zoom out to fit (scale 0.89), and it is not what Keep does. So the meta stays; `maximum-scale` is not copied (WCAG 1.4.4).
-**Evidence:** probe with a 440px-wide block under four meta variants at 390x844, DPR 3; `narrow.spec.ts` "on a touch phone". Decision #69.
+- Ask with a real gesture (`mouse.wheel`, an arrow key, CDP `Input.synthesizeScrollGesture`), never with `scrollTo` or `scrollWidth` alone.
+- `overflow-x: hidden` goes on `body`, which hands it to the window: on `html` it would fight the editor's scroll lock, and `clip` would keep the browser from bringing a focused control into view.
+- Playwright's `click()` scrolls a cut-off control into view and leaves the page moved, on Keep too. Press by coordinates in a probe.
+- OpenKeep's own scrollbar takes its 12px in headless Chromium as well: a tall page in a 390px window has a `clientWidth` of 378, and dialogs across the window measure 378.
+- On a phone both apps are laid out 441px wide with a `clientWidth` of 390 at scale 1. Set the emulation before the page loads: after a reload in the same tab Keep read a scale of 0.89, which was the tab's past and not its meta. `maximum-scale` is not copied (WCAG 1.4.4).
+**Evidence:** probes on keep.google.com from 390 to 700px and on an emulated phone, 2026-12-23; `narrow.spec.ts`; MATRIX NARROW-08.

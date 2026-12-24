@@ -6498,6 +6498,26 @@
           "day": "X"
         }
       }
+    },
+    {
+      "id": "card.reminderDone",
+      "surface": "Note card",
+      "state": "Reminders page, its reminder has gone by",
+      "selector": "card toolbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "reminders:markDone"
+      }
+    },
+    {
+      "id": "editor.emptyNote",
+      "surface": "Open note",
+      "state": "in the Trash, with nothing in it",
+      "selector": "note dialog",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:emptyNote"
+      }
     }
   ],
   "dynamic": [

@@ -15,16 +15,25 @@ Side-by-side verification against keep.google.com. Updated at the end of every m
 > **Narrow windows (December 2026).** Below 768px OpenKeep used to switch to a
 > layout modeled on Keep's Android app (DECISIONS #23). Keep web has no such
 > layout: it squeezes its own, so that is now the default (DECISIONS #41), and
-> the phone layout is an OpenKeep extra. Below 440px Keep fixes a 440px page
-> and scrolls sideways, and so does OpenKeep by default (NARROW-08, DECISIONS
-> #69); the account setting Settings > Accessibility > "Reflow in narrow
-> windows" turns that into a reflow with no sideways scroll (WCAG 1.4.10),
-> with extras on or off, and the phone layout always reflows. Two deliberate
-> differences remain: that option, and the viewport meta, which does not copy
-> Keep's `maximum-scale=2.0` so pinch zoom stays unlimited; and Keep sizes its
-> narrow column from the window, scrollbar included, while OpenKeep sizes it
-> from the page, which differs only where the scrollbar takes room (desktop
-> browsers).
+> the phone layout is an OpenKeep extra. A card and the composer are never
+> narrower than 344px, so in a window under 440px their right side is cut at
+> the edge; the page does not scroll sideways, and only the focus brings what
+> is cut off into view. OpenKeep does the same by default (NARROW-08, DECISIONS
+> #87; the reading of 2026-12-19, a 440px page that scrolls sideways, was
+> wrong). The account setting Settings > Accessibility > "Reflow in narrow
+> windows" lets the notes shrink with the window instead, down to 320px (WCAG
+> 1.4.10), with extras on or off, and the phone layout always reflows.
+> Deliberate differences:
+> - That option, and the viewport meta, which does not copy Keep's
+>   `maximum-scale=2.0`, so pinch zoom stays unlimited.
+> - Keep sizes its narrow column from the window, scrollbar included, and
+>   OpenKeep from the page, which differs only where the scrollbar takes room
+>   (desktop browsers).
+> - Under 600px Keep reckons the top of an open note while it is still 600px
+>   wide, so the note opens 9px lower and moves at its first change; here it
+>   opens where it stays (NARROW-07).
+> - Over a toolbar of two rows Keep's formatting bar covers the first one; here
+>   it stays above the buttons (FMT-01).
 
 > **Cards and accessibility (December 2026).** The note card now has Keep's
 > structure: no single control, the card itself first in the Tab order (an open
@@ -51,10 +60,9 @@ Side-by-side verification against keep.google.com. Updated at the end of every m
 > slower tips (MATRIX SHELL-11, SHELL-12, LAB-03, PAL-06, DARK-06, MENU-03,
 > EDIT-10, TIP-01, TIP-02). Deliberate deviations and residuals kept, each
 > with its reason:
-> - The label picker's field shows a blue rule while it holds the keyboard
->   focus; Keep's shows none (WCAG 2.4.7, LAB-03).
-> - Popups opened from the editor sit on whole pixels (Base UI rounds them);
->   Keep's keep the anchor's fraction, 0.12px lower at 1440 (REM-01, PAL-06).
+> - The reminder box and the menus of an open note sit on whole pixels (Base UI
+>   rounds them); Keep's keep the anchor's fraction, 0.12px lower at 1440
+>   (REM-01).
 > - The composer's and the editor's shadows are drawn on the bordered box
 >   itself; Keep splits them into two layers. The difference is at Keep's own
 >   capture-to-capture noise (≤2 levels) except a handful of corner pixels
@@ -119,18 +127,24 @@ Side-by-side verification against keep.google.com. Updated at the end of every m
 > LINK-01, LINK-02); lists as trees of two levels, in the composer too
 > (LIST-02..08, COMP-06, COMP-07); conversions at once and with Undo (CONV-05,
 > CONV-06); what happens to whole notes, with its order, messages, questions and
-> one history of Undo (BOARD-01..03); labels (LAB-01..05); the reminder picker,
-> its repeats and what follows once it has rung (REM-05..08); who may share
-> (SHARE-07); pictures dropped and pasted, uploads and recordings (PIC-01..03,
-> AUD-01); a note's drawings as pages (DRAW-08); version history (HIST-02); when
-> a tip shows (ONB-02..04); and reading without a connection (OFF-01..11).
+> one history of Undo (BOARD-01..03); labels (LAB-01..06); the reminder picker,
+> its repeats and what follows once it has rung (REM-05..08); who may share,
+> and the collaborators in the place of the note itself (SHARE-07, SHARE-08);
+> pictures dropped and pasted, uploads and recordings (PIC-01..03, AUD-01); a
+> note's drawings as pages (DRAW-08); version history (HIST-02); when a tip
+> shows (ONB-02..04); where the keyboard's focus goes, in the search field, the
+> toolbars and the composer, and how a control shows it (SRCH-14, KEY-06,
+> COMP-08, FMT-03, A11Y-06); and reading without a connection (OFF-01..11).
 > Deliberate differences, each with its reason:
 > - Writing without a connection, operators and chips in the search box, Tab to
 >   indent and the other keys Keep does not have are extras (EXT-12..14).
 > - Contrast and keyboard (WCAG 2.2 AA): a darker blue for links on five note
 >   colors, a link's bubble that lets Tab go on after one pass, named fields,
 >   focus rings and a keyboard grid in the reminder picker, a slider for
->   recordings, "Retry" a step darker (LINK-01, REM-05, REM-06, AUD-01, PIC-03).
+>   recordings, "Retry" a step darker (LINK-01, REM-05, REM-06, AUD-01, PIC-03);
+>   a darker focus ring round the faintest buttons, one on the boxes in Settings
+>   and on "Remove image" where Keep shows none, and no Tab stop where no key
+>   does anything (A11Y-06, KEY-06).
 > - Work is not thrown away where Keep drops it: a drawing left by closing the
 >   tab is kept, and an upload that failed goes on trying (DRAW-02, PIC-03).
 > - What is Google's stays Google's: only people with an account on the instance
@@ -145,9 +159,11 @@ Side-by-side verification against keep.google.com. Updated at the end of every m
 >   dropped file (PIC-01, PIC-02); one author per version (HIST-02); a notice in
 >   the page when a reminder goes by (REM-08); a moved card's place counted from
 >   one (KEY-05); a label's new name saved when its field loses the focus
->   (LAB-01); the notice of a new version stays until it is answered; a drawing
->   edited past its limit on two devices is not split in two with "Drawing
->   duplicated due to size limit" (DRAW-08 stops the ink before).
+>   (LAB-01); the search field comes down once its × has gone back to Notes
+>   (SRCH-14); the formatting bar stays with its button after a tick on the row
+>   that has the caret (FMT-03); the notice of a new version stays until it is
+>   answered; a drawing edited past its limit on two devices is not split in two
+>   with "Drawing duplicated due to size limit" (DRAW-08 stops the ink before).
 > - Known limits: a browser that crashes (not one that is closed) can lose the last
 >   400 ms typed in a list, and "Delete all notes", an extra, leaves the notes'
 >   tasks in Google Tasks.
@@ -205,7 +221,7 @@ Legend: ✅ verified parity · 🚧 in progress · ⬜ not started · 🔀 delib
 | Linking one note to another (`[[`) | Keep has none (every note is an isolated post-it) | ✅ 🔀 `[[` opens a note picker in the body and inserts a link labelled with the target's title; the editor follows it in the same tab, and the target lists a "Mentioned in N notes" panel nobody has to maintain. The link is an ordinary anchor carrying the app's deep link (`?note=<uuid>`, DECISIONS #29), so it round-trips through the sanitizer, `.md` export/import, versions, print and the MCP | post-1.0 |
 | Reminders calendar view | Keep has none (Reminders is a list) | ✅ 🔀 a List / Calendar switch on the Reminders page, shown only with the OpenKeep extras on (off: Keep's page, untouched, and a remembered choice is ignored). A month grid with the language's week start, today marked, previous/next/Today, and each day's reminders as time + title with "+N more"; recurrence is expanded by the server in each reminder's own zone and drawn in the viewer's. Read-only: an entry opens the note. The choice lives in this browser's localStorage | post-1.0 |
 | Note templates | Keep has none (a felt gap for people leaving for Notion/Obsidian) | ✅ 🔀 "Save as template" in the note and card menus moves the note onto a Templates shelf — a per-user flag on `note_members`, so it leaves the board, the archive, search, the reminder list and the `[[` picker in one step, and the same menu item brings it back. "Use template" is the copy the app already makes (a copy never inherits the flag), reachable from the composer, the mobile FAB and the template itself. The sidebar row and the entry points appear only once a template exists | post-1.0 |
-| Find inside an open note (Ctrl+F) | Keep has none (missing for 13 years) | ✅ 🔀 bar over the editor, whole note in reading order (title + body/items), accent- and case-insensitive, `1/3` counter with wrapping Enter/Shift+Enter; the body marks the matched words, the native textareas (title, items) are highlighted whole | post-1.0 |
+| Find inside an open note (Ctrl+F) | Keep has none (missing for 13 years) | ✅ 🔀 bar over the editor, whole note in reading order (title + body/items), accent- and case-insensitive, `1/3` counter with wrapping Enter/Shift+Enter; closing it leaves the match in the text selected, or the cursor where it was; the body marks the matched words, the native textareas (title, items) are highlighted whole | post-1.0 |
 | Images: multi-upload, stack above title, delete | ✓ | ✅ Keep's collage, picked, pasted or dropped, with Keep's upload states (CARD-13..15, PIC-01..03); magic-byte validation, EXIF strip, thumbs | M5 |
 | Any other file attached to a note | Keep has none (images and audio only) | ✅ 🔀 `POST /api/notes/:id/files` accepts PDF, OOXML/ODF documents, legacy Office, zip/epub and text (≤ 25 MB, ≤ 25 per note); the bytes prove the container and the extension names the format inside it, so a declared mime is still worth nothing (DECISIONS #31). Download chips sit with the link previews on the card, in the editor and on the public link page, and every file is served `Content-Disposition: attachment` — never rendered on our origin. Findable with `has:file` and the "Files" search tile | post-1.0 |
 | Drawings: full-screen editor (Selection / Eraser / Calligraphy / Marker / Highlighter tools with their menus and colour-and-size selectors, 28 colors × 8 sizes, Clear Page, grid paper, undo/redo, Fullscreen Mode, New drawing / Export as image / Delete current drawing, the one-time "Taking long notes?" tip, the pages of a note with several), re-editable | ✓ | ✅ names, boxes and roles measured on Keep (DRAW-01/02), the ink itself (DRAW-07), the pages, the paper that grows and the picture on the note (DRAW-08); 🔀 vector strokes + a PNG render, saved through the media queue, in-place re-save cache-busted | post-1.0 |
@@ -278,6 +294,7 @@ correct semantics; the names match Keep's either way.
 | Search field | `combobox` | `textbox` (in a `search` landmark) | A combobox must control a popup (`aria-controls`/`aria-expanded`); Keep's field has none, it filters the page |
 | List item | `combobox` named "list item", on the row being edited only | `textbox` named "list item", on every row; `aria-autocomplete` and `aria-controls` while its suggestions are open | A row is a text field first, and the menu under a `#` or a completed item comes and goes; every row can be found by its role. The name is Keep's |
 | Palette swatches | `option` in a `listbox` | `radio` in a `radiogroup` | Choosing a colour is a single exclusive choice that applies at once; radios announce the checked state, and the group labels are Keep's |
+| "Label note" panel | `menu` with a text field in it, its rows `menuitemcheckbox` | a dialog with a text field and native checkboxes | A `menu` may only own menu items; the field in it would not be announced as one. The keys are Keep's (LAB-06) |
 | Search-screen tiles (Types, Things) | `option` in a `listbox` | `button` | Each tile runs a search; nothing stays selected in the list |
 | Keyboard-shortcut keys | Visual only | Visual only, `aria-hidden`; the cell's name is Keep's spoken description ("Press j for previous and k for next") | Same as Keep |
 

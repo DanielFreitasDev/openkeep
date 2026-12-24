@@ -93,7 +93,7 @@
         {
           "uid": "SHELL-09.batch5",
           "section": "Selection, cards, snackbar, header",
-          "line": 186
+          "line": 190
         }
       ]
     },
@@ -258,7 +258,7 @@
         {
           "uid": "COMP-01.batch4",
           "section": "Composer, checklists, settings and labels",
-          "line": 156
+          "line": 158
         }
       ]
     },
@@ -273,7 +273,7 @@
         {
           "uid": "COMP-02.batch4",
           "section": "Composer, checklists, settings and labels",
-          "line": 157
+          "line": 159
         }
       ]
     },
@@ -288,7 +288,7 @@
         {
           "uid": "COMP-03.batch4",
           "section": "Composer, checklists, settings and labels",
-          "line": 158
+          "line": 160
         }
       ]
     },
@@ -522,13 +522,23 @@
         }
       ]
     },
+    "CARD-18": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "CARD-18",
+          "section": "Board and cards",
+          "line": 95
+        }
+      ]
+    },
     "GRID-06": {
       "ambiguous": false,
       "uids": [
         {
           "uid": "GRID-06",
           "section": "Board and cards",
-          "line": 95
+          "line": 96
         }
       ]
     },
@@ -538,7 +548,7 @@
         {
           "uid": "S1-01",
           "section": "First mandatory scenario",
-          "line": 101
+          "line": 102
         }
       ]
     },
@@ -548,7 +558,7 @@
         {
           "uid": "S1-02",
           "section": "First mandatory scenario",
-          "line": 102
+          "line": 103
         }
       ]
     },
@@ -558,7 +568,7 @@
         {
           "uid": "S1-03",
           "section": "First mandatory scenario",
-          "line": 103
+          "line": 104
         }
       ]
     },
@@ -568,7 +578,7 @@
         {
           "uid": "EDIT-01",
           "section": "Editor",
-          "line": 109
+          "line": 110
         }
       ]
     },
@@ -578,7 +588,7 @@
         {
           "uid": "EDIT-02",
           "section": "Editor",
-          "line": 110
+          "line": 111
         }
       ]
     },
@@ -588,7 +598,7 @@
         {
           "uid": "EDIT-03",
           "section": "Editor",
-          "line": 111
+          "line": 112
         }
       ]
     },
@@ -598,7 +608,7 @@
         {
           "uid": "EDIT-04",
           "section": "Editor",
-          "line": 112
+          "line": 113
         }
       ]
     },
@@ -608,7 +618,7 @@
         {
           "uid": "OPEN-01",
           "section": "Editor",
-          "line": 113
+          "line": 114
         }
       ]
     },
@@ -618,7 +628,7 @@
         {
           "uid": "OPEN-02",
           "section": "Editor",
-          "line": 114
+          "line": 115
         }
       ]
     },
@@ -628,7 +638,7 @@
         {
           "uid": "OPEN-03",
           "section": "Editor",
-          "line": 115
+          "line": 116
         }
       ]
     },
@@ -638,7 +648,7 @@
         {
           "uid": "TITLE-01",
           "section": "Editor",
-          "line": 116
+          "line": 117
         }
       ]
     },
@@ -648,7 +658,7 @@
         {
           "uid": "LINK-01",
           "section": "Editor",
-          "line": 117
+          "line": 118
         }
       ]
     },
@@ -658,7 +668,7 @@
         {
           "uid": "LINK-02",
           "section": "Editor",
-          "line": 118
+          "line": 119
         }
       ]
     },
@@ -668,7 +678,7 @@
         {
           "uid": "EDIT-05",
           "section": "Editor",
-          "line": 119
+          "line": 120
         }
       ]
     },
@@ -678,7 +688,7 @@
         {
           "uid": "EDIT-10",
           "section": "Editor",
-          "line": 120
+          "line": 121
         }
       ]
     },
@@ -688,7 +698,7 @@
         {
           "uid": "EDIT-06",
           "section": "Editor",
-          "line": 121
+          "line": 122
         }
       ]
     },
@@ -698,7 +708,7 @@
         {
           "uid": "EDIT-07",
           "section": "Editor",
-          "line": 122
+          "line": 123
         }
       ]
     },
@@ -708,7 +718,7 @@
         {
           "uid": "ROUTE-06",
           "section": "Editor",
-          "line": 123
+          "line": 124
         }
       ]
     },
@@ -718,7 +728,7 @@
         {
           "uid": "ROUTE-07",
           "section": "Editor",
-          "line": 124
+          "line": 125
         }
       ]
     },
@@ -728,7 +738,7 @@
         {
           "uid": "ROUTE-08",
           "section": "Editor",
-          "line": 125
+          "line": 126
         }
       ]
     },
@@ -738,7 +748,7 @@
         {
           "uid": "ROUTE-09",
           "section": "Editor",
-          "line": 126
+          "line": 127
         }
       ]
     },
@@ -748,7 +758,7 @@
         {
           "uid": "CONV-01",
           "section": "List ↔ text conversion",
-          "line": 132
+          "line": 133
         }
       ]
     },
@@ -758,7 +768,7 @@
         {
           "uid": "CONV-02",
           "section": "List ↔ text conversion",
-          "line": 133
+          "line": 134
         }
       ]
     },
@@ -768,7 +778,7 @@
         {
           "uid": "CONV-03",
           "section": "List ↔ text conversion",
-          "line": 134
+          "line": 135
         }
       ]
     },
@@ -778,7 +788,7 @@
         {
           "uid": "CONV-04",
           "section": "List ↔ text conversion",
-          "line": 135
+          "line": 136
         }
       ]
     },
@@ -788,7 +798,7 @@
         {
           "uid": "CONV-05",
           "section": "List ↔ text conversion",
-          "line": 136
+          "line": 137
         }
       ]
     },
@@ -798,7 +808,7 @@
         {
           "uid": "CONV-06",
           "section": "List ↔ text conversion",
-          "line": 137
+          "line": 138
         }
       ]
     },
@@ -808,7 +818,7 @@
         {
           "uid": "PAL-01",
           "section": "Palette and tooltips",
-          "line": 143
+          "line": 144
         }
       ]
     },
@@ -818,7 +828,7 @@
         {
           "uid": "PAL-02",
           "section": "Palette and tooltips",
-          "line": 144
+          "line": 145
         }
       ]
     },
@@ -828,7 +838,7 @@
         {
           "uid": "PAL-03",
           "section": "Palette and tooltips",
-          "line": 145
+          "line": 146
         }
       ]
     },
@@ -838,7 +848,7 @@
         {
           "uid": "PAL-04",
           "section": "Palette and tooltips",
-          "line": 146
+          "line": 147
         }
       ]
     },
@@ -848,7 +858,7 @@
         {
           "uid": "PAL-05",
           "section": "Palette and tooltips",
-          "line": 147
+          "line": 148
         }
       ]
     },
@@ -858,7 +868,17 @@
         {
           "uid": "PAL-06",
           "section": "Palette and tooltips",
-          "line": 148
+          "line": 149
+        }
+      ]
+    },
+    "PAL-07": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "PAL-07",
+          "section": "Palette and tooltips",
+          "line": 150
         }
       ]
     },
@@ -868,7 +888,7 @@
         {
           "uid": "TIP-01",
           "section": "Palette and tooltips",
-          "line": 149
+          "line": 151
         }
       ]
     },
@@ -878,7 +898,7 @@
         {
           "uid": "TIP-02",
           "section": "Palette and tooltips",
-          "line": 150
+          "line": 152
         }
       ]
     },
@@ -888,7 +908,17 @@
         {
           "uid": "COMP-07",
           "section": "Composer, checklists, settings and labels",
-          "line": 159
+          "line": 161
+        }
+      ]
+    },
+    "COMP-08": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "COMP-08",
+          "section": "Composer, checklists, settings and labels",
+          "line": 162
         }
       ]
     },
@@ -898,12 +928,12 @@
         {
           "uid": "LIST-01.batch4",
           "section": "Composer, checklists, settings and labels",
-          "line": 160
+          "line": 163
         },
         {
           "uid": "LIST-01.pages",
           "section": "Pages and views",
-          "line": 230
+          "line": 236
         }
       ]
     },
@@ -913,7 +943,7 @@
         {
           "uid": "LIST-02",
           "section": "Composer, checklists, settings and labels",
-          "line": 161
+          "line": 164
         }
       ]
     },
@@ -923,7 +953,7 @@
         {
           "uid": "LIST-03",
           "section": "Composer, checklists, settings and labels",
-          "line": 162
+          "line": 165
         }
       ]
     },
@@ -933,7 +963,7 @@
         {
           "uid": "LIST-04",
           "section": "Composer, checklists, settings and labels",
-          "line": 163
+          "line": 166
         }
       ]
     },
@@ -943,7 +973,7 @@
         {
           "uid": "LIST-05",
           "section": "Composer, checklists, settings and labels",
-          "line": 164
+          "line": 167
         }
       ]
     },
@@ -953,7 +983,7 @@
         {
           "uid": "LIST-06",
           "section": "Composer, checklists, settings and labels",
-          "line": 165
+          "line": 168
         }
       ]
     },
@@ -963,7 +993,7 @@
         {
           "uid": "LIST-07",
           "section": "Composer, checklists, settings and labels",
-          "line": 166
+          "line": 169
         }
       ]
     },
@@ -973,7 +1003,7 @@
         {
           "uid": "LIST-08",
           "section": "Composer, checklists, settings and labels",
-          "line": 167
+          "line": 170
         }
       ]
     },
@@ -983,7 +1013,7 @@
         {
           "uid": "ONB-02",
           "section": "Composer, checklists, settings and labels",
-          "line": 168
+          "line": 171
         }
       ]
     },
@@ -993,7 +1023,7 @@
         {
           "uid": "ONB-03",
           "section": "Composer, checklists, settings and labels",
-          "line": 169
+          "line": 172
         }
       ]
     },
@@ -1003,7 +1033,7 @@
         {
           "uid": "ONB-04",
           "section": "Composer, checklists, settings and labels",
-          "line": 170
+          "line": 173
         }
       ]
     },
@@ -1013,7 +1043,7 @@
         {
           "uid": "SET-01",
           "section": "Composer, checklists, settings and labels",
-          "line": 171
+          "line": 174
         }
       ]
     },
@@ -1023,7 +1053,7 @@
         {
           "uid": "LAB-01",
           "section": "Composer, checklists, settings and labels",
-          "line": 172
+          "line": 175
         }
       ]
     },
@@ -1033,7 +1063,7 @@
         {
           "uid": "LAB-02",
           "section": "Composer, checklists, settings and labels",
-          "line": 173
+          "line": 176
         }
       ]
     },
@@ -1043,7 +1073,7 @@
         {
           "uid": "LAB-03",
           "section": "Composer, checklists, settings and labels",
-          "line": 174
+          "line": 177
         }
       ]
     },
@@ -1053,7 +1083,7 @@
         {
           "uid": "LAB-04",
           "section": "Composer, checklists, settings and labels",
-          "line": 175
+          "line": 178
         }
       ]
     },
@@ -1063,7 +1093,17 @@
         {
           "uid": "LAB-05",
           "section": "Composer, checklists, settings and labels",
-          "line": 176
+          "line": 179
+        }
+      ]
+    },
+    "LAB-06": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "LAB-06",
+          "section": "Composer, checklists, settings and labels",
+          "line": 180
         }
       ]
     },
@@ -1073,7 +1113,7 @@
         {
           "uid": "SEL-01",
           "section": "Selection, cards, snackbar, header",
-          "line": 182
+          "line": 186
         }
       ]
     },
@@ -1083,7 +1123,7 @@
         {
           "uid": "SEL-02",
           "section": "Selection, cards, snackbar, header",
-          "line": 183
+          "line": 187
         }
       ]
     },
@@ -1093,7 +1133,7 @@
         {
           "uid": "SNK-01",
           "section": "Selection, cards, snackbar, header",
-          "line": 184
+          "line": 188
         }
       ]
     },
@@ -1103,7 +1143,7 @@
         {
           "uid": "LIM-01",
           "section": "Selection, cards, snackbar, header",
-          "line": 185
+          "line": 189
         }
       ]
     },
@@ -1113,7 +1153,7 @@
         {
           "uid": "KBD-01",
           "section": "Selection, cards, snackbar, header",
-          "line": 187
+          "line": 191
         }
       ]
     },
@@ -1123,7 +1163,7 @@
         {
           "uid": "BOARD-01",
           "section": "Actions on notes",
-          "line": 195
+          "line": 199
         }
       ]
     },
@@ -1133,7 +1173,7 @@
         {
           "uid": "BOARD-02",
           "section": "Actions on notes",
-          "line": 196
+          "line": 200
         }
       ]
     },
@@ -1143,7 +1183,7 @@
         {
           "uid": "BOARD-03",
           "section": "Actions on notes",
-          "line": 197
+          "line": 201
         }
       ]
     },
@@ -1153,7 +1193,17 @@
         {
           "uid": "KEY-05",
           "section": "Actions on notes",
-          "line": 198
+          "line": 202
+        }
+      ]
+    },
+    "KEY-06": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "KEY-06",
+          "section": "Actions on notes",
+          "line": 203
         }
       ]
     },
@@ -1163,7 +1213,17 @@
         {
           "uid": "DLG-01",
           "section": "Actions on notes",
-          "line": 199
+          "line": 204
+        }
+      ]
+    },
+    "DLG-02": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "DLG-02",
+          "section": "Actions on notes",
+          "line": 205
         }
       ]
     },
@@ -1173,7 +1233,7 @@
         {
           "uid": "DARK-01",
           "section": "Dark theme",
-          "line": 205
+          "line": 211
         }
       ]
     },
@@ -1183,7 +1243,7 @@
         {
           "uid": "DARK-02",
           "section": "Dark theme",
-          "line": 206
+          "line": 212
         }
       ]
     },
@@ -1193,7 +1253,7 @@
         {
           "uid": "DARK-03",
           "section": "Dark theme",
-          "line": 207
+          "line": 213
         }
       ]
     },
@@ -1203,7 +1263,7 @@
         {
           "uid": "DARK-04",
           "section": "Dark theme",
-          "line": 208
+          "line": 214
         }
       ]
     },
@@ -1213,7 +1273,7 @@
         {
           "uid": "NARROW-01",
           "section": "Narrow windows",
-          "line": 217
+          "line": 223
         }
       ]
     },
@@ -1223,7 +1283,7 @@
         {
           "uid": "NARROW-02",
           "section": "Narrow windows",
-          "line": 218
+          "line": 224
         }
       ]
     },
@@ -1233,7 +1293,7 @@
         {
           "uid": "NARROW-03",
           "section": "Narrow windows",
-          "line": 219
+          "line": 225
         }
       ]
     },
@@ -1243,7 +1303,7 @@
         {
           "uid": "NARROW-04",
           "section": "Narrow windows",
-          "line": 220
+          "line": 226
         }
       ]
     },
@@ -1253,7 +1313,7 @@
         {
           "uid": "NARROW-05",
           "section": "Narrow windows",
-          "line": 221
+          "line": 227
         }
       ]
     },
@@ -1263,7 +1323,7 @@
         {
           "uid": "NARROW-06",
           "section": "Narrow windows",
-          "line": 222
+          "line": 228
         }
       ]
     },
@@ -1273,7 +1333,7 @@
         {
           "uid": "NARROW-07",
           "section": "Narrow windows",
-          "line": 223
+          "line": 229
         }
       ]
     },
@@ -1283,7 +1343,7 @@
         {
           "uid": "NARROW-08",
           "section": "Narrow windows",
-          "line": 224
+          "line": 230
         }
       ]
     },
@@ -1293,7 +1353,7 @@
         {
           "uid": "PAGE-01",
           "section": "Pages and views",
-          "line": 231
+          "line": 237
         }
       ]
     },
@@ -1303,7 +1363,7 @@
         {
           "uid": "PAGE-02",
           "section": "Pages and views",
-          "line": 232
+          "line": 238
         }
       ]
     },
@@ -1313,7 +1373,7 @@
         {
           "uid": "PAGE-03",
           "section": "Pages and views",
-          "line": 233
+          "line": 239
         }
       ]
     },
@@ -1323,7 +1383,7 @@
         {
           "uid": "PAGE-04",
           "section": "Pages and views",
-          "line": 234
+          "line": 240
         }
       ]
     },
@@ -1333,7 +1393,7 @@
         {
           "uid": "PAGE-05",
           "section": "Pages and views",
-          "line": 235
+          "line": 241
         }
       ]
     },
@@ -1343,7 +1403,7 @@
         {
           "uid": "PAGE-06",
           "section": "Pages and views",
-          "line": 236
+          "line": 242
         }
       ]
     },
@@ -1353,7 +1413,17 @@
         {
           "uid": "PAGE-07",
           "section": "Pages and views",
-          "line": 237
+          "line": 243
+        }
+      ]
+    },
+    "PAGE-08": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "PAGE-08",
+          "section": "Pages and views",
+          "line": 244
         }
       ]
     },
@@ -1363,7 +1433,7 @@
         {
           "uid": "ROUTE-01",
           "section": "Pages and views",
-          "line": 238
+          "line": 245
         }
       ]
     },
@@ -1373,7 +1443,7 @@
         {
           "uid": "ROUTE-02",
           "section": "Pages and views",
-          "line": 239
+          "line": 246
         }
       ]
     },
@@ -1383,7 +1453,7 @@
         {
           "uid": "ROUTE-03",
           "section": "Pages and views",
-          "line": 240
+          "line": 247
         }
       ]
     },
@@ -1393,7 +1463,7 @@
         {
           "uid": "ROUTE-04",
           "section": "Pages and views",
-          "line": 241
+          "line": 248
         }
       ]
     },
@@ -1403,7 +1473,7 @@
         {
           "uid": "ROUTE-05",
           "section": "Pages and views",
-          "line": 242
+          "line": 249
         }
       ]
     },
@@ -1413,7 +1483,7 @@
         {
           "uid": "KEY-01",
           "section": "Keyboard shortcuts",
-          "line": 248
+          "line": 255
         }
       ]
     },
@@ -1423,7 +1493,7 @@
         {
           "uid": "KEY-02",
           "section": "Keyboard shortcuts",
-          "line": 249
+          "line": 256
         }
       ]
     },
@@ -1433,7 +1503,7 @@
         {
           "uid": "KEY-03",
           "section": "Keyboard shortcuts",
-          "line": 250
+          "line": 257
         }
       ]
     },
@@ -1443,7 +1513,7 @@
         {
           "uid": "KEY-04",
           "section": "Keyboard shortcuts",
-          "line": 251
+          "line": 258
         }
       ]
     },
@@ -1453,7 +1523,7 @@
         {
           "uid": "FMT-01",
           "section": "Keyboard shortcuts",
-          "line": 252
+          "line": 259
         }
       ]
     },
@@ -1463,7 +1533,7 @@
         {
           "uid": "HIST-01",
           "section": "Keyboard shortcuts",
-          "line": 253
+          "line": 260
         }
       ]
     },
@@ -1473,7 +1543,7 @@
         {
           "uid": "HIST-02",
           "section": "Keyboard shortcuts",
-          "line": 254
+          "line": 261
         }
       ]
     },
@@ -1483,7 +1553,7 @@
         {
           "uid": "COMP-06",
           "section": "Keyboard shortcuts",
-          "line": 255
+          "line": 262
         }
       ]
     },
@@ -1493,7 +1563,7 @@
         {
           "uid": "DARK-05",
           "section": "Keyboard shortcuts",
-          "line": 256
+          "line": 263
         }
       ]
     },
@@ -1503,7 +1573,7 @@
         {
           "uid": "SRCH-01",
           "section": "Keyboard shortcuts",
-          "line": 257
+          "line": 264
         }
       ]
     },
@@ -1513,7 +1583,7 @@
         {
           "uid": "DARK-06",
           "section": "Keyboard shortcuts",
-          "line": 258
+          "line": 265
         }
       ]
     },
@@ -1523,7 +1593,7 @@
         {
           "uid": "SRCH-02",
           "section": "Keyboard shortcuts",
-          "line": 259
+          "line": 266
         }
       ]
     },
@@ -1533,7 +1603,7 @@
         {
           "uid": "SRCH-03",
           "section": "Keyboard shortcuts",
-          "line": 260
+          "line": 267
         }
       ]
     },
@@ -1543,7 +1613,7 @@
         {
           "uid": "SRCH-04",
           "section": "Keyboard shortcuts",
-          "line": 261
+          "line": 268
         }
       ]
     },
@@ -1553,7 +1623,17 @@
         {
           "uid": "FMT-02",
           "section": "Keyboard shortcuts",
-          "line": 262
+          "line": 269
+        }
+      ]
+    },
+    "FMT-03": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "FMT-03",
+          "section": "Keyboard shortcuts",
+          "line": 270
         }
       ]
     },
@@ -1563,7 +1643,7 @@
         {
           "uid": "SC-01",
           "section": "Keyboard shortcuts",
-          "line": 263
+          "line": 271
         }
       ]
     },
@@ -1573,7 +1653,7 @@
         {
           "uid": "SRCH-05",
           "section": "Keyboard shortcuts",
-          "line": 264
+          "line": 272
         }
       ]
     },
@@ -1583,7 +1663,7 @@
         {
           "uid": "SRCH-06",
           "section": "Keyboard shortcuts",
-          "line": 265
+          "line": 273
         }
       ]
     },
@@ -1593,7 +1673,7 @@
         {
           "uid": "SRCH-07",
           "section": "Keyboard shortcuts",
-          "line": 266
+          "line": 274
         }
       ]
     },
@@ -1603,7 +1683,7 @@
         {
           "uid": "SRCH-08",
           "section": "Keyboard shortcuts",
-          "line": 267
+          "line": 275
         }
       ]
     },
@@ -1613,7 +1693,7 @@
         {
           "uid": "SRCH-09",
           "section": "Keyboard shortcuts",
-          "line": 268
+          "line": 276
         }
       ]
     },
@@ -1623,7 +1703,7 @@
         {
           "uid": "SRCH-10",
           "section": "Keyboard shortcuts",
-          "line": 269
+          "line": 277
         }
       ]
     },
@@ -1633,7 +1713,7 @@
         {
           "uid": "SRCH-11",
           "section": "Keyboard shortcuts",
-          "line": 270
+          "line": 278
         }
       ]
     },
@@ -1643,7 +1723,7 @@
         {
           "uid": "SRCH-12",
           "section": "Keyboard shortcuts",
-          "line": 271
+          "line": 279
         }
       ]
     },
@@ -1653,7 +1733,17 @@
         {
           "uid": "SRCH-13",
           "section": "Keyboard shortcuts",
-          "line": 272
+          "line": 280
+        }
+      ]
+    },
+    "SRCH-14": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "SRCH-14",
+          "section": "Keyboard shortcuts",
+          "line": 281
         }
       ]
     },
@@ -1663,7 +1753,7 @@
         {
           "uid": "CARD-07",
           "section": "Keyboard shortcuts",
-          "line": 273
+          "line": 282
         }
       ]
     },
@@ -1673,7 +1763,7 @@
         {
           "uid": "A11Y-01",
           "section": "Keyboard shortcuts",
-          "line": 274
+          "line": 283
         }
       ]
     },
@@ -1683,7 +1773,7 @@
         {
           "uid": "A11Y-02",
           "section": "Keyboard shortcuts",
-          "line": 275
+          "line": 284
         }
       ]
     },
@@ -1693,7 +1783,7 @@
         {
           "uid": "A11Y-03",
           "section": "Keyboard shortcuts",
-          "line": 276
+          "line": 285
         }
       ]
     },
@@ -1703,7 +1793,7 @@
         {
           "uid": "A11Y-04",
           "section": "Keyboard shortcuts",
-          "line": 277
+          "line": 286
         }
       ]
     },
@@ -1713,7 +1803,17 @@
         {
           "uid": "A11Y-05",
           "section": "Keyboard shortcuts",
-          "line": 278
+          "line": 287
+        }
+      ]
+    },
+    "A11Y-06": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "A11Y-06",
+          "section": "Keyboard shortcuts",
+          "line": 288
         }
       ]
     },
@@ -1723,7 +1823,7 @@
         {
           "uid": "EDIT-08",
           "section": "Keyboard shortcuts",
-          "line": 279
+          "line": 289
         }
       ]
     },
@@ -1733,7 +1833,7 @@
         {
           "uid": "EDIT-09",
           "section": "Keyboard shortcuts",
-          "line": 280
+          "line": 290
         }
       ]
     },
@@ -1743,7 +1843,7 @@
         {
           "uid": "MENU-01",
           "section": "Keyboard shortcuts",
-          "line": 281
+          "line": 291
         }
       ]
     },
@@ -1753,7 +1853,7 @@
         {
           "uid": "MENU-02",
           "section": "Keyboard shortcuts",
-          "line": 282
+          "line": 292
         }
       ]
     },
@@ -1763,7 +1863,17 @@
         {
           "uid": "MENU-03",
           "section": "Keyboard shortcuts",
-          "line": 283
+          "line": 293
+        }
+      ]
+    },
+    "MENU-04": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "MENU-04",
+          "section": "Keyboard shortcuts",
+          "line": 294
         }
       ]
     },
@@ -1773,7 +1883,7 @@
         {
           "uid": "EN-01",
           "section": "English wording",
-          "line": 294
+          "line": 305
         }
       ]
     },
@@ -1783,7 +1893,7 @@
         {
           "uid": "EN-02",
           "section": "English wording",
-          "line": 295
+          "line": 306
         }
       ]
     },
@@ -1793,7 +1903,7 @@
         {
           "uid": "EN-03",
           "section": "English wording",
-          "line": 296
+          "line": 307
         }
       ]
     },
@@ -1803,7 +1913,7 @@
         {
           "uid": "EN-04",
           "section": "English wording",
-          "line": 297
+          "line": 308
         }
       ]
     },
@@ -1813,7 +1923,7 @@
         {
           "uid": "EN-05",
           "section": "English wording",
-          "line": 298
+          "line": 309
         }
       ]
     },
@@ -1823,7 +1933,7 @@
         {
           "uid": "EN-06",
           "section": "English wording",
-          "line": 299
+          "line": 310
         }
       ]
     },
@@ -1833,7 +1943,7 @@
         {
           "uid": "EN-07",
           "section": "English wording",
-          "line": 300
+          "line": 311
         }
       ]
     },
@@ -1843,7 +1953,7 @@
         {
           "uid": "EN-08",
           "section": "English wording",
-          "line": 301
+          "line": 312
         }
       ]
     },
@@ -1853,7 +1963,7 @@
         {
           "uid": "EN-09",
           "section": "English wording",
-          "line": 302
+          "line": 313
         }
       ]
     },
@@ -1863,7 +1973,7 @@
         {
           "uid": "EN-10",
           "section": "English wording",
-          "line": 303
+          "line": 314
         }
       ]
     },
@@ -1873,7 +1983,7 @@
         {
           "uid": "EN-11",
           "section": "English wording",
-          "line": 304
+          "line": 315
         }
       ]
     },
@@ -1883,7 +1993,7 @@
         {
           "uid": "EN-12",
           "section": "English wording",
-          "line": 305
+          "line": 316
         }
       ]
     },
@@ -1893,7 +2003,7 @@
         {
           "uid": "TXT-01",
           "section": "Literal text parity",
-          "line": 313
+          "line": 324
         }
       ]
     },
@@ -1903,7 +2013,7 @@
         {
           "uid": "TXT-02",
           "section": "Literal text parity",
-          "line": 314
+          "line": 325
         }
       ]
     },
@@ -1913,7 +2023,7 @@
         {
           "uid": "TXT-03",
           "section": "Literal text parity",
-          "line": 315
+          "line": 326
         }
       ]
     },
@@ -1923,7 +2033,7 @@
         {
           "uid": "TXT-04",
           "section": "Literal text parity",
-          "line": 316
+          "line": 327
         }
       ]
     },
@@ -1933,7 +2043,7 @@
         {
           "uid": "TXT-05",
           "section": "Literal text parity",
-          "line": 317
+          "line": 328
         }
       ]
     },
@@ -1943,7 +2053,7 @@
         {
           "uid": "TXT-06",
           "section": "Literal text parity",
-          "line": 318
+          "line": 329
         }
       ]
     },
@@ -1953,7 +2063,7 @@
         {
           "uid": "TXT-07",
           "section": "Literal text parity",
-          "line": 319
+          "line": 330
         }
       ]
     },
@@ -1963,7 +2073,7 @@
         {
           "uid": "TXT-08",
           "section": "Literal text parity",
-          "line": 320
+          "line": 331
         }
       ]
     },
@@ -1973,7 +2083,7 @@
         {
           "uid": "TXT-09",
           "section": "Literal text parity",
-          "line": 321
+          "line": 332
         }
       ]
     },
@@ -1983,7 +2093,7 @@
         {
           "uid": "TXT-10",
           "section": "Literal text parity",
-          "line": 322
+          "line": 333
         }
       ]
     },
@@ -1993,7 +2103,7 @@
         {
           "uid": "TXT-11",
           "section": "Literal text parity",
-          "line": 323
+          "line": 334
         }
       ]
     },
@@ -2003,7 +2113,7 @@
         {
           "uid": "TXT-12",
           "section": "Literal text parity",
-          "line": 324
+          "line": 335
         }
       ]
     },
@@ -2013,7 +2123,7 @@
         {
           "uid": "TXT-13",
           "section": "Literal text parity",
-          "line": 325
+          "line": 336
         }
       ]
     },
@@ -2023,7 +2133,7 @@
         {
           "uid": "BUG-01",
           "section": "Bugs found and fixed along the way",
-          "line": 331
+          "line": 342
         }
       ]
     },
@@ -2033,7 +2143,7 @@
         {
           "uid": "BUG-02",
           "section": "Bugs found and fixed along the way",
-          "line": 332
+          "line": 343
         }
       ]
     },
@@ -2043,7 +2153,7 @@
         {
           "uid": "BUG-03",
           "section": "Bugs found and fixed along the way",
-          "line": 333
+          "line": 344
         }
       ]
     },
@@ -2053,7 +2163,7 @@
         {
           "uid": "BUG-04",
           "section": "Bugs found and fixed along the way",
-          "line": 334
+          "line": 345
         }
       ]
     },
@@ -2063,7 +2173,7 @@
         {
           "uid": "EXT-01",
           "section": "OpenKeep extras gating",
-          "line": 340
+          "line": 351
         }
       ]
     },
@@ -2073,7 +2183,7 @@
         {
           "uid": "EXT-02",
           "section": "OpenKeep extras gating",
-          "line": 341
+          "line": 352
         }
       ]
     },
@@ -2083,7 +2193,7 @@
         {
           "uid": "EXT-03",
           "section": "OpenKeep extras gating",
-          "line": 342
+          "line": 353
         }
       ]
     },
@@ -2093,7 +2203,7 @@
         {
           "uid": "EXT-04",
           "section": "OpenKeep extras gating",
-          "line": 343
+          "line": 354
         }
       ]
     },
@@ -2103,7 +2213,7 @@
         {
           "uid": "EXT-05",
           "section": "OpenKeep extras gating",
-          "line": 344
+          "line": 355
         }
       ]
     },
@@ -2113,7 +2223,7 @@
         {
           "uid": "EXT-06",
           "section": "OpenKeep extras gating",
-          "line": 345
+          "line": 356
         }
       ]
     },
@@ -2123,7 +2233,7 @@
         {
           "uid": "EXT-07",
           "section": "OpenKeep extras gating",
-          "line": 346
+          "line": 357
         }
       ]
     },
@@ -2133,7 +2243,7 @@
         {
           "uid": "EXT-09",
           "section": "OpenKeep extras gating",
-          "line": 347
+          "line": 358
         }
       ]
     },
@@ -2143,7 +2253,7 @@
         {
           "uid": "EXT-10",
           "section": "OpenKeep extras gating",
-          "line": 348
+          "line": 359
         }
       ]
     },
@@ -2153,7 +2263,7 @@
         {
           "uid": "EXT-11",
           "section": "OpenKeep extras gating",
-          "line": 349
+          "line": 360
         }
       ]
     },
@@ -2163,7 +2273,7 @@
         {
           "uid": "EXT-12",
           "section": "OpenKeep extras gating",
-          "line": 350
+          "line": 361
         }
       ]
     },
@@ -2173,7 +2283,7 @@
         {
           "uid": "EXT-13",
           "section": "OpenKeep extras gating",
-          "line": 351
+          "line": 362
         }
       ]
     },
@@ -2183,7 +2293,7 @@
         {
           "uid": "EXT-14",
           "section": "OpenKeep extras gating",
-          "line": 352
+          "line": 363
         }
       ]
     },
@@ -2193,7 +2303,7 @@
         {
           "uid": "EXT-08",
           "section": "OpenKeep extras gating",
-          "line": 353
+          "line": 364
         }
       ]
     },
@@ -2203,7 +2313,7 @@
         {
           "uid": "REM-01",
           "section": "Reminders and sharing",
-          "line": 359
+          "line": 370
         }
       ]
     },
@@ -2213,7 +2323,7 @@
         {
           "uid": "REM-02",
           "section": "Reminders and sharing",
-          "line": 360
+          "line": 371
         }
       ]
     },
@@ -2223,7 +2333,7 @@
         {
           "uid": "REM-05",
           "section": "Reminders and sharing",
-          "line": 361
+          "line": 372
         }
       ]
     },
@@ -2233,7 +2343,7 @@
         {
           "uid": "REM-06",
           "section": "Reminders and sharing",
-          "line": 362
+          "line": 373
         }
       ]
     },
@@ -2243,7 +2353,7 @@
         {
           "uid": "REM-07",
           "section": "Reminders and sharing",
-          "line": 363
+          "line": 374
         }
       ]
     },
@@ -2253,7 +2363,17 @@
         {
           "uid": "REM-08",
           "section": "Reminders and sharing",
-          "line": 364
+          "line": 375
+        }
+      ]
+    },
+    "REM-09": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "REM-09",
+          "section": "Reminders and sharing",
+          "line": 376
         }
       ]
     },
@@ -2263,7 +2383,7 @@
         {
           "uid": "REM-03",
           "section": "Reminders and sharing",
-          "line": 365
+          "line": 377
         }
       ]
     },
@@ -2273,7 +2393,7 @@
         {
           "uid": "REM-04",
           "section": "Reminders and sharing",
-          "line": 366
+          "line": 378
         }
       ]
     },
@@ -2283,7 +2403,7 @@
         {
           "uid": "SHARE-01",
           "section": "Reminders and sharing",
-          "line": 367
+          "line": 379
         }
       ]
     },
@@ -2293,7 +2413,17 @@
         {
           "uid": "SHARE-07",
           "section": "Reminders and sharing",
-          "line": 368
+          "line": 380
+        }
+      ]
+    },
+    "SHARE-08": {
+      "ambiguous": false,
+      "uids": [
+        {
+          "uid": "SHARE-08",
+          "section": "Reminders and sharing",
+          "line": 381
         }
       ]
     },
@@ -2303,7 +2433,7 @@
         {
           "uid": "SHARE-02",
           "section": "Reminders and sharing",
-          "line": 369
+          "line": 382
         }
       ]
     },
@@ -2313,7 +2443,7 @@
         {
           "uid": "SHARE-03",
           "section": "Reminders and sharing",
-          "line": 370
+          "line": 383
         }
       ]
     },
@@ -2323,7 +2453,7 @@
         {
           "uid": "SHARE-04",
           "section": "Reminders and sharing",
-          "line": 371
+          "line": 384
         }
       ]
     },
@@ -2333,7 +2463,7 @@
         {
           "uid": "SHARE-05",
           "section": "Reminders and sharing",
-          "line": 372
+          "line": 385
         }
       ]
     },
@@ -2343,7 +2473,7 @@
         {
           "uid": "SHARE-06",
           "section": "Reminders and sharing",
-          "line": 373
+          "line": 386
         }
       ]
     },
@@ -2353,7 +2483,7 @@
         {
           "uid": "GOOG-01",
           "section": "Google integrations",
-          "line": 381
+          "line": 394
         }
       ]
     },
@@ -2363,7 +2493,7 @@
         {
           "uid": "GOOG-02",
           "section": "Google integrations",
-          "line": 382
+          "line": 395
         }
       ]
     },
@@ -2373,7 +2503,7 @@
         {
           "uid": "GOOG-03",
           "section": "Google integrations",
-          "line": 383
+          "line": 396
         }
       ]
     },
@@ -2383,7 +2513,7 @@
         {
           "uid": "GOOG-04",
           "section": "Google integrations",
-          "line": 384
+          "line": 397
         }
       ]
     },
@@ -2393,7 +2523,7 @@
         {
           "uid": "GOOG-05",
           "section": "Google integrations",
-          "line": 385
+          "line": 398
         }
       ]
     },
@@ -2403,7 +2533,7 @@
         {
           "uid": "GOOG-06",
           "section": "Google integrations",
-          "line": 386
+          "line": 399
         }
       ]
     },
@@ -2413,7 +2543,7 @@
         {
           "uid": "GOOG-07",
           "section": "Google integrations",
-          "line": 387
+          "line": 400
         }
       ]
     },
@@ -2423,7 +2553,7 @@
         {
           "uid": "CLIP-01",
           "section": "Browser extension",
-          "line": 395
+          "line": 408
         }
       ]
     },
@@ -2433,7 +2563,7 @@
         {
           "uid": "CLIP-02",
           "section": "Browser extension",
-          "line": 396
+          "line": 409
         }
       ]
     },
@@ -2443,7 +2573,7 @@
         {
           "uid": "PROMO-01",
           "section": "Onboarding and notices",
-          "line": 402
+          "line": 415
         }
       ]
     },
@@ -2453,7 +2583,7 @@
         {
           "uid": "PROMO-02",
           "section": "Onboarding and notices",
-          "line": 403
+          "line": 416
         }
       ]
     },
@@ -2463,7 +2593,7 @@
         {
           "uid": "MEDIA-01",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 411
+          "line": 424
         }
       ]
     },
@@ -2473,7 +2603,7 @@
         {
           "uid": "MEDIA-02",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 412
+          "line": 425
         }
       ]
     },
@@ -2483,7 +2613,7 @@
         {
           "uid": "MEDIA-03",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 413
+          "line": 426
         }
       ]
     },
@@ -2493,7 +2623,7 @@
         {
           "uid": "MEDIA-04",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 414
+          "line": 427
         }
       ]
     },
@@ -2503,7 +2633,7 @@
         {
           "uid": "MEDIA-05",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 415
+          "line": 428
         }
       ]
     },
@@ -2513,7 +2643,7 @@
         {
           "uid": "MEDIA-06",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 416
+          "line": 429
         }
       ]
     },
@@ -2523,7 +2653,7 @@
         {
           "uid": "MEDIA-07",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 417
+          "line": 430
         }
       ]
     },
@@ -2533,7 +2663,7 @@
         {
           "uid": "MEDIA-08",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 418
+          "line": 431
         }
       ]
     },
@@ -2543,7 +2673,7 @@
         {
           "uid": "MEDIA-09",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 419
+          "line": 432
         }
       ]
     },
@@ -2553,7 +2683,7 @@
         {
           "uid": "PIC-01",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 420
+          "line": 433
         }
       ]
     },
@@ -2563,7 +2693,7 @@
         {
           "uid": "PIC-02",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 421
+          "line": 434
         }
       ]
     },
@@ -2573,7 +2703,7 @@
         {
           "uid": "PIC-03",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 422
+          "line": 435
         }
       ]
     },
@@ -2583,7 +2713,7 @@
         {
           "uid": "AUD-01",
           "section": "Pictures and recordings (OCR, transcription)",
-          "line": 423
+          "line": 436
         }
       ]
     },
@@ -2593,7 +2723,7 @@
         {
           "uid": "DRAW-01",
           "section": "Drawing editor and picture viewer",
-          "line": 431
+          "line": 444
         }
       ]
     },
@@ -2603,7 +2733,7 @@
         {
           "uid": "DRAW-02",
           "section": "Drawing editor and picture viewer",
-          "line": 432
+          "line": 445
         }
       ]
     },
@@ -2613,7 +2743,7 @@
         {
           "uid": "DRAW-03",
           "section": "Drawing editor and picture viewer",
-          "line": 433
+          "line": 446
         }
       ]
     },
@@ -2623,7 +2753,7 @@
         {
           "uid": "DRAW-07",
           "section": "Drawing editor and picture viewer",
-          "line": 434
+          "line": 447
         }
       ]
     },
@@ -2633,7 +2763,7 @@
         {
           "uid": "DRAW-08",
           "section": "Drawing editor and picture viewer",
-          "line": 435
+          "line": 448
         }
       ]
     },
@@ -2643,7 +2773,7 @@
         {
           "uid": "VIEW-01",
           "section": "Drawing editor and picture viewer",
-          "line": 436
+          "line": 449
         }
       ]
     },
@@ -2653,7 +2783,7 @@
         {
           "uid": "DRAW-04",
           "section": "Drawings, as the Help Center documents them",
-          "line": 444
+          "line": 457
         }
       ]
     },
@@ -2663,7 +2793,7 @@
         {
           "uid": "DRAW-05",
           "section": "Drawings, as the Help Center documents them",
-          "line": 445
+          "line": 458
         }
       ]
     },
@@ -2673,7 +2803,7 @@
         {
           "uid": "DRAW-06",
           "section": "Drawings, as the Help Center documents them",
-          "line": 446
+          "line": 459
         }
       ]
     },
@@ -2683,7 +2813,7 @@
         {
           "uid": "OFF-01",
           "section": "Offline",
-          "line": 454
+          "line": 467
         }
       ]
     },
@@ -2693,7 +2823,7 @@
         {
           "uid": "OFF-02",
           "section": "Offline",
-          "line": 455
+          "line": 468
         }
       ]
     },
@@ -2703,7 +2833,7 @@
         {
           "uid": "OFF-03",
           "section": "Offline",
-          "line": 456
+          "line": 469
         }
       ]
     },
@@ -2713,7 +2843,7 @@
         {
           "uid": "OFF-04",
           "section": "Offline",
-          "line": 457
+          "line": 470
         }
       ]
     },
@@ -2723,7 +2853,7 @@
         {
           "uid": "OFF-05",
           "section": "Offline",
-          "line": 458
+          "line": 471
         }
       ]
     },
@@ -2733,7 +2863,7 @@
         {
           "uid": "OFF-06",
           "section": "Offline",
-          "line": 459
+          "line": 472
         }
       ]
     },
@@ -2743,7 +2873,7 @@
         {
           "uid": "OFF-07",
           "section": "Offline",
-          "line": 460
+          "line": 473
         }
       ]
     },
@@ -2753,7 +2883,7 @@
         {
           "uid": "OFF-08",
           "section": "Offline",
-          "line": 461
+          "line": 474
         }
       ]
     },
@@ -2763,7 +2893,7 @@
         {
           "uid": "OFF-09",
           "section": "Offline",
-          "line": 462
+          "line": 475
         }
       ]
     },
@@ -2773,7 +2903,7 @@
         {
           "uid": "OFF-10",
           "section": "Offline",
-          "line": 463
+          "line": 476
         }
       ]
     },
@@ -2783,7 +2913,7 @@
         {
           "uid": "OFF-11",
           "section": "Offline",
-          "line": 464
+          "line": 477
         }
       ]
     },
@@ -2793,7 +2923,7 @@
         {
           "uid": "OFF-12",
           "section": "Offline",
-          "line": 465
+          "line": 478
         }
       ]
     },
@@ -2803,7 +2933,7 @@
         {
           "uid": "OFF-13",
           "section": "Offline",
-          "line": 466
+          "line": 479
         }
       ]
     },
@@ -2813,7 +2943,7 @@
         {
           "uid": "SESS-01",
           "section": "Offline",
-          "line": 467
+          "line": 480
         }
       ]
     },
@@ -2823,7 +2953,7 @@
         {
           "uid": "EXTRA-01",
           "section": "OpenKeep extras switch",
-          "line": 473
+          "line": 486
         }
       ]
     },
@@ -2833,7 +2963,7 @@
         {
           "uid": "EXTRA-02",
           "section": "OpenKeep extras switch",
-          "line": 474
+          "line": 487
         }
       ]
     }

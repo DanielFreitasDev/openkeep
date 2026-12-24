@@ -604,7 +604,9 @@
     "trashSelection.deleteForever": "Eliminar definitivamente",
     "trashSelection.restore": "Restaurar",
     "sharedNote.question.body": "Esta nota es propiedad de owner@example.com. Solo debes abrir notas de personas de confianza. ¿Qué método quieres utilizar?",
-    "search.labelsRegion": "Filtros de búsqueda de Etiquetas"
+    "search.labelsRegion": "Filtros de búsqueda de Etiquetas",
+    "card.reminderDone": "Marcar como completado",
+    "editor.emptyNote": "Nota vacía"
   },
   "provenance": {
     "editor.checkboxesShown": "Help Center 16914649 (hl=es), read 2026-12-19",
@@ -1000,6 +1002,8 @@
     "trashSelection.deleteForever": "Keep's own script on keep.google.com (account switched to Spanish), saved 2026-12-22",
     "trashSelection.restore": "Keep's own script on keep.google.com (account switched to Spanish), saved 2026-12-22",
     "sharedNote.question.body": "Keep's own script on keep.google.com (account switched to Spanish), saved 2026-12-22",
-    "search.labelsRegion": "Keep's own script on keep.google.com (account switched to Spanish), saved 2026-12-22"
+    "search.labelsRegion": "Keep's own script on keep.google.com (account switched to Spanish), saved 2026-12-22",
+    "card.reminderDone": "Keep's own script on keep.google.com (account switched to Spanish), saved 2026-12-22",
+    "editor.emptyNote": "Keep's own script on keep.google.com (account switched to Spanish), saved 2026-12-22"
   }
 }

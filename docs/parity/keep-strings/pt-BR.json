@@ -610,7 +610,9 @@
     "repeat.months.last": "Repete a cada 2 meses, no(a) último(a) X do mês",
     "noteMenu.hideCheckboxes": "Ocultar caixas de seleção",
     "collaborators.cancel": "Cancelar",
-    "collaborators.save": "Salvar"
+    "collaborators.save": "Salvar",
+    "card.reminderDone": "Marcar como concluído",
+    "editor.emptyNote": "Nota vazia"
   },
   "provenance": {
     "editor.tipIndent": "keep-wording (read off keep.google.com, 2026-12; formerly apps/web/src/i18n/keep-wording.test.ts)",
@@ -984,6 +986,8 @@
     "repeat.months.last": "Keep's own script on keep.google.com (Portuguese account), saved 2026-12-22",
     "noteMenu.hideCheckboxes": "Keep's own script on keep.google.com (Portuguese account), saved 2026-12-22",
     "collaborators.cancel": "Keep's own script on keep.google.com (Portuguese account), saved 2026-12-22",
-    "collaborators.save": "Keep's own script on keep.google.com (Portuguese account), saved 2026-12-22"
+    "collaborators.save": "Keep's own script on keep.google.com (Portuguese account), saved 2026-12-22",
+    "card.reminderDone": "Keep's own script on keep.google.com (Portuguese account), saved 2026-12-22",
+    "editor.emptyNote": "Keep's own script on keep.google.com (Portuguese account), saved 2026-12-22"
   }
 }

@@ -611,7 +611,9 @@
     "trashSelection.restore": "Restore",
     "collaborators.cancel": "Cancel",
     "search.labelsRegion": "Labels Search Filters",
-    "collaborators.save": "Save"
+    "collaborators.save": "Save",
+    "card.reminderDone": "Mark as done",
+    "editor.emptyNote": "Empty note"
   },
   "provenance": {
     "card.selectPinned": "keep-wording (read off keep.google.com, 2026-12; formerly apps/web/src/i18n/keep-wording.test.ts)",
@@ -996,6 +998,8 @@
     "trashSelection.restore": "Keep's own script on keep.google.com (English account), saved 2026-12-22",
     "collaborators.cancel": "Keep's own script on keep.google.com (English account), saved 2026-12-22",
     "search.labelsRegion": "Keep's own script on keep.google.com (English account), saved 2026-12-22",
-    "collaborators.save": "Keep's own script on keep.google.com (English account), saved 2026-12-22"
+    "collaborators.save": "Keep's own script on keep.google.com (English account), saved 2026-12-22",
+    "card.reminderDone": "Keep's own script on keep.google.com (English account), saved 2026-12-22",
+    "editor.emptyNote": "Keep's own script on keep.google.com (English account), saved 2026-12-22"
   }
 }
