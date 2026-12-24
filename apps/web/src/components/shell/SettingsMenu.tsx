@@ -39,7 +39,9 @@ export function SettingsMenu() {
           sideOffset={0}
           align="start"
           collisionPadding={0}
-          collisionAvoidance={{ align: 'shift' }}
+          // Where the menu does not fit from the gear's left edge, Keep hangs it
+          // from the right one.
+          collisionAvoidance={{ align: 'flip' }}
         >
           <Menu.Popup className={keepMenuPopupClass}>
             <Menu.Item className={keepMenuItemClass} onClick={() => setActiveDialog('settings')}>

@@ -91,8 +91,8 @@ export const Route = createFileRoute('/_shell')({
 
 function ShellLayout() {
   const sidebarOpen = useUiStore((s) => s.sidebarOpen);
-  // Below 600px the page starts after the rail whatever the drawer was left
-  // at, with 8px either side of the notes (Keep web).
+  // Below 600px the page starts after the rail whatever the drawer was left at
+  // (Keep web).
   const compact = useKeepCompact();
   // The phone layout is an OpenKeep extra; without it a narrow window keeps
   // Keep web's squeezed desktop layout (see `md`/`max-md` in app.css). Until
@@ -101,7 +101,8 @@ function ShellLayout() {
   useEffect(() => {
     if (extras !== undefined) setPhoneLayer(extras);
   }, [extras]);
-  // Accessibility: reflow below 440px instead of Keep's sideways-scrolling page.
+  // Accessibility: below 440px the notes shrink too, instead of running off the
+  // window's edge as Keep's do.
   const { data: reflow } = useQuery({ ...settingsQuery, select: (s) => s.reflowNarrow });
   useEffect(() => {
     if (reflow !== undefined) setReflow(reflow);
@@ -138,11 +139,7 @@ function ShellLayout() {
           // No transition: on Keep the page takes its new place at once while the
           // drawer alone eases to its width (measured frame by frame, 2026-12-19).
           className={`pt-(--topbar-h) outline-none ${
-            compact
-              ? 'ml-(--rail-w) px-2'
-              : sidebarOpen
-                ? 'md:ml-(--sidebar-w)'
-                : 'md:ml-(--rail-w)'
+            sidebarOpen && !compact ? 'md:ml-(--sidebar-w)' : 'md:ml-(--rail-w)'
           }`}
         >
           <ViewHeading />

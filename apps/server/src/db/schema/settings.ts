@@ -72,8 +72,9 @@ export const userSettings = pgTable(
     aiEnabled: boolean().notNull().default(false),
     /**
      * Accessibility: lay the page out below 440px of width instead of Keep's
-     * fixed 440px page that scrolls sideways (WCAG 1.4.10 reflow). Off by
-     * default, which is Keep's behaviour; available with extras on or off.
+     * fixed 440px page, which a narrower window cuts at its edge (WCAG 1.4.10
+     * reflow). Off by default, which is Keep's behaviour; available with extras
+     * on or off.
      */
     reflowNarrow: boolean().notNull().default(false),
     /**

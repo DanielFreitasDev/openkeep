@@ -16,7 +16,7 @@
   "enableSharing": "Ativar compartilhamento",
   "accessibility": "Acessibilidade",
   "reflowNarrow": "Reorganizar em janelas estreitas",
-  "reflowNarrowHint": "Abaixo de 440 px, ajusta a página à janela em vez de rolar para o lado.",
+  "reflowNarrowHint": "Abaixo de 440 px, ajusta as notas à janela em vez de cortá-las na borda.",
   "calendarFeed": "Feed de calendário",
   "calendarFeedHint": "Assine seus lembretes no Google Agenda, Thunderbird ou em qualquer app que leia iCalendar. Quem tiver o link consegue ler os títulos dos seus lembretes.",
   "calendarEnable": "Criar link do feed",

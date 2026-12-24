@@ -1,9 +1,9 @@
-import archiveSvg from '@material-symbols/svg-700/outlined/archive.svg?raw';
 import type { FullNote } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import archiveSvg from '../../assets/icons/archive.svg?raw';
 import { EmptyView } from '../../components/EmptyView.js';
 import { NotesGrid } from '../../components/grid/NotesGrid.js';
 import { usePublishViewOrder } from '../../hooks/use-app-keys.jsx';
@@ -28,7 +28,7 @@ function ArchiveView() {
     return <EmptyView svg={archiveSvg} text={t('emptyStateArchive')} loading={isPending} />;
   }
   return (
-    <div className="px-3 py-4 md:px-0 md:py-8">
+    <div className="px-3 py-4 compact:pt-3 md:px-0 md:pb-8">
       <NotesGrid notes={archived} viewMode={settings?.viewMode ?? 'grid'} />
     </div>
   );

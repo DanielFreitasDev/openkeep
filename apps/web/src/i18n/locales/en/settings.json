@@ -16,7 +16,7 @@
   "enableSharing": "Enable sharing",
   "accessibility": "Accessibility",
   "reflowNarrow": "Reflow in narrow windows",
-  "reflowNarrowHint": "Below 440 px, fit the page to the window instead of scrolling sideways.",
+  "reflowNarrowHint": "Below 440 px, fit the notes to the window instead of cutting them at its edge.",
   "calendarFeed": "Calendar feed",
   "calendarFeedHint": "Subscribe to your reminders in Google Calendar, Thunderbird or any app that reads iCalendar. Anyone with the link can read your reminder titles.",
   "calendarEnable": "Create feed link",

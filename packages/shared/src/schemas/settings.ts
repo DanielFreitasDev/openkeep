@@ -81,7 +81,8 @@ export const zUserSettings = z.object({
   aiEnabled: z.boolean(),
   /**
    * Accessibility: reflow notes below 440px instead of keeping Keep's fixed
-   * 440px page that scrolls sideways (WCAG 1.4.10). Independent of the extras.
+   * 440px page, which a narrower window cuts at its edge (WCAG 1.4.10).
+   * Independent of the extras.
    */
   reflowNarrow: z.boolean(),
 });

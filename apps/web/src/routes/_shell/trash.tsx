@@ -1,13 +1,13 @@
-import deleteSvg from '@material-symbols/svg-700/outlined/delete.svg?raw';
 import { LIMITS } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import deleteSvg from '../../assets/icons/trash-nav.svg?raw';
 import { EmptyView } from '../../components/EmptyView.js';
 import { NotesGrid } from '../../components/grid/NotesGrid.js';
 import { ConfirmDialog } from '../../components/notes/ConfirmDialog.js';
-import { blueWash, textButtonFace } from '../../components/text-button.js';
+import { blueButtonClass } from '../../components/text-button.js';
 import { usePublishViewOrder } from '../../hooks/use-app-keys.jsx';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
 import { selectTrashed } from '../../lib/note-selectors.js';
@@ -32,12 +32,12 @@ function TrashView() {
   const isEmpty = (trashed?.length ?? 0) === 0;
 
   return (
-    // Keep's banner row starts 24px under the header and is 36px tall: the
-    // notice in Roboto 17 italic, "Esvaziar lixeira" a Google Sans text
-    // button 16px after it (measured 2026-12-19).
-    <div className="px-3 pt-6 pb-4 md:px-0">
-      <div className="mx-auto mb-4 flex min-h-9 max-w-[960px] items-center justify-center gap-4">
-        <p className="font-sans text-[17px] text-on-surface italic leading-[normal]">
+    // Keep's notice: 24px under the header, in Roboto 17 italic, with "Esvaziar
+    // lixeira" 16px after it while there is something to empty. In a narrow
+    // window the notice wraps and the button is cut short (measured 2026-12-23).
+    <div className="px-3 pb-4 md:px-0">
+      <div className="flex items-center justify-center pt-6 pb-2">
+        <p className="text-center font-sans text-[17px] text-on-surface italic leading-[normal]">
           {
             // Keep's own week reads "sete dias" in Portuguese; any other
             // retention an instance sets is counted.
@@ -47,7 +47,7 @@ function TrashView() {
         {!isEmpty && (
           <button
             type="button"
-            className={`${textButtonFace} ${blueWash} flex-none px-6 text-primary`}
+            className={`${blueButtonClass} ml-4 min-w-0 truncate`}
             onClick={() => setConfirmEmpty(true)}
           >
             {t('emptyTrashAction')}
@@ -57,7 +57,9 @@ function TrashView() {
       {isEmpty ? (
         <EmptyView svg={deleteSvg} text={t('emptyStateTrash')} loading={isPending} />
       ) : (
-        <NotesGrid notes={trashed ?? []} viewMode={settings?.viewMode ?? 'grid'} />
+        <div className="pt-4 compact:pt-3">
+          <NotesGrid notes={trashed ?? []} viewMode={settings?.viewMode ?? 'grid'} />
+        </div>
       )}
       <ConfirmDialog
         open={confirmEmpty}

@@ -38,7 +38,7 @@ import { ReminderPicker } from '../notes/ReminderPicker.js';
 import { ShareDialog } from '../notes/ShareDialog.js';
 
 const barButtonClass =
-  'mx-[5px] inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-(--k-select-bar-icon) outline-none hover:bg-(--k-hover) focus-visible:bg-(--k-hover)';
+  'mx-[5px] reflow:mx-0 inline-flex h-11 w-11 flex-none items-center justify-center rounded-full border border-transparent text-(--k-select-bar-icon) outline-none hover:bg-(--k-hover-strong) focus-visible:border-(--k-focus-frame)';
 
 /** What the bar opens: its buttons end on a half pixel, which Base UI rounds and Keep does not. */
 const HALF_PIXEL_UP = '-mt-[0.5px]';
@@ -122,7 +122,9 @@ export function SelectionBar() {
  * The bar itself, measured on keep.google.com: 63px over the header's line, a
  * 60px clear button and "n notas selecionadas" in Google Sans 22, then 44px
  * actions on a 54px pitch in Keep's blue: pin, palette, remind (one note
- * only), archive, more.
+ * only), archive, more. Where that does not fit, the words wrap and the clear
+ * button is squeezed, and the last action runs off the window's edge; whoever
+ * asked for reflow gets it all.
  */
 function Bar({ picked, open, entered }: { picked: FullNote[]; open: boolean; entered: boolean }) {
   const { t } = useTranslation('notes');
@@ -139,20 +141,21 @@ function Bar({ picked, open, entered }: { picked: FullNote[]; open: boolean; ent
         covered ? `bg-surface ${headerEdgeClass(scrolled)}` : ''
       } ${entered ? '' : '-translate-y-5 opacity-0'}`}
     >
-      <div className="flex h-[calc(var(--topbar-h)-1px)] items-center bg-surface max-md:h-full">
+      {/* 63px in a narrow window too: there it hides the line of a 56px header. */}
+      <div className="flex h-[63px] items-center bg-surface max-md:h-full">
         <button
           type="button"
           aria-label={t('clearSelection')}
           data-tooltip={t('clearSelection')}
-          className={`${headerButtonClass} ml-[5px] h-[60px] w-[60px] flex-none`}
+          className={`${headerButtonClass} compact:min-w-0 compact:shrink reflow:[clip-path:none] ml-[5px] h-[60px] w-[60px] flex-none compact:px-[5px] compact:[clip-path:ellipse()]`}
           onClick={clear}
         >
           <Icon svg={closeSvg} size={24} />
         </button>
-        <span className="mr-auto ml-[17px] truncate font-display text-(--k-menu-text) text-[22px] leading-7">
+        <span className="reflow:ml-1 compact:overflow-visible reflow:overflow-hidden compact:whitespace-normal mr-auto ml-[17px] truncate font-display text-(--k-menu-text) text-[22px] leading-7">
           {t('selectedCount', { count: picked.length })}
         </span>
-        <div className="flex flex-none items-center pr-[12px]">
+        <div className="reflow:pr-1 flex flex-none items-center pr-[12px]">
           {inTrash ? <TrashActions picked={picked} /> : <NoteActions picked={picked} />}
         </div>
       </div>
@@ -253,7 +256,10 @@ function NoteActions({ picked }: { picked: FullNote[] }) {
           </Popover.Trigger>
           <Popover.Portal>
             <Popover.Positioner className="z-50" sideOffset={0} align="end" alignOffset={-2}>
-              <Popover.Popup className={`outline-none ${HALF_PIXEL_UP}`}>
+              <Popover.Popup
+                aria-label={t('reminders:remindLater')}
+                className={`outline-none ${HALF_PIXEL_UP}`}
+              >
                 <BulkReminderPicker picked={picked} />
               </Popover.Popup>
             </Popover.Positioner>
@@ -343,6 +349,11 @@ function NoteActions({ picked }: { picked: FullNote[] }) {
       {panel && (
         <Panel
           anchor={moreRef}
+          label={
+            panel === 'reminder'
+              ? t('reminders:remindLater')
+              : t(picked.length > 1 ? 'labels:labelNotes' : 'labels:labelNote')
+          }
           className={panel === 'labels' ? labelPickerPopupClass : 'outline-none'}
           onClose={() => setPanel(null)}
         >
@@ -374,11 +385,13 @@ function NoteActions({ picked }: { picked: FullNote[] }) {
 /** A panel that an item of the menu opened, where the menu was. */
 function Panel({
   anchor,
+  label,
   className,
   onClose,
   children,
 }: {
   anchor: RefObject<HTMLButtonElement | null>;
+  label: string;
   className: string;
   onClose: () => void;
   children: React.ReactNode;
@@ -387,7 +400,9 @@ function Panel({
     <Popover.Root open onOpenChange={(open) => !open && onClose()}>
       <Popover.Portal>
         <Popover.Positioner className="z-50" anchor={anchor} sideOffset={0} align="end">
-          <Popover.Popup className={`${className} ${HALF_PIXEL_UP}`}>{children}</Popover.Popup>
+          <Popover.Popup aria-label={label} className={`${className} ${HALF_PIXEL_UP}`}>
+            {children}
+          </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>

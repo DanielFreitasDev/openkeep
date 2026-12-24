@@ -47,7 +47,7 @@ describe('phone layer', () => {
 });
 
 describe('reflow in narrow windows', () => {
-  it('is off by default: Keep holds a 440px page', () => {
+  it('is off by default: Keep’s notes keep their least width', () => {
     expect(readReflowHint()).toBe(false);
     expect(document.documentElement.hasAttribute('data-reflow')).toBe(false);
   });

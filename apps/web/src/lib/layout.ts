@@ -7,11 +7,11 @@ const PHONE_LAYER_KEY = 'openkeep:phone-layer';
 const REFLOW_KEY = 'openkeep:reflow';
 
 /**
- * Keep web fixes the page at 440px of content and scrolls sideways below it
- * (NARROW-08): `.keep-page` in app.css. That is the default. The accessibility
- * setting "Reflow in narrow windows" (`<html data-reflow>`) keeps reflowing
- * instead (WCAG 1.4.10), and the phone layer, which reflows by design, never
- * holds the minimum.
+ * In Keep web a card and the composer are never narrower than 344px: in a
+ * window under 440px they are cut at its edge, and the page does not scroll
+ * sideways (NARROW-08, `--note-min-w` in app.css). That is the default. The
+ * accessibility setting "Reflow in narrow windows" (`<html data-reflow>`) lets
+ * them shrink with the window (WCAG 1.4.10), and so does the phone layer.
  */
 
 /** Whether the phone layout is in force: the layer on, in a window narrower than 768px. */

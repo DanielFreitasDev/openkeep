@@ -1,16 +1,15 @@
-import labelSvg from '@material-symbols/svg-700/outlined/label.svg?raw';
 import type { FullNote } from '@openkeep/shared';
 import { findLabelByPath, labelPath, labelSubtreeIds } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import labelSvg from '../../assets/icons/label-outline.svg?raw';
 import { EmptyView } from '../../components/EmptyView.js';
 import { NotesGrid } from '../../components/grid/NotesGrid.js';
 import { Composer } from '../../components/notes/Composer.js';
 import { MobileFab } from '../../components/shell/MobileFab.js';
 import { usePublishViewOrder } from '../../hooks/use-app-keys.jsx';
-import { useKeepCompact } from '../../hooks/use-layout.js';
 import { useNoteSort } from '../../hooks/use-note-sort.js';
 import { sayAfterViewChange, viewRenamed } from '../../hooks/use-view-change.js';
 import { labelsQuery, mergedLabels } from '../../lib/labels-api.js';
@@ -93,20 +92,24 @@ function LabelView() {
   const others = sections?.others ?? [];
   const archived = sections?.archived ?? [];
   const viewMode = settings?.viewMode ?? 'grid';
-  const compact = useKeepCompact();
   usePublishViewOrder(
     useMemo(() => [...pinned, ...others, ...archived].map((n) => n.id), [pinned, others, archived]),
   );
 
+  // Keep's label view: the composer (what is written here wears the label),
+  // then Pinned, Others and Archive with the board's rhythm. Pinned and
+  // archived notes always stand under their caption, the others only when
+  // pinned ones come before them (MATRIX PAGE-03).
   const groups = [
     { key: 'pinned', notes: pinned, caption: t('notes:pinnedSection') },
-    { key: 'others', notes: others, caption: t('notes:othersSection') },
+    {
+      key: 'others',
+      notes: others,
+      caption: pinned.length > 0 ? t('notes:othersSection') : undefined,
+    },
     { key: 'archived', notes: archived, caption: t('notes:archivedSection') },
   ].filter((g) => g.notes.length > 0);
 
-  // Keep's label view: the composer (what is written here wears the label),
-  // then Pinned, Others and Archived with the board's rhythm — captions only
-  // once there is more than one group.
   return (
     <div className="px-3 pt-3 pb-28 md:px-0 md:pt-0 md:pb-4">
       <div className="hidden md:block">
@@ -114,19 +117,25 @@ function LabelView() {
       </div>
       <MobileFab labelId={label?.id} />
       {groups.length === 0 ? (
-        <EmptyView svg={labelSvg} text={t('emptyLabelView')} loading={isPending} afterComposer />
+        <EmptyView
+          svg={labelSvg}
+          text={t('emptyLabelView')}
+          loading={isPending}
+          afterComposer
+          ofLabel
+        />
       ) : (
         <div
           className={`mx-auto flex max-w-full flex-col ${
-            groups.length > 1 ? (compact ? 'pt-3' : 'pt-8') : 'pt-4'
+            groups[0]?.caption ? 'pt-8 compact:pt-5' : 'pt-4 compact:pt-3'
           }`}
         >
           {groups.map((g, i) => (
-            <div key={g.key} className={i > 0 ? (compact ? 'mt-14' : 'mt-[72px]') : ''}>
+            <div key={g.key} className={i > 0 ? 'mt-[72px] compact:mt-14' : ''}>
               <NotesGrid
                 notes={g.notes}
                 viewMode={viewMode}
-                {...(groups.length > 1 && { label: g.caption })}
+                {...(g.caption && { label: g.caption })}
               />
             </div>
           ))}

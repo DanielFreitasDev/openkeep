@@ -1,16 +1,15 @@
-import lightbulbSvg from '@material-symbols/svg-700/outlined/lightbulb.svg?raw';
 import type { FullNote } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import lightbulbSvg from '../../assets/icons/lightbulb.svg?raw';
 import { EmptyView } from '../../components/EmptyView.js';
 import { NotesGrid } from '../../components/grid/NotesGrid.js';
 import { Composer } from '../../components/notes/Composer.js';
 import { DarkThemePromo } from '../../components/notes/DarkThemePromo.js';
 import { MobileFab } from '../../components/shell/MobileFab.js';
 import { usePublishViewOrder } from '../../hooks/use-app-keys.jsx';
-import { useKeepCompact } from '../../hooks/use-layout.js';
 import { useNoteSort } from '../../hooks/use-note-sort.js';
 import { useTip } from '../../hooks/use-tip.js';
 import { selectMain } from '../../lib/note-selectors.js';
@@ -25,7 +24,6 @@ export const Route = createFileRoute('/_shell/')({
 function NotesView() {
   const { t } = useTranslation('notes');
   const { data: settings } = useQuery(settingsQuery);
-  const compact = useKeepCompact();
   const viewMode = settings?.viewMode ?? 'grid';
   const noteSort = useNoteSort();
 
@@ -63,18 +61,10 @@ function NotesView() {
         // 12px and 56px below 600px.
         <div
           // The dark-theme card sits first: 32px under the composer (20 below
-          // 600px), of which the composer's own margin gives 16; then 24px
+          // 600px), of which the composer's own margin gives half; then 24px
           // down to the sections.
           className={`mx-auto flex max-w-full flex-col ${
-            promoCard
-              ? compact
-                ? 'pt-1'
-                : 'pt-4'
-              : pinned.length > 0
-                ? compact
-                  ? 'pt-3'
-                  : 'pt-8'
-                : 'pt-4'
+            pinned.length > 0 && !promoCard ? 'pt-8 compact:pt-5' : 'pt-4 compact:pt-3'
           }`}
         >
           {pinned.length > 0 && (
@@ -86,11 +76,7 @@ function NotesView() {
               {...(noteSort === 'manual' && { dndSection: 'pinned' as const })}
             />
           )}
-          <div
-            className={
-              pinned.length > 0 && others.length > 0 ? (compact ? 'mt-14' : 'mt-[72px]') : ''
-            }
-          >
+          <div className={pinned.length > 0 && others.length > 0 ? 'mt-[72px] compact:mt-14' : ''}>
             <NotesGrid
               notes={others}
               viewMode={viewMode}
