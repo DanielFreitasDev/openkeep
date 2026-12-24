@@ -19,7 +19,7 @@ export const Route = createFileRoute('/_shell/trash')({
 
 function TrashView() {
   const { t } = useTranslation('trash');
-  const { data: trashed, isSuccess } = useQuery({ ...notesQuery, select: selectTrashed });
+  const { data: trashed, isPending } = useQuery({ ...notesQuery, select: selectTrashed });
   const { data: settings } = useQuery(settingsQuery);
   // The instance decides how long the Trash holds; the banner must not promise 7.
   const { data: meta } = useQuery(metaQuery);
@@ -28,7 +28,7 @@ function TrashView() {
   const [confirmEmpty, setConfirmEmpty] = useState(false);
   usePublishViewOrder(useMemo(() => (trashed ?? []).map((n) => n.id), [trashed]));
 
-  const isEmpty = isSuccess && (trashed?.length ?? 0) === 0;
+  const isEmpty = (trashed?.length ?? 0) === 0;
 
   return (
     // Keep's banner row starts 24px under the header and is 36px tall: the
@@ -54,7 +54,7 @@ function TrashView() {
         )}
       </div>
       {isEmpty ? (
-        <EmptyView svg={deleteSvg} text={t('emptyStateTrash')} />
+        <EmptyView svg={deleteSvg} text={t('emptyStateTrash')} loading={isPending} />
       ) : (
         <NotesGrid notes={trashed ?? []} viewMode={settings?.viewMode ?? 'grid'} />
       )}

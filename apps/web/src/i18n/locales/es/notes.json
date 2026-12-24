@@ -92,6 +92,7 @@
   "noteUnsavedAsTemplate": "Nota quitada de las plantillas",
   "emptyNoteDiscarded": "Nota vacía descartada",
   "emptyStateNotes": "Las notas que añadas aparecerán aquí",
+  "loadingNotes": "Cargando notas...",
   "emptyStateArchive": "Tus notas archivadas se mostrarán aquí",
   "emptyStateTemplates": "Las notas que guardes como plantillas aparecerán aquí",
   "color_default": "Predeterminado",

@@ -77,6 +77,7 @@
   "noteUnsavedAsTemplate": "Note removed from templates",
   "emptyNoteDiscarded": "Empty note discarded",
   "emptyStateNotes": "Notes you add appear here",
+  "loadingNotes": "Loading notes...",
   "emptyStateArchive": "Your archived notes appear here",
   "emptyStateTemplates": "Notes you save as templates appear here",
   "color_default": "Default",

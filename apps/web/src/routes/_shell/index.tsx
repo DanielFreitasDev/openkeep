@@ -31,11 +31,11 @@ function NotesView() {
 
   // Stable identity, or react-query re-sorts the corpus on every render.
   const select = useCallback((notes: FullNote[]) => selectMain(notes, noteSort), [noteSort]);
-  const { data: notes, isSuccess } = useQuery({ ...notesQuery, select });
+  const { data: notes, isPending } = useQuery({ ...notesQuery, select });
 
   const pinned = notes?.pinned ?? [];
   const others = notes?.others ?? [];
-  const isEmpty = isSuccess && pinned.length === 0 && others.length === 0;
+  const isEmpty = pinned.length === 0 && others.length === 0;
   usePublishViewOrder(useMemo(() => [...pinned, ...others].map((n) => n.id), [pinned, others]));
 
   // Keep's dark-theme card, for an account that has not turned it on yet.
@@ -51,7 +51,12 @@ function NotesView() {
       </div>
       <MobileFab />
       {isEmpty ? (
-        <EmptyView svg={lightbulbSvg} text={t('emptyStateNotes')} afterComposer />
+        <EmptyView
+          svg={lightbulbSvg}
+          text={t('emptyStateNotes')}
+          loading={isPending}
+          afterComposer
+        />
       ) : (
         // Keep's rhythm under the composer: 32px down to "PINNED" (16 when
         // there is no caption), and 72px from the pinned cards to "OTHERS";

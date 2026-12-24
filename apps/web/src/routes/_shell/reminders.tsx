@@ -93,14 +93,14 @@ function CalendarPage() {
 
 function RemindersList() {
   const { t } = useTranslation('reminders');
-  const { data: withReminders, isSuccess } = useQuery({
+  const { data: withReminders, isPending } = useQuery({
     ...notesQuery,
     select: selectReminders,
   });
   const { data: settings } = useQuery(settingsQuery);
   usePublishViewOrder(useMemo(() => (withReminders ?? []).map((n) => n.id), [withReminders]));
 
-  const empty = isSuccess && (withReminders?.length ?? 0) === 0;
+  const empty = (withReminders?.length ?? 0) === 0;
   // Keep offers the composer here too; what is started here starts with a
   // reminder.
   return (
@@ -109,7 +109,12 @@ function RemindersList() {
         <Composer defaultReminder={() => remindersPageDefault(new Date())} />
       </div>
       {empty ? (
-        <EmptyView svg={notificationsSvg} text={t('emptyState')} afterComposer />
+        <EmptyView
+          svg={notificationsSvg}
+          text={t('emptyState')}
+          loading={isPending}
+          afterComposer
+        />
       ) : (
         <div className="pt-4">
           <NotesGrid notes={withReminders ?? []} viewMode={settings?.viewMode ?? 'grid'} />

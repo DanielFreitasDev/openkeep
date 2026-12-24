@@ -29,15 +29,15 @@ function TemplatesView() {
   const { data: settings } = useQuery(settingsQuery);
   const noteSort = useNoteSort();
   const select = useCallback((notes: FullNote[]) => selectTemplates(notes, noteSort), [noteSort]);
-  const { data: templates, isSuccess } = useQuery({ ...notesQuery, select });
+  const { data: templates, isPending } = useQuery({ ...notesQuery, select });
   usePublishViewOrder(useMemo(() => (templates ?? []).map((n) => n.id), [templates]));
 
-  if (isSuccess && templates.length === 0) {
-    return <EmptyView svg={noteStackSvg} text={t('emptyStateTemplates')} />;
+  if (!templates?.length) {
+    return <EmptyView svg={noteStackSvg} text={t('emptyStateTemplates')} loading={isPending} />;
   }
   return (
     <div className="px-3 py-4 md:px-0 md:py-8">
-      <NotesGrid notes={templates ?? []} viewMode={settings?.viewMode ?? 'grid'} />
+      <NotesGrid notes={templates} viewMode={settings?.viewMode ?? 'grid'} />
     </div>
   );
 }

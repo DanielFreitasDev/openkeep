@@ -21,15 +21,15 @@ function ArchiveView() {
   const { data: settings } = useQuery(settingsQuery);
   const noteSort = useNoteSort();
   const select = useCallback((notes: FullNote[]) => selectArchived(notes, noteSort), [noteSort]);
-  const { data: archived, isSuccess } = useQuery({ ...notesQuery, select });
+  const { data: archived, isPending } = useQuery({ ...notesQuery, select });
   usePublishViewOrder(useMemo(() => (archived ?? []).map((n) => n.id), [archived]));
 
-  if (isSuccess && archived.length === 0) {
-    return <EmptyView svg={archiveSvg} text={t('emptyStateArchive')} />;
+  if (!archived?.length) {
+    return <EmptyView svg={archiveSvg} text={t('emptyStateArchive')} loading={isPending} />;
   }
   return (
     <div className="px-3 py-4 md:px-0 md:py-8">
-      <NotesGrid notes={archived ?? []} viewMode={settings?.viewMode ?? 'grid'} />
+      <NotesGrid notes={archived} viewMode={settings?.viewMode ?? 'grid'} />
     </div>
   );
 }

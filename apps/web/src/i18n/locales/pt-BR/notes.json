@@ -77,6 +77,7 @@
   "noteUnsavedAsTemplate": "Nota removida dos modelos",
   "emptyNoteDiscarded": "Nota vazia descartada",
   "emptyStateNotes": "As notas adicionadas são exibidas aqui",
+  "loadingNotes": "Carregando notas…",
   "emptyStateArchive": "Suas notas arquivadas são exibidas aqui",
   "emptyStateTemplates": "As notas que você salvar como modelo aparecem aqui",
   "color_default": "Padrão",
