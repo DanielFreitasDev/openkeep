@@ -46,6 +46,21 @@ async function serverNote(context: BrowserContext, id: string): Promise<ServerNo
   return (await res.json()) as ServerNote;
 }
 
+/** The note just written in the composer, once the server has it: its card shows before. */
+async function composedNote(context: BrowserContext, title: string): Promise<ServerNote> {
+  let composed: ServerNote | undefined;
+  await expect
+    .poll(async () => {
+      const notes = (await (await context.request.get('/api/notes')).json()) as (ServerNote & {
+        title: string;
+      })[];
+      composed = notes.find((n) => n.title === title);
+      return composed !== undefined;
+    }, `the server has "${title}"`)
+    .toBe(true);
+  return composed!;
+}
+
 const dialogOf = (page: Page) => page.getByRole('dialog');
 /** The composer (the board's cards have More buttons of their own). */
 const composerOf = (page: Page) => page.locator('[data-no-marquee]');
@@ -357,8 +372,9 @@ test.describe('formatting inside list items (COMP-02)', () => {
 
     await closeEditor(page);
     await page.reload();
-    const back = await serverNote(context, note.id);
-    expect(back.items.map((i) => [i.text, i.html, i.checked, i.indent])).toEqual([
+    const rows = async () =>
+      (await serverNote(context, note.id)).items.map((i) => [i.text, i.html, i.checked, i.indent]);
+    await expect.poll(rows).toEqual([
       ['alpha', '<p><strong>alpha</strong></p>', false, 0],
       [' b', '', false, 0],
       ['delta ', '<p><em>delta </em></p>', false, 0],
@@ -490,11 +506,8 @@ test.describe('the composer right after "New list" (COMP-03)', () => {
     const card = cardRootByTitle(page, 'Composed rich');
     await expect(card.locator('strong')).toHaveText('milk and eggs');
     await expect(card.locator('[data-block="h1"]')).toHaveText('flour');
-    const notes = (await (await context.request.get('/api/notes')).json()) as (ServerNote & {
-      title: string;
-    })[];
-    const created = notes.find((n) => n.title === 'Composed rich');
-    expect(created?.items.map((i) => i.html)).toEqual([
+    const created = await composedNote(context, 'Composed rich');
+    expect(created.items.map((i) => i.html)).toEqual([
       '<p><strong>milk and eggs</strong></p>',
       '<h1>flour</h1>',
     ]);
@@ -592,13 +605,10 @@ test.describe('text and a checklist in one note (R13)', () => {
     const card = cardRootByTitle(page, 'Mixed draft');
     await expect(card.getByText('Some text first')).toBeVisible();
     await expect(card.getByRole('checkbox', { name: 'first item' })).toBeVisible();
-    const notes = (await (await context.request.get('/api/notes')).json()) as (ServerNote & {
-      title: string;
-    })[];
-    const created = notes.find((n) => n.title === 'Mixed draft');
-    expect(created?.type).toBe('list');
-    expect(created?.bodyHtml).toBe('<p>Some text first</p>');
-    expect(created?.items.map((i) => i.text)).toEqual(['first item']);
+    const created = await composedNote(context, 'Mixed draft');
+    expect(created.type).toBe('list');
+    expect(created.bodyHtml).toBe('<p>Some text first</p>');
+    expect(created.items.map((i) => i.text)).toEqual(['first item']);
   });
 
   test('with extras off: the creation UI is Keep’s, and an existing mixed note shows and edits both halves', async ({

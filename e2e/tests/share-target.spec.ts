@@ -98,8 +98,11 @@ test('sharing text and a url creates a note holding both', async ({ page }) => {
   await page.keyboard.press('Escape');
   await page.goto('/share');
   await page.waitForURL(/\/#home$/);
-  const notes = await (await page.request.get('/api/notes')).json();
-  expect((notes as { title: string }[]).filter((n) => n.title === 'An article')).toHaveLength(1);
+  const minted = async () => {
+    const notes = (await (await page.request.get('/api/notes')).json()) as { title: string }[];
+    return notes.filter((n) => n.title === 'An article').length;
+  };
+  await expect.poll(minted).toBe(1);
 });
 
 test('a url that is already inside the shared text is not repeated', async ({ page }) => {

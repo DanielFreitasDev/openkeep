@@ -72,7 +72,10 @@ export async function seedNote(
 
 /** The note as the server has it: its type, its text and its items, `>` for indented and `*` for ticked. */
 export async function noteOnServer(context: BrowserContext, id: string): Promise<string> {
-  const note = (await (await context.request.get(`/api/notes/${id}`)).json()) as {
+  const res = await context.request.get(`/api/notes/${id}`);
+  // Its card shows before the server has it: a poll goes on asking.
+  if (!res.ok()) return `HTTP ${res.status()}`;
+  const note = (await res.json()) as {
     type: string;
     bodyHtml: string;
     items: { text: string; checked: boolean; indent: number }[];

@@ -118,12 +118,15 @@ test('Collaborators: Cancel drops the people lined up and returns to the note', 
 
   // Back on the note, shared with no one.
   await expect(editor.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
-  const notes = (await (await context.request.get('/api/notes')).json()) as {
-    title: string;
-    collaborators: { email: string }[];
-  }[];
-  const note = notes.find((n) => n.title === 'Quiet plan');
-  expect(note?.collaborators.map((c) => c.email)).not.toContain('nobody-yet@example.com');
+  const sharedWith = async () => {
+    const notes = (await (await context.request.get('/api/notes')).json()) as {
+      title: string;
+      collaborators: { email: string }[];
+    }[];
+    return notes.find((n) => n.title === 'Quiet plan')?.collaborators.map((c) => c.email);
+  };
+  await expect.poll(sharedWith).toBeTruthy();
+  expect(await sharedWith()).not.toContain('nobody-yet@example.com');
   await editor.getByRole('button', { name: 'Collaborator' }).click();
   await expect(page.getByText('nobody-yet@example.com', { exact: true })).toHaveCount(0);
 });
