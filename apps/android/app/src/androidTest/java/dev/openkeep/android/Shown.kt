@@ -46,6 +46,8 @@ internal class Shown : AutoCloseable {
 internal object Unheard : EditorEvents {
     override fun close() = Unit
 
+    override fun up() = Unit
+
     override fun turn(page: String) = Unit
 
     override fun mutate(change: String) = Unit

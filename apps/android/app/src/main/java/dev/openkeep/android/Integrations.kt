@@ -12,11 +12,12 @@ import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.work.*
 
-private const val createAction = "dev.openkeep.NEW"
+/** Has the app begin a new note. */
+internal const val CREATE = "dev.openkeep.NEW"
 private const val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
 private fun capture(c: Context, kind: String) =
-    Intent(c, MainActivity::class.java).setAction(createAction).putExtra("kind", kind)
+    Intent(c, MainActivity::class.java).setAction(CREATE).putExtra("kind", kind)
 
 fun shortcuts(c: Context) {
     val manager = c.getSystemService(ShortcutManager::class.java)
@@ -37,6 +38,19 @@ fun shortcuts(c: Context) {
                 .build()
         }
 }
+
+/** What kind of note to begin. */
+internal val Intent.kind
+    get() = data?.lastPathSegment ?: getStringExtra("kind") ?: "text"
+
+/**
+ * Whether it opens the app for one note, be it a new one, and not for the board. Where to take a
+ * picture from is a question asked over the board.
+ */
+internal val Intent.isForNote
+    get() =
+        action == CREATE && kind != "image" ||
+            action == Intent.ACTION_VIEW && data?.lastPathSegment != null
 
 /**
  * Opens the app at the note [id], one of the [account] with that key or else of the one in use. It

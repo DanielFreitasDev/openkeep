@@ -115,7 +115,7 @@ internal class EditorBars(private val screen: EditorView) {
         }
 
     init {
-        toolbar.setNavigationOnClickListener { screen.events.close() }
+        toolbar.setNavigationOnClickListener { screen.events.up() }
         bottom.background = fill
         tool(R.id.editor_formats_hide) { formatting = false }
         bottom.findViewById<View>(R.id.editor_steps).setOnTouchListener { _, event ->

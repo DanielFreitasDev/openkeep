@@ -8,26 +8,38 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.os.Build
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.RoundedCorner
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.WindowInsets
 import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
 import androidx.activity.BackEventCompat
 import androidx.compose.animation.core.Easing
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.animation.doOnEnd
 import androidx.core.graphics.withClip
 import androidx.core.graphics.withSave
 import androidx.core.graphics.withTranslation
 import androidx.core.view.OneShotPreDrawListener
+import androidx.core.view.children
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.isNotEmpty
 import kotlin.coroutines.resume
@@ -125,11 +137,28 @@ internal class NoteStage(look: BoardContext) : FrameLayout(look) {
         arrival = null
     }
 
-    /** Puts [id] on stage at once, as Keep does for notes opened from outside the app. */
-    fun present(id: String?) {
+    /**
+     * Puts [id] on stage at once, as Keep does for notes opened from outside the app, and returns
+     * when its view is there.
+     */
+    suspend fun present(id: String) {
+        val there = shown == id && isNotEmpty()
         shown = id
         hidden = null
-        covering = id != null
+        covering = true
+        settle()
+        if (there) return
+        suspendCancellableCoroutine { wait ->
+            arrival = { wait.resume(Unit) }
+            wait.invokeOnCancellation { arrival = null }
+        }
+    }
+
+    /** Takes the note off the stage at once. */
+    fun clear() {
+        shown = null
+        hidden = null
+        covering = false
         settle()
     }
 
@@ -250,9 +279,12 @@ internal class NoteStage(look: BoardContext) : FrameLayout(look) {
             addUpdateListener { step(ease.transform(it.animatedValue as Float)) }
         }
 
-    /** Holds the note where the predictive back gesture that began with [first] has it. */
+    /**
+     * Holds the note where the predictive back gesture that began with [first] has it. As in Keep
+     * one without a board under it does not move, for there is nothing to show behind it.
+     */
     fun hold(event: BackEventCompat, first: BackEventCompat) {
-        if (run != null) return
+        if (run != null || board == null) return
         if (event === first) restingRadius = displayCorner()
         releasing?.cancel()
         held = 1f
@@ -390,6 +422,43 @@ internal class NoteStage(look: BoardContext) : FrameLayout(look) {
         val corner = rootWindowInsets?.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT)
         return corner?.radius?.toFloat() ?: 0f
     }
+}
+
+/**
+ * The [stage] without a board under it, for a [note] opened from outside the app. What [notices]
+ * would say on the board they say here.
+ */
+@Composable
+internal fun NoteAlone(stage: NoteStage, notices: Notices, note: @Composable () -> Unit) {
+    val floor = remember { StageFloor(stage) }
+    AndroidView({ floor }, Modifier.fillMaxSize())
+    DisposableEffect(floor) {
+        notices.onBoard { floor.snackbars }
+        onDispose {}
+    }
+    note()
+}
+
+@SuppressLint("ViewConstructor")
+private class StageFloor(stage: NoteStage) : FrameLayout(stage.context) {
+    val snackbars = CoordinatorLayout(context)
+
+    init {
+        addView(snackbars, LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
+        addView(stage)
+    }
+
+    override fun dispatchApplyWindowInsets(insets: WindowInsets): WindowInsets =
+        super.dispatchApplyWindowInsets(insets).also { layOutAgain() }
+}
+
+/**
+ * The system tells the insets of a frame between measuring and laying it out. A view that Compose
+ * places still has its own layout to do then, so a view inside that asks for a new one gets no
+ * further than there. Without a word to Compose it would wait for ever.
+ */
+internal fun ViewGroup.layOutAgain() {
+    if (children.any(View::isLayoutRequested)) (parent as View).requestLayout()
 }
 
 /** Where the card is in the window. Its place on the board counts even while it is absent. */

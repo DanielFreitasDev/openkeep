@@ -61,12 +61,14 @@ internal fun Editor(
     mutate: (String) -> Unit,
     permit: () -> Unit,
     close: () -> Unit,
+    up: () -> Unit,
 ) {
     val activity = checkNotNull(LocalActivity.current) as FragmentActivity
     val saving by rememberUpdatedState(save)
     val turning by rememberUpdatedState(turn)
     val mutating by rememberUpdatedState(mutate)
     val closing by rememberUpdatedState(close)
+    val rising by rememberUpdatedState(up)
     var asking by rememberSaveable {
         mutableStateOf(if (start == Start.Remind) Asking.Remind else null)
     }
@@ -84,6 +86,8 @@ internal fun Editor(
         val events =
             object : EditorEvents {
                 override fun close() = closing()
+
+                override fun up() = rising()
 
                 override fun turn(page: String) {
                     asking =
@@ -155,7 +159,7 @@ internal fun Editor(
         draft.here = view::caret
         view.media.say = { view.say(it) }
         val fresh = new && start == null && view.editable
-        view.rests = new && start != null && view.editable
+        view.rests = new && start != null && view.editable && stage.board != null
         if (fresh && !note.isList) draft.caret = Caret(Caret.BODY, 0)
         if (kept != null) {
             draft.caret = open.caret

@@ -54,6 +54,9 @@ internal data class EditorPage(
 internal interface EditorEvents {
     fun close()
 
+    /** Goes to the board, also if there has been none so far. */
+    fun up()
+
     /** Opens a sheet or a screen of the app for the note. */
     fun turn(page: String)
 

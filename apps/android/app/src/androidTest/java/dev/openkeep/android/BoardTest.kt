@@ -24,6 +24,9 @@ import androidx.test.uiautomator.Direction
 import com.google.android.material.chip.Chip
 import java.time.Instant
 import java.util.regex.Pattern
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
@@ -338,24 +341,29 @@ class BoardTest {
         assertTrue(peeks())
         miss(By.desc(words(R.string.ed_pin)))
         assertEquals(emptySet<String>(), chosen)
-        shown.scenario.onActivity { stage.present(notes[0].id) }
+        shown.scenario.onActivity { cover() }
         noCard("Blue hour")
         assertFalse(peeks())
     }
 
+    /** Puts a note on stage, though without the view that the stage then waits for. */
+    private fun cover() {
+        MainScope().launch(start = CoroutineStart.UNDISPATCHED) { stage.present(notes[0].id) }
+    }
+
     @Test
     fun theBoardIsOutOfReachUnderANote() {
-        fun within(note: String?): Boolean {
+        fun within(change: () -> Unit): Boolean {
             var within = false
             shown.scenario.onActivity {
-                stage.present(note)
+                change()
                 within = checkNotNull(stage.board).reachable
             }
             return within
         }
-        assertTrue(within(null))
-        assertFalse("keys and screen readers stay in the note", within(notes[0].id))
-        assertTrue(within(null))
+        assertTrue(within {})
+        assertFalse("keys and screen readers stay in the note", within(::cover))
+        assertTrue(within { stage.clear() })
     }
 
     @Test

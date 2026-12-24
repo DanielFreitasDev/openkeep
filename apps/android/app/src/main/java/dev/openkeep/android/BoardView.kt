@@ -242,15 +242,8 @@ internal class BoardView(
         panes.removeView(old)
     }
 
-    /**
-     * The system tells the insets of a frame between measuring and laying it out. This view still
-     * has its own layout to do then, so a view inside that asks for a new one gets no further than
-     * here. Without a word to Compose, which places this view, it would wait for ever.
-     */
     override fun dispatchApplyWindowInsets(insets: WindowInsets): WindowInsets =
-        super.dispatchApplyWindowInsets(insets).also {
-            if (children.any(View::isLayoutRequested)) (parent as View).requestLayout()
-        }
+        super.dispatchApplyWindowInsets(insets).also { layOutAgain() }
 
     /** Brings "Edit labels" in or out. As in Keep it is under the drawer, which may be closing. */
     private fun showEditor(slides: Boolean) {

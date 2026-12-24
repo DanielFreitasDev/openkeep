@@ -63,6 +63,7 @@ internal fun Board(
     covered: Boolean = false,
     leave: () -> Unit = {},
     entrance: Entrance = Entrance.Launch,
+    first: BoardPlace = BoardPlace(R.string.notes),
     accounts: Int = 1,
     turnAccount: (Boolean, () -> Unit) -> Unit = { _, _ -> },
     note: @Composable (turn: (String) -> Unit) -> Unit = {},
@@ -92,8 +93,8 @@ internal fun Board(
     }
     var arriving by rememberSaveable { mutableStateOf<Entrance?>(entrance) }
     LaunchedEffect(Unit) { arriving = null }
-    var section by rememberSaveable { mutableIntStateOf(R.string.notes) }
-    var label by rememberSaveable { mutableStateOf("") }
+    var section by rememberSaveable { mutableIntStateOf(first.section) }
+    var label by rememberSaveable { mutableStateOf(first.label) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf("") }

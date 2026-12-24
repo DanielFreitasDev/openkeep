@@ -1,6 +1,8 @@
 package dev.openkeep.android
 
 import android.view.KeyEvent
+import android.view.View
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -9,6 +11,7 @@ import androidx.test.uiautomator.Direction
 import java.util.UUID
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /** The whole app, signed in to the lab's server. */
@@ -134,6 +137,47 @@ class WorkspaceTest {
             see(disc(account)).click()
             see(add)
         }
+    }
+
+    @Test
+    fun whoOpensANoteFromOutsideGoesBackThere() {
+        val account = login()
+        val note = newNote().put("title", "From outside")
+        account.db.save(note)
+        ActivityScenario.launch<MainActivity>(noteIntent(context, note.id)).use { app ->
+            // The second time what is kept has been through the first.
+            repeat(2) {
+                see("From outside")
+                app.onActivity { assertNull("a board", it.findViewById<View>(R.id.board_list)) }
+                app.recreate()
+            }
+            write(By.res(context.packageName, "editor_title"), "Written at last")
+            soon("the app is left") {
+                // The first time only the keyboard goes.
+                device.pressBack()
+                Unit.takeIf { app.state == Lifecycle.State.DESTROYED }
+            }
+        }
+        soon("nothing is lost") {
+            account.db.notes().find {
+                it.id == note.id && it.optString("title") == "Written at last"
+            }
+        }
+        account.forget(note)
+    }
+
+    @Test
+    fun theArrowOfANoteFromOutsideLeadsToWhereTheNoteIs() {
+        val account = login()
+        val note = newNote().put("title", "Put away").put("archived", true)
+        account.db.save(note)
+        ActivityScenario.launch<MainActivity>(noteIntent(context, note.id)).use {
+            see("Put away")
+            see(button(R.string.a11y_navigate_up)).click()
+            see(context.getString(R.string.archive))
+            see(By.descContains("Put away. "))
+        }
+        account.forget(note)
     }
 
     @Test

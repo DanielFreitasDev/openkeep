@@ -64,11 +64,15 @@ private class PickPictures : GetMultipleContents() {
         super.createIntent(context, input).addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT)
 }
 
-/** Has what is [found] come to a note, and what goes wrong told among the [notices]. */
+/**
+ * Has what is [found] come to a note, and what goes wrong told among the [notices]. Whoever comes
+ * back from the camera or from the pictures with [nothing] gets no word.
+ */
 @Composable
 internal fun rememberSources(
     notices: Notices,
     inEditor: Boolean,
+    nothing: () -> Unit = {},
     found: (Brought) -> Unit,
 ): Sources {
     val context = LocalContext.current
@@ -78,7 +82,7 @@ internal fun rememberSources(
     /** As in Keep this has a word only for whoever will not be asked again. */
     fun refused() {
         if (ActivityCompat.shouldShowRequestPermissionRationale(activity, RECORD_AUDIO))
-            return
+            return nothing()
         notices.show(
             resources.getString(R.string.microphone_blocked),
             resources.getString(R.string.settings),
@@ -91,11 +95,13 @@ internal fun rememberSources(
     var taken by rememberSaveable { mutableStateOf("") }
     val camera =
         rememberLauncherForActivityResult(TakePicture()) { ok ->
-            if (ok) found(Brought.Photo(File(taken))) else File(taken).delete()
+            if (ok) return@rememberLauncherForActivityResult found(Brought.Photo(File(taken)))
+            File(taken).delete()
+            nothing()
         }
     val gallery =
         rememberLauncherForActivityResult(PickPictures()) { uris ->
-            if (uris.isNotEmpty()) found(Brought.Pictures(uris))
+            if (uris.isNotEmpty()) found(Brought.Pictures(uris)) else nothing()
         }
     var recording by remember { mutableStateOf<Pair<MediaRecorder, File>?>(null) }
     val microphone =
