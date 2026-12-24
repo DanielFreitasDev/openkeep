@@ -47,7 +47,13 @@ jobs:
       - name: Build
         run: pnpm build
 
+  # With one worker the whole suite no longer fits in a job's half hour (about
+  # three seconds a test), so three machines run a third of it each.
   e2e:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -72,11 +78,11 @@ jobs:
       - name: Install Playwright browsers
         run: pnpm --filter @openkeep/e2e exec playwright install --with-deps chromium
       - name: Run E2E suite
-        run: CI=1 pnpm test:e2e
+        run: CI=1 pnpm test:e2e --shard=${{ matrix.shard }}/3
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: e2e/playwright-report
           retention-days: 7
 

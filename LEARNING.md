@@ -124,4 +124,6 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 
 ## Performance notes
 
+- [The browser suite runs on CI at about three seconds a test](docs/learning/perf-ci-browser-suite.md) — one job holds some 500 in its half hour, so it is split in three; add a shard before a shard takes 20 minutes.
+
 ## External references
