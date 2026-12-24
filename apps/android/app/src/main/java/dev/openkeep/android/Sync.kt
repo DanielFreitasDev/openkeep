@@ -112,7 +112,7 @@ private fun JSONObject.asTextNote() =
  * does, which is this one.
  */
 private fun Account.push(change: Change) {
-    var n = change.local
+    val n = change.local
     val path = "/api/notes/${n.id}"
     val remote = fetch(n.id)
     val mine = n.optString("role") == "owner"
@@ -128,14 +128,13 @@ private fun Account.push(change: Change) {
     }
     // Someone else's note has no trash here: deleting it ends the sharing with this person. That
     // cannot be taken back, so it waits for as long as the snackbar offers to undo it.
-    if (!mine && !n.isNull("trashedAt")) {
-        if (Instant.parse(n.getString("trashedAt")) > Instant.now().minusSeconds(UNDO_SECONDS))
-            return
-        request("DELETE", "$path/collaborators/$user")
-        db.ack(change, null)
+    val leaving = !mine && !n.isNull("trashedAt")
+    if (
+        leaving &&
+            Instant.parse(n.getString("trashedAt")) > Instant.now().minusSeconds(UNDO_SECONDS)
+    )
         return
-    }
-    if (n.optBoolean("purge")) {
+    if (n.optBoolean("purge") && !leaving) {
         if (remote != null) {
             if (remote.isNull("trashedAt")) {
                 // Either somebody has taken it out of the trash since, or the server has yet to
@@ -172,6 +171,25 @@ private fun Account.push(change: Change) {
         base = create
     }
     base = (base ?: remote ?: throw ApiFailure(409)).arrived(remote)
+    try {
+        send(base, n, remote)
+    } catch (e: ApiFailure) {
+        // Somebody can leave a note even if it takes nothing from them any more.
+        if (!leaving || e.isPassing) throw e
+    }
+    if (leaving) request("DELETE", "$path/collaborators/$user")
+    else if (n.isTrashedSince(base)) request("POST", "$path/trash")
+    db.ack(change, if (leaving) null else fetch(n.id) ?: throw ApiFailure(409))
+}
+
+private fun JSONObject.isTrashedSince(base: JSONObject) =
+    !isNull("trashedAt") && base.isNull("trashedAt")
+
+/** Sends all that is different in [to] and was not in [from], on top of what [remote] is by now. */
+private fun Account.send(from: JSONObject, to: JSONObject, remote: JSONObject?) {
+    var base = from
+    var n = to
+    val path = "/api/notes/${n.id}"
     // Whoever goes on with a note takes it out of the trash that somebody else put it in.
     val restored = !base.isNull("trashedAt") && n.isNull("trashedAt")
     if (remote?.isNull("trashedAt") == false && (restored || n.goesOnFrom(base)))
@@ -210,12 +228,9 @@ private fun Account.push(change: Change) {
     for (id in n.ids() - base.ids()) request("PUT", "$path/labels/$id")
     if (base.reminder().toString() != n.reminder().toString())
         syncReminder(path, base.reminder(), n.reminder())
-    if (!n.isNull("trashedAt") && base.isNull("trashedAt")) {
-        // In the trash the note takes nothing more.
+    // In the trash, or without the person who leaves it, the note takes nothing more from here.
+    if (n.isTrashedSince(base))
         for (added in db.uploads()) if (added.getString("note") == n.id) transfer(added)
-        request("POST", "$path/trash")
-    }
-    db.ack(change, fetch(n.id) ?: throw ApiFailure(409))
 }
 
 /**
@@ -490,7 +505,7 @@ private fun Account.pushLabels() {
             }
         }
     } catch (e: ApiFailure) {
-        if (e.status == 401 || e.status == 429 || e.status >= 500) throw e
+        if (e.isPassing) throw e
         // The server's word is final, but a label of the same name made elsewhere serves as well.
         val twin =
             if (change.kind == LabelChange.CREATE && e.status == 409)
@@ -508,7 +523,7 @@ private fun Account.dismiss(note: String) {
         request("POST", "/api/notes/$note/reminder/dismiss")
     } catch (e: ApiFailure) {
         // Without the reminder there is nothing left to dismiss.
-        if (e.status == 401 || e.status == 429 || e.status >= 500) throw e
+        if (e.isPassing) throw e
     }
 }
 

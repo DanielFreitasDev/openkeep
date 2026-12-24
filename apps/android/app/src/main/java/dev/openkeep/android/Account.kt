@@ -30,6 +30,10 @@ class ApiFailure(val status: Int, private val code: String = "") : IOException("
     /** Whether it is OpenKeep that does not know what was asked for, and not a proxy before it. */
     val isGone
         get() = status == 404 && code == "not_found"
+
+    /** Whether it has nothing to do with what was asked for, so that another try may go well. */
+    val isPassing
+        get() = status == 401 || status == 429 || status >= 500
 }
 
 fun origin(value: String): String {
