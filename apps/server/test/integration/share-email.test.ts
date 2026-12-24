@@ -211,6 +211,23 @@ describe('share notification email', () => {
     expect(mail.text).toContain('Bia (bia@example.test) shared a note with you.');
   });
 
+  it('comes from whoever shared the note, when that is not its owner', async () => {
+    const note = await createNote({ title: 'Passed on' });
+    await share(note.id, 'bia@example.test');
+    const before = sink.messages.length;
+    const passed = await t.app.inject({
+      method: 'POST',
+      url: `/api/notes/${note.id}/collaborators`,
+      headers: { cookie: bia },
+      payload: { email: 'carl@example.test' },
+    });
+    expect(passed.statusCode).toBe(201);
+    await until(() => sink.messages.length > before);
+    const mail = sink.messages.at(-1)!;
+    expect(mail.text).toContain('Bia (bia@example.test) shared a note with you.');
+    expect(mail.replyTo?.value[0]?.address).toBe('bia@example.test');
+  });
+
   it('escapes the note’s text in the html part', async () => {
     const note = await createNote({ title: '<img src=x onerror=alert(1)>', bodyHtml: '' });
     const before = sink.messages.length;

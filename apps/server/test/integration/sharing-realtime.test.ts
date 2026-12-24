@@ -330,7 +330,7 @@ describe('sharing & realtime', () => {
     collabWs.close();
   });
 
-  it('owner cannot leave; collaborator cannot remove others', async () => {
+  it('the owner cannot leave, nor be removed by a collaborator', async () => {
     const ownerSession = await t.app.inject({
       method: 'GET',
       url: '/api/auth/get-session',
@@ -345,7 +345,7 @@ describe('sharing & realtime', () => {
     expect(res.statusCode).toBe(400);
 
     // Re-invite the collaborator (they left in the previous test), then have
-    // them try to remove the owner — members can only remove themselves.
+    // them try to remove the owner.
     const reinvite = await t.app.inject({
       method: 'POST',
       url: `/api/notes/${noteId}/collaborators`,

@@ -56,18 +56,26 @@ async function sharingEnabledFor(db: Db, userId: string): Promise<boolean> {
   return row?.enabled ?? true;
 }
 
-/** Owner invites a registered user by email, as editor (default) or viewer. */
+/**
+ * Shares the note with a registered user, by email, as editor (default) or
+ * viewer. As on Keep, whoever edits a note can share it on ("they can modify
+ * and share the note without your permission", its help says), unless its owner
+ * has turned sharing off.
+ */
 export async function addCollaborator(
   db: Db,
-  ownerId: string,
+  actorId: string,
   noteId: string,
   email: string,
   role: InviteRole = 'collaborator',
 ): Promise<Collaborator> {
-  await assertNoteAccess(db, ownerId, noteId, 'owner');
+  const { note } = await assertNoteAccess(db, actorId, noteId, 'editor');
 
-  if (!(await sharingEnabledFor(db, ownerId))) {
+  if (!(await sharingEnabledFor(db, actorId))) {
     throw new AppError(403, 'sharing_disabled', 'Sharing is disabled in your settings');
+  }
+  if (note.ownerId !== actorId && !(await sharingEnabledFor(db, note.ownerId))) {
+    throw errors.forbidden('The owner of this note has turned sharing off');
   }
 
   const [target] = await db
@@ -83,8 +91,8 @@ export async function addCollaborator(
       'The person must have an account on this instance first.',
     );
   }
-  if (target.id === ownerId) {
-    throw errors.badRequest('You already own this note');
+  if (target.id === note.ownerId) {
+    throw errors.badRequest('This person already owns this note');
   }
   if (!(await sharingEnabledFor(db, target.id))) {
     throw new AppError(
@@ -240,8 +248,8 @@ export async function setCollaboratorRole(
 }
 
 /**
- * Remove: owner removes anyone (except themself via this route);
- * a collaborator may remove only themself (leave).
+ * Takes a person off the note. Who edits it can take anyone off but the owner,
+ * as on Keep; a viewer only themself (leave).
  */
 export async function removeCollaborator(
   db: Db,
@@ -249,14 +257,16 @@ export async function removeCollaborator(
   noteId: string,
   targetUserId: string,
 ): Promise<'removed' | 'left'> {
-  const { member } = await assertNoteAccess(db, actorId, noteId);
+  const { member, note } = await assertNoteAccess(db, actorId, noteId);
 
   const isSelf = actorId === targetUserId;
-  if (member.role !== 'owner' && !isSelf) {
-    throw errors.forbidden('Only the owner can remove other people');
+  if (member.role === 'viewer' && !isSelf) {
+    throw errors.forbidden('Viewers cannot remove other people');
   }
-  if (member.role === 'owner' && isSelf) {
-    throw errors.badRequest('The owner cannot leave their own note');
+  if (targetUserId === note.ownerId) {
+    throw isSelf
+      ? errors.badRequest('The owner cannot leave their own note')
+      : errors.forbidden('The owner cannot be removed from their note');
   }
 
   return db.transaction(async (tx) => {
@@ -270,8 +280,12 @@ export async function removeCollaborator(
           ne(noteMembers.role, 'owner'),
         ),
       )
-      .returning({ userId: noteMembers.userId });
+      .returning({ role: noteMembers.role });
     if (deleted.length === 0) throw errors.notFound();
+    // Invited again, they could edit, and that is the owner's to give.
+    if (deleted[0]?.role === 'viewer' && member.role !== 'owner' && !isSelf) {
+      throw errors.forbidden('Only the owner can remove someone who may only view');
+    }
     // note_labels cascade via the composite FK; the reminder is per-user data.
     await tx
       .delete(reminders)

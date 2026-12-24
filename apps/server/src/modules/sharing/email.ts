@@ -1,5 +1,5 @@
 import { escapeHtml } from '@openkeep/shared';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, or } from 'drizzle-orm';
 import type { Config } from '../../config.js';
 import type { Db } from '../../db/client.js';
 import { user } from '../../db/schema/auth.js';
@@ -31,6 +31,7 @@ import { fromAddress } from '../../lib/mailer.js';
 export interface ShareEmailJob {
   noteId: string;
   recipientId: string;
+  /** Who shared it: the owner, or someone who edits it. The name is the queued jobs'. */
   ownerId: string;
 }
 
@@ -171,7 +172,6 @@ export async function sendShareEmailJob(
       bodyText: notes.bodyText,
       type: notes.type,
       trashedAt: notes.trashedAt,
-      ownerId: notes.ownerId,
     })
     .from(notes)
     .innerJoin(
@@ -180,15 +180,21 @@ export async function sendShareEmailJob(
     )
     .where(eq(notes.id, job.noteId))
     .limit(1);
-  if (!row || row.trashedAt !== null || row.ownerId !== job.ownerId) return 'skipped';
+  if (!row || row.trashedAt !== null) return 'skipped';
 
-  // The owner's own protection hides the words from every surface; mail is one.
-  const [ownerMember] = await db
-    .select({ locked: noteMembers.locked })
+  const sharers = await db
+    .select({ userId: noteMembers.userId, locked: noteMembers.locked })
     .from(noteMembers)
-    .where(and(eq(noteMembers.noteId, job.noteId), eq(noteMembers.userId, job.ownerId)))
-    .limit(1);
-  const hidden = ownerMember?.locked ?? false;
+    .where(
+      and(
+        eq(noteMembers.noteId, job.noteId),
+        or(eq(noteMembers.userId, job.ownerId), eq(noteMembers.role, 'owner')),
+      ),
+    );
+  if (!sharers.some((m) => m.userId === job.ownerId)) return 'skipped';
+  // The protection of the owner, or of whoever shares, hides the words from
+  // every surface; mail is one.
+  const hidden = sharers.some((m) => m.locked);
 
   const person = (id: string) =>
     db

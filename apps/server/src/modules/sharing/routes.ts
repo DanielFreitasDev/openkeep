@@ -5,6 +5,7 @@ import {
   zId,
   zInviteRole,
   zPublicNote,
+  zShareEmail,
   zShareKeepSharees,
   zShareKeepShareesResult,
   zShareLink,
@@ -39,19 +40,22 @@ export function registerSharingRoutes(
 
   /**
    * Everyone already on the note hears of the newcomer, the newcomer gets the
-   * whole note, and — when the instance sends mail — an email (SHARE-04).
+   * whole note, and — when the instance sends mail — an email from whoever
+   * shared it (SHARE-04).
    */
   const announceCollaborator = async (
     clientId: string | string[] | undefined,
     noteId: string,
     collaborator: Collaborator,
-    ownerId: string,
+    sharerId: string,
   ) => {
     // Queued, never awaited past the enqueue: mail is retried by the job, and
     // a relay that is down must not turn a successful share into an error.
-    await enqueueShareEmail({ noteId, recipientId: collaborator.userId, ownerId }).catch((err) =>
-      app.log.warn({ err, noteId }, 'could not queue the share email'),
-    );
+    await enqueueShareEmail({
+      noteId,
+      recipientId: collaborator.userId,
+      ownerId: sharerId,
+    }).catch((err) => app.log.warn({ err, noteId }, 'could not queue the share email'));
     const origin = typeof clientId === 'string' ? clientId : undefined;
     const members = await memberIds(db, noteId);
     realtime.publishToUsers(
@@ -85,7 +89,7 @@ export function registerSharingRoutes(
         tags: ['sharing'],
         params: zNoteParams,
         body: z.object({
-          email: z.email().max(320),
+          email: zShareEmail,
           /** Omitted = the historical behaviour: full editing rights. */
           role: zInviteRole.default('collaborator'),
         }),

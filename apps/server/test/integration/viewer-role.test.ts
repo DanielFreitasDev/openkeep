@@ -297,6 +297,28 @@ describe('view-only collaborators', () => {
     expect(again.statusCode).toBe(403);
   });
 
+  it('only the owner takes a viewer off: invited again, they could edit', async () => {
+    const editor = await t.signUp('viewer-editor@example.com', 'Editor');
+    await t.app.inject({
+      method: 'POST',
+      url: `/api/notes/${noteId}/collaborators`,
+      headers: { cookie: ownerCookie },
+      payload: { email: 'viewer-editor@example.com' },
+    });
+    const byEditor = await t.app.inject({
+      method: 'DELETE',
+      url: `/api/notes/${noteId}/collaborators/${viewerId}`,
+      headers: { cookie: editor },
+    });
+    expect(byEditor.statusCode).toBe(403);
+    const seen = await t.app.inject({
+      method: 'GET',
+      url: `/api/notes/${noteId}`,
+      headers: { cookie: viewerCookie },
+    });
+    expect((seen.json() as FullNote).role).toBe('viewer');
+  });
+
   it('a viewer can still leave the note', async () => {
     const leave = await t.app.inject({
       method: 'DELETE',
@@ -536,73 +558,105 @@ describe('read-only and editor limits beyond the note body', () => {
     expect(res.statusCode).toBe(200);
   });
 
-  it('an editor cannot invite, re-role or remove anyone', async () => {
-    // Anyone who is not the owner: editor and viewer alike.
-    for (const [who, cookie] of [
-      ['editor', editor],
-      ['viewer', viewer],
-    ] as const) {
-      const invite = await t.app.inject({
+  /** Everyone on the note but its owner, as [id, role]. */
+  const others = async () => {
+    const res = await t.app.inject({
+      method: 'GET',
+      url: `/api/notes/${noteId}/collaborators`,
+      headers: { cookie: owner },
+    });
+    return (res.json() as { userId: string; role: string }[])
+      .filter((m) => m.role !== 'owner')
+      .map((m) => [m.userId, m.role])
+      .sort();
+  };
+
+  it('a viewer cannot invite, re-role or remove anyone', async () => {
+    const attempts = [
+      t.app.inject({
         method: 'POST',
         url: `/api/notes/${noteId}/collaborators`,
-        headers: { cookie },
+        headers: { cookie: viewer },
         payload: { email: thirdEmail, role: 'collaborator' },
-      });
-      expect({ who, status: invite.statusCode, code: invite.json().code }).toEqual({
-        who,
-        status: 403,
-        code: 'forbidden',
-      });
-    }
-
-    const other = { editor: viewerId, viewer: editorId };
-    for (const [who, cookie] of [
-      ['editor', editor],
-      ['viewer', viewer],
-    ] as const) {
-      const target = other[who];
-      const change = await t.app.inject({
+      }),
+      t.app.inject({
         method: 'PATCH',
-        url: `/api/notes/${noteId}/collaborators/${target}`,
-        headers: { cookie },
-        payload: { role: who === 'editor' ? 'collaborator' : 'viewer' },
-      });
-      expect({ who, status: change.statusCode, code: change.json().code }).toEqual({
-        who,
-        status: 403,
-        code: 'forbidden',
-      });
-      const remove = await t.app.inject({
+        url: `/api/notes/${noteId}/collaborators/${editorId}`,
+        headers: { cookie: viewer },
+        payload: { role: 'viewer' },
+      }),
+      t.app.inject({
         method: 'DELETE',
-        url: `/api/notes/${noteId}/collaborators/${target}`,
-        headers: { cookie },
-      });
-      expect({ who, status: remove.statusCode, code: remove.json().code }).toEqual({
-        who,
-        status: 403,
-        code: 'forbidden',
-      });
-    }
-
-    // The list is unchanged: the invitee never joined and nobody was dropped.
-    const members = (
-      await t.app.inject({
-        method: 'GET',
-        url: `/api/notes/${noteId}/collaborators`,
-        headers: { cookie: owner },
-      })
-    ).json() as { userId: string; role: string }[];
-    expect(
-      members
-        .filter((m) => m.role !== 'owner')
-        .map((m) => [m.userId, m.role])
-        .sort(),
-    ).toEqual(
+        url: `/api/notes/${noteId}/collaborators/${editorId}`,
+        headers: { cookie: viewer },
+      }),
+    ];
+    for (const res of await Promise.all(attempts)) expect(res.statusCode).toBe(403);
+    expect(await others()).toEqual(
       [
         [editorId, 'collaborator'],
         [viewerId, 'viewer'],
       ].sort(),
     );
+  });
+
+  // As on Keep: "they can modify and share the note without your permission".
+  it('an editor shares the note on and takes people off it, but not its owner', async () => {
+    const as = (cookie: string) => ({ headers: { cookie } });
+    const invite = await t.app.inject({
+      method: 'POST',
+      url: `/api/notes/${noteId}/collaborators`,
+      ...as(editor),
+      payload: { email: thirdEmail },
+    });
+    expect(invite.statusCode).toBe(201);
+    const third = invite.json().userId as string;
+    expect(await others()).toContainEqual([third, 'collaborator']);
+
+    // What each person may do stays the owner's to say.
+    const change = await t.app.inject({
+      method: 'PATCH',
+      url: `/api/notes/${noteId}/collaborators/${third}`,
+      ...as(editor),
+      payload: { role: 'viewer' },
+    });
+    expect(change.statusCode).toBe(403);
+
+    const mine = await t.app.inject({ method: 'GET', url: `/api/notes/${noteId}`, ...as(owner) });
+    const ownerId = (mine.json() as FullNote).collaborators.find((c) => c.role === 'owner')?.userId;
+    const unseat = await t.app.inject({
+      method: 'DELETE',
+      url: `/api/notes/${noteId}/collaborators/${ownerId}`,
+      ...as(editor),
+    });
+    expect(unseat.statusCode).toBe(403);
+
+    const remove = await t.app.inject({
+      method: 'DELETE',
+      url: `/api/notes/${noteId}/collaborators/${third}`,
+      ...as(editor),
+    });
+    expect(remove.statusCode).toBe(204);
+    expect(await others()).toHaveLength(2);
+
+    // The owner's switch holds for their notes, whoever does the sharing.
+    const sharing = (sharingEnabled: boolean) =>
+      t.app.inject({
+        method: 'PATCH',
+        url: '/api/settings',
+        ...as(owner),
+        payload: { sharingEnabled },
+      });
+    await sharing(false);
+    const refused = await t.app.inject({
+      method: 'POST',
+      url: `/api/notes/${noteId}/collaborators`,
+      ...as(editor),
+      payload: { email: thirdEmail },
+    });
+    expect(refused.statusCode).toBe(403);
+    expect(refused.json().code).toBe('forbidden');
+    await sharing(true);
   });
 
   it('an editor cannot delete the note forever, trash it or merge it', async () => {

@@ -22,8 +22,9 @@ type Queryable = Pick<Db, 'select'>;
  *   (pin, color, background, labels, reminder, board position): a viewer owns
  *   their own copy of that state by the definition of the model.
  * - `editor` — writes to the SHARED content: title, body, checklist items,
- *   attachments, note type, version restore.
- * - `owner` — the note's existence: trash, restore, delete, merge, sharing.
+ *   attachments, note type, version restore; and who else is on the note.
+ * - `owner` — the note's existence: trash, restore, delete, merge; its public
+ *   link and what each person on it may do.
  */
 export type AccessLevel = 'member' | 'editor' | 'owner';
 

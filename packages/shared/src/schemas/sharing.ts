@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LIMITS } from '../constants/limits.js';
 import { zAttachment } from './attachments.js';
 import { zInviteRole, zNoteColor } from './common.js';
 import { zNoteItem, zNoteType } from './notes.js';
@@ -39,6 +40,9 @@ export const zPublicNote = z.object({
 });
 export type PublicNote = z.infer<typeof zPublicNote>;
 
+/** An address a note can be shared with. */
+export const zShareEmail = z.email().max(320);
+
 /**
  * The owner re-shares an imported note with the people Keep had it shared with.
  * `emails` omitted = everyone still listed; naming some limits it to them. Each
@@ -46,7 +50,7 @@ export type PublicNote = z.infer<typeof zPublicNote>;
  * apply: a registered account, sharing switched on at both ends, the cap.
  */
 export const zShareKeepSharees = z.object({
-  emails: z.array(z.string().max(320)).min(1).max(20).optional(),
+  emails: z.array(z.string().max(320)).min(1).max(LIMITS.collaboratorsPerNoteMax).optional(),
   /** Keep's collaborators could always edit, so that is the default here too. */
   role: zInviteRole.default('collaborator'),
 });

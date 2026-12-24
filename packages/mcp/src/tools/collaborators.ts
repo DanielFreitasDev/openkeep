@@ -28,7 +28,7 @@ export const listCollaborators = defineTool({
 export const addCollaborator = defineTool({
   name: 'add_collaborator',
   description:
-    'Share a note with another registered user by email (owner only; both accounts must have sharing enabled). Collaborators can edit content but not delete the note; viewers can only read it.',
+    'Share a note with another registered user by email (for whoever can edit it; both accounts must have sharing enabled). Collaborators can edit content and share the note on, but not delete it; viewers can only read it.',
   inputSchema: z.object({
     note_id: zNoteId,
     email: z.email().max(320).describe('Email of an existing OpenKeep account'),
@@ -79,7 +79,7 @@ export const setCollaboratorRole = defineTool({
 export const removeCollaborator = defineTool({
   name: 'remove_collaborator',
   description:
-    'Remove a collaborator from a note (by email or user_id). The owner removes others; a collaborator can remove themselves to leave the note.',
+    'Remove a collaborator from a note (by email or user_id). Whoever can edit the note can remove its other editors, and only the owner a viewer; anyone but the owner can remove themselves, to leave the note.',
   inputSchema: z.object({
     note_id: zNoteId,
     email: z.email().optional().describe('Collaborator email (resolved via the member list)'),
