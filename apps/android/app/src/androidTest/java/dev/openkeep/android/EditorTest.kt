@@ -189,6 +189,17 @@ class EditorTest {
     private fun Draft.type(field: String, text: String, at: Long = 0, edit: Edit = Edit.Typed) =
         write(field, text, if (field == Caret.TITLE) text else text.plainBody(), edit, now = at)
 
+    /** How many steps there are to undo. */
+    private fun Draft.steps(): Int {
+        var steps = 0
+        while (canUndo) {
+            step(back = true)
+            steps++
+        }
+        repeat(steps) { step(back = false) }
+        return steps
+    }
+
     @Test
     fun checkboxesBecomeTextAndUndoBringsTheSameItemsBack() {
         val draft = Draft(newNote(true).put("bodyHtml", "<p>Header</p>"))
@@ -277,27 +288,18 @@ class EditorTest {
     @Test
     fun typingIsOneStepUntilItRestsOrTurnsToErasing() {
         val draft = draft()
-        fun steps(): Int {
-            var steps = 0
-            while (draft.canUndo) {
-                draft.step(back = true)
-                steps++
-            }
-            repeat(steps) { draft.step(back = false) }
-            return steps
-        }
         draft.type(Caret.BODY, "a")
         draft.type(Caret.BODY, "ab", at = 2000)
         draft.type(Caret.TITLE, "t", at = 3000)
-        assertEquals("what is written in the title is none", 1, steps())
+        assertEquals("what is written in the title is none", 1, draft.steps())
         draft.type(Caret.BODY, "abc", at = 5001)
-        assertEquals("after going back and forth", 2, steps())
+        assertEquals("after going back and forth", 2, draft.steps())
         draft.type(Caret.BODY, "ab", at = 5002, edit = Edit.Erased)
         draft.type(Caret.BODY, "a", at = 5003, edit = Edit.Erased)
-        assertEquals(3, steps())
+        assertEquals(3, draft.steps())
         draft.type(Caret.BODY, "a b c", at = 5004, edit = Edit.Step)
         draft.type(Caret.BODY, "a b cd", at = 5005)
-        assertEquals("nothing joins what was pasted", 5, steps())
+        assertEquals("nothing joins what was pasted", 5, draft.steps())
     }
 
     @Test
@@ -328,6 +330,19 @@ class EditorTest {
         draft.step(back = false)
         assertEquals("two", draft.current.getString("title"))
         assertEquals("<p>a</p>", draft.current.getString("bodyHtml"))
+    }
+
+    @Test
+    fun movingTheFirstItemUpIsAStepToUndo() {
+        val draft = draft("<p>A</p><p>B</p>")
+        draft.convert()
+        val (first, last) = draft.items().map { it.id }
+        val before = draft.steps()
+        draft.step(last, down = true)
+        assertEquals(before, draft.steps())
+        draft.step(first, down = false)
+        assertEquals(before + 1, draft.steps())
+        assertEquals(listOf(first, last), draft.items().map { it.id })
     }
 
     @Test

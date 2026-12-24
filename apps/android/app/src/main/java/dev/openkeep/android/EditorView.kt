@@ -376,7 +376,7 @@ internal class EditorView(
 
     /** Has the item with the caret change places with those around it. */
     fun move(down: Boolean): Boolean {
-        val item = item?.takeIf { it.steps(down) } ?: return false
+        val item = item?.takeIf { if (down) it.steps(down) else it.moves } ?: return false
         draft.step(item.id, down)
         return true
     }

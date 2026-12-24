@@ -163,12 +163,21 @@ internal class Draft(initial: JSONObject) {
         changed()
     }
 
-    /** Changes the note. Its content is a step to undo; the rest, such as a pin, is not. */
-    fun update(content: Boolean = true, before: Caret? = here(), block: JSONObject.() -> Unit) {
+    /**
+     * Changes the note. Its content is a step to undo; the rest, such as a pin, is not. If nothing
+     * changes there is only a step if there is [always] one.
+     */
+    fun update(
+        content: Boolean = true,
+        before: Caret? = here(),
+        always: Boolean = false,
+        block: JSONObject.() -> Unit,
+    ) {
         val next = current.copy().apply(block)
-        if (next.toString() == current.toString()) return
+        val same = next.toString() == current.toString()
+        if (same && !always) return
         if (content) remember(before)
-        become(next)
+        if (same) changed() else become(next)
         if (content) past.last().after = here()
     }
 
@@ -300,9 +309,10 @@ internal class Draft(initial: JSONObject) {
     private fun items(
         content: Boolean = true,
         before: Caret? = here(),
+        always: Boolean = false,
         change: Checklist.() -> Unit,
     ) =
-        update(content, before) {
+        update(content, before, always) {
             val list = Checklist(rows("items").mapTo(mutableListOf()) { it.copy() }, apart)
             list.change()
             put("items", JSONArray(list.items))
@@ -315,7 +325,8 @@ internal class Draft(initial: JSONObject) {
 
     fun move(id: String, next: String?) = items { move(id, next) }
 
-    fun step(id: String, down: Boolean) = items { step(id, down) }
+    /** As in the reference, moving the first item up is a step to undo although nothing moves. */
+    fun step(id: String, down: Boolean) = items(always = !down) { step(id, down) }
 
     fun indent(id: String, under: Boolean) = items { if (under) indent(id) else outdent(id) }
 

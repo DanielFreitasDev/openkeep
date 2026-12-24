@@ -51,7 +51,7 @@ internal class ItemRow(
     /** An item that is not checked itself but heads checked ones, which lists it a second time. */
     val faded = place == Place.Checked && !item.checked
 
-    private val moves = screen.editable && place != Place.Checked
+    val moves = screen.editable && place != Place.Checked
     val removes = screen.editable && !faded
 
     /** Whether it has a grip, which moves it up and down, under other items and out again. */
