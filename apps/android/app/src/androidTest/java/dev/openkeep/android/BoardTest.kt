@@ -160,6 +160,38 @@ class BoardTest {
     }
 
     @Test
+    fun aChosenCardLooksPressedOnceItHasAnotherReminderButNotAnotherTime() {
+        fun remind(day: Int?) {
+            val reminder = day?.let { obj("remindAt" to "2099-01-0${it}T09:00:00Z") }
+            notes =
+                notes.map {
+                    if (it.id != notes[0].id) it
+                    else it.cloneNote().put("reminder", reminder ?: JSONObject.NULL)
+                }
+        }
+        fun pressed(): Boolean {
+            shown.scenario.onActivity {}
+            var pressed = false
+            shown.scenario.onActivity { activity ->
+                val cards = (activity.window.decorView as ViewGroup).descendants
+                pressed = cards.filterIsInstance<BoardCard>().any { it.isPressed }
+            }
+            return pressed
+        }
+        card("Blue hour").longClick()
+        soon("it is chosen") { true.takeIf { notes[0].id in chosen && !pressed() } }
+        remind(day = 1)
+        soon("it looks pressed") { true.takeIf { pressed() } }
+        card("Blue hour").click()
+        soon("it is not chosen") { true.takeIf { chosen.isEmpty() && !pressed() } }
+        card("Blue hour").longClick()
+        soon("it is chosen") { true.takeIf { notes[0].id in chosen && !pressed() } }
+        remind(day = 2)
+        see(By.textContains("Jan 2"))
+        assertFalse(pressed())
+    }
+
+    @Test
     fun theDrawerLeadsToTheOtherScreens() {
         button(R.string.a11y_drawer_open).click()
         see(words(R.string.archive)).click()

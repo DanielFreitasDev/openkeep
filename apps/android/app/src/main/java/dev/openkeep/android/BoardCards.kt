@@ -120,6 +120,13 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
             context.resources.getDimensionPixelOffset(R.dimen.board_card_height)
     }
 
+    /** Whether [next] is the note shown so far with nothing new but the time of its reminder. */
+    fun isRetimed(next: JSONObject): Boolean {
+        if (note.id != next.id || (note.reminder() == null) != (next.reminder() == null))
+            return false
+        return LOOKS.all { note.opt(it)?.toString() == next.opt(it)?.toString() }
+    }
+
     fun bind(note: JSONObject, page: BoardPage) {
         this.note = note
         card.setCardBackgroundColor(noteTint(note, page.dark) ?: context.themeColor(colorSurface))
@@ -444,6 +451,20 @@ private fun CharSequence.marked(query: String): CharSequence {
     return SpannableString(this).apply { mark(words) }
 }
 
+/** What of a note its card shows, besides the reminder. */
+private val LOOKS =
+    listOf(
+        "title",
+        "bodyHtml",
+        "items",
+        "attachments",
+        "color",
+        "background",
+        "labelIds",
+        "collaborators",
+        "locked",
+    )
+
 /** The board's list: notes under their headings, after whatever notice the screen starts with. */
 internal class BoardAdapter(private val pane: BoardPane) :
     RecyclerView.Adapter<RecyclerView.ViewHolder>() {
@@ -486,10 +507,12 @@ internal class BoardAdapter(private val pane: BoardPane) :
         when (val row = rows[position]) {
             is BoardRow.Note -> {
                 holder as NoteHolder
+                val retimed = holder.card.isSelected && holder.isRetimed(row.note)
                 holder.bind(row.note, pane.page)
                 pane.settle(holder)
-                // A chosen card looks pressed once its note has changed, until it is touched.
-                holder.card.isPressed = holder.card.isSelected
+                // As in the reference, a chosen card looks pressed from when its note changes until
+                // it is touched. A new time for the reminder is no such change.
+                if (!retimed) holder.card.isPressed = holder.card.isSelected
             }
             is BoardRow.Heading -> {
                 view as TextView
