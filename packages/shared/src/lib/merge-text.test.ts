@@ -30,6 +30,8 @@ describe('mergeText', () => {
       text: 'one three',
       overlapped: false,
     });
+    // Whatever else each of them changed.
+    expect(mergeText('a b c', 'a B c d', 'z a B c').text).toBe('z a B c d');
   });
 
   it('merges word edits in separate paragraphs', () => {
@@ -48,6 +50,50 @@ describe('mergeText', () => {
 
   it('two insertions at the same point keep both, device first', () => {
     expect(mergeText('x', 'x S', 'x D').text).toBe('x D S');
+  });
+
+  it.each([
+    ['a line', '<p>zero one</p>', '<p>zero one two</p>'],
+    ['a new line', '<p>zero</p><p>one</p>', '<p>zero</p><p>one two</p>'],
+    ['another line', '<p>zero</p><p>one</p>', '<p>zero</p><p>one</p><p>two</p>'],
+    ['a list', '<p>zero</p><ul><li>one</li></ul>', '<p>zero</p><ul><li>one</li><li>two</li></ul>'],
+    ['bold', '<p>zero <strong>one</strong></p>', '<p>zero <strong>one two</strong></p>'],
+    ['a line left blank', '<p>zero</p><p></p>', '<p>zero</p><p>two</p>'],
+    ['in front, too', '<p>zero one</p>', '<p>big zero, not one</p><p>two</p>'],
+  ])('keeps once what one side typed and the other went on from: %s', (_, one, two) => {
+    const base = '<p>zero</p>';
+    expect(mergeText(base, two, one)).toEqual({ text: two, overlapped: false });
+    expect(mergeText(base, one, two)).toEqual({ text: two, overlapped: false });
+    // Written over words that the server has yet to get from another tab.
+    expect(mergeText(one, base, two).text).toBe(two);
+  });
+
+  it('keeps once a line that both have, wherever one of them went on', () => {
+    const base = '<p>one</p><p>two</p>';
+    const line = '<p>one</p><p>new</p><p>two</p>';
+    const more = '<p>big one</p><p>new</p><p>two</p>';
+    expect(mergeText(base, more, line)).toEqual({ text: more, overlapped: false });
+    expect(mergeText(base, line, more)).toEqual({ text: more, overlapped: false });
+  });
+
+  it('keeps once what goes on in one place, with something else rewritten', () => {
+    const [base, one, two] = ['new: zero', 'new: zero one', 'old: zero one two'];
+    expect(mergeText(base, two, one)).toEqual({ text: two, overlapped: false });
+    expect(mergeText(base, one, two)).toEqual({ text: two, overlapped: false });
+  });
+
+  it('goes word for word: a 1 is not part of a 10', () => {
+    expect(mergeText('room', 'room 10', 'room 1').text).toBe('room 1 10');
+    expect(mergeText('room', 'room 1', 'room 10').text).toBe('room 10 1');
+  });
+
+  it('lets go of what one side deleted, though the other still has it', () => {
+    expect(mergeText('one two three', 'one two three four', 'one three').text).toBe(
+      'one three four',
+    );
+    expect(mergeText('one two three', 'one three', 'one two three four').text).toBe(
+      'one three four',
+    );
   });
 
   it('with an empty base everything overlaps: device then server', () => {

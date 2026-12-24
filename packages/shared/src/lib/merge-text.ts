@@ -4,7 +4,8 @@
  * Measured on keep.google.com (2026-12-19, one note open in two tabs, one of
  * them offline): edits to different parts of the text both survive, and edits
  * to the same part keep both texts — the device that syncs later first, then
- * what the server already had — with no dialog. This reproduces that rule.
+ * what the server already had — with no dialog. This reproduces that rule, but
+ * for a text that has all of the other: it is kept alone.
  *
  * The text is cut into tokens (a whole tag, an entity, a word, a run of
  * whitespace, any other single character), so a merge never splits a tag in
@@ -171,6 +172,14 @@ function meets(a: { oStart: number; oEnd: number }, b: { oStart: number; oEnd: n
   return a.oStart <= b.oEnd && b.oStart <= a.oEnd;
 }
 
+/** Whether a text has all that another has, in the same order. */
+function holds(text: string, other: string): boolean {
+  const tokens = tokenizeForMerge(other);
+  let found = 0;
+  for (const token of tokenizeForMerge(text)) if (token === tokens[found]) found++;
+  return found === tokens.length;
+}
+
 export interface MergeResult {
   text: string;
   /** True when some stretch was changed on both sides and both texts were kept. */
@@ -180,12 +189,19 @@ export interface MergeResult {
 /**
  * Merge `device` (the write arriving now) into `server` (what is stored),
  * both made from `base`. Disjoint changes both apply; overlapping ones keep
- * the device's text followed by the server's.
+ * the device's text followed by the server's, or the longer one when it holds
+ * the other.
  */
 export function mergeText(base: string, server: string, device: string): MergeResult {
   if (server === device) return { text: server, overlapped: false };
   if (base === server) return { text: device, overlapped: false };
   if (base === device) return { text: server, overlapped: false };
+  // Neither took anything out of the base, and one has all of the other: it is
+  // the later of the two, as when a second tab goes on with the first one's.
+  if (holds(server, base) && holds(device, base)) {
+    if (holds(server, device)) return { text: server, overlapped: false };
+    if (holds(device, server)) return { text: device, overlapped: false };
+  }
 
   const o = tokenizeForMerge(base);
   const s = tokenizeForMerge(server);
@@ -228,8 +244,10 @@ export function mergeText(base: string, server: string, device: string): MergeRe
     const deviceText = device.slice(mapPosition(dh, oStart, 'start'), mapPosition(dh, oEnd, 'end'));
     if (sides.size === 1) {
       out += sides.has('server') ? serverText : deviceText;
-    } else if (serverText === deviceText) {
+    } else if (holds(serverText, deviceText)) {
       out += serverText;
+    } else if (holds(deviceText, serverText)) {
+      out += deviceText;
     } else {
       overlapped = true;
       out += deviceText + serverText;
