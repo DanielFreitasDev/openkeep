@@ -3,10 +3,15 @@ package dev.openkeep.android
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
+import android.view.View.MeasureSpec
 import android.view.ViewGroup
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.descendants
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -229,6 +234,40 @@ class BoardTest {
 
     private fun View.chips(): Sequence<Chip> =
         (this as? ViewGroup)?.descendants.orEmpty().filterIsInstance<Chip>().filter { it.isShown }
+
+    /** The system tells its insets when a frame has been measured but not yet laid out. */
+    @Test
+    fun whatTheInsetsMoveIsLaidOut() {
+        shown.scenario.onActivity { activity ->
+            val window = activity.window.decorView
+            val board = activity.findViewById<ViewGroup>(R.id.board)
+            fun measure() =
+                window.measure(
+                    MeasureSpec.makeMeasureSpec(window.width, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(window.height, MeasureSpec.EXACTLY),
+                )
+            board.requestLayout()
+            generateSequence(board.parent) { it.parent }
+                .filterIsInstance<View>()
+                .forEach(View::forceLayout)
+            measure()
+            val bars = Insets.of(0, 300, 0, 0)
+            ViewCompat.dispatchApplyWindowInsets(
+                window,
+                WindowInsetsCompat.Builder()
+                    .setInsets(WindowInsetsCompat.Type.systemBars(), bars)
+                    .build(),
+            )
+            measure()
+            window.layout(0, 0, window.width, window.height)
+            // Compose has a view of its own that nobody ever lays out.
+            val waiting =
+                board.descendants.filter {
+                    it.isShown && it.isLayoutRequested && it.parent.parent !is ComposeView
+                }
+            assertEquals(emptyList<View>(), waiting.toList())
+        }
+    }
 
     @Test
     fun theDrawerLeadsToTheOtherScreens() {

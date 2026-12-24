@@ -14,6 +14,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.WindowInsets
 import android.view.animation.AnimationUtils
 import android.widget.FrameLayout
 import android.widget.ListView
@@ -227,6 +228,16 @@ internal class BoardView(
         }
         panes.removeView(old)
     }
+
+    /**
+     * The system tells the insets of a frame between measuring and laying it out. This view still
+     * has its own layout to do then, so a view inside that asks for a new one gets no further than
+     * here. Without a word to Compose, which places this view, it would wait for ever.
+     */
+    override fun dispatchApplyWindowInsets(insets: WindowInsets): WindowInsets =
+        super.dispatchApplyWindowInsets(insets).also {
+            if (children.any(View::isLayoutRequested)) (parent as View).requestLayout()
+        }
 
     /** Brings "Edit labels" in or out. As in Keep it is under the drawer, which may be closing. */
     private fun showEditor(slides: Boolean) {
