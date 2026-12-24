@@ -277,6 +277,8 @@ private fun Workspace(
             account.sync { withContext(Dispatchers.Main.immediate) { reload() } }
             conflict = null
             status = 0
+            // What other accounts have to send may be waiting for a while yet.
+            if (offline) schedule(c, anew = true)
             offline = false
         } catch (e: CancellationException) {
             throw e

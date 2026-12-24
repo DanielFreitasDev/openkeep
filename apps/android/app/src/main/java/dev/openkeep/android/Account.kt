@@ -208,6 +208,10 @@ private constructor(
         NotesWidget.refresh(context)
     }
 
+    /** Whether somebody is still signed in with the session this one stands for. */
+    internal val isSignedIn
+        get() = synchronized(sessions) { stored(context, key)?.sessionId == sessionId }
+
     fun logout() {
         val wasActive =
             synchronized(sessions) {

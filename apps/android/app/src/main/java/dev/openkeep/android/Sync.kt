@@ -24,7 +24,8 @@ private const val UNDO_SECONDS = 10L
 /** Whether something has changed since the worker last began to send what has. */
 private val asked = AtomicBoolean()
 
-fun schedule(c: Context) {
+/** Has the notes synced in the background: [anew], also if a failed try has that pausing. */
+fun schedule(c: Context, anew: Boolean = false) {
     asked.set(true)
     val network = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
     val work = WorkManager.getInstance(c)
@@ -35,9 +36,11 @@ fun schedule(c: Context) {
     )
     work.enqueueUniqueWork(
         "changes",
-        ExistingWorkPolicy.KEEP,
+        if (anew) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
         OneTimeWorkRequestBuilder<SyncWorker>()
+            .setInputData(workDataOf(CHANGES to true))
             .setInitialDelay(3, TimeUnit.SECONDS)
+            .setBackoffCriteria(BackoffPolicy.LINEAR, 30, TimeUnit.SECONDS)
             .setConstraints(network)
             .build(),
     )
@@ -58,8 +61,11 @@ class SyncWorker(c: Context, params: WorkerParameters) : CoroutineWorker(c, para
         val result = attempt { account.sync() }
         val others = Account.saved(applicationContext).filter { it.key != account.key }
         // Whatever goes wrong with one account is no reason to hold back what the next one has.
-        val delivered = others.map { attempt { it.deliver() } }
-        return if (Result.retry() in delivered) Result.retry() else result
+        val results =
+            others.map {
+                attempt { if (inputData.getBoolean(CHANGES, false)) it.deliver() else it.follow() }
+            }
+        return if (Result.retry() in results) Result.retry() else result
     }
 
     private suspend fun attempt(work: suspend () -> Unit): Result =
@@ -72,6 +78,9 @@ class SyncWorker(c: Context, params: WorkerParameters) : CoroutineWorker(c, para
             Result.retry()
         }
 }
+
+/** What the work is called that only has to send what changed, not to look for news as well. */
+private const val CHANGES = "changes"
 
 private fun Account.fetch(id: String): JSONObject? =
     try {
@@ -482,13 +491,43 @@ private fun Account.sendChanges(): ApiFailure? {
     return failure
 }
 
-/** Sends what other apps shared with this account while another one is in use. */
-internal suspend fun Account.deliver() =
+/** Sends what changed in this account while another one is in use. */
+internal suspend fun Account.deliver() = behind { sendChanges() }
+
+/** Keeps the notes and the reminders of this account up to date while another one is in use. */
+private suspend fun Account.follow() = behind { exchange().failure }
+
+/** Has [work] done for this account unless it is in use by now, which has it synced anyway. */
+private suspend fun Account.behind(work: () -> ApiFailure?) =
     withContext(Dispatchers.IO) {
         syncLock.withLock {
-            if (Account.active(context) != key) sendChanges()?.let { throw it }
+            if (isSignedIn && Account.active(context) != key) work()?.let { throw it }
         }
     }
+
+/** What the server has now, and what was wrong with a change that it refused. */
+private class News(val attachments: List<JSONObject>, val failure: ApiFailure?)
+
+/** Sends what changed here and takes in the notes, the labels and the settings of the server. */
+private fun Account.exchange(): News {
+    // What is due here goes off before the server's word that it went off elsewhere arrives.
+    Alarms.check(context)
+    val failure = sendChanges()
+    val notes =
+        listOf("active", "archived", "trash", "templates")
+            .flatMap { JSONArray(request("GET", "/api/notes?view=$it")).entriesList() }
+            .distinctBy { it.id }
+    val labels = JSONArray(request("GET", "/api/labels")).entriesList()
+    db.refresh(notes, labels)
+    memory.edit { putBoolean("received", true) }
+    Alarms.check(context)
+    // A server that refuses these is no reason to hold the notes back.
+    try {
+        pushSettings()
+        pullSettings()
+    } catch (_: ApiFailure) {}
+    return News(notes.flatMap { it.rows("attachments") }, failure)
+}
 
 /**
  * Sends what changed here and takes in what the server has. [arrived] runs once the notes are on
@@ -498,27 +537,11 @@ suspend fun Account.sync(arrived: suspend () -> Unit = {}) =
     withContext(Dispatchers.IO) {
         syncLock.withLock {
             if (Account.active(context) != key) return@withLock
-            // What is due here goes off before the server's word that it went off elsewhere arrives.
-            Alarms.check(context)
-            val failure = sendChanges()
-            val notes =
-                listOf("active", "archived", "trash", "templates")
-                    .flatMap { JSONArray(request("GET", "/api/notes?view=$it")).entriesList() }
-                    .distinctBy { it.id }
-            val labels = JSONArray(request("GET", "/api/labels")).entriesList()
-            db.refresh(notes, labels)
-            Alarms.check(context)
-            // A server that refuses these is no reason to hold the notes back.
-            try {
-                pushSettings()
-                pullSettings()
-            } catch (_: ApiFailure) {}
+            val news = exchange()
             if (Account.active(context) == key) NotesWidget.refresh(context)
-            memory.edit { putBoolean("received", true) }
             arrived()
             var told = System.nanoTime()
-            val attachments = notes.flatMap { it.rows("attachments") }
-            for (entry in attachments.filterNot(::isCached)) {
+            for (entry in news.attachments.filterNot(::isCached)) {
                 val file = file(entry.id)
                 val temp = java.io.File(file.path + ".part")
                 send("GET", "/api/attachments/${entry.id}/file", null) { body ->
@@ -532,7 +555,7 @@ suspend fun Account.sync(arrived: suspend () -> Unit = {}) =
                     told = System.nanoTime()
                 }
             }
-            sweep((attachments + db.uploads()).mapTo(HashSet()) { it.id })
-            if (failure != null) throw failure
+            sweep((news.attachments + db.uploads()).mapTo(HashSet()) { it.id })
+            news.failure?.let { throw it }
         }
     }
