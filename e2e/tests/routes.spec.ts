@@ -190,7 +190,11 @@ test('the search screen and its filters live in #search, written as Keep writes 
   await expect(cardByTitle(page, 'Pizza night')).toBeVisible();
   // Cheese is food too; a tax form is not.
   await expect(cardByTitle(page, 'Tax forms')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '× Food' })).toBeVisible();
+  // The box alone says what is filtering, as on Keep.
+  await expect(page.getByRole('textbox', { name: 'Search', exact: true })).toHaveAttribute(
+    'placeholder',
+    'Search within "Food"',
+  );
 });
 
 test('the type and Things tiles write Keep’s fragment; text goes first', async ({
@@ -216,7 +220,7 @@ test('the type and Things tiles write Keep’s fragment; text goes first', async
   await expect.poll(() => address(page)).toBe('/#search/text%253Da%252Cb%2526list');
   await page.reload();
   await expect(page.getByRole('textbox', { name: 'Search' })).toHaveValue('a b');
-  await expect(page.getByRole('button', { name: '× Lists' })).toBeVisible();
+  await expect(box).toHaveAttribute('placeholder', 'Search within "Lists"');
 });
 
 test('a text note opens as #NOTE/<id>, a list as #LIST/<id>', async ({ context, page }) => {

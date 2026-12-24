@@ -144,7 +144,7 @@ test('search marks the matched words on the result cards', async ({ page }) => {
 });
 
 test('search operators filter the corpus and become removable chips', async ({ context, page }) => {
-  // The operators work for everyone; their help on the idle screen is an extra.
+  // The query language, its chips and its help are an extra: Keep takes words.
   await enableExtras(context);
   await page.reload();
   await page.getByRole('button', { name: 'Edit labels' }).click();
@@ -197,6 +197,102 @@ test('search operators filter the corpus and become removable chips', async ({ c
   await page.getByRole('button', { name: '× Label: work' }).click();
   await expect(box).toHaveValue('shared');
   await expect(cardByTitle(page, 'Alpha plain')).toBeVisible();
+});
+
+test('without the extras an operator is a word like any other, and a tile names itself in the box', async ({
+  page,
+}) => {
+  await composeNote(page, { title: 'How to search', body: 'type is:pinned in the box' });
+  await composeNote(page, { title: 'Pinned one', body: 'nothing else' });
+  await cardRootByTitle(page, 'Pinned one').hover();
+  await cardRootByTitle(page, 'Pinned one')
+    .getByRole('button', { name: 'Pin', exact: true })
+    .click();
+
+  const box = page.getByRole('textbox', { name: 'Search' });
+  await box.fill('is:pinned');
+  await expect(cardByTitle(page, 'How to search')).toBeVisible();
+  await expect(cardByTitle(page, 'Pinned one')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^×/ })).toHaveCount(0);
+
+  await box.press('Escape');
+  await cardRootByTitle(page, 'How to search').hover();
+  await cardRootByTitle(page, 'How to search')
+    .getByRole('button', { name: 'Background options' })
+    .click();
+  await page.getByRole('radio', { name: 'Mint' }).click();
+  await page.keyboard.press('Escape');
+  await box.click();
+  await page.getByRole('button', { name: 'Mint', exact: true }).click();
+  await expect(cardByTitle(page, 'How to search')).toBeVisible();
+  await expect(cardByTitle(page, 'Pinned one')).toHaveCount(0);
+  await expect(box).toHaveAttribute('placeholder', 'Search within "Mint"');
+  await expect(page.getByRole('button', { name: /^×/ })).toHaveCount(0);
+});
+
+test('renaming a label to a name that is taken merges the two', async ({ context, page }) => {
+  const make = async (name: string) =>
+    (await (await context.request.post('/api/labels', { data: { name } })).json()) as {
+      id: string;
+    };
+  const [trips, travel] = [await make('Trips'), await make('Travel')];
+  const seed = async (title: string, labels: { id: string }[]) => {
+    const res = await context.request.post('/api/notes', { data: { type: 'text', title } });
+    const note = (await res.json()) as { id: string };
+    for (const { id } of labels) await context.request.put(`/api/notes/${note.id}/labels/${id}`);
+  };
+  await seed('Lisbon', [trips]);
+  await seed('Porto', [trips, travel]);
+  await page.goto('/#label/Trips');
+  await page.reload();
+  await expect(cardByTitle(page, 'Lisbon')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Edit labels' }).click();
+  const dialog = page.getByRole('dialog');
+  const name = dialog.getByRole('textbox', { name: 'Enter label name' }).last();
+  await expect(name).toHaveValue('Trips');
+  await name.fill('travel');
+  await name.press('Enter');
+  const question = page.getByRole('alertdialog');
+  await expect(question).toContainText('Merge the "Trips" label with the "Travel" label?');
+  await question.getByRole('button', { name: 'Merge' }).click();
+  await expect(page.getByTestId('dialog-announcer')).toHaveText('Label Trips merged into Travel.');
+  await dialog.getByRole('button', { name: 'Done' }).click();
+
+  // The view was the merged label's: it goes on as the other one, with both notes.
+  await expect(page).toHaveURL(/\/#label\/Travel$/);
+  await expect(cardByTitle(page, 'Lisbon')).toBeVisible();
+  await expect(cardByTitle(page, 'Porto')).toBeVisible();
+  await expect(
+    cardRootByTitle(page, 'Porto').getByRole('button', { name: 'Travel', exact: true }),
+  ).toHaveCount(1);
+  await expect(page.getByRole('link', { name: 'Trips' })).toHaveCount(0);
+});
+
+test('the view of a label follows its name, and says so when the label is gone', async ({
+  context,
+  page,
+}) => {
+  const res = await context.request.post('/api/labels', { data: { name: 'Trips' } });
+  const { id } = (await res.json()) as { id: string };
+  await page.goto('/#label/Trips');
+  await page.reload();
+  await expect(page.getByText('No notes with this label yet')).toBeVisible();
+
+  // Renamed on another device.
+  await context.request.patch(`/api/labels/${id}`, { data: { name: 'Travel' } });
+  await expect(page).toHaveURL(/\/#label\/Travel$/);
+
+  // Deleted there.
+  await context.request.delete(`/api/labels/${id}`);
+  await expect(page).toHaveURL(/\/#home$/);
+  const snackbar = page.locator('[data-snackbars] output');
+  await expect(snackbar).toHaveText('Travel label does not exist');
+
+  // An address that never led to one.
+  await page.goto('/#label/Nowhere');
+  await expect(page).toHaveURL(/\/#home$/);
+  await expect(snackbar.first()).toHaveText('Nowhere label does not exist');
 });
 
 test('# in the note body lists the labels under the word, and picking one puts it on the note', async ({
@@ -418,15 +514,18 @@ test('the People tile filters to the notes shared with that person', async ({
     expect(invite.ok()).toBeTruthy();
 
     await page.goto('/search');
-    const tile = page.getByRole('button', { name: 'Pat Friend', exact: true });
+    // Keep's tile has the first name alone.
+    const tile = page.getByRole('button', { name: 'Pat', exact: true });
     await expect(tile).toBeVisible();
     await tile.click();
     await expect(page).toHaveURL(/#search\/collaborator%253D/);
     await expect(cardByTitle(page, 'Shared with Pat')).toBeVisible();
     await expect(cardByTitle(page, 'Only mine')).toHaveCount(0);
 
-    // The chip clears the filter.
-    await page.getByRole('button', { name: '× Pat Friend' }).click();
+    // The box says who it is, by the address, and its × clears the filter.
+    const box = page.getByRole('textbox', { name: 'Search', exact: true });
+    await expect(box).toHaveAttribute('placeholder', `Search within "${friendEmail}"`);
+    await page.getByRole('button', { name: 'Clear search' }).click();
     await expect(page).not.toHaveURL(/collaborator/);
   } finally {
     await friendContext.close();
