@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { zId } from './common.js';
 
 /**
  * The Google scopes OpenKeep asks for, each only when the feature that needs
@@ -40,7 +41,24 @@ export type GoogleIntegration = z.infer<typeof zGoogleIntegration>;
 export const zGoogleTasksSync = z.object({ enabled: z.boolean() });
 export type GoogleTasksSync = z.infer<typeof zGoogleTasksSync>;
 
-/** The Google Doc a note was copied into. */
+/** Copying more than the one note, and what to call a Doc that has no title to go by. */
+export const zCopyToGoogleDocs = z.object({
+  noteIds: z
+    .array(zId)
+    .max(49)
+    .optional()
+    .describe('Notes that follow the first one in the same Doc, in this order.'),
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .optional()
+    .describe('The name of a Doc made of several notes, or of one without a title.'),
+});
+export type CopyToGoogleDocs = z.infer<typeof zCopyToGoogleDocs>;
+
+/** The Google Doc notes were copied into. */
 export const zGoogleDocCopy = z.object({
   documentId: z.string(),
   url: z.url(),

@@ -12249,7 +12249,36 @@
         "tags": [
           "integrations"
         ],
-        "description": "Copy to Google Docs: creates a Google Doc from the note (pictures, title as a heading, body; labels stay behind) in the caller's Drive. 409 google_not_connected means the Drive grant is missing or was revoked; 502 google_unavailable, that Google could not do it now.",
+        "description": "Copy to Google Docs: creates a Google Doc from the note (pictures, title as a heading, body; labels stay behind) in the caller's Drive, with the notes named in the body after it. 409 google_not_connected means the Drive grant is missing or was revoked; 502 google_unavailable, that Google could not do it now.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "nullable": true,
+                "type": "object",
+                "properties": {
+                  "noteIds": {
+                    "description": "Notes that follow the first one in the same Doc, in this order.",
+                    "maxItems": 49,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "name": {
+                    "description": "The name of a Doc made of several notes, or of one without a title.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
         "parameters": [
           {
             "schema": {

@@ -23,8 +23,9 @@ import { DRIVE_UPLOAD_URL, googleFetch, googleUnavailable, toGoogleError } from 
  * "Copy to Google Docs", measured on keep.google.com: the Doc is named after
  * the note's title and holds the note's images first, an empty line, the
  * title as a bold heading (so it lands in the Doc's outline), then the body.
- * Labels stay behind. A checklist keeps its ticks as ☐/☑ with the done items
- * struck through, since a Doc has no checkbox an import can set.
+ * Several notes make one Doc, two empty lines apart. Labels stay behind. A
+ * checklist keeps its ticks as ☐/☑ with the done items struck through, since a
+ * Doc has no checkbox an import can set.
  *
  * The Doc is made by Drive itself: an HTML upload converted to a Google Doc
  * (`mimeType: application/vnd.google-apps.document`), which needs only the
@@ -36,7 +37,6 @@ import { DRIVE_UPLOAD_URL, googleFetch, googleUnavailable, toGoogleError } from 
 export interface DocImage {
   mime: string;
   data: Buffer;
-  /** Display size in CSS pixels, already fitted to the page. */
   width: number;
   height: number;
 }
@@ -47,8 +47,7 @@ export interface DocItem {
   indent: number;
 }
 
-export interface DocSource {
-  appUrl: string;
+export interface DocNote {
   title: string;
   bodyHtml: string;
   /** The checklist, or null for a text note. */
@@ -56,8 +55,9 @@ export interface DocSource {
   images: DocImage[];
 }
 
-/** A Doc page is 6.5in of text at 96dpi: wider pictures are shown at that width. */
-const PAGE_WIDTH_PX = 624;
+/** How wide Keep shows a note's only picture in the Doc, and each of several. */
+const PICTURE_WIDTH_PX = 600;
+const PICTURES_WIDTH_PX = 300;
 /** Stored pixels per picture: enough for print, small enough for Drive's import limit. */
 const MAX_IMAGE_PX = 1600;
 /** Pictures past this many bytes (before base64) stay behind, so the import stays well under Drive's. */
@@ -99,34 +99,38 @@ function checklistHtml(items: DocItem[]): string {
     .join('');
 }
 
-export function buildDocHtml(src: DocSource): string {
+function noteHtml(note: DocNote, appUrl: string): string {
   const parts: string[] = [];
-  for (const img of src.images) {
-    const uri = `data:${img.mime};base64,${img.data.toString('base64')}`;
-    parts.push(
-      `<p><img src="${escapeAttr(uri)}" width="${img.width}" height="${img.height}" alt=""></p>`,
-    );
+  if (note.images.length > 0) {
+    // One paragraph: two pictures of 300px side by side, as many rows as it takes.
+    const widest = note.images.length > 1 ? PICTURES_WIDTH_PX : PICTURE_WIDTH_PX;
+    const pictures = note.images.map(({ mime, data, width, height }) => {
+      const scale = Math.min(1, widest / width);
+      const uri = `data:${mime};base64,${data.toString('base64')}`;
+      return `<img src="${escapeAttr(uri)}" width="${Math.round(width * scale)}" height="${Math.round(height * scale)}" alt="">`;
+    });
+    parts.push(`<p>${pictures.join('')}</p><p><br></p>`);
   }
-  if (src.images.length > 0) parts.push('<p><br></p>');
-  const title = src.title.trim();
+  const title = note.title.trim();
   if (title !== '') parts.push(`<h1><b>${escapeHtml(title)}</b></h1>`);
   // A mixed note (DECISIONS #72) copies its text, then its checklist.
-  if (src.items === null || !isBlankBody(src.bodyHtml)) {
-    parts.push(bodyForDoc(src.bodyHtml, src.appUrl));
+  if (note.items === null || !isBlankBody(note.bodyHtml)) {
+    parts.push(bodyForDoc(note.bodyHtml, appUrl));
   }
-  if (src.items) parts.push(checklistHtml(src.items));
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title></head><body>${parts.join('')}</body></html>`;
+  if (note.items) parts.push(checklistHtml(note.items));
+  return parts.join('');
 }
 
-/** The Doc's name: the title, else the note's first line, else Google's own default. */
-export function docName(title: string, text: string): string {
-  const fromTitle = title.trim();
-  if (fromTitle !== '') return fromTitle.slice(0, 200);
-  const firstLine = text
-    .split('\n')
-    .map((l) => l.trim())
-    .find((l) => l !== '');
-  return firstLine ? firstLine.slice(0, 200) : 'Untitled document';
+export function buildDocHtml(name: string, notes: DocNote[], appUrl: string): string {
+  const body = notes.map((n) => noteHtml(n, appUrl)).join('<br><br>');
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(name)}</title></head><body>${body}</body></html>`;
+}
+
+/** The Doc's name: the title of its one note, or `fallback` when it has none or there are several. */
+export function docName(notes: { title: string }[], fallback = 'OpenKeep Document'): string {
+  const [only, ...others] = notes;
+  const title = others.length === 0 ? (only?.title.trim() ?? '') : '';
+  return (title || fallback).slice(0, 200);
 }
 
 /** Drive's multipart upload: JSON metadata, then the HTML it converts. */
@@ -158,8 +162,16 @@ async function readStored(storage: Storage, key: string): Promise<Buffer | null>
   return Buffer.concat(chunks);
 }
 
-/** The note's pictures and drawings, shrunk for the Doc; one that cannot be read is left out. */
-async function loadImages(db: Db, storage: Storage, noteId: string): Promise<DocImage[]> {
+/**
+ * A note's pictures and drawings, shrunk for the Doc; one that cannot be read
+ * is left out, and so are those past `room` bytes.
+ */
+async function loadImages(
+  db: Db,
+  storage: Storage,
+  noteId: string,
+  room: number,
+): Promise<DocImage[]> {
   const rows = await db
     .select({ storageKey: attachments.storageKey })
     .from(attachments)
@@ -182,14 +194,13 @@ async function loadImages(db: Db, storage: Storage, noteId: string): Promise<Doc
       const { data, info } = await (hasAlpha
         ? pipeline.png().toBuffer({ resolveWithObject: true })
         : pipeline.jpeg({ quality: 85 }).toBuffer({ resolveWithObject: true }));
-      if (total + data.length > MAX_IMAGE_BYTES_TOTAL) break;
+      if (total + data.length > room) break;
       total += data.length;
-      const scale = Math.min(1, PAGE_WIDTH_PX / info.width);
       out.push({
         mime: hasAlpha ? 'image/png' : 'image/jpeg',
         data,
-        width: Math.round(info.width * scale),
-        height: Math.round(info.height * scale),
+        width: info.width,
+        height: info.height,
       });
     } catch {
       // Not a picture sharp can read: the Doc goes without it.
@@ -200,32 +211,37 @@ async function loadImages(db: Db, storage: Storage, noteId: string): Promise<Doc
 
 const DRIVE_FILE_ID_RE = /^[A-Za-z0-9_-]{10,200}$/;
 
-export async function copyNoteToGoogleDocs(
+export async function copyNotesToGoogleDocs(
   deps: GoogleDeps & { storage: Storage },
   userId: string,
-  noteId: string,
+  noteIds: string[],
+  fallbackName?: string,
 ): Promise<GoogleDocCopy> {
   const { db, config, storage } = deps;
   // Reading is enough: a viewer may copy what they can see. A protected note
-  // answers 423 here unless this session unlocked it.
-  const { note } = await assertNoteAccess(db, userId, noteId);
-  const items =
-    note.type === 'list'
-      ? await db
-          .select({ text: noteItems.text, checked: noteItems.checked, indent: noteItems.indent })
-          .from(noteItems)
-          .where(eq(noteItems.noteId, noteId))
-          .orderBy(asc(noteItems.position), asc(noteItems.id))
-      : null;
-  const images = await loadImages(db, storage, noteId);
-  const html = buildDocHtml({
-    appUrl: config.APP_URL,
-    title: note.title,
-    bodyHtml: note.bodyHtml,
-    items,
-    images,
-  });
-  const name = docName(note.title, items ? items.map((i) => i.text).join('\n') : note.bodyText);
+  // answers 423 here unless this session unlocked it. One that may not be read
+  // stops the lot, before any picture is.
+  const readable = [];
+  for (const id of new Set(noteIds)) {
+    readable.push((await assertNoteAccess(db, userId, id)).note);
+  }
+  const notes: DocNote[] = [];
+  let room = MAX_IMAGE_BYTES_TOTAL;
+  for (const { id, type, title, bodyHtml } of readable) {
+    const items =
+      type === 'list'
+        ? await db
+            .select({ text: noteItems.text, checked: noteItems.checked, indent: noteItems.indent })
+            .from(noteItems)
+            .where(eq(noteItems.noteId, id))
+            .orderBy(asc(noteItems.position), asc(noteItems.id))
+        : null;
+    const images = await loadImages(db, storage, id, room);
+    for (const { data } of images) room -= data.length;
+    notes.push({ title, bodyHtml, items, images });
+  }
+  const name = docName(notes, fallbackName);
+  const html = buildDocHtml(name, notes, config.APP_URL);
   const upload = multipartBody({ name, mimeType: 'application/vnd.google-apps.document' }, html);
 
   const res = await withGoogleToken(deps, userId, 'docs', (token) =>

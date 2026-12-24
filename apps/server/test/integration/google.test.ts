@@ -186,7 +186,8 @@ describe('Google integrations', () => {
     return { authorizeUrl, location: done.headers.location as string };
   };
 
-  const copy = (as: string, noteId: string) => req('POST', `/api/notes/${noteId}/google-docs`, as);
+  const copy = (as: string, noteId: string, body?: { noteIds?: string[]; name?: string }) =>
+    req('POST', `/api/notes/${noteId}/google-docs`, as, body);
 
   describe('connecting', () => {
     it('starts disconnected', async () => {
@@ -307,8 +308,8 @@ describe('Google integrations', () => {
       expect(img).toBeLessThan(blank);
       expect(blank).toBeLessThan(heading);
       expect(heading).toBeLessThan(text);
-      // Fitted to the page width, aspect kept.
-      expect(doc.html).toContain('width="624" height="312"');
+      // As wide as Keep shows a note's only picture, aspect kept.
+      expect(doc.html).toContain('width="600" height="300"');
       // A link to another note leads back to OpenKeep.
       expect(doc.html).toContain(`href="${APP}/?note=0190a5f0-0000-7000-8000-000000000001"`);
     });
@@ -329,6 +330,24 @@ describe('Google integrations', () => {
       expect(html).toContain('<p>☑ <s>Eggs</s></p>');
       expect(html).toContain('<p style="margin-left:36pt">☐ Free range</p>');
       expect(html).not.toContain('<img');
+    });
+
+    it('makes one Doc of several notes, in the order given, under the name given', async () => {
+      const trip = await createNote(alice, { title: 'Trip', bodyHtml: '<p>pack</p>' });
+      const food = await createNote(alice, { title: 'Food', bodyHtml: '<p>eat</p>' });
+      const name = 'Documento do OpenKeep';
+      const res = await copy(alice, food.id, { noteIds: [trip.id], name });
+      expect(res.statusCode, res.body).toBe(200);
+      expect(fake.docs).toHaveLength(1);
+      expect(fake.docs[0]).toMatchObject({ name });
+      expect(fake.docs[0]!.html).toContain(
+        '<h1><b>Food</b></h1><p>eat</p><br><br><h1><b>Trip</b></h1><p>pack</p>',
+      );
+
+      // One that is not theirs stops the lot.
+      const bobNote = await createNote(bob, { title: 'Bob' });
+      expect((await copy(alice, trip.id, { noteIds: [bobNote.id] })).statusCode).toBe(404);
+      expect(fake.docs).toHaveLength(1);
     });
 
     it('refreshes an expired access token on the way', async () => {

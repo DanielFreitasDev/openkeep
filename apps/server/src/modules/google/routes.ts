@@ -1,4 +1,10 @@
-import { zGoogleDocCopy, zGoogleIntegration, zGoogleTasksSync, zId } from '@openkeep/shared';
+import {
+  zCopyToGoogleDocs,
+  zGoogleDocCopy,
+  zGoogleIntegration,
+  zGoogleTasksSync,
+  zId,
+} from '@openkeep/shared';
 import { z } from 'zod';
 import type { App } from '../../app.js';
 import type { Config } from '../../config.js';
@@ -6,7 +12,7 @@ import type { Db } from '../../db/client.js';
 import type { Storage } from '../../lib/storage.js';
 import { rejectPatAuth } from '../../plugins/auth.js';
 import { disconnectGoogle, getGoogleIntegration, setGoogleTasksSync } from './connection.js';
-import { copyNoteToGoogleDocs } from './docs.js';
+import { copyNotesToGoogleDocs } from './docs.js';
 import type { EnqueueGoogleTasksSync } from './tasks.js';
 import { reminderNoteIds } from './tasks.js';
 
@@ -90,11 +96,21 @@ export function registerGoogleRoutes(
       schema: {
         tags: ['integrations'],
         description:
-          "Copy to Google Docs: creates a Google Doc from the note (pictures, title as a heading, body; labels stay behind) in the caller's Drive. 409 google_not_connected means the Drive grant is missing or was revoked; 502 google_unavailable, that Google could not do it now.",
+          "Copy to Google Docs: creates a Google Doc from the note (pictures, title as a heading, body; labels stay behind) in the caller's Drive, with the notes named in the body after it. 409 google_not_connected means the Drive grant is missing or was revoked; 502 google_unavailable, that Google could not do it now.",
         params: z.object({ id: zId }),
+        // `nullish`: the note alone needs no body.
+        body: zCopyToGoogleDocs.nullish(),
         response: { 200: zGoogleDocCopy },
       },
     },
-    async (req) => copyNoteToGoogleDocs({ ...deps, storage }, req.user.id, req.params.id),
+    async (req) => {
+      const { noteIds = [], name } = req.body ?? {};
+      return copyNotesToGoogleDocs(
+        { ...deps, storage },
+        req.user.id,
+        [req.params.id, ...noteIds],
+        name,
+      );
+    },
   );
 }

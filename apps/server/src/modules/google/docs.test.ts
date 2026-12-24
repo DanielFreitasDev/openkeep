@@ -1,36 +1,51 @@
 import { describe, expect, it } from 'vitest';
-import { buildDocHtml, docName, multipartBody } from './docs.js';
+import { buildDocHtml, type DocNote, docName, multipartBody } from './docs.js';
 
-const base = {
-  appUrl: 'https://keep.example.com',
-  title: '',
-  bodyHtml: '',
-  items: null,
-  images: [],
-};
+const base: DocNote = { title: '', bodyHtml: '', items: null, images: [] };
+const htmlOf = (...notes: Partial<DocNote>[]) =>
+  buildDocHtml(
+    'Doc',
+    notes.map((n) => ({ ...base, ...n })),
+    'https://keep.example.com',
+  );
+const picture = (width: number, height: number) => ({
+  mime: 'image/png',
+  data: Buffer.from('png'),
+  width,
+  height,
+});
 
 describe('buildDocHtml', () => {
   it('puts the pictures first, then an empty line, the bold title heading and the body', () => {
-    const html = buildDocHtml({
-      ...base,
+    const html = htmlOf({
       title: 'Plan',
       bodyHtml: '<p>one</p><p>two</p>',
-      images: [{ mime: 'image/png', data: Buffer.from('png'), width: 300, height: 200 }],
+      images: [picture(300, 200)],
     });
     expect(html).toContain(
       '<body><p><img src="data:image/png;base64,cG5n" width="300" height="200" alt=""></p><p><br></p><h1><b>Plan</b></h1><p>one</p><p>two</p></body>',
     );
-    expect(html).toContain('<title>Plan</title>');
+    expect(html).toContain('<title>Doc</title>');
+  });
+
+  it('shows a picture on its own up to 600px wide, and several up to 300, side by side', () => {
+    expect(htmlOf({ images: [picture(1600, 800)] })).toContain('width="600" height="300"');
+    const several = htmlOf({ images: [picture(1600, 800), picture(200, 100)] });
+    expect(several).toMatch(/<p><img [^>]*width="300" height="150"[^>]*><img [^>]*width="200"/);
+  });
+
+  it('sets several notes two empty lines apart', () => {
+    const html = htmlOf({ title: 'One', bodyHtml: '<p>1</p>' }, { bodyHtml: '<p>2</p>' });
+    expect(html).toContain('<body><h1><b>One</b></h1><p>1</p><br><br><p>2</p></body>');
   });
 
   it('has no heading or empty line when there is no title or picture', () => {
-    const html = buildDocHtml({ ...base, bodyHtml: '<p>only text</p>' });
+    const html = htmlOf({ bodyHtml: '<p>only text</p>' });
     expect(html).toContain('<body><p>only text</p></body>');
   });
 
   it('escapes the title and drops anything outside the note vocabulary', () => {
-    const html = buildDocHtml({
-      ...base,
+    const html = htmlOf({
       title: '<script>x</script>',
       bodyHtml:
         '<p onclick="x()">hi<script>alert(1)</script><img src="https://evil.example/x.png"></p>',
@@ -42,8 +57,7 @@ describe('buildDocHtml', () => {
   });
 
   it('turns note links into links back to the instance and keeps web links', () => {
-    const html = buildDocHtml({
-      ...base,
+    const html = htmlOf({
       bodyHtml:
         '<p><a href="?note=0190a5f0-0000-7000-8000-000000000001">n</a> <a href="https://example.com/a" target="_blank">w</a> <a href="javascript:alert(1)">j</a></p>',
     });
@@ -55,8 +69,7 @@ describe('buildDocHtml', () => {
   });
 
   it('writes a checklist as ticked and unticked lines, indented as in the note', () => {
-    const html = buildDocHtml({
-      ...base,
+    const html = htmlOf({
       title: 'List',
       // A blank leftover body (an old editor bug wrote these over lists) is not text.
       bodyHtml: '<p></p>',
@@ -71,8 +84,7 @@ describe('buildDocHtml', () => {
   });
 
   it('writes a mixed note’s text, then its checklist (DECISIONS #72)', () => {
-    const html = buildDocHtml({
-      ...base,
+    const html = htmlOf({
       title: 'Trip',
       bodyHtml: '<p>Pack light</p>',
       items: [{ text: 'socks', checked: false, indent: 0 }],
@@ -82,11 +94,12 @@ describe('buildDocHtml', () => {
 });
 
 describe('docName', () => {
-  it('uses the title, else the first line, else Google’s own default', () => {
-    expect(docName('  Trip  ', 'body')).toBe('Trip');
-    expect(docName('', '\n  first line \nsecond')).toBe('first line');
-    expect(docName('', '   ')).toBe('Untitled document');
-    expect(docName('x'.repeat(300), '')).toHaveLength(200);
+  it('is the title of its one note, or the name it was given', () => {
+    expect(docName([{ title: '  Trip  ' }], 'Notes')).toBe('Trip');
+    expect(docName([{ title: '' }], 'Notes')).toBe('Notes');
+    expect(docName([{ title: 'Trip' }, { title: 'Food' }], 'Notes')).toBe('Notes');
+    expect(docName([{ title: ' ' }])).toBe('OpenKeep Document');
+    expect(docName([{ title: 'x'.repeat(300) }])).toHaveLength(200);
   });
 });
 
