@@ -35,7 +35,7 @@ Body:   https://example.com/lighthouses            ← a link
         ┃ The Fresnel lens bends light into …       ← the selection (optional)
 ```
 
-Limits follow the API: titles up to 999 characters, bodies up to 19,999 characters of text. A longer selection is cut with “…” and the popup says so. Text is always escaped, so a page cannot inject markup into a note.
+Limits follow the API: titles up to 999 characters, bodies up to 20,000 characters of text. A longer selection is cut with “…” and the popup says so. Text is always escaped, so a page cannot inject markup into a note.
 
 ### Saving an image
 

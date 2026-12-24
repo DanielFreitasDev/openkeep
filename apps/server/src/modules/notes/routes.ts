@@ -256,9 +256,7 @@ export function registerNotesRoutes(
       },
     },
     async (req) => {
-      const note = await svc.convertNote(db, req.user.id, req.params.id, req.body.to, {
-        keepText: req.body.keepText,
-      });
+      const note = await svc.convertNote(db, req.user.id, req.params.id, req.body);
       realtime.publishToUsers(
         await contentAudience(db, req.params.id),
         { type: 'note.converted', payload: { note } },

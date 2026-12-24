@@ -38,6 +38,9 @@ function apiErrorMessage(err: OpenKeepApiError): string {
     }
     case 'label_limit_reached':
     case 'item_limit_reached':
+    case 'convert_too_many_lines':
+    case 'convert_line_too_long':
+    case 'convert_list_too_long':
     case 'attachment_limit_reached':
     case 'collaborator_limit_reached':
     case 'token_limit_reached':

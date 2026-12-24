@@ -241,6 +241,7 @@ export const zConvertNote = z.object({
     })
     .optional(),
 });
+export type ConvertNote = z.infer<typeof zConvertNote>;
 
 /**
  * Merge: the FIRST id is the survivor (it keeps its id and per-user state);

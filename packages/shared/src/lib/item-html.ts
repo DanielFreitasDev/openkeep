@@ -370,10 +370,7 @@ function dropPrefix(runs: readonly ItemRun[], n: number): ItemRun[] {
  * bullet is an indented item, a `[x]` box a ticked one — whether the list is
  * real html or markers typed as text.
  */
-export function bodyHtmlToItems(
-  html: string,
-  maxText = Number.POSITIVE_INFINITY,
-): (ConvertibleItem & { html: string })[] {
+export function bodyHtmlToItems(html: string): (ConvertibleItem & { html: string })[] {
   const out: (ConvertibleItem & { html: string })[] = [];
   const depth: Record<ItemMark, number> = { b: 0, i: 0, u: 0 };
   let listDepth = 0;
@@ -406,7 +403,6 @@ export function bodyHtmlToItems(
       line = dropPrefix(line, box[0].length);
       text = itemRunsText(line);
     }
-    if (text.length > maxText) line = cutRuns(line, maxText)[0];
     const rich: RichItem = { block: listDepth > 0 || pre > 0 ? 'p' : block, runs: line };
     out.push({ ...itemFields(rich), checked, indent });
   };

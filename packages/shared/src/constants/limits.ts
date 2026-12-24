@@ -2,8 +2,8 @@
 export const LIMITS = {
   /** Keep rejects titles beyond ~999 chars. */
   noteTitleMax: 999,
-  /** Keep's documented body ceiling: 19,999 characters (plain text). */
-  noteBodyTextMax: 19_999,
+  /** Plain text. Keep's help says 19,999; its editor takes 20,000 (2026-12-22). */
+  noteBodyTextMax: 20_000,
   /** Backstop for the sanitized HTML representation of the body. */
   noteBodyHtmlMax: 100_000,
   /** Checklist item text cap. */

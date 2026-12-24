@@ -356,6 +356,16 @@ describe('merging notes', () => {
     expect((ok.json() as FullNote).items).toHaveLength(LIMITS.itemsPerNoteMax);
   });
 
+  it('refuses to cut a line to an item’s length, and moves nothing', async () => {
+    const survivor = await create({ type: 'list', items: [{ text: 'first' }] });
+    const source = await create({ bodyHtml: `<p>${'a'.repeat(LIMITS.itemTextMax + 1)}</p>` });
+    const res = await merge([survivor.id, source.id]);
+    expect(res.statusCode).toBe(409);
+    expect(res.json().code).toBe('convert_line_too_long');
+    expect((await get(source.id)).trashedAt).toBeNull();
+    expect((await get(survivor.id)).items).toHaveLength(1);
+  });
+
   it('refuses a merged text note past the body limit, and moves nothing', async () => {
     const half = Math.ceil(LIMITS.noteBodyTextMax / 2) + 100;
     const survivor = await create({ title: 'Long one', bodyHtml: `<p>${'a'.repeat(half)}</p>` });

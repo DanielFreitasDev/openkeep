@@ -21,7 +21,6 @@ import {
   itemFields,
   itemsToBodyHtml,
   joinItems,
-  LIMITS,
   richItemOf,
   splitItem,
 } from '@openkeep/shared';
@@ -783,7 +782,7 @@ export function Composer({
   const toggleCheckboxes = () => {
     const before = liveSnapshot();
     if (mode === 'text') {
-      const items = bodyHtmlToItems(editor?.getHTML() ?? '', LIMITS.itemTextMax);
+      const items = bodyHtmlToItems(editor?.getHTML() ?? '');
       const rows = (items.length > 0 ? items : [EMPTY_ROW]).map((item) => ({
         key: crypto.randomUUID(),
         text: item.text,

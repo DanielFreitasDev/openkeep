@@ -194,11 +194,6 @@ describe('list ⇄ text conversions', () => {
     ]);
   });
 
-  it('caps item text without leaving a half-built html', () => {
-    const [item] = bodyHtmlToItems('<p><strong>abcdef</strong></p>', 3);
-    expect(item).toMatchObject({ text: 'abc', html: '<p><strong>abc</strong></p>' });
-  });
-
   it('itemFields derives both forms', () => {
     expect(itemFields({ block: 'h2', runs: [{ text: 'x', u: true }] })).toEqual({
       text: 'x',

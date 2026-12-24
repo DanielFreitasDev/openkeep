@@ -15,7 +15,7 @@
 
 /** Mirrors `LIMITS` in @openkeep/shared; a unit test keeps them in step. */
 export const NOTE_TITLE_MAX = 999;
-export const NOTE_BODY_TEXT_MAX = 19_999;
+export const NOTE_BODY_TEXT_MAX = 20_000;
 export const NOTE_BODY_HTML_MAX = 100_000;
 
 export interface ClipInput {
@@ -127,7 +127,7 @@ export function buildNote(input: ClipInput): BuiltNote {
   const imageUrl = isWebUrl(rawImage) && rawImage.length <= IMAGE_URL_MAX ? rawImage : '';
   let truncated = false;
 
-  // The plain-text budget (Keep's 19,999 characters) covers the link, the
+  // The plain-text budget (20,000 characters) covers the link, the
   // comment and the quote together; the comment wins over the quote.
   const room = NOTE_BODY_TEXT_MAX - url.length - imageUrl.length - 8;
   if (comment.length > room) {

@@ -1,4 +1,4 @@
-import type { FullNote } from '@openkeep/shared';
+import { type FullNote, LIMITS, newId } from '@openkeep/shared';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { noteMembers, notes, noteVersions } from '../../src/db/schema/notes.js';
@@ -371,6 +371,135 @@ describe('notes core', () => {
 
       const again = await convert(n.id, 'list');
       expect(again.items.map((i) => i.text)).toEqual(['bread', 'eggs', 'milk']);
+    });
+
+    it('gives the items the ids the device chose, so what is typed meanwhile finds them', async () => {
+      const n = await create({ bodyHtml: '<p>milk</p><p>bread</p>' });
+      const lines = ['milk', 'bread'].map((text) => ({ id: newId(), text }));
+      const send = (id: string) =>
+        t.app.inject({
+          method: 'POST',
+          url: `/api/notes/${id}/convert`,
+          headers: { cookie },
+          payload: { to: 'list', lines },
+        });
+      const items = async (id: string) =>
+        ((await send(id)).json() as FullNote).items.map(({ id, text }) => ({ id, text }));
+      expect(await items(n.id)).toEqual(lines);
+      // Sent again after a lost answer: the note is a list already.
+      expect(await items(n.id)).toEqual(lines);
+
+      // An id another note has is refused, and nothing moves.
+      const other = await create({ bodyHtml: '<p>eggs</p>' });
+      const taken = await t.app.inject({
+        method: 'POST',
+        url: `/api/notes/${other.id}/convert`,
+        headers: { cookie },
+        payload: { to: 'list', lines: [{ ...lines[0], text: 'eggs' }] },
+      });
+      expect(taken.statusCode).toBe(409);
+      const kept = await t.app.inject({
+        method: 'GET',
+        url: `/api/notes/${other.id}`,
+        headers: { cookie },
+      });
+      expect(kept.json()).toMatchObject({ type: 'text', bodyHtml: '<p>eggs</p>' });
+    });
+
+    it('finds the items by what they say when the text has changed meanwhile', async () => {
+      const n = await create({ bodyHtml: '<p>jam</p><p>milk</p><p>bread</p>' });
+      const lines = ['milk', 'bread'].map((text) => ({ id: newId(), text }));
+      const res = await t.app.inject({
+        method: 'POST',
+        url: `/api/notes/${n.id}/convert`,
+        headers: { cookie },
+        payload: { to: 'list', lines },
+      });
+      const { items } = res.json() as FullNote;
+      expect(items.map((i) => i.text)).toEqual(['jam', 'milk', 'bread']);
+      expect(items.slice(1).map(({ id, text }) => ({ id, text }))).toEqual(lines);
+    });
+
+    it('puts back what the note held before, ticks and sub-items included', async () => {
+      const n = await create({
+        type: 'list',
+        bodyHtml: '<p>For the week</p>',
+        items: [
+          { text: 'milk', checked: false, indent: 0 },
+          { text: 'skimmed', html: '<p><em>skimmed</em></p>', checked: true, indent: 1 },
+          { text: '', checked: false, indent: 0 },
+        ],
+      });
+      const convert = async (payload: Record<string, unknown>) =>
+        (
+          await t.app.inject({
+            method: 'POST',
+            url: `/api/notes/${n.id}/convert`,
+            headers: { cookie },
+            payload,
+          })
+        ).json() as FullNote;
+      const read = (note: FullNote) => ({
+        type: note.type,
+        bodyHtml: note.bodyHtml,
+        items: note.items.map((i) => [i.id, i.text, i.html, i.checked, i.indent]),
+      });
+
+      const text = await convert({ to: 'text' });
+      expect(text).toMatchObject({ type: 'text', items: [] });
+      const list = await convert({ to: 'list', back: { bodyHtml: n.bodyHtml, items: n.items } });
+      expect(read(list)).toEqual(read(n));
+
+      // And the text exactly as it was, not as the list would write it.
+      const again = await convert({ to: 'text', back: { bodyHtml: '<p>milk</p><p></p>' } });
+      expect(again).toMatchObject({ type: 'text', bodyHtml: '<p>milk</p><p></p>', items: [] });
+    });
+
+    it('refuses to cut a note to make it fit, and leaves it as it was', async () => {
+      const refused = async (id: string, to: 'text' | 'list') => {
+        const res = await t.app.inject({
+          method: 'POST',
+          url: `/api/notes/${id}/convert`,
+          headers: { cookie },
+          payload: { to },
+        });
+        expect(res.statusCode).toBe(409);
+        const kept = await t.app.inject({
+          method: 'GET',
+          url: `/api/notes/${id}`,
+          headers: { cookie },
+        });
+        return { code: res.json().code as string, note: kept.json() as FullNote };
+      };
+      const lines = (n: number, text = 'x') => `<p>${text}</p>`.repeat(n);
+
+      const long = await create({ bodyHtml: `<p>${'a'.repeat(LIMITS.itemTextMax + 1)}</p>` });
+      expect(await refused(long.id, 'list')).toMatchObject({
+        code: 'convert_line_too_long',
+        note: { type: 'text', bodyHtml: long.bodyHtml, items: [] },
+      });
+
+      const many = await create({ bodyHtml: lines(LIMITS.itemsPerNoteMax + 1) });
+      const first = await refused(many.id, 'list');
+      expect(first.code).toBe('convert_too_many_lines');
+      expect(first.note).toMatchObject({ type: 'text', bodyHtml: many.bodyHtml, items: [] });
+
+      const items = Array.from({ length: 21 }, (_, i) => ({
+        text: `${i}${'b'.repeat(LIMITS.itemTextMax - 2)}`,
+      }));
+      const list = await create({ type: 'list', items });
+      const third = await refused(list.id, 'text');
+      expect(third.code).toBe('convert_list_too_long');
+      expect(third.note.type).toBe('list');
+      expect(third.note.items.map((i) => i.text)).toEqual(items.map((i) => i.text));
+
+      // What just fits goes through whole.
+      const fits = await create({
+        bodyHtml: `<p>${'c'.repeat(LIMITS.itemTextMax)}</p>${lines(LIMITS.itemsPerNoteMax - 1)}`,
+      });
+      const converted = await convert(fits.id, 'list');
+      expect(converted.items).toHaveLength(LIMITS.itemsPerNoteMax);
+      expect(converted.items[0]?.text).toHaveLength(LIMITS.itemTextMax);
     });
 
     it('with OpenKeep extras on, keeps the items as a bullet list the body can hold', async () => {

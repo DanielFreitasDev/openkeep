@@ -1,6 +1,7 @@
 import type {
   Collaborator,
   ContentField,
+  ConvertNote,
   CreateNote,
   FullNote,
   KeepSharee,
@@ -17,8 +18,8 @@ import {
   comparePositions,
   contentHash,
   hasWebLink,
-  itemsToBodyHtml,
-  itemsToBulletHtml,
+  idsOfLines,
+  itemsToText,
   itemToMarkdown,
   LIMITS,
   mergeText,
@@ -26,6 +27,7 @@ import {
   positionBefore,
   positionsBetween,
   previewUrls,
+  textToItems,
 } from '@openkeep/shared';
 import { and, asc, desc, eq, exists, inArray, isNotNull, lt, min, ne, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
@@ -1065,14 +1067,14 @@ export async function mergeNotes(
         // The title would otherwise be the one thing a merge silently drops.
         if (source.title.trim() !== '') {
           appended.push({
-            text: source.title.trim().slice(0, LIMITS.itemTextMax),
+            text: source.title.trim(),
             html: '',
             checked: false,
             indent: 0,
           });
         }
         // A text source's paragraphs, and a mixed source's text above its list.
-        appended.push(...bodyHtmlToItems(source.bodyHtml, LIMITS.itemTextMax));
+        appended.push(...bodyHtmlToItems(source.bodyHtml));
         if (source.type === 'list') {
           for (const item of itemsByNote.get(source.id) ?? []) {
             appended.push({
@@ -1083,6 +1085,9 @@ export async function mergeNotes(
             });
           }
         }
+      }
+      if (appended.some((item) => item.text.length > LIMITS.itemTextMax)) {
+        throw errors.cannotConvert('convert_line_too_long');
       }
       if (existing.length + appended.length > LIMITS.itemsPerNoteMax) {
         throw errors.conflict(
@@ -1197,8 +1202,7 @@ export async function convertNote(
   db: Db,
   userId: string,
   noteId: string,
-  to: 'text' | 'list',
-  opts: { keepText?: boolean | undefined } = {},
+  { to, keepText, lines, back }: ConvertNote,
 ): Promise<FullNote> {
   return db.transaction(async (tx) => {
     const { note } = await assertNoteAccess(tx as unknown as Db, userId, noteId, 'editor');
@@ -1207,7 +1211,15 @@ export async function convertNote(
 
     await maybeSnapshot(tx, note, userId, { force: true });
 
-    if (to === 'list' && opts.keepText) {
+    if (back) {
+      const { bodyHtml, bodyText, hasLinks } = deriveContent(back.bodyHtml);
+      await tx.delete(noteItems).where(eq(noteItems.noteId, noteId));
+      if (to === 'list') await insertItems(tx, noteId, back.items.map(newItem));
+      await tx
+        .update(notes)
+        .set({ type: to, bodyHtml, bodyText, hasLinks, lastEditedBy: userId })
+        .where(eq(notes.id, noteId));
+    } else if (to === 'list' && keepText) {
       // "Add checkboxes" (an OpenKeep extra, DECISIONS #72): the text stays
       // as it is and an empty checklist opens under it — a mixed note.
       await tx
@@ -1215,28 +1227,17 @@ export async function convertNote(
         .set({ type: 'list', lastEditedBy: userId })
         .where(eq(notes.id, noteId));
     } else if (to === 'list') {
-      // Keep's "Show checkboxes": every paragraph or heading becomes an item
-      // with its formatting, all unchecked. A body that already holds a
-      // markdown list converts marker for marker — bullets, nesting and `[x]`
-      // boxes — so ticking checkboxes on a list you wrote by hand keeps its
-      // structure.
-      const parsed = bodyHtmlToItems(note.bodyHtml, LIMITS.itemTextMax).slice(
-        0,
-        LIMITS.itemsPerNoteMax,
+      const { items, refused } = textToItems(note.bodyHtml);
+      if (refused) throw errors.cannotConvert(refused);
+      const ids = idsOfLines(
+        items.map((item) => item.text),
+        lines ?? [],
       );
-      if (parsed.length > 0) {
-        const positions = positionsBetween(null, null, parsed.length);
-        await tx.insert(noteItems).values(
-          parsed.map((item, i) => ({
-            noteId,
-            text: item.text,
-            html: item.html,
-            checked: item.checked,
-            indent: item.indent,
-            position: positions[i]!,
-          })),
-        );
-      }
+      await insertItems(
+        tx,
+        noteId,
+        items.map((item, i) => ({ ...item, id: ids[i] })),
+      );
       await tx
         .update(notes)
         .set({ type: 'list', bodyHtml: '', bodyText: '', hasLinks: false, lastEditedBy: userId })
@@ -1250,28 +1251,17 @@ export async function convertNote(
         })
         .from(userSettings)
         .where(eq(userSettings.userId, userId));
-      const converted = items.map((i) => ({
-        text: i.text,
-        html: i.html,
-        checked: i.checked,
-        indent: (i.indent === 1 ? 1 : 0) as 0 | 1,
-      }));
-      // OpenKeep extra: items become a bullet list, which the body can hold —
-      // structure and indent survive the trip, and converting back re-reads
-      // the bullets as items. Keep: one paragraph (or heading) per item, with
-      // its formatting, in the order the list shows them — ticked items last
-      // when they sit at the bottom. Check state and indent drop.
-      const listHtml = prefs?.extras
-        ? itemsToBulletHtml(converted)
-        : itemsToBodyHtml(
-            (prefs?.checkedToBottom ?? true)
-              ? [...converted.filter((i) => !i.checked), ...converted.filter((i) => i.checked)]
-              : converted,
-          );
-      // A mixed note's own text stays first; its checklist follows it. A blank
-      // leftover body (`<p></p>`) is not text and would only open with a gap.
-      const own = note.bodyText.trim() === '' ? '' : note.bodyHtml;
-      const { bodyHtml, bodyText, hasLinks } = deriveContent(own + listHtml);
+      const text = itemsToText(
+        {
+          bodyHtml: note.bodyHtml,
+          items: items.map((i) => ({ ...i, indent: i.indent === 1 ? 1 : 0 })),
+        },
+        { bullets: prefs?.extras ?? false, checkedLast: prefs?.checkedToBottom ?? true },
+      );
+      if (text.refused) throw errors.cannotConvert(text.refused);
+      const { bodyHtml, bodyText, hasLinks } = deriveContent(text.bodyHtml, () =>
+        errors.cannotConvert('convert_list_too_long'),
+      );
       await tx.delete(noteItems).where(eq(noteItems.noteId, noteId));
       await tx
         .update(notes)

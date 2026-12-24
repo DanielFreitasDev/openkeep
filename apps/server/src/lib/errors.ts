@@ -1,4 +1,4 @@
-import type { ErrorCode } from '@openkeep/shared';
+import { type ConvertRefusal, type ErrorCode, LIMITS } from '@openkeep/shared';
 
 /**
  * Application error carrying an RFC 9457 problem-details payload.
@@ -29,6 +29,21 @@ export class AppError extends Error {
     this.fieldErrors = fieldErrors;
   }
 }
+
+const CANNOT_CONVERT: Record<ConvertRefusal, [title: string, detail: string]> = {
+  convert_too_many_lines: [
+    'Too many lines for a list',
+    `A list holds up to ${LIMITS.itemsPerNoteMax} items.`,
+  ],
+  convert_line_too_long: [
+    'A line is too long for a list item',
+    `A list item holds up to ${LIMITS.itemTextMax} characters.`,
+  ],
+  convert_list_too_long: [
+    'The list is too long for a text note',
+    `The text of a note holds up to ${LIMITS.noteBodyTextMax} characters.`,
+  ],
+};
 
 export const errors = {
   badRequest: (detail?: string) => new AppError(400, 'bad_request', 'Bad Request', detail),
@@ -92,6 +107,7 @@ export const errors = {
       'Invalid parent label',
       'A label cannot be nested inside itself.',
     ),
+  cannotConvert: (reason: ConvertRefusal) => new AppError(409, reason, ...CANNOT_CONVERT[reason]),
   tokenLimitReached: () =>
     new AppError(
       400,
