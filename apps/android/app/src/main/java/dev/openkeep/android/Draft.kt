@@ -25,7 +25,8 @@ private const val TYPING_PAUSE = 2000L
 
 private const val STEPS_MAX = 500
 
-private val contentKeys = arrayOf("title", "bodyHtml", "type", "items")
+/** What a step to undo holds. As in Keep, the title is not part of it. */
+private val contentKeys = arrayOf("bodyHtml", "type", "items")
 
 private val complexBody = Regex("<(?:table|ol|ul|hr|pre|blockquote)\\b", RegexOption.IGNORE_CASE)
 /** What no text field shows: control characters, and those without a meaning of their own. */
@@ -144,9 +145,7 @@ internal class Draft(initial: JSONObject) {
             if (now in ids) fields[now] = field(item.id)
         }
         val same =
-            listOf("title", "bodyHtml", "type").all {
-                current.optString(it) == note.optString(it)
-            } &&
+            listOf("bodyHtml", "type").all { current.optString(it) == note.optString(it) } &&
                 before.size == after.size &&
                 before.zip(after).all { (old, new) ->
                     field(old.id) == field(new.id) &&
@@ -199,6 +198,7 @@ internal class Draft(initial: JSONObject) {
         before: Caret? = here(),
         now: Long = SystemClock.uptimeMillis(),
     ) {
+        if (field == Caret.TITLE) return become(current.copy().put("title", text))
         val erased = edit == Edit.Erased
         if (edit == Edit.Step || erasing != erased || now - typed > TYPING_PAUSE) remember(before)
         else ahead.clear()
@@ -206,7 +206,6 @@ internal class Draft(initial: JSONObject) {
         typed = now
         val next = current.copy()
         when (field) {
-            Caret.TITLE -> next.put("title", text)
             Caret.BODY -> next.put("bodyHtml", html)
             else -> {
                 val items =

@@ -266,7 +266,7 @@ class EditorTest {
         draft.type(Caret.BODY, "a")
         draft.type(Caret.BODY, "ab", at = 2000)
         draft.type(Caret.TITLE, "t", at = 3000)
-        assertEquals("the title too, as in Keep", 1, steps())
+        assertEquals("what is written in the title is none", 1, steps())
         draft.type(Caret.BODY, "abc", at = 5001)
         assertEquals("after going back and forth", 2, steps())
         draft.type(Caret.BODY, "ab", at = 5002, edit = Edit.Erased)
@@ -290,6 +290,21 @@ class EditorTest {
         assertEquals(before, draft.caret)
         draft.step(back = false)
         assertEquals(Caret(Caret.BODY, 1), draft.caret)
+    }
+
+    @Test
+    fun theTitleIsNoPartOfWhatCanBeUndone() {
+        val draft = draft()
+        draft.type(Caret.BODY, "a")
+        draft.type(Caret.TITLE, "one")
+        draft.step(back = true)
+        assertEquals("one", draft.current.getString("title"))
+        assertEquals("", draft.current.getString("bodyHtml"))
+        draft.type(Caret.TITLE, "two")
+        assertTrue("nor does it take away what can be done again", draft.canRedo)
+        draft.step(back = false)
+        assertEquals("two", draft.current.getString("title"))
+        assertEquals("<p>a</p>", draft.current.getString("bodyHtml"))
     }
 
     @Test
@@ -348,8 +363,11 @@ class EditorTest {
         draft.accept(synced) { if (it == id) "server" else it }
         assertEquals("the field stays the same", id, draft.field("server"))
         assertTrue(draft.canUndo)
-        draft.accept(synced.cloneNote().put("title", "From elsewhere")) { it }
-        assertFalse(draft.canUndo)
+        val next = synced.cloneNote().put("title", "From elsewhere")
+        draft.accept(next) { it }
         assertEquals("From elsewhere", draft.current.getString("title"))
+        assertTrue("the title is no part of any step", draft.canUndo)
+        draft.accept(next.cloneNote().put("bodyHtml", "<p>Above</p>")) { it }
+        assertFalse(draft.canUndo)
     }
 }
