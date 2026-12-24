@@ -14,6 +14,7 @@ export * from './lib/ink.js';
 export * from './lib/item-html.js';
 export * from './lib/item-tree.js';
 export * from './lib/labels.js';
+export * from './lib/links.js';
 export * from './lib/markdown.js';
 export * from './lib/markdown-serialize.js';
 export * from './lib/merge-text.js';

@@ -1,4 +1,4 @@
-import { zLinkPreview } from '@openkeep/shared';
+import { LIMITS, zLinkPreview } from '@openkeep/shared';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { App } from '../../app.js';
@@ -6,7 +6,7 @@ import type { Db } from '../../db/client.js';
 import { userSettings } from '../../db/schema/settings.js';
 import { getOrQueue } from './service.js';
 
-const zQuery = z.object({ url: z.url().max(2000) });
+const zQuery = z.object({ url: z.url().max(LIMITS.linkUrlMax) });
 
 /** Fetches happen in the pg-boss worker; this endpoint is cache + enqueue. */
 export function registerLinkPreviewRoutes(

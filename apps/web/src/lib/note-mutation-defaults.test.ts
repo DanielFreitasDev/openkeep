@@ -38,7 +38,14 @@ describe('writes to one note', () => {
       started.push(bodyHtml);
       return new Promise((resolve) => {
         release.push(() =>
-          resolve({ id, title: '', bodyHtml, hasLinks: false, updatedAt: '2026-08-02T00:00:00Z' }),
+          resolve({
+            id,
+            title: '',
+            bodyHtml,
+            hasLinks: false,
+            hiddenLinks: [],
+            updatedAt: '2026-08-02T00:00:00Z',
+          }),
         );
       });
     });

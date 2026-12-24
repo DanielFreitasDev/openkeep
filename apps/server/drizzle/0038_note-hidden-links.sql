@@ -1,0 +1,1 @@
+ALTER TABLE "notes" ADD COLUMN "hidden_links" text[] DEFAULT '{}'::text[] NOT NULL;

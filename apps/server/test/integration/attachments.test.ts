@@ -506,6 +506,98 @@ describe('link previews', () => {
     });
   });
 
+  const create = async (payload: Record<string, unknown>) =>
+    (
+      await t.app.inject({ method: 'POST', url: '/api/notes', headers: { cookie }, payload })
+    ).json() as FullNote;
+  const read = async (id: string) =>
+    (
+      await t.app.inject({ method: 'GET', url: `/api/notes/${id}`, headers: { cookie } })
+    ).json() as FullNote;
+  const listed = async (id: string) =>
+    (
+      (await t.app.inject({ method: 'GET', url: '/api/notes', headers: { cookie } })).json() as {
+        notes?: FullNote[];
+      } & FullNote[]
+    ).find((n) => n.id === id);
+
+  it('sends a note with the previews it already has, under the addresses it uses', async () => {
+    // The cache drops the fragment; the note keeps its own spelling.
+    await storeFetched(t.db, 'https://known.dev/', { ok: true, title: 'Known' });
+    await storeFetched(t.db, 'https://broken.dev/', { ok: false });
+    const note = await create({
+      title: 'Links',
+      bodyHtml: '<p>https://new.dev https://known.dev#top https://broken.dev</p>',
+    });
+    const expected = [expect.objectContaining({ url: 'https://known.dev#top', title: 'Known' })];
+    expect((await read(note.id)).linkPreviews).toEqual(expected);
+    expect((await listed(note.id))?.linkPreviews).toEqual(expected);
+  });
+
+  it('finds the addresses of a list in its items', async () => {
+    await storeFetched(t.db, 'https://item.dev/', { ok: true, title: 'Item' });
+    const note = await create({ type: 'list', items: [{ text: 'read https://item.dev' }] });
+    const full = await read(note.id);
+    expect(full.hasLinks).toBe(true);
+    expect(full.linkPreviews?.map((p) => p.title)).toEqual(['Item']);
+
+    const found = await t.app.inject({
+      method: 'GET',
+      url: '/api/search?type=url',
+      headers: { cookie },
+    });
+    expect((found.json() as FullNote[]).map((n) => n.id)).toContain(note.id);
+  });
+
+  it('keeps a preview off once it was taken off, in the note and in its copy', async () => {
+    await storeFetched(t.db, 'https://off.dev/', { ok: true, title: 'Off' });
+    const note = await create({ title: 'Off', bodyHtml: '<p>https://off.dev</p>' });
+    const patched = await t.app.inject({
+      method: 'PATCH',
+      url: `/api/notes/${note.id}`,
+      headers: { cookie },
+      payload: { hiddenLinks: ['https://off.dev'] },
+    });
+    expect(patched.json()).toMatchObject({
+      title: 'Off',
+      bodyHtml: '<p>https://off.dev</p>',
+      hiddenLinks: ['https://off.dev'],
+    });
+    // Typing the address again does not bring it back (Keep).
+    await t.app.inject({
+      method: 'PATCH',
+      url: `/api/notes/${note.id}`,
+      headers: { cookie },
+      payload: { bodyHtml: '<p>again https://off.dev</p>' },
+    });
+    const full = await read(note.id);
+    expect(full.hiddenLinks).toEqual(['https://off.dev']);
+    expect(full.linkPreviews).toBeUndefined();
+
+    const copy = await t.app.inject({
+      method: 'POST',
+      url: `/api/notes/${note.id}/copy`,
+      headers: { cookie },
+    });
+    expect((copy.json() as FullNote).hiddenLinks).toEqual(['https://off.dev']);
+  });
+
+  it('taking a preview off files no version of the note', async () => {
+    const note = await create({ title: 'Versions', bodyHtml: '<p>https://v.dev</p>' });
+    await t.app.inject({
+      method: 'PATCH',
+      url: `/api/notes/${note.id}`,
+      headers: { cookie },
+      payload: { hiddenLinks: ['https://v.dev'] },
+    });
+    const versions = await t.app.inject({
+      method: 'GET',
+      url: `/api/notes/${note.id}/versions`,
+      headers: { cookie },
+    });
+    expect(versions.json()).toEqual([]);
+  });
+
   it('getOrQueue does not re-enqueue while pending', async () => {
     const url = 'https://example.org/once';
     const a = await getOrQueue(t.db, url);

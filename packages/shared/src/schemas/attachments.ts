@@ -106,15 +106,3 @@ export const zLinkPreview = z.object({
   imageUrl: z.string().nullable(),
 });
 export type LinkPreview = z.infer<typeof zLinkPreview>;
-
-/** First N http(s) URLs from plain text (client + server share the rule). */
-export function extractUrls(text: string, max = 3): string[] {
-  const found = text.match(/https?:\/\/[^\s<>"')\]]+/gi) ?? [];
-  const unique: string[] = [];
-  for (const raw of found) {
-    const cleaned = raw.replace(/[.,;:!?]+$/, '');
-    if (!unique.includes(cleaned)) unique.push(cleaned);
-    if (unique.length >= max) break;
-  }
-  return unique;
-}

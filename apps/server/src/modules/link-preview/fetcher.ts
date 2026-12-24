@@ -56,6 +56,14 @@ function metaContent(html: string, prop: string): string | undefined {
   );
 }
 
+/** The href of the first `<link rel="…">`, whichever attribute comes first. */
+function linkHref(html: string, rel: string): string | undefined {
+  return (
+    pick(new RegExp(`<link[^>]+rel=["']${rel}["'][^>]*href=["']([^"']+)["']`, 'i'), html) ??
+    pick(new RegExp(`<link[^>]+href=["']([^"']+)["'][^>]+rel=["']${rel}["']`, 'i'), html)
+  );
+}
+
 function absolutize(base: URL, ref: string | undefined): string | undefined {
   if (!ref) return undefined;
   try {
@@ -65,6 +73,31 @@ function absolutize(base: URL, ref: string | undefined): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** What a page says about itself for a preview, from its head. */
+export function parsePreview(html: string, url: URL): FetchedPreview {
+  const title = metaContent(html, 'og:title') ?? pick(/<title[^>]*>([^<]+)<\/title>/i, html);
+  const description = metaContent(html, 'og:description') ?? metaContent(html, 'description');
+  const siteName = metaContent(html, 'og:site_name');
+  const faviconUrl = absolutize(url, linkHref(html, '(?:shortcut )?icon') ?? '/favicon.ico');
+  // Keep shows a picture for almost every page. One that names none for
+  // sharing usually still has the large icon meant for a phone's screen.
+  const imageUrl = absolutize(
+    url,
+    metaContent(html, 'og:image') ??
+      metaContent(html, 'twitter:image') ??
+      linkHref(html, 'image_src') ??
+      linkHref(html, 'apple-touch-icon(?:-precomposed)?'),
+  );
+  return {
+    ok: true,
+    ...(title ? { title } : {}),
+    ...(description ? { description } : {}),
+    ...(siteName ? { siteName } : {}),
+    ...(faviconUrl ? { faviconUrl } : {}),
+    ...(imageUrl ? { imageUrl } : {}),
+  };
 }
 
 /**
@@ -119,26 +152,7 @@ export async function fetchLinkPreview(rawUrl: string): Promise<FetchedPreview> 
         }
       }
 
-      const title = metaContent(html, 'og:title') ?? pick(/<title[^>]*>([^<]+)<\/title>/i, html);
-      const faviconHref =
-        pick(/<link[^>]+rel=["'](?:shortcut )?icon["'][^>]*href=["']([^"']+)["']/i, html) ??
-        pick(/<link[^>]+href=["']([^"']+)["'][^>]+rel=["'](?:shortcut )?icon["']/i, html) ??
-        '/favicon.ico';
-
-      return {
-        ok: true,
-        ...(title ? { title } : {}),
-        ...((metaContent(html, 'og:description') ?? metaContent(html, 'description'))
-          ? { description: metaContent(html, 'og:description') ?? metaContent(html, 'description') }
-          : {}),
-        ...(metaContent(html, 'og:site_name')
-          ? { siteName: metaContent(html, 'og:site_name') }
-          : {}),
-        ...(absolutize(url, faviconHref) ? { faviconUrl: absolutize(url, faviconHref) } : {}),
-        ...(absolutize(url, metaContent(html, 'og:image'))
-          ? { imageUrl: absolutize(url, metaContent(html, 'og:image')) }
-          : {}),
-      };
+      return parsePreview(html, url);
     } finally {
       await agent.close().catch(() => {});
     }

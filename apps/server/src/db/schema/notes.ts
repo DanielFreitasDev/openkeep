@@ -51,6 +51,8 @@ export const notes = pgTable(
     /** Server-derived plain text: drives FTS and .txt export. */
     bodyText: text().notNull().default(''),
     hasLinks: boolean().notNull().default(false),
+    /** Addresses in the note whose preview somebody took off: they stay off. */
+    hiddenLinks: text().array().notNull().default(sql`'{}'::text[]`),
     /** Owner-scoped soft delete (7-day retention). */
     trashedAt: timestamp({ withTimezone: true }),
     lastEditedBy: text().references(() => user.id, { onDelete: 'set null' }),

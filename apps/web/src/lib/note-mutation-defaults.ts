@@ -405,6 +405,7 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
             title: n?.title ?? '',
             bodyHtml: n?.bodyHtml ?? '',
             hasLinks: n?.hasLinks ?? false,
+            hiddenLinks: n?.hiddenLinks ?? [],
             updatedAt: n?.updatedAt ?? new Date().toISOString(),
           };
         }

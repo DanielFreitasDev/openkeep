@@ -4,6 +4,7 @@ import type {
   CreateNote,
   FullNote,
   KeepSharee,
+  LinkPreview,
   NoteContentResult,
   NoteLockResult,
   NoteStateResult,
@@ -15,6 +16,7 @@ import {
   bodyHtmlToItems,
   comparePositions,
   contentHash,
+  hasWebLink,
   itemsToBodyHtml,
   itemsToBulletHtml,
   itemToMarkdown,
@@ -23,6 +25,7 @@ import {
   noteToMarkdown,
   positionBefore,
   positionsBetween,
+  previewUrls,
 } from '@openkeep/shared';
 import { and, asc, desc, eq, exists, inArray, isNotNull, lt, min, ne, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
@@ -41,7 +44,6 @@ import { reminders as remindersTable } from '../../db/schema/reminders.js';
 import { userSettings } from '../../db/schema/settings.js';
 import { errors } from '../../lib/errors.js';
 import {
-  detectLinks,
   htmlToMarkdown,
   htmlToPlainText,
   renderMarkdown,
@@ -57,6 +59,7 @@ import {
 } from '../attachments/service.js';
 import { itemContent, toItemDto } from '../items/content.js';
 import { resolveLabelPathToIds } from '../labels/service.js';
+import { knownPreviews } from '../link-preview/service.js';
 import { toReminderDto } from '../reminders/service.js';
 import type { MembershipRow, NoteRow } from './access.js';
 import { assertNoteAccess, assertNotTrashed, isRedacted } from './access.js';
@@ -110,6 +113,7 @@ function toFullNote(
   collaborators: Collaborator[] = [],
   reveal = false,
   keepSharees: KeepSharee[] = [],
+  linkPreviews: LinkPreview[] = [],
 ): FullNote {
   const redact = !reveal && isRedacted(member);
   return {
@@ -117,7 +121,11 @@ function toFullNote(
     type: note.type as FullNote['type'],
     title: redact ? '' : note.title,
     bodyHtml: redact ? '' : note.bodyHtml,
-    hasLinks: redact ? false : note.hasLinks,
+    hasLinks: redact
+      ? false
+      : note.hasLinks || hasWebLink([note.bodyText, ...items.map((i) => i.text)].join('\n')),
+    hiddenLinks: redact ? [] : note.hiddenLinks,
+    ...(redact || linkPreviews.length === 0 ? {} : { linkPreviews }),
     items: redact ? [] : items.map(toItemDto),
     labelIds,
     attachments: redact ? [] : attachmentRows.map(toAttachmentDto),
@@ -247,6 +255,21 @@ async function loadKeepSharees(db: Db | Tx, noteIds: string[]): Promise<Map<stri
   return map;
 }
 
+/** The previews this server already has for each note's addresses, in the note's order. */
+async function loadLinkPreviews(
+  db: Db | Tx,
+  userId: string,
+  rows: { note: NoteRow; items: ItemRow[] }[],
+): Promise<Map<string, LinkPreview[]>> {
+  const urls = new Map(
+    rows.map(({ note, items }) => [note.id, previewUrls(note.bodyText, items, note.hiddenLinks)]),
+  );
+  const known = await knownPreviews(db, userId, [...urls.values()].flat());
+  return new Map(
+    [...urls].map(([noteId, mine]) => [noteId, mine.flatMap((url) => known.get(url) ?? [])]),
+  );
+}
+
 async function loadReminders(
   db: Db | Tx,
   userId: string,
@@ -279,7 +302,8 @@ async function loadFullNote(db: Db | Tx, userId: string, noteId: string): Promis
   const collabs = (await loadCollaborators(db, [noteId])).get(noteId) ?? [];
   const sharees =
     member.role === 'owner' ? ((await loadKeepSharees(db, [noteId])).get(noteId) ?? []) : [];
-  return toFullNote(note, member, items, labelIds, atts, rem, collabs, false, sharees);
+  const previews = (await loadLinkPreviews(db, userId, [{ note, items }])).get(noteId) ?? [];
+  return toFullNote(note, member, items, labelIds, atts, rem, collabs, false, sharees, previews);
 }
 
 /** Single FullNote for a user; 404 (no oracle) when they have no membership. */
@@ -317,6 +341,11 @@ export async function assembleFullNotes(
     db,
     rows.filter((r) => r.member.role === 'owner').map((r) => r.note.id),
   );
+  const previewsByNote = await loadLinkPreviews(
+    db,
+    userId,
+    rows.map(({ note }) => ({ note, items: itemsByNote.get(note.id) ?? [] })),
+  );
   return rows.map(({ member, note }) =>
     toFullNote(
       note,
@@ -328,6 +357,7 @@ export async function assembleFullNotes(
       collabsByNote.get(note.id) ?? [],
       reveal,
       shareesByNote.get(note.id) ?? [],
+      previewsByNote.get(note.id) ?? [],
     ),
   );
 }
@@ -402,7 +432,7 @@ function deriveContent(
   const bodyHtml = sanitizeNoteHtml(bodyHtmlRaw);
   const bodyText = htmlToPlainText(bodyHtml);
   if (bodyText.length > LIMITS.noteBodyTextMax) throw tooLong(bodyText.length);
-  return { bodyHtml, bodyText, hasLinks: detectLinks(bodyText) };
+  return { bodyHtml, bodyText, hasLinks: hasWebLink(bodyText) };
 }
 
 /** Globally-smallest position for this user → note appears at the top of its section. */
@@ -594,6 +624,7 @@ export async function createNote(db: Db, userId: string, input: CreateNote): Pro
           bodyHtml,
           bodyText,
           hasLinks,
+          ...(input.hiddenLinks ? { hiddenLinks: input.hiddenLinks } : {}),
           lastEditedBy: userId,
         })
         .returning();
@@ -702,11 +733,12 @@ export async function patchNoteContent(
           derived = null;
         }
       }
-    } else {
+    } else if (Object.keys(incoming).length > 0) {
       await maybeSnapshot(tx, note, userId);
     }
 
     const update: Partial<typeof notes.$inferInsert> = {};
+    if (patch.hiddenLinks) update.hiddenLinks = patch.hiddenLinks;
     if (incoming.title !== undefined) update.title = incoming.title.slice(0, LIMITS.noteTitleMax);
     if (derived) Object.assign(update, derived);
 
@@ -721,6 +753,7 @@ export async function patchNoteContent(
       title: u.title,
       bodyHtml: u.bodyHtml,
       hasLinks: u.hasLinks,
+      hiddenLinks: u.hiddenLinks,
       updatedAt: u.updatedAt.toISOString(),
       ...(merged.length > 0 ? { merged } : {}),
     };
@@ -923,6 +956,7 @@ export async function copyNote(
         bodyHtml: note.bodyHtml,
         bodyText: note.bodyText,
         hasLinks: note.hasLinks,
+        hiddenLinks: note.hiddenLinks,
         lastEditedBy: userId,
       })
       .returning();

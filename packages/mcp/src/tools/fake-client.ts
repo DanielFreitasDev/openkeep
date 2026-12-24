@@ -26,6 +26,7 @@ import type {
 import {
   findLabelByPath,
   flattenLabelTree,
+  hasWebLink,
   htmlToPlainText,
   isLabelDescendant,
   labelSubtreeIds,
@@ -187,14 +188,16 @@ export class FakeOpenKeepClient implements OpenKeepClient {
     if (patch.title !== undefined) note.title = patch.title;
     if (patch.bodyHtml !== undefined) {
       note.bodyHtml = patch.bodyHtml;
-      note.hasLinks = /https?:\/\//.test(patch.bodyHtml);
+      note.hasLinks = hasWebLink(patch.bodyHtml);
     }
+    if (patch.hiddenLinks !== undefined) note.hiddenLinks = patch.hiddenLinks;
     this.touch(note);
     return {
       id,
       title: note.title,
       bodyHtml: note.bodyHtml,
       hasLinks: note.hasLinks,
+      hiddenLinks: note.hiddenLinks ?? [],
       updatedAt: note.updatedAt,
     };
   }

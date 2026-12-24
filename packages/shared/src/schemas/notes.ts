@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { LIMITS } from '../constants/limits.js';
-import { zAttachment } from './attachments.js';
+import { zAttachment, zLinkPreview } from './attachments.js';
 import { zId, zNoteBackground, zNoteColor, zNoteRole } from './common.js';
 import { zCollaborator } from './realtime.js';
 import { zReminder } from './reminders.js';
@@ -38,6 +38,9 @@ export const zKeepSharee = z.object({
 });
 export type KeepSharee = z.infer<typeof zKeepSharee>;
 
+/** Addresses in a note whose preview somebody took off (Keep's "Remove"). */
+export const zHiddenLinks = z.array(z.string().max(LIMITS.linkUrlMax)).max(LIMITS.hiddenLinksMax);
+
 /** A note as the requesting user sees it: shared content + their per-user state. */
 export const zFullNote = z.object({
   id: zId,
@@ -45,6 +48,13 @@ export const zFullNote = z.object({
   title: z.string(),
   bodyHtml: z.string(),
   hasLinks: z.boolean(),
+  /** Optional for the copies a browser kept from before it existed. */
+  hiddenLinks: zHiddenLinks.optional(),
+  /**
+   * The previews this server already holds for the note's addresses, `url` as
+   * the note writes it, so the card paints whole; a missing one is asked for.
+   */
+  linkPreviews: z.array(zLinkPreview).optional(),
   items: z.array(zNoteItem),
   /** Per-user label assignment. */
   labelIds: z.array(zId),
@@ -104,6 +114,7 @@ export const zCreateNote = z.object({
   pinned: z.boolean().default(false),
   color: zNoteColor.default('default'),
   background: zNoteBackground.default('none'),
+  hiddenLinks: zHiddenLinks.optional(),
 });
 export type CreateNote = z.infer<typeof zCreateNote>;
 
@@ -143,6 +154,8 @@ export const zPatchNoteContent = z
   .object({
     title: z.string().max(LIMITS.noteTitleMax),
     bodyHtml: z.string().max(LIMITS.noteBodyHtmlMax),
+    /** The whole list, last writer wins. */
+    hiddenLinks: zHiddenLinks,
     base: zContentBase,
     baseText: zContentBaseText,
   })
@@ -155,6 +168,7 @@ export const zNoteContentResult = z.object({
   title: z.string(),
   bodyHtml: z.string(),
   hasLinks: z.boolean(),
+  hiddenLinks: zHiddenLinks,
   updatedAt: z.iso.datetime(),
   /**
    * Fields whose server copy had moved since the `base` the client sent, so

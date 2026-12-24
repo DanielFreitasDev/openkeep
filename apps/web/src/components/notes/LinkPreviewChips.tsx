@@ -15,7 +15,7 @@ function textOf(note: FullNote): string {
 export function LinkPreviewChips({ note }: { note: FullNote }) {
   const { data: settings } = useQuery(settingsQuery);
   if (!note.hasLinks || settings?.richLinkPreviews === false) return null;
-  const urls = extractUrls(textOf(note), 3);
+  const urls = extractUrls(textOf(note)).slice(0, 3);
   if (urls.length === 0) return null;
   return (
     <div className="flex flex-col gap-1 px-3 pb-2">

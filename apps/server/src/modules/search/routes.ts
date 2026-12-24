@@ -5,6 +5,7 @@ import {
   parseSearchQuery,
   SEARCH_TYPES,
   type SearchType,
+  WEB_LINK_POSIX_PATTERN,
   zFullNote,
 } from '@openkeep/shared';
 import { and, eq, exists, inArray, isNull, not, notInArray, type SQL, sql } from 'drizzle-orm';
@@ -126,7 +127,13 @@ export function registerSearchRoutes(app: App, db: Db, ai?: AiService): void {
 
       const hasKind = (kind: SearchType): SQL => {
         if (kind === 'list') return eq(notes.type, 'list');
-        if (kind === 'url') return eq(notes.hasLinks, true);
+        if (kind === 'url') {
+          // A list's addresses are in its items, as Keep counts them too.
+          return sql`(${notes.hasLinks} OR ${notes.bodyText} ~* ${WEB_LINK_POSIX_PATTERN} OR EXISTS (
+            SELECT 1 FROM ${noteItems}
+            WHERE ${noteItems.noteId} = ${notes.id} AND ${noteItems.text} ~* ${WEB_LINK_POSIX_PATTERN}
+          ))`;
+        }
         if (kind === 'reminder') {
           return exists(
             db

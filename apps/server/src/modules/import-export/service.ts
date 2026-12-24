@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import fs from 'node:fs';
 import {
+  hasWebLink,
   LIMITS,
   labelPathMap,
   markdownFileName,
@@ -24,7 +25,6 @@ import { labels as labelsTable, noteLabels } from '../../db/schema/labels.js';
 import { noteItems, noteKeepSharees, noteMembers, notes } from '../../db/schema/notes.js';
 import { errors } from '../../lib/errors.js';
 import {
-  detectLinks,
   htmlToPlainText,
   plainTextToHtml,
   sanitizeItemHtml,
@@ -401,7 +401,7 @@ async function importOneNote(
         title: parsed.title,
         bodyHtml,
         bodyText: parsed.type === 'text' ? parsed.bodyText : '',
-        hasLinks: detectLinks(parsed.bodyText),
+        hasLinks: hasWebLink(parsed.bodyText),
         importedFingerprint: parsed.fingerprint,
         // isTrashed restarts the 7-day clock from import time.
         trashedAt: parsed.trashed ? new Date() : null,
@@ -549,7 +549,7 @@ export async function importMarkdownNote(
         title: parsed.title,
         bodyHtml,
         bodyText,
-        hasLinks: detectLinks(bodyText) || bodyHtml.includes('<a href='),
+        hasLinks: hasWebLink(bodyText) || bodyHtml.includes('<a href='),
         importedFingerprint: fingerprint,
         lastEditedBy: userId,
         ...(createdAt ? { createdAt } : {}),

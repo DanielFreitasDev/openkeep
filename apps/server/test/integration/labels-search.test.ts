@@ -537,6 +537,38 @@ describe('search (FTS)', () => {
     expect(await search('type=image')).toEqual([]);
   });
 
+  it('finds an address typed without https://, in a text and in a list', async () => {
+    const make = async (payload: object) => {
+      const res = await t.app.inject({
+        method: 'POST',
+        url: '/api/notes',
+        headers: { cookie },
+        payload,
+      });
+      expect(res.statusCode).toBe(201);
+      const { id, title, hasLinks } = res.json() as FullNote;
+      return { id, title, hasLinks };
+    };
+    const made = [
+      await make({ type: 'text', title: 'Bare host', bodyHtml: '<p>see example.com/a</p>' }),
+      await make({ type: 'list', title: 'Bare item', items: [{ text: 'www.example.org' }] }),
+      await make({ type: 'text', title: 'Only mail', bodyHtml: '<p>john@example.com</p>' }),
+      await make({ type: 'text', title: 'A file', bodyHtml: '<p>notes.txt and 1.2.3.4</p>' }),
+    ];
+    expect(made.map((n) => [n.title, n.hasLinks])).toEqual([
+      ['Bare host', true],
+      ['Bare item', true],
+      ['Only mail', false],
+      ['A file', false],
+    ]);
+    // The query and the note's own flag give the same answer.
+    const found = await search('type=url');
+    for (const note of made) expect(found.includes(note.title)).toBe(note.hasLinks);
+    for (const { id } of made) {
+      await t.app.inject({ method: 'POST', url: `/api/notes/${id}/trash`, headers: { cookie } });
+    }
+  });
+
   it('filters by color and label', async () => {
     const labelRes = await t.app.inject({
       method: 'POST',

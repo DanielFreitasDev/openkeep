@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectLinks, htmlToPlainText, plainTextToHtml, sanitizeNoteHtml } from './sanitize.js';
+import { htmlToPlainText, plainTextToHtml, sanitizeNoteHtml } from './sanitize.js';
 
 describe('sanitizeNoteHtml', () => {
   it('keeps the Keep formatting set', () => {
@@ -106,13 +106,5 @@ describe('plainTextToHtml ∘ sanitizeNoteHtml', () => {
   it('html→text→html preserves visible content', () => {
     const text = htmlToPlainText('<h1>Title</h1><p>a<br>b</p>');
     expect(text).toBe('Title\na\nb');
-  });
-});
-
-describe('detectLinks', () => {
-  it('detects http(s) URLs', () => {
-    expect(detectLinks('see https://example.com/x')).toBe(true);
-    expect(detectLinks('see http://example.com')).toBe(true);
-    expect(detectLinks('no links here, just example.com text')).toBe(false);
   });
 });

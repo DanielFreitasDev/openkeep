@@ -40,6 +40,11 @@ export const LIMITS = {
    */
   labelPathMax: 1_024,
   attachmentsPerNoteMax: 25,
+  /** Link previews one note shows, and how long an address with one may be. */
+  linkPreviewsPerNoteMax: 20,
+  linkUrlMax: 2_000,
+  /** Previews taken off a note, remembered so they stay off. */
+  hiddenLinksMax: 500,
   /**
    * Characters of text kept per attachment (OCR of an image, transcript of a
    * recording) — the body's own ceiling, so grabbing it can always fit.

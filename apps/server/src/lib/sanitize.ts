@@ -64,12 +64,6 @@ export function sanitizeNoteHtml(html: string): string {
   return sanitizeHtml(html, OPTIONS);
 }
 
-const URL_RE = /https?:\/\/[^\s<>"']+/i;
-
-export function detectLinks(text: string): boolean {
-  return URL_RE.test(text);
-}
-
 /**
  * A checklist item's rich form (COMP-02): one p/h1/h2 block with
  * bold/italic/underline, nothing else. The allowlist strips everything the

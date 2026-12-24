@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { LinkPreview } from '@openkeep/shared';
-import { and, eq, lt } from 'drizzle-orm';
+import { and, eq, inArray, lt } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { linkPreviews } from '../../db/schema/attachments.js';
 import type { FetchedPreview } from './fetcher.js';
@@ -139,6 +139,42 @@ export async function getOrQueue(
     },
     enqueue: normalized,
   };
+}
+
+/**
+ * The previews already held for these addresses, each under the address as it
+ * was asked for: what the account's own Takeout recorded first, then the
+ * shared cache. Nothing is queued here; a note goes out with what is known,
+ * and whoever looks at it asks for the rest.
+ */
+export async function knownPreviews(
+  db: Pick<Db, 'select'>,
+  userId: string,
+  urls: Iterable<string>,
+): Promise<Map<string, LinkPreview>> {
+  const hashes = new Map<string, [own: string, shared: string]>();
+  for (const url of new Set(urls)) {
+    if (!URL.canParse(url)) continue;
+    const normalized = normalizeUrl(url);
+    hashes.set(url, [annotationHashOf(userId, normalized), urlHashOf(normalized)]);
+  }
+  const found = new Map<string, LinkPreview>();
+  if (hashes.size === 0) return found;
+  const rows = await db
+    .select()
+    .from(linkPreviews)
+    .where(
+      and(
+        eq(linkPreviews.status, 'ok'),
+        inArray(linkPreviews.urlHash, [...hashes.values()].flat()),
+      ),
+    );
+  const byHash = new Map(rows.map((row) => [row.urlHash, row]));
+  for (const [url, [own, shared]] of hashes) {
+    const row = byHash.get(own) ?? byHash.get(shared);
+    if (row) found.set(url, { ...toDto(row), url });
+  }
+  return found;
 }
 
 export async function storeFetched(
