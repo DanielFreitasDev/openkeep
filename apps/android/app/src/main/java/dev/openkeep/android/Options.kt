@@ -4,7 +4,6 @@ import android.content.Intent
 import android.provider.CalendarContract
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -29,7 +28,6 @@ internal fun Options(
     notes: List<JSONObject>,
     book: LabelBook,
     deleteLabel: (String) -> Unit,
-    logout: () -> Unit,
     save: (JSONObject) -> Unit,
     mutate: (String) -> Unit,
     menu: (String) -> Unit,
@@ -179,9 +177,6 @@ internal fun Options(
             fun option(id: Int, action: () -> Unit) {
                 val icon =
                     when (id) {
-                        R.string.logout -> Icons.AutoMirrored.Outlined.Logout
-                        R.string.auth_accounts -> Icons.Outlined.ManageAccounts
-                        R.string.settings -> KeepIcons.settings
                         R.string.restore -> KeepIcons.restore
                         else -> null
                     }
@@ -202,21 +197,6 @@ internal fun Options(
                 }
             }
             when (page.substringBefore("/")) {
-                "account" -> {
-                    Text(account.email, style = MaterialTheme.typography.titleMedium)
-                    Text(account.url)
-                    Text(
-                        "OpenKeep " + BuildConfig.VERSION_NAME,
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                    HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                    option(R.string.auth_accounts) { menu("accounts") }
-                    option(R.string.settings) { menu("settings") }
-                    option(R.string.logout) {
-                        dismiss()
-                        logout()
-                    }
-                }
                 "docs" -> DocCopies(account, notes, ::dismiss)
                 "summarize",
                 "title" ->

@@ -123,10 +123,19 @@ internal interface BoardEvents {
     fun closeLabels()
 }
 
+/** What has brought the board up, for what it is to show then. */
+internal enum class Entrance {
+    /** Somebody opened the app. */
+    Launch,
+
+    /** They come from the accounts, and may have changed to another one there. */
+    Accounts,
+}
+
 /** Everything the board shows at one moment. The views compare it with the moment before. */
 internal class BoardPage(
-    /** Whether the app has just opened, rather than come back. */
-    val greets: Boolean,
+    /** What has just brought the board up, or null for one that comes back. */
+    val entrance: Entrance?,
     val account: Account,
     val dark: Boolean,
     val place: BoardPlace,

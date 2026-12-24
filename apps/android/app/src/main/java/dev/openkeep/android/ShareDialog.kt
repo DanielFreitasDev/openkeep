@@ -25,7 +25,6 @@ import android.widget.TextView
 import androidx.activity.ComponentDialog
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.widget.AppCompatImageView
-import androidx.core.net.toUri
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.fragment.app.DialogFragment
@@ -172,15 +171,8 @@ class ShareDialog : DialogFragment() {
     }
 
     private fun showAccount(row: View, account: Account) {
-        // The same address can have an account on more than one server.
-        val alone = sharing.accounts.count { it.email == account.email } == 1
-        val host = account.url.toUri().host
-        row.view<TextView>(R.id.share_address).text =
-            if (alone) account.email else "${account.email} · $host"
-        row.view<TextView>(R.id.share_initial).apply {
-            keepType(12f, 500)
-            text = account.email.take(1).uppercase()
-        }
+        row.view<TextView>(R.id.share_address).text = account.address(sharing.accounts)
+        row.view<TextView>(R.id.share_initial).show(account, 12f)
     }
 
     /** Has the list of the accounts grow over the form, as far as it needs to. */

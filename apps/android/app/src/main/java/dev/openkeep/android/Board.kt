@@ -62,6 +62,7 @@ internal fun Board(
     stage: NoteStage = remember { NoteStage(look) },
     covered: Boolean = false,
     leave: () -> Unit = {},
+    entrance: Entrance = Entrance.Launch,
     note: @Composable (turn: (String) -> Unit) -> Unit = {},
 ) {
     // To lay the cards out anew for every letter that is typed over them would slow the typing.
@@ -87,8 +88,8 @@ internal fun Board(
         prefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    var greets by rememberSaveable { mutableStateOf(true) }
-    LaunchedEffect(Unit) { greets = false }
+    var arriving by rememberSaveable { mutableStateOf<Entrance?>(entrance) }
+    LaunchedEffect(Unit) { arriving = null }
     var section by rememberSaveable { mutableIntStateOf(R.string.notes) }
     var label by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -205,7 +206,7 @@ internal fun Board(
 
             override fun refresh() = sync()
 
-            override fun retry() = if (status == R.string.expired) menu("account") else sync()
+            override fun retry() = sync()
 
             override fun closeBanner() {
                 banner = false
@@ -241,7 +242,7 @@ internal fun Board(
     val chosen = remember(notes, selected) { notes.filter { it.id in selected } }
     val page =
         BoardPage(
-            greets = greets,
+            entrance = arriving,
             account = account,
             dark = look.dark,
             place = place,

@@ -537,7 +537,7 @@ private constructor(
                     .mapNotNull {
                         runCatching { stored(c, it.removePrefix("session-")) }.getOrNull()
                     }
-                    .sortedBy { it.email }
+                    .sortedWith(compareBy({ it.email }, { it.url }))
             }
 
         internal fun select(c: Context, key: String): Account {
@@ -583,6 +583,7 @@ private constructor(
     internal fun confirm(): Account {
         val identity = JSONObject(request("GET", "/api/auth/get-session")).getJSONObject("user")
         return Account(context, url, identity.getString("id"), identity.getString("email"), cookies)
+            .apply { name = identity.optString("name") }
             .activate()
     }
 }

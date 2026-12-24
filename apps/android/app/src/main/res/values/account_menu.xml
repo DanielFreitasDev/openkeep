@@ -1,0 +1,72 @@
+<!-- The page behind the disc of the account in use: the measurements of the one in Google's apps. -->
+<resources>
+    <dimen name="account_menu_side">12dp</dimen>
+    <dimen name="account_menu_corner">30dp</dimen>
+    <dimen name="account_menu_width">572dp</dimen>
+    <string name="account_menu_dialog">Dialog</string>
+    <string name="account_menu_signed_in">Signed in as %1$s</string>
+    <string name="account_menu_signed_in_with">Signed in as %1$s %2$s</string>
+    <string name="account_menu_open">Account list expanded.</string>
+    <string name="account_menu_closed">Account list collapsed.</string>
+    <string name="account_menu_fold">Collapse account list.</string>
+    <string name="account_menu_unfold">Expand account list.</string>
+    <string name="account_menu_online">Manage your OpenKeep account</string>
+    <string name="account_menu_online_short">OpenKeep account</string>
+    <string name="account_menu_add">Add another account</string>
+    <string name="account_menu_manage">Manage accounts on this device</string>
+    <style name="AccountMenu" parent="">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:windowAnimationStyle">@style/AccountMenu.Motion</item>
+        <!-- As high as a dialog, which tints the card that shows under rows on their way in. -->
+        <item name="android:windowElevation">16dp</item>
+        <!-- Unlike the rest of the app it shows with a ring what a keyboard has got to. -->
+        <item name="focusRingsEnabled">true</item>
+    </style>
+    <!-- One that was open before the device was turned is just there again. -->
+    <style name="AccountMenu.Again" parent="AccountMenu">
+        <item name="android:windowAnimationStyle">@style/AccountMenu.Motion.Again</item>
+    </style>
+    <style name="AccountMenu.Motion" parent="">
+        <item name="android:windowEnterAnimation">@anim/account_menu_enter</item>
+        <item name="android:windowExitAnimation">@anim/account_menu_leave</item>
+    </style>
+    <style name="AccountMenu.Motion.Again" parent="">
+        <item name="android:windowEnterAnimation">@null</item>
+        <item name="android:windowExitAnimation">@anim/account_menu_leave</item>
+    </style>
+    <!-- Text that keeps no room for what is above and under its letters. -->
+    <style name="AccountMenu.Text" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+    <!-- Where Google's page has its policies. This one says which server this is, and what runs here. -->
+    <style name="AccountMenu.Foot" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+    <style name="AccountMenu.Letter" parent="">
+        <item name="android:background">@drawable/board_circle</item>
+        <item name="android:backgroundTint">?attr/colorPrimary</item>
+        <item name="android:gravity">center</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:textColor">?attr/colorOnPrimary</item>
+    </style>
+</resources>

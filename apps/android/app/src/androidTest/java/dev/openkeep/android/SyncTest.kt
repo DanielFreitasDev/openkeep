@@ -189,6 +189,23 @@ class SyncTest {
     }
 
     @Test
+    fun whoSignedInIsKnownByNameAndASyncLearnsItAnew(): Unit = runBlocking {
+        val a = login(fresh = true)
+        val name = a.name
+        assertNotNull("the server says it at once", name)
+        val note = newNote()
+        a.db.save(note)
+        a.name = "Somebody Else"
+        a.sync()
+        assertEquals(name, a.name)
+        // Without a name of their own people are known by their address.
+        a.name = a.email
+        assertNull(a.name)
+        a.name = name
+        discard(a, note.id)
+    }
+
+    @Test
     fun aCompletedReminderStaysSoUntilAnOlderServerFindsOut() {
         val account = Account.temporary(c, "http://127.0.0.1:1")
         val rang = Instant.now().minusSeconds(5)

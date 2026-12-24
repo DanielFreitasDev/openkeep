@@ -4,6 +4,7 @@ import android.view.KeyEvent
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -83,15 +84,56 @@ class WorkspaceTest {
         val used = login(2)
         assertEquals(used.key, Account.active(context))
         ActivityScenario.launch(MainActivity::class.java).use {
-            see(button(R.string.a11y_account)).click()
+            see(disc()).click()
+            see(context.getString(R.string.account_menu_manage)).click()
             see(context.getString(R.string.logout)).click()
             val next =
                 soon("another account is in use") {
                     Account.active(context)?.takeIf { it != used.key }
                 }
             see(button(R.string.create))
-            see(button(R.string.a11y_account)).click()
-            see(Account.saved(context).single { it.key == next }.email)
+            see(disc(Account.saved(context).single { it.key == next }))
         }
+    }
+
+    @Test
+    fun thePageOfTheAccountsGoesOnWithAnother() {
+        val (first, second) = listOf(login(1), login(2)).sortedBy { it.email }
+        Account.select(context, first.key)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            see(disc(first)).click()
+            see(By.res(context.packageName, "account_menu_rest"))
+                .findObject(By.textStartsWith(second.name ?: second.email))
+                .click()
+            see(disc(second))
+            assertEquals(second.key, Account.active(context))
+        }
+    }
+
+    @Test
+    fun turningTheDeviceKeepsTheAccountsFolded() {
+        val account = login()
+        val add = context.getString(R.string.account_menu_add)
+        ActivityScenario.launch(MainActivity::class.java).use { app ->
+            see(disc(account)).click()
+            see(add)
+            see(By.res(context.packageName, "account_menu_current")).click()
+            miss(add)
+            // The second time what is kept has been through the first.
+            repeat(2) {
+                app.recreate()
+                see(By.descContains(context.getString(R.string.account_menu_unfold)))
+                miss(add)
+            }
+            see(button(R.string.ed_close)).click()
+            see(disc(account)).click()
+            see(add)
+        }
+    }
+
+    /** What opens the accounts, once [account] is the one in use. */
+    private fun disc(account: Account? = null): BySelector {
+        val who = account?.let { context.signedInAs(it) + "\n" }.orEmpty()
+        return By.descContains(who + context.getString(R.string.a11y_account))
     }
 }

@@ -109,14 +109,16 @@ class MainActivity : FragmentActivity() {
                 var account by remember { mutableStateOf<Account?>(null) }
                 var accounts by remember { mutableStateOf(false) }
                 var adding by rememberSaveable { mutableStateOf(false) }
+                var entrance by remember { mutableStateOf(Entrance.Launch) }
                 var requestHandled by rememberSaveable { mutableStateOf(false) }
                 val scope = rememberCoroutineScope()
-                fun complete(next: Account?) {
+                fun complete(next: Account?, by: Entrance = Entrance.Launch) {
                     if (next != null && intent.getBooleanExtra(SIGN_IN, false)) {
                         setResult(RESULT_OK)
                         finish()
                         return
                     }
+                    entrance = by
                     account = next
                     accounts = false
                     adding = false
@@ -155,7 +157,7 @@ class MainActivity : FragmentActivity() {
                     if (adding || current == null)
                         Login(
                             cancel = if (current != null) ({ adding = false }) else null,
-                            done = ::complete,
+                            done = { complete(it) },
                         )
                     else if (accounts)
                         Accounts(
@@ -165,21 +167,25 @@ class MainActivity : FragmentActivity() {
                                 adding = true
                                 accounts = false
                             },
-                            ::complete,
+                            { complete(it, Entrance.Accounts) },
                         )
                     else
                         key(current.key) {
                             Workspace(
                                 current,
+                                entrance,
                                 if (requestHandled) Intent() else intent,
                                 { requestHandled = true },
-                                { accounts = true },
-                            ) {
-                                scope.launch {
-                                    val next = withContext(Dispatchers.IO) { current.signOut() }
-                                    complete(next)
-                                }
-                            }
+                                {
+                                    entrance = Entrance.Accounts
+                                    accounts = true
+                                },
+                                {
+                                    entrance = Entrance.Accounts
+                                    adding = true
+                                },
+                                { complete(it, Entrance.Accounts) },
+                            )
                         }
                 }
             }
@@ -195,10 +201,12 @@ class MainActivity : FragmentActivity() {
 @Composable
 private fun Workspace(
     account: Account,
+    entrance: Entrance,
     intent: Intent,
     markHandled: () -> Unit,
     accounts: () -> Unit,
-    logout: () -> Unit,
+    signIn: () -> Unit,
+    change: (Account) -> Unit,
 ) {
     val c = LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
@@ -237,13 +245,14 @@ private fun Workspace(
     var again by remember { mutableStateOf(false) }
     /** Whether the notes are yet to be read from the device, or to reach it for the first time. */
     var loading by remember { mutableStateOf(true) }
-    /** Whether somebody signs out in this window, which then goes on with the next account. */
-    var signingOut by remember { mutableStateOf(false) }
+    val residents = remember { ViewModelProvider(c as FragmentActivity)[Residents::class.java] }
+    /** Whether this window is about to go on with another account. */
+    var changing by remember { mutableStateOf(false) }
     DisposableEffect(account) {
         // Another window chose another account.
         val listener =
             android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, k ->
-                val active = if (k == "active" && !signingOut) Account.active(c) else null
+                val active = if (k == "active" && !changing) Account.active(c) else null
                 if (active != null && active != account.key) (c as? android.app.Activity)?.finish()
             }
         val prefs = Account.prefs(c)
@@ -304,6 +313,19 @@ private fun Workspace(
             }
         }
         if (again) refresh()
+    }
+    /** Goes on with [next], unless somebody has signed out of that one meanwhile. */
+    fun changeTo(next: Account) {
+        changing = true
+        scope.launch {
+            val selected =
+                withContext(Dispatchers.IO) {
+                    runCatching { Account.select(c, next.key) }.getOrNull()
+                }
+            if (selected != null) return@launch change(selected)
+            changing = false
+            residents.accounts = withContext(Dispatchers.IO) { Account.saved(c) }
+        }
     }
     /** A sync somebody asked for: it says when it could not reach the server. */
     fun retry() {
@@ -526,10 +548,11 @@ private fun Workspace(
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { notices.leave() }
     LaunchedEffect(lifecycle) {
         lifecycle.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            if (!signingOut && Account.active(c) != account.key) {
+            if (!changing && Account.active(c) != account.key) {
                 (c as? android.app.Activity)?.finish()
                 return@repeatOnLifecycle
             }
+            launch { residents.accounts = withContext(Dispatchers.IO) { Account.saved(c) } }
             reload()
             if (!account.usesBrowser)
                 launch {
@@ -620,13 +643,14 @@ private fun Workspace(
         busy,
         loading,
         status,
-        { if (status == R.string.expired) accounts() else retry() },
+        { if (status == R.string.expired) signIn() else retry() },
         { action, notes -> mutate(action, notes) },
         notices,
         look,
         stage,
         covered = target != null && stage.covering,
         ::close,
+        entrance,
     ) { turn ->
         val shown = notes.find { it.id == stage.shown }
         if (shown != null)
@@ -727,10 +751,19 @@ private fun Workspace(
             }
         }
     }
-    if (menu == "accounts")
-        LaunchedEffect(Unit) {
+    if (menu == "account")
+        ShowAccountMenu(
+            account,
+            residents.accounts,
+            object : AccountEvents {
+                override fun choose(account: Account) = changeTo(account)
+
+                override fun add() = signIn()
+
+                override fun manage() = accounts()
+            },
+        ) {
             menu = ""
-            accounts()
         }
     else if (menu.isNotEmpty())
         Options(
@@ -739,10 +772,6 @@ private fun Workspace(
             targets,
             book,
             ::deleteLabel,
-            {
-                signingOut = true
-                logout()
-            },
             ::save,
             { mutate(it) },
             ::turn,

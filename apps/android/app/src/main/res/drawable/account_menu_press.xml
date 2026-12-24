@@ -1,0 +1,10 @@
+<com.google.android.material.focus.FocusRingDrawable xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:focusRingsInset="2dp">
+    <ripple android:color="@color/account_menu_press">
+        <item
+            android:id="@android:id/mask"
+            android:drawable="@android:color/white" />
+        <item android:drawable="?attr/colorSurfaceContainerLowest" />
+    </ripple>
+</com.google.android.material.focus.FocusRingDrawable>

@@ -629,6 +629,7 @@ private fun Account.exchange(): News {
             .distinctBy { it.id }
     val labels = JSONArray(request("GET", "/api/labels")).entriesList()
     db.refresh(notes, labels)
+    learnName(notes)
     memory.edit { putBoolean("received", true) }
     Alarms.check(context)
     // A server that refuses these is no reason to hold the notes back.

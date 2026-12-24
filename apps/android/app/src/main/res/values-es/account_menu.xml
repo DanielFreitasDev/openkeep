@@ -1,0 +1,13 @@
+<resources>
+    <string name="account_menu_dialog">Cuadro de diálogo</string>
+    <string name="account_menu_signed_in">Sesión iniciada como %1$s</string>
+    <string name="account_menu_signed_in_with">Sesión iniciada como %1$s, %2$s</string>
+    <string name="account_menu_open">Lista de cuentas desplegada.</string>
+    <string name="account_menu_closed">Lista de cuentas contraída.</string>
+    <string name="account_menu_fold">Contraer lista de cuentas.</string>
+    <string name="account_menu_unfold">Desplegar lista de cuentas.</string>
+    <string name="account_menu_online">Gestionar tu cuenta de OpenKeep</string>
+    <string name="account_menu_online_short">Cuenta de OpenKeep</string>
+    <string name="account_menu_add">Añadir otra cuenta</string>
+    <string name="account_menu_manage">Gestionar las cuentas de este dispositivo</string>
+</resources>

@@ -1,0 +1,264 @@
+<!-- The page behind the disc of the account in use. Its structure is that of the page which
+     Google's apps have there, down to what cuts off what while the list folds. AccountMenu.kt
+     fills it. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurfaceContainer"
+    android:filterTouchesWhenObscured="true">
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/account_menu_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="true"
+        android:fillViewport="true"
+        android:scrollbarStyle="outsideOverlay"
+        android:scrollbars="vertical">
+
+        <dev.openkeep.android.AccountPage
+            android:id="@+id/account_menu_page"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/account_menu_column"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginHorizontal="16dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginVertical="6dp"
+                        app:cardBackgroundColor="?attr/colorSurface"
+                        app:cardCornerRadius="@dimen/account_menu_corner"
+                        app:cardElevation="0dp"
+                        app:cardMaxElevation="0dp"
+                        app:cardPreventCornerOverlap="false"
+                        app:strokeWidth="0dp">
+
+                        <LinearLayout
+                            android:id="@+id/account_menu_rows"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+
+                            <androidx.constraintlayout.widget.ConstraintLayout
+                                android:id="@+id/account_menu_current"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/account_menu_press"
+                                android:paddingEnd="@dimen/account_menu_side">
+
+                                <androidx.constraintlayout.widget.ConstraintLayout
+                                    android:id="@+id/account_menu_who"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="10dp"
+                                    android:layout_marginEnd="16dp"
+                                    android:importantForAccessibility="noHideDescendants"
+                                    android:paddingVertical="5dp"
+                                    app:layout_constraintEnd_toStartOf="@id/account_menu_mark"
+                                    android:minHeight="80dp"
+                                    app:layout_constraintStart_toStartOf="parent"
+                                    app:layout_constraintTop_toTopOf="parent">
+
+                                    <FrameLayout
+                                        android:id="@+id/account_menu_disc"
+                                        android:layout_width="68dp"
+                                        android:layout_height="68dp"
+                                        app:layout_constraintBottom_toBottomOf="parent"
+                                        app:layout_constraintStart_toStartOf="parent"
+                                        app:layout_constraintTop_toTopOf="parent">
+
+                                        <TextView
+                                            android:id="@+id/account_menu_letter"
+                                            style="@style/AccountMenu.Letter"
+                                            android:layout_width="57.4dp"
+                                            android:layout_height="57.4dp"
+                                            android:layout_gravity="center" />
+                                    </FrameLayout>
+
+                                    <androidx.constraintlayout.widget.Guideline
+                                        android:id="@+id/account_menu_above"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:orientation="horizontal"
+                                        app:layout_constraintGuide_begin="6dp" />
+
+                                    <androidx.constraintlayout.widget.Guideline
+                                        android:id="@+id/account_menu_below"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:orientation="horizontal"
+                                        app:layout_constraintGuide_end="6dp" />
+
+                                    <TextView
+                                        android:id="@+id/account_menu_name"
+                                        style="@style/AccountMenu.Text"
+                                        android:layout_marginStart="14dp"
+                                        android:paddingVertical="1.5dp"
+                                        app:layout_constrainedWidth="true"
+                                        app:layout_constraintBottom_toTopOf="@id/account_menu_address"
+                                        app:layout_constraintEnd_toEndOf="parent"
+                                        app:layout_constraintHorizontal_bias="0"
+                                        app:layout_constraintStart_toEndOf="@id/account_menu_disc"
+                                        app:layout_constraintTop_toTopOf="@id/account_menu_above"
+                                        app:layout_constraintVertical_chainStyle="packed" />
+
+                                    <TextView
+                                        android:id="@+id/account_menu_address"
+                                        style="@style/AccountMenu.Text"
+                                        android:layout_marginStart="14dp"
+                                        android:paddingVertical="1dp"
+                                        android:textColor="?attr/colorOnSurfaceVariant"
+                                        app:layout_constrainedWidth="true"
+                                        app:layout_constraintBottom_toBottomOf="@id/account_menu_below"
+                                        app:layout_constraintEnd_toEndOf="parent"
+                                        app:layout_constraintHorizontal_bias="0"
+                                        app:layout_constraintStart_toEndOf="@id/account_menu_disc"
+                                        app:layout_constraintTop_toBottomOf="@id/account_menu_name" />
+                                </androidx.constraintlayout.widget.ConstraintLayout>
+
+                                <ImageView
+                                    android:id="@+id/account_menu_mark"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:importantForAccessibility="no"
+                                    app:layout_constraintBottom_toBottomOf="@id/account_menu_who"
+                                    app:layout_constraintEnd_toEndOf="parent"
+                                    app:layout_constraintTop_toTopOf="@id/account_menu_who" />
+
+                                <dev.openkeep.android.AccountButton
+                                    android:id="@+id/account_menu_online"
+                                    style="@style/Widget.Material3.Button"
+                                    android:layout_width="0dp"
+                                    android:layout_height="48dp"
+                                    android:layout_marginStart="@dimen/account_menu_side"
+                                    android:layout_marginBottom="8dp"
+                                    android:includeFontPadding="false"
+                                    android:insetTop="4dp"
+                                    android:insetBottom="4dp"
+                                    android:paddingVertical="0dp"
+                                    android:textColor="?attr/colorOnSurface"
+                                    app:backgroundTint="?attr/colorSurfaceContainerHigh"
+                                    app:icon="@drawable/account_menu_logo"
+                                    app:iconGravity="textStart"
+                                    app:iconSize="18dp"
+                                    app:iconTint="@null"
+                                    app:layout_constraintBottom_toBottomOf="parent"
+                                    app:layout_constraintEnd_toEndOf="parent"
+                                    app:layout_constraintStart_toStartOf="parent"
+                                    app:layout_constraintTop_toBottomOf="@id/account_menu_who"
+                                    app:rippleColor="@color/account_menu_button_press" />
+                            </androidx.constraintlayout.widget.ConstraintLayout>
+
+                            <LinearLayout
+                                android:id="@+id/account_menu_rest"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical">
+
+                                <View
+                                    android:layout_width="match_parent"
+                                    android:layout_height="2dp"
+                                    android:background="?attr/colorSurfaceContainer" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </FrameLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
+
+                <dev.openkeep.android.AccountFoot
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center">
+
+                    <TextView
+                        android:id="@+id/account_menu_server"
+                        style="@style/AccountMenu.Foot"
+                        android:ellipsize="middle" />
+
+                    <View
+                        android:layout_width="3dp"
+                        android:layout_height="3dp"
+                        android:background="@drawable/board_circle"
+                        android:backgroundTint="?attr/colorOnSurface" />
+
+                    <TextView
+                        android:id="@+id/account_menu_version"
+                        style="@style/AccountMenu.Foot" />
+                </dev.openkeep.android.AccountFoot>
+            </LinearLayout>
+        </dev.openkeep.android.AccountPage>
+    </androidx.core.widget.NestedScrollView>
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/account_menu_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="4dp">
+
+        <!-- Who is signed in, once the card that says so is under way. -->
+        <FrameLayout
+            android:id="@+id/account_menu_small"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginTop="2dp"
+            android:layout_marginEnd="4dp"
+            android:visibility="invisible"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/account_menu_title"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <TextView
+                android:id="@+id/account_menu_small_letter"
+                style="@style/AccountMenu.Letter"
+                android:layout_width="23.4dp"
+                android:layout_height="23.4dp"
+                android:layout_gravity="center" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/account_menu_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="44dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="?attr/colorOnSurface"
+            android:visibility="invisible"
+            app:layout_constrainedWidth="true"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <ImageView
+            android:id="@+id/account_menu_close"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/account_menu_close"
+            android:contentDescription="@string/ed_close"
+            android:focusable="true"
+            android:padding="12dp"
+            android:src="@drawable/board_close"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</FrameLayout>

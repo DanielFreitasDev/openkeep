@@ -300,15 +300,12 @@ internal class HomePane(
     private val account: View = root.findViewById(R.id.board_account)
 
     /** The bar's buttons join it when the lockup has played. */
-    private var greeting = first.greets
+    private var greeting = first.entrance == Entrance.Launch
 
     init {
         menu.setOnClickListener { openDrawer() }
         account.setOnClickListener { events.menu("account") }
-        root.findViewById<TextView>(R.id.board_initial).apply {
-            keepType(16f, 500)
-            text = page.account.email.take(1).uppercase()
-        }
+        root.findViewById<TextView>(R.id.board_initial).show(page.account, 16f)
         searchBar.textView.keepType(16f)
         searchBar.inflateMenu(R.menu.board_home)
         searchBar.setOnMenuItemClickListener { item ->
@@ -379,6 +376,8 @@ internal class HomePane(
         }
         searchBar.contentDescription =
             if (selecting) selection.title else context.getString(R.string.notes)
+        account.contentDescription =
+            context.signedInAs(page.account) + "\n" + context.getString(R.string.a11y_account)
     }
 
     override fun showSearch(on: Boolean) {

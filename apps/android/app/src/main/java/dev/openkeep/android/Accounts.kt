@@ -1,5 +1,8 @@
 package dev.openkeep.android
 
+import android.content.Context
+import android.util.TypedValue
+import android.widget.TextView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -11,10 +14,60 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
+import androidx.core.net.toUri
+import androidx.lifecycle.ViewModel
 import com.bumptech.glide.Glide
 import java.io.File
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.withLock
+import org.json.JSONObject
+
+/** The accounts on this device, at hand for the activity that takes over when the screen turns. */
+internal class Residents : ViewModel() {
+    var accounts by mutableStateOf(emptyList<Account>())
+}
+
+/** What stands for the account where Google would show a picture. */
+internal val Account.initial
+    get() = email.take(1).uppercase()
+
+/**
+ * Writes the letter for [account] on its disc, which is a picture: as large, in [size] dp, whatever
+ * the size of the letters on the device.
+ */
+internal fun TextView.show(account: Account, size: Float) {
+    keepType(size, 500)
+    setTextSize(TypedValue.COMPLEX_UNIT_PX, context.pixels(size).toFloat())
+    text = account.initial
+}
+
+/** The name of whoever signed in, as far as they have given one and it has reached this device. */
+internal var Account.name: String?
+    get() = memory.getString(NAME, null)?.takeIf { it.isNotBlank() && it != email }
+    set(value) = memory.edit { putString(NAME, value) }
+
+/** Remembers the name that the [notes] from the server have for whoever signed in. */
+internal fun Account.learnName(notes: List<JSONObject>) {
+    notes
+        .firstNotNullOfOrNull { note ->
+            note.rows("collaborators").find { it.optString("userId") == user }?.optString("name")
+        }
+        ?.let { name = it }
+}
+
+private const val NAME = "name"
+
+/** The address, with the server if one of [everyone] has the same address on another one. */
+internal fun Account.address(everyone: List<Account>) =
+    if (everyone.count { it.email == email } < 2) email else "$email · ${url.toUri().host}"
+
+/** Says who is signed in, for those who cannot see it. */
+internal fun Context.signedInAs(account: Account) =
+    when (val name = account.name) {
+        null -> getString(R.string.account_menu_signed_in, account.email)
+        else -> getString(R.string.account_menu_signed_in_with, name, account.email)
+    }
 
 internal fun Account.signOut(): Account? {
     val revoke = Account.saved(context).find { it.key == key }

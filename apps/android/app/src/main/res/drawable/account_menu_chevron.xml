@@ -1,0 +1,47 @@
+<!-- Points down to what is hidden and up while it is there, and turns from one to the other. -->
+<animated-selector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <item
+        android:id="@+id/account_menu_up"
+        android:drawable="@drawable/account_menu_up"
+        android:state_activated="true" />
+    <item
+        android:id="@+id/account_menu_down"
+        android:drawable="@drawable/account_menu_down" />
+    <transition
+        android:fromId="@id/account_menu_down"
+        android:toId="@id/account_menu_up">
+        <aapt:attr name="android:drawable">
+            <animated-vector android:drawable="@drawable/account_menu_down">
+                <target android:name="turn">
+                    <aapt:attr name="android:animation">
+                        <objectAnimator
+                            android:duration="200"
+                            android:propertyName="rotation"
+                            android:valueFrom="0"
+                            android:valueTo="180"
+                            android:valueType="floatType" />
+                    </aapt:attr>
+                </target>
+            </animated-vector>
+        </aapt:attr>
+    </transition>
+    <transition
+        android:fromId="@id/account_menu_up"
+        android:toId="@id/account_menu_down">
+        <aapt:attr name="android:drawable">
+            <animated-vector android:drawable="@drawable/account_menu_up">
+                <target android:name="turn">
+                    <aapt:attr name="android:animation">
+                        <objectAnimator
+                            android:duration="200"
+                            android:propertyName="rotation"
+                            android:valueFrom="180"
+                            android:valueTo="0"
+                            android:valueType="floatType" />
+                    </aapt:attr>
+                </target>
+            </animated-vector>
+        </aapt:attr>
+    </transition>
+</animated-selector>

@@ -1,0 +1,46 @@
+<!-- An account to change to. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/account_menu_press"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="12dp"
+    android:paddingTop="5dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="5dp">
+
+    <FrameLayout
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginVertical="3dp">
+
+        <TextView
+            android:id="@+id/account_menu_letter"
+            style="@style/AccountMenu.Letter"
+            android:layout_width="29.3dp"
+            android:layout_height="29.3dp"
+            android:layout_gravity="center" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="10dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/account_menu_name"
+            style="@style/AccountMenu.Text"
+            android:gravity="center_vertical"
+            android:minHeight="20dp" />
+
+        <TextView
+            android:id="@+id/account_menu_address"
+            style="@style/AccountMenu.Text"
+            android:layout_marginTop="1dp"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+    </LinearLayout>
+</LinearLayout>
