@@ -96,7 +96,7 @@ class BoardTest {
         card("Blue hour")
         noCard("Old plans")
         see(words(R.string.search)).click()
-        see(By.clazz("android.widget.EditText")).text = "plan"
+        write(By.clazz("android.widget.EditText"), "plan")
         card("Old plans")
         noCard("Lemon cake")
     }

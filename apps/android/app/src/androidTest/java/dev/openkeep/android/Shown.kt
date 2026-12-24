@@ -10,6 +10,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 
@@ -56,6 +57,16 @@ internal fun see(what: BySelector): UiObject2 =
     soon("$what is on the screen") { device.findObject(what) }
 
 internal fun see(text: String) = see(By.text(text))
+
+/** Has the field [what] say [text], also if it is made anew just then. */
+internal fun write(what: BySelector, text: String) =
+    soon("$what says $text") {
+        try {
+            device.findObject(what)?.also { it.text = text }
+        } catch (_: StaleObjectException) {
+            null
+        }
+    }
 
 internal fun miss(what: BySelector) =
     soon("$what has left the screen") { if (device.hasObject(what)) null else Unit }
