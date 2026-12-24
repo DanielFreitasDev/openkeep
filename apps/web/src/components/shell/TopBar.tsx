@@ -20,6 +20,7 @@ import { useSearchFilterName } from '../../hooks/use-search-filter-name.js';
 import { useHeaderCovered } from '../../hooks/use-selection.js';
 import { useToggleView } from '../../hooks/use-toggle-view.js';
 import { settingsQuery } from '../../lib/queries.js';
+import { focusSearchField, inSearchField, leaveSearchField } from '../../lib/search-field.js';
 import { useUiStore } from '../../stores/ui.js';
 import { Icon } from '../Icon.js';
 import { headerButtonClass, IconButton } from '../IconButton.js';
@@ -28,6 +29,14 @@ import { AccountMenu } from './AccountMenu.js';
 import { SettingsMenu } from './SettingsMenu.js';
 import { SortMenu } from './SortMenu.js';
 import { headerViewTitle } from './view-heading.js';
+
+/**
+ * The disc of the bar's round buttons, 40px wide, in the colour of its icons:
+ * 8% under the pointer, 12% with the focus and 16% while pressed, ringed in
+ * blue once the keyboard brought the focus (measured on 2026-12-23).
+ */
+const barDiscClass =
+  'rounded-full p-2 outline-(--k-bar-focus) transition-[background-color] duration-300 ease-out group-hover/bar:bg-(--k-bar-hover) group-focus/bar:bg-(--k-bar-focused) group-focus-visible/bar:outline-1 group-active/bar:bg-(--k-bar-pressed)';
 
 export function TopBar() {
   const { t } = useTranslation('shell');
@@ -83,8 +92,18 @@ export function TopBar() {
     if (!onSearchRoute) setFieldOpen(false);
   }, [onSearchRoute]);
 
+  // Once the cursor has been in it, Keep's field stays up on its sheet for the
+  // whole search, wherever the focus goes, until the search is sent. On any
+  // other page it comes down as the cursor leaves it.
+  const [raised, setRaised] = useState(false);
+  useEffect(() => {
+    if (!onSearchRoute && !inSearchField()) setRaised(false);
+  }, [onSearchRoute]);
+
+  const setSentSearch = useUiStore((s) => s.setSentSearch);
   const goSearch = (q: string) => {
     searchValue.typed(q);
+    setSentSearch(null);
     void navigate({
       to: '/search',
       search: (old: Record<string, unknown>) => ({ ...old, q: q === '' ? undefined : q }),
@@ -92,14 +111,53 @@ export function TopBar() {
     });
   };
 
-  /** Esc leaves the search behind and drops you back on the notes (Keep). */
-  const leaveSearch = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key !== 'Escape') return;
-    e.preventDefault();
-    e.stopPropagation();
-    // Blur first: a focused field would type its way straight back to /search.
-    e.currentTarget.blur();
-    void navigate({ to: '/' });
+  /** A press on the field opens the search page; the focus alone does not (Keep). */
+  const openSearch = () => {
+    if (!onSearchRoute) goSearch('');
+  };
+
+  /** The magnifier puts the cursor in the field, or sends what is in it (Keep). */
+  const pressMagnifier = () => {
+    if (onSearchRoute && searchValue.value !== '') {
+      setRaised(false);
+      leaveSearchField();
+      return;
+    }
+    openSearch();
+    focusSearchField();
+  };
+
+  /**
+   * The × takes away what was typed and the tile, and waits for another
+   * search; with nothing to take away it goes back to the notes (Keep).
+   */
+  const clearSearch = () => {
+    if (searchIdle && searchValue.value === '') {
+      void navigate({ to: '/' });
+      return;
+    }
+    if (searchValue.value !== '') focusSearchField();
+    searchValue.clear();
+    void navigate({ to: '/search', search: {}, replace: true });
+  };
+
+  const onFieldKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      // The field comes down, and the search page hands the focus to the first
+      // result as soon as it has one (Keep). It may still be on its way.
+      if (onSearchRoute || searchValue.value !== '') {
+        setRaised(false);
+        setSentSearch(searchValue.value);
+      }
+    }
+    // Esc leaves the search for the notes; the cursor stays in the field (Keep).
+    if (e.key === 'Escape' && onSearchRoute) {
+      e.preventDefault();
+      e.stopPropagation();
+      searchValue.clear();
+      void navigate({ to: '/' });
+    }
   };
 
   const { data: settings } = useQuery(settingsQuery);
@@ -146,7 +204,7 @@ export function TopBar() {
               // Bare: the default icon-button colour would otherwise win over
               // Keep's #444746 (#c4c7c5 in the dark).
               bare
-              className={`${compact ? 'mr-1' : 'mx-1'} inline-flex flex-none items-center justify-center rounded-full text-(--k-icon) outline-none hover:bg-(--k-hover) focus-visible:bg-(--k-hover)`}
+              className={`${compact ? 'mr-1' : 'mx-1'} inline-flex flex-none items-center justify-center rounded-full text-(--k-icon) -outline-offset-1 outline-(--k-bar-menu-ring) hover:bg-(--k-hover) focus-visible:bg-(--k-bar-menu-focused) focus-visible:outline-1`}
               onClick={compact ? toggleCompactDrawer : toggleSidebar}
               data-tooltip-kind="bar"
             />
@@ -184,7 +242,8 @@ export function TopBar() {
                 to="/"
                 data-tooltip={t('common:appName')}
                 data-tooltip-kind="bar"
-                className={`flex items-center outline-(--primary) ${compact ? 'min-w-0' : 'shrink-0'}`}
+                // Keep underlines the name while the link has the focus.
+                className={`group/logo flex items-center outline-none ${compact ? 'min-w-0' : 'shrink-0'}`}
               >
                 <img
                   src="/keep.png"
@@ -193,7 +252,7 @@ export function TopBar() {
                   className="h-10 w-11 flex-none pr-1"
                 />
                 <span
-                  className={`font-display text-(--k-wordmark) text-[22px] leading-[48px] ${compact ? 'truncate' : 'whitespace-nowrap'}`}
+                  className={`font-display text-(--k-wordmark) text-[22px] leading-[48px] group-focus/logo:underline ${compact ? 'truncate' : 'whitespace-nowrap'}`}
                 >
                   {t('common:appName')}
                 </span>
@@ -205,22 +264,17 @@ export function TopBar() {
             className={`flex min-w-0 items-center ${compact && !fieldOpen ? 'flex-none' : 'flex-1'}`}
           >
             <search className="min-w-0 flex-1 px-[10px] @max-[796px]/topbar:hidden min-[1024px]:pr-[30px]">
-              <div className="search-elevated relative h-12 max-w-[722px] overflow-hidden rounded-lg border border-transparent bg-(--k-search-bg) transition-[background] duration-100 ease-in">
-                <button
-                  type="button"
-                  aria-label={t('searchLabel')}
-                  data-tooltip={t('searchLabel')}
-                  data-tooltip-kind="bar"
-                  className="absolute top-0 left-0 flex h-[46px] w-14 items-center justify-center px-[5px] text-(--k-icon) outline-none [&:focus-visible_.msym]:bg-(--k-hover) [&:hover_.msym]:bg-(--k-hover)"
-                  onClick={() => goSearch(searchValue.value)}
-                >
-                  <Icon svg={searchSvg} size={40} className="rounded-full p-2" />
-                </button>
+              <div
+                className={`relative h-12 max-w-[722px] overflow-hidden rounded-lg border border-transparent transition-[background] duration-100 ease-in ${
+                  raised ? 'search-raised' : 'bg-(--k-search-bg)'
+                }`}
+              >
                 <input
                   type="text"
                   value={searchValue.value}
                   placeholder={placeholder}
                   aria-label={t('searchLabel')}
+                  data-search-field=""
                   enterKeyHint="search"
                   spellCheck={false}
                   // Keep's field gives 49px back to the clear button once
@@ -228,23 +282,36 @@ export function TopBar() {
                   className={`ml-14 h-[46px] min-w-0 bg-transparent py-[11px] pr-12 font-display text-(--k-search-text) text-base outline-none placeholder:text-(--k-icon) ${
                     searchValue.value === '' ? 'w-[calc(100%-56px)]' : 'w-[calc(100%-105px)]'
                   }`}
-                  onFocus={() => {
-                    if (!onSearchRoute) goSearch('');
+                  onFocus={() => setRaised(true)}
+                  onBlur={() => {
+                    if (!onSearchRoute) setRaised(false);
                   }}
+                  onClick={openSearch}
                   onChange={(e) => goSearch(e.target.value)}
-                  onKeyDown={leaveSearch}
+                  onKeyDown={onFieldKey}
                 />
                 {onSearchRoute && (
                   <button
                     type="button"
                     aria-label={t('clearSearch')}
                     data-tooltip={t('clearSearch')}
-                    className="absolute top-0 right-0 flex h-[46px] w-14 items-center justify-center px-[5px] text-(--k-icon) outline-none [&:focus-visible_.msym]:bg-(--k-hover) [&:hover_.msym]:bg-(--k-hover)"
-                    onClick={() => void navigate({ to: '/' })}
+                    className="group/bar absolute top-0 right-0 flex h-[46px] w-14 items-center justify-center px-[5px] text-(--k-icon) outline-none"
+                    onClick={clearSearch}
                   >
-                    <Icon svg={closeSvg} size={40} className="rounded-full p-2" />
+                    <Icon svg={closeSvg} size={40} className={barDiscClass} />
                   </button>
                 )}
+                {/* Last, as on Keep: from the field, Tab goes to the ×, then here. */}
+                <button
+                  type="button"
+                  aria-label={t('searchLabel')}
+                  data-tooltip={t('searchLabel')}
+                  data-tooltip-kind="bar"
+                  className="group/bar absolute top-0 left-0 flex h-[46px] w-14 items-center justify-center px-[5px] text-(--k-icon) outline-none"
+                  onClick={pressMagnifier}
+                >
+                  <Icon svg={searchSvg} size={40} className={barDiscClass} />
+                </button>
               </div>
             </search>
 
@@ -253,9 +320,9 @@ export function TopBar() {
                 value={searchValue.value}
                 placeholder={placeholder}
                 onChange={goSearch}
-                onKeyDown={leaveSearch}
+                onKeyDown={onFieldKey}
                 onBack={() => setFieldOpen(false)}
-                onClear={() => void navigate({ to: '/' })}
+                onClear={clearSearch}
               />
             ) : (
               <div className="ml-auto hidden h-12 w-11 flex-none border border-transparent @max-[796px]/topbar:block">
@@ -264,10 +331,10 @@ export function TopBar() {
                   aria-label={t('searchLabel')}
                   data-tooltip={t('searchLabel')}
                   data-tooltip-kind="bar"
-                  className="flex h-[46px] w-[42px] text-(--k-icon) outline-none [&:focus-visible_.msym]:bg-(--k-hover) [&:hover_.msym]:bg-(--k-hover)"
+                  className="group/bar flex h-[46px] w-[42px] text-(--k-icon) outline-none"
                   onClick={() => (onSearchRoute ? setFieldOpen(true) : goSearch(''))}
                 >
-                  <Icon svg={searchSvg} size={40} className="mx-px my-[3px] rounded-full p-2" />
+                  <Icon svg={searchSvg} size={40} className={`mx-px my-[3px] ${barDiscClass}`} />
                 </button>
               </div>
             )}
@@ -318,13 +385,14 @@ export function TopBar() {
                 value={searchValue.value}
                 placeholder={within ? placeholder : t('searchYourNotes')}
                 aria-label={t('searchYourNotes')}
+                data-search-field=""
                 enterKeyHint="search"
                 spellCheck={false}
                 // biome-ignore lint/a11y/noAutofocus: opening the search screen focuses the query field (Keep app behavior)
                 autoFocus
                 className="h-full w-full min-w-0 bg-transparent text-[0.95rem] text-on-surface outline-none placeholder:text-on-surface-variant"
                 onChange={(e) => goSearch(e.target.value)}
-                onKeyDown={leaveSearch}
+                onKeyDown={onFieldKey}
               />
               {searchValue.value !== '' && (
                 <IconButton
@@ -386,9 +454,9 @@ function NarrowSearchField({
 }) {
   const { t } = useTranslation('shell');
   const buttonClass =
-    'absolute top-0 flex h-[46px] w-[52px] px-[5px] text-(--k-search-open-icon) outline-none [&:focus-visible_.msym]:bg-[rgba(60,64,67,0.08)] [&:hover_.msym]:bg-[rgba(60,64,67,0.08)]';
+    'group/bar absolute top-0 flex h-[46px] w-[52px] px-[5px] text-(--k-search-open-icon) outline-none';
   return (
-    <search className="relative -top-px -ml-px flex h-12 min-w-0 flex-1 rounded-lg border border-transparent bg-(--k-search-open-bg) shadow-(--k-search-raised) @min-[796px]/topbar:hidden">
+    <search className="search-raised relative -top-px -ml-px flex h-12 min-w-0 flex-1 rounded-lg border border-transparent @min-[796px]/topbar:hidden">
       <button
         type="button"
         aria-label={t('goBack')}
@@ -396,13 +464,14 @@ function NarrowSearchField({
         className={`${buttonClass} left-0`}
         onClick={onBack}
       >
-        <Icon svg={keepArrowBackSvg} size={40} className="mx-px my-[3px] rounded-full p-2" />
+        <Icon svg={keepArrowBackSvg} size={40} className={`mx-px my-[3px] ${barDiscClass}`} />
       </button>
       <input
         type="text"
         value={value}
         placeholder={placeholder}
         aria-label={t('searchLabel')}
+        data-search-field=""
         enterKeyHint="search"
         spellCheck={false}
         // biome-ignore lint/a11y/noAutofocus: the field opens because it was asked for; typing goes straight in (Keep)
@@ -418,7 +487,7 @@ function NarrowSearchField({
         className={`${buttonClass} right-0`}
         onClick={onClear}
       >
-        <Icon svg={closeSvg} size={40} className="mx-px my-[3px] rounded-full p-2" />
+        <Icon svg={closeSvg} size={40} className={`mx-px my-[3px] ${barDiscClass}`} />
       </button>
     </search>
   );
@@ -518,6 +587,11 @@ function useSearchDraft(fromUrl: string) {
     typed: (q: string) => {
       pending.current.push(q);
       setValue(q);
+    },
+    /** For the ways out of a search: nothing typed before is awaited any more. */
+    clear: () => {
+      pending.current = [];
+      setValue('');
     },
   };
 }

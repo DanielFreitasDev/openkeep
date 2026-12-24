@@ -21,12 +21,16 @@ export function noteCardRects(): FocusRect[] {
   return rects;
 }
 
-/** Scrolls a card into view and focuses it. False when it is not rendered. */
+/**
+ * Scrolls a card into view and focuses it. False when it did not take the
+ * focus: it is not rendered, or still hidden until the grid has measured it.
+ */
 export function focusNoteCard(id: string): boolean {
   const el = document.querySelector(`[data-note-id="${CSS.escape(id)}"]`);
   if (!el) return false;
   el.scrollIntoView({ block: 'nearest' });
   const target = el.querySelector('[data-card-open]');
-  if (target instanceof HTMLElement) target.focus();
-  return true;
+  if (!(target instanceof HTMLElement)) return false;
+  target.focus();
+  return document.activeElement === target;
 }

@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { Editor } from '@tiptap/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { focusOnOpen } from '../../lib/focus-on-open.js';
 import { selectLinkTargets } from '../../lib/note-selectors.js';
 import { notesQuery } from '../../lib/notes-api.js';
 import { insertNoteLink } from '../../lib/tiptap.js';
@@ -69,8 +70,8 @@ export function NotePicker({
         placeholder={t('linkNoteFilter')}
         aria-label={t('linkNoteFilter')}
         maxLength={100}
-        // biome-ignore lint/a11y/noAutofocus: the gesture that opens it was a keystroke — the caret has to land here
-        autoFocus
+        // The gesture that opens it was a keystroke: the caret has to land here.
+        ref={focusOnOpen}
         className="mx-3 mb-1 border-(--outline-variant) border-b bg-transparent py-1 text-on-surface text-sm outline-none focus:border-(--primary)"
         onChange={(e) => setFilter(e.target.value)}
         onKeyDown={(e) => {

@@ -97,6 +97,12 @@ interface UiState {
    */
   deletePrompt: string[] | null;
   setDeletePrompt: (noteIds: string[] | null) => void;
+  /**
+   * The words Enter sent from the search field, until their results are on the
+   * screen to take the focus. Null when none are awaited.
+   */
+  sentSearch: string | null;
+  setSentSearch: (q: string | null) => void;
   /** Small-screen overlay drawer (hamburger on mobile). */
   mobileDrawerOpen: boolean;
   setMobileDrawerOpen: (open: boolean) => void;
@@ -132,6 +138,8 @@ export const useUiStore = create<UiState>((set, get) => ({
   setPendingSharePrompt: (pendingSharePrompt) => set({ pendingSharePrompt }),
   deletePrompt: null,
   setDeletePrompt: (deletePrompt) => set({ deletePrompt }),
+  sentSearch: null,
+  setSentSearch: (sentSearch) => set({ sentSearch }),
   mobileDrawerOpen: false,
   setMobileDrawerOpen: (mobileDrawerOpen) => set({ mobileDrawerOpen }),
   compactDrawerOpen: false,

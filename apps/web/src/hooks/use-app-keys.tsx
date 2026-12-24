@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { FEEDBACK_URL } from '../lib/links.js';
 import { focusNoteCard } from '../lib/note-focus.js';
 import { notesQuery } from '../lib/notes-api.js';
+import { focusSearchField } from '../lib/search-field.js';
 import { announce } from '../stores/announcer.js';
 import { walkBoardHistory } from '../stores/board-history.js';
 import { useSelectionStore } from '../stores/selection.js';
@@ -95,8 +96,8 @@ export function useAppKeys() {
       c: () => compose('text'),
       l: () => compose('list'),
       '/': () => {
-        void navigate({ to: '/search', search: (old: Record<string, unknown>) => old }).then(() =>
-          (document.querySelector('header input[type="text"]') as HTMLInputElement | null)?.focus(),
+        void navigate({ to: '/search', search: (old: Record<string, unknown>) => old }).then(
+          focusSearchField,
         );
       },
       '?': () => useUiStore.getState().setActiveDialog('shortcuts'),

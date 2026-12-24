@@ -13,18 +13,20 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { Children, useCallback, useEffect, useEffectEvent, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { EmptyView } from '../../components/EmptyView.js';
 import { NotesGrid } from '../../components/grid/NotesGrid.js';
 import { SearchHighlightProvider } from '../../components/notes/SearchHighlight.js';
 import { SaveSearchButton } from '../../components/shell/SaveSearchButton.js';
 import { useAi } from '../../hooks/use-ai.js';
 import { usePublishViewOrder } from '../../hooks/use-app-keys.jsx';
 import { useExtras } from '../../hooks/use-extras.js';
-import { useKeepCompact } from '../../hooks/use-layout.js';
 import { useNoteSort } from '../../hooks/use-note-sort.js';
 import { useOrderedLabels } from '../../hooks/use-ordered-labels.js';
 import { useRevealed } from '../../hooks/use-protection.js';
 import { semanticSearch } from '../../lib/ai-api.js';
 import { formatSearchDay } from '../../lib/dates.js';
+import { isPhoneLayout } from '../../lib/layout.js';
+import { focusNoteCard } from '../../lib/note-focus.js';
 import type { SearchFilters } from '../../lib/note-selectors.js';
 import {
   noteThings,
@@ -35,7 +37,9 @@ import {
 } from '../../lib/note-selectors.js';
 import { notesQuery } from '../../lib/notes-api.js';
 import { sessionQuery, settingsQuery } from '../../lib/queries.js';
+import { focusSearchField, inSearchField, leaveSearchField } from '../../lib/search-field.js';
 import { announce } from '../../stores/announcer.js';
+import { useUiStore } from '../../stores/ui.js';
 
 const searchParams = z.object({
   /** Free text and operators, exactly as typed (see parseSearchQuery). */
@@ -77,7 +81,6 @@ function SearchView() {
   const { t, i18n } = useTranslation('search');
   const params = Route.useSearch();
   const extras = useExtras();
-  const compact = useKeepCompact();
   const navigate = useNavigate({ from: Route.fullPath });
   const labels = useOrderedLabels();
   const { data: settings } = useQuery(settingsQuery);
@@ -164,7 +167,7 @@ function SearchView() {
     ],
   );
 
-  const { data: results } = useQuery({ ...notesQuery, select });
+  const { data: results, isPending } = useQuery({ ...notesQuery, select });
 
   /**
    * Searching by meaning (an OpenKeep AI extra): with AI on, the free text
@@ -237,6 +240,16 @@ function SearchView() {
       replace: true,
     });
 
+  /**
+   * A tile starts a search of its own: what was searched for before it goes,
+   * and the cursor is back in the field, to search within it (Keep). Not on a
+   * phone, where that would bring the keyboard up over the results.
+   */
+  const searchFor = (filter: Partial<z.infer<typeof searchParams>>) => {
+    void navigate({ search: () => filter, replace: true });
+    if (!isPhoneLayout()) focusSearchField();
+  };
+
   // Operators live inside `q`, so their chips are removed by rewriting the
   // query without that token — the box and the chips are one state, never two.
   const operatorTerms = query.terms.filter((term) => term.kind !== 'text');
@@ -273,6 +286,31 @@ function SearchView() {
   usePublishViewOrder(useMemo(() => [...active, ...archived].map((n) => n.id), [active, archived]));
   const nothing = hasAny && active.length === 0 && archived.length === 0;
 
+  /**
+   * What Enter sent is here: the first result takes the focus from the field,
+   * or the page does when nothing was found (Keep).
+   */
+  const sent = useUiStore((s) => s.sentSearch);
+  const setSent = useUiStore((s) => s.setSentSearch);
+  const arrived = sent === params.q && !isPending;
+  const first = active[0]?.id ?? archived[0]?.id;
+  useEffect(() => {
+    if (!arrived) return;
+    const handOver = () => {
+      if (inSearchField() && first && !isPhoneLayout() && !focusNoteCard(first)) {
+        // Not on the screen: the grid measures a card before it shows it, and
+        // has none of the ones scrolled far away.
+        window.scrollTo({ top: 0 });
+        frame = requestAnimationFrame(handOver);
+        return;
+      }
+      setSent(null);
+      if (inSearchField()) leaveSearchField();
+    };
+    let frame = requestAnimationFrame(handOver);
+    return () => cancelAnimationFrame(frame);
+  }, [arrived, first, setSent]);
+
   /** As on Keep, a search says how many notes it found; while one types, once that settles. */
   const sayFound = useEffectEvent((key: string) => {
     if (!hasAny || key !== paramsKey) return;
@@ -283,13 +321,123 @@ function SearchView() {
     if (answered) sayFound(settledKey);
   }, [answered, settledKey]);
 
+  // Keep's search screen: one card per kind of filter, each offering only what
+  // the notes carry (no lists, no "Lists" tile), as long as there are two
+  // things to choose from. "Things" is classified on the client
+  // (lib/note-selectors `noteThings`); the operators card is an OpenKeep extra.
+  // It is there while nothing is searched for, and when nothing is found.
+  const types = facets?.types.filter((type) => extras || type !== 'file') ?? [];
+  const choices =
+    types.length +
+    labelsInUse.length +
+    (facets?.things.length ?? 0) +
+    (people?.length ?? 0) +
+    (facets?.colors.length ?? 0);
+  const panel = (extras || choices > 1) && (
+    <div
+      // Cards 80px in from either side, at most 640px wide; below 600px
+      // they run from the rail to the window's edge.
+      className="search-panel mx-auto w-full max-w-[800px] pt-4 md:px-20 compact:px-0"
+    >
+      {types.length > 0 && (
+        <FilterCard title={t('typesSection')}>
+          {types.map((type) => (
+            <SearchTile
+              key={type}
+              tone="type"
+              label={t(`type_${type}`)}
+              icon={TYPE_ICONS[type]}
+              onClick={() => searchFor({ type })}
+            />
+          ))}
+        </FilterCard>
+      )}
+      {labelsInUse.length > 0 && (
+        <FilterCard title={t('labelsSection')}>
+          {/* The tile carries the full path: that is the identifier, and
+                  two sub-labels can share a leaf name. */}
+          {labelsInUse.map(({ label, path }) => (
+            <SearchTile
+              key={label.id}
+              tone="plain"
+              label={path}
+              icon={LABEL_ICON}
+              onClick={() => searchFor({ label: path })}
+            />
+          ))}
+        </FilterCard>
+      )}
+      {facets && facets.things.length > 0 && (
+        <FilterCard title={t('thingsSection')}>
+          {facets.things.map((thing) => (
+            <SearchTile
+              key={thing}
+              tone="thing"
+              label={t(`thing_${thing}`)}
+              icon={THING_ICONS[thing]}
+              onClick={() => searchFor({ thing })}
+            />
+          ))}
+        </FilterCard>
+      )}
+      {people && people.length > 0 && (
+        <FilterCard title={t('peopleSection')}>
+          {people.map((p) => (
+            <SearchTile
+              key={p.userId}
+              tone="person"
+              // Keep's tile has only the first name; the tooltip has the rest.
+              label={p.name.split(' ')[0] || p.email}
+              tooltip={`${p.name || p.email} <${p.email}>`}
+              avatar={p.name || p.email}
+              onClick={() => searchFor({ collaborator: p.userId })}
+            />
+          ))}
+        </FilterCard>
+      )}
+      {extras && (
+        <FilterCard title={t('operatorsSection')}>
+          <dl className="w-full px-2.5 pb-2.5 text-sm">
+            {OPERATOR_HELP.map(({ syntax, key }) => (
+              <div key={key} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-1">
+                <dt className="rounded bg-surface-container px-1.5 py-0.5 font-mono text-on-surface text-xs">
+                  {syntax}
+                </dt>
+                <dd className="text-on-surface-variant">{t(key)}</dd>
+              </div>
+            ))}
+          </dl>
+        </FilterCard>
+      )}
+      {facets && facets.colors.length > 0 && (
+        <FilterCard title={t('colorsSection')} perRow={8}>
+          {facets.colors.map((c) => (
+            <button
+              key={c}
+              type="button"
+              aria-label={t(`notes:color_${c}`)}
+              data-tooltip={t(`notes:color_${c}`)}
+              className="group relative aspect-square w-1/8 outline-none"
+              onClick={() => searchFor({ color: c })}
+            >
+              <span
+                className="absolute inset-[18.75%] rounded-full border border-(--k-search-swatch-border) hover:border-(--k-search-swatch-hover) group-focus-visible:border-(--k-search-swatch-hover)"
+                style={{ background: `var(--note-${c})` }}
+              />
+            </button>
+          ))}
+        </FilterCard>
+      )}
+    </div>
+  );
+
   return (
-    <div className="px-3 pt-4 pb-6 md:px-0">
+    <div className="px-3 pb-6 md:px-0">
       {/* Active filter chips, and the shortcut this whole screen can become:
           both are OpenKeep's own. Keep says what is filtering in the box alone
           (useSearchFilterName), and plain words need no chip in either. */}
       {hasAny && extras && (
-        <div className="mx-auto mb-6 flex max-w-[960px] flex-wrap items-center gap-2">
+        <div className="mx-auto mb-2 flex max-w-[960px] flex-wrap items-center gap-2 pt-4">
           {params.collaborator && (
             <FilterChip
               // A person can leave the last shared note while their filter is
@@ -337,132 +485,39 @@ function SearchView() {
       )}
 
       {!hasAny ? (
-        // Keep's search screen: one card per kind of filter, each offering
-        // only what the notes carry (no lists, no "Lists" tile). "Things" is
-        // classified on the client (lib/note-selectors `noteThings`); the
-        // operators card is an OpenKeep extra.
-        <div
-          // Cards 80px in from either side, at most 640px wide; below 600px
-          // they run from the rail to the window's edge.
-          className={`search-panel ${compact ? '-mx-2' : 'mx-auto w-full max-w-[800px] md:px-20'}`}
-        >
-          {facets && facets.types.filter((type) => extras || type !== 'file').length > 0 && (
-            <FilterCard title={t('typesSection')}>
-              {facets.types
-                .filter((type) => extras || type !== 'file')
-                .map((type) => (
-                  <SearchTile
-                    key={type}
-                    tone="type"
-                    label={t(`type_${type}`)}
-                    icon={TYPE_ICONS[type]}
-                    onClick={() => setParam({ type })}
-                  />
-                ))}
-            </FilterCard>
-          )}
-          {labelsInUse.length > 0 && (
-            <FilterCard title={t('labelsSection')}>
-              {/* The tile carries the full path: that is the identifier, and
-                  two sub-labels can share a leaf name. */}
-              {labelsInUse.map(({ label, path }) => (
-                <SearchTile
-                  key={label.id}
-                  tone="plain"
-                  label={path}
-                  icon={LABEL_ICON}
-                  onClick={() => setParam({ label: path })}
-                />
-              ))}
-            </FilterCard>
-          )}
-          {facets && facets.things.length > 0 && (
-            <FilterCard title={t('thingsSection')}>
-              {facets.things.map((thing) => (
-                <SearchTile
-                  key={thing}
-                  tone="thing"
-                  label={t(`thing_${thing}`)}
-                  icon={THING_ICONS[thing]}
-                  onClick={() => setParam({ thing })}
-                />
-              ))}
-            </FilterCard>
-          )}
-          {people && people.length > 0 && (
-            <FilterCard title={t('peopleSection')}>
-              {people.map((p) => (
-                <SearchTile
-                  key={p.userId}
-                  tone="plain"
-                  // Keep's tile has only the first name; the tooltip has the rest.
-                  label={p.name.split(' ')[0] || p.email}
-                  tooltip={`${p.name || p.email} <${p.email}>`}
-                  avatar={p.name || p.email}
-                  onClick={() => setParam({ collaborator: p.userId })}
-                />
-              ))}
-            </FilterCard>
-          )}
-          {extras && (
-            <FilterCard title={t('operatorsSection')}>
-              <dl className="w-full px-2.5 pb-2.5 text-sm">
-                {OPERATOR_HELP.map(({ syntax, key }) => (
-                  <div key={key} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-1">
-                    <dt className="rounded bg-surface-container px-1.5 py-0.5 font-mono text-on-surface text-xs">
-                      {syntax}
-                    </dt>
-                    <dd className="text-on-surface-variant">{t(key)}</dd>
-                  </div>
-                ))}
-              </dl>
-            </FilterCard>
-          )}
-          {facets && facets.colors.length > 0 && (
-            <FilterCard title={t('colorsSection')} perRow={8}>
-              {facets.colors.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  aria-label={t(`notes:color_${c}`)}
-                  data-tooltip={t(`notes:color_${c}`)}
-                  className="group relative aspect-square w-1/8 outline-none"
-                  onClick={() => setParam({ color: c })}
-                >
-                  <span
-                    className="absolute inset-[18.75%] rounded-full border border-(--k-search-swatch-border) group-focus-visible:border-(--k-search-swatch-hover)"
-                    style={{ background: `var(--note-${c})` }}
-                  />
-                </button>
-              ))}
-            </FilterCard>
-          )}
-        </div>
+        panel
+      ) : isPending ? (
+        <EmptyView svg="" text="" loading />
       ) : nothing ? (
-        // Keep says it in one line of body text, 40px under the header.
-        <p className="pt-7 text-center font-sans text-(--k-search-none) text-sm">
-          {t('noResults')}
-        </p>
+        // Keep says it in one line of body text, 40px under the header, over
+        // the same filters.
+        <>
+          <p className="mx-auto mt-10 w-[70%] truncate text-center font-sans text-(--k-search-none) text-sm leading-7">
+            {t('noResults')}
+          </p>
+          {panel}
+        </>
       ) : (
         <SearchHighlightProvider words={highlightWords}>
           {semanticOn && (fused || semantic.isError) && (
             <p
-              className="mx-auto mb-4 max-w-[600px] px-4 text-center text-on-surface-variant text-xs"
+              className="mx-auto mt-4 max-w-[600px] px-4 text-center text-on-surface-variant text-xs"
               data-testid="semantic-caption"
             >
               {t(fused ? 'ai:searchingByMeaning' : 'ai:meaningUnavailable')}
             </p>
           )}
           {/* The matches from the board, then the archived ones under the
-              board's own caption and rhythm, as on Keep. */}
-          <div className="mx-auto flex max-w-full flex-col">
+              board's own caption and rhythm, as on Keep. With nothing before
+              them they need no caption. */}
+          <div className="mx-auto flex max-w-full flex-col pt-4 compact:pt-3">
             {active.length > 0 && <NotesGrid notes={active} viewMode={viewMode} />}
             {archived.length > 0 && (
-              <div className={active.length > 0 ? (compact ? 'mt-14' : 'mt-[72px]') : ''}>
+              <div className={active.length > 0 ? 'mt-[72px] compact:mt-14' : ''}>
                 <NotesGrid
                   notes={archived}
                   viewMode={viewMode}
-                  label={t('notes:archivedSection')}
+                  {...(active.length > 0 && { label: t('notes:archivedSection') })}
                 />
               </div>
             )}
@@ -589,13 +644,15 @@ function FilterCard({
   const titleId = useId();
   const items = Children.toArray(children);
   const overflows = items.length > perRow;
+  const shown = overflows && !expanded ? items.slice(0, perRow) : items;
+  const rows = Math.ceil(shown.length / perRow);
   return (
     // Keep names each card's region "Filtros de pesquisa Tipos" ("Types Search Filters").
     // The tiles reach 2px past the card on three sides, and the card clips
     // them, so its shadow shows under their white rims (as on Keep).
     <section
       aria-label={t('filtersRegion', { section: title })}
-      className="my-4 overflow-hidden bg-(--k-search-card-bg) shadow-(--k-search-card-shadow)"
+      className="@container my-4 overflow-hidden bg-(--k-search-card-bg) shadow-(--k-search-card-shadow)"
     >
       <div className="flex items-start justify-between">
         <h2
@@ -621,8 +678,13 @@ function FilterCard({
           </button>
         )}
       </div>
-      <div id={bodyId} className="-m-0.5 flex flex-wrap">
-        {overflows && !expanded ? items.slice(0, perRow) : items}
+      <div
+        id={bodyId}
+        className="-m-0.5 flex flex-wrap"
+        // The rows as tall as they are, in whole pixels, as Keep sets it.
+        style={{ height: `round((100cqw + 4px) * ${rows / perRow}, 1px)` }}
+      >
+        {shown}
       </div>
     </section>
   );
@@ -630,7 +692,8 @@ function FilterCard({
 
 /**
  * Keep's square tile, four to a card and 2px apart: the icon a quarter of its
- * width, centred; the caption in Roboto 13 from 80% down.
+ * width, centred (a person's picture half of it, on the card itself); the
+ * caption in Roboto 13 from 80% down (12 from 77% below 600px).
  */
 function SearchTile({
   tone,
@@ -640,7 +703,7 @@ function SearchTile({
   tooltip,
   onClick,
 }: {
-  tone: 'type' | 'plain' | 'thing';
+  tone: 'type' | 'plain' | 'thing' | 'person';
   label: string;
   icon?: TileIcon;
   avatar?: string;
@@ -652,13 +715,15 @@ function SearchTile({
       type="button"
       onClick={onClick}
       data-tooltip={tooltip}
-      className="group w-1/4 border-2 border-(--k-search-card-bg) outline-none"
+      className="w-1/4 border-2 border-(--k-search-card-bg)"
     >
       <span
-        className={`relative block aspect-square group-focus-visible:outline-2 group-focus-visible:outline-(--k-search-focus) group-focus-visible:-outline-offset-2 ${
+        className={`relative block aspect-square ${
           tone === 'type'
             ? 'bg-(--k-search-type-bg) text-(--k-search-type-fg)'
-            : 'bg-(--k-search-tile-bg) text-(--k-search-tile-fg)'
+            : tone === 'person'
+              ? '@container text-(--k-search-person-fg)'
+              : 'bg-(--k-search-tile-bg) text-(--k-search-tile-fg)'
         }`}
       >
         {icon && (
@@ -682,12 +747,9 @@ function SearchTile({
           />
         )}
         {avatar && (
-          <Initial
-            name={avatar}
-            className="-translate-x-1/2 -translate-y-1/2 absolute top-1/2 left-1/2 h-1/4 w-1/4 text-lg"
-          />
+          <Initial name={avatar} className="absolute inset-0 m-auto h-1/2 w-1/2 text-[23cqw]" />
         )}
-        <span className="absolute inset-x-0 top-[80%] h-7 truncate px-[5px] text-center font-sans text-[13px] leading-[normal]">
+        <span className="absolute inset-x-0 top-[80%] h-7 truncate px-[5px] text-center font-sans text-[13px] leading-[normal] compact:top-[77%] compact:text-xs">
           {label}
         </span>
       </span>

@@ -6,6 +6,7 @@ import { LIMITS, newId } from '@openkeep/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { focusOnOpen } from '../../lib/focus-on-open.js';
 import { patchSettings, settingsQuery } from '../../lib/queries.js';
 import type { SearchParams } from '../../lib/saved-searches.js';
 import { findSaved, toSavedQuery } from '../../lib/saved-searches.js';
@@ -86,7 +87,10 @@ export function SaveSearchButton({ params }: { params: SearchParams }) {
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner className="z-60" sideOffset={4} align="start">
-          <Popover.Popup className="w-72 rounded-lg border border-(--outline-variant) bg-surface p-3 shadow-(--elevation-3)">
+          <Popover.Popup
+            aria-label={t('saveSearch')}
+            className="w-72 rounded-lg border border-(--outline-variant) bg-surface p-3 shadow-(--elevation-3)"
+          >
             <label
               htmlFor="saved-search-name"
               className="block font-medium text-on-surface-variant text-xs uppercase tracking-wide"
@@ -95,8 +99,7 @@ export function SaveSearchButton({ params }: { params: SearchParams }) {
             </label>
             <input
               id="saved-search-name"
-              // biome-ignore lint/a11y/noAutofocus: the popover exists to take this one field
-              autoFocus
+              ref={focusOnOpen}
               value={name}
               maxLength={LIMITS.savedSearchNameMax}
               onChange={(e) => setName(e.target.value)}
