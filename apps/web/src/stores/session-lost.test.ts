@@ -106,7 +106,8 @@ describe('a lost session', () => {
     const db = memoryAccountDb('u');
     await startMediaOutbox(qc, db);
     const file = new File([new Uint8Array([137, 80, 78, 71])], 'dot.png', { type: 'image/png' });
-    const id = await enqueueMedia(qc, { noteId, kind: 'image', file });
+    const size = { width: 1, height: 1 };
+    const id = await enqueueMedia(qc, { noteId, kind: 'image', file, size });
     await vi.waitFor(() => expect(useSessionLost.getState().lost).toBe(true));
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(shown()?.attachments.map((a) => a.id)).toEqual([id]);

@@ -1,6 +1,7 @@
 import { Dialog } from '@base-ui/react/dialog';
 import type { FullNote } from '@openkeep/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import assignmentSvg from '../../assets/icons/assignment.svg?raw';
 import closeSvg from '../../assets/icons/close.svg?raw';
@@ -8,6 +9,7 @@ import { useExtras } from '../../hooks/use-extras.js';
 import { useHalfPixelSnap } from '../../hooks/use-half-pixel-snap.js';
 import { formatHistoryStamp } from '../../lib/dates.js';
 import { downloadNoteMarkdown } from '../../lib/download-markdown.js';
+import { noteWritesSettled } from '../../lib/note-queue.js';
 import { upsertNote } from '../../lib/note-selectors.js';
 import {
   listVersions,
@@ -15,8 +17,8 @@ import {
   restoreVersion,
   versionDownloadUrl,
 } from '../../lib/notes-api.js';
-import { sessionQuery } from '../../lib/queries.js';
 import { Icon } from '../Icon.js';
+import { KeepSpinner } from '../KeepSpinner.js';
 
 interface VersionHistoryDialogProps {
   note: FullNote;
@@ -26,11 +28,18 @@ interface VersionHistoryDialogProps {
   canRestore?: boolean;
 }
 
+/** How many versions Keep lists at a time. */
+const PAGE = 10;
+
+const rowClass = 'flex border-(--k-history-rule) border-b pt-[11px] pb-[13px] last:border-b-0';
+const textButton =
+  'h-9 flex-none rounded font-display font-medium text-sm leading-5 tracking-[0.25px] outline-none hover:bg-(--k-hover) focus-visible:bg-(--k-hover)';
+
 /**
  * Keep's version history: a 429px dialog — title and close cross, the line
  * saying versions download as text, then each version's stamp ("Versão
- * atual" on the newest) and author with a blue Download, and "Dispensar".
- * Restoring a version is an OpenKeep extra.
+ * atual" on the newest) and author with a blue Download, ten at a time, and
+ * "Dispensar". Restoring a version is an OpenKeep extra.
  */
 export function VersionHistoryDialog({
   note,
@@ -38,59 +47,11 @@ export function VersionHistoryDialog({
   onOpenChange,
   canRestore = true,
 }: VersionHistoryDialogProps) {
-  const noteId = note.id;
-  const collaborators = note.collaborators;
-  const { t, i18n } = useTranslation('editor');
-  const extras = useExtras();
-  const queryClient = useQueryClient();
-  const { data: session } = useQuery(sessionQuery);
-  const { data: versions, isLoading } = useQuery({
-    queryKey: ['versions', noteId],
-    queryFn: () => listVersions(noteId),
-    enabled: open,
-  });
-
-  const restore = async (versionId: string) => {
-    const note = await restoreVersion(noteId, versionId);
-    queryClient.setQueryData(notesQuery.queryKey, (old) => upsertNote(old, note));
-    await queryClient.invalidateQueries({ queryKey: ['versions', noteId] });
-    onOpenChange(false);
-  };
-
-  const authorOf = (userId: string | null) => {
-    if (!userId) return '';
-    const member = collaborators.find((c) => c.userId === userId);
-    if (member) return member.name || member.email;
-    return session?.user.id === userId ? session.user.name : '';
-  };
-
-  // Keep lists the note as it is now first ("Versão atual"); OpenKeep's
-  // server keeps the states from before each editing session after it.
-  const sharedWithOthers = collaborators.filter((c) => c.role !== 'owner').length > 0;
-  const rows = [
-    {
-      key: 'current',
-      at: note.updatedAt,
-      // Unshared, the last editor can only be you.
-      author: sharedWithOthers ? '' : (session?.user.name ?? ''),
-      current: true,
-      versionId: null as string | null,
-    },
-    ...(versions ?? []).map((v) => ({
-      key: v.id,
-      at: v.createdAt,
-      author: authorOf(v.createdBy),
-      current: false,
-      versionId: v.id as string | null,
-    })),
-  ];
+  const { t } = useTranslation('editor');
 
   // Keep sizes the dialog to its widest line (the subtitle, so English runs
   // narrower than Portuguese), centres it and lands it on a half pixel.
   const snapToHalfPixel = useHalfPixelSnap();
-
-  const textButton =
-    'h-9 flex-none rounded font-display font-medium text-sm leading-5 tracking-[0.25px] outline-none hover:bg-(--k-hover) focus-visible:bg-(--k-hover)';
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -119,70 +80,7 @@ export function VersionHistoryDialog({
           <p className="mr-10 ml-6 border-(--k-history-rule) border-b bg-(--k-history-bg) pt-2.5 pb-[11px] font-display text-(--k-history-text) text-xs leading-4 tracking-[0.3px]">
             <span className="opacity-71">{t('versionHistoryHint')}</span>
           </p>
-          {/* Keep's geometry: 11px over each version and 13px under it (the
-              first sits 4px lower), a 25px stamp line with the clipboard 3px
-              down and the stamp 5px after it, then "Versão atual" and, 5px
-              lower and 5px in, the author. Download is a 36px button level
-              with the stamp. */}
-          <ul className="min-h-0 flex-1 overflow-y-auto bg-(--k-history-bg) bg-local pt-1 pr-10 pl-6 contain-inline-size">
-            {isLoading && <li className="py-6 text-(--k-history-text) text-sm">…</li>}
-            {!isLoading &&
-              rows.map((v) => (
-                <li
-                  key={v.key}
-                  className="flex items-start border-(--k-history-rule) border-b pt-[11px] pb-[13px] last:border-b-0"
-                >
-                  <span className="min-w-0 flex-1 pr-6 font-display text-(--k-history-text)">
-                    <span className="flex items-start text-sm leading-[25px]">
-                      <Icon
-                        svg={assignmentSvg}
-                        size={18}
-                        className="mt-[3px] flex-none text-(--k-history-text) opacity-87"
-                      />
-                      <span className="pl-[5px] tracking-[0.2px]">
-                        {formatHistoryStamp(v.at, i18n.language)}
-                      </span>
-                    </span>
-                    {v.current && (
-                      <span className="block text-xs leading-4 tracking-[0.3px] opacity-71">
-                        {t('currentVersion')}
-                      </span>
-                    )}
-                    {v.author && (
-                      <span className="mt-[5px] block truncate pl-[5px] text-xs leading-4 tracking-[0.3px] opacity-71">
-                        {v.author}
-                      </span>
-                    )}
-                  </span>
-                  {v.versionId ? (
-                    <a
-                      href={versionDownloadUrl(noteId, v.versionId)}
-                      download
-                      className={`${textButton} flex items-center px-6 text-(--k-history-link)`}
-                    >
-                      {t('downloadVersionText')}
-                    </a>
-                  ) : (
-                    <button
-                      type="button"
-                      className={`${textButton} px-6 text-(--k-history-link)`}
-                      onClick={() => downloadNoteMarkdown(note)}
-                    >
-                      {t('downloadVersionText')}
-                    </button>
-                  )}
-                  {extras && canRestore && v.versionId && (
-                    <button
-                      type="button"
-                      className={`${textButton} px-6 text-(--k-history-link)`}
-                      onClick={() => void restore(v.versionId as string)}
-                    >
-                      {t('restoreVersion')}
-                    </button>
-                  )}
-                </li>
-              ))}
-          </ul>
+          <VersionList note={note} canRestore={canRestore} onRestored={() => onOpenChange(false)} />
           {/* Keep raises the footer over the list instead of ruling it off. */}
           <div className="relative z-10 flex h-12 flex-none items-start justify-end bg-(--k-history-bg) pt-1 pr-3 shadow-(--k-history-footer-shadow)">
             <Dialog.Close className={`${textButton} px-3 text-(--k-history-dismiss)`}>
@@ -192,5 +90,132 @@ export function VersionHistoryDialog({
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
+  );
+}
+
+/**
+ * Keep's geometry: 11px over each version and 13px under it (the first sits 4px
+ * lower), a 25px stamp line with the clipboard 3px down and the stamp 5px after it,
+ * then "Versão atual" and, 5px lower and 5px in, the author. Download is a 36px button
+ * level with the stamp.
+ */
+function VersionList({
+  note,
+  canRestore,
+  onRestored,
+}: {
+  note: FullNote;
+  canRestore: boolean;
+  onRestored: () => void;
+}) {
+  const noteId = note.id;
+  const { t, i18n } = useTranslation('editor');
+  const extras = useExtras();
+  const queryClient = useQueryClient();
+  const [listed, setListed] = useState(PAGE);
+  const versions = useQuery({
+    queryKey: ['versions', noteId],
+    // What was just typed is part of the history, so it goes first (Keep waits too).
+    queryFn: () => noteWritesSettled(noteId).then(() => listVersions(noteId)),
+    // Read anew each time, and "Try again" is a button here.
+    gcTime: 0,
+    retry: false,
+  });
+  const rows = versions.data ?? [];
+
+  const restore = async (versionId: string) => {
+    const restored = await restoreVersion(noteId, versionId);
+    queryClient.setQueryData(notesQuery.queryKey, (old) => upsertNote(old, restored));
+    onRestored();
+  };
+
+  return (
+    <ul
+      aria-busy={versions.isFetching}
+      className="min-h-0 flex-1 overflow-y-auto bg-(--k-history-bg) bg-local pt-1 pr-10 pb-[3px] pl-6 contain-inline-size"
+    >
+      {rows.slice(0, listed).map((v) => (
+        <li key={v.id} className={`${rowClass} items-start`}>
+          <span className="min-w-0 flex-1 pr-6 font-display text-(--k-history-text)">
+            <span className="flex items-start text-sm leading-[25px]">
+              <Icon
+                svg={assignmentSvg}
+                size={18}
+                className="mt-[3px] flex-none text-(--k-history-text) opacity-87"
+              />
+              <span className="pl-[5px] tracking-[0.2px]">
+                {formatHistoryStamp(v.createdAt, i18n.language)}
+              </span>
+            </span>
+            {v.current && (
+              <span className="block text-xs leading-4 tracking-[0.3px] opacity-71">
+                {t('currentVersion')}
+              </span>
+            )}
+            <span className="mt-[5px] block truncate pl-[5px] text-xs leading-4 tracking-[0.3px] opacity-71">
+              {v.createdByName ?? t('versionAuthorGone')}
+            </span>
+          </span>
+          {v.current ? (
+            <button
+              type="button"
+              className={`${textButton} px-6 text-(--k-history-link)`}
+              onClick={() => downloadNoteMarkdown(note)}
+            >
+              {t('downloadVersionText')}
+            </button>
+          ) : (
+            <a
+              href={versionDownloadUrl(noteId, v.id)}
+              download
+              className={`${textButton} flex items-center px-6 text-(--k-history-link)`}
+            >
+              {t('downloadVersionText')}
+            </a>
+          )}
+          {extras && canRestore && !v.current && (
+            <button
+              type="button"
+              className={`${textButton} px-6 text-(--k-history-link)`}
+              onClick={() => void restore(v.id)}
+            >
+              {t('restoreVersion')}
+            </button>
+          )}
+        </li>
+      ))}
+      {versions.isLoading ? (
+        <li className={`${rowClass} justify-center`}>
+          <span role="status" aria-label={t('common:loading')}>
+            <KeepSpinner size={32} className="text-on-surface-variant" />
+          </span>
+        </li>
+      ) : versions.isError ? (
+        <li className={`${rowClass} items-center justify-center`}>
+          <span role="alert" className="font-display text-(--k-field-problem) text-sm">
+            {t('versionsFailed')}
+          </span>
+          <button
+            type="button"
+            className={`${textButton} px-6 text-(--k-history-link)`}
+            onClick={() => void versions.refetch()}
+          >
+            {t('versionsRetry')}
+          </button>
+        </li>
+      ) : (
+        rows.length > listed && (
+          <li className={`${rowClass} justify-center`}>
+            <button
+              type="button"
+              className={`${textButton} px-6 text-(--k-history-link)`}
+              onClick={() => setListed(listed + PAGE)}
+            >
+              {t('versionsMore')}
+            </button>
+          </li>
+        )
+      )}
+    </ul>
   );
 }

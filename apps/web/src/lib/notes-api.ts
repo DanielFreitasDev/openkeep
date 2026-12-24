@@ -62,7 +62,9 @@ export const convertNote = (id: string, change: ConvertNote) =>
 export const mergeNotes = (noteIds: string[]) =>
   api<FullNote>('/api/notes/merge', { method: 'POST', body: { noteIds } });
 
-export const listVersions = (id: string) => api<NoteVersionMeta[]>(`/api/notes/${id}/versions`);
+/** The note as it is now, then its earlier versions, newest first. */
+export const listVersions = (id: string) =>
+  api<NoteVersionMeta[]>(`/api/notes/${id}/versions?current=true`);
 
 export const restoreVersion = (id: string, versionId: string) =>
   api<FullNote>(`/api/notes/${id}/versions/${versionId}/restore`, { method: 'POST' });
