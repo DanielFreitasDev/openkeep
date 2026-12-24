@@ -236,7 +236,7 @@ test('NARROW-03, NARROW-07: 40px between the buttons, and "Close" on a second ro
 });
 
 test('NARROW-08: what is not a note follows the window', async ({ context, page }) => {
-  await seedNote(context, { type: 'list', title: 'A list', items: [{ text: 'one' }] });
+  const list = await seedNote(context, { type: 'list', title: 'A list', items: [{ text: 'one' }] });
   await seedNote(context, { title: 'A link', bodyHtml: '<p>https://example.com</p>' });
   const gone = await seedNote(context, { title: 'Gone' });
   await context.request.post(`/api/notes/${gone}/trash`);
@@ -261,10 +261,9 @@ test('NARROW-08: what is not a note follows the window', async ({ context, page 
   const empty = await placeOf(page.getByRole('button', { name: 'Empty Trash' }));
   expect(rightOf(empty)).toBeLessThanOrEqual(390);
 
-  await goTo('Notes');
-  // Off the rail, which opens over the notes while the pointer is on it.
-  await page.mouse.move(380, 700);
-  await openNoteCard(page, 'Narrow note');
+  // By its address: pressing a card that is still taking its place makes Playwright
+  // scroll the page sideways, and in a narrow window that leaves it under the rail.
+  await page.goto(`/#LIST/${list}`);
   const dialog = await settledEditor(page);
   await dialog.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Version history' }).click();

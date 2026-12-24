@@ -566,6 +566,12 @@ test('DRAW-02: the long-notes tip is a dark snackbar, once per account, and stay
   await expect(words).toBeVisible();
   // Boxes in final fonts only: Google Sans can still be on its way.
   await page.evaluate('document.fonts.ready');
+  // And in their place: the snackbar comes up from the foot of the window.
+  const foot = async () => {
+    const at = await tip.boundingBox();
+    return Math.abs((at?.y ?? 0) + (at?.height ?? 0) - 870);
+  };
+  await expect.poll(foot).toBeLessThanOrEqual(1);
   // Measured on keep.google.com at 1440×900: the box, its two lines of
   // Roboto 14/22.4 from x=54, and an 86.6×36 "Got it" in Google Sans ending 14px in.
   const b = await tip.boundingBox();
