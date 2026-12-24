@@ -31,7 +31,7 @@ import {
   LIMITS,
   parseNoteLinkHref,
 } from '@openkeep/shared';
-import { useIsMutating, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { isHistoryTransaction } from '@tiptap/pm/history';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
@@ -77,7 +77,7 @@ import { type LimitNotices, useLimitNotices } from '../../hooks/use-limit-notice
 import { useNoteLinkPreviews } from '../../hooks/use-link-previews.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
 import { useNotePeople } from '../../hooks/use-note-people.js';
-import { useNotesCorpus } from '../../hooks/use-notes-corpus.js';
+import { useCorpusNote } from '../../hooks/use-notes-corpus.js';
 import { useOfflineLocked } from '../../hooks/use-online.js';
 import { usePrintNote } from '../../hooks/use-print-note.js';
 import { useProtectionMutations, useRevealed } from '../../hooks/use-protection.js';
@@ -91,6 +91,7 @@ import { setBodyLinks } from '../../lib/body-links.js';
 import { bodyReads, focusBody, mergeBody, newBody, putBody } from '../../lib/body-state.js';
 import { formatCreatedTooltip, formatEdited } from '../../lib/dates.js';
 import { downloadNoteMarkdown } from '../../lib/download-markdown.js';
+import { newPageAddress, showsDrawing } from '../../lib/drawing-pages.js';
 import { takeEditorOrigin } from '../../lib/editor-origin.js';
 import { converts, type FieldSnapshot, type HistoryItem } from '../../lib/field-history.js';
 import { applyFind, findInText, findMatchCount } from '../../lib/find-in-note.js';
@@ -107,13 +108,8 @@ import {
 } from '../../lib/note-mutation-defaults.js';
 import { canEditContent, isViewer } from '../../lib/note-permissions.js';
 import { noteWritesSettled } from '../../lib/note-queue.js';
-import {
-  isLinksOnly,
-  isPictureOnly,
-  removeNote,
-  selectImageStack,
-} from '../../lib/note-selectors.js';
-import { deleteNoteForever, notesQuery, trashNote } from '../../lib/notes-api.js';
+import { isLinksOnly, isPictureOnly, selectImageStack } from '../../lib/note-selectors.js';
+import { notesQuery } from '../../lib/notes-api.js';
 import { pastedPictures } from '../../lib/pictures.js';
 import { metaQuery, settingsQuery } from '../../lib/queries.js';
 import { scrollbarGutter } from '../../lib/scrollbar.js';
@@ -123,6 +119,7 @@ import {
   noteExtensions,
   returnCaretOnCancel,
 } from '../../lib/tiptap.js';
+import { takeForNote } from '../../stores/announcer.js';
 import { clearBoardHistory } from '../../stores/board-history.js';
 import { useSnackbarStore } from '../../stores/snackbar.js';
 import { useUiStore } from '../../stores/ui.js';
@@ -334,7 +331,7 @@ export function EditorModal() {
   // The drawing editor covers the whole window, so the note editor stands
   // down while it is up. A picture opened on its own leaves the note painted
   // under its veil, as on Keep, but out of reach (see `covered`).
-  if (!noteId || search.drawing) return null;
+  if (!noteId || showsDrawing(search)) return null;
   return (
     <EditorDialog
       key={noteId}
@@ -362,18 +359,7 @@ function EditorDialog({
 }) {
   const { t, i18n } = useTranslation('editor');
   const m = useNoteMutations();
-  const { notes, settled } = useNotesCorpus();
-  const note = notes?.find((n) => n.id === noteId);
-
-  // A note created and opened in the same breath (share target, app shortcut,
-  // mobile FAB) is optimistic-only until its POST acks. On a cold boot the
-  // corpus fetch can resolve in that window and overwrite the optimistic row,
-  // which used to read as "this note does not exist" and slam the editor shut.
-  const creating = useIsMutating({
-    mutationKey: noteMutationKeys.create,
-    predicate: (mutation) =>
-      (mutation.state.variables as { id?: string } | undefined)?.id === noteId,
-  });
+  const { note, gone } = useCorpusNote(noteId);
 
   /**
    * The board's undo starts over as a note opens and as it closes, and closing
@@ -409,10 +395,10 @@ function EditorDialog({
   const hadNote = useRef<FullNote>(undefined);
   if (note) hadNote.current = note;
   useEffect(() => {
-    if (!settled || note || creating > 0 || !hadNote.current || left.current) return;
+    if (!gone || !hadNote.current || left.current) return;
     close();
     if (hadNote.current.role !== 'owner') show({ message: t('notes:noteUnshared') });
-  }, [settled, note, creating, close, show, t]);
+  }, [gone, close, show, t]);
 
   // A protected note arrives with nothing in it, so there is no editor to
   // open: the URL bounces to the unlock prompt, which navigates back here
@@ -573,11 +559,11 @@ function EditorBody({
 
   // Keep's "Add drawing": the full-screen drawing editor takes over; back
   // returns here with the drawing stacked above the title.
-  const openDrawing = (drawing: string) => {
+  const addDrawing = () => {
     autosave.flush();
     void navigate({
       to: '.',
-      search: (old: Record<string, unknown>) => ({ ...old, drawing }),
+      search: (old: Record<string, unknown>) => ({ ...old, ...newPageAddress() }),
       resetScroll: false,
     });
   };
@@ -1080,6 +1066,11 @@ function EditorBody({
     setAnnouncements((list) => [...list, { id, text }]);
     setTimeout(() => setAnnouncements((list) => list.filter((a) => a.id !== id)), 7000);
   };
+  const sayWhatWasLeft = useEffectEvent(() => {
+    const left = takeForNote();
+    if (left) announce(left);
+  });
+  useEffect(() => sayWhatWasLeft(), []);
   const addPictures = (files: Iterable<File>) => attachmentM.addPictures(note.id, files);
   const takesFiles = useFileDrop({
     element: popupRef,
@@ -1426,33 +1417,11 @@ function EditorBody({
     const bodyEmpty = isListRef.current
       ? n.items.every((i) => i.text.trim() === '') && (!showBodyRef.current || bodyEmptyRef.current)
       : bodyEmptyRef.current;
-    const untouched =
-      titleEmpty &&
-      bodyEmpty &&
-      n.attachments.length === 0 &&
-      !n.reminder &&
-      n.labelIds.length === 0;
-    if (!untouched) return false;
+    // A label alone is not content, as in the composer.
+    if (!titleEmpty || !bodyEmpty || n.attachments.length > 0 || n.reminder) return false;
     discardedRef.current = true;
     show({ message: t('notes:emptyNoteDiscarded') });
-    const removeFromCache = () =>
-      queryClient.setQueryData(notesQuery.queryKey, (old: FullNote[] | undefined) =>
-        removeNote(old, n.id),
-      );
-    removeFromCache();
-    // Delete forever requires the trash hop, and the FAB's outbox create may
-    // still be in flight (a 404 only means the note has not landed yet) — so
-    // trash → delete, retrying bounded. The create ack upserts the note back
-    // into the cache meanwhile; remove it again once the delete sticks.
-    const attempt = (tries: number) => {
-      trashNote(n.id)
-        .then(() => deleteNoteForever(n.id))
-        .then(removeFromCache)
-        .catch(() => {
-          if (tries < 5) setTimeout(() => attempt(tries + 1), 800 * (tries + 1));
-        });
-    };
-    attempt(0);
+    board.unmake([n.id]);
     return true;
   };
 
@@ -2140,10 +2109,7 @@ function EditorBody({
                             : t('labels:addLabel')}
                         </Menu.Item>
                         {canEdit && (
-                          <Menu.Item
-                            className={keepMenuItemClass}
-                            onClick={() => openDrawing('new')}
-                          >
+                          <Menu.Item className={keepMenuItemClass} onClick={addDrawing}>
                             {t('addDrawing')}
                           </Menu.Item>
                         )}
@@ -2419,7 +2385,7 @@ function EditorBody({
               label={t('drawing:drawing')}
               onClick={() => {
                 setSheet(null);
-                openDrawing('new');
+                addDrawing();
               }}
             />
             {!isList && (

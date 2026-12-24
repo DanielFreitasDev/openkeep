@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { clampView, fitScale, fitView, MAX_ZOOM, panView, zoomAt } from './drawing-view.js';
+import {
+  clampView,
+  fitScale,
+  fitView,
+  MAX_ZOOM,
+  panView,
+  reframeView,
+  widthView,
+  zoomAt,
+} from './drawing-view.js';
 
 const page = { width: 800, height: 600 };
 
@@ -38,5 +47,29 @@ describe('drawing viewport', () => {
   it('zooming out to the floor re-centres rather than drifting', () => {
     const zoomed = zoomAt(fitView(page, 800, 600), page, 800, 600, 4, 0, 0);
     expect(zoomAt(zoomed, page, 800, 600, 0.01, 0, 0)).toEqual({ scale: 1, offX: 0, offY: 0 });
+  });
+
+  it('opens a page across the whole window, from its top', () => {
+    expect(widthView(page, 1600, 900)).toEqual({ scale: 2, offX: 0, offY: 0 });
+    expect(widthView({ width: 800, height: 2000 }, 400, 300)).toEqual({
+      scale: 0.5,
+      offX: 0,
+      offY: 0,
+    });
+  });
+
+  it('in a window of another size shows the same corner at the same scale', () => {
+    const long = { width: 800, height: 3000 };
+    expect(reframeView({ scale: 2, offX: -100, offY: -400 }, long, 600, 500)).toEqual({
+      scale: 2,
+      offX: -100,
+      offY: -400,
+    });
+  });
+
+  it('never shows a page narrower than its window, as Keep', () => {
+    const long = { width: 800, height: 3000 };
+    const view = reframeView({ scale: 1, offX: 0, offY: -400 }, long, 1200, 500);
+    expect(view).toEqual({ scale: 1.5, offX: 0, offY: -600 });
   });
 });

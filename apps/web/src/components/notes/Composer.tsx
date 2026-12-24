@@ -69,6 +69,7 @@ import {
 } from '../../lib/composer-history.js';
 import type { DraftInvite } from '../../lib/drafts.js';
 import { clearComposerDraft, invitedId, saveComposerDraft } from '../../lib/drafts.js';
+import { newPageAddress } from '../../lib/drawing-pages.js';
 import type { HistoryItem } from '../../lib/field-history.js';
 import { labelsQuery } from '../../lib/labels-api.js';
 import { moreBelowShadow, watchMoreBelow } from '../../lib/more-below.js';
@@ -202,18 +203,24 @@ export function Composer({
   const links = useCardLinks({ labelIds });
   // On the Reminders page every new note opens with Keep's default reminder,
   // and on a label's page with that label.
+  const fromPage = (): { labelIds: string[]; reminder: SetReminder | null } => ({
+    labelIds: defaultLabelIds ?? [],
+    reminder: defaultReminder
+      ? {
+          remindAt: defaultReminder().toISOString(),
+          rrule: null,
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        }
+      : null,
+  });
   // biome-ignore lint/correctness/useExhaustiveDependencies: only the opening sets it; the reminder may be changed or removed afterwards
   useEffect(() => {
     if (!expanded) return;
-    if (defaultLabelIds && defaultLabelIds.length > 0) {
-      setLabelIds((ids) => [...new Set([...ids, ...defaultLabelIds])]);
+    const given = fromPage();
+    if (given.labelIds.length > 0) {
+      setLabelIds((ids) => [...new Set([...ids, ...given.labelIds])]);
     }
-    if (!defaultReminder) return;
-    setReminder({
-      remindAt: defaultReminder().toISOString(),
-      rrule: null,
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    });
+    if (given.reminder) setReminder(given.reminder);
   }, [expanded]);
   /** The note the draft became, while its version history is on screen. */
   const [historyOf, setHistoryOf] = useState<FullNote | null>(null);
@@ -767,30 +774,30 @@ export function Composer({
     setExpanded(true);
   };
 
-  // Keep's "New note with drawing": straight to the drawing editor — the note
-  // is only created when ink is actually saved.
-  const startDrawing = () =>
+  const openDrawing = (id: string, isNew?: true) =>
     void navigate({
       to: '.',
-      search: (old: Record<string, unknown>) => ({ ...old, drawing: 'new' }),
+      search: (old: Record<string, unknown>) => ({
+        ...old,
+        note: id,
+        new: isNew,
+        ...newPageAddress(),
+      }),
       resetScroll: false,
     });
-
-  // Keep's "Add drawing" in the composer's menu: the draft becomes a note (if
-  // there is anything to keep) and the drawing editor opens on it.
-  const addDrawing = () =>
-    void save({
-      onKept: (id) =>
-        void navigate({
-          to: '.',
-          search: (old: Record<string, unknown>) => ({
-            ...old,
-            ...(id ? { note: id } : {}),
-            drawing: 'new',
-          }),
-          resetScroll: false,
-        }),
-    });
+  /** The note is there from the start, under the drawing editor (Keep). */
+  const drawOn = (draft: Draft) => {
+    const id = m.newNoteId();
+    void makeNote(id, draft).then((made) => made && applyRest(id, draft));
+    openDrawing(id, true);
+  };
+  // Keep's "New note with drawing".
+  const startDrawing = () => drawOn({ ...draftNow(), ...fromPage() });
+  // Keep's "Add drawing" in the composer's menu: the draft is a note from then on.
+  const addDrawing = () => {
+    const draft = draftNow();
+    void save({ onKept: (id) => (id ? openDrawing(id) : drawOn(draft)) });
+  };
 
   // Keep's "Show checkboxes" turns the draft's lines into list items, and
   // "Hide checkboxes" turns the items back into lines.

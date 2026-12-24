@@ -35,12 +35,18 @@ const same = (a: Shown, b: Shown | undefined) =>
  * (2026-12-22). A standing notice stays under them until what it says is no
  * longer true. While the page has no connection, Keep's word on it holds the
  * corner whenever no other snackbar does (MATRIX OFF-01, OFF-13, SNK-01).
+ *
+ * The drawing editor, afloat as a card, has a host of its own (`inCard`) for
+ * the notices that are about the drawing.
  */
-export function SnackbarHost() {
+export function SnackbarHost({ inCard = false }: { inCard?: boolean }) {
   const { t } = useTranslation('common');
-  const snack = useSnackbarStore((s) => s.current);
-  const standing = useSnackbarStore((s) => s.standing);
-  const outage = useOutage();
+  const current = useSnackbarStore((s) => s.current);
+  const notices = useSnackbarStore((s) => s.standing);
+  const missing = useOutage();
+  const snack = inCard ? null : current;
+  const outage = inCard ? null : missing;
+  const standing = notices.filter((notice) => Boolean(notice.inCard) === inCard);
   const [stack, setStack] = useState<Shown[]>([]);
 
   const passing: Shown[] = snack
@@ -90,7 +96,11 @@ export function SnackbarHost() {
   return (
     <div
       data-snackbars=""
-      className="pointer-events-none fixed bottom-[max(30px,env(safe-area-inset-bottom))] left-[max(30px,env(safe-area-inset-left))] z-[80] flex flex-col items-start gap-[10px] max-md:bottom-[calc(6rem+env(safe-area-inset-bottom))]"
+      className={`pointer-events-none flex flex-col gap-[10px] ${
+        inCard
+          ? 'absolute bottom-[30px] left-[30px] w-[min(calc(100%-60px),452px)]'
+          : 'fixed bottom-[max(30px,env(safe-area-inset-bottom))] left-[max(30px,env(safe-area-inset-left))] z-[80] w-[min(calc(100vw-60px),452px)] max-md:bottom-[calc(6rem+env(safe-area-inset-bottom))]'
+      }`}
     >
       {stack.map((s) =>
         s.kind === 'passing' ? (
@@ -145,7 +155,7 @@ function StandingSnackbar({ notice, leaving }: { notice: StandingSnack; leaving:
 
 /** The box they share: a #323232 card 452px wide, 3px radius, a short drop shadow, Roboto 14. */
 function snackbarClass(leaving: boolean) {
-  return `flex w-[min(calc(100vw-60px),452px)] rounded-[3px] bg-(--k-snackbar-bg) py-[10px] pr-[10px] pl-[20px] font-sans text-(--k-snackbar-text) text-sm leading-[22.4px] shadow-[2px_2px_2px_0_rgba(0,0,0,0.2)] transition-[opacity,translate] duration-[218ms] ease-in-out starting:translate-y-5 starting:opacity-0 motion-reduce:transition-none ${
+  return `flex rounded-[3px] bg-(--k-snackbar-bg) py-[10px] pr-[10px] pl-[20px] font-sans text-(--k-snackbar-text) text-sm leading-[22.4px] shadow-[2px_2px_2px_0_rgba(0,0,0,0.2)] transition-[opacity,translate] duration-[218ms] ease-in-out starting:translate-y-5 starting:opacity-0 motion-reduce:transition-none ${
     leaving ? 'translate-y-5 opacity-0' : 'pointer-events-auto'
   }`;
 }

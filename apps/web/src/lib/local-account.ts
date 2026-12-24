@@ -160,10 +160,12 @@ async function doActivate(qc: QueryClient, userId: string): Promise<void> {
         : await db.notes.values<FullNote>().catch(() => [] as FullNote[]),
   });
   onDisk = null;
-  active = { userId, persistence };
-  void startMediaOutbox(qc, db).catch((err: unknown) =>
+  // Loaded before anything shows: a note opened without what is still to be
+  // sent for it would be drawn on, or closed, as if that did not exist.
+  await startMediaOutbox(qc, db).catch((err: unknown) =>
     console.warn('offline media unavailable', err),
   );
+  active = { userId, persistence };
   void qc.resumePausedMutations();
   // The session changing hands under a running page (a sign-in in another
   // tab, noticed by a background refetch) gets the same treatment.

@@ -66,7 +66,7 @@ export function inkGlyphOpacity(selected: boolean): number {
   return selected ? 0.87 : 0.566;
 }
 
-/** Keep's drawing paper (editor surface); exports render on plain white. */
+/** Keep's drawing paper, on the screen and in the pictures made of a page. */
 export const DRAWING_CANVAS_BG = '#FAFAFA';
 
 /**
@@ -339,6 +339,7 @@ export function translateStroke(s: DrawingStroke, dx: number, dy: number): void 
     s.points[i + 1] = (s.points[i + 1] ?? 0) + dy;
   }
   shapes.delete(s);
+  jsonLengths.delete(s);
 }
 
 /** Selection chrome is measured in screen pixels, so the zoom divides out. */
@@ -404,59 +405,115 @@ export function inkBounds(
   return left === Number.POSITIVE_INFINITY ? null : { left, top, right, bottom };
 }
 
+/** Keep's paper goes on for four fifths of a window under the ink (MATRIX DRAW-08). */
+export const PAPER_ROOM = 0.8;
+
+/**
+ * What a note shows of a blank page, as Keep frames it: the whole width, from a
+ * tenth of it above the ink, as high as the page with its `room` under the ink,
+ * and never more than twice as high as wide.
+ */
+export function pictureFrame(
+  { width, height, strokes }: Pick<DrawingData, 'width' | 'height' | 'strokes'>,
+  room: number,
+): { top: number; height: number } {
+  const ink = inkBounds(strokes);
+  if (!ink) return { top: 0, height: Math.min(height, width * 2) };
+  return {
+    top: Math.max(0, Math.floor(ink.top - width / 10)),
+    height: Math.round(Math.min(Math.max(height, ink.bottom + room), width * 2)),
+  };
+}
+
+const jsonLengths = new WeakMap<DrawingStroke, number>();
+
+/** About how many bytes the strokes take on their way to the server. */
+export function inkBytes(strokes: readonly DrawingStroke[]): number {
+  let bytes = 0;
+  for (const s of strokes) {
+    let length = jsonLengths.get(s);
+    if (length === undefined) {
+      length = JSON.stringify(s).length + 1;
+      jsonLengths.set(s, length);
+    }
+    bytes += length;
+  }
+  return bytes;
+}
+
 export interface DrawingRender {
   blob: Blob;
   mime: string;
   ext: string;
+  width: number;
+  height: number;
+}
+
+/** A blank page's picture is drawn at 2×, up to this many pixels across. */
+const PICTURE_WIDTH_MAX = 1600;
+/** The largest canvas every browser still turns into a file (Safari on a phone). */
+const CANVAS_PIXELS_MAX = 16_000_000;
+
+/** The page from `top` down, on Keep's paper. As on Keep, a picture leaves the ruling out. */
+async function drawPage(
+  data: DrawingData,
+  photo: CanvasImageSource | null,
+  { top, height, scale }: { top: number; height: number; scale: number },
+): Promise<DrawingRender> {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(data.width * scale);
+  canvas.height = Math.round(height * scale);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('canvas 2d unavailable');
+  ctx.scale(scale, scale);
+  ctx.translate(0, -top);
+  ctx.fillStyle = DRAWING_CANVAS_BG;
+  ctx.fillRect(0, top, data.width, height);
+  if (photo) ctx.drawImage(photo, 0, 0, data.width, data.height);
+  drawStrokes(ctx, data.strokes);
+
+  const mime = photo ? 'image/jpeg' : 'image/png';
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (out) => (out ? resolve(out) : reject(new Error('drawing export failed'))),
+      mime,
+      photo ? 0.9 : undefined,
+    );
+  });
+  const { width: pixels, height: rows } = canvas;
+  return { blob, mime, ext: photo ? 'jpg' : 'png', width: pixels, height: rows };
 }
 
 /**
- * The note-facing render.
- *
- * Ink on paper is cropped to its bounds plus padding (Keep shows the drawing,
- * not the whole canvas), drawn on white at 2× for crispness, and saved as PNG.
+ * The picture a note shows of a drawing.
  *
  * Ink on a photo is the whole page at 1×, because the page *is* the photo:
  * cropping would hand the note a fragment of the picture, doubling it would
  * only invent pixels, and JPEG is what a photograph belongs in — as a PNG the
  * same composite costs megabytes of somebody's quota.
  */
-export async function renderDrawing(
+export function renderDrawing(
+  data: DrawingData,
+  photo: CanvasImageSource | null,
+  room: number,
+): Promise<DrawingRender> {
+  return photo
+    ? drawPage(data, photo, { top: 0, height: data.height, scale: 1 })
+    : drawPage(data, null, {
+        ...pictureFrame(data, room),
+        scale: Math.min(2, PICTURE_WIDTH_MAX / data.width),
+      });
+}
+
+/** "Export as image": the page from corner to corner, as on Keep. */
+export function exportDrawing(
   data: DrawingData,
   photo: CanvasImageSource | null,
 ): Promise<DrawingRender> {
-  const overPhoto = Boolean(data.photoAttachmentId && photo);
-  const PAD = 32;
-  const scale = overPhoto ? 1 : 2;
-  const b = overPhoto ? null : inkBounds(data.strokes);
-  const left = b ? Math.max(0, Math.floor(b.left - PAD)) : 0;
-  const top = b ? Math.max(0, Math.floor(b.top - PAD)) : 0;
-  const right = b ? Math.min(data.width, Math.ceil(b.right + PAD)) : data.width;
-  const bottom = b ? Math.min(data.height, Math.ceil(b.bottom + PAD)) : data.height;
-  const w = Math.max(1, right - left);
-  const h = Math.max(1, bottom - top);
-
-  const canvas = document.createElement('canvas');
-  canvas.width = w * scale;
-  canvas.height = h * scale;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('canvas 2d unavailable');
-  ctx.scale(scale, scale);
-  ctx.translate(-left, -top);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(left, top, w, h);
-  if (overPhoto && photo) ctx.drawImage(photo, 0, 0, data.width, data.height);
-  // Keep rules a photo too: the pattern goes over the picture, under the ink.
-  drawGrid(ctx, data.background, data.width, data.height);
-  drawStrokes(ctx, data.strokes);
-
-  const mime = overPhoto ? 'image/jpeg' : 'image/png';
-  const blob = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(
-      (out) => (out ? resolve(out) : reject(new Error('drawing export failed'))),
-      mime,
-      overPhoto ? 0.9 : undefined,
-    );
+  const most = Math.sqrt(CANVAS_PIXELS_MAX / (data.width * data.height));
+  return drawPage(data, photo, {
+    top: 0,
+    height: data.height,
+    scale: Math.min(photo ? 1 : 2, most),
   });
-  return { blob, mime, ext: overPhoto ? 'jpg' : 'png' };
 }

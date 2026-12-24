@@ -22,6 +22,8 @@ export interface StandingSnack {
   busy?: boolean;
   /** Not read aloud: it changes as one types, and its owner says it once. */
   quiet?: boolean;
+  /** It belongs to the drawing editor's card, and stands in the corner of that. */
+  inCard?: boolean;
 }
 
 /** Keep's timing (its script, 2026-12-22): ten seconds, and five for "Action undone". */

@@ -42,6 +42,7 @@ import { useReminderToasts } from '../hooks/use-reminder-toasts.js';
 import { useRetireDarkPromo, useRetirePinTip } from '../hooks/use-tip.js';
 import { useUnsavedGuard } from '../hooks/use-unsaved-guard.js';
 import { useViewChange } from '../hooks/use-view-change.js';
+import { showsDrawing } from '../lib/drawing-pages.js';
 import { setPhoneLayer, setReflow } from '../lib/layout.js';
 import { activateAccount, resolveSession } from '../lib/local-account.js';
 import { settingsQuery } from '../lib/queries.js';
@@ -50,12 +51,13 @@ import { isDarkEffective, useUiStore } from '../stores/ui.js';
 // `?note=<id>` opens the editor modal on ANY shell route (deep-linkable;
 // back button closes it). `new` marks a note just created by the mobile FAB:
 // the editor discards it on close if it is still untouched. `drawing` opens
-// the full-screen drawing editor: `new` (optionally without a note yet — the
-// note is only created when ink is saved) or an attachment id to re-edit;
-// `photo` rides along with `drawing=new` to start it over one of the note's
-// images. `viewer` opens one of the note's pictures full screen, on its own.
-// `compose` is the app-shortcut entry point (manifest `shortcuts`):
-// it creates a note of that type and hands over to `note`/`new`. `record` arms the
+// the drawing editor over the note, on the drawing with that id. A new page
+// (`blank`) is named before it is on the note, so a reload finds it once it is;
+// `photo` puts it over one of the note's images, `after` right behind one of
+// its attachments. `viewer` opens one of the note's pictures full screen.
+// `compose` is the app-shortcut entry point (manifest `shortcuts`), and so is
+// `drawing=new`: it creates a note of that type and hands over to `note`/`new`
+// (see `useComposeShortcut`). `record` arms the
 // microphone in the editor it opens with (the FAB's "Recording"), and the
 // editor drops it from the URL the moment it acts on it — a reload should not
 // start recording again.
@@ -63,7 +65,9 @@ const shellSearch = z.object({
   note: z.string().uuid().optional(),
   new: z.boolean().optional(),
   drawing: z.union([z.literal('new'), z.string().uuid()]).optional(),
+  blank: z.boolean().optional(),
   photo: z.string().uuid().optional(),
+  after: z.string().uuid().optional(),
   viewer: z.string().uuid().optional(),
   compose: z.enum(['text', 'list']).optional(),
   record: z.boolean().optional(),
@@ -102,6 +106,7 @@ function ShellLayout() {
   useEffect(() => {
     if (reflow !== undefined) setReflow(reflow);
   }, [reflow]);
+  const drawing = Route.useSearch({ select: showsDrawing });
   const mainRef = useRef<HTMLElement | null>(null);
   const marquee = useMarqueeSelection(mainRef);
   useGridAutoScroll();
@@ -122,26 +127,33 @@ function ShellLayout() {
   useLanguageMirror();
   return (
     <div className="keep-page min-h-full">
-      <TopBar />
-      <Sidebar />
-      <main
-        ref={mainRef}
-        id="main-content"
-        tabIndex={-1}
-        // No transition: on Keep the page takes its new place at once while the
-        // drawer alone eases to its width (measured frame by frame, 2026-12-19).
-        className={`pt-(--topbar-h) outline-none ${
-          compact ? 'ml-(--rail-w) px-2' : sidebarOpen ? 'md:ml-(--sidebar-w)' : 'md:ml-(--rail-w)'
-        }`}
-      >
-        <ViewHeading />
-        <Outlet />
-      </main>
-      <MarqueeOverlay box={marquee} />
-      <EditorModal />
-      <PhotoViewer />
-      <UnlockDialog />
-      <PendingShareDialog />
+      {/* The drawing editor covers the page: neither Tab nor Enter may reach what is under it. */}
+      <div className="contents" inert={drawing}>
+        <TopBar />
+        <Sidebar />
+        <main
+          ref={mainRef}
+          id="main-content"
+          tabIndex={-1}
+          // No transition: on Keep the page takes its new place at once while the
+          // drawer alone eases to its width (measured frame by frame, 2026-12-19).
+          className={`pt-(--topbar-h) outline-none ${
+            compact
+              ? 'ml-(--rail-w) px-2'
+              : sidebarOpen
+                ? 'md:ml-(--sidebar-w)'
+                : 'md:ml-(--rail-w)'
+          }`}
+        >
+          <ViewHeading />
+          <Outlet />
+        </main>
+        <MarqueeOverlay box={marquee} />
+        <EditorModal />
+        <PhotoViewer />
+        <UnlockDialog />
+        <PendingShareDialog />
+      </div>
       <DrawingScreen />
       <SettingsDialog />
       <EditLabelsDialog />

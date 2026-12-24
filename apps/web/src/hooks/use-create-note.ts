@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useCallback } from 'react';
+import { newPageAddress } from '../lib/drawing-pages.js';
 import { useAttachmentMutations } from './use-attachment-mutations.js';
 import { useLabelMutations } from './use-label-mutations.js';
 import { useNoteMutations } from './use-note-mutations.js';
@@ -16,6 +17,8 @@ interface CreateOpts {
   replace?: boolean;
   /** Open the editor with the microphone already armed (the FAB's "Recording"). */
   record?: boolean;
+  /** Open its first drawing, over the editor ("New note with drawing"). */
+  draw?: boolean;
 }
 
 /**
@@ -107,6 +110,7 @@ export function useCreateAndOpenNote() {
           new: bornEmpty ? true : undefined,
           compose: undefined,
           record: opts?.record ? true : undefined,
+          ...(opts?.draw ? newPageAddress() : {}),
         }),
         replace: opts?.replace,
         resetScroll: false,

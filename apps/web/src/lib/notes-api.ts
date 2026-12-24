@@ -10,6 +10,7 @@ import type {
 } from '@openkeep/shared';
 import { queryOptions } from '@tanstack/react-query';
 import { api } from './api.js';
+import { awaitList } from './notes-in-flight.js';
 import { applyNotesOverlays } from './notes-overlay.js';
 
 /**
@@ -21,13 +22,20 @@ import { applyNotesOverlays } from './notes-overlay.js';
 let corpusFromServer = false;
 export const corpusConfirmedByServer = () => corpusFromServer;
 
+/** How often the list is asked for in a row while its notes go on changing here. */
+const ASKS_MAX = 3;
+
 /** The corpus: ALL notes (active + archived + trashed) in one cache entry. */
 export const notesQuery = queryOptions({
   queryKey: ['notes'],
   queryFn: async ({ client }) => {
-    const notes = await api<FullNote[]>('/api/notes');
-    corpusFromServer = true;
-    return applyNotesOverlays(notes, client);
+    for (let asked = 1; ; asked++) {
+      const settle = awaitList(client);
+      const { notes, unsure } = settle(await api<FullNote[]>('/api/notes'));
+      if (unsure && asked < ASKS_MAX) continue;
+      corpusFromServer = true;
+      return applyNotesOverlays(notes, client);
+    }
   },
   staleTime: 30_000,
 });

@@ -35,6 +35,7 @@ import { useProtectionMutations, useRevealed } from '../../hooks/use-protection.
 import { CARD_LIMITS, type CardLayout, cardTitleHtml } from '../../lib/card-html.js';
 import { formatEdited } from '../../lib/dates.js';
 import { downloadNoteMarkdown } from '../../lib/download-markdown.js';
+import { newPageAddress } from '../../lib/drawing-pages.js';
 import { setEditorOrigin } from '../../lib/editor-origin.js';
 import { isPhoneLayout } from '../../lib/layout.js';
 import { focusNoteCard, noteCardRects } from '../../lib/note-focus.js';
@@ -735,7 +736,7 @@ export const NoteCard = memo(function NoteCard({
                               search: (old: Record<string, unknown>) => ({
                                 ...old,
                                 note: note.id,
-                                drawing: 'new',
+                                ...newPageAddress(),
                               }),
                               resetScroll: false,
                             })

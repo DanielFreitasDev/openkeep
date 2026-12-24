@@ -67,6 +67,8 @@ export const BUTTON =
   'group inline-flex h-[39px] w-10 flex-none items-start justify-center pt-[9px] text-[#757575] cursor-pointer hover:text-[#212121] hover:shadow-[inset_0_0_0_1px_#e5e5e5] focus:shadow-[inset_0_0_0_1px_#e5e5e5] focus-visible:outline-2 focus-visible:outline-(--primary) disabled:cursor-not-allowed disabled:text-[#dbdbdb] disabled:hover:shadow-none';
 /** The same button as half of a tool: it lights up with its caret. */
 const MAIN_BUTTON = `${BUTTON} group-hover:text-[#212121] group-hover:shadow-[inset_0_0_0_1px_#e5e5e5]`;
+/** Either half of a tool that is off: Keep fades it to 26%, and the pointer changes nothing. */
+const OFF = 'inline-flex flex-none cursor-not-allowed items-start justify-center opacity-[.26]';
 
 /** The colour and size selector: a white sheet in both themes, like the bar and the paper. */
 const PALETTE_POPUP =
@@ -82,13 +84,15 @@ const MENU_ITEM =
 /** Both halves of a tool; `setAnchor` hands over the element its panel hangs from. */
 function Group({
   setAnchor,
+  off = false,
   children,
 }: {
   setAnchor: (el: HTMLElement | null) => void;
+  off?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className="group flex-none">
+    <div className={`flex-none ${off ? '' : 'group'}`}>
       <div ref={setAnchor} className="flex h-[39px] w-[58px]">
         {children}
       </div>
@@ -138,6 +142,7 @@ export function PaletteGroup({
   openLabel,
   svg,
   selected,
+  off,
   ink,
   tips,
   open,
@@ -149,6 +154,8 @@ export function PaletteGroup({
   openLabel: string;
   svg: string;
   selected: boolean;
+  /** No more ink fits on the page. */
+  off: boolean;
   /** The ink colour the glyph takes once the tool is picked. */
   ink: string;
   tips: boolean;
@@ -160,23 +167,29 @@ export function PaletteGroup({
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const press = useOwnPress(anchor, onOpenChange);
   return (
-    <Popover.Root open={open} onOpenChange={press.onOpenChange}>
-      <Group setAnchor={setAnchor}>
+    <Popover.Root open={open && !off} onOpenChange={press.onOpenChange}>
+      <Group setAnchor={setAnchor} off={off}>
         <button
           type="button"
           aria-label={label}
           aria-pressed={selected}
           data-tooltip={tips ? label : undefined}
+          disabled={off}
           onPointerDown={press.onPointerDown}
           onClick={onSelect}
-          className={MAIN_BUTTON}
+          className={off ? `h-[39px] w-10 pt-[9px] ${OFF}` : MAIN_BUTTON}
         >
           <InkGlyph svg={svg} cap={ink} selected={selected} />
         </button>
         <Popover.Trigger
           aria-label={openLabel}
           data-tooltip={tips ? openLabel : undefined}
-          className={`${ARROW} ${selected ? 'text-[#212121]' : 'text-[#757575]'}`}
+          disabled={off}
+          className={
+            off
+              ? `h-full w-[18px] pt-3 text-[#757575] ${OFF}`
+              : `${ARROW} ${selected ? 'text-[#212121]' : 'text-[#757575]'}`
+          }
         >
           <Icon svg={arrowDropDownSvg} size={18} />
         </Popover.Trigger>

@@ -14,7 +14,7 @@ import {
   wipeLocalData,
 } from './local-account.js';
 import { type AccountDb, accountDb, memoryAccountDb, setAccountDbFactory } from './local-db.js';
-import { stopMediaOutbox } from './media-outbox.js';
+import { enqueueDrawing, stopMediaOutbox } from './media-outbox.js';
 
 /**
  * One account's data per browser (DECISIONS #63): what is restored for the
@@ -164,6 +164,32 @@ describe('local account', () => {
     });
     await activateAccount(restarted, 'alice');
     await vi.waitFor(() => expect(sent).toEqual([{ id: 'n1', patch: { pinned: true } }]));
+  });
+
+  it('has what is still to be sent on its note before the shell shows', async () => {
+    localStorage.clear();
+    const first = new QueryClient();
+    first.setQueryData(['notes'], [note('n1', 'Mine')]);
+    await activateAccount(first, 'alice');
+    onlineManager.setOnline(false);
+    const file = new File(['png'], 'drawing.png', { type: 'image/png' });
+    const drawing = { version: 1, width: 9, height: 9, background: 'none', strokes: [] } as const;
+    await enqueueDrawing(first, {
+      noteId: 'n1',
+      id: 'd1',
+      file,
+      size: { width: 9, height: 9 },
+      drawing: { ...drawing, strokes: [], photoAttachmentId: null },
+    });
+    await wipeLocalDataless(first);
+
+    resetLocalAccountForTests();
+    stopMediaOutbox();
+    const next = new QueryClient();
+    await bootLocalAccount(next);
+    await activateAccount(next, 'alice');
+    const [kept] = next.getQueryData<FullNote[]>(['notes']) ?? [];
+    expect(kept?.attachments.map((a) => a.id)).toEqual(['d1']);
   });
 
   it('two guards racing restore the outbox once', async () => {

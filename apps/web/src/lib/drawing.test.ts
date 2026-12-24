@@ -4,7 +4,10 @@ import {
   DRAWING_COLORS,
   DRAWING_SIZES,
   inkBounds,
+  inkBytes,
   inkGlyphOpacity,
+  PAPER_ROOM,
+  pictureFrame,
   pointInPolygon,
   strokeHitsPoint,
   strokesInPolygon,
@@ -114,5 +117,50 @@ describe('toolbar glyph colour', () => {
   it('keeps the 28 inks and 8 sizes Keep offers', () => {
     expect(DRAWING_COLORS).toHaveLength(28);
     expect(DRAWING_SIZES).toHaveLength(8);
+  });
+});
+
+/** What the note shows of a page (MATRIX DRAW-08). */
+describe('the picture of a drawing', () => {
+  // Keep's drawing editor in a 1440×900 window: 56px of toolbar, 844 of paper.
+  const page = { width: 1440, height: 844 };
+  const room = page.height * PAPER_ROOM;
+  const line = (windowY: number) => stroke([300, windowY - 56, 700, windowY - 56]);
+
+  // Heights read off the pictures Keep made of one line drawn at each of these
+  // places (2026-12-23); its pen is a pixel or two thicker or thinner than 4.
+  it.each([
+    [[100], 844],
+    [[200], 844],
+    [[400], 1021],
+    [[600], 1220],
+    [[700], 1321],
+    [[800], 1420],
+    [[300, 320], 941],
+    [[300, 700], 1321],
+  ])('with lines %j px down the window is as high as Keep’s', (at, height) => {
+    const frame = pictureFrame({ ...page, strokes: at.map(line) }, room);
+    expect(Math.abs(frame.height - height)).toBeLessThanOrEqual(2);
+  });
+
+  it('starts a tenth of the width above the ink, or at the top of the page', () => {
+    expect(pictureFrame({ ...page, strokes: [line(500)] }, room).top).toBe(442 - 144);
+    expect(pictureFrame({ ...page, strokes: [line(100)] }, room).top).toBe(0);
+  });
+
+  it('is the bare page when there is no ink, and never more than twice as high as wide', () => {
+    expect(pictureFrame({ ...page, strokes: [] }, room)).toEqual({ top: 0, height: 844 });
+    const long = { width: 400, height: 4000 };
+    expect(pictureFrame({ ...long, strokes: [] }, room).height).toBe(800);
+    expect(pictureFrame({ ...long, strokes: [stroke([10, 3900])] }, room)).toEqual({
+      top: 3858,
+      height: 800,
+    });
+  });
+
+  it('counts the bytes the ink takes', () => {
+    const strokes = [stroke([1, 2, 3, 4]), stroke([5, 6])];
+    expect(inkBytes([])).toBe(0);
+    expect(inkBytes(strokes)).toBe(JSON.stringify(strokes).length - 1);
   });
 });

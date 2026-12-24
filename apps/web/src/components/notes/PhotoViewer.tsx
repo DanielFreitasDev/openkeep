@@ -15,6 +15,7 @@ import { useKeyScope } from '../../hooks/use-key-scope.js';
 import { useNotesCorpus } from '../../hooks/use-notes-corpus.js';
 import { useOfflineLocked } from '../../hooks/use-online.js';
 import { attachmentFileUrl } from '../../lib/attachments-api.js';
+import { newPageAddress, pageAddress } from '../../lib/drawing-pages.js';
 import { canEditContent } from '../../lib/note-permissions.js';
 import { selectImageStack } from '../../lib/note-selectors.js';
 import { printImage } from '../../lib/print-note.js';
@@ -175,8 +176,9 @@ function Viewer({ noteId, attachmentId }: { noteId: string; attachmentId: string
       search: (old: Record<string, unknown>) => ({
         ...old,
         viewer: undefined,
-        drawing: current.kind === 'drawing' ? current.id : 'new',
-        photo: current.kind === 'drawing' ? undefined : current.id,
+        ...(current.kind === 'drawing'
+          ? pageAddress(current.id)
+          : newPageAddress({ photo: current.id })),
       }),
       resetScroll: false,
     });

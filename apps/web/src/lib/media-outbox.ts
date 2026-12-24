@@ -1,32 +1,43 @@
-import type { Attachment, FullNote } from '@openkeep/shared';
+import type { Attachment, DrawingData, FullNote } from '@openkeep/shared';
 import { FILE_EXTENSIONS_LABEL, LIMITS, newId } from '@openkeep/shared';
 import { onlineManager, type QueryClient } from '@tanstack/react-query';
 import i18n from '../i18n/index.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
 import { useUploadsStore } from '../stores/uploads.js';
 import { ApiError, isSignedOut } from './api.js';
-import { uploadAttachment, uploadAudioApi, uploadFileApi } from './attachments-api.js';
+import {
+  deleteAttachmentApi,
+  updateDrawingApi,
+  uploadAttachment,
+  uploadAudioApi,
+  uploadDrawingApi,
+  uploadFileApi,
+} from './attachments-api.js';
 import { formatBytes } from './bytes.js';
+import { keepInk } from './kept-ink.js';
 import type { AccountDb } from './local-db.js';
 import {
   clearLocalMedia,
   localMediaUrl,
   registerLocalMedia,
+  replaceLocalMedia,
   unregisterLocalMedia,
 } from './media-registry.js';
 import { noteMutationKeys } from './note-mutation-defaults.js';
 import { inOrder } from './note-queue.js';
-import { mergeNote } from './note-selectors.js';
+import { mergeNote, placeAttachment } from './note-selectors.js';
 import { notesQuery } from './notes-api.js';
 import { registerNotesOverlay } from './notes-overlay.js';
 import { type PictureSize, pictureSize, refusedPicture } from './pictures.js';
 import { storageQuery } from './queries.js';
+import { isBeingRemoved } from './removals.js';
 
 /**
  * The offline media queue (DECISIONS #63). FormData does not serialize, so a
- * picture or a recording cannot ride the mutation outbox; it is stored here as
- * a Blob plus the metadata to rebuild the request, in the account's IndexedDB
- * database, and shown from a local object URL until it uploads.
+ * picture, a recording or a drawing cannot ride the mutation outbox; it is
+ * stored here as a Blob plus the metadata to rebuild the request, in the
+ * account's IndexedDB database, and shown from a local object URL until it
+ * uploads.
  *
  * - **Exactly once.** Every item carries a client-generated attachment id that
  *   the server treats as an idempotency key: a retry after a dropped response
@@ -39,12 +50,15 @@ import { storageQuery } from './queries.js';
  *   "Retry" once a few tries have gone by; a full account keeps it visible on
  *   the note in this browser, says so, and tries again on "Retry" or at the
  *   next start; a refusal of the file itself (type, size) says why and takes it
- *   off the note, as an online upload always did; a browser too full to store
- *   the item keeps it in memory, says so, and the unload guard holds the page
- *   while it is there.
+ *   off the note, as an online upload always did (a drawing stays: it was made
+ *   here, and nowhere else is there a copy); a browser too full to store the
+ *   item keeps it in memory, says so, and the unload guard holds the page while
+ *   it is there.
+ * - **The last ink wins.** A drawing can be saved again while it waits, or
+ *   while it is on its way: the item is replaced, and goes once more.
  */
 
-export type MediaKind = 'image' | 'audio' | 'file';
+export type MediaKind = 'image' | 'audio' | 'file' | 'drawing';
 
 export interface MediaRecord {
   id: string;
@@ -56,6 +70,14 @@ export interface MediaRecord {
   height: number | null;
   createdAt: string;
   blob: Blob;
+  /** A drawing's ink; the blob is its picture. */
+  drawing?: DrawingData;
+  /** When the drawing was last saved here. */
+  savedAt?: string;
+  /** The server has the drawing: its ink and picture are to be replaced. */
+  update?: boolean;
+  /** The attachment a new drawing comes right after. */
+  after?: string | undefined;
   /** `failed`: the server refused it; it waits for the next start. */
   status: 'queued' | 'failed';
   failure?: string;
@@ -100,14 +122,23 @@ function toAttachment(r: MediaRecord): Attachment {
     width: r.width,
     height: r.height,
     filename: r.kind === 'file' ? r.name : null,
-    hasThumb: r.kind === 'image',
+    hasThumb: r.kind === 'image' || r.kind === 'drawing',
     createdAt: r.createdAt,
-    updatedAt: r.createdAt,
-    photoAttachmentId: null,
+    updatedAt: r.savedAt ?? r.createdAt,
+    photoAttachmentId: r.drawing?.photoAttachmentId ?? null,
     // Read by the server once it holds the file (media-text), never before.
     text: null,
     textStatus: null,
   };
+}
+
+/** The note's attachments with a waiting item on them, as it looks here. */
+function withItem(list: Attachment[], r: MediaRecord): Attachment[] {
+  const there = list.find((a) => a.id === r.id);
+  if (!there) return placeAttachment(list, toAttachment(r), r.after);
+  if (there.updatedAt === (r.savedAt ?? there.updatedAt)) return list;
+  const { mime, width, height, updatedAt, photoAttachmentId } = toAttachment(r);
+  return placeAttachment(list, { ...there, mime, width, height, updatedAt, photoAttachmentId });
 }
 
 /**
@@ -125,10 +156,10 @@ export function overlayLocalMedia(list: FullNote[]): FullNote[] {
   return list.map((n) => {
     const pending = byNote.get(n.id);
     if (!pending) return n;
-    const missing = pending.filter((r) => !n.attachments.some((a) => a.id === r.id));
-    return missing.length === 0
-      ? n
-      : { ...n, attachments: [...n.attachments, ...missing.map(toAttachment)] };
+    const attachments = pending
+      .filter((r) => !isBeingRemoved(r.id))
+      .reduce(withItem, n.attachments);
+    return attachments === n.attachments ? n : { ...n, attachments };
   });
 }
 
@@ -163,7 +194,12 @@ export function hasMemoryOnlyMedia(): boolean {
  */
 export async function enqueueMedia(
   qc: QueryClient,
-  input: { noteId: string; kind: MediaKind; file: File; size?: PictureSize | null },
+  input: {
+    noteId: string;
+    kind: Exclude<MediaKind, 'drawing'>;
+    file: File;
+    size?: PictureSize | null;
+  },
 ): Promise<string> {
   const { noteId, kind, file } = input;
   const size = input.size ?? (kind === 'image' ? await pictureSize(file) : null);
@@ -179,9 +215,55 @@ export async function enqueueMedia(
     blob: file,
     status: 'queued',
   };
+  await enqueue(qc, record);
+  return record.id;
+}
+
+/**
+ * Save a drawing on its note: a new one, or new ink for one it has. The
+ * caller names it, so it can go on being drawn while it is on its way.
+ */
+export function enqueueDrawing(
+  qc: QueryClient,
+  input: {
+    noteId: string;
+    id: string;
+    file: File;
+    size: PictureSize;
+    drawing: DrawingData;
+    after?: string | undefined;
+  },
+): Promise<void> {
+  const { noteId, id, file, size, drawing, after } = input;
+  const waiting = records.get(id);
+  const onServer = waiting
+    ? waiting.update === true
+    : qc
+        .getQueryData(notesQuery.queryKey)
+        ?.some((n) => n.id === noteId && n.attachments.some((a) => a.id === id));
+  const savedAt = new Date().toISOString();
+  return enqueue(qc, {
+    id,
+    noteId,
+    kind: 'drawing',
+    name: file.name,
+    type: file.type,
+    ...size,
+    createdAt: waiting?.createdAt ?? savedAt,
+    savedAt,
+    blob: file,
+    drawing,
+    after,
+    update: onServer === true,
+    status: 'queued',
+  });
+}
+
+async function enqueue(qc: QueryClient, record: MediaRecord): Promise<void> {
   records.set(record.id, record);
-  registerLocalMedia(record.id, file);
-  uploads().mark(record.id, 'sending');
+  lostTries.delete(record.id);
+  replaceLocalMedia(record.id, record.blob);
+  onItsWay(record);
   const showOnNote = () =>
     qc.setQueryData(notesQuery.queryKey, (old) => (old ? overlayLocalMedia(old) : old));
   showOnNote();
@@ -201,10 +283,15 @@ export async function enqueueMedia(
   // optimistic note in the cache.
   showOnNote();
   void drain();
-  return record.id;
 }
 
-/** Remove an item that never reached the server (the note's own "remove" button). */
+/** Keep greys a photo out while it is sent, but has a drawing there at once. */
+function onItsWay({ id, kind }: MediaRecord) {
+  if (kind === 'drawing') uploads().clear(id);
+  else uploads().mark(id, 'sending');
+}
+
+/** Drop an item that is still to be sent (the note's own "remove" button). */
 export async function discardMedia(qc: QueryClient, noteId: string, id: string): Promise<void> {
   forget(id);
   unregisterLocalMedia(id, 0);
@@ -233,17 +320,18 @@ const createPending = (qc: QueryClient, noteId: string) =>
 
 function upload(r: MediaRecord): Promise<Attachment> {
   const file = new File([r.blob], r.name || 'file', { type: r.type });
+  if (r.drawing) {
+    return r.update
+      ? updateDrawingApi(r.id, file, r.drawing)
+      : uploadDrawingApi(r.noteId, file, r.drawing, r);
+  }
   if (r.kind === 'audio') return uploadAudioApi(r.noteId, file, r.id);
   if (r.kind === 'file') return uploadFileApi(r.noteId, file, r.id);
   return uploadAttachment(r.noteId, file, r.id);
 }
 
 /** Why the server would not take something, in the page's language (its own words are English). */
-export function refusalMessage(
-  qc: QueryClient,
-  err: ApiError,
-  kind: MediaKind | 'drawing',
-): string {
+function refusalMessage(qc: QueryClient, err: ApiError, kind: MediaKind): string {
   if (err.code === 'storage_quota_exceeded') {
     const quota = qc.getQueryData(storageQuery.queryKey)?.quotaBytes ?? null;
     void qc.invalidateQueries({ queryKey: storageQuery.queryKey });
@@ -283,7 +371,7 @@ export function retryUploads(noteId: string) {
     if (r.noteId !== noteId || uploads().byId[r.id] !== 'failed') continue;
     r.status = 'queued';
     lostTries.delete(r.id);
-    uploads().mark(r.id, 'sending');
+    onItsWay(r);
   }
   if (retryTimer) clearTimeout(retryTimer);
   retryTimer = null;
@@ -308,22 +396,40 @@ export async function drain(): Promise<void> {
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
       for (const r of queue) {
         if (state !== current || !onlineManager.isOnline()) return;
-        if (!records.has(r.id) || createPending(current.qc, r.noteId)) continue;
+        if (records.get(r.id) !== r || isBeingRemoved(r.id)) continue;
+        if (createPending(current.qc, r.noteId)) continue;
         try {
           const attachment = await inOrder(r.noteId, () => upload(r), 'media');
+          if (state !== current) return;
           backoffMs = 1000;
+          const now = records.get(r.id);
+          if (!now) {
+            // Taken off the note while it was on its way.
+            await deleteAttachmentApi(attachment.id).catch(() => undefined);
+            continue;
+          }
+          if (now !== r) {
+            // Drawn on since: the server has the version before this one.
+            await replaceRecord(current, { ...now, update: true });
+            again = true;
+            continue;
+          }
           forget(r.id);
           await current.db?.media.del(r.id).catch(() => undefined);
-          setNote(current.qc, r.noteId, (n) => ({
-            attachments: n.attachments.some((a) => a.id === attachment.id)
-              ? n.attachments.map((a) => (a.id === attachment.id ? attachment : a))
-              : [...n.attachments, attachment],
-          }));
+          if (r.drawing) void keepInk(attachment, r.drawing).catch(() => undefined);
+          if (!isBeingRemoved(r.id)) {
+            setNote(current.qc, r.noteId, (n) => ({
+              attachments: placeAttachment(n.attachments, attachment, r.after),
+            }));
+          }
           unregisterLocalMedia(r.id);
           void current.qc.invalidateQueries({ queryKey: storageQuery.queryKey });
         } catch (err) {
           // It waits here for the next sign-in, like every other write.
           if (isSignedOut(err)) return;
+          const now = records.get(r.id);
+          // Taken off the note while it was on its way: that settles it.
+          if (!now) continue;
           const transient = !(err instanceof ApiError) || err.status >= 500 || err.status === 429;
           if (transient) {
             if (memoryOnly.has(r.id)) show(i18n.t('notes:mediaNotStored'));
@@ -341,17 +447,30 @@ export async function drain(): Promise<void> {
             await discardMedia(current.qc, r.noteId, r.id);
             continue;
           }
+          if (err.status === 404 && r.update) {
+            // Deleted elsewhere while it was drawn on here: the new ink brings it back.
+            await replaceRecord(current, { ...now, update: false });
+            again = true;
+            continue;
+          }
+          if (now !== r) {
+            // Drawn on since: what was refused is not what is there now.
+            again = true;
+            continue;
+          }
           show(refusalMessage(current.qc, err, r.kind));
-          if (err.code !== 'storage_quota_exceeded') {
-            // Refused for what it is (type, size, the note's limit): no retry
-            // will change that, so it leaves the note, as an online upload
-            // refused on the spot always did — the message says why.
+          const kept =
+            err.code === 'storage_quota_exceeded' || (r.kind === 'drawing' && err.status !== 403);
+          if (!kept) {
+            // Refused for what it is (type, size, the note's limit), or for who
+            // sends it: no retry will change that, so it leaves the note, as an
+            // online upload refused on the spot always did — the message says why.
             await discardMedia(current.qc, r.noteId, r.id);
             continue;
           }
-          // The account is full: keep it, on the note in this browser, and
-          // try again when asked to or at the next start — space may have been
-          // freed by then.
+          // The account is full, or it is a drawing: keep it, on the note in
+          // this browser, and try again when asked to or at the next start —
+          // space may have been freed by then.
           r.status = 'failed';
           uploads().mark(r.id, 'failed');
           r.failure = err.code;
@@ -362,6 +481,12 @@ export async function drain(): Promise<void> {
   } finally {
     draining = false;
   }
+}
+
+/** The same item from here on, with something changed about how it goes. */
+async function replaceRecord({ db }: QueueState, record: MediaRecord): Promise<void> {
+  records.set(record.id, record);
+  await db?.media.set(record.id, record).catch(() => undefined);
 }
 
 /**
@@ -390,7 +515,7 @@ export async function startMediaOutbox(qc: QueryClient, db: AccountDb): Promise<
     // A refusal is retried once per start: the account may have room now.
     records.set(r.id, { ...r, status: 'queued' });
     registerLocalMedia(r.id, r.blob);
-    uploads().mark(r.id, 'sending');
+    onItsWay(r);
   }
   if (stored.length > 0) {
     qc.setQueryData(notesQuery.queryKey, (old) => (old ? overlayLocalMedia(old) : old));
@@ -437,7 +562,7 @@ export function stopMediaOutbox() {
   clearLocalMedia();
 }
 
-/** Test hook: the item behind an id, as queued. */
+/** The item behind an id while it waits: a drawing's ink is there, too. */
 export function mediaRecord(id: string): MediaRecord | undefined {
   return records.get(id);
 }

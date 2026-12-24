@@ -18,6 +18,8 @@ const CATCH_UP_STEPS = 20;
 const CAUGHT_UP = 0.001;
 /** Points closer than this to the last one are not worth storing. */
 const MIN_GAP = 0.35;
+/** The most points a stroke holds on the way, with room for its end to catch up. */
+const POINTS_MAX = LIMITS.drawingPointsPerStrokeMax - CATCH_UP_STEPS - 1;
 
 /**
  * Keep's pen swells with its speed, the same curve at every size: [px/ms, share
@@ -136,9 +138,14 @@ export function startInk(
     const [px, py] = [hundredths(t.x), hundredths(t.y)];
     const [lastX = 0, lastY = 0] = s.points.slice(-2);
     if (Math.hypot(px - lastX, py - lastY) < gap) return;
-    if (s.points.length >= LIMITS.drawingPointsPerStrokeMax * 2) return;
     s.points.push(px, py);
     s.widths?.push(widthOf(t));
+  }
+
+  /** A hand that never lifts must not run out of ink: the stroke goes on with every other point. */
+  function thin(s: DrawingStroke) {
+    s.points = s.points.filter((_, i) => i % 4 < 2);
+    if (s.widths) s.widths = s.widths.filter((_, i) => i % 2 === 0);
   }
 
   function move(toX: number, toY: number, when: number) {
@@ -151,6 +158,7 @@ export function startInk(
       ];
       tip = pull(tip, px, py, elapsed / steps);
       add(stroke, tip, MIN_GAP);
+      if (stroke.points.length >= POINTS_MAX * 2) thin(stroke);
     }
     pointer = { x: toX, y: toY, at: when };
   }

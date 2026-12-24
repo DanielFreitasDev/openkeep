@@ -23,6 +23,8 @@ import {
   THING_CATEGORIES,
 } from '@openkeep/shared';
 
+type Pictured = Pick<Attachment, 'id' | 'kind' | 'photoAttachmentId'>;
+
 /**
  * The picture stack a note shows: images and drawings, in order, a drawing
  * made over a photo standing in that photo's place (Keep replaces the photo
@@ -30,10 +32,10 @@ import {
  * drawing's render. It stays attached because it is what makes the drawing
  * re-editable; removing the drawing removes it too, unless the extras keep it.
  */
-export function selectImageStack(attachments: readonly Attachment[]): Attachment[] {
+export function selectImageStack<T extends Pictured>(attachments: readonly T[]): T[] {
   const pictures = attachments.filter((a) => a.kind === 'image' || a.kind === 'drawing');
   const present = new Set(pictures.map((a) => a.id));
-  const inkOver = new Map<string, Attachment[]>();
+  const inkOver = new Map<string, T[]>();
   for (const a of pictures) {
     const photo = a.photoAttachmentId;
     if (a.kind === 'drawing' && photo && present.has(photo)) {
@@ -47,6 +49,10 @@ export function selectImageStack(attachments: readonly Attachment[]): Attachment
 /** No title, no text and no items. */
 export const isWordless = (note: FullNote) =>
   !note.title && note.items.length === 0 && isBlankBody(note.bodyHtml);
+
+/** Nothing was put in it. A label alone is not content, as in the composer. */
+export const isUntouched = (note: FullNote) =>
+  isWordless(note) && note.attachments.length === 0 && !note.reminder;
 
 /**
  * A note that holds nothing but pictures. Keep draws its card as the pictures
@@ -583,6 +589,22 @@ export function mergeNote(
 ): FullNote[] {
   const notes = list ?? [];
   return notes.map((n) => (n.id === id ? { ...n, ...patch } : n));
+}
+
+/**
+ * A note's attachments with this one in its place: where it was, right after
+ * `after` (a new page of its drawings), or last.
+ */
+export function placeAttachment<T extends { id: string }>(
+  list: readonly T[],
+  attachment: T,
+  after?: string,
+): T[] {
+  if (list.some((a) => a.id === attachment.id)) {
+    return list.map((a) => (a.id === attachment.id ? attachment : a));
+  }
+  const at = list.findIndex((a) => a.id === after);
+  return at === -1 ? [...list, attachment] : list.toSpliced(at + 1, 0, attachment);
 }
 
 export function removeNote(list: FullNote[] | undefined, id: string): FullNote[] {

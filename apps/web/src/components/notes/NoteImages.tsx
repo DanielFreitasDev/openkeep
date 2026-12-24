@@ -1,5 +1,6 @@
 import drawSvg from '@material-symbols/svg-700/outlined/draw.svg?raw';
 import type { Attachment, FullNote } from '@openkeep/shared';
+import { onlineManager } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,8 +9,11 @@ import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js'
 import { useExtras } from '../../hooks/use-extras.js';
 import { useIsOnline } from '../../hooks/use-online.js';
 import { attachmentFileUrl, attachmentThumbUrl } from '../../lib/attachments-api.js';
+import { inkIsHere, newPageAddress, pageAddress } from '../../lib/drawing-pages.js';
 import { retryUploads } from '../../lib/media-outbox.js';
+import { canEditContent } from '../../lib/note-permissions.js';
 import { selectImageStack } from '../../lib/note-selectors.js';
+import { useSnackbarStore } from '../../stores/snackbar.js';
 import { useUploadsStore } from '../../stores/uploads.js';
 import { IconButton } from '../IconButton.js';
 import { Collage, type CollageImage } from './Collage.js';
@@ -74,20 +78,15 @@ export function NoteImages({
   const images = selectImageStack(note.attachments);
   if (images.length === 0) return null;
 
-  const editDrawing = (att: Attachment) =>
+  const openAt = (address: Record<string, unknown>) =>
     void navigate({
       to: '.',
-      search: (old: Record<string, unknown>) => ({ ...old, drawing: att.id, photo: undefined }),
+      search: (old: Record<string, unknown>) => ({ ...old, ...address }),
       resetScroll: false,
     });
 
   /** Open a fresh drawing over this photo; the photo itself stays attached. */
-  const drawOnImage = (att: Attachment) =>
-    void navigate({
-      to: '.',
-      search: (old: Record<string, unknown>) => ({ ...old, drawing: 'new', photo: att.id }),
-      resetScroll: false,
-    });
+  const drawOnImage = (att: Attachment) => openAt(newPageAddress({ photo: att.id }));
 
   /**
    * Keep replaces a photo with the drawing made over it, so removing that
@@ -104,12 +103,26 @@ export function NoteImages({
   };
 
   /** The picture on its own, full screen, with the note's others alongside. */
-  const openViewer = (att: Attachment) =>
-    void navigate({
-      to: '.',
-      search: (old: Record<string, unknown>) => ({ ...old, viewer: att.id }),
-      resetScroll: false,
-    });
+  const openViewer = (att: Attachment, opener: HTMLElement) => {
+    rememberViewerOpener(opener);
+    openAt({ viewer: att.id });
+  };
+
+  /**
+   * A drawing goes back to the ink that made it. Keep does that without a
+   * connection too, even with the rest of the note locked, when the ink is on
+   * this device; when it is not, it says so and shows the picture.
+   */
+  const editDrawing = async (att: Attachment, opener: HTMLElement) => {
+    // The page takes three seconds to call itself offline; this need not.
+    if (onlineManager.isOnline() || (await inkIsHere(att))) {
+      openAt(pageAddress(att.id));
+      return;
+    }
+    useSnackbarStore.getState().show({ message: t('drawing:availableOnline') });
+    openViewer(att, opener);
+  };
+  const isInk = (att: Attachment) => viewable && att.kind === 'drawing' && canEditContent(note);
 
   /**
    * Keep's pictures have no text alternative at all; here each one says what
@@ -147,23 +160,17 @@ export function NoteImages({
 
   const tile = (att: Attachment, image: CollageImage) => (
     <>
-      {/* A drawing goes back to the ink that made it; a photo opens on its own. */}
-      {(editable && att.kind === 'drawing') || viewable ? (
+      {viewable ? (
         <button
           type="button"
-          aria-label={
-            editable && att.kind === 'drawing' ? t('drawing:editDrawing') : t('openImage')
-          }
+          aria-label={isInk(att) ? t('drawing:editDrawing') : t('openImage')}
           // The action is the name; which picture it acts on is the description.
           aria-describedby={`${uid}-${att.id}`}
           className="block h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-(--primary)"
           onClick={(e) => {
             e.stopPropagation();
-            if (editable && att.kind === 'drawing') editDrawing(att);
-            else {
-              rememberViewerOpener(e.currentTarget);
-              openViewer(att);
-            }
+            if (isInk(att)) void editDrawing(att, e.currentTarget);
+            else openViewer(att, e.currentTarget);
           }}
         >
           {picture(att, image)}

@@ -171,6 +171,19 @@ describe('SnackbarHost', () => {
     vi.unstubAllGlobals();
   });
 
+  it('leaves what is about a drawing afloat in its card to the host in that card', () => {
+    const { stand } = useSnackbarStore.getState();
+    act(() => stand('stylus', { message: 'Stylus detected', inCard: true }));
+    act(() => stand('title', { message: '2 characters left' }));
+    expect(stack()).toEqual(['2 characters left']);
+    cleanup();
+    render(<SnackbarHost inCard />);
+    // Nor does the card repeat what the page says.
+    show('Note archived');
+    setOnline(false);
+    expect(stack()).toEqual(['Stylus detected']);
+  });
+
   it('never shows the notice twice when the connection drops again while it leaves', () => {
     setOnline(false);
     setOnline(true);

@@ -122,6 +122,19 @@ describe('useAudioRecorder', () => {
     expect(hook.result.current.status).toBe('idle');
   });
 
+  it('says so too when the take ends before the first sound arrives', async () => {
+    const { hook, onRecorded, onError, recorder } = await startRecording();
+    // Chrome's recorder hands over an empty piece when it is stopped at once.
+    recorder.stop = () => {
+      recorder.ondataavailable?.({ data: new Blob([]) });
+      recorder.onstop?.();
+    };
+    act(() => hook.result.current.stop());
+    expect(onError).toHaveBeenCalledWith('tooShort');
+    expect(onRecorded).not.toHaveBeenCalled();
+    expect(hook.result.current.status).toBe('idle');
+  });
+
   it('accepts a take of exactly the minimum length', async () => {
     const { hook, onRecorded, onError } = await startRecording();
     act(() => {

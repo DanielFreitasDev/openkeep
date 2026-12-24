@@ -122,6 +122,20 @@ describe('the ink stroke', () => {
     expect(ink.shown()).toEqual(shown);
   });
 
+  it('goes on inking however long the hand stays down', () => {
+    const ink = startInk({ tool: 'marker', color: '#000000', size: 4 }, 0, 0, 0);
+    // Down the page in sweeps, by a mouse that reports a thousand times a second.
+    const reports = LIMITS.drawingPointsPerStrokeMax * 2.5;
+    const at = (i: number): [number, number] => [400 - 400 * Math.cos(i / 200), i / 20];
+    for (let i = 1; i < reports; i++) ink.move(...at(i), i);
+    const { points } = ink.end(...at(reports), reports);
+    expect(points.length).toBeLessThanOrEqual(LIMITS.drawingPointsPerStrokeMax * 2);
+    expect(points.at(-1)).toBeCloseTo(reports / 20, 0);
+    // Thinned out twice by now, but no stretch of it is missing.
+    const downs = points.filter((_, i) => i % 2 === 1);
+    expect(Math.max(...downs.map((y, i) => y - (downs[i - 1] ?? 0)))).toBeLessThan(3);
+  });
+
   it('survives a long pause and never outgrows what the API accepts', () => {
     const ink = startInk({ tool: 'pen', color: '#000000', size: 19 }, 60, 200, 0);
     ink.move(61, 200, 3_600_000);

@@ -31,7 +31,10 @@ async function postMultipart(
  * the attachment an earlier attempt already stored instead of adding a second
  * one, which is what makes a retried upload from the offline queue safe.
  */
-const withId = (url: string, id?: string) => (id ? `${url}?id=${encodeURIComponent(id)}` : url);
+const withId = (url: string, id?: string, after?: string) => {
+  const query = new URLSearchParams({ ...(id ? { id } : {}), ...(after ? { after } : {}) });
+  return query.size > 0 ? `${url}?${query}` : url;
+};
 
 export function uploadAttachment(noteId: string, file: File, id?: string): Promise<Attachment> {
   const fd = new FormData();
@@ -62,14 +65,31 @@ function drawingFormData(file: File, drawing: DrawingData): FormData {
   return fd;
 }
 
-export const uploadDrawingApi = (noteId: string, file: File, drawing: DrawingData) =>
-  postMultipart(`/api/notes/${noteId}/drawings`, 'POST', drawingFormData(file, drawing));
+/** `after`: the drawing this one was opened from as a new page; it goes right after it. */
+export const uploadDrawingApi = (
+  noteId: string,
+  file: File,
+  drawing: DrawingData,
+  { id, after }: { id: string; after?: string | undefined },
+) =>
+  postMultipart(
+    withId(`/api/notes/${noteId}/drawings`, id, after),
+    'POST',
+    drawingFormData(file, drawing),
+  );
 
 export const updateDrawingApi = (attachmentId: string, file: File, drawing: DrawingData) =>
   postMultipart(`/api/attachments/${attachmentId}/drawing`, 'PUT', drawingFormData(file, drawing));
 
-export const fetchDrawingData = (attachmentId: string) =>
-  api<DrawingData>(`/api/attachments/${attachmentId}/drawing`);
+/**
+ * A drawing's ink. The service worker keeps what an attachment's address
+ * answers, so `v` is not optional here: without it, a drawing opened again
+ * would come back as it was before its last edits, to be saved over them.
+ */
+export const drawingDataUrl = (attachmentId: string, v: string) =>
+  `/api/attachments/${attachmentId}/drawing?v=${encodeURIComponent(v)}`;
+export const fetchDrawingData = (attachmentId: string, v: string) =>
+  api<DrawingData>(drawingDataUrl(attachmentId, v));
 
 export const deleteAttachmentApi = (id: string) =>
   api<undefined>(`/api/attachments/${id}`, { method: 'DELETE' });

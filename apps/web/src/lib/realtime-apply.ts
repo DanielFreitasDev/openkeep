@@ -8,8 +8,10 @@ import type {
 } from '@openkeep/shared';
 import { flattenLabelTree } from '@openkeep/shared';
 import type { QueryClient } from '@tanstack/react-query';
+import { drawingPages } from './drawing-pages.js';
 import { labelIdsAfterMerge, labelsQuery, mergedLabels } from './labels-api.js';
-import { mergeNote, removeNote, upsertNote } from './note-selectors.js';
+import { isLocalMedia } from './media-outbox.js';
+import { mergeNote, placeAttachment, removeNote, upsertNote } from './note-selectors.js';
 import { notesQuery } from './notes-api.js';
 import { refreshProtectedViews } from './protection-api.js';
 import { sessionQuery, settingsQuery } from './queries.js';
@@ -161,11 +163,17 @@ const HANDLERS: { [T in WsEvent as T['type']]: (qc: QueryClient, p: T['payload']
     mergeIfKnown(qc, p.noteId, (n) => ({
       attachments: n.attachments.some((a) => a.id === p.attachment.id)
         ? n.attachments
-        : [...n.attachments, p.attachment],
+        : placeAttachment(n.attachments, p.attachment, p.after),
     })),
   'attachment.updated': (qc, p) =>
     mergeIfKnown(qc, p.noteId, (n) => ({
-      attachments: n.attachments.map((a) => (a.id === p.attachment.id ? p.attachment : a)),
+      attachments: n.attachments.map((a) => {
+        // A drawing still to be sent from here stays as it was left here.
+        if (a.id !== p.attachment.id || isLocalMedia(a.id)) return a;
+        // Drawn on elsewhere: what the drawing editor remembers of it is out of date.
+        if (a.updatedAt !== p.attachment.updatedAt) drawingPages.delete(a.id);
+        return p.attachment;
+      }),
     })),
   'attachment.removed': (qc, p) =>
     mergeIfKnown(qc, p.noteId, (n) => ({

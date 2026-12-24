@@ -1,1009 +1,298 @@
 import addSvg from '@material-symbols/svg-700/outlined/add.svg?raw';
-import deleteSvg from '@material-symbols/svg-700/outlined/delete.svg?raw';
 import fitScreenSvg from '@material-symbols/svg-700/outlined/fit_screen.svg?raw';
-import progressActivitySvg from '@material-symbols/svg-700/outlined/progress_activity.svg?raw';
 import removeSvg from '@material-symbols/svg-700/outlined/remove.svg?raw';
-import type { DrawingBackground, DrawingData, DrawingStroke, DrawingTool } from '@openkeep/shared';
+import type { DrawingBackground } from '@openkeep/shared';
 import { LIMITS } from '@openkeep/shared';
-import { useQuery } from '@tanstack/react-query';
+import { onlineManager, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import arrowBackSvg from '../../assets/icons/arrow-back.svg?raw';
-import fullscreenSvg from '../../assets/icons/fullscreen.svg?raw';
-import fullscreenExitSvg from '../../assets/icons/fullscreen-exit.svg?raw';
-import gridOnSvg from '../../assets/icons/grid-on.svg?raw';
-import inkEraserSvg from '../../assets/icons/ink-eraser.svg?raw';
-import inkHighlighterSvg from '../../assets/icons/ink-highlighter.svg?raw';
-import inkMarkerSvg from '../../assets/icons/ink-marker.svg?raw';
-import inkPenSvg from '../../assets/icons/ink-pen.svg?raw';
-import selectSvg from '../../assets/icons/ink-selection.svg?raw';
-import redoSvg from '../../assets/icons/redo-classic.svg?raw';
-import undoSvg from '../../assets/icons/undo-classic.svg?raw';
 import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js';
+import { useBoardActions } from '../../hooks/use-board-actions.js';
 import { useExtras } from '../../hooks/use-extras.js';
 import { useKeyScope } from '../../hooks/use-key-scope.js';
-import { useNoteMutations } from '../../hooks/use-note-mutations.js';
+import { useCorpusNote } from '../../hooks/use-notes-corpus.js';
+import { useRevealed } from '../../hooks/use-protection.js';
 import { useTip } from '../../hooks/use-tip.js';
-import { attachmentFileUrl, fetchDrawingData } from '../../lib/attachments-api.js';
+import { exportDrawing, INK_WIDTHS } from '../../lib/drawing.js';
 import {
-  DRAWING_CANVAS_BG,
-  drawGrid,
-  drawLassoPath,
-  drawPageEdge,
-  drawSelectionBox,
-  drawStroke,
-  drawStrokes,
-  INK_WIDTHS,
-  inkBounds,
-  renderDrawing,
-  strokeHitsPoint,
-  strokesInPolygon,
-  TOOL_DEFAULTS,
-  translateStroke,
-} from '../../lib/drawing.js';
+  type DrawingPage,
+  drawingLoad,
+  drawingPages,
+  isBlank,
+  newPage,
+  newPageAddress,
+  pageAddress,
+  pageData,
+  pageOrder,
+  photoPage,
+  rulePage,
+  savePage,
+  showsDrawing,
+  storedPage,
+} from '../../lib/drawing-pages.js';
+import { ZOOM_STEP } from '../../lib/drawing-view.js';
+import { currentNoteId } from '../../lib/keep-history.js';
+import { focusNoteCard } from '../../lib/note-focus.js';
+import { canEditContent } from '../../lib/note-permissions.js';
+import { isUntouched } from '../../lib/note-selectors.js';
+import { notesQuery } from '../../lib/notes-api.js';
+import { announce, announceInNote } from '../../stores/announcer.js';
+import { clearBoardHistory } from '../../stores/board-history.js';
 import {
-  clampView,
-  type DrawingView,
-  fitView,
-  panView,
-  ZOOM_STEP,
-  zoomAt,
-} from '../../lib/drawing-view.js';
-import { type InkStroke, startInk } from '../../lib/ink-stroke.js';
-import { useSnackbarStore } from '../../stores/snackbar.js';
+  isInkTool,
+  lowerDrawingTip,
+  raiseDrawingTip,
+  stylusSeen,
+  type Tool,
+  useDrawingSession,
+} from '../../stores/drawing-session.js';
+import { type StandingSnack, useSnackbarStore } from '../../stores/snackbar.js';
 import { Icon } from '../Icon.js';
-import {
-  BUTTON,
-  GridItems,
-  InkGlyph,
-  MenuGroup,
-  MoreMenu,
-  PaletteGroup,
-  PalettePanel,
-  TextMenuItem,
-} from './DrawingChrome.js';
-import { DrawingTip } from './DrawingTip.js';
+import { KeepSpinner } from '../KeepSpinner.js';
+import { SnackbarHost } from '../SnackbarHost.js';
+import { DrawingPager } from './DrawingPager.js';
+import { DrawingPaper, type PaperHandle } from './DrawingPaper.js';
+import { DrawingToolbar, type PanelId } from './DrawingToolbar.js';
 
 const EMPTY_BINDINGS: Record<string, (e: KeyboardEvent) => void> = {};
+/** How long after a stroke the pager comes back (Keep). */
+const PAGER_BACK_MS = 1000;
+/** No page is smaller than this, however small the window it is made in. */
+const PAGE_SIDE_MIN = 320;
 
-type UndoOp =
-  | { kind: 'add'; stroke: DrawingStroke }
-  | { kind: 'erase'; entries: { index: number; stroke: DrawingStroke }[] }
-  | { kind: 'move'; strokes: DrawingStroke[]; dx: number; dy: number }
-  | { kind: 'clear'; strokes: DrawingStroke[] };
-
-/** The toolbar's tools: three that lay ink down, plus two that act on it. */
-type Tool = DrawingTool | 'eraser' | 'lasso';
-
-const isInkTool = (tool: Tool): tool is DrawingTool => tool !== 'eraser' && tool !== 'lasso';
-
-type PanelId = Tool | 'grid' | 'more' | null;
-
-const TOOLBAR_H = 56;
-
-/**
- * The paper grows under the pen: ink coming within `MARGIN` page pixels of the
- * bottom adds `CHUNK` more, and holding the pen inside `EDGE` container pixels
- * of the bottom rolls the page up at `SPEED` per frame so the stroke can keep
- * going. It only ever grows downwards — Keep's canvas is a roll, not a sheet.
- */
-const EXTEND_MARGIN = 24;
-const EXTEND_CHUNK = 220;
-const EXTEND_EDGE = 44;
-const EXTEND_SPEED = 9;
-
-/**
- * A page over a photo is the photo's shape, but no bigger than this on its
- * long side: the surface is redrawn on every pan, and the composite is what
- * the note ends up storing. The untouched original stays on the note either
- * way, so nothing is actually lost to the cap.
- */
-const PHOTO_PAGE_MAX = 2048;
-
-function photoPageSize(width: number, height: number): { width: number; height: number } {
-  const k = Math.min(1, PHOTO_PAGE_MAX / Math.max(width, height));
-  return {
-    width: Math.max(16, Math.round(width * k)),
-    height: Math.max(16, Math.round(height * k)),
-  };
-}
-
-/** Route-driven: mounted when `?drawing=new|<attachmentId>` is present. */
+/** Route-driven: up while the address names one of a note's drawings. */
 export function DrawingScreen() {
-  const search = useSearch({ strict: false }) as {
-    note?: string;
-    drawing?: string;
-    photo?: string;
-  };
-  if (!search.drawing) return null;
+  const search = useSearch({ from: '/_shell' });
+  const { note, drawing, blank, photo, after } = search;
+  if (!showsDrawing(search) || !note || !drawing) return null;
   return (
     <DrawingEditor
-      key={`${search.note ?? 'pending'}:${search.drawing}:${search.photo ?? ''}`}
-      noteId={search.note}
-      drawingId={search.drawing === 'new' ? null : search.drawing}
-      newPhotoId={search.drawing === 'new' ? (search.photo ?? null) : null}
+      key={note}
+      noteId={note}
+      id={drawing}
+      blank={blank === true}
+      photoId={photo}
+      after={after}
+      isNewNote={search.new === true}
     />
   );
 }
 
+/** A page as the toolbar has to see it: the page itself changes in place. */
+const lookOf = (page: DrawingPage) => ({
+  page,
+  canUndo: page.undo.length > 0,
+  canRedo: page.redo.length > 0,
+  background: page.background,
+  load: drawingLoad(page.strokes),
+});
+
+/** A notice of the drawing editor's, up for as long as `up`: in its card, or in the window's corner. */
+function useNotice(
+  key: string,
+  up: boolean,
+  { message, actionLabel, inCard }: Pick<StandingSnack, 'message' | 'actionLabel' | 'inCard'>,
+  act: () => void,
+) {
+  const stand = useSnackbarStore((s) => s.stand);
+  const onAction = useEffectEvent(act);
+  useEffect(() => {
+    if (!up) return;
+    stand(key, { message, actionLabel, inCard, onAction: () => onAction() });
+    return () => stand(key, null);
+  }, [stand, key, up, message, actionLabel, inCard]);
+}
+
+/**
+ * Keep's drawing editor over a note (MATRIX DRAW-01…DRAW-08). One is up from
+ * the first drawing opened until the note, or the board, is back: turning to
+ * another of the note's drawings changes the address, not the editor.
+ */
 function DrawingEditor({
   noteId,
-  drawingId,
-  newPhotoId,
+  id,
+  blank,
+  photoId,
+  after,
+  isNewNote,
 }: {
-  noteId?: string;
-  drawingId: string | null;
-  /** `?photo=<id>`: start a drawing over that image of the note. */
-  newPhotoId: string | null;
+  noteId: string;
+  /** The drawing the address names. */
+  id: string;
+  /** It is a new page, unless the note turns out to have it. */
+  blank: boolean;
+  /** The photo a new page is over. */
+  photoId: string | undefined;
+  /** The attachment a new page goes after. */
+  after: string | undefined;
+  /** The note was made for this drawing. */
+  isNewNote: boolean;
 }) {
   const { t } = useTranslation('drawing');
   const navigate = useNavigate();
-  const show = useSnackbarStore((s) => s.show);
-  const noteM = useNoteMutations();
-  const attachmentM = useAttachmentMutations();
-  useKeyScope('editor', EMPTY_BINDINGS);
-  const [, force] = useReducer((n: number) => n + 1, 0);
-
-  const [tool, setTool] = useState<Tool>('pen');
-  const [panel, setPanel] = useState<PanelId>(null);
-  const [toolState, setToolState] = useState(TOOL_DEFAULTS);
-  const [background, setBackground] = useState<DrawingBackground>('none');
-  const [saving, setSaving] = useState(false);
+  const queryClient = useQueryClient();
   const extras = useExtras();
-  const tip = useTip('drawing-space');
-  // Keep opens the editor over the whole window; the toggle floats it as a card.
-  const [fullscreen, setFullscreen] = useState(true);
-  /**
-   * Set by the Fullscreen Mode toggle: Keep keeps the page at its scale and
-   * crops it to the 800×600 card (and back), rather than fitting it anew.
-   */
-  const keepScaleRef = useRef(false);
+  const board = useBoardActions();
+  const { removeWithUndo } = useAttachmentMutations();
+  const { note, settled, gone } = useCorpusNote(noteId);
+  const revealed = useRevealed();
+  const { tool, looks, fullscreen, touch, tips } = useDrawingSession();
+  const spaceTip = useTip('drawing-space');
+  const show = useSnackbarStore((s) => s.show);
+  useKeyScope('editor', EMPTY_BINDINGS);
 
-  // Strokes and history live in refs: pointer-move must never re-render React.
-  const strokesRef = useRef<DrawingStroke[]>([]);
-  const undoRef = useRef<UndoOp[]>([]);
-  const redoRef = useRef<UndoOp[]>([]);
-  /** The stroke being drawn. */
-  const inkRef = useRef<InkStroke | null>(null);
-  const eraseRef = useRef<{ index: number; stroke: DrawingStroke }[] | null>(null);
-  const dirtyRef = useRef(false);
-  const doneRef = useRef(false);
-
-  // Lasso: the loop being drawn, what it caught, and the drag moving it.
-  const lassoRef = useRef<number[] | null>(null);
-  const selRef = useRef<DrawingStroke[]>([]);
-  const moveRef = useRef<{ x: number; y: number; dx: number; dy: number } | null>(null);
-  const [hasSelection, setHasSelection] = useState(false);
-
-  // Auto-extend: the frame that rolls the paper, and where the pen last was.
-  const autoScrollRef = useRef(0);
-  const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
-
-  // Canvas geometry, letterbox-fitted to the viewport. A blank page opens the
-  // size of the window; one over a photo waits for the photo to say how big.
-  const [meta, setMeta] = useState<{ width: number; height: number } | null>(() =>
-    drawingId || newPhotoId
-      ? null
-      : {
-          width: Math.max(320, Math.round(window.innerWidth)),
-          height: Math.max(320, Math.round(window.innerHeight - TOOLBAR_H)),
-        },
-  );
-  const metaRef = useRef(meta);
-  metaRef.current = meta;
-  const backgroundRef = useRef(background);
-  backgroundRef.current = background;
-
-  // The photo drawn under the ink, once it has decoded.
-  const [photoId, setPhotoId] = useState<string | null>(newPhotoId);
-  const photoRef = useRef<HTMLImageElement | null>(null);
-  const photoIdRef = useRef(photoId);
-  photoIdRef.current = photoId;
-
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const staticCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const liveCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const viewRef = useRef<DrawingView>({ scale: 1, offX: 0, offY: 0 });
-  const frameRef = useRef(0);
-  const staticFrameRef = useRef(0);
-
-  // Pan/zoom. The view stays fit-to-viewport (and re-fits on resize) until the
-  // person takes it over; from then on a resize only re-clamps what they chose.
-  const vpRef = useRef({ w: 0, h: 0 });
-  const fittedRef = useRef(true);
+  const rootRef = useRef<HTMLElement | null>(null);
+  const surfaceRef = useRef<HTMLDivElement | null>(null);
+  const paperRef = useRef<PaperHandle | null>(null);
+  const [opened, setOpened] = useState<ReturnType<typeof lookOf> | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [panel, setPanel] = useState<PanelId>(null);
+  const [selected, setSelected] = useState(false);
   const [zoom, setZoom] = useState(1);
-  const pointersRef = useRef(new Map<number, { x: number; y: number }>());
-  const panRef = useRef<{ pointerId: number; x: number; y: number } | null>(null);
-  const pinchRef = useRef<{ dist: number; scale: number; px: number; py: number } | null>(null);
-  const [spaceHeld, setSpaceHeld] = useState(false);
-  const spaceRef = useRef(false);
-  spaceRef.current = spaceHeld;
+  const [drawing, setDrawing] = useState(false);
+  const pagerTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** On the way out: whatever else is asked for comes too late. */
+  const leavingRef = useRef(false);
+  /** Keep says that the page cannot grow any more once per opening. */
+  const toldFullRef = useRef(false);
+  /** Whose the note was, for when it is gone. */
+  const roleRef = useRef(note?.role);
 
-  // Re-editing: load the stored strokes once.
-  const existing = useQuery({
-    queryKey: ['drawing', drawingId],
-    queryFn: () => fetchDrawingData(drawingId as string),
-    enabled: drawingId !== null,
-    staleTime: 0,
-    gcTime: 0,
-    retry: 1,
-  });
+  const here = opened?.page.id === id ? opened : null;
+  const page = here?.page;
+  const busy = saving || !here;
+  const full = here?.load === 'full';
+  // A full page takes no more ink: the eraser stands in until there is room again.
+  const inHand: Tool = full && isInkTool(tool) ? 'eraser' : tool;
+  const look = isInkTool(inHand) ? looks[inHand] : looks.pen;
+  const order = note
+    ? pageOrder(note.attachments, page ?? { id, after, photoId: photoId ?? null })
+    : [];
 
-  const exitTo = (extra: Record<string, unknown> = {}) =>
+  const go = (search: Record<string, unknown>) =>
     void navigate({
       to: '.',
-      search: (old: Record<string, unknown>) => ({
-        ...old,
-        drawing: undefined,
-        photo: undefined,
-        ...extra,
-      }),
+      search: (old: Record<string, unknown>) => ({ ...old, ...search }),
       replace: true,
       resetScroll: false,
     });
 
-  useEffect(() => {
-    if (!existing.data || metaRef.current) return;
-    strokesRef.current = existing.data.strokes.map((s) => ({ ...s, points: [...s.points] }));
-    setBackground(existing.data.background);
-    setPhotoId(existing.data.photoAttachmentId ?? null);
-    setMeta({ width: existing.data.width, height: existing.data.height });
-  }, [existing.data]);
+  const liveNote = () =>
+    queryClient.getQueryData(notesQuery.queryKey)?.find((n) => n.id === noteId);
 
-  /**
-   * Decode the background photo. A new drawing takes its page size from the
-   * picture (capped, so a 24-megapixel holiday snap does not become a canvas
-   * that has to be rescaled on every pan); a re-opened one already has it.
-   * A photo that will not load is not fatal: the ink is still the drawing.
-   */
-  // biome-ignore lint/correctness/useExhaustiveDependencies: paints through refs
+  /** Back to the note, or past it to the board. */
+  const exit = (to: 'note' | 'board') => {
+    leavingRef.current = true;
+    const live = liveNote();
+    if (to === 'board') {
+      // The note is closed with it (see `EditorDialog`'s own way out).
+      clearBoardHistory();
+      useSnackbarStore.getState().clearPassing();
+    }
+    go({
+      ...pageAddress(undefined),
+      ...(to === 'board' ? { note: undefined } : {}),
+      // A note that got something is there to stay.
+      ...(to === 'board' || (live && !isUntouched(live)) ? { new: undefined } : {}),
+    });
+  };
+
+  /** Safe on the note from here on. False when it could not be made into a picture. */
+  const keep = (kept: DrawingPage): Promise<boolean> => {
+    setSaving(true);
+    return savePage(queryClient, noteId, kept)
+      .then(
+        () => true,
+        () => {
+          show({ message: t('common:saveFailed') });
+          return false;
+        },
+      )
+      .then((done) => {
+        setSaving(false);
+        return done;
+      });
+  };
+
+  /** Keep's Back goes to the note; its Escape closes the note as well. */
+  const leave = async (to: 'note' | 'board') => {
+    if (leavingRef.current || saving) return;
+    if (!page) return exit(to);
+    if (!isBlank(page)) {
+      if (page.changed && !(await keep(page))) return;
+      return exit(to);
+    }
+    exit(to);
+    // Nothing was drawn, and a new page over a photo is not even spoken of.
+    if (page.photoId) return;
+    if (to === 'note') announceInNote(t('emptyDiscarded'));
+    show({ message: t('notes:drawingDeleted') });
+  };
+
+  /** Another of the note's drawings, once this one is safe on it. */
+  const turn = async (address: ReturnType<typeof newPageAddress | typeof pageAddress>) => {
+    if (leavingRef.current || saving || !page) return false;
+    if (!(await keep(page)) || leavingRef.current) return false;
+    go(address);
+    return true;
+  };
+  const turnBy = async (step: 1 | -1) => {
+    // Round at the ends, as on Keep.
+    const to = order.at((order.indexOf(id) + step) % order.length);
+    if (to && to !== id && (await turn(pageAddress(to)))) {
+      announce(t(step === 1 ? 'nextOpened' : 'previousOpened'));
+    }
+  };
+  /** A new page goes right after this one: on the note, that is where its photo is. */
+  const addPage = async () => {
+    if (!note || !page) return;
+    const held = note.attachments.some((a) => a.id === id) ? 0 : 1;
+    if (note.attachments.length + held >= LIMITS.attachmentsPerNoteMax) {
+      show({ message: t('notes:tooManyAttachments', { max: LIMITS.attachmentsPerNoteMax }) });
+      return;
+    }
+    if (await turn(newPageAddress({ after: page.photoId ?? id }))) announce(t('newOpened'));
+  };
+
+  // The deletion's Undo may be used from the board, long after the editor closed.
+  const reopenRef = useRef<((id: string) => void) | null>(null);
   useEffect(() => {
-    if (!photoId) return;
-    let live = true;
-    const img = new Image();
-    img.src = attachmentFileUrl(photoId);
-    img.onload = () => {
-      if (!live) return;
-      photoRef.current = img;
-      if (!metaRef.current) setMeta(photoPageSize(img.naturalWidth, img.naturalHeight));
-      redrawStatic();
-    };
-    img.onerror = () => {
-      if (!live) return;
-      photoRef.current = null;
-      if (!metaRef.current) setMeta(photoPageSize(1024, 768));
-    };
+    reopenRef.current = (restored) => void turn(pageAddress(restored));
     return () => {
-      live = false;
+      reopenRef.current = null;
     };
-  }, [photoId]);
+  });
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: exits once, on load error only
-  useEffect(() => {
-    if (!existing.isError || doneRef.current) return;
-    doneRef.current = true;
-    show({ message: t('loadFailed') });
-    exitTo();
-  }, [existing.isError]);
-
-  const applyView = (canvas: HTMLCanvasElement): CanvasRenderingContext2D | null => {
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return null;
-    const dpr = window.devicePixelRatio || 1;
-    const { scale, offX, offY } = viewRef.current;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.translate(offX, offY);
-    ctx.scale(scale, scale);
-    return ctx;
-  };
-
-  const clipToPage = (ctx: CanvasRenderingContext2D) => {
-    const m = metaRef.current;
-    if (!m) return;
-    ctx.beginPath();
-    ctx.rect(0, 0, m.width, m.height);
-    ctx.clip();
-  };
-
-  const redrawStatic = () => {
-    const canvas = staticCanvasRef.current;
-    const m = metaRef.current;
-    if (!canvas || !m) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    const dpr = window.devicePixelRatio || 1;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const view = applyView(canvas);
-    if (!view) return;
-    view.fillStyle = DRAWING_CANVAS_BG;
-    view.fillRect(0, 0, m.width, m.height);
-    if (photoRef.current) view.drawImage(photoRef.current, 0, 0, m.width, m.height);
-    drawGrid(view, backgroundRef.current, m.width, m.height);
-    if (!photoRef.current) drawPageEdge(view, m.width, m.height);
-    view.save();
-    clipToPage(view);
-    drawStrokes(view, strokesRef.current);
-    view.restore();
-  };
-
-  const redrawLive = () => {
-    const canvas = liveCanvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    const dpr = window.devicePixelRatio || 1;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const ink = inkRef.current;
-    const lasso = lassoRef.current;
-    const sel = selRef.current;
-    if (!ink && !lasso && sel.length === 0) return;
-    const view = applyView(canvas);
-    if (!view) return;
-    const { scale } = viewRef.current;
-    view.save();
-    clipToPage(view);
-    if (ink) drawStroke(view, ink.shown());
-    if (lasso) drawLassoPath(view, lasso, scale);
-    const box = sel.length > 0 ? inkBounds(sel) : null;
-    if (box) drawSelectionBox(view, box, scale);
-    view.restore();
-  };
-
-  const scheduleLive = () => {
-    if (frameRef.current) return;
-    frameRef.current = requestAnimationFrame(() => {
-      frameRef.current = 0;
-      redrawLive();
-    });
-  };
-
-  // Panning repaints every stroke, so it goes through a frame too.
-  const scheduleStatic = () => {
-    if (staticFrameRef.current) return;
-    staticFrameRef.current = requestAnimationFrame(() => {
-      staticFrameRef.current = 0;
-      redrawStatic();
-    });
-  };
-
-  useEffect(
-    () => () => {
-      cancelAnimationFrame(frameRef.current);
-      cancelAnimationFrame(staticFrameRef.current);
-      cancelAnimationFrame(autoScrollRef.current);
-    },
-    [],
-  );
-
-  const commitView = (next: DrawingView) => {
-    const m = metaRef.current;
-    if (!m) return;
-    viewRef.current = clampView(next, m, vpRef.current.w, vpRef.current.h);
-    setZoom(viewRef.current.scale);
-    scheduleStatic();
-    scheduleLive();
-  };
-
-  /** Zoom about a container point (the pointer), or about the middle. */
-  const zoomBy = (factor: number, cx?: number, cy?: number) => {
-    const m = metaRef.current;
-    if (!m) return;
-    const { w, h } = vpRef.current;
-    fittedRef.current = false;
-    const at = zoomAt(
-      viewRef.current,
-      m,
-      w,
-      h,
-      viewRef.current.scale * factor,
-      cx ?? w / 2,
-      cy ?? h / 2,
-    );
-    commitView(at);
-  };
-
-  const panBy = (dx: number, dy: number) => {
-    const m = metaRef.current;
-    if (!m) return;
-    fittedRef.current = false;
-    commitView(panView(viewRef.current, m, vpRef.current.w, vpRef.current.h, dx, dy));
-  };
-
-  const fitToScreen = () => {
-    const m = metaRef.current;
-    if (!m) return;
-    fittedRef.current = true;
-    commitView(fitView(m, vpRef.current.w, vpRef.current.h));
-  };
-
-  // Fit the logical page to the viewport (letterboxed, centered).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: relayout when the page size becomes known
-  useLayoutEffect(() => {
-    const el = containerRef.current;
-    if (!el || !meta) return;
-    const layout = () => {
-      const vw = el.clientWidth;
-      const vh = el.clientHeight;
-      if (vw === 0 || vh === 0) return;
-      const dpr = window.devicePixelRatio || 1;
-      vpRef.current = { w: vw, h: vh };
-      viewRef.current =
-        fittedRef.current && !keepScaleRef.current
-          ? fitView(meta, vw, vh)
-          : clampView(viewRef.current, meta, vw, vh);
-      keepScaleRef.current = false;
-      setZoom(viewRef.current.scale);
-      for (const canvas of [staticCanvasRef.current, liveCanvasRef.current]) {
-        if (!canvas) continue;
-        canvas.width = Math.round(vw * dpr);
-        canvas.height = Math.round(vh * dpr);
-        canvas.style.width = `${vw}px`;
-        canvas.style.height = `${vh}px`;
-      }
-      redrawStatic();
-      redrawLive();
-    };
-    layout();
-    const ro = new ResizeObserver(layout);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [meta]);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: repaint when the paper pattern changes
-  useEffect(() => {
-    redrawStatic();
-  }, [background, meta]);
-
-  // Wheel: ctrl/⌘ zooms at the pointer, bare scroll pans (Figma's bargain).
-  // Attached by hand because React's onWheel is passive — it cannot stop the
-  // browser from zooming the whole page out from under the canvas.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: handlers read refs
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? vpRef.current.h : 1;
-      if (e.ctrlKey || e.metaKey) {
-        const rect = el.getBoundingClientRect();
-        zoomBy(Math.exp((-e.deltaY * unit) / 260), e.clientX - rect.left, e.clientY - rect.top);
-      } else {
-        panBy(-e.deltaX * unit, -e.deltaY * unit);
-      }
-    };
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
-  }, []);
-
-  const toCanvasPoint = (e: { clientX: number; clientY: number }): [number, number] => {
-    const canvas = liveCanvasRef.current;
-    const m = metaRef.current;
-    if (!canvas || !m) return [0, 0];
-    const rect = canvas.getBoundingClientRect();
-    const { scale, offX, offY } = viewRef.current;
-    const x = (e.clientX - rect.left - offX) / scale;
-    const y = (e.clientY - rect.top - offY) / scale;
-    return [Math.min(Math.max(x, 0), m.width), Math.min(Math.max(y, 0), m.height)];
-  };
-
-  /**
-   * Add paper at the bottom. `fitted` is dropped on the way: re-fitting a page
-   * that just got taller would shrink the ink mid-stroke, which is exactly the
-   * jump the pen is trying to avoid. The person's zoom (or Fit) decides later.
-   */
-  const growPageTo = (height: number) => {
-    const m = metaRef.current;
-    if (!m) return;
-    const next = Math.min(LIMITS.drawingSideMax, Math.ceil(height));
-    if (next <= m.height) return;
-    fittedRef.current = false;
-    const size = { width: m.width, height: next };
-    metaRef.current = size;
-    setMeta(size);
-    markDirty();
-  };
-
-  /** Ink nearing the bottom edge of the paper pulls more of it into view. */
-  const extendUnder = (clientY: number) => {
-    const canvas = liveCanvasRef.current;
-    const m = metaRef.current;
-    // A photo is the page: it has an edge of its own and cannot grow one.
-    if (!canvas || !m || photoIdRef.current || m.height >= LIMITS.drawingSideMax) return;
-    const rect = canvas.getBoundingClientRect();
-    const y = (clientY - rect.top - viewRef.current.offY) / viewRef.current.scale;
-    if (y > m.height - EXTEND_MARGIN) growPageTo(y + EXTEND_CHUNK);
-  };
-
-  /**
-   * Holding the pen against the bottom of the window keeps the stroke going:
-   * every frame the paper grows, rolls up under the pointer, and takes another
-   * point — a pointer that has stopped moving sends no events of its own.
-   */
-  const rollPage = () => {
-    autoScrollRef.current = 0;
-    const ink = inkRef.current;
-    const p = lastPointerRef.current;
-    const canvas = liveCanvasRef.current;
-    if (!ink || !p || !canvas) return;
-    if (p.y < canvas.getBoundingClientRect().bottom - EXTEND_EDGE) return;
-    extendUnder(p.y);
-    panBy(0, -EXTEND_SPEED);
-    extendUnder(p.y);
-    const [x, y] = toCanvasPoint({ clientX: p.x, clientY: p.y });
-    ink.move(x, y, performance.now());
-    scheduleLive();
-    autoScrollRef.current = requestAnimationFrame(rollPage);
-  };
-
-  const stopRolling = () => {
-    if (autoScrollRef.current) cancelAnimationFrame(autoScrollRef.current);
-    autoScrollRef.current = 0;
-  };
-
-  const eraseAt = (x: number, y: number) => {
-    const hits = eraseRef.current;
-    if (!hits) return;
-    let removed = false;
-    for (let i = strokesRef.current.length - 1; i >= 0; i--) {
-      const s = strokesRef.current[i];
-      if (s && strokeHitsPoint(s, x, y, 10)) {
-        hits.push({ index: i, stroke: s });
-        strokesRef.current.splice(i, 1);
-        removed = true;
-      }
-    }
-    if (removed) redrawStatic();
-  };
-
-  const markDirty = () => {
-    dirtyRef.current = true;
-  };
-
-  const commitStroke = (stroke: DrawingStroke) => {
-    strokesRef.current.push(stroke);
-    undoRef.current.push({ kind: 'add', stroke });
-    redoRef.current = [];
-    const canvas = staticCanvasRef.current;
-    if (canvas) {
-      const view = applyView(canvas);
-      if (view) {
-        view.save();
-        clipToPage(view);
-        drawStroke(view, stroke);
-        view.restore();
-      }
-    }
-    redrawLive();
-    markDirty();
-    force();
-  };
-
-  const clearSelection = () => {
-    if (selRef.current.length === 0 && !lassoRef.current) return;
-    selRef.current = [];
-    lassoRef.current = null;
-    moveRef.current = null;
-    setHasSelection(false);
-    redrawLive();
-  };
-
-  /** Drop whatever gesture is mid-flight (a second finger landed, say). */
-  const abandonGesture = () => {
-    stopRolling();
-    inkRef.current = null;
-    eraseRef.current = null;
-    lassoRef.current = null;
-    moveRef.current = null;
-    redrawLive();
-  };
-
-  /** The grab area of a selection: its ink box, with the marquee's padding. */
-  const selectionHit = (x: number, y: number): boolean => {
-    const box = selRef.current.length > 0 ? inkBounds(selRef.current) : null;
-    if (!box) return false;
-    const pad = 6 / viewRef.current.scale;
-    return (
-      x >= box.left - pad && x <= box.right + pad && y >= box.top - pad && y <= box.bottom + pad
-    );
-  };
-
-  /** Drag the selection, clamped so ink can never be pushed off the page. */
-  const moveSelection = (x: number, y: number) => {
-    const drag = moveRef.current;
-    const m = metaRef.current;
-    const box = selRef.current.length > 0 ? inkBounds(selRef.current) : null;
-    if (!drag || !m || !box) return;
-    const dx = Math.min(Math.max(x - drag.x, -box.left), m.width - box.right);
-    const dy = Math.min(Math.max(y - drag.y, -box.top), m.height - box.bottom);
-    if (dx === 0 && dy === 0) return;
-    for (const s of selRef.current) translateStroke(s, dx, dy);
-    moveRef.current = { x, y, dx: drag.dx + dx, dy: drag.dy + dy };
-    scheduleStatic();
-    scheduleLive();
-  };
-
-  const deleteSelection = () => {
-    setPanel(null);
-    const sel = selRef.current;
-    if (sel.length === 0) return;
-    const entries: { index: number; stroke: DrawingStroke }[] = [];
-    for (let i = strokesRef.current.length - 1; i >= 0; i--) {
-      const s = strokesRef.current[i];
-      if (s && sel.includes(s)) {
-        entries.push({ index: i, stroke: s });
-        strokesRef.current.splice(i, 1);
-      }
-    }
-    undoRef.current.push({ kind: 'erase', entries });
-    redoRef.current = [];
-    clearSelection();
-    redrawStatic();
-    markDirty();
-    force();
-  };
-
-  /** Two fingers: zoom+pan together, anchored on the page point they grabbed. */
-  const startPinch = () => {
-    const m = metaRef.current;
-    const [a, b] = [...pointersRef.current.values()];
-    if (!m || !a || !b) return;
-    abandonGesture();
-    panRef.current = null;
-    fittedRef.current = false;
-    const rect = liveCanvasRef.current?.getBoundingClientRect();
-    const mx = (a.x + b.x) / 2 - (rect?.left ?? 0);
-    const my = (a.y + b.y) / 2 - (rect?.top ?? 0);
-    const { scale, offX, offY } = viewRef.current;
-    pinchRef.current = {
-      dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
-      scale,
-      px: (mx - offX) / scale,
-      py: (my - offY) / scale,
-    };
-  };
-
-  const applyPinch = () => {
-    const m = metaRef.current;
-    const p = pinchRef.current;
-    const [a, b] = [...pointersRef.current.values()];
-    if (!m || !p || !a || !b) return;
-    const rect = liveCanvasRef.current?.getBoundingClientRect();
-    const mx = (a.x + b.x) / 2 - (rect?.left ?? 0);
-    const my = (a.y + b.y) / 2 - (rect?.top ?? 0);
-    const scale = p.scale * (Math.hypot(a.x - b.x, a.y - b.y) / p.dist);
-    // Keep the pinched page point under the fingers' midpoint as it travels.
-    commitView({ scale, offX: mx - p.px * scale, offY: my - p.py * scale });
-  };
-
-  const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (saving || !metaRef.current) return;
-    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    e.currentTarget.setPointerCapture(e.pointerId);
-    if (pointersRef.current.size === 2) {
-      startPinch();
-      return;
-    }
-    if (pointersRef.current.size > 2) return;
-    // Middle drag and space-drag pan, the way every canvas app does it.
-    if (e.button === 1 || spaceRef.current) {
-      e.preventDefault();
-      abandonGesture();
-      panRef.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY };
-      return;
-    }
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    const [x, y] = toCanvasPoint(e);
-    if (tool === 'eraser') {
-      eraseRef.current = [];
-      eraseAt(x, y);
-      return;
-    }
-    if (tool === 'lasso') {
-      // Landing on a selection drags it; landing anywhere else starts a loop.
-      if (selectionHit(x, y)) {
-        moveRef.current = { x, y, dx: 0, dy: 0 };
-        return;
-      }
-      clearSelection();
-      lassoRef.current = [x, y];
-      scheduleLive();
-      return;
-    }
-    if (strokesRef.current.length >= LIMITS.drawingStrokesMax) return;
-    const state = toolState[tool];
-    const size = INK_WIDTHS[state.sizeIndex] ?? INK_WIDTHS[1];
-    const look = { tool, color: state.color, size };
-    inkRef.current = startInk(look, x, y, e.timeStamp, viewRef.current.scale);
-    scheduleLive();
-  };
-
-  const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (pointersRef.current.has(e.pointerId)) {
-      pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    }
-    if (pinchRef.current) {
-      applyPinch();
-      return;
-    }
-    const p = panRef.current;
-    if (p) {
-      panBy(e.clientX - p.x, e.clientY - p.y);
-      panRef.current = { pointerId: p.pointerId, x: e.clientX, y: e.clientY };
-      return;
-    }
-    const events =
-      'getCoalescedEvents' in e.nativeEvent ? e.nativeEvent.getCoalescedEvents() : [e.nativeEvent];
-    if (eraseRef.current) {
-      for (const ev of events) {
-        const [x, y] = toCanvasPoint(ev);
-        eraseAt(x, y);
-      }
-      return;
-    }
-    if (moveRef.current) {
-      const [x, y] = toCanvasPoint(e);
-      moveSelection(x, y);
-      return;
-    }
-    const lasso = lassoRef.current;
-    if (lasso) {
-      for (const ev of events) {
-        const [x, y] = toCanvasPoint(ev);
-        const lastX = lasso[lasso.length - 2] ?? Number.NaN;
-        const lastY = lasso[lasso.length - 1] ?? Number.NaN;
-        if (Math.hypot(x - lastX, y - lastY) < 2 / viewRef.current.scale) continue;
-        lasso.push(x, y);
-      }
-      scheduleLive();
-      return;
-    }
-    const ink = inkRef.current;
-    if (!ink) return;
-    // Drawing past the bottom of the paper adds more of it; parking the pen
-    // there hands the job to the frame loop, which keeps the stroke alive.
-    lastPointerRef.current = { x: e.clientX, y: e.clientY };
-    extendUnder(e.clientY);
-    const bottom = e.currentTarget.getBoundingClientRect().bottom;
-    if (e.clientY >= bottom - EXTEND_EDGE) {
-      if (!autoScrollRef.current) autoScrollRef.current = requestAnimationFrame(rollPage);
+  /** The page before it opens, or the one after the first; past the only one is the note. */
+  const removePage = async () => {
+    if (leavingRef.current || saving || !page) return;
+    const message = t(page.photoId ? 'notes:imageDeleted' : 'notes:drawingDeleted');
+    const at = order.indexOf(id);
+    const next = order[at - 1] ?? order[at + 1];
+    if (isBlank(page)) {
+      show({ message });
     } else {
-      stopRolling();
+      // What Undo brings back is the page as it is now.
+      if (page.changed && !(await keep(page))) return;
+      // On Keep a saved drawing over a photo has replaced the photo, so the
+      // two go together; the extras keep the photo and give it back.
+      const ids = page.photoId && !extras ? [id, page.photoId] : [id];
+      removeWithUndo(noteId, ids, message, () => reopenRef.current?.(id));
     }
-    for (const ev of events) {
-      const [x, y] = toCanvasPoint(ev);
-      ink.move(x, y, ev.timeStamp);
-    }
-    scheduleLive();
-  };
-
-  const onPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    pointersRef.current.delete(e.pointerId);
-    stopRolling();
-    if (pinchRef.current) {
-      // The finger left over must not become a stroke: it keeps panning until
-      // it lifts too (lifting one finger of a pinch is never a draw gesture).
-      pinchRef.current = null;
-      const rest = [...pointersRef.current.entries()][0];
-      if (rest) panRef.current = { pointerId: rest[0], x: rest[1].x, y: rest[1].y };
+    if (next) {
+      go(pageAddress(next));
       return;
     }
-    if (panRef.current?.pointerId === e.pointerId) {
-      panRef.current = null;
-      return;
-    }
-    if (eraseRef.current) {
-      if (eraseRef.current.length > 0) {
-        undoRef.current.push({ kind: 'erase', entries: eraseRef.current });
-        redoRef.current = [];
-        markDirty();
-        force();
-      }
-      eraseRef.current = null;
-      return;
-    }
-    const drag = moveRef.current;
-    if (drag) {
-      moveRef.current = null;
-      if (drag.dx !== 0 || drag.dy !== 0) {
-        undoRef.current.push({
-          kind: 'move',
-          strokes: [...selRef.current],
-          dx: drag.dx,
-          dy: drag.dy,
-        });
-        redoRef.current = [];
-        markDirty();
-        force();
-      }
-      return;
-    }
-    const lasso = lassoRef.current;
-    if (lasso) {
-      lassoRef.current = null;
-      selRef.current = strokesInPolygon(strokesRef.current, lasso);
-      setHasSelection(selRef.current.length > 0);
-      redrawLive();
-      return;
-    }
-    const ink = inkRef.current;
-    if (ink) {
-      inkRef.current = null;
-      const [x, y] = toCanvasPoint(e);
-      commitStroke(ink.end(x, y, e.timeStamp));
-    }
+    announceInNote(message);
+    exit('note');
   };
 
-  // History rearranges the strokes a selection points at, so it drops it.
-  const undo = () => {
-    const op = undoRef.current.pop();
-    if (!op) return;
-    clearSelection();
-    if (op.kind === 'add') {
-      const idx = strokesRef.current.lastIndexOf(op.stroke);
-      if (idx >= 0) strokesRef.current.splice(idx, 1);
-    } else if (op.kind === 'erase') {
-      for (const entry of [...op.entries].sort((a, b) => a.index - b.index)) {
-        strokesRef.current.splice(
-          Math.min(entry.index, strokesRef.current.length),
-          0,
-          entry.stroke,
-        );
-      }
-    } else if (op.kind === 'move') {
-      for (const s of op.strokes) translateStroke(s, -op.dx, -op.dy);
-    } else {
-      strokesRef.current.push(...op.strokes);
-    }
-    redoRef.current.push(op);
-    redrawStatic();
-    markDirty();
-    force();
-  };
-
-  const redo = () => {
-    const op = redoRef.current.pop();
-    if (!op) return;
-    clearSelection();
-    if (op.kind === 'add') {
-      strokesRef.current.push(op.stroke);
-    } else if (op.kind === 'erase') {
-      for (const entry of op.entries) {
-        const idx = strokesRef.current.indexOf(entry.stroke);
-        if (idx >= 0) strokesRef.current.splice(idx, 1);
-      }
-    } else if (op.kind === 'move') {
-      for (const s of op.strokes) translateStroke(s, op.dx, op.dy);
-    } else {
-      strokesRef.current = [];
-    }
-    undoRef.current.push(op);
-    redrawStatic();
-    markDirty();
-    force();
-  };
-
-  const clearPage = () => {
-    setPanel(null);
-    clearSelection();
-    if (strokesRef.current.length === 0) return;
-    undoRef.current.push({ kind: 'clear', strokes: strokesRef.current });
-    redoRef.current = [];
-    strokesRef.current = [];
-    redrawStatic();
-    markDirty();
-    force();
-  };
-
-  const snapshot = (): DrawingData => {
-    const m = metaRef.current ?? { width: 320, height: 320 };
-    return {
-      version: 1,
-      width: m.width,
-      height: m.height,
-      background: backgroundRef.current,
-      strokes: strokesRef.current.slice(0, LIMITS.drawingStrokesMax),
-      photoAttachmentId: photoIdRef.current,
-    };
-  };
-
-  const render = () => renderDrawing(snapshot(), photoRef.current);
-
-  /** Render + upload; returns the note that owns the drawing (created if needed). */
-  const persist = async (): Promise<{ noteId: string }> => {
-    const data = snapshot();
-    const { blob, ext, mime } = await render();
-    const file = new File([blob], `drawing.${ext}`, { type: mime });
-    if (drawingId && noteId) {
-      await attachmentM.updateDrawing.mutateAsync({
-        noteId,
-        attachmentId: drawingId,
-        file,
-        drawing: data,
-      });
-      return { noteId };
-    }
-    if (noteId) {
-      await attachmentM.uploadDrawing.mutateAsync({ noteId, file, drawing: data });
-      return { noteId };
-    }
-    const id = noteM.newNoteId();
-    await noteM.create.mutateAsync({
-      id,
-      type: 'text',
-      title: '',
-      bodyHtml: '',
-      items: [],
-      pinned: false,
-      color: 'default',
-      background: 'none',
-    });
-    await attachmentM.uploadDrawing.mutateAsync({ noteId: id, file, drawing: data });
-    return { noteId: id };
-  };
-  const persistRef = useRef(persist);
-  persistRef.current = persist;
-
-  // Browser-back mid-draw: mutations outlive the component, so a dirty page
-  // still lands (Keep saves drawings implicitly — there is no discard).
-  useEffect(
-    () => () => {
-      if (doneRef.current || !dirtyRef.current) return;
-      persistRef.current().catch(() => undefined);
-    },
-    [],
-  );
-
-  const saveAndExit = async () => {
-    if (doneRef.current || saving) return;
-    // Nothing drawn on a fresh page: no note, no attachment (Keep discards).
-    if (strokesRef.current.length === 0 && !drawingId) {
-      doneRef.current = true;
-      show({ message: t('drawing:emptyDiscarded') });
-      exitTo(noteId ? {} : { note: undefined, new: undefined });
-      return;
-    }
-    setSaving(true);
-    doneRef.current = true;
-    try {
-      const target = await persist();
-      exitTo(noteId ? {} : { note: target.noteId });
-    } catch {
-      doneRef.current = false;
-      setSaving(false);
-    }
-  };
-
-  /** Keep's "New drawing": persist this page, then open a fresh one. */
-  const newDrawing = async () => {
-    if (saving) return;
-    if (strokesRef.current.length === 0 && !drawingId) return;
-    setSaving(true);
-    doneRef.current = true;
-    try {
-      const target = await persist();
-      void navigate({
-        to: '.',
-        search: (old: Record<string, unknown>) => ({
-          ...old,
-          note: target.noteId,
-          drawing: 'new',
-          // "New drawing" starts on blank paper, not on the photo just left.
-          photo: undefined,
-        }),
-        replace: true,
-        resetScroll: false,
-      });
-    } catch {
-      doneRef.current = false;
-      setSaving(false);
-    }
-  };
-
-  const exportAsImage = async () => {
-    const { blob, ext } = await render();
+  /** The page as it is on the screen, with all the paper it has grown. */
+  const exportPage = async () => {
+    if (!page) return;
+    const data = { ...pageData(page), height: page.height };
+    const { blob, ext } = await exportDrawing(data, page.photo);
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -1012,309 +301,301 @@ function DrawingEditor({
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   };
 
-  const deleteCurrentDrawing = () => {
-    doneRef.current = true;
-    if (drawingId && noteId) {
-      attachmentM.remove.mutate({ noteId, attachmentId: drawingId });
-      // On Keep a saved drawing over a photo has replaced the photo, so the
-      // two go together; the extras keep the photo and give it back.
-      if (photoId && !extras) attachmentM.remove.mutate({ noteId, attachmentId: photoId });
-    }
-    if (!noteId) exitTo({ note: undefined, new: undefined });
-    else exitTo();
+  const setBackground = (background: DrawingBackground) => {
+    setPanel(null);
+    if (!page || background === page.background) return;
+    rulePage(page, background);
+    paperRef.current?.repaint();
+    setOpened(lookOf(page));
   };
-
-  // Escape saves-and-closes; Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y drive history;
-  // Ctrl +/-/0 drive the zoom and space is the pan modifier.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: handlers read refs
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return;
-      if (e.key === ' ' && !e.repeat) {
-        e.preventDefault();
-        setSpaceHeld(true);
-      } else if (e.key === 'Escape' && panel === null) {
-        e.preventDefault();
-        // A selection is the first thing Escape lets go of; the page is next.
-        if (selRef.current.length > 0) clearSelection();
-        else void saveAndExit();
-      } else if ((e.key === 'Delete' || e.key === 'Backspace') && selRef.current.length > 0) {
-        e.preventDefault();
-        deleteSelection();
-      } else if ((e.ctrlKey || e.metaKey) && (e.key === '+' || e.key === '=')) {
-        e.preventDefault();
-        zoomBy(ZOOM_STEP);
-      } else if ((e.ctrlKey || e.metaKey) && e.key === '-') {
-        e.preventDefault();
-        zoomBy(1 / ZOOM_STEP);
-      } else if ((e.ctrlKey || e.metaKey) && e.key === '0') {
-        e.preventDefault();
-        fitToScreen();
-      } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
-        e.preventDefault();
-        undo();
-      } else if (
-        (e.ctrlKey || e.metaKey) &&
-        (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))
-      ) {
-        e.preventDefault();
-        redo();
-      }
-    };
-    const onKeyUp = (e: KeyboardEvent) => {
-      if (e.key === ' ') setSpaceHeld(false);
-    };
-    // A tab-away swallows the keyup, and a stuck space would eat every stroke.
-    const onBlur = () => setSpaceHeld(false);
-    window.addEventListener('keydown', onKey);
-    window.addEventListener('keyup', onKeyUp);
-    window.addEventListener('blur', onBlur);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('keyup', onKeyUp);
-      window.removeEventListener('blur', onBlur);
-    };
-  }, [panel, saving]);
-
-  // No page yet means the strokes (or the photo behind them) are still coming.
-  const busy = saving || !meta;
-
-  const setToolColor = (color: string) =>
-    setToolState((s) => (isInkTool(tool) ? { ...s, [tool]: { ...s[tool], color } } : s));
-  const setToolSize = (sizeIndex: number) =>
-    setToolState((s) => (isInkTool(tool) ? { ...s, [tool]: { ...s[tool], sizeIndex } } : s));
 
   // Leaving the lasso behind drops what it was holding.
-  const pickTool = (id: Tool) => {
-    if (id !== 'lasso') clearSelection();
-    setTool(id);
+  const pickTool = (to: Tool) => {
+    if (to !== 'lasso') paperRef.current?.clearSelection();
+    useDrawingSession.setState({ tool: to });
   };
 
-  const toolName = (id: Tool) => t(id);
-  /** Opening a tool's panel also picks the tool. */
-  const panelChange = (id: Tool) => (open: boolean) => {
-    if (open) {
-      pickTool(id);
-      setPanel(id);
-    } else setPanel((p) => (p === id ? null : p));
+  // --- Opening the page the address names ---
+
+  const turnTo = (to: DrawingPage) => {
+    drawingPages.set(to.id, to);
+    toldFullRef.current = false;
+    setSelected(false);
+    setDrawing(false);
+    setOpened(lookOf(to));
   };
-  const inkGroup = (id: DrawingTool, svg: string) => (
-    <PaletteGroup
-      label={toolName(id)}
-      // Keep words each caret on its own, not as one pattern round the tool's name.
-      openLabel={t(`openPalette_${id}`)}
-      svg={svg}
-      selected={tool === id}
-      ink={toolState[id].color}
-      tips={extras}
-      open={panel === id}
-      onSelect={() => {
-        // Keep: the ink tool in hand opens and closes its own panel; the
-        // eraser and the selection, pressed again, do nothing.
-        setPanel((p) => (tool === id && p !== id ? id : null));
-        pickTool(id);
-      }}
-      onOpenChange={panelChange(id)}
-    >
-      <PalettePanel
-        color={toolState[id].color}
-        sizeIndex={toolState[id].sizeIndex}
-        onColor={setToolColor}
-        onSize={setToolSize}
-      />
-    </PaletteGroup>
+  const stored = note?.attachments.find((a) => a.id === id);
+  const photo = note?.attachments.find((a) => a.id === photoId);
+  // The device's copy of the note may predate what the address names.
+  const ready =
+    note !== undefined && (stored !== undefined || (blank && (!photoId || photo)) || settled);
+  const open = useEffectEvent((live: () => boolean) => {
+    const seen = drawingPages.get(id);
+    if (seen) return turnTo(seen);
+    const opens = (found: DrawingPage) => {
+      if (live()) turnTo(found);
+    };
+    const fail = () => {
+      if (!live()) return;
+      show({ message: t(onlineManager.isOnline() ? 'loadFailed' : 'availableOnline') });
+      exit('note');
+    };
+    if (stored) {
+      void storedPage(stored, note?.attachments ?? []).then(opens, fail);
+    } else if (!blank || (photoId && !photo)) {
+      fail();
+    } else if (photo) {
+      void photoPage(id, photo).then(opens, fail);
+    } else {
+      const { clientWidth = 0, clientHeight = 0 } = surfaceRef.current ?? {};
+      const size = {
+        width: Math.max(PAGE_SIDE_MIN, clientWidth),
+        height: Math.max(PAGE_SIDE_MIN, clientHeight),
+      };
+      // It is ruled like the page it was opened from.
+      turnTo(newPage(id, size, { after, background: opened?.background ?? 'none' }));
+    }
+  });
+  // The note went, is not ours to write on, or its words are behind the curtain.
+  const barred =
+    gone || (note !== undefined && !here && (!canEditContent(note) || (note.locked && !revealed)));
+  // Before the paint, so that a new page is simply there.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another drawing is another page to open
+  useLayoutEffect(() => {
+    if (!ready || barred) return;
+    let live = true;
+    open(() => live);
+    return () => {
+      live = false;
+    };
+  }, [id, ready, barred]);
+
+  useEffect(() => {
+    if (note) roleRef.current = note.role;
+  }, [note]);
+  const turnAway = useEffectEvent(() => {
+    exit(gone ? 'board' : 'note');
+    if (gone && roleRef.current && roleRef.current !== 'owner') {
+      show({ message: t('notes:noteUnshared') });
+    }
+  });
+  useEffect(() => {
+    if (barred) turnAway();
+  }, [barred]);
+
+  // --- On the way out, whichever way ---
+
+  const saveOnTheWay = useEffectEvent((failed: () => void) => {
+    if (page?.changed && !isBlank(page)) savePage(queryClient, noteId, page).catch(failed);
+  });
+  const onLeft = useEffectEvent(() => {
+    // Back in the browser, or a link: what was drawn is kept all the same.
+    saveOnTheWay(() => show({ message: t('common:saveFailed') }));
+    drawingPages.clear();
+    clearTimeout(pagerTimer.current);
+    if (currentNoteId() === noteId) return;
+    // The note was made for a drawing that never was.
+    const live = liveNote();
+    if (isNewNote && live && isUntouched(live) && (!page || isBlank(page))) board.unmake([noteId]);
+  });
+  useEffect(() => {
+    clearBoardHistory();
+    // A phone may never come back to a page it hid: what was drawn is kept by then.
+    const onHide = () => {
+      // One that fails is still on the paper, and is saved on the way out.
+      if (document.visibilityState === 'hidden') saveOnTheWay(() => undefined);
+    };
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      onLeft();
+    };
+  }, []);
+
+  // The focus is the editor's while it is up, then goes back to where it was.
+  const [opener] = useState(() => document.activeElement);
+  useEffect(() => {
+    rootRef.current?.focus({ preventScroll: true });
+    return () => {
+      // The open note sees to its own.
+      if (currentNoteId() === noteId) return;
+      if (opener instanceof HTMLElement && opener.isConnected && opener !== document.body) {
+        opener.focus();
+      } else focusNoteCard(noteId);
+    };
+  }, [noteId, opener]);
+
+  const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
+    // A panel that is open closes first.
+    if (e.defaultPrevented || (e.key === 'Escape' && panel !== null)) return;
+    const onControl =
+      e.target instanceof Element && e.target.closest('button, [role="menu"]') !== null;
+    if (!busy && paperRef.current?.takesKey(e, onControl)) e.preventDefault();
+    else if (e.key === 'Escape') {
+      e.preventDefault();
+      void leave('board');
+    }
+  });
+  useEffect(() => {
+    const listener = (e: KeyboardEvent) => onKeyDown(e);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
+
+  // --- Notices ---
+
+  const inCard = !fullscreen;
+  // Keep's word about the paper that grows, which a photo's page does not do.
+  const growing = page !== undefined && !page.photoId && spaceTip.shown;
+  useEffect(() => {
+    if (growing) raiseDrawingTip('space');
+  }, [growing]);
+  useNotice(
+    'drawing-space',
+    tips.space && growing,
+    { message: t('tipMoreSpace'), actionLabel: t('editor:tipGotIt'), inCard },
+    () => {
+      spaceTip.dismiss();
+      lowerDrawingTip('space');
+    },
+  );
+  useNotice(
+    'drawing-stylus',
+    tips.stylus,
+    { message: t('penDetected'), actionLabel: t('editor:tipGotIt'), inCard },
+    () => lowerDrawingTip('stylus'),
+  );
+  useNotice(
+    'drawing-size',
+    here?.load != null,
+    {
+      message: t(full ? 'atSizeLimit' : 'nearSizeLimit'),
+      actionLabel: t('editor:addDrawing'),
+      inCard,
+    },
+    () => void addPage(),
   );
 
-  const surface = fullscreen
-    ? 'fixed inset-0 z-[70]'
-    : 'fixed inset-0 z-[70] flex items-center justify-center bg-[rgb(236_236_236/0.9)] p-2';
-  const card = fullscreen
-    ? 'relative flex h-full w-full flex-col bg-[#fafafa]'
-    : 'relative flex h-[600px] max-h-full w-[800px] max-w-full flex-col overflow-hidden bg-[#fafafa] shadow-(--elevation-3)';
-
   return (
-    <div className={surface}>
-      <div className={card}>
-        {/* On its side, a phone's notch sits left or right: the insets keep the
-          back arrow and the tools clear of it (0 everywhere else). */}
-        <header className="flex h-[calc(3.5rem+env(safe-area-inset-top))] flex-none items-start border-[#c2c2c2] border-b bg-white pt-[calc(0.5rem+env(safe-area-inset-top))] pr-[calc(0.75rem+env(safe-area-inset-right))] pl-[calc(0.75rem+env(safe-area-inset-left))]">
-          <button
-            type="button"
-            aria-label={t('common:back')}
-            data-tooltip={extras ? t('common:back') : undefined}
-            onClick={() => void saveAndExit()}
-            className={BUTTON}
-          >
-            <Icon svg={arrowBackSvg} size={24} />
-          </button>
+    <section
+      ref={rootRef}
+      aria-label={t('drawing')}
+      tabIndex={-1}
+      className={`fixed inset-0 z-[70] outline-none ${
+        fullscreen ? '' : 'flex items-center justify-center bg-[rgb(229_229_229/0.75)] p-2'
+      }`}
+    >
+      <div
+        className={`relative flex flex-col bg-[#fafafa] ${
+          fullscreen
+            ? 'h-full w-full'
+            : 'h-[600px] max-h-full w-[800px] max-w-full overflow-hidden shadow-(--elevation-3)'
+        }`}
+      >
+        <DrawingToolbar
+          tool={inHand}
+          full={full}
+          background={here?.background ?? 'none'}
+          canUndo={here?.canUndo ?? false}
+          canRedo={here?.canRedo ?? false}
+          selected={selected}
+          extras={extras}
+          panel={panel}
+          onPanel={setPanel}
+          onBack={() => void leave('note')}
+          onTool={pickTool}
+          onClear={() => paperRef.current?.clear()}
+          onBackground={setBackground}
+          onDeleteSelection={() => paperRef.current?.deleteSelection()}
+          onWalk={(way) => paperRef.current?.walk(way)}
+          onFullscreen={() => {
+            paperRef.current?.keepScale();
+            useDrawingSession.setState({ fullscreen: !fullscreen });
+          }}
+          onNew={() => void addPage()}
+          onExport={() => void exportPage()}
+          onDelete={() => void removePage()}
+        />
 
-          {/* The tools and the paper picker outgrow a phone; they scroll rather
-            than shove undo/redo/⋮ off the end of the bar. */}
-          <div className="ml-4 flex min-w-0 items-start gap-4 overflow-x-auto">
-            <button
-              type="button"
-              aria-label={toolName('lasso')}
-              aria-pressed={tool === 'lasso'}
-              data-tooltip={extras ? toolName('lasso') : undefined}
-              onClick={() => {
-                pickTool('lasso');
-                setPanel(null);
+        <div ref={surfaceRef} className="relative flex-1 overflow-hidden bg-[#fafafa]">
+          {page && (
+            <DrawingPaper
+              key={page.id}
+              ref={paperRef}
+              page={page}
+              tool={inHand}
+              ink={{ color: look.color, size: INK_WIDTHS[look.sizeIndex] ?? INK_WIDTHS[1] }}
+              extras={extras}
+              touchPans={touch === 'pan'}
+              locked={busy}
+              onChange={({ grew, stopped }) => {
+                // The newest there is of it, even if it was drawn on elsewhere meanwhile.
+                drawingPages.set(page.id, page);
+                setOpened(lookOf(page));
+                if (stopped && !toldFullRef.current) announce(t('pageCannotGrow'));
+                else if (grew) announce(t('pageGrew'));
+                toldFullRef.current ||= stopped;
               }}
-              className={BUTTON}
-            >
-              <InkGlyph svg={selectSvg} selected={tool === 'lasso'} />
-            </button>
-
-            <MenuGroup
-              label={toolName('eraser')}
-              openLabel={t('openEraserOptions')}
-              svg={inkEraserSvg}
-              tips={extras}
-              selected={tool === 'eraser'}
-              open={panel === 'eraser'}
-              onMain={() => {
-                pickTool('eraser');
-                setPanel(null);
+              onSelection={setSelected}
+              onZoom={setZoom}
+              onPress={(down) => {
+                clearTimeout(pagerTimer.current);
+                if (down) setDrawing(true);
+                else pagerTimer.current = setTimeout(() => setDrawing(false), PAGER_BACK_MS);
               }}
-              onOpenChange={panelChange('eraser')}
-            >
-              <TextMenuItem onClick={clearPage}>{t('clearPage')}</TextMenuItem>
-            </MenuGroup>
+              onStylus={stylusSeen}
+            />
+          )}
 
-            {inkGroup('pen', inkPenSvg)}
-            {inkGroup('marker', inkMarkerSvg)}
-            {inkGroup('highlighter', inkHighlighterSvg)}
-
-            {/* Keep offers the ruling on a photo's page too, drawn over the picture. */}
-            <MenuGroup
-              label={t('grid')}
-              openLabel={t('grid')}
-              svg={gridOnSvg}
-              tips={extras}
-              selected={null}
-              open={panel === 'grid'}
-              onMain={() => setPanel((p) => (p === 'grid' ? null : 'grid'))}
-              onOpenChange={(open) => setPanel(open ? 'grid' : null)}
-            >
-              <GridItems
-                value={background}
-                onChange={(value) => {
-                  setBackground(value);
-                  markDirty();
-                  setPanel(null);
-                }}
-              />
-            </MenuGroup>
-          </div>
-
-          <div className="ml-auto flex items-start gap-4 pl-4">
-            {/* Keep has no way to drop a selection but the key; this one is ours. */}
-            {extras && hasSelection && (
-              <button
-                type="button"
-                aria-label={t('deleteSelection')}
-                data-tooltip={t('deleteSelection')}
-                onClick={deleteSelection}
-                className={BUTTON}
-              >
-                <Icon svg={deleteSvg} size={24} />
-              </button>
-            )}
-            <button
-              type="button"
-              aria-label={t('editor:undo')}
-              data-tooltip={extras ? t('editor:undo') : undefined}
-              disabled={undoRef.current.length === 0}
-              onClick={undo}
-              className={BUTTON}
-            >
-              <Icon svg={undoSvg} size={24} />
-            </button>
-            <button
-              type="button"
-              aria-label={t('editor:redo')}
-              data-tooltip={extras ? t('editor:redo') : undefined}
-              disabled={redoRef.current.length === 0}
-              onClick={redo}
-              className={BUTTON}
-            >
-              <Icon svg={redoSvg} size={24} />
-            </button>
-            <button
-              type="button"
-              aria-label={t('fullscreen')}
-              aria-pressed={fullscreen}
-              data-tooltip={extras ? t('fullscreen') : undefined}
-              onClick={() => {
-                keepScaleRef.current = true;
-                setFullscreen((v) => !v);
-              }}
-              className={BUTTON}
-            >
-              {/* Keep draws this toggle at 87% (#212121), not at the bar's 54%. */}
-              <Icon
-                svg={fullscreen ? fullscreenExitSvg : fullscreenSvg}
-                size={24}
-                className="text-[#212121]"
-              />
-            </button>
-            <MoreMenu
-              label={t('more')}
-              tips={extras}
-              open={panel === 'more'}
-              onOpenChange={(open) => setPanel(open ? 'more' : null)}
-            >
-              <TextMenuItem onClick={() => void newDrawing()}>{t('newDrawing')}</TextMenuItem>
-              <TextMenuItem onClick={() => void exportAsImage()}>{t('exportAsImage')}</TextMenuItem>
-              <TextMenuItem onClick={deleteCurrentDrawing}>
-                {t('deleteCurrentDrawing')}
-              </TextMenuItem>
-            </MoreMenu>
-          </div>
-        </header>
-
-        <div ref={containerRef} className="relative flex-1 overflow-hidden bg-[#fafafa]">
-          <canvas ref={staticCanvasRef} className="absolute inset-0" aria-hidden />
-          <canvas
-            ref={liveCanvasRef}
-            className={`absolute inset-0 touch-none ${spaceHeld ? 'cursor-grab' : 'cursor-crosshair'}`}
-            aria-label={t('drawing')}
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
-            onContextMenu={(e) => e.preventDefault()}
-          />
-
-          {/* Keep has no zoom controls on the page: pinch, ctrl+wheel and ctrl +/- stay. */}
-          {extras && (
+          {/* Keep has no zoom controls on the page: pinch and ctrl+wheel stay. */}
+          {extras && page && (
             <div className="absolute right-3 bottom-3 flex items-center gap-0.5 rounded-full border border-[#dadce0] bg-white p-1 shadow-(--elevation-2)">
               <ZoomButton
                 svg={removeSvg}
                 label={t('zoomOut')}
-                onClick={() => zoomBy(1 / ZOOM_STEP)}
+                onClick={() => paperRef.current?.zoomBy(1 / ZOOM_STEP)}
               />
               <span className="w-12 text-center text-[#444746] text-xs tabular-nums">
                 {Math.round(zoom * 100)}%
               </span>
-              <ZoomButton svg={addSvg} label={t('zoomIn')} onClick={() => zoomBy(ZOOM_STEP)} />
-              <ZoomButton svg={fitScreenSvg} label={t('fitToScreen')} onClick={fitToScreen} />
+              <ZoomButton
+                svg={addSvg}
+                label={t('zoomIn')}
+                onClick={() => paperRef.current?.zoomBy(ZOOM_STEP)}
+              />
+              <ZoomButton
+                svg={fitScreenSvg}
+                label={t('fitToScreen')}
+                onClick={() => paperRef.current?.fit()}
+              />
             </div>
           )}
 
-          {/* Keep's tip is about the page growing; a photo's page never grows. */}
-          {tip.shown && !photoId && <DrawingTip text={t('tipMoreSpace')} onDismiss={tip.dismiss} />}
-
           {busy && (
-            <div className="absolute inset-0 flex items-center justify-center bg-white/50">
-              <span className="animate-spin text-[#444746] motion-reduce:animate-none">
-                <Icon svg={progressActivitySvg} size={32} label={t('common:loading')} />
-              </span>
+            <div
+              role="status"
+              className="absolute inset-0 flex animate-[fade-in_100ms_200ms_both] items-center justify-center bg-white/50 text-[#5f6368]"
+            >
+              <span className="sr-only">{t('common:loading')}</span>
+              <KeepSpinner size={32} />
             </div>
           )}
         </div>
+
+        {order.length > 1 && (
+          <DrawingPager
+            page={order.indexOf(id) + 1}
+            total={order.length}
+            away={drawing}
+            onDelete={() => void removePage()}
+            onPrevious={() => void turnBy(-1)}
+            onNext={() => void turnBy(1)}
+            onNew={() => void addPage()}
+          />
+        )}
+        {inCard && <SnackbarHost inCard />}
       </div>
-    </div>
+    </section>
   );
 }
 

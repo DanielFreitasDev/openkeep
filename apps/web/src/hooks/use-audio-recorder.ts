@@ -92,10 +92,11 @@ export function useAudioRecorder(
       recorderRef.current = null;
       setStatus('idle');
       setSeconds(0);
-      if (!keepRef.current || chunks.length === 0) return;
-      // Stop tapped on the way up: there is no audio in those bytes, and an
-      // upload that fails on arrival explains itself worse than this does.
-      if (Date.now() - startedAt < MIN_RECORDING_MS) {
+      if (!keepRef.current) return;
+      // Stop tapped on the way up: there is no audio in those bytes (or no
+      // bytes at all), and an upload that fails on arrival explains itself
+      // worse than this does.
+      if (chunks.length === 0 || Date.now() - startedAt < MIN_RECORDING_MS) {
         onErrorRef.current('tooShort');
         return;
       }

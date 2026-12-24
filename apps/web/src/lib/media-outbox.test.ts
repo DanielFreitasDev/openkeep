@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import type { FullNote } from '@openkeep/shared';
+import type { DrawingData, FullNote } from '@openkeep/shared';
 import { MutationObserver, onlineManager, QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initI18n } from '../i18n/index.js';
@@ -10,16 +10,19 @@ import { memoryAccountDb } from './local-db.js';
 import {
   discardMedia,
   drain,
+  enqueueDrawing,
   enqueueMedia,
   hasMemoryOnlyMedia,
   hasUnsyncedMedia,
   type MediaRecord,
+  mediaRecord,
   retryUploads,
   startMediaOutbox,
   stopMediaOutbox,
 } from './media-outbox.js';
 import { noteMutationKeys, registerNoteMutationDefaults } from './note-mutation-defaults.js';
 import { applyNotesOverlays } from './notes-overlay.js';
+import { holdRemoval } from './removals.js';
 
 const NOTE = '01920000-0000-7000-8000-0000000000dd';
 const baseNote: FullNote = {
@@ -343,5 +346,163 @@ describe('offline media queue', () => {
     onlineManager.setOnline(true);
     await drain();
     expect(calls).toEqual([]);
+  });
+
+  /** A drawing goes the same way, but can be drawn on again before it is sent (MATRIX DRAW-08). */
+  describe('drawings', () => {
+    const D = '01920000-0000-7000-8000-00000000d0d0';
+    const ink = (strokes: number): DrawingData => ({
+      version: 1,
+      width: 100,
+      height: 100,
+      background: 'none',
+      strokes: Array.from({ length: strokes }, () => ({
+        tool: 'pen',
+        color: '#000000',
+        size: 2,
+        points: [1, 1],
+      })),
+      photoAttachmentId: null,
+    });
+    const save = (strokes: number, { id = D, after }: { id?: string; after?: string } = {}) =>
+      enqueueDrawing(qc, {
+        noteId: NOTE,
+        id,
+        file: new File(['png'], 'drawing.png', { type: 'image/png' }),
+        size: { width: 100, height: 100 },
+        drawing: ink(strokes),
+        after,
+      });
+    const stored = (id = D) => ({ ...serverAttachment(id), kind: 'drawing' });
+    const refusal = (status: number, code: string) =>
+      json({ type: 'about:blank', title: 'No', status, code }, status);
+    /** What went out: the method, the address and how many strokes it carried. */
+    const sent = () =>
+      vi.mocked(fetch).mock.calls.map(([url, init]) => {
+        const form = init?.body instanceof FormData ? init.body.get('drawing') : null;
+        const strokes = form ? (JSON.parse(String(form)) as DrawingData).strokes.length : null;
+        return [init?.method, String(url), strokes].filter((v) => v !== null).join(' ');
+      });
+    const POST = `POST /api/notes/${NOTE}/drawings?id=${D}`;
+    const PUT = `PUT /api/attachments/${D}/drawing`;
+    const withNote = (...attachments: unknown[]) =>
+      qc.setQueryData(['notes'], [{ ...baseNote, attachments }]);
+    beforeEach(() => {
+      reply = () => json(stored(), 201);
+    });
+
+    /** Answers the first request only when told to. */
+    const holdFirst = () => {
+      let answer = () => {};
+      const answered = new Promise<void>((resolve) => (answer = resolve));
+      let asked = 0;
+      reply = async () => {
+        if (++asked === 1) await answered;
+        return json(stored(), 201);
+      };
+      return answer;
+    };
+
+    it('saved again while it waits, it goes once, with its last ink', async () => {
+      const db = memoryAccountDb('u');
+      await startMediaOutbox(qc, db);
+      onlineManager.setOnline(false);
+      await save(1);
+      await save(2);
+      expect(attachments()).toMatchObject([{ id: D, kind: 'drawing' }]);
+      expect(await db.media.values<MediaRecord>()).toMatchObject([{ drawing: ink(2) }]);
+      expect(mediaRecord(D)?.drawing).toEqual(ink(2));
+      onlineManager.setOnline(true);
+      await vi.waitFor(() => expect(hasUnsyncedMedia()).toBe(false));
+      expect(sent()).toEqual([`${POST} 2`]);
+      expect(attachments()).toEqual([stored()]);
+    });
+
+    it('drawn on while it is on its way, it goes again as new ink for the same drawing', async () => {
+      await startMediaOutbox(qc, memoryAccountDb('u'));
+      const answer = holdFirst();
+      await save(1);
+      await vi.waitFor(() => expect(calls).toHaveLength(1));
+      await save(2);
+      answer();
+      await vi.waitFor(() => expect(hasUnsyncedMedia()).toBe(false));
+      expect(sent()).toEqual([`${POST} 1`, `${PUT} 2`]);
+    });
+
+    it('taken off the note while it is on its way, it is deleted on the server too', async () => {
+      await startMediaOutbox(qc, memoryAccountDb('u'));
+      const answer = holdFirst();
+      await save(1);
+      await vi.waitFor(() => expect(calls).toHaveLength(1));
+      await discardMedia(qc, NOTE, D);
+      answer();
+      await vi.waitFor(() => expect(calls).toHaveLength(2));
+      expect(sent()).toEqual([`${POST} 1`, `DELETE /api/attachments/${D}`]);
+      expect(attachments()).toEqual([]);
+    });
+
+    it('is not sent while its removal can still be undone', async () => {
+      await startMediaOutbox(qc, memoryAccountDb('u'));
+      onlineManager.setOnline(false);
+      await save(1);
+      const hold = holdRemoval([D]);
+      onlineManager.setOnline(true);
+      await drain();
+      expect(calls).toEqual([]);
+      hold.release();
+      await drain();
+      expect(sent()).toEqual([`${POST} 1`]);
+    });
+
+    it('new ink for a drawing the server has replaces it there', async () => {
+      withNote(stored());
+      await startMediaOutbox(qc, memoryAccountDb('u'));
+      await save(3);
+      await vi.waitFor(() => expect(hasUnsyncedMedia()).toBe(false));
+      expect(sent()).toEqual([`${PUT} 3`]);
+    });
+
+    it('drawn on here while it was deleted elsewhere, it comes back', async () => {
+      withNote(stored());
+      reply = (url) => (url.endsWith('/drawing') ? refusal(404, 'not_found') : json(stored(), 201));
+      await startMediaOutbox(qc, memoryAccountDb('u'));
+      await save(3);
+      await vi.waitFor(() => expect(hasUnsyncedMedia()).toBe(false));
+      expect(sent()).toEqual([`${PUT} 3`, `${POST} 3`]);
+      expect(attachments()).toEqual([stored()]);
+    });
+
+    it('refused, it stays on the note: nowhere else is there a copy', async () => {
+      const db = memoryAccountDb('u');
+      reply = () => refusal(400, 'attachment_limit_reached');
+      await startMediaOutbox(qc, db);
+      await save(1);
+      await vi.waitFor(() => expect(message()).toBe('A note can have up to 25 attachments.'));
+      expect(attachments()).toMatchObject([{ id: D }]);
+      await vi.waitFor(async () =>
+        expect(await db.media.values<MediaRecord>()).toMatchObject([{ status: 'failed' }]),
+      );
+    });
+
+    it('refused to whoever may not write on the note, it leaves it', async () => {
+      reply = () => refusal(403, 'forbidden');
+      await startMediaOutbox(qc, memoryAccountDb('u'));
+      await save(1);
+      await vi.waitFor(() => expect(attachments()).toEqual([]));
+      expect(hasUnsyncedMedia()).toBe(false);
+    });
+
+    it('a new page stands right after the drawing it was opened from', async () => {
+      const [first, second] = [`${D.slice(0, -1)}1`, `${D.slice(0, -1)}2`];
+      withNote(stored(first), stored(second));
+      await startMediaOutbox(qc, memoryAccountDb('u'));
+      onlineManager.setOnline(false);
+      await save(1, { after: first });
+      expect(attachments().map((a) => a.id)).toEqual([first, D, second]);
+      onlineManager.setOnline(true);
+      await vi.waitFor(() => expect(hasUnsyncedMedia()).toBe(false));
+      expect(sent()).toEqual([`${POST}&after=${first} 1`]);
+      expect(attachments().map((a) => a.id)).toEqual([first, D, second]);
+    });
   });
 });

@@ -18,6 +18,12 @@ export function registerLocalMedia(id: string, blob: Blob): string {
   return url;
 }
 
+/** A drawing saved again before it got through: its new picture takes over. */
+export function replaceLocalMedia(id: string, blob: Blob): string {
+  unregisterLocalMedia(id);
+  return registerLocalMedia(id, blob);
+}
+
 /**
  * Stop answering with the local copy. The URL itself is revoked a little
  * later, so a picture still on screen is not blanked before its server copy

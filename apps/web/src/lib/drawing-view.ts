@@ -66,6 +66,26 @@ export function fitView(page: DrawingSize, vw: number, vh: number): DrawingView 
   };
 }
 
+/** The page across the whole window, from its top: how Keep opens a drawing. */
+export function widthView(page: DrawingSize, vw: number, vh: number): DrawingView {
+  return clampView({ scale: vw / page.width, offX: 0, offY: 0 }, page, vw, vh);
+}
+
+/**
+ * The same corner of the page in a window of another size, at the same scale
+ * or closer: Keep never shows a page narrower than its window.
+ */
+export function reframeView(
+  view: DrawingView,
+  page: DrawingSize,
+  vw: number,
+  vh: number,
+): DrawingView {
+  const scale = Math.max(view.scale, vw / page.width);
+  const k = scale / view.scale;
+  return clampView({ scale, offX: view.offX * k, offY: view.offY * k }, page, vw, vh);
+}
+
 /** Zoom keeping the page point under (cx, cy) — container pixels — pinned there. */
 export function zoomAt(
   view: DrawingView,

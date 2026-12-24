@@ -6,7 +6,6 @@ import micSvg from '@material-symbols/svg-700/outlined/mic.svg?raw';
 import noteStackSvg from '@material-symbols/svg-700/outlined/note_stack.svg?raw';
 import textSvg from '@material-symbols/svg-700/outlined/text_fields.svg?raw';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import autoAwesomeSvg from '../../assets/icons/auto-awesome.svg?raw';
@@ -36,7 +35,6 @@ const EXIT_MS = 180;
 export function MobileFab({ labelId }: { labelId?: string }) {
   const { t } = useTranslation('shell');
   const [open, setOpen] = useState(false);
-  const navigate = useNavigate();
   const createNote = useCreateAndOpenNote();
   const imageInputRef = useRef<HTMLInputElement | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
@@ -96,12 +94,7 @@ export function MobileFab({ labelId }: { labelId?: string }) {
       label: t('createDrawing'),
       onClick: () => {
         setOpen(false);
-        // The note is only created when ink is saved (Keep behavior).
-        void navigate({
-          to: '.',
-          search: (old: Record<string, unknown>) => ({ ...old, drawing: 'new' }),
-          resetScroll: false,
-        });
+        createNote('text', { labelId, draw: true });
       },
     },
     // Only once the shelf has something on it — the sidebar row hides on the
