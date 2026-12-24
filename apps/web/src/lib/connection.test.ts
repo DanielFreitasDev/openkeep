@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { onlineManager } from '@tanstack/react-query';
+import { MutationObserver, onlineManager, QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** Keep's offline state: when it starts, when it ends, and when it must not start at all. */
@@ -78,6 +78,21 @@ describe('connection', () => {
     expect(onlineManager.isOnline()).toBe(true);
     await vi.advanceTimersByTimeAsync(OFFLINE_NOTICE_MS * 2);
     expect(connection.isOnline()).toBe(true);
+  });
+
+  it('lets the writes go though the page is hidden behind another tab', async () => {
+    await load();
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    const qc = new QueryClient();
+    qc.mount();
+    onlineManager.setOnline(false);
+    const send = vi.fn(async () => 'sent');
+    const sent = new MutationObserver(qc, { mutationFn: send }).mutate();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(send).not.toHaveBeenCalled();
+    onlineManager.setOnline(true);
+    await expect(sent).resolves.toBe('sent');
+    qc.unmount();
   });
 
   it('says so at once on a page opened with no connection, and takes it back if the server answers', async () => {

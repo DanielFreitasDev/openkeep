@@ -97,7 +97,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Keep's own script is the most precise reference; live probes have traps](docs/learning/gotcha-keep-script-and-live-probes.md) — script-made drags and `.click()` mislead, Trusted Types, inner spans hide underlines.
 - [Keep orders a note's pictures by a sort value before their dates](docs/learning/gotcha-keep-picture-order.md) — the web adds at the end; a phone's note shows the newest first.
 - [IndexedDB writes right before a reload need `tx.commit()`](docs/learning/gotcha-indexeddb-commit-before-reload.md) — five of eight were lost without it.
-- [React Query mutations: vanishing callbacks, endless awaits, late `isPending`](docs/learning/gotcha-react-query-mutations-and-unmounts.md) — per-call callbacks die with the component; `mutateAsync` never settles offline.
+- [React Query mutations: vanishing callbacks, endless awaits, late `isPending`](docs/learning/gotcha-react-query-mutations-and-unmounts.md) — per-call callbacks die with the component; `mutateAsync` never settles offline; a hidden page resumes nothing.
 - [Base UI dialogs over dialogs](docs/learning/gotcha-base-ui-nested-dialogs.md) — no veil without `forceRender`, no close on an outside press, a closing popup still holds the focus.
 - [A recording cannot be moved within unless the server answers byte ranges](docs/learning/gotcha-recordings-need-byte-ranges.md) — 206 from the API and the service worker; the Cache API refuses it.
 - [What the React Compiler freezes, and the components it skips](docs/learning/gotcha-react-compiler-frozen-reads.md) — `getHTML()`, registries and `new Date()` in render; new callbacks on every render elsewhere.

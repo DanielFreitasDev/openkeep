@@ -1,4 +1,4 @@
-import { onlineManager } from '@tanstack/react-query';
+import { focusManager, onlineManager } from '@tanstack/react-query';
 
 /**
  * Whether the page has a connection, as the interface tells it (MATRIX OFF-01).
@@ -97,6 +97,14 @@ export async function serverGone(): Promise<boolean> {
 export function watchConnection() {
   window.addEventListener('offline', () => void dropped());
   window.addEventListener('online', restored);
+  // React Query sends what waited for the connection only from a page somebody
+  // is looking at. What was written is not to wait for that: it may be looked
+  // for on another device meanwhile.
+  onlineManager.subscribe((online) => {
+    if (!online || focusManager.isFocused()) return;
+    focusManager.setFocused(true);
+    focusManager.setFocused(undefined);
+  });
   // Opened with no connection: nothing is being typed yet, so there is nothing
   // to spare. The page says so at once and takes it back if the server answers.
   if (!navigator.onLine) void dropped();

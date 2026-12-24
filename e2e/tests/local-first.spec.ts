@@ -465,6 +465,24 @@ test('words typed while the first save after a reconnection is on its way are ke
   expect((await serverNote(context, 'Slow line'))?.bodyHtml).toBe('<p>zero one two</p>');
 });
 
+test('a tab in the background sends what was written in it once the connection is back', async ({
+  context,
+  page,
+}) => {
+  await composeNote(page, { title: 'Behind', body: 'zero' });
+  await waitForLocalCopy(page, 'zero');
+  await goOffline(context, page);
+  await writeOn(page, 'Behind', ' one');
+  // The browser of these tests shows all of its tabs at once.
+  await page.evaluate(
+    `Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })`,
+  );
+  await goOnline(context, page);
+  await expect
+    .poll(async () => (await serverNote(context, 'Behind'))?.bodyHtml, { timeout: 20_000 })
+    .toBe('<p>zero one</p>');
+});
+
 test('signing out leaves nothing of the account in the browser; the next account sees none of it', async ({
   context,
   page,
