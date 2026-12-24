@@ -1,4 +1,5 @@
 import {
+  zDeleteReminderQuery,
   zId,
   zOccurrences,
   zOccurrencesQuery,
@@ -68,9 +69,19 @@ export function registerReminderRoutes(
 
   app.delete(
     '/api/notes/:id/reminder',
-    { ...auth, schema: { tags: ['reminders'], params: zNoteParams, response: { 204: z.null() } } },
+    {
+      ...auth,
+      schema: {
+        tags: ['reminders'],
+        params: zNoteParams,
+        querystring: zDeleteReminderQuery,
+        response: { 204: z.null() },
+      },
+    },
     async (req, reply) => {
-      await svc.deleteReminder(db, req.user.id, req.params.id);
+      await svc.deleteReminder(db, req.user.id, req.params.id, {
+        keepTask: req.query.keepTask !== undefined,
+      });
       await syncGoogleTask(req.user.id, req.params.id);
       realtime.publishToUsers(
         [req.user.id],
@@ -99,6 +110,31 @@ export function registerReminderRoutes(
         req.params.id,
         new Date(req.body.until),
       );
+      await syncGoogleTask(req.user.id, req.params.id);
+      realtime.publishToUsers(
+        [req.user.id],
+        { type: 'reminder.set', payload: { noteId: req.params.id, reminder } },
+        originOf(req),
+      );
+      return reminder;
+    },
+  );
+
+  app.post(
+    '/api/notes/:id/reminder/complete',
+    {
+      ...auth,
+      schema: {
+        tags: ['reminders'],
+        description:
+          'What the reminder was for is done. A one-time reminder is complete for good and will ' +
+          'not ring; a repeating one goes on to its next occurrence.',
+        params: zNoteParams,
+        response: { 200: zReminder },
+      },
+    },
+    async (req) => {
+      const reminder = await svc.completeReminder(db, req.user.id, req.params.id);
       await syncGoogleTask(req.user.id, req.params.id);
       realtime.publishToUsers(
         [req.user.id],

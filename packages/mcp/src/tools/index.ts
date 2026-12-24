@@ -47,6 +47,7 @@ export const allTools: ToolDef[] = [
   reminders.setReminder,
   reminders.removeReminder,
   reminders.snoozeReminder,
+  reminders.completeReminder,
   reminders.dismissReminder,
   // calendar feed
   calendar.getCalendarFeed,

@@ -108,6 +108,7 @@ describe('GET /api/reminders/occurrences', () => {
         at: '2026-05-06T15:00:00.000Z',
         day: null,
         done: false,
+        completed: false,
         snoozed: true,
         recurring: false,
       },

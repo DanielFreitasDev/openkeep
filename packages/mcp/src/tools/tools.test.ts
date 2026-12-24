@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SearchQuery } from '../client/types.js';
-import { resolveLabels } from '../render.js';
+import { noteCard, resolveLabels } from '../render.js';
 import { getAttachment, uploadAudio, uploadFile, uploadImage } from './attachments.js';
 import { getCalendarFeed, revokeCalendarFeed, rotateCalendarFeed } from './calendar.js';
 import { addChecklistItems } from './checklist.js';
@@ -25,7 +25,7 @@ import {
   setNoteState,
   updateNote,
 } from './notes.js';
-import { setReminder } from './reminders.js';
+import { completeReminder, setReminder } from './reminders.js';
 import { searchNotes } from './search.js';
 import { getStorageUsage } from './settings.js';
 import { createShareLink, getShareLink, revokeShareLink } from './share-links.js';
@@ -351,6 +351,25 @@ describe('reminders', () => {
       allDay: true,
     });
     expect(await setReminder.handler(client, at, caps)).toMatchObject({ allDay: false });
+  });
+
+  it('complete_reminder finishes one that has rung, and the list says so', async () => {
+    const client = new FakeOpenKeepClient();
+    const note = client.seedNote({});
+    await expect(completeReminder.handler(client, { note_id: note.id }, caps)).rejects.toBeTruthy();
+    const at = { note_id: note.id, remind_at: '2026-07-30T18:00:00.000Z' };
+    await setReminder.handler(client, at, caps);
+    expect(noteCard(client.notes.get(note.id)!, new Map())).not.toHaveProperty(
+      'reminder_completed',
+    );
+    expect(await completeReminder.handler(client, { note_id: note.id }, caps)).toMatchObject({
+      done: true,
+      completedAt: expect.any(String),
+    });
+    expect(noteCard(client.notes.get(note.id)!, new Map())).toMatchObject({
+      reminder_at: at.remind_at,
+      reminder_completed: true,
+    });
   });
 });
 

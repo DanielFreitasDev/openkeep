@@ -1,6 +1,7 @@
 import type { Occurrences, Reminder, ReminderOccurrence, SetReminder } from '@openkeep/shared';
 import { and, eq, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
+import { googleTaskLinks } from '../../db/schema/google.js';
 import { noteMembers, notes } from '../../db/schema/notes.js';
 import { reminders } from '../../db/schema/reminders.js';
 import { errors } from '../../lib/errors.js';
@@ -16,10 +17,15 @@ export function toReminderDto(row: ReminderRow): Reminder {
     allDay: row.allDay,
     rrule: row.rrule,
     timezone: row.timezone,
-    snoozedUntil: row.snoozedUntil ? row.snoozedUntil.toISOString() : null,
+    snoozedUntil: row.snoozedUntil?.toISOString() ?? null,
+    rangAt: row.rangAt?.toISOString() ?? null,
     done: row.done,
+    completedAt: row.completedAt?.toISOString() ?? null,
   };
 }
+
+const own = (userId: string, noteId: string) =>
+  and(eq(reminders.noteId, noteId), eq(reminders.userId, userId));
 
 function assertTimezone(tz: string): void {
   try {
@@ -55,8 +61,10 @@ export async function setReminder(
     dtstart,
     timezone,
     snoozedUntil: null,
+    rangAt: null,
     acknowledgedAt: null,
     done: false,
+    completedAt: null,
     followUpAt: null,
   };
   const [row] = await db
@@ -67,9 +75,22 @@ export async function setReminder(
   return toReminderDto(row!);
 }
 
-export async function deleteReminder(db: Db, userId: string, noteId: string): Promise<void> {
+/** With `keepTask` its task stays in Google Tasks, on its own from now on. */
+export async function deleteReminder(
+  db: Db,
+  userId: string,
+  noteId: string,
+  { keepTask = false } = {},
+): Promise<void> {
   await assertNoteAccess(db, userId, noteId);
-  await db.delete(reminders).where(and(eq(reminders.noteId, noteId), eq(reminders.userId, userId)));
+  await db.transaction(async (tx) => {
+    if (keepTask) {
+      await tx
+        .delete(googleTaskLinks)
+        .where(and(eq(googleTaskLinks.noteId, noteId), eq(googleTaskLinks.userId, userId)));
+    }
+    await tx.delete(reminders).where(own(userId, noteId));
+  });
 }
 
 export async function snoozeReminder(
@@ -81,11 +102,56 @@ export async function snoozeReminder(
   await assertNoteAccess(db, userId, noteId);
   const [row] = await db
     .update(reminders)
-    .set({ snoozedUntil: until, acknowledgedAt: null, done: false, followUpAt: null })
-    .where(and(eq(reminders.noteId, noteId), eq(reminders.userId, userId)))
+    .set({
+      snoozedUntil: until,
+      rangAt: null,
+      acknowledgedAt: null,
+      done: false,
+      completedAt: null,
+      followUpAt: null,
+    })
+    .where(own(userId, noteId))
     .returning();
   if (!row) throw errors.notFound();
   return toReminderDto(row);
+}
+
+/**
+ * What the reminder was for is done (Keep's "Mark task as complete"). One that
+ * will not ring again is complete for good. A repeating one is only through
+ * with the time that rang: it goes on to its next, and one that has not rung
+ * yet has nothing to be through with.
+ */
+export async function completeReminder(
+  db: Db,
+  userId: string,
+  noteId: string,
+  now = new Date(),
+): Promise<Reminder> {
+  await assertNoteAccess(db, userId, noteId);
+  return db.transaction(async (tx) => {
+    const [rem] = await tx.select().from(reminders).where(own(userId, noteId)).for('update');
+    if (!rem) throw errors.notFound();
+    const { rrule, dtstart, timezone, remindAt } = rem;
+    const next =
+      rrule && !rem.done
+        ? remindAt > now
+          ? remindAt
+          : nextOccurrence({ rrule, dtstart, timezone, after: now })
+        : null;
+    const [row] = await tx
+      .update(reminders)
+      .set({
+        acknowledgedAt: now,
+        followUpAt: null,
+        ...(next
+          ? { remindAt: next, snoozedUntil: null, rangAt: null }
+          : { done: true, completedAt: rem.completedAt ?? now }),
+      })
+      .where(own(userId, noteId))
+      .returning();
+    return toReminderDto(row!);
+  });
 }
 
 /**
@@ -97,7 +163,7 @@ export async function dismissReminder(db: Db, userId: string, noteId: string): P
   const [row] = await db
     .update(reminders)
     .set({ acknowledgedAt: new Date(), followUpAt: null })
-    .where(and(eq(reminders.noteId, noteId), eq(reminders.userId, userId)))
+    .where(own(userId, noteId))
     .returning();
   if (!row) throw errors.notFound();
 }
@@ -144,24 +210,23 @@ export async function fireDueReminders(db: Db, now = new Date()): Promise<FiredR
       // repeat the first one.
       const followAt = new Date(occurrence.getTime() + FOLLOW_UP_DELAY_MS);
       const followUpAt = followAt.getTime() > now.getTime() ? followAt : null;
-      let advance: Partial<typeof reminders.$inferInsert>;
-      if (rem.rrule) {
-        const next = nextOccurrence({
-          rrule: rem.rrule,
-          dtstart: rem.dtstart,
-          timezone: rem.timezone,
-          after: now,
-        });
-        advance = next
-          ? { remindAt: next, snoozedUntil: null, acknowledgedAt: null, done: false, followUpAt }
-          : { done: true, snoozedUntil: null, followUpAt };
-      } else {
-        advance = { done: true, snoozedUntil: null, followUpAt };
-      }
+      const next = rem.rrule
+        ? nextOccurrence({
+            rrule: rem.rrule,
+            dtstart: rem.dtstart,
+            timezone: rem.timezone,
+            after: now,
+          })
+        : null;
       await tx
         .update(reminders)
-        .set(advance)
-        .where(and(eq(reminders.noteId, rem.noteId), eq(reminders.userId, rem.userId)));
+        .set({
+          rangAt: occurrence,
+          snoozedUntil: null,
+          followUpAt,
+          ...(next ? { remindAt: next, acknowledgedAt: null } : { done: true }),
+        })
+        .where(own(rem.userId, rem.noteId));
 
       // The title rides along into a toast and a push notification, which is
       // exactly the lock screen a protected note must not appear on — so it
@@ -187,9 +252,9 @@ export async function fireDueReminders(db: Db, now = new Date()): Promise<FiredR
 
 /**
  * The second notice (REM-04): once per fired occurrence, a day after it, and
- * only while nobody has dismissed it. Dismissing, snoozing, editing or deleting
- * the reminder clears `followUpAt`, and so does sending this — in the claiming
- * transaction, like the first fire, so two instances never both send it. A
+ * only while nobody has dismissed it. Dismissing, completing, snoozing, editing
+ * or deleting the reminder clears `followUpAt`, and so does sending this — in the
+ * claiming transaction, like the first fire, so two instances never both send it. A
  * note in the trash, or one the person left, gets nothing. It travels through
  * the same channels as the first notice (the open app, and push only on the
  * browsers the person subscribed), so their notification choices hold.
@@ -210,10 +275,7 @@ export async function fireReminderFollowUps(db: Db, now = new Date()): Promise<F
 
     const fired: FiredReminder[] = [];
     for (const rem of due) {
-      await tx
-        .update(reminders)
-        .set({ followUpAt: null })
-        .where(and(eq(reminders.noteId, rem.noteId), eq(reminders.userId, rem.userId)));
+      await tx.update(reminders).set({ followUpAt: null }).where(own(rem.userId, rem.noteId));
       if (rem.acknowledgedAt !== null || rem.followUpAt === null) continue;
 
       const [note] = await tx
@@ -262,7 +324,9 @@ export async function listOccurrences(
       dtstart: reminders.dtstart,
       timezone: reminders.timezone,
       snoozedUntil: reminders.snoozedUntil,
+      rangAt: reminders.rangAt,
       done: reminders.done,
+      completedAt: reminders.completedAt,
     })
     .from(reminders)
     .innerJoin(notes, eq(reminders.noteId, notes.id))
@@ -286,6 +350,7 @@ export async function listOccurrences(
         // Snoozed to an hour, it is no longer for the whole day.
         day: row.allDay && !o.snoozed ? dayIn(o.at, row.timezone) : null,
         done: o.done,
+        completed: row.completedAt !== null,
         snoozed: o.snoozed,
         recurring: row.rrule !== null,
       });

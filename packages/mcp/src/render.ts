@@ -5,6 +5,7 @@ import {
   htmlToPlainText,
   isMixedNote,
   labelPathMap,
+  reminderMoment,
   splitLabelPath,
 } from '@openkeep/shared';
 import { OpenKeepApiError } from './client/errors.js';
@@ -28,6 +29,7 @@ export interface NoteCard {
   items_checked?: number;
   attachments?: number;
   reminder_at?: string;
+  reminder_completed?: true;
   shared?: true;
   headline?: string;
   updated_at: string;
@@ -110,7 +112,10 @@ export function noteCard(note: FullNote, labels: ReadonlyMap<string, string>): N
     card.items_checked = checked;
   }
   if (note.attachments.length > 0) card.attachments = note.attachments.length;
-  if (note.reminder) card.reminder_at = note.reminder.snoozedUntil ?? note.reminder.remindAt;
+  if (note.reminder) {
+    card.reminder_at = reminderMoment(note.reminder);
+    if (note.reminder.completedAt) card.reminder_completed = true;
+  }
   if (note.collaborators.length > 1) card.shared = true;
   return card;
 }

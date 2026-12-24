@@ -303,6 +303,10 @@ export class FetchClient implements OpenKeepClient {
     return this.json(`/api/notes/${noteId}/reminder/snooze`, { method: 'POST', body: { until } });
   }
 
+  completeReminder(noteId: string): Promise<Reminder> {
+    return this.json(`/api/notes/${noteId}/reminder/complete`, { method: 'POST' });
+  }
+
   dismissReminder(noteId: string): Promise<void> {
     return this.json(`/api/notes/${noteId}/reminder/dismiss`, { method: 'POST' });
   }

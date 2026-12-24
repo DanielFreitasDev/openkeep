@@ -1,4 +1,4 @@
-import type { FullNote, Reminder } from '@openkeep/shared';
+import type { FullNote, Occurrences, Reminder } from '@openkeep/shared';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { noteMembers } from '../../src/db/schema/notes.js';
@@ -39,6 +39,20 @@ describe('reminders', () => {
       payload: body,
     });
 
+  /** The reminder as the note list hands it out. */
+  const reminderOf = async (noteId: string) => {
+    const list = await t.app.inject({ method: 'GET', url: '/api/notes', headers: { cookie } });
+    return (list.json() as FullNote[]).find((n) => n.id === noteId)?.reminder;
+  };
+
+  const act = (noteId: string, action: 'complete' | 'snooze', payload = {}) =>
+    t.app.inject({
+      method: 'POST',
+      url: `/api/notes/${noteId}/reminder/${action}`,
+      headers: { cookie },
+      payload,
+    });
+
   it('sets, reads (in FullNote), updates and deletes a reminder', async () => {
     const note = await createNote('Remind me');
     const at = new Date(Date.now() + 3600_000).toISOString();
@@ -66,19 +80,26 @@ describe('reminders', () => {
   it('keeps a reminder for the whole day as one, and forgets it when a time is set', async () => {
     const note = await createNote('Whole day');
     const at = new Date(Date.now() + 86_400_000).toISOString();
-    const mine = async () => {
-      const list = await t.app.inject({ method: 'GET', url: '/api/notes', headers: { cookie } });
-      return (list.json() as FullNote[]).find((n) => n.id === note.id)?.reminder;
-    };
-
     const set = await setReminder(note.id, { remindAt: at, timezone: TZ, allDay: true });
     expect(set.json()).toMatchObject({ remindAt: at, allDay: true });
-    expect(await mine()).toMatchObject({ remindAt: at, allDay: true });
+    expect(await reminderOf(note.id)).toMatchObject({ remindAt: at, allDay: true });
 
     // What a client that has never heard of it sends is a reminder with a time.
     const timed = await setReminder(note.id, { remindAt: at, timezone: TZ });
     expect((timed.json() as Reminder).allDay).toBe(false);
-    expect((await mine())?.allDay).toBe(false);
+    expect((await reminderOf(note.id))?.allDay).toBe(false);
+  });
+
+  it('starts on the first day its rule falls on', async () => {
+    const note = await createNote('Mondays');
+    // 24 December 2026 is a Thursday; 10:00 in Fortaleza.
+    const set = await setReminder(note.id, {
+      remindAt: '2026-12-24T13:00:00.000Z',
+      timezone: TZ,
+      rrule: 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO',
+    });
+    // The weeks are counted from the day it was set on, as Keep counts them.
+    expect((set.json() as Reminder).remindAt).toBe('2027-01-04T13:00:00.000Z');
   });
 
   it('rejects bad timezones and rules', async () => {
@@ -142,6 +163,136 @@ describe('reminders', () => {
 
     const late = await fireDueReminders(t.db, new Date(until.getTime() + 1000));
     expect(late.map((f) => f.noteId)).toContain(note.id);
+  });
+
+  describe('completing one', () => {
+    const MIN = 60_000;
+    const DAY = 86_400_000;
+    const now = Math.floor(Date.now() / 1000) * 1000;
+    const iso = (at: number) => new Date(at).toISOString();
+
+    it('is for good when it will not ring again', async () => {
+      const note = await createNote('Pay the rent');
+      await setReminder(note.id, { remindAt: iso(now - MIN), timezone: TZ });
+      await fireDueReminders(t.db);
+      // Rung is not done with: that takes the person.
+      expect(await reminderOf(note.id)).toMatchObject({
+        done: true,
+        rangAt: iso(now - MIN),
+        completedAt: null,
+      });
+
+      const res = await act(note.id, 'complete');
+      expect(res.statusCode, res.body).toBe(200);
+      const first = res.json() as Reminder;
+      expect(first).toMatchObject({ done: true, rangAt: iso(now - MIN), remindAt: iso(now - MIN) });
+      expect(first.completedAt).not.toBeNull();
+      expect(await reminderOf(note.id)).toEqual(first);
+
+      // Asked again, it was still completed when it was.
+      expect((await act(note.id, 'complete')).json()).toEqual(first);
+
+      const day = await t.app.inject({
+        method: 'GET',
+        url: `/api/reminders/occurrences?from=${iso(now - 2 * MIN)}&to=${iso(now)}`,
+        headers: { cookie },
+      });
+      expect(
+        (day.json() as Occurrences).occurrences.filter((o) => o.noteId === note.id),
+      ).toMatchObject([{ done: true, completed: true }]);
+    });
+
+    it('calls off one that has not rung yet, and its second notice', async () => {
+      const note = await createNote('Done early');
+      await setReminder(note.id, { remindAt: iso(now + DAY), timezone: TZ });
+      expect((await act(note.id, 'complete')).json()).toMatchObject({
+        done: true,
+        remindAt: iso(now + DAY),
+      });
+      const fired = await fireDueReminders(t.db, new Date(now + 2 * DAY));
+      expect(fired.map((f) => f.noteId)).not.toContain(note.id);
+    });
+
+    it('sends a repeating one on to its next time, which it showed only from then on', async () => {
+      const note = await createNote('Water the plants');
+      await setReminder(note.id, {
+        remindAt: iso(now - MIN),
+        timezone: TZ,
+        rrule: 'FREQ=DAILY',
+      });
+      await fireDueReminders(t.db);
+      const next = iso(now - MIN + DAY);
+      expect(await reminderOf(note.id)).toMatchObject({
+        done: false,
+        rangAt: iso(now - MIN),
+        remindAt: next,
+      });
+
+      expect((await act(note.id, 'complete')).json()).toMatchObject({
+        done: false,
+        rangAt: null,
+        remindAt: next,
+        completedAt: null,
+      });
+      // There is nothing more to be through with until it rings again.
+      expect((await act(note.id, 'complete')).json()).toMatchObject({ remindAt: next });
+      const again = await fireDueReminders(t.db, new Date(now + DAY));
+      expect(again.map((f) => f.noteId)).toContain(note.id);
+    });
+
+    it('does not wait for the job to notice that the time has come', async () => {
+      const note = await createNote('Quick hands');
+      await setReminder(note.id, { remindAt: iso(now - MIN), timezone: TZ, rrule: 'FREQ=DAILY' });
+      expect((await act(note.id, 'complete')).json()).toMatchObject({
+        remindAt: iso(now - MIN + DAY),
+        done: false,
+      });
+    });
+
+    it('finishes a repeating one after its last time', async () => {
+      const note = await createNote('Three pills');
+      await setReminder(note.id, {
+        remindAt: iso(now - MIN),
+        timezone: TZ,
+        rrule: 'FREQ=DAILY;COUNT=2',
+      });
+      await fireDueReminders(t.db, new Date(now + DAY));
+      expect(await reminderOf(note.id)).toMatchObject({ done: true, completedAt: null });
+      expect((await act(note.id, 'complete')).json()).toMatchObject({ done: true });
+      expect((await reminderOf(note.id))?.completedAt).not.toBeNull();
+    });
+
+    it('is undone by a new time or by putting it off', async () => {
+      const note = await createNote('Not yet after all');
+      const open = { done: false, rangAt: null, completedAt: null };
+      await setReminder(note.id, { remindAt: iso(now - MIN), timezone: TZ });
+      await fireDueReminders(t.db);
+      await act(note.id, 'complete');
+      const later = await act(note.id, 'snooze', { until: iso(now + MIN) });
+      expect(later.json()).toMatchObject({ ...open, snoozedUntil: iso(now + MIN) });
+
+      await fireDueReminders(t.db, new Date(now + 2 * MIN));
+      // It rang when it was put off to, and that is the time that is shown.
+      expect(await reminderOf(note.id)).toMatchObject({
+        rangAt: iso(now + MIN),
+        remindAt: iso(now - MIN),
+      });
+      await act(note.id, 'complete');
+      const anew = await setReminder(note.id, { remindAt: iso(now + DAY), timezone: TZ });
+      expect(anew.json()).toMatchObject({ ...open, remindAt: iso(now + DAY) });
+    });
+
+    it('is the person’s own, and needs a reminder', async () => {
+      const note = await createNote('Nothing set');
+      expect((await act(note.id, 'complete')).statusCode).toBe(404);
+      const stranger = await t.signUp('rem-stranger@example.com', 'Stranger');
+      const res = await t.app.inject({
+        method: 'POST',
+        url: `/api/notes/${note.id}/reminder/complete`,
+        headers: { cookie: stranger },
+      });
+      expect(res.statusCode).toBe(404);
+    });
   });
 
   it('dismiss stamps acknowledgedAt', async () => {

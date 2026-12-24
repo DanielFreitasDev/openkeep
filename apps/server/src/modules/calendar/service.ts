@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { reminderMoment } from '@openkeep/shared';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { noteMembers, notes } from '../../db/schema/notes.js';
@@ -91,6 +92,7 @@ export async function buildCalendarFeed(
       noteId: reminders.noteId,
       remindAt: reminders.remindAt,
       snoozedUntil: reminders.snoozedUntil,
+      rangAt: reminders.rangAt,
       allDay: reminders.allDay,
       rrule: reminders.rrule,
       dtstart: reminders.dtstart,
@@ -137,8 +139,8 @@ export async function buildCalendarFeed(
       });
 
     if (row.rrule === null) {
-      // A snoozed one-shot shows where it will actually fire.
-      const start = row.snoozedUntil ?? row.remindAt;
+      // A snoozed one-shot shows where it will actually fire, or did.
+      const start = reminderMoment(row);
       // Put off to an hour, it is no longer for the whole day.
       if (start >= from && start <= to) add(start, row.allDay && row.snoozedUntil === null);
       continue;

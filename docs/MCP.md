@@ -154,14 +154,14 @@ Pass the endpoint straight to the Messages API (beta header `mcp-client-2025-11-
 
 The process probes the connection at startup and fails fast on stderr with an actionable message (bad URL, revoked token, server down).
 
-## Tool catalog (59 tools)
+## Tool catalog (60 tools)
 
 | Area | Tools |
 |---|---|
 | Notes | `list_notes` (`view`: `active`, `archived`, `trash`, `templates`), `get_note`, `create_note` (composite: content + labels + reminder + state in one call), `update_note`, `set_note_state` (incl. `is_template`), `trash_note`, `restore_note`, `delete_note_forever`, `empty_trash`, `copy_note` (a copy is never a template), `convert_note`, `merge_notes` (first id is the target; sources go to the trash), `delete_all_notes` (empties the account, `confirm` literal required) |
 | Checklists | `add_checklist_items` (batch), `update_checklist_item`, `delete_checklist_item`, `uncheck_all_items`, `delete_checked_items` |
 | Labels | `list_labels`, `create_label`, `rename_label` (a path in `new_name` also moves it), `delete_label` (takes its sub-labels), `add_label_to_note` (by path, creates the whole chain when missing), `remove_label_from_note` — every one addresses a label by **path** (`Work/Clients/ACME`); a flat account keeps passing a bare name |
-| Reminders | `set_reminder` (RFC 5545 RRULE + IANA timezone, defaulting to the account setting; `all_day` for a reminder with a date and no time), `remove_reminder`, `snooze_reminder`, `dismiss_reminder` |
+| Reminders | `set_reminder` (RFC 5545 RRULE + IANA timezone, defaulting to the account setting; `all_day` for a reminder with a date and no time; with a rule, the first occurrence is the first one it falls on), `remove_reminder`, `snooze_reminder`, `complete_reminder` (what it was for is done; a repeating one goes on to its next occurrence), `dismiss_reminder` (only the notice: it is not repeated a day later) |
 | Calendar feed | `get_calendar_feed`, `rotate_calendar_feed` (mints the `.ics` address, breaking subscribers), `revoke_calendar_feed` |
 | Search | `search_notes` (FTS with `headline` match highlighting; `q` accepts the same operators as the app's search box — `label:` (a path, always matching the sub-labels under it), `color:`, `has:`, `is:`, `before:`/`after:`, `-` to exclude) |
 | Versions | `list_note_versions`, `get_note_version`, `restore_note_version` |
@@ -173,7 +173,7 @@ The process probes the connection at startup and fails fast on stderr with an ac
 | Settings | `get_settings`, `update_settings`, `get_storage_usage` |
 | Import/Export | `export_notes`, `get_job`, `import_markdown`, `download_export` ★, `import_takeout` ★ |
 
-★ = stdio-only (needs your local filesystem). The HTTP endpoint advertises 57 tools.
+★ = stdio-only (needs your local filesystem). The HTTP endpoint advertises 58 tools.
 
 Every upload takes base64 (`data_base64`) over any transport, and a local `path` when the server runs on your own machine over stdio. `import_markdown` mirrors that with `files` (inline text) and `paths`.
 

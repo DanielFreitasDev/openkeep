@@ -1441,7 +1441,7 @@ a conscious divergence from Keep → when delivered, mark 🔀 in PARITY.md.
 
 ### 3.6 AI (optional, always opt-in, BYO key)
 
-The foundation is already strong: MCP with 59 tools + PATs means **external agents already do everything** (Claude
+The foundation is already strong: MCP with 60 tools + PATs means **external agents already do everything** (Claude
 can already summarize/organize your notes today). The items below are built-in conveniences —
 all off by default, with the user's key (`ANTHROPIC_API_KEY`/OpenAI-compat via env) and
 traffic going through the normal REST (the same path as MCP, DECISIONS #20).

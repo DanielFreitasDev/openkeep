@@ -10,7 +10,11 @@ export const setReminder = defineTool({
     'Set (or replace) the reminder on a note. Recurrence uses an RFC 5545 RRULE body (e.g. FREQ=DAILY, FREQ=WEEKLY;BYDAY=MO,WE). Timezone defaults to the account setting.',
   inputSchema: z.object({
     note_id: zNoteId,
-    remind_at: z.iso.datetime().describe('First occurrence, ISO 8601 (e.g. 2026-07-30T18:00:00Z)'),
+    remind_at: z.iso
+      .datetime()
+      .describe(
+        'When to remind, ISO 8601 (e.g. 2026-07-30T18:00:00Z). With an rrule, the first occurrence is the first one the rule falls on from here',
+      ),
     all_day: z
       .boolean()
       .optional()
@@ -55,10 +59,18 @@ export const snoozeReminder = defineTool({
   handler: async (client, args) => client.snoozeReminder(args.note_id, args.until),
 });
 
+export const completeReminder = defineTool({
+  name: 'complete_reminder',
+  description:
+    'Mark a note reminder as complete: what it was for is done. A one-time reminder is finished and will not ring; a recurring one that has rung goes on to its next occurrence.',
+  inputSchema: z.object({ note_id: zNoteId }),
+  handler: async (client, args) => client.completeReminder(args.note_id),
+});
+
 export const dismissReminder = defineTool({
   name: 'dismiss_reminder',
   description:
-    'Dismiss the current firing of a reminder (recurring reminders advance to the next occurrence).',
+    'Dismiss the notice of a reminder that has rung, so it is not repeated a day later. The reminder stays open; use complete_reminder when what it was for is done.',
   inputSchema: z.object({ note_id: zNoteId }),
   handler: async (client, args) => {
     await client.dismissReminder(args.note_id);

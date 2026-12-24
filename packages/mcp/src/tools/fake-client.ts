@@ -468,7 +468,9 @@ export class FakeOpenKeepClient implements OpenKeepClient {
       rrule: input.rrule ?? null,
       timezone: input.timezone,
       snoozedUntil: null,
+      rangAt: null,
       done: false,
+      completedAt: null,
     };
     return note.reminder;
   }
@@ -484,9 +486,17 @@ export class FakeOpenKeepClient implements OpenKeepClient {
     return note.reminder;
   }
 
-  async dismissReminder(noteId: string): Promise<void> {
+  async completeReminder(noteId: string): Promise<Reminder> {
     const note = this.note(noteId);
-    if (note.reminder) note.reminder.done = true;
+    if (!note.reminder) throw apiError(404, 'not_found');
+    note.reminder.done = true;
+    note.reminder.completedAt = '2026-07-30T18:05:00.000Z';
+    return note.reminder;
+  }
+
+  async dismissReminder(noteId: string): Promise<void> {
+    this.calls.push('dismissReminder');
+    if (!this.note(noteId).reminder) throw apiError(404, 'not_found');
   }
 
   // ---------------------------------------------------------------- search & links

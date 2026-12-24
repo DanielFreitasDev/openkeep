@@ -151,6 +151,7 @@ describe('groupByDay', () => {
     at,
     day: null,
     done: false,
+    completed: false,
     snoozed: false,
     recurring: false,
   });

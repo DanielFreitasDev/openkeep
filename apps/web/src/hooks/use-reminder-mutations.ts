@@ -20,7 +20,9 @@ export function useReminderMutations() {
         rrule: body.rrule ?? null,
         timezone: body.timezone,
         snoozedUntil: null,
+        rangAt: null,
         done: false,
+        completedAt: null,
       }),
     onSuccess: (reminder, { noteId }) => setNoteReminder(noteId, reminder),
   });

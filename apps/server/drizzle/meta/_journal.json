@@ -281,6 +281,13 @@
       "when": 1798013273094,
       "tag": "0039_completed-items-fold",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798015545163,
+      "tag": "0040_reminder-completed",
+      "breakpoints": true
     }
   ]
 }

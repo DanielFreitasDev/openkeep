@@ -26,8 +26,16 @@ export const reminders = pgTable(
     snoozedUntil: timestamp({ withTimezone: true }),
     /** Cross-device toast dismissal for the current occurrence. */
     acknowledgedAt: timestamp({ withTimezone: true }),
-    /** One-shot fired (kept for the struck-through chip). */
+    /**
+     * The occurrence that rang and that nobody has marked as complete since. Keep
+     * goes on showing that one, so a recurring reminder needs it beside
+     * `remindAt`, which has moved on.
+     */
+    rangAt: timestamp({ withTimezone: true }),
+    /** It has rung and will not ring again: a one-shot, or a rule that ran out. */
     done: boolean().notNull().default(false),
+    /** The person marked it as complete, for good. */
+    completedAt: timestamp({ withTimezone: true }),
     /**
      * Keep notifies again 24 hours after the due time. Set when an occurrence
      * fires, cleared when that second notice goes out or when the person

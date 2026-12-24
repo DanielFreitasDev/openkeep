@@ -649,14 +649,15 @@ describe('link previews', () => {
     expect((copy.json() as FullNote).hiddenLinks).toEqual(['https://off.dev']);
   });
 
-  it('taking a preview off files no version of the note', async () => {
+  it('taking a preview off is no edit: the note keeps its date and files no version', async () => {
     const note = await create({ title: 'Versions', bodyHtml: '<p>https://v.dev</p>' });
-    await t.app.inject({
+    const patched = await t.app.inject({
       method: 'PATCH',
       url: `/api/notes/${note.id}`,
       headers: { cookie },
       payload: { hiddenLinks: ['https://v.dev'] },
     });
+    expect((patched.json() as FullNote).updatedAt).toBe(note.updatedAt);
     const versions = await t.app.inject({
       method: 'GET',
       url: `/api/notes/${note.id}/versions`,

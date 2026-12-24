@@ -1,3 +1,4 @@
+import { reminderMoment } from '@openkeep/shared';
 import { occurrencesBetween } from '../../lib/recurrence.js';
 
 /** What the expander needs from a reminders row. */
@@ -7,6 +8,7 @@ export interface ReminderSource {
   dtstart: Date;
   timezone: string;
   snoozedUntil: Date | null;
+  rangAt: Date | null;
   done: boolean;
 }
 
@@ -22,8 +24,8 @@ export interface ExpandedOccurrence {
  * Every moment one reminder is due in `[from, to)`, as real instants. Both the
  * calendar view and its tests go through here.
  *
- * - A one-shot is due at its snoozed time when snoozed, else at `remindAt`
- *   (the same moment the list's chip shows).
+ * - A one-shot is due at its snoozed time when snoozed, also once it has rung
+ *   then, else at `remindAt` (the same moment the list's chip shows).
  * - A recurring reminder is expanded from its anchor by the recurrence wrapper,
  *   in the reminder's own zone, so a 09:00 reminder stays at 09:00 on the wall
  *   across daylight saving and lands on the right instant.
@@ -41,7 +43,7 @@ export function expandReminder(
   const inWindow = (d: Date) => d >= from && d < to;
 
   if (r.rrule === null) {
-    const at = r.snoozedUntil ?? r.remindAt;
+    const at = reminderMoment(r);
     return {
       occurrences: inWindow(at) ? [{ at, done: r.done, snoozed: r.snoozedUntil !== null }] : [],
       truncated: false,

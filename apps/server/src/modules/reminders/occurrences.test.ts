@@ -11,7 +11,15 @@ type Wall = [y: number, mo: number, d: number, h: number, mi: number];
 /** A recurring reminder anchored at a wall-clock time in `tz`. */
 function rule(tz: string, [y, mo, d, h, mi]: Wall, rrule: string): ReminderSource {
   const dtstart = wallToUtc(tz, { y, mo, d, h, mi, s: 0 });
-  return { remindAt: dtstart, rrule, dtstart, timezone: tz, snoozedUntil: null, done: false };
+  return {
+    remindAt: dtstart,
+    rrule,
+    dtstart,
+    timezone: tz,
+    snoozedUntil: null,
+    rangAt: null,
+    done: false,
+  };
 }
 
 /** The instants of every occurrence in `[from, to)`. */
@@ -175,6 +183,7 @@ describe('expandReminder — window, state and limits', () => {
       dtstart,
       timezone: 'UTC',
       snoozedUntil: null,
+      rangAt: null,
       done: false,
       ...extra,
     };
@@ -222,6 +231,13 @@ describe('expandReminder — window, state and limits', () => {
     );
     expect(occurrences).toEqual([
       { at: new Date('2026-01-05T08:00:00Z'), done: false, snoozed: true },
+    ]);
+  });
+
+  it('leaves a one-shot that was put off where it rang', () => {
+    const r = utc(null, { rangAt: new Date('2026-01-05T08:00:00Z'), done: true });
+    expect(instants(r, '2026-01-01T00:00:00Z', '2026-02-01T00:00:00Z')).toEqual([
+      '2026-01-05T08:00:00.000Z',
     ]);
   });
 

@@ -117,6 +117,7 @@ export interface OpenKeepClient {
   setReminder(noteId: string, input: SetReminder): Promise<Reminder>;
   deleteReminder(noteId: string): Promise<void>;
   snoozeReminder(noteId: string, until: string): Promise<Reminder>;
+  completeReminder(noteId: string): Promise<Reminder>;
   dismissReminder(noteId: string): Promise<void>;
 
   // search & links

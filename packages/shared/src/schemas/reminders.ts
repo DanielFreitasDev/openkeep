@@ -2,18 +2,27 @@ import { z } from 'zod';
 import { zId } from './common.js';
 
 export const zReminder = z.object({
-  /** When it rings. For a whole day this is still a moment: 9:00 AM of that day, usually. */
+  /** When it rings next. For a whole day this is still a moment: 9:00 AM of that day, usually. */
   remindAt: z.iso.datetime(),
   /** The reminder is for the day `remindAt` falls on in `timezone`, not for an hour of it. */
   allDay: z.boolean(),
   rrule: z.string().nullable(),
   timezone: z.string(),
   snoozedUntil: z.iso.datetime().nullable(),
+  /**
+   * The time that rang and that nobody has marked as complete since: what Keep
+   * goes on showing, although `remindAt` of a repeating one is the next time.
+   */
+  rangAt: z.iso.datetime().nullable(),
+  /** It has rung and will not ring again. */
   done: z.boolean(),
+  /** When the person marked it as complete, for good. */
+  completedAt: z.iso.datetime().nullable(),
 });
 export type Reminder = z.infer<typeof zReminder>;
 
 export const zSetReminder = z.object({
+  /** With a rule, the day it is counted from: the first time is the first one the rule falls on. */
   remindAt: z.iso.datetime(),
   /** Omit for a reminder with a time. */
   allDay: z.boolean().optional(),
@@ -22,6 +31,11 @@ export const zSetReminder = z.object({
   timezone: z.string().max(80),
 });
 export type SetReminder = z.infer<typeof zSetReminder>;
+
+export const zDeleteReminderQuery = z.object({
+  /** Leaves its task in Google Tasks, where the reminder has one. */
+  keepTask: z.literal('true').optional(),
+});
 
 export const zSnoozeReminder = z.object({
   until: z.iso.datetime(),
@@ -69,8 +83,10 @@ export const zReminderOccurrence = z.object({
   at: z.iso.datetime(),
   /** The day it takes up, when it is for the whole of it and not for the hour of `at`. */
   day: z.iso.date().nullable(),
-  /** The reminder is finished (a one-shot that fired, or a rule that ran out). */
+  /** The reminder has rung for the last time (a one-shot that fired, or a rule that ran out). */
   done: z.boolean(),
+  /** The person marked the reminder as complete. */
+  completed: z.boolean(),
   /** `at` is the snoozed time rather than a scheduled one. */
   snoozed: z.boolean(),
   recurring: z.boolean(),

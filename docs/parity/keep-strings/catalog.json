@@ -2917,7 +2917,7 @@
       "selector": "alertdialog >> role=button",
       "channel": "name",
       "openkeep": {
-        "key": "sharing:pendingCancel"
+        "key": "common:cancel"
       }
     },
     {

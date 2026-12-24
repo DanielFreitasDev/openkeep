@@ -1,3 +1,4 @@
+import { reminderMoment } from '@openkeep/shared';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { googleTaskLinks } from '../../db/schema/google.js';
@@ -50,8 +51,10 @@ interface ReminderState {
   trashed: boolean;
   remindAt: Date;
   snoozedUntil: Date | null;
+  rangAt: Date | null;
   timezone: string;
   done: boolean;
+  completedAt: Date | null;
 }
 
 async function reminderState(
@@ -68,8 +71,10 @@ async function reminderState(
       locked: noteMembers.locked,
       remindAt: reminders.remindAt,
       snoozedUntil: reminders.snoozedUntil,
+      rangAt: reminders.rangAt,
       timezone: reminders.timezone,
       done: reminders.done,
+      completedAt: reminders.completedAt,
     })
     .from(reminders)
     .innerJoin(notes, eq(notes.id, reminders.noteId))
@@ -145,10 +150,15 @@ export async function syncReminderTask(
     const task = {
       title,
       notes: `${config.APP_URL}/?note=${noteId}`,
-      due: taskDue(state.snoozedUntil ?? state.remindAt, state.timezone),
-      // A reminder that has not fired yet is open work, even if its old task
-      // was ticked off in Google Tasks.
-      ...(state.done ? {} : { status: 'needsAction' }),
+      due: taskDue(reminderMoment(state), state.timezone),
+      // A reminder that has not fired yet is open work, even if its old task was
+      // ticked off in Google Tasks. One that has fired may have been ticked off
+      // there, and OpenKeep would not know: its task's status is left alone.
+      ...(state.completedAt
+        ? { status: 'completed' }
+        : state.done || state.rangAt
+          ? {}
+          : { status: 'needsAction' }),
     };
     const headers = (token: string) => ({
       authorization: `Bearer ${token}`,
