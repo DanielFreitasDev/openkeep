@@ -7,6 +7,7 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.LayerDrawable
+import android.os.Build
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
@@ -109,13 +110,15 @@ internal class NoteSheet(look: BoardContext) : BottomSheetDialog(look) {
         list.adapter = adapter
         setContentView(list)
         behavior.state = BottomSheetBehavior.STATE_EXPANDED
-        window?.let {
-            ViewCompat.setOnApplyWindowInsetsListener(it.decorView) { decor, insets ->
-                val edges = insets.edges
-                decor.setPadding(edges.left, edges.top, edges.right, 0)
-                insets
+        // Where the sheet has a dark bar at the bottom, the window has to see to the insets itself.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S_V2)
+            window?.let {
+                ViewCompat.setOnApplyWindowInsetsListener(it.decorView) { decor, insets ->
+                    val edges = insets.edges
+                    decor.setPadding(edges.left, edges.top, edges.right, 0)
+                    insets
+                }
             }
-        }
     }
 
     /** Has the sheet show these [rows] on this [color]. */

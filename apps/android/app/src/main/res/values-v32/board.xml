@@ -1,0 +1,4 @@
+<resources>
+    <!-- From here on the buttons are as dark as the window wants them, as on the board. -->
+    <style name="BoardSheet" parent="ThemeOverlay.Material3.BottomSheetDialog" />
+</resources>

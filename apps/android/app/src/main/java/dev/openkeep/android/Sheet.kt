@@ -38,13 +38,14 @@ internal fun KeepSheet(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
+    val look = boardContext()
     val host = LocalView.current
     val parent = rememberCompositionContext()
     val currentContent by rememberUpdatedState(content)
     val currentColor by rememberUpdatedState(color)
     val dismiss by rememberUpdatedState(onDismissRequest)
     val dialog = remember {
-        BottomSheetDialog(context, R.style.SheetTheme).apply {
+        BottomSheetDialog(look, R.style.ComposedSheet).apply {
             val view =
                 composeView(context, host, parent) {
                     Surface(
@@ -64,13 +65,6 @@ internal fun KeepSheet(
     }
     DisposableEffect(dialog) {
         dialog.show()
-        dialog.window?.let { window ->
-            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
-            @Suppress("DEPRECATION")
-            window.navigationBarColor = android.graphics.Color.TRANSPARENT
-            if (android.os.Build.VERSION.SDK_INT >= 29)
-                window.isNavigationBarContrastEnforced = false
-        }
         // The Compose surface draws the sheet; the Material container stays transparent.
         dialog
             .findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)

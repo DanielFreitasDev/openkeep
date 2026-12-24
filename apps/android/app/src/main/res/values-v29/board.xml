@@ -1,0 +1,7 @@
+<resources>
+    <!-- The system lays a dark band behind its buttons, and nothing where gestures replace them. -->
+    <style name="BoardSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:enforceNavigationBarContrast">true</item>
+    </style>
+</resources>

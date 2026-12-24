@@ -3,12 +3,18 @@
      fixedColors() in Theme.kt (a test compares them). BoardContext picks the light or the dark
      one, because the app has its own setting for that, and lays the dynamic colors over it.
 -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <color name="board_pressed_dark">#7CACF8</color>
     <!-- Over what takes the picture or the text that is being dragged, before and once it is there. -->
     <color name="drop_near">#591A73E8</color>
     <color name="drop_here">#A61A73E8</color>
     <style name="BoardTheme.Light" parent="Theme.Material3Expressive.Light.NoActionBar">
+        <!-- The bars of the system have no color of their own, and no band behind their buttons. -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+        <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
         <!-- For dialogs of the system's own kind. -->
         <item name="android:alertDialogTheme">@style/ThemeOverlay.Material3Expressive.Light.Dialog.Alert.Framework</item>
         <item name="colorPrimary">#0B57D0</item>
@@ -57,6 +63,11 @@
         <item name="android:textColorAlertDialogListItem">@color/board_text</item>
     </style>
     <style name="BoardTheme.Dark" parent="Theme.Material3Expressive.Dark.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
+        <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
         <item name="android:alertDialogTheme">@style/ThemeOverlay.Material3Expressive.Dialog.Alert.Framework</item>
         <item name="colorPrimary">#A8C7FA</item>
         <item name="colorOnPrimary">#062E6F</item>
@@ -113,6 +124,7 @@
         <item name="android:textAppearanceSmall">@style/BoardSmall</item>
         <item name="android:textCursorDrawable">@drawable/board_cursor</item>
         <item name="popupMenuStyle">@style/BoardPopupMenu</item>
+        <item name="bottomSheetDialogTheme">@style/BoardSheet</item>
         <item name="materialTimePickerTheme">@style/BoardTimePicker</item>
         <item name="textAppearanceDisplayLarge">@style/BoardDisplayLarge</item>
         <item name="textAppearanceTitleMedium">@style/BoardTitleMedium</item>
@@ -123,6 +135,23 @@
         <item name="textAppearanceLabelLarge">@style/BoardLabelLarge</item>
         <item name="textAppearanceLabelMedium">@style/BoardLabelMedium</item>
         <item name="textAppearanceLabelSmall">@style/BoardLabelSmall</item>
+    </style>
+    <!--
+         Up to Android 12 the buttons of the system are white over every window that dims what is
+         behind it, and a sheet is as bright as the board: there they keep a dark bar.
+    -->
+    <style name="BoardSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="android:navigationBarColor">@android:color/black</item>
+    </style>
+    <!-- A sheet that Compose draws. It leaves room for the bar of the system itself. -->
+    <style name="ComposedSheet" parent="BoardSheet">
+        <item name="bottomSheetStyle">@style/ComposedSheetBody</item>
+    </style>
+    <style name="ComposedSheetBody" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="paddingBottomSystemWindowInsets">false</item>
+        <item name="paddingLeftSystemWindowInsets">false</item>
+        <item name="paddingRightSystemWindowInsets">false</item>
+        <item name="paddingTopSystemWindowInsets">false</item>
     </style>
     <style name="BoardLarge" parent="TextAppearance.MaterialComponents.Body1">
         <item name="android:letterSpacing">0</item>

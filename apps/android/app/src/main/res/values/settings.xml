@@ -9,8 +9,6 @@
         <item name="android:windowAnimationStyle">@style/SettingsWindowAnimation</item>
         <item name="android:windowMinWidthMajor">100%</item>
         <item name="android:windowMinWidthMinor">100%</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
     <style name="SettingsWindowAnimation" parent="">
         <item name="android:windowEnterAnimation">@anim/board_enter</item>

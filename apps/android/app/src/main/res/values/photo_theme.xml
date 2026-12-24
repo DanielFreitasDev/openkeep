@@ -2,7 +2,7 @@
      The viewer of pictures. It is the one screen with the library's action bar, whose menu is not in
      the device's own colors in the reference either.
 -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <style name="PhotoTheme.Light" parent="BoardTheme.Light">
         <item name="windowActionBar">true</item>
         <item name="windowNoTitle">false</item>
@@ -11,8 +11,7 @@
         <item name="actionBarStyle">@style/Widget.Material3.Light.ActionBar.Solid</item>
         <item name="toolbarStyle">@style/Widget.Material3.Toolbar</item>
         <item name="android:windowBackground">?android:attr/colorBackground</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:enforceNavigationBarContrast" tools:targetApi="29">true</item>
     </style>
     <style name="PhotoTheme.Dark" parent="BoardTheme.Dark">
         <item name="windowActionBar">true</item>
@@ -23,8 +22,7 @@
         <item name="actionBarTheme">@style/ThemeOverlay.Material3.ActionBar</item>
         <item name="toolbarStyle">@style/Widget.Material3.Toolbar</item>
         <item name="android:windowBackground">?android:attr/colorBackground</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:enforceNavigationBarContrast" tools:targetApi="29">true</item>
     </style>
     <!-- Its dialog has the library's plain buttons, not the ones of the rest of the app. -->
     <style name="PhotoDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">

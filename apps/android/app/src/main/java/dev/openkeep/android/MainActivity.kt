@@ -2,11 +2,13 @@ package dev.openkeep.android
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.graphics.Color.TRANSPARENT
 import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.KeyboardShortcutGroup
 import android.view.Menu
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -69,7 +71,12 @@ class MainActivity : FragmentActivity() {
         theme.dress(dark)
         layoutInflater.factory2 = BoardFactory
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // Not auto(): that follows the device where the app has a theme of its own, and lays a band
+        // behind the buttons of the system.
+        val bars =
+            if (dark) SystemBarStyle.dark(TRANSPARENT)
+            else SystemBarStyle.light(TRANSPARENT, TRANSPARENT)
+        enableEdgeToEdge(bars, bars)
         slowMotionForMeasurement()
         // The launch screen stays until there is something to show in its place.
         var waiting = true
@@ -91,10 +98,6 @@ class MainActivity : FragmentActivity() {
         )
         setContent {
             val scheme = openKeepColors(dark)
-            SideEffect {
-                androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
-                    .isAppearanceLightStatusBars = !dark
-            }
             var ready by remember { mutableStateOf(false) }
             val density = LocalDensity.current
             val typography = remember(ready, density) { density.keepTypography() }
