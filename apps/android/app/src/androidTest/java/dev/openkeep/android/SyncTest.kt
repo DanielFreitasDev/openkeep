@@ -43,7 +43,8 @@ class SyncTest {
                 if (version > 1) it.execSQL("INSERT INTO uploads VALUES('u',?)", arrayOf("$upload"))
                 it.version = version
             }
-            Store(c, key).use { db ->
+            // Before Android 10 the helper of a database cannot be closed by `use`.
+            Store(c, key).let { db ->
                 val pictures = db.notes().single { it.id == "2" }.rows("attachments")
                 assertEquals(
                     "what waited still does, and shows by now",
@@ -57,9 +58,11 @@ class SyncTest {
                 assertEquals("draft", old.local.getString("title"))
                 db.save(old.local.cloneNote().put("title", "edited"))
                 db.ack(old, old.local)
+                db.close()
             }
-            Store(c, key).use {
+            Store(c, key).let {
                 assertEquals("edited", it.pending().single().local.getString("title"))
+                it.close()
             }
             c.deleteDatabase(name)
         }

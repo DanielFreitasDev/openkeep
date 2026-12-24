@@ -4,6 +4,7 @@ import android.os.SystemClock
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.test.core.app.ActivityScenario
@@ -22,6 +23,11 @@ import org.json.JSONObject
 internal class Shown : AutoCloseable {
     val scenario: ActivityScenario<ComponentActivity> =
         ActivityScenario.launch(ComponentActivity::class.java)
+
+    init {
+        // As in the app. Before Android 15 no window is by itself.
+        scenario.onActivity { it.enableEdgeToEdge() }
+    }
 
     fun content(dark: Boolean = false, content: @Composable () -> Unit) {
         scenario.onActivity {

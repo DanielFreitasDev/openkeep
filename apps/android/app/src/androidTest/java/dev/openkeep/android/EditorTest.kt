@@ -141,8 +141,9 @@ class EditorTest {
 
     @Test
     fun whatIsCutTakesASpaceAlongAndKeepsItsLooks() {
-        val clipboard = instrumentation.targetContext.getSystemService(ClipboardManager::class.java)
+        lateinit var clipboard: ClipboardManager
         field("<p>one <strong>two</strong> three</p>") { heard, _ ->
+            clipboard = context.getSystemService(ClipboardManager::class.java)
             setSelection(4, 7)
             onTextContextMenuItem(android.R.id.cut)
             assertEquals("<p>one three</p>", heard.html)

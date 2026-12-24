@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -59,15 +60,25 @@ class LinksTest {
         device.swipe(from, room.centerY(), room.left, room.centerY(), 40)
     }
 
+    /** Scrolls down to what a small screen has no room for at once. */
+    private fun reach(what: BySelector) =
+        soon("$what is further down") {
+            device.findObject(what)
+                ?: null.also {
+                    val middle = device.displayWidth / 2
+                    device.swipe(middle, device.displayHeight / 2, middle, 0, 40)
+                }
+        }
+
     @Test
     fun threeShowUntilTheOthersAreAskedFor() {
         open(links = 5)
         see(card(3))
-        val more = see(context.getString(R.string.link_more, 2))
+        val more = reach(By.text(context.getString(R.string.link_more, 2)))
         assertFalse(device.hasObject(card(4)))
         more.click()
-        see(words(R.string.link_less))
-        see(card(1))
+        reach(card(4))
+        reach(By.text(words(R.string.link_less)))
     }
 
     @Test

@@ -16,6 +16,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.descendants
 import androidx.drawerlayout.widget.DrawerLayout
+import androidx.recyclerview.widget.RecyclerView
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
@@ -75,6 +76,14 @@ class BoardTest {
             )
         }
         card("Blue hour")
+        // As in the reference, a card can only be swiped once it has faded in.
+        soon("the cards are in place") {
+            var moving = true
+            shown.scenario.onActivity { activity ->
+                moving = activity.findViewById<RecyclerView>(R.id.board_list).isAnimating
+            }
+            true.takeIf { !moving }
+        }
     }
 
     private fun change(action: String, some: List<JSONObject>) {
@@ -127,7 +136,7 @@ class BoardTest {
     @Test
     fun aSwipeArchivesATapOpensAndALongPressSelects() {
         // Of the two, this one is away from the edge where a swipe means Back.
-        card("Blue hour").swipe(Direction.LEFT, .9f)
+        card("Blue hour").swipe(Direction.LEFT, .9f, 2_000)
         noCard("Blue hour")
         assertEquals(listOf(true, false, true), notes.map { it.getBoolean("archived") })
         card("Lemon cake").click()
