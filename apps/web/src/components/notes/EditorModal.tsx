@@ -2024,7 +2024,6 @@ function EditorBody({
                   }
                   triggerClassName={`${cardButtonClass} ${barGap}`}
                   triggerStyle={{ width: 34, height: 34 }}
-                  placement="editor"
                 />
                 <Popover.Root>
                   <Popover.Trigger

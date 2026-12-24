@@ -1,6 +1,6 @@
 import type { NoteBackground, NoteColor } from '@openkeep/shared';
 import { NOTE_BACKGROUNDS, NOTE_COLORS } from '@openkeep/shared';
-import type { CSSProperties } from 'react';
+import { type CSSProperties, type KeyboardEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import colorResetSvg from '../../assets/icons/format-color-reset.svg?raw';
 import imageNotSupportedSvg from '../../assets/icons/image-not-supported.svg?raw';
@@ -34,19 +34,45 @@ function SelectedBadge({ offset }: { offset: 4 | 6 }) {
   );
 }
 
+const SWATCH = '[role=radio]';
+
+/**
+ * The arrows walk a row of the palette in a ring and go from one row to the
+ * other, as on Keep. They only move the focus: Enter or Space chooses.
+ */
+function walkSwatches(e: KeyboardEvent<HTMLElement>) {
+  const row = e.currentTarget;
+  const swatches = [...row.querySelectorAll<HTMLElement>(SWATCH)];
+  const at = swatches.indexOf(e.target as HTMLElement);
+  let next: HTMLElement | null | undefined;
+  if (e.key === 'ArrowRight') next = swatches[(at + 1) % swatches.length];
+  if (e.key === 'ArrowLeft') next = swatches.at(at - 1);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const other = row.nextElementSibling ?? row.previousElementSibling;
+    next = other?.querySelector<HTMLElement>(`${SWATCH}[tabindex="0"]`);
+  }
+  if (!next) return;
+  e.preventDefault();
+  next.focus();
+}
+
 /**
  * Keep's palette: twelve 32px colours over a row of ten 40px backgrounds,
  * measured off keep.google.com (452px wide, 8/9/3px row padding, 2px swatch
- * margins, a #dadce0 rule between the rows).
+ * margins, a #dadce0 rule between the rows). Each row is one Tab stop: the
+ * chosen swatch, or the last one the focus was on (MATRIX PAL-07).
  */
 export function ColorPicker({ color, background, onColor, onBackground }: ColorPickerProps) {
   const { t } = useTranslation('notes');
+  const [colorStop, setColorStop] = useState(color);
+  const [backgroundStop, setBackgroundStop] = useState(background);
 
   return (
     <div className="flex flex-col">
       <div
         role="radiogroup"
         aria-label={t('colorGroup')}
+        onKeyDown={walkSwatches}
         className="flex whitespace-nowrap rounded-t-[10px] border border-transparent px-[9px] pt-2 pb-[3px]"
       >
         {NOTE_COLORS.map((c) => {
@@ -60,6 +86,8 @@ export function ColorPicker({ color, background, onColor, onBackground }: ColorP
               aria-checked={selected}
               aria-label={t(`color_${c}`)}
               data-tooltip={t(`color_${c}`)}
+              tabIndex={c === colorStop ? 0 : -1}
+              onFocus={() => setColorStop(c)}
               onClick={() => onColor(c)}
               className="k-swatch relative m-[2px] inline-flex h-8 w-8 flex-none items-center justify-center rounded-full"
               style={
@@ -71,7 +99,12 @@ export function ColorPicker({ color, background, onColor, onBackground }: ColorP
               }
             >
               {c === 'default' && (
-                <Icon svg={colorResetSvg} size={17} className="text-(--k-palette-reset-icon)" />
+                // Keep rounds the drawing's own box too, which trims its corners.
+                <Icon
+                  svg={colorResetSvg}
+                  size={17}
+                  className="overflow-hidden rounded-full text-(--k-palette-reset-icon)"
+                />
               )}
               {selected && <SelectedBadge offset={6} />}
             </button>
@@ -81,6 +114,7 @@ export function ColorPicker({ color, background, onColor, onBackground }: ColorP
       <div
         role="radiogroup"
         aria-label={t('backgroundGroup')}
+        onKeyDown={walkSwatches}
         className="flex max-w-[452px] overflow-hidden rounded-b-[10px] border border-transparent border-t-(--k-palette-divider)"
       >
         <div className="flex flex-[0_0_100%] justify-center py-[5px]">
@@ -95,6 +129,8 @@ export function ColorPicker({ color, background, onColor, onBackground }: ColorP
                 aria-checked={selected}
                 aria-label={t(`background_${b}`)}
                 data-tooltip={t(`background_${b}`)}
+                tabIndex={b === backgroundStop ? 0 : -1}
+                onFocus={() => setBackgroundStop(b)}
                 onClick={() => onBackground(b)}
                 className={`k-bg-option relative m-[2px] flex h-10 w-10 flex-none items-center justify-center rounded-full ${
                   b === 'none' ? 'k-bg-none' : ''

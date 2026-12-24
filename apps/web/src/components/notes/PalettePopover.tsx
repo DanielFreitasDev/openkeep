@@ -1,6 +1,6 @@
 import { Popover } from '@base-ui/react/popover';
 import type { NoteBackground, NoteColor } from '@openkeep/shared';
-import type { CSSProperties } from 'react';
+import { type CSSProperties, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import paletteSvg from '../../assets/icons/palette.svg?raw';
 import { Icon } from '../Icon.js';
@@ -19,12 +19,12 @@ interface PalettePopoverProps {
   /** Glyph size: 18 on cards and in the editor, 24 in the selection bar. */
   iconSize?: number;
   /**
-   * Where the popup hangs. Cards: its left edge 110px left of the button's,
-   * 5px over its foot. The open note: its left edge 15px right of the
-   * button's, 4px over its foot (measured: 494,362.88 under a button at
-   * 479,332.88). The selection bar: its right edge at the button's centre.
+   * Where the popup hangs. A note's toolbar, wherever the note is: centred
+   * under it, 5px over its foot (measured on a grid card, a list card, the
+   * composer and the open note). The selection bar: its right edge at the
+   * button's centre.
    */
-  placement?: 'card' | 'editor' | 'bar';
+  placement?: 'note' | 'bar';
   /** Another glyph for the button (Keep's filled one over a shared card's band). */
   triggerSvg?: string;
 }
@@ -37,8 +37,8 @@ export function LockedPaletteButton({ className }: { className?: string }) {
 
 /**
  * The palette button and the popup it opens, as keep.google.com places it:
- * 110px left of the button and 5px over its foot, slid back inside the
- * window rather than flipped, fading in over 218ms and gone at once on close.
+ * slid back inside the window rather than flipped, fading in over 218ms and
+ * gone at once on close.
  */
 export function PalettePopover({
   color,
@@ -49,13 +49,29 @@ export function PalettePopover({
   triggerStyle,
   inComposer,
   iconSize = 18,
-  placement = 'card',
+  placement = 'note',
   triggerSvg = paletteSvg,
 }: PalettePopoverProps) {
   const { t } = useTranslation('notes');
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  /** The toolbar the button is in; the selection bar's is the button itself. */
+  const anchor = useCallback(
+    () => buttonRef.current?.closest('[data-note-toolbar]') ?? buttonRef.current,
+    [],
+  );
+  // Base UI puts a popup on a whole pixel; Keep leaves it on its toolbar's own
+  // fraction of one, and the drawing in the first circle lands by that.
+  const onItsFraction = useCallback(
+    (popup: HTMLElement | null) => {
+      const foot = anchor()?.getBoundingClientRect().bottom;
+      if (popup && foot !== undefined) popup.style.marginTop = `${foot - Math.round(foot)}px`;
+    },
+    [anchor],
+  );
   return (
     <Popover.Root>
       <Popover.Trigger
+        ref={buttonRef}
         aria-label={t('backgroundOptions')}
         data-tooltip={t('backgroundOptions')}
         className={triggerClassName}
@@ -66,19 +82,19 @@ export function PalettePopover({
       <Popover.Portal>
         <Popover.Positioner
           className="z-50"
+          anchor={anchor}
           side="bottom"
-          align={placement === 'bar' ? 'end' : 'start'}
-          sideOffset={placement === 'editor' ? -4 : -5}
-          alignOffset={placement === 'bar' ? 22 : placement === 'editor' ? 15 : -110}
+          align={placement === 'bar' ? 'end' : 'center'}
+          sideOffset={-5}
+          alignOffset={placement === 'bar' ? 22 : 0}
           collisionPadding={0}
           collisionAvoidance={{ side: 'shift', align: 'shift' }}
         >
           <Popover.Popup
+            ref={onItsFraction}
             data-composer-popover={inComposer ? '' : undefined}
             aria-label={t('paletteLabel')}
-            // The selection bar's button ends on a half pixel, which Base UI
-            // rounds and Keep does not.
-            className={`overflow-hidden rounded-[10px] bg-(--k-menu-bg) shadow-(--k-menu-shadow) outline-none transition-opacity duration-[218ms] ease-linear data-[starting-style]:opacity-0 ${placement === 'bar' ? '-mt-[0.5px]' : ''}`}
+            className="overflow-hidden rounded-[10px] bg-(--k-menu-bg) shadow-(--k-menu-shadow) outline-none transition-opacity duration-[218ms] ease-linear data-[starting-style]:opacity-0"
           >
             <ColorPicker
               color={color}
