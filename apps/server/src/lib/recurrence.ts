@@ -124,6 +124,24 @@ export function isValidRule(rruleBody: string): boolean {
 }
 
 /**
+ * The rule in the wall-clock space it is expanded in. Its end needs moving
+ * there too: RFC 5545 writes UNTIL as an instant in UTC when the start has a
+ * time zone. A bare date is the whole of that day, and a time without the Z is
+ * on the wall already.
+ */
+function wallRule(rruleBody: string, dtstart: Date, tz: string): InstanceType<typeof RRule> {
+  const parsed = parseRule(rruleBody);
+  const until = parsed.until;
+  if (until) {
+    if (/UNTIL=\d{8}T\d{6}Z/.test(rruleBody)) parsed.until = toFakeUtc(until, tz);
+    else if (/UNTIL=\d{8}(?!T)/.test(rruleBody)) {
+      parsed.until = new Date(until.getTime() + DAY_MS - 1000);
+    }
+  }
+  return new RRule({ ...parsed, dtstart: toFakeUtc(dtstart, tz) });
+}
+
+/**
  * Next occurrence strictly after `after`, expanded in the reminder's zone.
  * Returns null when the rule is exhausted (COUNT/UNTIL).
  */
@@ -133,11 +151,23 @@ export function nextOccurrence(opts: {
   timezone: string;
   after: Date;
 }): Date | null {
-  const parsed = parseRule(opts.rrule);
-  const rule = new RRule({ ...parsed, dtstart: toFakeUtc(opts.dtstart, opts.timezone) });
+  const rule = wallRule(opts.rrule, opts.dtstart, opts.timezone);
   const fakeNext = rule.after(toFakeUtc(opts.after, opts.timezone), false);
   if (!fakeNext) return null;
   return fromFakeUtc(fakeNext, opts.timezone);
+}
+
+/**
+ * The first moment a rule falls on, counted from the day it was given. That day
+ * need not be one of the rule's: every Monday, set on a Thursday, starts the
+ * Monday after (every second Monday, the one of the week after that), as on
+ * Keep. A rule that ends before it begins leaves the day itself.
+ */
+export function firstOccurrence(opts: { rrule: string; dtstart: Date; timezone: string }): Date {
+  // The expansion counts in whole seconds.
+  const before = new Date(opts.dtstart.getTime() - 1000);
+  const first = nextOccurrence({ ...opts, after: before });
+  return first && first.getTime() - opts.dtstart.getTime() >= 1000 ? first : opts.dtstart;
 }
 
 /**
@@ -153,9 +183,7 @@ export function occurrencesBetween(opts: {
   to: Date;
   limit: number;
 }): Date[] {
-  const parsed = parseRule(opts.rrule);
-  const rule = new RRule({ ...parsed, dtstart: toFakeUtc(opts.dtstart, opts.timezone) });
-  return rule
+  return wallRule(opts.rrule, opts.dtstart, opts.timezone)
     .between(toFakeUtc(opts.from, opts.timezone), toFakeUtc(opts.to, opts.timezone), true)
     .slice(0, opts.limit)
     .map((fake) => fromFakeUtc(fake, opts.timezone));

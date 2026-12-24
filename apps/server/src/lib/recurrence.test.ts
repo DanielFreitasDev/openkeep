@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { isValidRule, nextOccurrence, utcToWall, wallToUtc } from './recurrence.js';
+import {
+  firstOccurrence,
+  isValidRule,
+  nextOccurrence,
+  occurrencesBetween,
+  utcToWall,
+  wallToUtc,
+} from './recurrence.js';
 
 const NY = 'America/New_York';
 const SP = 'America/Sao_Paulo';
@@ -111,6 +118,65 @@ describe('nextOccurrence', () => {
     expect(isValidRule('FREQ=DAILY;INTERVAL=3')).toBe(true);
     expect(isValidRule('gibberish')).toBe(false);
     expect(isValidRule('INTERVAL=2')).toBe(false);
+  });
+});
+
+describe('where a rule ends', () => {
+  // Three evenings at 22:00 in Sao Paulo, which are 01:00 of the next day in UTC.
+  const dtstart = wallToUtc(SP, { y: 2026, mo: 12, d: 21, h: 22, mi: 0, s: 0 });
+  const days = (rrule: string) =>
+    occurrencesBetween({
+      rrule,
+      dtstart,
+      timezone: SP,
+      from: dtstart,
+      to: new Date(dtstart.getTime() + 30 * 86_400_000),
+      limit: 100,
+    }).map((d) => utcToWall(d, SP).d);
+
+  it('reads UNTIL as the instant it is, not as a time on the wall', () => {
+    // The end of 23 December there: 02:59:59 of the 24th in UTC.
+    expect(days('FREQ=DAILY;UNTIL=20261224T025959Z')).toEqual([21, 22, 23]);
+    // An hour before the third evening's 22:00.
+    expect(days('FREQ=DAILY;UNTIL=20261224T000000Z')).toEqual([21, 22]);
+  });
+
+  it('counts a bare date to the end of that day', () => {
+    expect(days('FREQ=DAILY;UNTIL=20261223')).toEqual([21, 22, 23]);
+  });
+
+  it('takes a time without a zone as the one on the wall', () => {
+    expect(days('FREQ=DAILY;UNTIL=20261222T220000')).toEqual([21, 22]);
+  });
+});
+
+describe('firstOccurrence', () => {
+  // Thursday, 24 December 2026, 10:00 in Sao Paulo (measured on Keep that week).
+  const dtstart = wallToUtc(SP, { y: 2026, mo: 12, d: 24, h: 10, mi: 0, s: 0 });
+  const first = (rrule: string) => {
+    const w = utcToWall(firstOccurrence({ rrule, dtstart, timezone: SP }), SP);
+    return `${w.y}-${w.mo}-${w.d} ${w.h}:${w.mi}`;
+  };
+
+  it('is the day itself when the rule falls on it', () => {
+    expect(first('FREQ=DAILY')).toBe('2026-12-24 10:0');
+    expect(first('FREQ=WEEKLY;BYDAY=MO,TH')).toBe('2026-12-24 10:0');
+    expect(first('FREQ=MONTHLY;BYDAY=4TH')).toBe('2026-12-24 10:0');
+  });
+
+  it('is the next day the rule falls on otherwise', () => {
+    expect(first('FREQ=WEEKLY;BYDAY=MO')).toBe('2026-12-28 10:0');
+    expect(first('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO')).toBe('2027-1-4 10:0');
+    expect(first('FREQ=MONTHLY;BYMONTHDAY=-1')).toBe('2026-12-31 10:0');
+  });
+
+  it('keeps the moment it was given, to the millisecond, when it is that one', () => {
+    const at = new Date('2026-12-24T13:00:00.789Z');
+    expect(firstOccurrence({ rrule: 'FREQ=DAILY', dtstart: at, timezone: SP })).toEqual(at);
+  });
+
+  it('leaves the day itself when the rule ends before it begins', () => {
+    expect(first('FREQ=WEEKLY;BYDAY=MO;UNTIL=20261226T000000Z')).toBe('2026-12-24 10:0');
   });
 });
 

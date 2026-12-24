@@ -4,7 +4,7 @@ import type { Db } from '../../db/client.js';
 import { noteMembers, notes } from '../../db/schema/notes.js';
 import { reminders } from '../../db/schema/reminders.js';
 import { errors } from '../../lib/errors.js';
-import { dayIn, isValidRule, nextOccurrence } from '../../lib/recurrence.js';
+import { dayIn, firstOccurrence, isValidRule, nextOccurrence } from '../../lib/recurrence.js';
 import { assertNoteAccess, assertNotTrashed } from '../notes/access.js';
 import { expandReminder } from './occurrences.js';
 
@@ -42,15 +42,18 @@ export async function setReminder(
     throw errors.badRequest('Invalid recurrence rule');
   }
 
-  const remindAt = new Date(input.remindAt);
+  const { timezone } = input;
+  const dtstart = new Date(input.remindAt);
+  const rrule = input.rrule ?? null;
   const values = {
     noteId,
     userId,
-    remindAt,
+    // Every Monday, set on a Thursday, starts on the Monday (as on Keep).
+    remindAt: rrule ? firstOccurrence({ rrule, dtstart, timezone }) : dtstart,
     allDay: input.allDay ?? false,
-    rrule: input.rrule ?? null,
-    dtstart: remindAt,
-    timezone: input.timezone,
+    rrule,
+    dtstart,
+    timezone,
     snoozedUntil: null,
     acknowledgedAt: null,
     done: false,
