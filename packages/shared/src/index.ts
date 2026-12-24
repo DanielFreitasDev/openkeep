@@ -12,6 +12,7 @@ export * from './lib/html-tokens.js';
 export * from './lib/id.js';
 export * from './lib/ink.js';
 export * from './lib/item-html.js';
+export * from './lib/item-tree.js';
 export * from './lib/labels.js';
 export * from './lib/markdown.js';
 export * from './lib/markdown-serialize.js';

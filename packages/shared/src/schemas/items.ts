@@ -1,8 +1,15 @@
 import { z } from 'zod';
 import { LIMITS } from '../constants/limits.js';
+import { zId } from './common.js';
 import { zIndent, zItemHtml, zNoteItem } from './notes.js';
 
 export const zCreateItemInput = z.object({
+  /**
+   * Client-generated UUID, so an item made offline can be edited, ticked and
+   * deleted before the server has heard of it. Creating it again (a replay
+   * whose first answer got lost) returns the item as it is.
+   */
+  id: zId.optional(),
   text: z.string().max(LIMITS.itemTextMax).default(''),
   /** The rich form; when present it wins and `text` is derived from it. */
   html: zItemHtml.optional(),
@@ -26,7 +33,7 @@ export const zPatchItemInput = z
   .partial();
 export type PatchItemInput = z.infer<typeof zPatchItemInput>;
 
-/** Patch result: the changed item + any cascade side effects (parent check). */
+/** Patch result: the changed item + the others it ticked or opened (`tickedAlong`). */
 export const zItemPatchResult = z.object({
   item: zNoteItem,
   /** Items auto-(un)checked because their parent toggled. */

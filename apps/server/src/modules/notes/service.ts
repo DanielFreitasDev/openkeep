@@ -534,6 +534,47 @@ export async function maybeSnapshot(
   await snapshotVersion(tx, note, items, byUserId);
 }
 
+const newItem = (item: CreateNote['items'][number]) => ({
+  id: item.id,
+  ...(itemContent(item) ?? { text: '', html: '' }),
+  checked: item.checked,
+  indent: item.indent,
+});
+
+/** The first items of a list, in their order; one may come with the id its device gave it. */
+async function insertItems(
+  tx: Tx,
+  noteId: string,
+  items: readonly {
+    id?: string | undefined;
+    text: string;
+    html: string;
+    checked: boolean;
+    indent: number;
+  }[],
+): Promise<ItemRow[]> {
+  if (items.length === 0) return [];
+  const positions = positionsBetween(null, null, items.length);
+  try {
+    return await tx
+      .insert(noteItems)
+      .values(
+        items.map(({ id, ...item }, i) => ({
+          ...(id ? { id } : {}),
+          ...item,
+          noteId,
+          position: positions[i]!,
+        })),
+      )
+      .returning();
+  } catch (err) {
+    if (isUniqueViolation(err)) {
+      throw errors.conflict('conflict', 'An item with this id already exists');
+    }
+    throw err;
+  }
+}
+
 // ---------------------------------------------------------------- mutations
 
 export async function createNote(db: Db, userId: string, input: CreateNote): Promise<FullNote> {
@@ -577,22 +618,7 @@ export async function createNote(db: Db, userId: string, input: CreateNote): Pro
       })
       .returning();
 
-    let itemRows: ItemRow[] = [];
-    if (input.items.length > 0) {
-      const positions = positionsBetween(null, null, input.items.length);
-      itemRows = await tx
-        .insert(noteItems)
-        .values(
-          input.items.map((item, i) => ({
-            noteId: noteRow.id,
-            ...(itemContent(item) ?? { text: '', html: '' }),
-            checked: item.checked,
-            indent: item.indent,
-            position: positions[i]!,
-          })),
-        )
-        .returning();
-    }
+    const itemRows = await insertItems(tx, noteRow.id, input.items.map(newItem));
 
     const selfCollabs = (await loadCollaborators(tx, [noteRow.id])).get(noteRow.id) ?? [];
     return toFullNote(noteRow, memberRow!, itemRows, [], [], null, selfCollabs);

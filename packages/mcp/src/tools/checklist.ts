@@ -44,7 +44,7 @@ export const addChecklistItems = defineTool({
 export const updateChecklistItem = defineTool({
   name: 'update_checklist_item',
   description:
-    'Edit a checklist item: text, checked state or indent. Checking a parent item cascades to its indented children (returned in `cascaded`).',
+    'Edit a checklist item: text, checked state or indent. Checking or unchecking a parent item does the same to its indented children, and unchecking a child also unchecks its parent (the other items changed are returned in `cascaded`).',
   inputSchema: z.object({
     note_id: zNoteId,
     item_id: zItemId,

@@ -85,11 +85,14 @@ export const zFullNote = z.object({
 export type FullNote = z.infer<typeof zFullNote>;
 
 export const zCreateNoteItem = z.object({
+  /** Client-generated UUID, like the note's own. */
+  id: zId.optional(),
   text: z.string().max(LIMITS.itemTextMax),
   html: zItemHtml.optional(),
   checked: z.boolean().default(false),
   indent: zIndent.default(0),
 });
+export type CreateNoteItem = z.infer<typeof zCreateNoteItem>;
 
 export const zCreateNote = z.object({
   /** Client-generated UUIDv7 → stable ?note= URL before the server confirms. */
@@ -196,6 +199,25 @@ export const zConvertNote = z.object({
    * conversion, which turns the text's lines into the items.
    */
   keepText: z.boolean().optional(),
+  /**
+   * With `to: 'list'`: the lines as the device had them, and the ids it gave
+   * their items. It shows the list at once, and what is typed into an item
+   * meanwhile names it; the text the server has may have changed since.
+   */
+  lines: z
+    .array(z.object({ id: zId, text: z.string().max(LIMITS.itemTextMax) }))
+    .max(LIMITS.itemsPerNoteMax)
+    .optional(),
+  /**
+   * What the note held before the opposite conversion, word for word: Undo puts
+   * it back, ticks and sub-items included, instead of converting what is there.
+   */
+  back: z
+    .object({
+      bodyHtml: z.string().max(LIMITS.noteBodyHtmlMax).default(''),
+      items: z.array(zCreateNoteItem).max(LIMITS.itemsPerNoteMax).default([]),
+    })
+    .optional(),
 });
 
 /**

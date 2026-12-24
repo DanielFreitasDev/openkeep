@@ -5,7 +5,7 @@ import type {
   NoteItem,
   PatchItemInput,
 } from '@openkeep/shared';
-import { LIMITS, positionAfter, positionBefore } from '@openkeep/shared';
+import { LIMITS, positionAfter, positionBefore, tickedAlong } from '@openkeep/shared';
 import { and, asc, count, eq } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { noteItems, notes } from '../../db/schema/notes.js';
@@ -41,6 +41,8 @@ export async function createItem(
     const { note } = await assertNoteAccess(tx as unknown as Db, userId, noteId, 'editor');
     assertNotTrashed(note);
     if (note.type !== 'list') throw errors.badRequest('Not a list note');
+    const known = await itemNamed(tx, noteId, input.id);
+    if (known) return toDto(known);
     await maybeSnapshot(tx, note, userId);
 
     const [row] = await tx
@@ -73,6 +75,7 @@ export async function createItem(
     const [created] = await tx
       .insert(noteItems)
       .values({
+        ...(input.id ? { id: input.id } : {}),
         noteId,
         text: content.text,
         html: content.html,
@@ -80,15 +83,32 @@ export async function createItem(
         indent: input.indent,
         position,
       })
+      .onConflictDoNothing({ target: noteItems.id })
       .returning();
+    // Nothing inserted: another replay of the same create got in first.
+    const item = created ?? (await itemNamed(tx, noteId, input.id));
     await touchNote(tx, noteId, userId);
-    return toDto(created!);
+    return toDto(item!);
   });
 }
 
 /**
- * Field-level LWW item patch. Toggling a parent (indent 0) `checked` cascades
- * to its following indent-1 run (Keep behavior).
+ * The item a client asks to create under a name of its own, when it is there
+ * already: a create made offline is sent again until its answer arrives.
+ */
+async function itemNamed(tx: Tx, noteId: string, id?: string): Promise<ItemRow | null> {
+  if (!id) return null;
+  const [item] = await tx.select().from(noteItems).where(eq(noteItems.id, id)).limit(1);
+  if (item && item.noteId !== noteId) {
+    throw errors.conflict('conflict', 'An item with this id already exists');
+  }
+  return item ?? null;
+}
+
+/**
+ * Field-level LWW item patch. Ticking and opening follow the list's tree, as
+ * in Keep (`tickedAlong`): a parent takes its sub-items along, and a sub-item
+ * opened again opens its parent.
  */
 export async function patchItem(
   db: Db,
@@ -119,20 +139,15 @@ export async function patchItem(
     const item = updated!;
 
     const cascaded: ItemRow[] = [];
-    if (patch.checked !== undefined && item.indent === 0) {
+    if (patch.checked !== undefined) {
       const items = await orderedItems(tx, noteId);
-      const idx = items.findIndex((i) => i.id === itemId);
-      for (let i = idx + 1; i >= 0 && i < items.length; i++) {
-        const child = items[i]!;
-        if (child.indent !== 1) break;
-        if (child.checked !== patch.checked) {
-          const [c] = await tx
-            .update(noteItems)
-            .set({ checked: patch.checked })
-            .where(eq(noteItems.id, child.id))
-            .returning();
-          cascaded.push(c!);
-        }
+      for (const other of tickedAlong(items, itemId, patch.checked)) {
+        const [changed] = await tx
+          .update(noteItems)
+          .set({ checked: patch.checked })
+          .where(eq(noteItems.id, other.id))
+          .returning();
+        cascaded.push(changed!);
       }
     }
 

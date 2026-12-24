@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { FullNote, NoteItem } from '@openkeep/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { TestApp } from './harness.js';
@@ -124,6 +125,25 @@ describe('checklist items', () => {
     expect(uncheck.json().cascaded.every((i: NoteItem) => !i.checked)).toBe(true);
   });
 
+  it('unchecking a child opens its checked parent, and leaves its siblings', async () => {
+    const note = await createList([
+      { text: 'parent', checked: true },
+      { text: 'child1', indent: 1, checked: true },
+      { text: 'child2', indent: 1, checked: true },
+    ]);
+    const res = await t.app.inject({
+      method: 'PATCH',
+      url: `/api/notes/${note.id}/items/${note.items[2]!.id}`,
+      headers: { cookie },
+      payload: { checked: false },
+    });
+    expect(res.json().cascaded).toEqual([
+      expect.objectContaining({ text: 'parent', checked: false }),
+    ]);
+    const after = await t.app.inject({ url: `/api/notes/${note.id}`, headers: { cookie } });
+    expect(after.json().items.map((i: NoteItem) => i.checked)).toEqual([false, true, false]);
+  });
+
   it('uncheck-all and delete-checked', async () => {
     const note = await createList([
       { text: 'keep', checked: false },
@@ -189,5 +209,101 @@ describe('checklist items', () => {
       payload: { checked: true },
     });
     expect(res.statusCode).toBe(409);
+  });
+
+  // An item made offline is named by the device, so the edits made to it before
+  // the server has heard of it reach the right row.
+  describe('items named by the client', () => {
+    const post = (noteId: string, payload: object, as = cookie) =>
+      t.app.inject({
+        method: 'POST',
+        url: `/api/notes/${noteId}/items`,
+        headers: { cookie: as },
+        payload,
+      });
+    const itemsOf = async (noteId: string) => {
+      const res = await t.app.inject({
+        method: 'GET',
+        url: `/api/notes/${noteId}`,
+        headers: { cookie },
+      });
+      return (res.json() as FullNote).items;
+    };
+
+    it('keep their id, and sending the same one again changes nothing', async () => {
+      const note = await createList([{ text: 'first' }]);
+      const id = randomUUID();
+      const created = await post(note.id, { id, text: 'made offline' });
+      expect(created.statusCode).toBe(201);
+      expect(created.json()).toMatchObject({ id, text: 'made offline' });
+
+      // Edited since; the create arrives again because its answer got lost.
+      await t.app.inject({
+        method: 'PATCH',
+        url: `/api/notes/${note.id}/items/${id}`,
+        headers: { cookie },
+        payload: { text: 'edited', checked: true },
+      });
+      const again = await post(note.id, { id, text: 'made offline' });
+      expect(again.statusCode).toBe(201);
+      expect(again.json()).toMatchObject({ id, text: 'edited', checked: true });
+      expect((await itemsOf(note.id)).map((i) => i.text)).toEqual(['first', 'edited']);
+    });
+
+    it('make one item when two replays of the same create race', async () => {
+      const note = await createList();
+      const id = randomUUID();
+      const answers = await Promise.all([1, 2, 3].map(() => post(note.id, { id, text: 'once' })));
+      expect(answers.map((a) => a.statusCode)).toEqual([201, 201, 201]);
+      expect((await itemsOf(note.id)).map((i) => i.id)).toEqual([id]);
+    });
+
+    it('never touch the item of another note, whoever owns it', async () => {
+      const mine = await createList([{ text: 'mine' }]);
+      const other = await createList();
+      const stranger = await t.signUp('stranger-items@example.com', 'Stranger');
+      const res = await t.app.inject({
+        method: 'POST',
+        url: '/api/notes',
+        headers: { cookie: stranger },
+        payload: { type: 'list', title: 'Theirs' },
+      });
+      const theirs = res.json() as FullNote;
+      const id = mine.items[0]!.id;
+      expect((await post(other.id, { id, text: 'hijack' })).statusCode).toBe(409);
+      const byStranger = await post(theirs.id, { id, text: 'hijack' }, stranger);
+      expect(byStranger.statusCode).toBe(409);
+      expect(byStranger.body).not.toContain('mine');
+      expect((await itemsOf(mine.id)).map((i) => i.text)).toEqual(['mine']);
+      expect(await itemsOf(other.id)).toEqual([]);
+    });
+
+    it('come with a list made offline, all or nothing', async () => {
+      const ids = [randomUUID(), randomUUID()];
+      const create = (payload: object) =>
+        t.app.inject({ method: 'POST', url: '/api/notes', headers: { cookie }, payload });
+      const res = await create({
+        type: 'list',
+        title: 'Offline list',
+        items: [
+          { id: ids[0], text: 'one' },
+          { id: ids[1], text: 'two', checked: true },
+        ],
+      });
+      expect(res.statusCode).toBe(201);
+      expect((res.json() as FullNote).items.map((i) => [i.id, i.text, i.checked])).toEqual([
+        [ids[0], 'one', false],
+        [ids[1], 'two', true],
+      ]);
+
+      const taken = await create({
+        type: 'list',
+        title: 'Never made',
+        items: [{ text: 'new' }, { id: ids[0], text: 'taken' }],
+      });
+      expect(taken.statusCode).toBe(409);
+      const list = await t.app.inject({ method: 'GET', url: '/api/notes', headers: { cookie } });
+      expect((list.json() as FullNote[]).some((n) => n.title === 'Never made')).toBe(false);
+    });
   });
 });
