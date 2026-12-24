@@ -86,7 +86,7 @@ export function ReminderPick({
   return (
     <div data-reminder-box="" className={`${pickerBoxClass} w-[300px]`}>
       <PickerHead title={t('pickDateTime')} onBack={onBack} />
-      <div className="box-content w-[250px] px-[15px] pb-[15px] snug:box-border snug:w-full">
+      <div className="box-content w-[250px] px-[15px] pb-[15px] max-md:box-border max-md:w-full">
         <HangingField className="mt-[15px]" onLeave={() => close('date')}>
           <PickInput
             ref={dateRef}

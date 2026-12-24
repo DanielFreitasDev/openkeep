@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useUiStore } from '../../stores/ui.js';
+import { blueWash, greyWash, textButtonFace } from '../text-button.js';
 
 /**
  * Keep's dark-theme card at the head of the board, for an account that has
@@ -11,8 +12,8 @@ import { useUiStore } from '../../stores/ui.js';
 export function DarkThemePromo({ onDismiss }: { onDismiss: () => void }) {
   const { t } = useTranslation('notes');
   const setTheme = useUiStore((s) => s.setTheme);
-  const button =
-    'h-9 flex-none rounded px-6 font-display font-medium text-sm leading-5 tracking-[0.25px] outline-none hover:bg-(--k-hover) focus-visible:bg-(--k-hover)';
+  // On this card the button with the focus has a hairline inside its edge too.
+  const button = `${textButtonFace} h-9 flex-none px-6 -outline-offset-1 outline-(--k-focus-frame) focus-visible:outline-1`;
   return (
     <section
       aria-label={t('promoDarkTitle')}
@@ -30,7 +31,11 @@ export function DarkThemePromo({ onDismiss }: { onDismiss: () => void }) {
         </div>
       </div>
       <div className="mt-3 flex justify-end gap-1">
-        <button type="button" onClick={onDismiss} className={`${button} text-(--k-promo-dismiss)`}>
+        <button
+          type="button"
+          onClick={onDismiss}
+          className={`${button} ${greyWash} text-(--k-promo-dismiss)`}
+        >
           {t('promoGotIt')}
         </button>
         <button
@@ -39,7 +44,7 @@ export function DarkThemePromo({ onDismiss }: { onDismiss: () => void }) {
             setTheme('dark');
             onDismiss();
           }}
-          className={`${button} text-(--k-promo-action)`}
+          className={`${button} ${blueWash} text-(--k-promo-action)`}
         >
           {t('promoTurnOn')}
         </button>

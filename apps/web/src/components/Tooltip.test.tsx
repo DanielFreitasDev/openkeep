@@ -24,6 +24,12 @@ describe('the focus a script gives', () => {
           data-tooltip="Go back"
           data-tooltip-on-focus=""
         />
+        <button
+          type="button"
+          aria-label="Collaborator"
+          data-tooltip="Collaborator"
+          data-tooltip-on-focus="rest"
+        />
         <p>words</p>
         <TooltipHost />
       </>,
@@ -46,6 +52,16 @@ describe('the focus a script gives', () => {
     expect(tip()).toBe('Go back');
     focus('Pin');
     expect(tip()).toBeUndefined();
+  });
+
+  it('brings it as late as under the pointer where it is asked to wait', () => {
+    vi.useFakeTimers();
+    focus('Collaborator');
+    act(() => vi.advanceTimersByTime(199));
+    expect(tip()).toBeUndefined();
+    act(() => vi.advanceTimersByTime(1));
+    expect(tip()).toBe('Collaborator');
+    vi.useRealTimers();
   });
 
   it('brings none for a press, nor in the phone layout', async () => {

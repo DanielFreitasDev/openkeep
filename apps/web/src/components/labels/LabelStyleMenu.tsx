@@ -59,7 +59,10 @@ export function LabelStyleMenu({ label, children }: { label: Label; children: Re
       {children}
       <Popover.Portal>
         <Popover.Positioner className="z-60" sideOffset={4} align="start">
-          <Popover.Popup className="w-60 rounded-lg border border-(--outline-variant) bg-surface p-2 shadow-(--elevation-3)">
+          <Popover.Popup
+            aria-label={t('labelStyle', { name: label.name })}
+            className="w-60 rounded-lg border border-(--outline-variant) bg-surface p-2 shadow-(--elevation-3)"
+          >
             <div className="flex flex-wrap gap-1.5">
               {NOTE_COLORS.map((c) => (
                 <button

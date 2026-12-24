@@ -12,6 +12,7 @@ import {
 } from '../stores/snackbar.js';
 import { Icon } from './Icon.js';
 import { KeepSpinner } from './KeepSpinner.js';
+import { textButtonFace, whiteWash } from './text-button.js';
 
 /** How long a snackbar takes to come or go on Keep. */
 const MOTION_MS = 218;
@@ -29,7 +30,7 @@ const same = (a: Shown, b: Shown | undefined) =>
 
 /**
  * Keep's snackbars, measured on keep.google.com: 30px in from the bottom-left
- * corner, over everything, dialogs included. One is current at a time; a new
+ * corner (15px below 600px), over everything, dialogs included. One is current at a time; a new
  * one comes in above the one it replaces, 10px apart, while that one leaves.
  * Each fades in as it rises 20px into place, in 218ms, and leaves the same way
  * (2026-12-22). A standing notice stays under them until what it says is no
@@ -99,7 +100,7 @@ export function SnackbarHost({ inCard = false }: { inCard?: boolean }) {
       className={`pointer-events-none flex flex-col gap-[10px] ${
         inCard
           ? 'absolute bottom-[30px] left-[30px] w-[min(calc(100%-60px),452px)]'
-          : 'fixed bottom-[max(30px,env(safe-area-inset-bottom))] left-[max(30px,env(safe-area-inset-left))] z-[80] w-[min(calc(100vw-60px),452px)] max-md:bottom-[calc(6rem+env(safe-area-inset-bottom))]'
+          : 'fixed bottom-[max(30px,env(safe-area-inset-bottom))] left-[max(30px,env(safe-area-inset-left))] z-[80] w-[min(calc(100vw-60px),452px)] max-md:bottom-[calc(6rem+env(safe-area-inset-bottom))] compact:bottom-[max(15px,env(safe-area-inset-bottom))] compact:left-[max(15px,env(safe-area-inset-left))] compact:w-[min(calc(100vw-30px),452px)]'
       }`}
     >
       {stack.map((s) =>
@@ -199,7 +200,10 @@ function MessageSnackbar({
       {actionLabel && onAction && (
         <button
           type="button"
-          className={`${onClose ? '' : 'mr-1'} ml-[5px] flex-none rounded-[4px] px-6 py-2 font-display font-medium text-(--k-snackbar-action) text-sm leading-5 tracking-[0.25px] outline-none hover:bg-white/10 focus-visible:bg-white/10`}
+          className={`${onClose ? '' : 'mr-1'} ${textButtonFace} ${whiteWash} ml-[5px] flex-none px-6 text-(--k-snackbar-action) outline-none`}
+          // A press leaves the focus in the note: a notice that hangs on it
+          // would be gone before the click.
+          onMouseDown={(e) => e.preventDefault()}
           onClick={onAction}
         >
           {actionLabel}
@@ -212,7 +216,8 @@ function MessageSnackbar({
           // Keep's name for it ("Dismiss"; pt-BR "Dispensar").
           aria-label={t('editor:dismiss')}
           data-tooltip={t('editor:dismiss')}
-          className="mr-1 ml-[5px] flex h-[26px] w-[26px] flex-none items-center justify-center rounded-full text-(--k-snackbar-text) outline-none hover:bg-white/10 focus-visible:bg-white/10"
+          className="mr-1 ml-[5px] flex h-[26px] w-[26px] flex-none items-center justify-center rounded-full border border-transparent text-(--k-snackbar-text) outline-none hover:bg-(--k-hover-strong) hover:opacity-87 focus-visible:border-white/60"
+          onMouseDown={(e) => e.preventDefault()}
           onClick={onClose}
         >
           <Icon svg={closeSvg} size={18} />

@@ -86,7 +86,7 @@ export function AccountMenu() {
         <Menu.Trigger
           aria-label={t('account')}
           data-tooltip={t('account')}
-          className="flex h-10 w-10 items-center justify-center rounded-full p-1 outline-none hover:bg-(--k-hover) focus-visible:bg-(--k-hover) data-[popup-open]:bg-(--k-hover)"
+          className="flex h-10 w-10 items-center justify-center rounded-full p-1 outline-(--k-bar-focus) transition-[background-color] duration-300 ease-out hover:bg-(--k-bar-hover) focus:bg-(--k-bar-focused) focus-visible:outline-1 active:bg-(--k-bar-pressed) data-[popup-open]:bg-(--k-bar-focused)"
         >
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary font-medium text-on-primary text-sm">
             {initial}

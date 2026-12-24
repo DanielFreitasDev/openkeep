@@ -209,10 +209,10 @@ export function ChecklistItem({
           onClick={() => actions.onCheck(key, !row.checked)}
           // A 24x24 target (WCAG 2.5.8) with Keep's 18px box drawn in its middle,
           // where it always sat: 7px down, 24px in. Keep's ring hugs the box.
-          className={`-outline-offset-1 absolute top-[4px] left-[21px] flex h-6 w-6 rounded-[2px] p-[3px] text-(--k-glyph) outline-(--k-focus-frame) focus-visible:outline-2 ${
+          className={`-outline-offset-1 absolute top-[4px] left-[21px] flex h-6 w-6 rounded-[5px] p-[3px] text-(--k-glyph) outline-(--k-focus-frame) focus-visible:outline-2 ${
             offlineLocked || ghost
               ? 'cursor-not-allowed opacity-15'
-              : 'opacity-54 hover:opacity-87 disabled:cursor-default disabled:hover:opacity-54'
+              : 'opacity-54 hover:opacity-87 focus:opacity-87 disabled:cursor-default disabled:hover:opacity-54'
           }`}
         >
           <Icon svg={checked ? checkedSvg : uncheckedSvg} size={18} />
@@ -252,7 +252,7 @@ export function ChecklistItem({
             size={26}
             iconSize={18}
             bare
-            className="absolute top-1 right-3 inline-flex items-center justify-center rounded-full text-(--k-glyph) opacity-0 outline-none hover:bg-(--k-hover-strong) focus-visible:bg-(--k-hover-strong) focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"
+            className="absolute top-1 right-3 inline-flex items-center justify-center rounded-full border border-transparent text-(--k-glyph) opacity-0 outline-none hover:bg-(--k-hover-strong) focus-visible:border-(--k-focus-frame) group-focus-within/row:opacity-100 group-hover/row:opacity-100"
             onClick={() => actions.onRemove(key)}
           />
         )}

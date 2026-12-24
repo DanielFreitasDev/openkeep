@@ -166,7 +166,7 @@ export function NoteImages({
           aria-label={isInk(att) ? t('drawing:editDrawing') : t('openImage')}
           // The action is the name; which picture it acts on is the description.
           aria-describedby={`${uid}-${att.id}`}
-          className="block h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-(--primary)"
+          className="block h-full w-full"
           onClick={(e) => {
             e.stopPropagation();
             if (isInk(att)) void editDrawing(att, e.currentTarget);

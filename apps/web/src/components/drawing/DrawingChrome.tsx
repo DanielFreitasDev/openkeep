@@ -204,7 +204,9 @@ export function PaletteGroup({
           sideOffset={3}
           className="z-[80]"
         >
-          <Popover.Popup className={PALETTE_POPUP}>{children}</Popover.Popup>
+          <Popover.Popup aria-label={openLabel} className={PALETTE_POPUP}>
+            {children}
+          </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>

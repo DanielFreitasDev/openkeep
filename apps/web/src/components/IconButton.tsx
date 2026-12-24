@@ -11,20 +11,28 @@ export const iconButtonClass =
 
 /**
  * Keep's top-bar actions (refresh, view, settings): a black glyph at 54%
- * opacity that firms up to 87% over a grey disc on hover. An open menu leaves
- * its button as it rests (measured on keep.google.com: the gear and the card's
- * "More" keep 54%/71% and no disc once the pointer leaves them). Replaces
- * `iconButtonClass` rather than layering on it.
+ * opacity that firms up to 87% over a grey disc on hover. The keyboard only
+ * draws a hairline round it: the disc and the darker glyph belong to the
+ * pointer. An open menu leaves its button as it rests (measured on
+ * keep.google.com: the gear and the card's "More" keep 54%/71% and no disc
+ * once the pointer leaves them). Replaces `iconButtonClass` rather than
+ * layering on it.
  */
 export const headerButtonClass =
-  'inline-flex flex-none items-center justify-center rounded-full border border-transparent text-(--k-header-icon) opacity-54 transition-none hover:bg-(--k-hover-strong) hover:opacity-87 focus-visible:bg-(--k-hover-strong) focus-visible:opacity-87 focus-visible:outline-none disabled:opacity-40';
+  'inline-flex flex-none items-center justify-center rounded-full border border-transparent text-(--k-header-icon) opacity-54 outline-none transition-none hover:bg-(--k-hover-strong) hover:opacity-87 focus-visible:border-(--k-focus-frame-faint) disabled:opacity-40';
 
 /**
  * Keep's note-card actions: 34px discs, 3px apart, an 18px black glyph at 71%
  * that firms up over the same grey disc as the header on hover.
  */
 export const cardButtonClass =
-  'inline-flex flex-none items-center justify-center rounded-full border border-transparent text-(--k-glyph) opacity-71 hover:bg-(--k-hover-strong) hover:opacity-87 focus-visible:bg-(--k-hover-strong) focus-visible:opacity-87 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-25';
+  'inline-flex flex-none items-center justify-center rounded-full border border-transparent text-(--k-glyph) opacity-71 outline-none hover:bg-(--k-hover-strong) hover:opacity-87 focus-visible:border-(--k-focus-frame) disabled:pointer-events-none disabled:opacity-25';
+
+/**
+ * How far apart the buttons of a note's toolbar stand: 50px from one to the
+ * next, 40px below 600px. (Cards in the grid keep to 40px at any width.)
+ */
+export const toolbarGapClass = 'mx-2 compact:mx-[3px]';
 
 /**
  * A Keep toolbar button while the page is offline (MATRIX OFF-03, OFF-05,

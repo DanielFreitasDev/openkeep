@@ -140,7 +140,7 @@ function ReminderMenu({
       label={t('remindLater')}
       focused
       options={options}
-      className="w-[302px] border opacity-[0.999] border-(--k-reminder-border) text-left font-sans text-(--k-reminder-title) text-[13px] leading-[normal] shadow-(--k-menu-shadow) snug:w-full"
+      className="w-[302px] border opacity-[0.999] border-(--k-reminder-border) text-left font-sans text-(--k-reminder-title) text-[13px] leading-[normal] shadow-(--k-menu-shadow) max-md:w-full"
       rowClass="my-[5px] px-[15px] py-[10px]"
       detailClass="text-(--k-reminder-time)"
     >

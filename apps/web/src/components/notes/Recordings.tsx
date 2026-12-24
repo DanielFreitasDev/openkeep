@@ -26,7 +26,7 @@ export function RecordingMark({ layout }: { layout: CardLayout }) {
       svg={playMarkSvg}
       size={18}
       label={t('type_audio')}
-      className={`mt-4 mb-1.5 text-(--k-glyph) opacity-40 ${layout === 'list' ? 'ml-4 max-md:ml-3' : 'ml-3'}`}
+      className={`mt-4 mb-1.5 text-(--k-glyph) opacity-40 ${layout === 'list' ? 'ml-4 compact:ml-3 max-md:ml-3' : 'ml-3'}`}
     />
   );
 }
@@ -80,7 +80,7 @@ export function Recordings({
 const KEY_STEP_S = 5;
 
 const buttonClass =
-  'mx-2 inline-flex flex-none items-center justify-center rounded-full border border-transparent text-(--k-glyph) opacity-54 hover:bg-(--k-hover-strong) hover:opacity-87 focus-visible:bg-(--k-hover-strong) focus-visible:opacity-87 focus-visible:outline-none max-md:mx-1';
+  'mx-2 inline-flex flex-none items-center justify-center rounded-full border border-transparent text-(--k-glyph) opacity-54 outline-none hover:bg-(--k-hover-strong) hover:opacity-87 focus-visible:border-(--k-focus-frame-faint) compact:mx-1 max-md:mx-1';
 
 function Player({
   noteId,
@@ -233,7 +233,7 @@ function Player({
             href={url}
             download={recordingFileName(recording.mime)}
             aria-describedby={stampId}
-            className="mx-2 flex items-center gap-[17px] rounded-[4px] py-2 pr-[10px] pl-[5px] font-display font-medium text-(--k-close-text) text-sm leading-5 tracking-[0.25px] hover:bg-(--k-recording-hover) focus-visible:bg-(--k-text-button-both) focus-visible:outline-none max-md:mx-1"
+            className="mx-2 flex items-center gap-[17px] rounded-[4px] py-2 pr-[10px] pl-[5px] font-display font-medium text-(--k-close-text) text-sm leading-5 tracking-[0.25px] outline-none hover:bg-(--k-recording-hover) focus:bg-(--k-text-button-focus) focus:hover:bg-(--k-text-button-both) compact:mx-1 max-md:mx-1"
           >
             <Icon svg={downloadSvg} size={24} className="-my-0.5 text-(--k-glyph)" />
             {t('downloadAudio')}

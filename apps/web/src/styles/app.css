@@ -33,6 +33,23 @@
     }
   }
 }
+/* Keep web's own narrow layout, in a window under 600px (`useKeepCompact`). */
+@custom-variant compact {
+  @media (width < 600px) {
+    :root:not([data-mobile-layer]) & {
+      @slot;
+    }
+  }
+}
+/* The same, for whoever asked that nothing be cut off there (Settings,
+   Accessibility). It wins over `compact`. */
+@custom-variant reflow {
+  @media (width < 600px) {
+    :root[data-reflow]:not([data-mobile-layer]) & {
+      @slot;
+    }
+  }
+}
 
 /* No room round a popup for what hangs from it: the mobile layer's sheets and
    a very low window. There the popup itself scrolls. */
@@ -122,6 +139,7 @@
   --k-search-type-fg: #fff;
   --k-search-tile-bg: #f5f5f5;
   --k-search-tile-fg: #202124;
+  --k-search-person-fg: #3c4043;
   --k-search-label-icon: rgba(0, 0, 0, 0.54);
   /* The Things tiles' icons: Google blue in both themes. */
   --k-search-thing-icon: #4285f4;
@@ -150,14 +168,14 @@
   --k-shortcut-label: #5f6368;
   --k-shortcut-keys: #3c4043;
   --k-shortcut-rule: #dadce0;
-  --k-shortcut-close: rgba(0, 0, 0, 0.54);
-  /* Keep's empty-state glyph: black at 10% (white at 10% in the dark). */
+  /* Keep's empty-state glyph: black at 10% (white at 10% in the dark), and a
+     label's own view at twice that. */
   --k-empty-icon: rgba(0, 0, 0, 0.1);
+  --k-empty-label-icon: rgba(0, 0, 0, 0.2);
   /* Keep's Collaborators dialog. */
   --k-collab-rule: rgba(0, 0, 0, 0.15);
   --k-collab-name: #202124;
   --k-collab-email: #5f6368;
-  --k-collab-placeholder: #3c4043;
   --k-collab-ring: rgba(0, 0, 0, 0.6);
   --k-collab-avatar-shadow: 0 1px 1px 1px rgba(60, 64, 67, 0.15);
   --k-collab-add-icon: rgba(0, 0, 0, 0.5);
@@ -175,14 +193,16 @@
   /* Keep's "Label note" picker (measured 2026-12-19). */
   --k-label-picker-bg: #fff;
   --k-label-picker-text: #202124;
-  --k-label-picker-input: #3c4043;
-  --k-label-picker-placeholder: rgba(60, 64, 67, 0.87);
   --k-label-picker-icon: rgba(0, 0, 0, 0.35);
   --k-label-picker-box: rgba(0, 0, 0, 0.4);
+  --k-label-picker-lift: 0 2px 4px rgba(60, 64, 67, 0.15);
   /* Keep's palette and tooltip (measured on keep.google.com). */
   /* Keep's modal dialogs (settings, labels): a 60% near-black wash at 75%. */
   --k-dialog-scrim: rgba(10, 10, 10, 0.45);
   --k-dialog-shadow: 0 1px 3px 0 rgba(60, 64, 67, 0.3), 0 4px 8px 3px rgba(60, 64, 67, 0.15);
+  /* What is typed in a field of the panels and dialogs, and its hint. */
+  --k-field-text: #3c4043;
+  --k-field-hint: rgba(60, 64, 67, 0.87);
   --k-label-field-rule: rgba(0, 0, 0, 0.2);
   /* Edit labels' field rule: the same 20% black, but #5f6368 in the dark theme. */
   --k-label-edit-rule: rgba(0, 0, 0, 0.2);
@@ -214,8 +234,19 @@
   --k-search-open-icon: #5f6368;
   --k-search-open-text: #444746;
   --k-search-open-placeholder: #1f1f1f;
-  /* The frame Keep draws around what has the focus, in a chip or a question. */
+  /* The frame Keep draws around what the keyboard reached. */
   --k-focus-frame: rgba(0, 0, 0, 0.6);
+  /* The same around a button that is itself drawn at 54%: Keep's frame fades
+     with it, to 2.3:1 on white. This one keeps the 3:1 of WCAG 1.4.11. */
+  --k-focus-frame-faint: rgba(0, 0, 0, 0.8);
+  /* The search buttons and the account, in the Google bar. */
+  --k-bar-focus: #0b57d0;
+  /* The bar's round buttons: the colour of its icons at 8, 12 and 16%. */
+  --k-bar-hover: rgba(68, 71, 70, 0.08);
+  --k-bar-focused: rgba(68, 71, 70, 0.12);
+  --k-bar-pressed: rgba(68, 71, 70, 0.16);
+  --k-bar-menu-ring: #202124;
+  --k-bar-menu-focused: rgba(60, 64, 67, 0.1);
   /* Keep's chips under a note (REM-02, CARD-16): the pill, its 1px outline
      (dark theme only) and its words; the task icon's stand-in (Keep draws
      Google Tasks' own art there); the disc that counts the people who did not
@@ -231,6 +262,9 @@
   --k-text-button-hover: rgba(95, 99, 104, 0.04);
   --k-text-button-focus: rgba(95, 99, 104, 0.12);
   --k-text-button-both: rgba(95, 99, 104, 0.157);
+  --k-white-button-hover: rgba(255, 255, 255, 0.039);
+  --k-white-button-focus: rgba(255, 255, 255, 0.122);
+  --k-white-button-both: rgba(255, 255, 255, 0.157);
   --k-blue-button-hover: rgba(66, 133, 244, 0.04);
   --k-blue-button-focus: rgba(66, 133, 244, 0.12);
   --k-blue-button-both: rgba(66, 133, 244, 0.157);
@@ -299,6 +333,8 @@
 
   --card-w: 240px;
   --gutter: 16px;
+  /* Keep's narrowest card and composer; only a window under 440px meets it. */
+  --note-min-w: 0px;
   --topbar-h: 64px;
   --sidebar-w: 280px;
   /* Keep's drawer collapses to an 80px rail, its discs 12px in. */
@@ -323,18 +359,23 @@
   }
 }
 
-/* Keep fixes the page at 440px of content and scrolls sideways below it
-   (measured 2026-12-19: card 344px and composer 342px at that minimum, the
-   fixed header and rail stay on the viewport). The accessibility setting
-   (<html data-reflow>) and the phone layer opt out; both reflow. */
-:root:not([data-mobile-layer]):not([data-reflow]) .keep-page {
-  min-width: 440px;
-}
-
-/* Keep web below 600px (without the phone layer): a 56px header. */
+/* Keep web below 600px (without the phone layer): a 56px header, and cards and
+   a composer that never get narrower than 344px. Everything else follows the
+   window, so under 440px it is the notes that run past its edge, and the page
+   does not scroll after them: only the focus moves it (measured 2026-12-23).
+   The accessibility setting (<html data-reflow>) lets them shrink instead. */
 @media (max-width: 599.98px) {
   :root:not([data-mobile-layer]) {
     --topbar-h: 56px;
+  }
+  :root:not([data-mobile-layer]):not([data-reflow]) {
+    --note-min-w: 344px;
+  }
+  :root:not([data-mobile-layer]):not([data-reflow]) .keep-page {
+    min-width: 360px;
+  }
+  :root:not([data-mobile-layer]):not([data-reflow]) body:has(.keep-page) {
+    overflow-x: hidden;
   }
 }
 
@@ -352,6 +393,13 @@
   --k-chip-outline: rgba(154, 160, 166, 0.54);
   --k-chip-text: #e8eaed;
   --k-focus-frame: rgba(255, 255, 255, 0.6);
+  --k-focus-frame-faint: rgba(255, 255, 255, 0.65);
+  --k-bar-focus: #a8c7fa;
+  --k-bar-hover: rgba(196, 199, 197, 0.08);
+  --k-bar-focused: rgba(196, 199, 197, 0.12);
+  --k-bar-pressed: rgba(196, 199, 197, 0.16);
+  --k-bar-menu-ring: #f1f3f4;
+  --k-bar-menu-focused: rgba(232, 234, 237, 0.1);
   --k-people-more-bg: transparent;
   --k-people-more-outline: rgba(218, 220, 224, 0.87);
   --k-people-more-text: #e8eaed;
@@ -417,6 +465,7 @@
   --k-search-type-fg: #202124;
   --k-search-tile-bg: #3c4043;
   --k-search-tile-fg: #e8eaed;
+  --k-search-person-fg: #e8eaed;
   --k-search-label-icon: rgba(255, 255, 255, 0.54);
   --k-search-swatch-border: rgba(255, 255, 255, 0.46);
   --k-search-swatch-hover: rgba(255, 255, 255, 0.87);
@@ -435,17 +484,16 @@
   --k-format-rule: rgba(232, 234, 237, 0.3);
   --k-shortcut-title: #e8eaed;
   --k-shortcut-label: #9aa0a6;
-  --k-shortcut-keys: #dadce0;
+  --k-shortcut-keys: #e8eaed;
   --k-shortcut-rule: #5f6368;
-  --k-shortcut-close: rgba(255, 255, 255, 0.54);
   --k-empty-icon: rgba(255, 255, 255, 0.1);
+  --k-empty-label-icon: rgba(255, 255, 255, 0.2);
   --k-collab-rule: rgba(255, 255, 255, 0.15);
   --k-collab-name: #e8eaed;
   --k-collab-email: #9aa0a6;
-  --k-collab-placeholder: #e8eaed;
   --k-collab-ring: #9aa0a6;
   --k-collab-avatar-shadow: 0 1px 1px 1px rgba(0, 0, 0, 0.3);
-  --k-collab-add-icon: #9aa0a6;
+  --k-collab-add-icon: rgba(255, 255, 255, 0.5);
   --k-collab-footer: rgba(0, 0, 0, 0.14);
   --k-collab-button: #dadce0;
   --k-collab-bg: #2d2e30;
@@ -457,12 +505,13 @@
   --k-caret-row-faint: rgba(154, 160, 166, 0.039);
   --k-label-picker-bg: #2d2e30;
   --k-label-picker-text: #e8eaed;
-  --k-label-picker-input: #e8eaed;
-  --k-label-picker-placeholder: rgba(232, 234, 237, 0.87);
   --k-label-picker-icon: rgba(255, 255, 255, 0.35);
   --k-label-picker-box: rgba(255, 255, 255, 0.4);
+  --k-label-picker-lift: 0 2px 4px rgba(0, 0, 0, 0.3);
   --k-dialog-scrim: rgba(10, 10, 10, 0.45);
   --k-dialog-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.6), 0 4px 8px 3px rgba(0, 0, 0, 0.3);
+  --k-field-text: #e8eaed;
+  --k-field-hint: rgba(232, 234, 237, 0.87);
   --k-label-field-rule: rgba(255, 255, 255, 0.2);
   --k-label-edit-rule: #5f6368;
   --k-field-problem: #f6aea9;
@@ -668,6 +717,8 @@
   /* Keep's two Google Sans voices (styles/fonts.css): the chrome and the note text. */
   --font-display: 'Google Sans', 'Roboto', Arial, sans-serif;
   --font-text: 'Google Sans Text', 'Google Sans', 'Roboto', Arial, sans-serif;
+  /* The open face joins "fi" into one letter form; Keep's cut has none. */
+  --font-text--font-feature-settings: 'liga' 0;
 }
 
 html,
@@ -1077,6 +1128,7 @@ body::-webkit-scrollbar-thumb:vertical:active {
 .note-editor .tiptap {
   outline: none;
   font-family: var(--font-text);
+  font-feature-settings: 'liga' 0;
   font-size: 14.6667px;
   line-height: 1.5rem;
   color: var(--on-surface);
@@ -1141,20 +1193,26 @@ body::-webkit-scrollbar-thumb:vertical:active {
     inset 0 0 0 999px rgba(138, 180, 248, 0.16);
 }
 
-/* Keep web: the focused search field lifts onto a light sheet in both themes
+/* Keep web: the search field in use lifts onto a light sheet in both themes
    (white in light, #f0f4f9 in dark) under the same raised shadow as the
-   narrow header's field, with dark text (measured 2026-12-19). */
-.search-elevated:focus-within {
+   narrow header's field, with dark text (measured 2026-12-19). `TopBar` says
+   when it is up. The light sheet takes the light theme's ring and discs with
+   it: the dark theme's pale blue would not show there. */
+.search-raised {
   background: var(--k-search-open-bg);
   box-shadow: var(--k-search-raised);
+  --k-bar-focus: #0b57d0;
+  --k-bar-hover: rgba(68, 71, 70, 0.08);
+  --k-bar-focused: rgba(68, 71, 70, 0.12);
+  --k-bar-pressed: rgba(68, 71, 70, 0.16);
 }
-.search-elevated:focus-within input {
+.search-raised input {
   color: var(--k-search-focus-text);
 }
-.search-elevated:focus-within input::placeholder {
+.search-raised input::placeholder {
   color: var(--k-search-open-placeholder);
 }
-.search-elevated:focus-within .msym {
+.search-raised .msym {
   color: var(--k-search-open-icon);
 }
 
@@ -1290,34 +1348,46 @@ body::-webkit-scrollbar-thumb:vertical:active {
   }
 }
 
-/* Search landing (Keep web): focusing the search box reveals the filter panel,
-   and its sections rise in one after another instead of snapping onto the page.
-   The tiles ride along with their section — Keep animates the blocks, not every
-   individual chip. */
+/* Search screen: its cards come in one after the other, rising from 200px
+   below, a tenth of a second apart, whenever the panel appears (Keep's own
+   timings, SRCH-01). The phone layer keeps a shorter rise. */
 @keyframes panel-section-in {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(var(--rise));
   }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+}
+.search-panel {
+  --rise: 200px;
+  --beat: 100ms;
 }
 .search-panel > * {
-  animation: panel-section-in 260ms var(--ease-decelerate) backwards;
+  animation: panel-section-in 218ms ease-out backwards;
+}
+@media (max-width: 767px) {
+  :root[data-mobile-layer] .search-panel {
+    --rise: 12px;
+    --beat: 45ms;
+  }
+  :root[data-mobile-layer] .search-panel > * {
+    animation-duration: 260ms;
+    animation-timing-function: var(--ease-decelerate);
+  }
 }
 .search-panel > *:nth-child(2) {
-  animation-delay: 45ms;
+  animation-delay: var(--beat);
 }
 .search-panel > *:nth-child(3) {
-  animation-delay: 90ms;
+  animation-delay: calc(2 * var(--beat));
 }
 .search-panel > *:nth-child(4) {
-  animation-delay: 135ms;
+  animation-delay: calc(3 * var(--beat));
 }
-.search-panel > *:nth-child(n + 5) {
-  animation-delay: 180ms;
+.search-panel > *:nth-child(5) {
+  animation-delay: calc(4 * var(--beat));
+}
+.search-panel > *:nth-child(6) {
+  animation-delay: calc(5 * var(--beat));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1444,8 +1514,10 @@ body::-webkit-scrollbar-thumb:vertical:active {
 /* Keep's palette (keep.google.com): a 2px ring in the swatch's own colour,
    darkened under the pointer or keyboard focus and purple once chosen —
    chosen wins over hover, as in Keep's stylesheet. */
+/* The ring and the disc are painted apart, so a hairline shows between them. */
 .k-swatch {
   border: 2px solid var(--swatch);
+  background-clip: padding-box;
   cursor: pointer;
 }
 .k-swatch:hover,

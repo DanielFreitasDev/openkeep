@@ -97,7 +97,8 @@ export function TooltipHost() {
       // Only keyboard focus — a click already focuses the button, and Keep
       // does not show a tooltip over what you just pressed. The reminder box's
       // buttons also show theirs when the box itself gives them the focus,
-      // which in the phone layer's sheets would only be in the way.
+      // which in the phone layer's sheets would only be in the way; so does the
+      // Collaborator button, as late as under the pointer (`rest`).
       const given = el !== null && 'tooltipOnFocus' in el.dataset && !pressing && !isPhoneLayout();
       if (!el || !(given || el.matches(':focus-visible'))) {
         hide();
@@ -108,6 +109,10 @@ export function TooltipHost() {
       held = given;
       if (!given) {
         open(el);
+        return;
+      }
+      if (el.dataset.tooltipOnFocus === 'rest') {
+        timer = setTimeout(() => open(el), OPEN_DELAY);
         return;
       }
       // What gave it the focus may be moving it too: a view on its way in, or

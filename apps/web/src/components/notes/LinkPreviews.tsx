@@ -190,7 +190,7 @@ export function OpenLinkPreviews({
               title: titleOf(preview),
               host: hostOf(preview.url),
             })}
-            className="flex min-w-0 flex-1 rounded-lg focus-visible:outline-2 focus-visible:outline-(--primary)"
+            className="flex min-w-0 flex-1 rounded-lg"
           >
             <Picture preview={preview} className="h-14 w-14 rounded-l-lg" />
             <Words preview={preview} className="max-h-14 pt-[11px]" />

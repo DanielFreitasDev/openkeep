@@ -23,7 +23,7 @@ import { textButtonClass } from '../text-button.js';
  * round it, it scrolls: in the room of its sheet, when it is in one.
  */
 export const pickerBoxClass =
-  'relative opacity-[0.999] min-w-[300px] rounded-[4px] bg-(--k-menu-bg) text-left font-sans text-(--k-reminder-title) text-[13px] leading-[normal] shadow-(--k-menu-shadow) snug:max-h-[var(--sheet-room,calc(100dvh-16px))] snug:w-full snug:overflow-y-auto';
+  'relative opacity-[0.999] min-w-[300px] rounded-[4px] bg-(--k-menu-bg) text-left font-sans text-(--k-reminder-title) text-[13px] leading-[normal] shadow-(--k-menu-shadow) snug:max-h-[var(--sheet-room,calc(100dvh-16px))] snug:overflow-y-auto max-md:w-full';
 
 /** "Save" and "Done". */
 export const pickerAnswerClass = `${textButtonClass} aria-disabled:cursor-not-allowed aria-disabled:bg-transparent! aria-disabled:text-(--k-reminder-off)`;
@@ -44,7 +44,7 @@ export function RoundButton({
       aria-label={label}
       data-tooltip={label}
       data-tooltip-on-focus=""
-      className={`flex h-[26px] w-[26px] items-center justify-center rounded-full border border-transparent text-(--k-glyph) opacity-54 outline-none hover:bg-(--k-hover-strong) hover:opacity-87 focus-visible:border-(--k-focus-frame) focus-visible:opacity-87 ${className}`}
+      className={`flex h-[26px] w-[26px] items-center justify-center rounded-full border border-transparent text-(--k-glyph) opacity-54 outline-none hover:bg-(--k-hover-strong) hover:opacity-87 focus-visible:border-(--k-focus-frame-faint) ${className}`}
       {...rest}
     >
       <Icon svg={svg} size={18} />
@@ -291,11 +291,7 @@ export function OptionList({
           }`}
         >
           {option.icon && (
-            <Icon
-              svg={option.icon}
-              size={15}
-              className="mr-[10px] flex-none text-(--k-reminder-title)"
-            />
+            <Icon svg={option.icon} size={15} className="mr-[10px] flex-none text-(--k-glyph)" />
           )}
           <span className="mr-[10px] min-w-0 flex-1">{option.label}</span>
           {option.detail && (
