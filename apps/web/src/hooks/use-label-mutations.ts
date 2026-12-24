@@ -7,14 +7,29 @@ import {
   splitLabelPath,
 } from '@openkeep/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { ApiError } from '../lib/api.js';
-import { createLabelApi, deleteLabelApi, labelsQuery, patchLabelApi } from '../lib/labels-api.js';
+import {
+  createLabelApi,
+  deleteLabelApi,
+  labelsQuery,
+  mergedLabels,
+  mergeLabelsApi,
+  patchLabelApi,
+} from '../lib/labels-api.js';
 import { type NoteLabelVars, noteMutationKeys } from '../lib/note-mutation-defaults.js';
 import { notesQuery } from '../lib/notes-api.js';
+import { applyLabelMerge } from '../lib/realtime-apply.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
 import { useBoardActions } from './use-board-actions.js';
 
+const REFUSED: Record<string, string> = {
+  label_limit_reached: 'limitReached',
+  label_exists: 'labelExists',
+};
+
 export function useLabelMutations() {
+  const { t } = useTranslation('labels');
   const queryClient = useQueryClient();
   const show = useSnackbarStore((s) => s.show);
 
@@ -22,14 +37,8 @@ export function useLabelMutations() {
     queryClient.setQueryData(labelsQuery.queryKey, updater);
 
   const onLabelError = (err: unknown) => {
-    if (
-      err instanceof ApiError &&
-      (err.code === 'label_limit_reached' ||
-        err.code === 'label_exists' ||
-        err.code === 'label_cycle')
-    ) {
-      show({ message: err.problem.detail ?? err.problem.title });
-    }
+    const why = err instanceof ApiError && REFUSED[err.code];
+    if (why) show({ message: t(why) });
     void queryClient.invalidateQueries({ queryKey: labelsQuery.queryKey });
   };
 
@@ -145,13 +154,43 @@ export function useLabelMutations() {
     },
   });
 
+  /** One label becomes another, here at once and with its sub-labels when the server answers. */
+  const merge = useMutation({
+    mutationFn: ({ from, into }: { from: string; into: string }) => mergeLabelsApi(from, into),
+    onMutate: ({ from, into }) => {
+      const labels = current();
+      if (labels.some((l) => l.parentId === from)) return;
+      applyLabelMerge(queryClient, {
+        merged: [{ from, into }],
+        labels: labels.filter((l) => l.id !== from),
+      });
+    },
+    onSuccess: (answer) => applyLabelMerge(queryClient, answer),
+    onError: (err, { from }) => {
+      mergedLabels.delete(from);
+      onLabelError(err);
+      void queryClient.invalidateQueries({ queryKey: notesQuery.queryKey });
+    },
+  });
+
   // An outbox write (note-mutation-defaults): labelling offline is kept and
   // replayed like pinning or archiving — per-user state, last writer wins.
   const setNoteLabel = useMutation<void, Error, NoteLabelVars>({
     mutationKey: noteMutationKeys.setNoteLabel,
   });
 
-  return { create, createPath, patch, rename, move, reorder, setParent, remove, setNoteLabel };
+  return {
+    create,
+    createPath,
+    patch,
+    rename,
+    merge,
+    move,
+    reorder,
+    setParent,
+    remove,
+    setNoteLabel,
+  };
 }
 
 /** The labels of one note: puts one on or takes it off, and makes the one at a typed path. */

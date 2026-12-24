@@ -173,6 +173,7 @@
   --k-label-field-rule: rgba(0, 0, 0, 0.2);
   /* Edit labels' field rule: the same 20% black, but #5f6368 in the dark theme. */
   --k-label-edit-rule: rgba(0, 0, 0, 0.2);
+  --k-label-problem: #d93025;
   --k-select-bar-icon: #1a73e8;
   --k-snackbar-bg: #323232;
   --k-snackbar-text: #fff;
@@ -431,6 +432,7 @@
   --k-dialog-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.6), 0 4px 8px 3px rgba(0, 0, 0, 0.3);
   --k-label-field-rule: rgba(255, 255, 255, 0.2);
   --k-label-edit-rule: #5f6368;
+  --k-label-problem: #f6aea9;
   --k-select-bar-icon: #8ab4f8;
   --k-snackbar-bg: #313235;
   --k-snackbar-text: #fff;

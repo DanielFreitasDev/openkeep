@@ -34,6 +34,8 @@ export const LIMITS = {
   /** A search query string (free text plus operators). */
   searchQueryMax: 500,
   labelNameMax: 255,
+  /** What Keep's own fields let one type as a label's name. */
+  labelNameTyped: 50,
   /**
    * A label *path* (`Work/Clients/ACME`). Depth is free, so this is only a
    * backstop: the cap on labels already bounds how deep a chain can go.

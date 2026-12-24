@@ -2482,7 +2482,7 @@ function EditorBody({
             onOpenChange={(o) => !o && setSheet(null)}
             label={note.labelIds.length > 0 ? t('labels:changeLabels') : t('labels:addLabel')}
           >
-            <NoteLabelPicker note={note} onAdded={tipAboutHash} />
+            <NoteLabelPicker note={note} onAdded={tipAboutHash} say={announce} />
           </BottomSheet>
 
           <BottomSheet
@@ -2747,7 +2747,7 @@ function EditorBody({
               <Popover.Portal>
                 <Popover.Positioner className="z-50" sideOffset={2}>
                   <Popover.Popup className={labelPickerPopupClass}>
-                    <NoteLabelPicker note={note} onAdded={tipAboutHash} />
+                    <NoteLabelPicker note={note} onAdded={tipAboutHash} say={announce} />
                   </Popover.Popup>
                 </Popover.Positioner>
               </Popover.Portal>

@@ -8,6 +8,7 @@ import { useBoardActions } from '../../hooks/use-board-actions.js';
 import { useLabelMutations, useNoteLabels } from '../../hooks/use-label-mutations.js';
 import { useOrderedLabels } from '../../hooks/use-ordered-labels.js';
 import { normalizeForSearch, selectBulkLabels } from '../../lib/note-selectors.js';
+import { announce } from '../../stores/announcer.js';
 import { Icon } from '../Icon.js';
 import { CreateLabelText } from './CreateLabelText.js';
 
@@ -34,6 +35,7 @@ export function LabelPicker({
   onToggle,
   onCreate,
   onAdded,
+  say = announce,
   title,
 }: {
   selectedIds: string[];
@@ -44,6 +46,8 @@ export function LabelPicker({
   onCreate: (path: string) => void;
   /** A label was put on, whether it was there or has just been made. */
   onAdded?: () => void;
+  /** Speaks from the dialog the panel is open in; the page's live region otherwise. */
+  say?: (text: string) => void;
   title?: string;
 }) {
   const { t } = useTranslation('labels');
@@ -69,6 +73,7 @@ export function LabelPicker({
     if (full) return;
     onCreate(filter);
     onAdded?.();
+    say(t('labelCreated', { name: filter.trim() }));
     setFilter('');
   };
 
@@ -81,7 +86,7 @@ export function LabelPicker({
           value={filter}
           placeholder={t('enterLabelName')}
           aria-label={t('enterLabelName')}
-          maxLength={225}
+          maxLength={LIMITS.labelNameTyped}
           // biome-ignore lint/a11y/noAutofocus: Keep focuses the filter on open
           autoFocus
           // Keep's field has no rule; OpenKeep draws one while it has the
@@ -109,7 +114,7 @@ export function LabelPicker({
               key={label.id}
               title={path}
               // Keep's 29px rows: the 18px box 10px in, the name 7px after it.
-              className="flex h-[29px] cursor-pointer items-start pt-[5px] pr-2.5 text-[13px] leading-[normal] hover:bg-(--k-menu-hover)"
+              className="flex min-h-[29px] cursor-pointer items-start pt-[5px] pr-2.5 pb-[3px] text-[13px] leading-[normal] hover:bg-(--k-menu-hover)"
               style={{ paddingLeft: 10 + depth * 16 }}
             >
               <span className="relative flex h-[18px] w-[18px] flex-none rounded-[2px] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-(--primary)">
@@ -142,7 +147,9 @@ export function LabelPicker({
                   <Icon svg={indeterminateSvg} size={18} />
                 </span>
               </span>
-              <span className="truncate pt-0.5 pl-[7px]">{label.name}</span>
+              <span className="min-w-0 max-w-[167px] pt-0.5 pl-[7px] [overflow-wrap:break-word]">
+                {label.name}
+              </span>
             </label>
           );
         })}
@@ -190,9 +197,23 @@ export function BulkLabelPicker({ notes }: { notes: FullNote[] }) {
 }
 
 /** The picker wired to a persisted note's label assignments. */
-export function NoteLabelPicker({ note, onAdded }: { note: FullNote; onAdded?: () => void }) {
+export function NoteLabelPicker({
+  note,
+  onAdded,
+  say,
+}: {
+  note: FullNote;
+  onAdded?: () => void;
+  say?: (text: string) => void;
+}) {
   const { put, create } = useNoteLabels(note.id);
   return (
-    <LabelPicker selectedIds={note.labelIds} onToggle={put} onCreate={create} onAdded={onAdded} />
+    <LabelPicker
+      selectedIds={note.labelIds}
+      onToggle={put}
+      onCreate={create}
+      onAdded={onAdded}
+      say={say}
+    />
   );
 }

@@ -1,9 +1,9 @@
 import labelSvg from '@material-symbols/svg-700/outlined/label.svg?raw';
 import type { FullNote } from '@openkeep/shared';
-import { findLabelByPath, labelSubtreeIds } from '@openkeep/shared';
+import { findLabelByPath, labelPath, labelSubtreeIds } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
-import { createFileRoute } from '@tanstack/react-router';
-import { useCallback, useMemo } from 'react';
+import { createFileRoute, useRouter } from '@tanstack/react-router';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyView } from '../../components/EmptyView.js';
 import { NotesGrid } from '../../components/grid/NotesGrid.js';
@@ -12,7 +12,8 @@ import { MobileFab } from '../../components/shell/MobileFab.js';
 import { usePublishViewOrder } from '../../hooks/use-app-keys.jsx';
 import { useKeepCompact } from '../../hooks/use-layout.js';
 import { useNoteSort } from '../../hooks/use-note-sort.js';
-import { labelsQuery } from '../../lib/labels-api.js';
+import { sayAfterViewChange, viewRenamed } from '../../hooks/use-view-change.js';
+import { labelsQuery, mergedLabels } from '../../lib/labels-api.js';
 import { selectByLabels } from '../../lib/note-selectors.js';
 import { notesQuery } from '../../lib/notes-api.js';
 import { settingsQuery } from '../../lib/queries.js';
@@ -29,12 +30,45 @@ export const Route = createFileRoute('/_shell/label/$')({
 const EMPTY_SECTIONS = { pinned: [], others: [], archived: [] };
 const NO_IDS: string[] = [];
 
+/**
+ * The view belongs to the label, not to its name: renamed, the address follows
+ * it, and merged into another, it goes there. Once the label is gone, or the
+ * address never led to one, Keep goes back to Notes and says so.
+ */
+function useFollowLabel(path: string, labelId: string | undefined, asking: boolean) {
+  const { t } = useTranslation('labels');
+  const router = useRouter();
+  const { data: labels } = useQuery(labelsQuery);
+  const seenRef = useRef<{ path: string; id: string } | null>(null);
+  useEffect(() => {
+    if (labelId) {
+      seenRef.current = { path, id: labelId };
+      return;
+    }
+    let id = seenRef.current?.path === path ? seenRef.current.id : undefined;
+    while (id && mergedLabels.has(id)) id = mergedLabels.get(id);
+    const now = labels?.find((l) => l.id === id);
+    if (labels && now) {
+      const there = { to: '/label/$', params: { _splat: labelPath(labels, now.id) } } as const;
+      viewRenamed(router.state.location.pathname, router.buildLocation(there).pathname);
+      void router.navigate({ ...there, replace: true });
+      return;
+    }
+    // The device's own copy can predate a label made elsewhere.
+    if (!labels || asking) return;
+    sayAfterViewChange(t('labelGone', { name: path }));
+    void router.navigate({ to: '/', replace: true });
+  }, [path, labelId, labels, asking, router, t]);
+}
+
 function LabelView() {
   const { t } = useTranslation('labels');
   const { _splat } = Route.useParams();
-  const { data: labels } = useQuery(labelsQuery);
+  const path = _splat ?? '';
+  const { data: labels, fetchStatus } = useQuery(labelsQuery);
   const { data: settings } = useQuery(settingsQuery);
-  const label = labels && findLabelByPath(labels, _splat ?? '');
+  const label = labels && findLabelByPath(labels, path);
+  useFollowLabel(path, label?.id, fetchStatus === 'fetching');
 
   /**
    * A folder answers for its contents: the view filters by the label AND
@@ -53,7 +87,7 @@ function LabelView() {
       labelIds.length > 0 ? selectByLabels(notes, labelIds, noteSort) : EMPTY_SECTIONS,
     [labelIds, noteSort],
   );
-  const { data: sections } = useQuery({ ...notesQuery, select });
+  const { data: sections, isPending } = useQuery({ ...notesQuery, select });
 
   const pinned = sections?.pinned ?? [];
   const others = sections?.others ?? [];
@@ -80,7 +114,7 @@ function LabelView() {
       </div>
       <MobileFab labelId={label?.id} />
       {groups.length === 0 ? (
-        <EmptyView svg={labelSvg} text={t('emptyLabelView')} afterComposer />
+        <EmptyView svg={labelSvg} text={t('emptyLabelView')} loading={isPending} afterComposer />
       ) : (
         <div
           className={`mx-auto flex max-w-full flex-col ${

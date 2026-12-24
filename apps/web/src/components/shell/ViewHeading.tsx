@@ -1,6 +1,7 @@
 import { useRouterState } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isSameView } from '../../hooks/use-view-change.js';
 import { announce } from '../../stores/announcer.js';
 import { viewHeading } from './view-heading.js';
 
@@ -22,7 +23,7 @@ export function ViewHeading() {
   useEffect(() => {
     const previous = shown.current;
     shown.current = pathname;
-    if (previous === null || previous === pathname || !isView || name === null) return;
+    if (previous === null || isSameView(previous, pathname) || !isView || name === null) return;
     announce(
       isLabel ? t('switchedToLabelView', { label: name }) : t('switchedToView', { view: name }),
     );

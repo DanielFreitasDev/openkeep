@@ -11,9 +11,17 @@ import dragSvg from '@material-symbols/svg-700/outlined/drag_indicator.svg?raw';
 import editSvg from '@material-symbols/svg-700/outlined/edit.svg?raw';
 import subdirectorySvg from '@material-symbols/svg-700/outlined/subdirectory_arrow_right.svg?raw';
 import type { FlatLabel, Label } from '@openkeep/shared';
-import { flattenLabelTree, sortLabels } from '@openkeep/shared';
+import {
+  flattenLabelTree,
+  LABEL_PATH_SEPARATOR,
+  LIMITS,
+  labelPath,
+  sortLabels,
+  splitLabelPath,
+} from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import addKeepSvg from '../../assets/icons/add.svg?raw';
 import checkKeepSvg from '../../assets/icons/check-18.svg?raw';
@@ -25,20 +33,45 @@ import { useExtras } from '../../hooks/use-extras.js';
 import { useKeyScope } from '../../hooks/use-key-scope.js';
 import { useLabelMutations } from '../../hooks/use-label-mutations.js';
 import { labelsQuery } from '../../lib/labels-api.js';
+import { announce } from '../../stores/announcer.js';
+import { useSnackbarStore } from '../../stores/snackbar.js';
 import { useUiStore } from '../../stores/ui.js';
 import { Icon } from '../Icon.js';
 import { IconButton } from '../IconButton.js';
+import { LiveAnnouncer } from '../LiveAnnouncer.js';
 import { ConfirmDialog } from '../notes/ConfirmDialog.js';
 import { LabelDot, LabelStyleMenu } from './LabelStyleMenu.js';
 
 const EMPTY_DIALOG_BINDINGS: Record<string, (e: KeyboardEvent) => void> = {};
+
+/** A field's text while it is typed, for a dialog that closes over it. */
+interface NameDraft {
+  label: Label;
+  name: string;
+}
+
+interface RowProps {
+  onDraft: (draft: NameDraft | null) => void;
+  /** Gives a label its new name; false when it keeps the old one, for now or for good. */
+  onRename: (label: Label, name: string) => boolean;
+  onDeleted: (label: Label) => void;
+}
+
+const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+/** Keep says it with every key from the fiftieth character on. */
+const sayTooLong = (value: string, say: string) => {
+  if (value.length >= LIMITS.labelNameTyped) announce(say);
+};
 
 /**
  * Keep's "Edit labels" dialog, measured on keep.google.com: 300px, square,
  * a Google Sans 16 title, then 26px rows on a 45px pitch (button, 188px
  * field, button) and "Done" over a rule. Keep lists labels alphabetically;
  * with OpenKeep extras on, the list becomes OpenKeep's tree, with colours,
- * emoji, nesting and a manual order.
+ * emoji, nesting and a manual order. What it answers to a name that is taken,
+ * too long or one too many is Keep's as well (its script, 2026-12-22; MATRIX
+ * LAB-01, LAB-02).
  */
 export function EditLabelsDialog() {
   const { t } = useTranslation('labels');
@@ -49,24 +82,93 @@ export function EditLabelsDialog() {
   const extras = useExtras();
   const [newName, setNewName] = useState('');
   const [creating, setCreating] = useState(true);
+  /** The name just asked for is taken. */
+  const [exists, setExists] = useState(false);
+  const [merging, setMerging] = useState<{ from: Label; into: Label } | null>(null);
   const createRef = useRef<HTMLInputElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
+  const draftRef = useRef<NameDraft | null>(null);
 
-  useKeyScope('dialog', EMPTY_DIALOG_BINDINGS, activeDialog === 'edit-labels');
-  if (activeDialog !== 'edit-labels') return null;
+  const open = activeDialog === 'edit-labels';
+  useKeyScope('dialog', EMPTY_DIALOG_BINDINGS, open);
+  useEffect(() => {
+    if (open) return;
+    setNewName('');
+    setCreating(true);
+    setExists(false);
+    setMerging(null);
+  }, [open]);
+  if (!open) return null;
+
+  const all = labels ?? [];
+  const full = all.length >= LIMITS.labelsPerUserMax;
 
   const createIfValid = () => {
     const name = newName.trim();
     if (name === '') return;
-    m.create.mutate({ name });
+    const path = splitLabelPath(name).join(LABEL_PATH_SEPARATOR);
+    // Keep's labels are one flat list; in the tree, only the whole path is taken.
+    const taken = all.some((l) => sameName(extras ? labelPath(all, l.id) : l.name, path));
+    setExists(taken);
+    if (taken) {
+      announce(t('labelExists'));
+      createRef.current?.focus();
+      return;
+    }
+    void m.createPath(name).then((label) => {
+      if (!label) return;
+      announce(t('labelMade', { name }));
+      if (all.length + 1 >= LIMITS.labelsPerUserMax) announce(t('limitReached'));
+    });
     setNewName('');
   };
 
+  const rename = (label: Label, name: string): boolean => {
+    const next = name.trim();
+    if (next === '' || next === label.name) return true;
+    if (next.includes(LABEL_PATH_SEPARATOR)) {
+      useSnackbarStore.getState().show({ message: t('nameHasSlash') });
+      announce(t('nameHasSlash'));
+      return false;
+    }
+    const into = all.find(
+      (l) => l.id !== label.id && l.parentId === label.parentId && sameName(l.name, next),
+    );
+    if (into) {
+      setMerging({ from: label, into });
+      return false;
+    }
+    m.rename.mutate({ id: label.id, name: next });
+    announce(t('labelRenamed', { name: next }));
+    return true;
+  };
+
+  /** Whatever is still typed in a field counts, unless it asks something first. */
+  const close = () => {
+    const draft = draftRef.current;
+    draftRef.current = null;
+    if (draft && !rename(draft.label, draft.name)) return;
+    setActiveDialog(null);
+  };
+
+  const rows: RowProps = {
+    onDraft: (draft) => {
+      draftRef.current = draft;
+    },
+    onRename: rename,
+    onDeleted: (label) => {
+      announce(t('labelDeleted', { name: label.name }));
+      popupRef.current?.focus();
+    },
+  };
+
   return (
-    <Dialog.Root open onOpenChange={(o) => !o && setActiveDialog(null)}>
+    <Dialog.Root open onOpenChange={(o) => !o && !merging && close()}>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-(--k-dialog-scrim)" />
         <Dialog.Popup
-          initialFocus={createRef}
+          ref={popupRef}
+          initialFocus={full ? popupRef : createRef}
           className={`-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 flex max-h-[70vh] flex-col rounded-[1px] bg-(--k-dialog-bg) shadow-(--k-dialog-shadow) outline-none ${
             extras ? 'w-[min(92vw,360px)]' : 'w-[min(92vw,300px)]'
           }`}
@@ -76,7 +178,7 @@ export function EditLabelsDialog() {
               {t('editLabelsTitle')}
             </Dialog.Title>
 
-            <div className={labelRowClass} style={{ marginTop: 10 }}>
+            <div className={full ? 'hidden' : labelRowClass} style={{ marginTop: 10 }}>
               <button
                 type="button"
                 aria-label={creating ? t('common:cancel') : t('createLabel')}
@@ -87,6 +189,7 @@ export function EditLabelsDialog() {
                   if (creating) {
                     setNewName('');
                     setCreating(false);
+                    setExists(false);
                     createRef.current?.blur();
                   } else {
                     createRef.current?.focus();
@@ -99,7 +202,7 @@ export function EditLabelsDialog() {
                 ref={createRef}
                 type="text"
                 value={newName}
-                maxLength={225}
+                maxLength={LIMITS.labelNameTyped}
                 placeholder={t('createLabel')}
                 aria-label={t('createLabel')}
                 className={`${labelInputClass} ${creating ? 'border-(--k-label-edit-rule)' : 'border-transparent'}`}
@@ -107,9 +210,18 @@ export function EditLabelsDialog() {
                 onBlur={() => {
                   if (newName.trim() === '') setCreating(false);
                 }}
-                onChange={(e) => setNewName(e.target.value)}
+                onChange={(e) => {
+                  setNewName(e.target.value);
+                  sayTooLong(e.target.value, t('nameTooLong'));
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') createIfValid();
+                  // The first Escape empties the field, the next one closes the dialog.
+                  if (e.key === 'Escape' && newName !== '') {
+                    e.stopPropagation();
+                    setNewName('');
+                    setExists(false);
+                  }
                 }}
               />
               {creating && (
@@ -126,14 +238,41 @@ export function EditLabelsDialog() {
               )}
             </div>
 
-            {extras ? <LabelList labels={labels ?? []} /> : <KeepLabelList labels={labels ?? []} />}
+            {full && <p className={labelProblemClass}>{t('limitReached')}</p>}
+            {exists && !full && <p className={labelProblemClass}>{t('labelExists')}</p>}
+
+            {extras ? (
+              <LabelList labels={all} {...rows} />
+            ) : (
+              <KeepLabelList labels={all} {...rows} />
+            )}
           </div>
 
           <div className="flex justify-end border-(--k-palette-divider) border-t px-[10px] pt-[15px] pb-[19px]">
-            <Dialog.Close className="rounded-[4px] px-6 py-2 font-display font-medium text-(--k-close-text) text-sm leading-5 tracking-[0.25px] outline-none hover:bg-(--k-close-hover) focus-visible:bg-(--k-close-hover)">
+            <button
+              type="button"
+              className="rounded-[4px] px-6 py-2 font-display font-medium text-(--k-close-text) text-sm leading-5 tracking-[0.25px] outline-none hover:bg-(--k-close-hover) focus-visible:bg-(--k-close-hover)"
+              onClick={() => {
+                createIfValid();
+                close();
+              }}
+            >
               {t('common:done')}
-            </Dialog.Close>
+            </button>
           </div>
+          <LiveAnnouncer inDialog />
+          {merging && (
+            <ConfirmDialog
+              open
+              onOpenChange={(o) => !o && setMerging(null)}
+              text={t('mergeQuestion', { from: merging.from.name, into: merging.into.name })}
+              confirmLabel={t('merge')}
+              onConfirm={() => {
+                m.merge.mutate({ from: merging.from.id, into: merging.into.id });
+                announce(t('labelMerged', { from: merging.from.name, into: merging.into.name }));
+              }}
+            />
+          )}
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
@@ -147,8 +286,11 @@ const labelIconButtonClass =
 const labelInputClass =
   'h-[26px] w-[188px] min-w-0 flex-1 border-b bg-transparent font-medium font-sans text-(--k-menu-text) text-sm outline-none placeholder:text-(--k-menu-text)';
 
+const labelProblemClass =
+  'p-[10px] font-sans text-(--k-label-problem) text-[11px] italic leading-[normal]';
+
 /** Keep's list: every label by name, A to Z, each a delete button, a field and a pencil. */
-function KeepLabelList({ labels }: { labels: Label[] }) {
+function KeepLabelList({ labels, ...rows }: { labels: Label[] } & RowProps) {
   const sorted = useMemo(
     () =>
       [...labels].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })),
@@ -157,28 +299,28 @@ function KeepLabelList({ labels }: { labels: Label[] }) {
   return (
     <>
       {sorted.map((label) => (
-        <KeepLabelRow key={label.id} label={label} />
+        <KeepLabelRow key={label.id} label={label} {...rows} />
       ))}
     </>
   );
 }
 
-function KeepLabelRow({ label }: { label: Label }) {
+function KeepLabelRow({ label, onDraft, onRename, onDeleted }: { label: Label } & RowProps) {
   const { t } = useTranslation('labels');
   const m = useLabelMutations();
   const [name, setName] = useState(label.name);
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (!editing) setName(label.name);
-  }, [label.name, editing]);
+  const follow = useEffectEvent((next: string) => {
+    if (!editing) setName(next);
+  });
+  useEffect(() => follow(label.name), [label.name]);
 
   const commit = () => {
     setEditing(false);
-    const next = name.trim();
-    if (next && next !== label.name) m.rename.mutate({ id: label.id, name: next });
-    else setName(label.name);
+    onDraft(null);
+    if (!onRename(label, name) || name.trim() === '') setName(label.name);
   };
 
   return (
@@ -202,19 +344,27 @@ function KeepLabelRow({ label }: { label: Label }) {
         ref={inputRef}
         type="text"
         value={name}
-        maxLength={225}
+        maxLength={LIMITS.labelNameTyped}
         placeholder={t('enterLabelName')}
         aria-label={t('enterLabelName')}
         className={`${labelInputClass} ${editing ? 'border-(--k-label-edit-rule)' : 'border-transparent'}`}
         onFocus={() => setEditing(true)}
-        onBlur={commit}
-        onChange={(e) => setName(e.target.value)}
+        onBlur={() => editing && commit()}
+        onChange={(e) => {
+          setName(e.target.value);
+          onDraft({ label, name: e.target.value });
+          sayTooLong(e.target.value, t('nameTooLong'));
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.currentTarget.blur();
           if (e.key === 'Escape') {
             e.stopPropagation();
-            setName(label.name);
-            setEditing(false);
+            // Back to the name it has, so that leaving the field changes nothing.
+            onDraft(null);
+            flushSync(() => {
+              setName(label.name);
+              setEditing(false);
+            });
             e.currentTarget.blur();
           }
         }}
@@ -234,7 +384,10 @@ function KeepLabelRow({ label }: { label: Label }) {
         onOpenChange={setConfirming}
         text={t('deleteLabelConfirm')}
         confirmLabel={t('common:delete')}
-        onConfirm={() => m.remove.mutate(label.id)}
+        onConfirm={() => {
+          m.remove.mutate(label.id);
+          onDeleted(label);
+        }}
       />
     </div>
   );
@@ -257,7 +410,7 @@ interface DropTarget {
  * Only the dragged label is written (one PATCH carrying its parent and one
  * fractional position, DECISIONS #12).
  */
-function LabelList({ labels }: { labels: Label[] }) {
+function LabelList({ labels, ...rowProps }: { labels: Label[] } & RowProps) {
   const m = useLabelMutations();
   const rows = useMemo(() => flattenLabelTree(labels), [labels]);
   const labelsRef = useRef(labels);
@@ -322,6 +475,7 @@ function LabelList({ labels }: { labels: Label[] }) {
           rows={rows}
           dragging={draggingId === row.label.id}
           zone={target?.labelId === row.label.id ? target.zone : null}
+          {...rowProps}
         />
       ))}
     </div>
@@ -333,18 +487,22 @@ function LabelRow({
   rows,
   dragging,
   zone,
+  onDraft,
+  onRename,
+  onDeleted,
 }: {
   row: FlatLabel<Label>;
   rows: FlatLabel<Label>[];
   dragging: boolean;
   zone: DropZone | null;
-}) {
+} & RowProps) {
   const { label, depth, path } = row;
   const { t } = useTranslation('labels');
   const m = useLabelMutations();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(label.name);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const siblings = rows.filter((r) => r.label.parentId === label.parentId);
   const siblingAt = siblings.findIndex((r) => r.label.id === label.id);
@@ -366,13 +524,9 @@ function LabelRow({
   );
 
   const commit = () => {
-    const trimmed = name.trim();
-    if (trimmed !== '' && trimmed !== label.name) {
-      m.rename.mutate({ id: label.id, name: trimmed });
-    } else {
-      setName(label.name);
-    }
     setEditing(false);
+    onDraft(null);
+    if (!onRename(label, name) || name.trim() === '') setName(label.name);
   };
 
   /**
@@ -439,22 +593,32 @@ function LabelRow({
       </LabelStyleMenu>
 
       <input
+        ref={inputRef}
         type="text"
         value={name}
-        maxLength={225}
+        maxLength={LIMITS.labelNameTyped}
         aria-label={t('enterLabelName')}
         readOnly={!editing}
         className={`w-full bg-transparent py-1.5 text-on-surface text-sm outline-none ${
           editing ? 'border-(--outline) border-b' : 'border-transparent border-b'
         }`}
-        onChange={(e) => setName(e.target.value)}
+        onChange={(e) => {
+          setName(e.target.value);
+          onDraft({ label, name: e.target.value });
+          sayTooLong(e.target.value, t('nameTooLong'));
+        }}
         onFocus={() => setEditing(true)}
-        onBlur={commit}
+        onBlur={() => editing && commit()}
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.currentTarget.blur();
           if (e.key === 'Escape') {
-            setName(label.name);
-            setEditing(false);
+            e.stopPropagation();
+            onDraft(null);
+            flushSync(() => {
+              setName(label.name);
+              setEditing(false);
+            });
+            e.currentTarget.blur();
           }
         }}
       />
@@ -478,10 +642,12 @@ function LabelRow({
         className={
           editing ? '' : 'opacity-0 focus-visible:opacity-100 group-hover/label:opacity-100'
         }
-        onClick={(e) => {
-          e.preventDefault();
-          if (editing) commit();
-          else setEditing(true);
+        // The field keeps the focus, or leaving it would have saved already and
+        // the click would open it again.
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => {
+          if (editing) inputRef.current?.blur();
+          else inputRef.current?.focus();
         }}
       />
       <IconButton
@@ -493,14 +659,21 @@ function LabelRow({
         // A leaf goes on the click, like it always did. A folder takes its
         // sub-labels with it (the server cascades), and that is not something
         // to discover after the fact.
-        onClick={() => (row.hasChildren ? setConfirmingDelete(true) : m.remove.mutate(label.id))}
+        onClick={() => {
+          if (row.hasChildren) return setConfirmingDelete(true);
+          m.remove.mutate(label.id);
+          onDeleted(label);
+        }}
       />
       <ConfirmDialog
         open={confirmingDelete}
         onOpenChange={setConfirmingDelete}
         text={t('deleteLabelTreeConfirm', { name: label.name })}
         confirmLabel={t('common:delete')}
-        onConfirm={() => m.remove.mutate(label.id)}
+        onConfirm={() => {
+          m.remove.mutate(label.id);
+          onDeleted(label);
+        }}
       />
     </div>
   );
