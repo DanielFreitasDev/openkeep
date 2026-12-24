@@ -99,12 +99,34 @@ class EditorTest {
         }
 
     @Test
+    fun onlyASignWithRoomAfterItMakesAList() =
+        field("") { _, keyboard ->
+            bullets = true
+            keyboard.type("  Milk\n-Tea\n")
+            assertEquals("  Milk\n-Tea\n", text.toString())
+            keyboard.type("- - Rice\n")
+            assertEquals("  Milk\n-Tea\n- - Rice\n- ", text.toString())
+        }
+
+    @Test
+    fun anEmptyPointEndsTheListUntilThatIsTakenBack() =
+        field("<p>- Milk</p><p>- </p><p>- Tea</p>") { heard, keyboard ->
+            bullets = true
+            setSelection(9)
+            keyboard.type("\n")
+            assertEquals("- Milk\n\n- Tea", text.toString())
+            assertEquals(7, selectionStart)
+            keyboard.deleteSurroundingText(1, 0)
+            assertEquals(1, heard.undone)
+        }
+
+    @Test
     fun theLinesAfterANewOneAreNumberedAgain() =
-        field("<p>1. a</p><p>2. b</p><p>3. c</p>") { _, keyboard ->
+        field("<p>1. a</p><p>  2. b</p><p>7) c</p><p>d</p><p>3. e</p>") { _, keyboard ->
             bullets = true
             setSelection(4)
             keyboard.type("\n")
-            assertEquals("1. a\n2. \n3. b\n4. c", text.toString())
+            assertEquals("1. a\n2. \n  3. b\n4) c\nd\n3. e", text.toString())
         }
 
     @Test

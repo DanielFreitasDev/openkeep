@@ -38,9 +38,10 @@ internal enum class Edit {
     Step,
 }
 
-private val bullet = Regex("""^(\s*[-+*•＊][ \t\u000B\f]*|[ \t\u000B\f]+)[^-+*•＊\s]""")
+// What the lines of a list begin with: room, a sign or a number, more room and the first letter.
+private val bullet = Regex("""^(\s*)([-+*•＊])([ \t\u200F]+)(\S?)""")
+private val number = Regex("""^(\s*)([1-9][0-9]{0,3})([).][ \t\u200F]+)(\S?)""")
 private val star = Regex("""^\s*\* $""")
-private val number = Regex("""^(\s*)([1-9][0-9]{0,2})([).]\s)""")
 
 /** Where the names of the commands come from by which Google's keyboard tells of dictation. */
 private const val DICTATION = "com.google.android.apps.inputmethod"
@@ -342,7 +343,10 @@ internal class EditorField(context: Context, attrs: AttributeSet? = null) :
         }
     }
 
-    /** Continues a list after a new line, and draws the bullet of one that begins with a star. */
+    /**
+     * Continues a list after a new line, or ends it where its latest line is empty, and draws the
+     * bullet of one that begins with a star.
+     */
     private fun goOn(text: Editable, at: Int) {
         val start = text.lineStart(at - 1)
         val place = caret
@@ -351,18 +355,16 @@ internal class EditorField(context: Context, attrs: AttributeSet? = null) :
             change { text.replace(at - 2, at - 1, "•") }
         } else if (text[at - 1] == '\n') {
             val line = text.substring(start, at - 1)
-            val sign = bullet.find(line)?.groupValues?.get(1)
-            val count = number.find(line)?.groupValues
-            when {
-                sign != null -> change { text.insert(at, sign) }
-                count != null -> {
-                    val (_, indent, value, end) = count
-                    change {
-                        text.insert(at, "$indent${value.toInt() + 1}$end")
-                        count(text, text.lineEnd(at) + 1, indent, value.toInt() + 2)
-                    }
+            val numbered = number.find(line)
+            val found = numbered ?: bullet.find(line) ?: return
+            val (_, indent, sign, room, first) = found.groupValues
+            change {
+                if (first.isEmpty()) text.delete(start, at)
+                else if (numbered == null) text.insert(at, "$indent$sign$room")
+                else {
+                    text.insert(at, "$indent${sign.toInt() + 1}$room")
+                    count(text, text.lineEnd(at) + 1, sign.toInt() + 2)
                 }
-                else -> return
             }
         } else return
         publish(Edit.Step, place)
@@ -370,14 +372,14 @@ internal class EditorField(context: Context, attrs: AttributeSet? = null) :
     }
 
     /** Numbers the lines from [start] on that go on with a list. */
-    private fun count(text: Editable, start: Int, indent: String, first: Int) {
+    private fun count(text: Editable, start: Int, first: Int) {
         var line = start
         var next = first
         while (line < text.length) {
             val found = number.find(text.substring(line, text.lineEnd(line))) ?: return
-            if (found.groupValues[1] != indent) return
+            val (_, indent, old) = found.groupValues
             val from = line + indent.length
-            text.replace(from, from + found.groupValues[2].length, "${next++}")
+            text.replace(from, from + old.length, "${next++}")
             line = text.lineEnd(line) + 1
         }
     }
