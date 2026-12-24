@@ -1,6 +1,9 @@
 import { AlertDialog } from '@base-ui/react/alert-dialog';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import closeSvg from '../../assets/icons/close.svg?raw';
+import { Icon } from '../Icon.js';
+import { dialogBlueButtonClass, dialogButtonClass } from '../text-button.js';
 
 /**
  * The box of Keep's questions, measured on keep.google.com (2026-12-19 and
@@ -19,13 +22,6 @@ export const alertTextClass =
 
 /** The answers' row, 40px that eat 16px of the bottom padding; the last answer is the blue one. */
 export const alertAnswersClass = '-mb-4 flex h-10 items-start justify-end';
-// Keep frames the answer with the focus however it got there, a click included.
-const answerClass =
-  'rounded-[4px] px-6 py-2 font-display font-medium text-sm leading-5 tracking-[0.25px] outline-offset-2 outline-(--k-focus-frame) focus:outline-2';
-/** Keep's plain text button, "Cancel" here and the footer's in the Collaborators dialog. */
-export const textButtonClass = `${answerClass} text-(--k-close-text) hover:bg-(--k-alert-button-hover) focus:bg-(--k-alert-button-focus)`;
-export const alertCancelClass = `${textButtonClass} mr-4`;
-export const alertConfirmClass = `${answerClass} text-primary hover:bg-(--k-alert-primary-hover) focus:bg-(--k-alert-primary-focus)`;
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -36,15 +32,15 @@ interface ConfirmDialogProps {
   confirmLabel: string;
   /** "Cancel" unless the question has another way to say no; null when it only informs. */
   cancelLabel?: string | null;
+  /** An × to call it off with, where both answers do something. */
+  closable?: boolean;
+  /** Starts with the focus on the blue answer instead of on the question itself. */
+  focusAnswer?: boolean;
   onConfirm: () => void;
   onCancel?: () => void;
 }
 
-/**
- * One of Keep's yes-or-no questions. A titled one starts with the focus on its
- * answer, the others on the question itself; only its answers and Escape close
- * it.
- */
+/** One of Keep's yes-or-no questions. Escape and a click beside it call it off. */
 export function ConfirmDialog({
   open,
   onOpenChange,
@@ -52,6 +48,8 @@ export function ConfirmDialog({
   text,
   confirmLabel,
   cancelLabel,
+  closable = false,
+  focusAnswer = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -66,12 +64,16 @@ export function ConfirmDialog({
           forceRender
           data-composer-popover=""
           className="fixed inset-0 z-50 bg-(--k-dialog-scrim)"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenChange(false);
+          }}
         />
         <AlertDialog.Popup
           ref={popupRef}
           // Asked from the composer, it is part of it: a click here is no click away.
           data-composer-popover=""
-          initialFocus={title ? confirmRef : popupRef}
+          initialFocus={focusAnswer ? confirmRef : popupRef}
           className={alertPopupClass}
           // A question asked from a card is a child of the card: its clicks are its own.
           onClick={(e) => e.stopPropagation()}
@@ -89,14 +91,14 @@ export function ConfirmDialog({
           )}
           <div className={alertAnswersClass}>
             {cancelLabel !== null && (
-              <AlertDialog.Close className={alertCancelClass} onClick={onCancel}>
+              <AlertDialog.Close className={`${dialogButtonClass} mr-4`} onClick={onCancel}>
                 {cancelLabel ?? t('cancel')}
               </AlertDialog.Close>
             )}
             <button
               ref={confirmRef}
               type="button"
-              className={alertConfirmClass}
+              className={dialogBlueButtonClass}
               onClick={() => {
                 onConfirm();
                 onOpenChange(false);
@@ -105,6 +107,15 @@ export function ConfirmDialog({
               {confirmLabel}
             </button>
           </div>
+          {closable && (
+            <AlertDialog.Close
+              aria-label={t('cancel')}
+              data-tooltip={t('cancel')}
+              className="absolute top-2 right-2 flex h-[26px] w-[26px] items-center justify-center rounded-full text-(--k-glyph) opacity-54 outline-none hover:bg-(--k-hover-strong) hover:opacity-87 focus-visible:bg-(--k-hover-strong) focus-visible:opacity-87"
+            >
+              <Icon svg={closeSvg} size={18} />
+            </AlertDialog.Close>
+          )}
         </AlertDialog.Popup>
       </AlertDialog.Portal>
     </AlertDialog.Root>

@@ -29,7 +29,8 @@ import { announce } from '../../stores/announcer.js';
 import { Icon } from '../Icon.js';
 import { LiveAnnouncer } from '../LiveAnnouncer.js';
 import { Select } from '../Select.js';
-import { ConfirmDialog, textButtonClass } from './ConfirmDialog.js';
+import { dialogButtonClass } from '../text-button.js';
+import { ConfirmDialog } from './ConfirmDialog.js';
 import { PublicLinkSection } from './PublicLinkSection.js';
 
 interface ShareDialogProps {
@@ -402,11 +403,13 @@ function KeepShareDialog({
             className={`flex min-h-14 items-center justify-end bg-(--k-collab-footer) px-[15px] py-[10px] ${moreBelowShadow(moreBelow)}`}
           >
             <CannotShare why={cannotShare} />
-            <Dialog.Close className={`${textButtonClass} mr-4`}>{t('common:cancel')}</Dialog.Close>
+            <Dialog.Close className={`${dialogButtonClass} mr-4`}>
+              {t('common:cancel')}
+            </Dialog.Close>
             <button
               type="button"
               aria-disabled={cannotShare !== null || undefined}
-              className={`${textButtonClass} aria-disabled:cursor-not-allowed aria-disabled:bg-transparent! aria-disabled:opacity-60`}
+              className={`${dialogButtonClass} aria-disabled:cursor-not-allowed aria-disabled:bg-transparent! aria-disabled:opacity-60`}
               onClick={save}
             >
               {t('common:save')}

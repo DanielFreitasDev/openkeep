@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { useSessionLost } from '../../stores/session-lost.js';
 import {
   alertAnswersClass,
-  alertConfirmClass,
   alertPopupClass,
   alertTextClass,
   alertTitleClass,
 } from '../notes/ConfirmDialog.js';
+import { dialogBlueButtonClass } from '../text-button.js';
 
 /** Keep's word that the session is over, with nothing to do but start again (MATRIX SESS-01). */
 export function SignedOutDialog() {
@@ -25,7 +25,7 @@ export function SignedOutDialog() {
           <div className={alertAnswersClass}>
             <button
               type="button"
-              className={alertConfirmClass}
+              className={dialogBlueButtonClass}
               onClick={() => window.location.reload()}
             >
               {t('reload')}
