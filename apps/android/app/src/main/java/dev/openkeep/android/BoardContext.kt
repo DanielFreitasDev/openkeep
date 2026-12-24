@@ -108,7 +108,8 @@ internal object BoardFactory : LayoutInflater.Factory2 {
     ): View? =
         when (name) {
             "TextView" ->
-                if (context.isInSans) SansText(context, attrs) else MaterialTextView(context, attrs)
+                if (context.isInSans && !attrs.areOfTheSystem(context)) SansText(context, attrs)
+                else MaterialTextView(context, attrs)
             "Button",
             MaterialButton::class.java.name -> MaterialButton(context, attrs).inSans()
             "CheckedTextView" -> AppCompatCheckedTextView(context, attrs)
@@ -166,6 +167,16 @@ private class SansBox(context: Context, attrs: AttributeSet) : TextInputLayout(c
 
 private val Context.isInSans
     get() = TypedValue().let { theme.resolveAttribute(R.attr.boardSans, it, true) && it.data != 0 }
+
+/**
+ * Whether these belong to a layout of the system's own, such as a tip or the bar over a selected
+ * text. Those keep the system's font, as in the reference. Before Android 10 there is no telling.
+ */
+private fun AttributeSet.areOfTheSystem(context: Context): Boolean {
+    if (Build.VERSION.SDK_INT < 29) return false
+    val layout = Resources.getAttributeSetSourceResId(this)
+    return layout != 0 && context.resources.getResourcePackageName(layout) == "android"
+}
 
 private fun <T : TextView> T.inSans() = apply { typeface = sans(typeface) }
 
