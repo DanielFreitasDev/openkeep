@@ -19,6 +19,7 @@ import type { Storage } from '../../lib/storage.js';
 import type { Realtime } from '../../realtime/registry.js';
 import { memberIds } from '../../realtime/registry.js';
 import { sendAttachment } from '../attachments/send.js';
+import type { GoogleTasksMirror } from '../google/tasks.js';
 import type { EnqueueShareEmail } from './email.js';
 import * as svc from './service.js';
 
@@ -34,6 +35,7 @@ export function registerSharingRoutes(
   realtime: Realtime,
   config: Config,
   storage: Storage,
+  googleTasks: GoogleTasksMirror,
   enqueueShareEmail: EnqueueShareEmail = async () => {},
 ): void {
   const auth = { preHandler: [app.requireAuth] };
@@ -219,6 +221,7 @@ export function registerSharingRoutes(
         req.params.id,
         req.params.userId,
       );
+      await googleTasks.reminder(req.params.userId, req.params.id);
       realtime.publishToUsers(
         remaining,
         {

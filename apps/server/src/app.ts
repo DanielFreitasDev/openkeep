@@ -30,7 +30,7 @@ import { registerCalendarRoutes } from './modules/calendar/routes.js';
 import { registerErrorReportRoutes } from './modules/error-reports/routes.js';
 import { routeGoogleTo } from './modules/google/http.js';
 import { registerGoogleRoutes } from './modules/google/routes.js';
-import type { EnqueueGoogleTasksSync } from './modules/google/tasks.js';
+import { type EnqueueGoogleTasksSync, googleTasksMirror } from './modules/google/tasks.js';
 import { registerImportExportRoutes } from './modules/import-export/routes.js';
 import { registerInboundEmailRoutes } from './modules/inbound-email/routes.js';
 import { registerItemRoutes } from './modules/items/routes.js';
@@ -230,7 +230,9 @@ export async function buildApp(config: Config, deps: AppDeps) {
   registerWebhookRoutes(app, deps.db, config, webhooks);
   registerAdminRoutes(app, deps.db, config, deps.storage);
   registerProtectionRoutes(app, deps.db);
-  registerNotesRoutes(app, deps.db, realtime, config, deps.storage);
+  const enqueueGoogleTasksSync = deps.enqueueGoogleTasksSync ?? (async () => {});
+  const googleTasks = googleTasksMirror(deps.db, config, enqueueGoogleTasksSync, app.log);
+  registerNotesRoutes(app, deps.db, realtime, config, deps.storage, googleTasks);
   registerItemRoutes(app, deps.db, realtime);
   registerLabelRoutes(app, deps.db, realtime);
   registerSearchRoutes(app, deps.db, ai);
@@ -238,10 +240,17 @@ export async function buildApp(config: Config, deps: AppDeps) {
   await registerAttachmentRoutes(app, deps.db, deps.storage, realtime, config, mediaText);
   registerMediaTextRoutes(app, deps.db, deps.storage, realtime, mediaText);
   registerLinkPreviewRoutes(app, deps.db, deps.enqueueLinkPreview ?? (async () => {}));
-  const enqueueGoogleTasksSync = deps.enqueueGoogleTasksSync ?? (async () => {});
-  registerReminderRoutes(app, deps.db, config, realtime, enqueueGoogleTasksSync);
+  registerReminderRoutes(app, deps.db, config, realtime, googleTasks);
   registerCalendarRoutes(app, deps.db, config);
-  registerSharingRoutes(app, deps.db, realtime, config, deps.storage, deps.enqueueShareEmail);
+  registerSharingRoutes(
+    app,
+    deps.db,
+    realtime,
+    config,
+    deps.storage,
+    googleTasks,
+    deps.enqueueShareEmail,
+  );
   registerImportExportRoutes(app, deps.db, deps.storage, deps.enqueueJob ?? (async () => {}));
   registerInboundEmailRoutes(app, deps.db, config, deps.storage, realtime);
   registerGoogleRoutes(app, deps.db, config, deps.storage, enqueueGoogleTasksSync);

@@ -16,8 +16,7 @@ import type { Db } from '../../db/client.js';
 import { pushSubscriptions } from '../../db/schema/reminders.js';
 import { errors } from '../../lib/errors.js';
 import type { Realtime } from '../../realtime/registry.js';
-import { googleConfigured } from '../google/connection.js';
-import type { EnqueueGoogleTasksSync } from '../google/tasks.js';
+import type { GoogleTasksMirror } from '../google/tasks.js';
 import * as svc from './service.js';
 
 const zNoteParams = z.object({ id: zId });
@@ -27,21 +26,10 @@ export function registerReminderRoutes(
   db: Db,
   config: Config,
   realtime: Realtime,
-  enqueueGoogleTasksSync: EnqueueGoogleTasksSync = async () => {},
+  googleTasks: GoogleTasksMirror,
 ): void {
   const originOf = (req: { headers: Record<string, unknown> }) =>
     req.headers['x-client-id'] as string | undefined;
-  /**
-   * Keeps the Google Tasks copy in step (the job checks the person's switch
-   * and grant). Queued, never awaited for its outcome: Google being slow or
-   * down must not fail the reminder, which is OpenKeep's own.
-   */
-  const syncGoogleTask = async (userId: string, noteId: string) => {
-    if (!googleConfigured(config)) return;
-    await enqueueGoogleTasksSync({ userId, noteId }).catch((err: unknown) =>
-      app.log.warn({ err, noteId }, 'could not queue the Google Tasks sync'),
-    );
-  };
   const auth = { preHandler: [app.requireAuth] };
 
   app.put(
@@ -57,7 +45,7 @@ export function registerReminderRoutes(
     },
     async (req) => {
       const reminder = await svc.setReminder(db, req.user.id, req.params.id, req.body);
-      await syncGoogleTask(req.user.id, req.params.id);
+      await googleTasks.reminder(req.user.id, req.params.id);
       realtime.publishToUsers(
         [req.user.id],
         { type: 'reminder.set', payload: { noteId: req.params.id, reminder } },
@@ -82,7 +70,7 @@ export function registerReminderRoutes(
       await svc.deleteReminder(db, req.user.id, req.params.id, {
         keepTask: req.query.keepTask !== undefined,
       });
-      await syncGoogleTask(req.user.id, req.params.id);
+      await googleTasks.reminder(req.user.id, req.params.id);
       realtime.publishToUsers(
         [req.user.id],
         { type: 'reminder.deleted', payload: { noteId: req.params.id } },
@@ -110,7 +98,7 @@ export function registerReminderRoutes(
         req.params.id,
         new Date(req.body.until),
       );
-      await syncGoogleTask(req.user.id, req.params.id);
+      await googleTasks.reminder(req.user.id, req.params.id);
       realtime.publishToUsers(
         [req.user.id],
         { type: 'reminder.set', payload: { noteId: req.params.id, reminder } },
@@ -135,7 +123,7 @@ export function registerReminderRoutes(
     },
     async (req) => {
       const reminder = await svc.completeReminder(db, req.user.id, req.params.id);
-      await syncGoogleTask(req.user.id, req.params.id);
+      await googleTasks.reminder(req.user.id, req.params.id);
       realtime.publishToUsers(
         [req.user.id],
         { type: 'reminder.set', payload: { noteId: req.params.id, reminder } },

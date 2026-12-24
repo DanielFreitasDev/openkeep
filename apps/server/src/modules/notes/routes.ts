@@ -23,6 +23,7 @@ import { notes as notesTable } from '../../db/schema/notes.js';
 import type { Storage } from '../../lib/storage.js';
 import type { Realtime } from '../../realtime/registry.js';
 import { contentAudience, memberIds } from '../../realtime/registry.js';
+import type { GoogleTasksMirror } from '../google/tasks.js';
 import * as svc from './service.js';
 
 const zNoteParams = z.object({ id: zId });
@@ -35,6 +36,7 @@ export function registerNotesRoutes(
   config: Config,
   // Required: a merge copies attachment files, and without the storage it would drop them.
   storage: Storage,
+  googleTasks: GoogleTasksMirror,
 ): void {
   // Copies and merges duplicate attachment bytes, so they answer to the same
   // per-account ceiling the upload routes do (DECISIONS #33).
@@ -166,6 +168,7 @@ export function registerNotesRoutes(
     { ...auth, schema: { tags: ['notes'], params: zNoteParams, response: { 200: zFullNote } } },
     async (req) => {
       const note = await svc.trashNote(db, req.user.id, req.params.id);
+      await googleTasks.note(note.id);
       realtime.publishToUsers(
         await memberIds(db, req.params.id),
         {
@@ -183,6 +186,7 @@ export function registerNotesRoutes(
     { ...auth, schema: { tags: ['notes'], params: zNoteParams, response: { 200: zFullNote } } },
     async (req) => {
       const note = await svc.restoreNote(db, req.user.id, req.params.id);
+      await googleTasks.note(note.id);
       const { id, position } = note;
       const others = (await memberIds(db, id)).filter((userId) => userId !== req.user.id);
       realtime.publishToUsers(
@@ -348,6 +352,7 @@ export function registerNotesRoutes(
         originOf(req),
       );
       for (const [id, members] of membersBySource) {
+        await googleTasks.note(id);
         realtime.publishToUsers(
           members,
           { type: 'note.trashed', payload: { id, trashedAt: new Date().toISOString() } },

@@ -1,5 +1,7 @@
 import { reminderMoment } from '@openkeep/shared';
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull, or } from 'drizzle-orm';
+import { union } from 'drizzle-orm/pg-core';
+import type { Config } from '../../config.js';
 import type { Db } from '../../db/client.js';
 import { googleTaskLinks } from '../../db/schema/google.js';
 import { noteItems, noteMembers, notes } from '../../db/schema/notes.js';
@@ -30,6 +32,55 @@ const DEFAULT_LIST = '@default';
 
 /** Enqueue one reconciliation (pg-boss in production; run inline in tests). */
 export type EnqueueGoogleTasksSync = (job: { userId: string; noteId: string }) => Promise<void>;
+
+export type GoogleTasksMirror = ReturnType<typeof googleTasksMirror>;
+
+/**
+ * Keeps the tasks in step with what the routes do (the job checks the person's
+ * switch and grant). Queued, never awaited for its outcome: Google being slow
+ * or down must not fail the change, which is OpenKeep's own.
+ */
+export function googleTasksMirror(
+  db: Db,
+  config: Config,
+  enqueue: EnqueueGoogleTasksSync,
+  log: { warn: (details: object, message: string) => void },
+) {
+  const safely = async (noteId: string, users: () => Promise<string[]>) => {
+    if (!googleConfigured(config)) return;
+    try {
+      for (const userId of await users()) await enqueue({ userId, noteId });
+    } catch (err) {
+      log.warn({ err, noteId }, 'could not queue the Google Tasks sync');
+    }
+  };
+  return {
+    /** One person's reminder changed. */
+    reminder: (userId: string, noteId: string) => safely(noteId, async () => [userId]),
+    /** The note itself went to the trash or came back, and with it the task of everyone on it. */
+    note: (noteId: string) =>
+      safely(noteId, async () => {
+        const rows = await union(
+          db
+            .select({ userId: googleTaskLinks.userId })
+            .from(googleTaskLinks)
+            .where(eq(googleTaskLinks.noteId, noteId)),
+          db
+            .select({ userId: reminders.userId })
+            .from(reminders)
+            .where(
+              and(
+                eq(reminders.noteId, noteId),
+                isNull(reminders.completedAt),
+                // One that was over before OpenKeep noted when it rang never had a task.
+                or(eq(reminders.done, false), isNotNull(reminders.rangAt)),
+              ),
+            ),
+        );
+        return rows.map((row) => row.userId);
+      }),
+  };
+}
 
 /** "<title> - <text>", like Keep; either half alone when the other is empty. */
 export function taskTitle(title: string, text: string): string {

@@ -6,7 +6,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { account, user } from '../../src/db/schema/auth.js';
 import { googleTaskLinks } from '../../src/db/schema/google.js';
 import { reminders } from '../../src/db/schema/reminders.js';
+import { dayIn } from '../../src/lib/recurrence.js';
 import { syncReminderTask } from '../../src/modules/google/tasks.js';
+import { fireDueReminders } from '../../src/modules/reminders/service.js';
 import type { FakeGoogle } from '../fake-google.js';
 import { FAKE_CLIENT_ID, FAKE_CLIENT_SECRET, startFakeGoogle } from '../fake-google.js';
 import type { TestApp } from './harness.js';
@@ -519,6 +521,114 @@ describe('Google integrations', () => {
         .from(googleTaskLinks)
         .where(eq(googleTaskLinks.noteId, note.id));
       expect(links).toHaveLength(0);
+    });
+
+    it('ticks the task off with the reminder, and opens it again for the next time', async () => {
+      fake.tasks.clear();
+      const once = await createNote(dave, { title: 'Once' });
+      await setReminder(dave, once.id, '2027-03-10T11:00:00.000Z');
+      expect((await req('POST', `/api/notes/${once.id}/reminder/complete`, dave)).statusCode).toBe(
+        200,
+      );
+      expect(daveTasks()).toMatchObject([{ status: 'completed', due: '2027-03-10T00:00:00.000Z' }]);
+      await setReminder(dave, once.id, '2027-03-11T11:00:00.000Z');
+      expect(daveTasks()).toMatchObject([{ status: 'needsAction' }]);
+
+      fake.tasks.clear();
+      const daily = await createNote(dave, { title: 'Daily' });
+      const rang = new Date(Date.now() - 60_000);
+      const day = (at: Date) => `${dayIn(at, TZ)}T00:00:00.000Z`;
+      await req('PUT', `/api/notes/${daily.id}/reminder`, dave, {
+        remindAt: rang.toISOString(),
+        timezone: TZ,
+        rrule: 'FREQ=DAILY',
+      });
+      await fireDueReminders(t.db);
+      await syncReminderTask({ db: t.db, config: t.config }, daveId, daily.id);
+      // Today's stays until somebody is done with it.
+      expect(daveTasks()).toMatchObject([{ due: day(rang) }]);
+      await req('POST', `/api/notes/${daily.id}/reminder/complete`, dave);
+      expect(daveTasks()).toMatchObject([
+        { status: 'needsAction', due: day(new Date(rang.getTime() + 86_400_000)) },
+      ]);
+    });
+
+    it('takes the task along when its note goes to the trash, and brings it back', async () => {
+      fake.tasks.clear();
+      const note = await createNote(dave, { title: 'There and back' });
+      await setReminder(dave, note.id, '2027-03-12T11:00:00.000Z');
+      expect(daveTasks()).toHaveLength(1);
+      await req('POST', `/api/notes/${note.id}/trash`, dave);
+      expect(daveTasks()).toHaveLength(0);
+      await req('POST', `/api/notes/${note.id}/restore`, dave);
+      expect(daveTasks()).toMatchObject([{ title: 'There and back', status: 'needsAction' }]);
+
+      // One that is complete has nothing to bring back.
+      await req('POST', `/api/notes/${note.id}/reminder/complete`, dave);
+      await req('POST', `/api/notes/${note.id}/trash`, dave);
+      await req('POST', `/api/notes/${note.id}/restore`, dave);
+      expect(daveTasks()).toHaveLength(0);
+
+      // Nor has one that was over before OpenKeep noted when a reminder rang.
+      const old = await createNote(dave, { title: 'Long ago' });
+      const remindAt = new Date('2026-02-01T11:00:00.000Z');
+      await t.db.insert(reminders).values({
+        noteId: old.id,
+        userId: daveId,
+        remindAt,
+        dtstart: remindAt,
+        timezone: TZ,
+        done: true,
+      });
+      await req('POST', `/api/notes/${old.id}/trash`, dave);
+      await req('POST', `/api/notes/${old.id}/restore`, dave);
+      expect(daveTasks()).toHaveLength(0);
+    });
+
+    it('takes along the tasks of notes merged into another', async () => {
+      fake.tasks.clear();
+      const [into, from] = [
+        await createNote(dave, { title: 'Into' }),
+        await createNote(dave, { title: 'From' }),
+      ];
+      await setReminder(dave, into.id, '2027-03-12T11:00:00.000Z');
+      await setReminder(dave, from.id, '2027-03-13T11:00:00.000Z');
+      const merged = await req('POST', '/api/notes/merge', dave, { noteIds: [into.id, from.id] });
+      expect(merged.statusCode).toBe(200);
+      expect(daveTasks()).toMatchObject([{ due: '2027-03-12T00:00:00.000Z' }]);
+    });
+
+    it('leaves the task to itself when only the note is to go', async () => {
+      fake.tasks.clear();
+      const note = await createNote(dave, { title: 'Only the note' });
+      await setReminder(dave, note.id, '2027-03-12T11:00:00.000Z');
+      const url = `/api/notes/${note.id}/reminder?keepTask=true`;
+      expect((await req('DELETE', url, dave)).statusCode).toBe(204);
+      await req('POST', `/api/notes/${note.id}/trash`, dave);
+      await req('POST', `/api/notes/${note.id}/restore`, dave);
+      expect(daveTasks()).toMatchObject([{ title: 'Only the note', status: 'needsAction' }]);
+
+      // A new reminder is a task of its own.
+      await setReminder(dave, note.id, '2027-03-20T11:00:00.000Z');
+      expect(daveTasks()).toHaveLength(2);
+    });
+
+    it('takes the task of whoever leaves a note, or is taken off it', async () => {
+      fake.tasks.clear();
+      const share = async () => {
+        const note = await createNote(alice, { title: 'Ours' });
+        const added = await req('POST', `/api/notes/${note.id}/collaborators`, alice, {
+          email: 'dave@example.com',
+        });
+        expect(added.statusCode).toBeLessThan(300);
+        await setReminder(dave, note.id, '2027-03-12T11:00:00.000Z');
+        expect(daveTasks()).toHaveLength(1);
+        return `/api/notes/${note.id}/collaborators/${daveId}`;
+      };
+      expect((await req('DELETE', await share(), dave)).statusCode).toBe(204);
+      expect(daveTasks()).toHaveLength(0);
+      expect((await req('DELETE', await share(), alice)).statusCode).toBe(204);
+      expect(daveTasks()).toHaveLength(0);
     });
 
     it('makes the task again when it was deleted in Google Tasks', async () => {
