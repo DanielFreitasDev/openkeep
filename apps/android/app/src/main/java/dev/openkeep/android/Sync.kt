@@ -182,27 +182,21 @@ private fun Account.push(change: Change) {
     base = base ?: throw ApiFailure(409)
     if (!base.isNull("trashedAt") && n.isNull("trashedAt") && remote?.isNull("trashedAt") == false)
         request("POST", "$path/restore")
-    if (
-        base.optString("type") != n.optString("type") &&
-            remote?.optString("type") != n.optString("type")
-    ) {
+    if (base.isList != n.isList) {
         val before = remote ?: fetch(n.id) ?: throw ApiFailure(409)
-        if (
-            n.optString("type") == "text" &&
-                (before.optString("bodyHtml") != base.optString("bodyHtml") ||
-                    before.rows("items").toString() != base.rows("items").toString())
-        )
-            throw ApiFailure(409)
-        val converted =
-            JSONObject(
-                request(
-                    "POST",
-                    "$path/convert",
-                    obj("to" to n.getString("type"), "keepText" to true),
-                )
+        var made: String? = null
+        if (before.isList != n.isList) {
+            val way = obj("to" to n.getString("type"), "keepText" to true)
+            val converted = JSONObject(request("POST", "$path/convert", way))
+            if (
+                before.optString("bodyHtml") == base.optString("bodyHtml") &&
+                    before.rows("items").toString() == base.rows("items").toString()
             )
-        if (n.optString("type") == "text")
-            base = base.cloneNote().put("bodyHtml", converted.optString("bodyHtml"))
+                made = converted.optString("bodyHtml")
+        }
+        // The text from here takes the place of the one that the server made of the same list. If
+        // the list was another one by then, or text already, the server merges the two.
+        if (!n.isList) base = base.cloneNote().put("bodyHtml", made ?: base.asText())
     }
     val patch = contentPatch(base, n)
     if (patch.length() > 0) request("PATCH", path, patch)
@@ -218,9 +212,7 @@ private fun Account.push(change: Change) {
             "pendingShareAt",
         )
     if (state.length() > 0) request("PATCH", "$path/state", state)
-    if (
-        n.optString("type") == "list" && n.rows("items").toString() != base.rows("items").toString()
-    )
+    if (n.isList && n.rows("items").toString() != base.rows("items").toString())
         syncItems(path, change, base, n, fetch(n.id) ?: throw ApiFailure(409))
     for (id in base.ids() - n.ids()) request("DELETE", "$path/labels/$id")
     for (id in n.ids() - base.ids()) request("PUT", "$path/labels/$id")
@@ -262,6 +254,13 @@ private fun Account.complete(path: String, done: Instant) {
     }
 }
 
+/**
+ * The id the server has for the list item [id]. Whenever a list was text in the meantime, its items
+ * come back with new ones, so that one may lead to the next.
+ */
+internal fun Account.itemId(id: String): String =
+    memory.getString(id, null)?.takeIf { it != id }?.let { itemId(it) } ?: id
+
 private fun Account.syncItems(
     path: String,
     change: Change,
@@ -269,11 +268,10 @@ private fun Account.syncItems(
     next: JSONObject,
     remote: JSONObject,
 ) {
-    fun resolved(id: String) = memory.getString(id, id)!!
     val before = base.rows("items").associateBy { it.id }
-    val current = remote.rows("items").associateBy { it.id }
+    val current = remote.rows("items").associateByTo(mutableMapOf()) { it.id }
     val items = next.rows("items")
-    val ids = items.map { resolved(it.id) }
+    val ids = items.map { itemId(it.id) }
     val reordered = ids != before.keys.toList()
     // Check the entire list before deleting or reordering a single item.
     val local = ids.zip(items).toMap()
@@ -304,13 +302,12 @@ private fun Account.syncItems(
         if (conflict) throw ChecklistConflict(change, remote)
     }
     for (id in before.keys - ids.toSet()) {
-        if (id !in current) continue
-        request("DELETE", "$path/items/$id")
+        if (current.remove(id) != null) request("DELETE", "$path/items/$id")
     }
     val checked = current.mapValues { (_, item) -> item.optBoolean("checked") }.toMutableMap()
     val wanted = mutableMapOf<String, Boolean>()
     items.forEachIndexed { i, item ->
-        val id = resolved(item.id)
+        val id = itemId(item.id)
         val original = before[id] ?: JSONObject()
         val data = item.delta(original, "text", "indent")
         if (

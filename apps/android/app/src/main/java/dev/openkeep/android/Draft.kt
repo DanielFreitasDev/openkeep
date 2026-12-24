@@ -42,6 +42,14 @@ internal val JSONObject.isList
 internal fun JSONObject.entryHtml(): String =
     optString("html").ifEmpty { "<p>${Html.escapeHtml(optString("text"))}</p>" }
 
+/** The body of this list as a text: what is above the items, then each that says something. */
+internal fun JSONObject.asText(keepChecked: Boolean = true) =
+    optString("bodyHtml") +
+        rows("items")
+            .filter { (keepChecked || !it.checked) && it.optString("text").isNotEmpty() }
+            .sortedBy { it.checked }
+            .joinToString("") { it.entryHtml() }
+
 /** Another object with the very same values. */
 private fun JSONObject.copy() = JSONObject(this, keys().asSequence().toList().toTypedArray())
 
@@ -253,14 +261,8 @@ internal class Draft(initial: JSONObject) {
     fun convert(keepChecked: Boolean = true, keepText: Boolean = false): Boolean {
         val body = current.optString("bodyHtml")
         if (current.isList) {
-            val lines =
-                current
-                    .rows("items")
-                    .filter { (keepChecked || !it.checked) && it.optString("text").isNotEmpty() }
-                    .sortedBy { it.checked }
-                    .joinToString("") { it.entryHtml() }
             // Writing goes on in a line of its own.
-            val whole = body + lines + "<p></p>"
+            val whole = current.asText(keepChecked) + "<p></p>"
             if (whole.length > BODY_MARKUP_MAX || decodeBody(whole).length > BODY_MAX) return false
             caret = Caret(Caret.BODY)
             update {

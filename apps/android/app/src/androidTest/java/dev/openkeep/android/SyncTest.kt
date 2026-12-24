@@ -415,6 +415,69 @@ class SyncTest {
     }
 
     @Test
+    fun aListThatWasTextInTheMeantimeStillHasItsItems(): Unit = runBlocking {
+        val a = login()
+        for (writing in listOf(false, true)) {
+            val note = newNote(true).put("title", "Turned " + UUID.randomUUID().toString().take(8))
+            val draft = Draft(note)
+            draft.save = { a.db.save(it) }
+            fun accept() = draft.accept(a.db.notes().single { it.id == note.id }, a::itemId)
+            suspend fun sync() {
+                a.sync()
+                // Whoever writes on during a sync goes on with the note as it was.
+                if (!writing) accept()
+            }
+            fun there() = JSONObject(a.request("GET", "/api/notes/${note.id}"))
+            val lines = mutableListOf("one", "two")
+            draft.append("one\ntwo")
+            sync()
+            // The server makes new items each time that the list comes back.
+            repeat(3) {
+                draft.convert()
+                sync()
+                assertEquals(lines.joinToString("\n"), there().plain())
+                draft.step(back = true)
+                sync()
+                assertTrue("a sync takes no step away", draft.canUndo && draft.canRedo)
+                lines += "$it"
+                draft.append("$it")
+                sync()
+                assertEquals(lines, there().rows("items").map { item -> item.getString("text") })
+            }
+            accept()
+            assertTrue(draft.canUndo)
+            assertEquals(lines, draft.current.rows("items").map { it.getString("text") })
+            discard(a, note.id)
+        }
+    }
+
+    @Test
+    fun aListThatBecomesTextTakesInWhatWasDoneToItElsewhere(): Unit = runBlocking {
+        val a = login()
+        for (elsewhere in listOf("items", "convert")) {
+            val note = newNote(true).put("title", "Merged " + UUID.randomUUID().toString().take(8))
+            val path = "/api/notes/${note.id}"
+            val draft = Draft(note)
+            draft.save = { a.db.save(it) }
+            draft.append("one\ntwo")
+            a.sync()
+            draft.accept(a.db.notes().single { it.id == note.id }, a::itemId)
+            draft.convert()
+            draft.append("mine")
+            val body =
+                if (elsewhere == "items") obj("text" to "theirs", "position" to "b0")
+                else obj("to" to "text")
+            a.request("POST", "$path/$elsewhere", body)
+            a.sync()
+            assertTrue(a.db.pending().none { it.local.id == note.id })
+            val lines = JSONObject(a.request("GET", path)).plain().lines().filter { it != "" }
+            val theirs = if (elsewhere == "items") listOf("theirs") else emptyList()
+            assertEquals((listOf("one", "two", "mine") + theirs).sorted(), lines.sorted())
+            discard(a, note.id)
+        }
+    }
+
+    @Test
     fun whatIsSharedWithAnotherAccountReachesItsServer(): Unit = runBlocking {
         val other = login(1, fresh = true)
         val a = login(2, fresh = true)

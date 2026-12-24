@@ -145,7 +145,7 @@ internal fun Editor(
     }
     // At once: in a coroutine it would undo what has been typed by the time that runs.
     DisposableEffect(note) {
-        draft.accept(note) { memory.getString(it, it)!! }
+        draft.accept(note, account::itemId)
         onDispose {}
     }
     DisposableEffect(view) {
