@@ -1,11 +1,13 @@
 // @vitest-environment happy-dom
 import type { FullNote } from '@openkeep/shared';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initI18n } from '../i18n/index.js';
 import { ApiError } from '../lib/api.js';
+import { memoryAccountDb } from '../lib/local-db.js';
+import { enqueueMedia, startMediaOutbox, stopMediaOutbox } from '../lib/media-outbox.js';
 import { notesQuery } from '../lib/notes-api.js';
 import { applyNotesOverlays } from '../lib/notes-overlay.js';
 import { takeHeldRemovals } from '../lib/removals.js';
@@ -83,6 +85,23 @@ describe('removeWithUndo', () => {
     act(() => removeWithUndo('n1', ['b'], 'Image deleted'));
     act(() => dismiss());
     await waitFor(() => expect(afterRefetch('a', 'b', 'c')).toEqual(['a', 'b', 'c']));
+  });
+
+  it('leaves nothing on the device of a picture still to be sent, until Undo', async () => {
+    const db = memoryAccountDb('u');
+    await startMediaOutbox(qc, db);
+    onlineManager.setOnline(false);
+    const file = new File(['png'], 'dot.png', { type: 'image/png' });
+    const size = { width: 1, height: 1 };
+    const id = await enqueueMedia(qc, { noteId: 'n1', kind: 'image', file, size });
+    // A page closed now must not find it at the next start.
+    act(() => removeWithUndo('n1', [id], 'Image deleted'));
+    await waitFor(async () => expect(await db.media.values()).toEqual([]));
+    act(() => press());
+    await waitFor(async () => expect(await db.media.values()).toHaveLength(1));
+    expect(onNote()).toContain(id);
+    stopMediaOutbox();
+    onlineManager.setOnline(true);
   });
 
   it('has nothing left to send when the page took it along on its way out', () => {

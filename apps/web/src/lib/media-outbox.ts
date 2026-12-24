@@ -300,6 +300,17 @@ export async function discardMedia(qc: QueryClient, noteId: string, id: string):
   await state?.db?.media.del(id).catch(() => undefined);
 }
 
+/**
+ * An item taken off its note leaves the disk at once, while "Undo" is still on
+ * offer: a page closed in that time must not bring it back. Undo stores it again.
+ */
+export async function storeMedia(id: string, on: boolean): Promise<void> {
+  const record = records.get(id);
+  const media = state?.db?.media;
+  if (!record || !media) return;
+  await (on ? media.set(id, record) : media.del(id)).catch(() => undefined);
+}
+
 /** The queue is done with an item, whichever way. */
 function forget(id: string) {
   records.delete(id);

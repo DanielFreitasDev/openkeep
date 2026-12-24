@@ -13,6 +13,7 @@ import {
   enqueueMedia,
   type MediaKind,
   mediaRecord,
+  storeMedia,
 } from '../lib/media-outbox.js';
 import { mergeNote } from '../lib/note-selectors.js';
 import { notesQuery } from '../lib/notes-api.js';
@@ -130,6 +131,7 @@ export function useAttachmentMutations() {
     if (!before) return;
     const removed = before.filter((a) => ids.includes(a.id));
     const hold = holdRemoval(ids);
+    for (const id of ids) void storeMedia(id, false);
     setNote(noteId, (n) => ({ attachments: n.attachments.filter((a) => !ids.includes(a.id)) }));
     show({
       message,
@@ -144,6 +146,7 @@ export function useAttachmentMutations() {
       onAction: () => {
         if (!hold.waiting()) return;
         hold.release();
+        for (const id of ids) void storeMedia(id, true);
         // Back where they were, among whatever the note holds now.
         setNote(noteId, (n) => {
           const order = before.map((a) => a.id);
