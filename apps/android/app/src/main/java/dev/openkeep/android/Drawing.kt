@@ -209,8 +209,12 @@ internal class Drawing(page: DrawingPage) {
         held = screenful
     }
 
-    /** Fits the page to a screen that is [ratio] as high as it is wide. */
+    /**
+     * Fits the page to a new screen that is [ratio] as high as it is wide. As in the reference,
+     * whatever was chosen on the one before is let go.
+     */
     fun fit(ratio: Float) {
+        chooseNone()
         this.ratio = ratio
         if (isEmpty) return
         val before = page

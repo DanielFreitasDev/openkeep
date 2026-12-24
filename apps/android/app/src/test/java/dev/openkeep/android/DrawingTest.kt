@@ -127,6 +127,18 @@ class DrawingTest {
     }
 
     @Test
+    fun whatIsChosenIsLetGoWhenTheScreenTurns() {
+        val drawing = open(page())
+        drawing.add(level(300f))
+        drawing.choose(Offset(500f, 300f), 10f)
+        assertEquals(1, drawing.chosen.size)
+        drawing.fit(1000f / 2253)
+        assertTrue(drawing.chosen.isEmpty())
+        assertNull(drawing.frame)
+        assertEquals(1, drawing.page.strokes.size)
+    }
+
+    @Test
     fun onceTheScreenHasTurnedWhatWasDrawnNeedsAnotherPicture() {
         val drawing = open(page())
         drawing.fit(1000f / 2253)
