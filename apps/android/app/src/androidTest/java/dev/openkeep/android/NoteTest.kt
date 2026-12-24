@@ -105,4 +105,14 @@ class NoteTest {
 
     /** Where the part of the list that shows ends. */
     private fun EditorView.bottom() = list.rows.scrollY + list.rows.height
+
+    @Test
+    fun aLabelIsOfferedEvenIfThereIsNoneYet() {
+        open(newNote().put("title", "Trip").put("bodyHtml", "<p>To </p>"))
+        see("To ").click()
+        ask { field?.append("#") }
+        assertFalse("there is nothing to offer yet", ask { suggestions.open })
+        ask { field?.append("v") }
+        see(context.getString(R.string.ed_suggest_label, "v"))
+    }
 }

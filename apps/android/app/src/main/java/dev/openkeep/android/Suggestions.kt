@@ -86,7 +86,11 @@ internal class Suggestions(private val screen: EditorView) : EditorField.Helper 
                 Kind.Labels -> labels(text.substring(at + 1, end))
                 Kind.Items -> items(text.toString())
             }
-        if (rows.isEmpty) return close()
+        if (rows.isEmpty) {
+            // Without a label there is nothing to offer for the "#" alone, but for what follows it.
+            if (kind == Kind.Items || popup.isShowing) close()
+            return
+        }
         show()
         rows.notifyDataSetChanged()
     }
