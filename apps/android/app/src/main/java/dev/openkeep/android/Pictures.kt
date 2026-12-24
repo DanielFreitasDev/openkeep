@@ -273,9 +273,8 @@ internal class EditorImages(context: Context, attrs: AttributeSet? = null) :
         val pictures = images.map { it.picture(media.file(it)) }
         show(pictures, blank, corners).zip(images) { view, image ->
             view.findViewById<View>(R.id.editor_image_touch).run {
-                val drawn = image.optString("kind") == "drawing"
-                contentDescription =
-                    context.getString(if (drawn) R.string.ed_draw else R.string.image)
+                // The reference says the same of a drawing.
+                contentDescription = context.getString(R.string.image)
                 val waits = image.optBoolean("pending")
                 val state = if (waits) context.getString(R.string.ed_pending) else null
                 ViewCompat.setStateDescription(this, state)
