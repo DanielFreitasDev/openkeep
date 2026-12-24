@@ -31,6 +31,16 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [A version belongs to who wrote it, not to who replaced it](docs/learning/bug-version-filed-under-next-editor.md) — and what is no edit must not move `updated_at` or `last_edited_by`.
 - [A sync that mirrors a reminder must hear about the note too](docs/learning/bug-google-task-outlived-its-note.md) — trash, merge, leave and restore call `googleTasksMirror(...).note`.
 - [An RRULE's first day, its UNTIL, and rules that never match](docs/learning/bug-recurrence-first-day-and-until.md) — the day it was set on may be no occurrence; `UNTIL` is an instant in UTC; `rrule` without a limit stops the server.
+- [Open an account's Android database through one shared Store](docs/learning/bug-android-two-stores-one-file.md) — two `SQLiteOpenHelper`s on one file race in `onCreate` and close the app; use `Store.of`.
+- [A listener that swipes a card must cancel the card's own touch](docs/learning/bug-android-swipe-also-clicks.md) — a quick swipe also opened the link; use `Swipe`.
+- [Insets can make a view inside an AndroidView ask for a layout nobody does](docs/learning/bug-android-insets-lost-under-compose.md) — the board stayed empty; pass the request on to Compose's holder.
+- [Every sync drew all cards anew](docs/learning/bug-android-board-rebound-at-every-sync.md) — cards are compared by identity; `renewed()` keeps the objects that did not change.
+- [The drawer took long touches near the edge of an open note](docs/learning/bug-android-drawer-over-an-open-note.md) — lock it while something covers the board; add its `BackHandler` last.
+- [The items of a list were lost when it was text in between](docs/learning/bug-android-list-items-lost-over-text.md) — the server gives them new ids each time; follow `Account.itemId` to the end.
+- [Keys reached the board under an open note](docs/learning/bug-android-focus-under-an-open-note.md) — use `ViewGroup.reachable`; Compose clears the focus on Back.
+- [The first reminder after an update did not ring](docs/learning/bug-android-reminder-lost-after-update.md) — ask for state that begins lazily before deciding by it; test updates over the published version.
+- [Turning the device closed the screen of a note's people](docs/learning/bug-android-screen-closed-by-a-turn.md) — the notes are read again after a turn; a missing note means nothing while `loading`.
+- [A lost answer made one's own words pass for somebody else's](docs/learning/bug-android-lost-answer-doubled-words.md) — the base remembers what was sent last; new items are found by the id in their position.
 
 ## Environment, dependency and library gotchas
 
@@ -107,6 +117,13 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [happy-dom: what the web component tests must stub](docs/learning/gotcha-happy-dom-gaps.md) — `Image`, `execCommand`, `caches`, `:focus-visible`.
 - [Tailwind 4 moves things with `translate`, not `transform`](docs/learning/gotcha-tailwind-translate-is-its-own-property.md) — transition that property; variants win by stylesheet order.
 - [A "#84" in a commit message becomes "closes #84" in the release notes](docs/learning/gotcha-commit-body-hash-numbers.md) — write "decision 84"; `#` is for issues that exist.
+- [Read Keep's views from dumpsys](docs/learning/gotcha-android-view-state-from-dumpsys.md) — bounds and pressed/selected flags of every view, also of a release build; check conditions in the bytecode.
+- [Testing Android reminders](docs/learning/gotcha-android-lab-alarms-clock-permission.md) — `am force-stop` cancels alarms; jobs obey the clock; the permission is asked twice at most, then refused silently.
+- [Views and Compose in one Android window](docs/learning/gotcha-android-views-in-compose.md) — order of disposal, focus that wanders, fields that scroll by themselves, autofill that commits on rotation.
+- [Material Components themes differ from Keep's](docs/learning/gotcha-android-material-theme-traps.md) — action bar overlay, button paddings, old alert overlay, contrast setting in the palette.
+- [Shared, dropped and pasted content is readable only for a while](docs/learning/gotcha-android-shared-content-lifetime.md) — copy the bytes before the activity ends; ask for the drop permission before the type.
+- [What looks right on Android 15 breaks on Android 8 to 12](docs/learning/gotcha-android-versions-before-12.md) — color selectors as backgrounds, shadow colors, bar colors, white buttons over sheets.
+- [Decompiled Keep contains code it no longer runs](docs/learning/gotcha-android-dead-code-in-keep.md) — measure the behavior before porting what the code says.
 
 ## Architecture decisions
 
@@ -116,6 +133,9 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [A note card is a stretched open control with sibling controls](docs/learning/decision-card-open-control-siblings.md) — no control inside another; content lets the pointer through, controls take it back.
 - [The address bar is Keep's; the router keeps its path routes](docs/learning/decision-keep-address-bar.md) — a history layer maps `/#NOTE/<id>`, `#archive`, `#search/text%253D…` to the router's routes; the view under a note rides in `history.state`.
 - [An admin address counts only once it is proven](docs/learning/decision-admin-needs-proven-address.md) — `ADMIN_EMAILS` + (`email_verified` or created before the upgrade cutoff); `admin:verify-email` for password accounts.
+- [The Android screens are made of the classes Keep's are made of](docs/learning/decision-android-built-from-keeps-views.md) — Views, Material Components and Glide; Compose holds state and draws what Keep lacks.
+- [Android reminders ring by the rules of Google Calendar](docs/learning/decision-android-reminders-like-calendar.md) — one exact alarm for all accounts, told again daily for 14 days.
+- [A note changed on two devices is joined by Keep's rules, without a question](docs/learning/decision-android-changes-on-both-sides.md) — an edit brings a note back from the trash, deleting for good wins; cross all pairs after changing `Sync.kt`.
 
 - [Keep web merges offline text edits; the Help Center's conflict dialog does not exist there](docs/learning/decision-merge-offline-edits-like-keep.md) — measured before building; DECISIONS #75 supersedes #63's rule.
 

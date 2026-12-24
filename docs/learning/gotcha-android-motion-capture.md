@@ -4,6 +4,7 @@ description: screenrecord on swiftshader keeps two or three frames of a 450 ms t
 type: project
 category: gotcha
 date: 2026-12-22
+updated: 2026-12-23
 ---
 Frame-by-frame comparison of transitions needs enough frames, and the software-rendered emulator does not produce them at real speed.
 
@@ -16,3 +17,5 @@ Frame-by-frame comparison of transitions needs enough frames, and the software-r
 **How to apply:** compare progress milestones (25/50/75/90 %), not raw durations alone; a container transform shows negative progress (frames unlike both ends) on both sides.
 
 **Evidence:** Keep open ≈ 450 ms (50 % at 226 ms, 90 % at 403 ms) and close ≈ 320 ms to 90 %, measured 2026-12-22; OpenKeep tuned to 500/400 ms with matching milestones.
+
+**Correction 2026-12-23:** a curve measured this way can still be wrong. The timing of a checked list item in v1.61.0 (35 ms of waiting, 640 ms of gliding) came from slowed recordings. Keep's code says 250 ms, decelerating, without a wait: the item gets a new key when it is checked, so its old row fades where it is and a new one appears in the other section. Read the animator in the decompiled app first and use recordings to confirm it. Some motion does not follow the system's scales at all: `postOnAnimationDelayed`, scrollers, `res/anim` and `TransitionDrawable`.
