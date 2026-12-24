@@ -20,7 +20,7 @@ OpenKeep stands. [PARITY.md](../PARITY.md) explains each difference and the
 |Single column|Same|Pixels|By hand||
 |Search and its tiles|Same|Pixels|Automated|Things come from OpenKeep's own list of words|
 |Drawer|Same|Pixels|Automated|One group more: "OpenKeep extras"|
-|Account picture|Partly|No|By hand|Accounts are switched under "Manage accounts"|
+|Account picture, its page, the swipe over it|Same|Pixels|Automated|With several accounts read from Keep only|
 |Selection|Same|Pixels|Automated||
 |Snackbar with Undo|Same|Pixels|Automated||
 |Loading|Same|Values|By hand||
@@ -111,10 +111,12 @@ OpenKeep stands. [PARITY.md](../PARITY.md) explains each difference and the
 
 |Feature|State|Compared|Tested|Remark|
 |---|---|---|---|---|
-|Widget: collection of notes|Partly|Read|By hand|A simple list|
-|Widget: single note|Partly|Read|By hand||
-|Widget: quick capture|Missing|Read|No||
-|Shortcuts of the app icon|Partly|Read|By hand|Without pictures of their own|
+|Widget: collection of notes|Same|Pixels|Automated||
+|Widget: single note|Same|Pixels|Automated||
+|Widget: quick capture|Same|Pixels|Automated||
+|Setting up a widget|Same|Pixels|Automated||
+|Shortcuts of the app icon|Same|Pixels|By hand||
+|A note opened from a widget, a shortcut or a link|Same|Values|Automated|Alone in its window; Back leaves the app|
 |Links to a note|Same|Values|By hand|`openkeep://note/…` in place of keep.google.com|
 |Turning the device|Same|Pixels|Automated||
 |Split screen|Same|Values|By hand||
@@ -125,7 +127,7 @@ OpenKeep stands. [PARITY.md](../PARITY.md) explains each difference and the
 |Screen readers|Same|Values|By hand|Texts compared; not every screen was heard|
 |Vibration|Same|Read|No|Emulators do not vibrate|
 |Permissions|Same|Values|By hand||
-|Launch screen|Own|Values|By hand|OpenKeep's notebook|
+|Launch screen|Own|Values|By hand|OpenKeep's lightbulb|
 |Notes on the lock screen|Missing|Read|No|Only some devices offer them|
 
 ## Account and offline data
@@ -182,9 +184,9 @@ What Keep's manifest declares, without the double entry each one has for its pub
 |`MultiInstanceLauncherActivity`|A note in a window of its own|Same|
 |`DocsExportService`|Copy to Google Docs|Done by the server|
 |`KeepSyncAdapterService`, `ForegroundResyncActivity`|Sync|Same|
-|`MemoryAppWidgetProvider`, `ListWidgetService`, `WidgetConfigureActivity`|Widget with a collection|Partly|
-|`SingleNoteWidget…`|Widget with one note|Partly|
-|`QuickAddWidgetProvider`, `QuickWidgetConfigureActivity`, `NoteTypePickerActivity`|Widget for quick capture|Missing|
+|`MemoryAppWidgetProvider`, `ListWidgetService`, `WidgetConfigureActivity`|Widget with a collection|Same|
+|`SingleNoteWidget…`|Widget with one note|Same|
+|`QuickAddWidgetProvider`, `QuickWidgetConfigureActivity`, `NoteTypePickerActivity`|Widget for quick capture|Same|
 |`WidgetIntentResolverActivity`|Opens a note from a widget|Same|
 |`SignInActivity`, `AccountChangeActivity`|Google account|Own: server and account|
 |`VoiceActionActivity`, `AddToListActivity`|Google Assistant|Not needed|

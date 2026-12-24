@@ -18,10 +18,9 @@ reasons are in
 
 Next, in this order:
 
-1. The three widgets of Keep with their setup screens, and the menu that switches accounts.
-2. Nine background scenes of our own.
+1. Nine background scenes of our own.
+2. Tablets.
 3. The checks named in [the validation report](parity/V3-REPORT.md#not-compared-yet).
-4. Tablets.
 
 The Web app's own progress files are out of scope here.
 
@@ -54,8 +53,12 @@ app. Put them back if a measurement changes them, and use notes of your own for 
 |1.62.0|2026-12-24|Work on the Web app; nothing changed for Android|
 |1.63.0|2026-12-24|Every screen rebuilt from the classes Keep is made of, and everything but signing in works offline|
 
-The published installers up to 1.61.0 were downloaded, verified and installed over the one before,
-with the session and a note written offline still there.
+The published installers up to 1.61.0, and 1.63.0, were downloaded, verified and installed over the
+one before, with the session and a note written offline still there.
+
+Since 1.63.0, not released yet: Google's page for the accounts and the swipe that changes them, Keep's
+three widgets with their setup, the shortcuts of the app icon with their pictures, and notes that are
+opened from outside alone in their window.
 
 **A mistake in 1.61.0:** a checked item took 640 ms to move, after a pause of 35 ms. Keep takes
 250 ms and does not wait. The time had been read from slowed recordings, and Keep's code says

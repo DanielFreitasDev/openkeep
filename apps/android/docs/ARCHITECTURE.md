@@ -20,6 +20,8 @@ the state of the open screen and draws what Keep does not have, such as signing 
 |Collaborators|`Collaborators.kt`|A screen over everything else. It changes nothing before "Save", and then only the note on the device; `Sync.kt` tells the server.|
 |Open note|`Editor.kt`, `EditorView.kt`, `EditorRows.kt`, `RowList.kt`, `EditorField.kt`, `Draft.kt`|A second screen inside the drawer's layout. `Draft` holds the text, the steps to undo and the checklist rules and knows no views.|
 |Moving between the two|`NoteStage.kt`, `Motion.kt`|The card grows into the note and back.|
+|Page of the accounts|`AccountMenu.kt`, `AccountDisc.kt`, `Accounts.kt`|A dialog of views behind the letter in the header. A swipe over the letter changes the account without it.|
+|Widgets|`Widgets.kt`, `WidgetRows.kt`, `WidgetSetup.kt`|See [below](#widgets-and-other-ways-in).|
 |Sheets and dialogs|`NoteSheet.kt`, `EditorSheets.kt`, `Dialogs.kt`, `ReminderDialog.kt`, `RepeatDialog.kt`, `Options.kt`|Material Components' own bottom sheets, alert dialogs and pickers.|
 |Pictures|`Pictures.kt`, `PhotoActivity.kt`, `PhotoView.kt`, `Attachments.kt`|Glide loads them, as in Keep. The viewer is an activity of its own.|
 |Drawings|`DrawingScreen.kt`, `DrawingCanvas.kt`, `Drawing.kt`, `DrawingPage.kt`, `Ink.kt`, `InkShapes.kt`, `InkPainter.kt`|The shapes of the strokes come from a port of the Web app's ink model. Keep's own engine is native code of Google's and is not used.|
@@ -28,6 +30,26 @@ the state of the open screen and draws what Keep does not have, such as signing 
 
 Two Kotlin helpers carry the views' part of the theme: `boardContext()` dresses a context with
 Keep's theme, and `BoardFactory` has layouts inflate the classes that Keep's do.
+
+## Widgets and other ways in
+
+A widget is drawn by the launcher from a description (`RemoteViews`) that the app hands over.
+`Widgets.kt` makes it for every size the launcher names, `WidgetRows.kt` makes the rows of its list,
+and `WidgetSetup.kt` asks what it is to show. The choice is stored for each widget on the device and
+names the account, so a widget stays with its account when the app goes on with another one.
+
+- `Widgets.refreshSoon` is called wherever notes change. It draws only the widgets for which
+  something did.
+- The launcher uses the same row again for another note, so a row sets everything it can differ in.
+- What the launcher shows before a widget has its rows comes from the same layouts, filled with
+  sample notes.
+- Many of the calls exist from Android 12 on. Below that the layouts in `res/layout` and the styles
+  in `res/values/widget_theme.xml` do without them.
+
+`Integrations.kt` has the addresses that lead into the app: from widgets, from the shortcuts of the
+icon (`res/xml/shortcuts.xml`), from reminders and from links. An address names the account as well.
+One that leads to a single note opens it alone in the window (`NoteAlone`), without a board under it:
+Back returns to where the user came from, and the arrow at the top leads to the board.
 
 ## Accounts and the session
 

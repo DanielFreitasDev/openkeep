@@ -11,8 +11,9 @@ How each screen compares today is in the [validation report](parity/V3-REPORT.md
 
 ### OpenKeep is not Keep
 
-- **Name, logo and artwork.** The app carries its own name and notebook. The background
-  pictures of notes are its own as well.
+- **Name, logo and artwork.** The app carries its own name, and the lightbulb of the Web app. The
+  background pictures of notes are its own as well, and so are the notes that the widgets show as
+  samples.
 - **Signing in** asks for the address of a server. Password reset, two-step codes, passkeys and
   other sign-in providers belong to it.
 - **Typeface.** Google Sans and Google Sans Text come from Google Play's font provider, which
@@ -23,6 +24,16 @@ How each screen compares today is in the [validation report](parity/V3-REPORT.md
 - **What only OpenKeep has** stays out of Keep's own menus. It has a section named "OpenKeep
   extras" in the drawer, in Settings and at the end of a note's menu, which makes that menu
   one row taller.
+
+### Accounts
+
+The page behind the letter in the header is the one Google's apps share, with these differences:
+
+- "Manage your OpenKeep account" opens the account on its server, in the browser.
+- The foot of the page names the server and the version of the app. Google has links to its policies
+  there.
+- "Manage accounts on this device" opens the app's own list, which is also where one signs out.
+- The name and the picture are not changed from here, so there is no pencil on the picture.
 
 ### Decided by the server
 
@@ -100,6 +111,20 @@ How each screen compares today is in the [validation report](parity/V3-REPORT.md
   device was turned during a new drawing.
 - There is no recognition of handwriting.
 
+### Widgets and notes opened from outside
+
+- The pictures in a widget are sharp. Keep enlarges small ones.
+- The quick capture widget only asks for the account. Keep goes on to ask for notes, which that widget
+  does not show.
+- A note that was archived stays in the widget that shows it alone.
+- The items of a note that one can only read cannot be checked in its widget.
+- The boxes of the items and the "+" of the smallest widget have a name for screen readers.
+- The widgets for one note and for quick capture remember their choice while its account is signed
+  out. Keep asks for it again.
+- Whoever refuses the microphone for the first time after "New audio note" is back on the home screen.
+  Keep leaves an empty window open.
+- A new audio note opens the app's own recorder, not Google's dialog for speech.
+
 ### Not taken over from Keep
 
 - The dark layer that stays over the "+" button after creating a note with a hardware
@@ -118,13 +143,13 @@ Android 8 on and looks the same there, as far as the system allows:
 - Dynamic colors begin with Android 12. Before that the app has the colors Keep has without them.
 - Up to Android 12 the system draws its three buttons in white over every sheet, so a sheet has
   a dark bar behind them there.
+- Before Android 12 a widget cannot be told its exact size. The one for quick capture is a bar or its
+  smallest form there, never a flower, and the launcher shows drawings in place of samples.
 
 ## Still missing
 
 |What|Keep|OpenKeep|
 |---|---|---|
-|Widgets|Three: quick capture, a collection of notes, a single note|One that shows a collection or a note|
-|Account menu|Switches accounts from the picture in the header|"Manage accounts" lists them|
 |Tablets|Two panes, and menus in place of sheets|The layout of phones|
 |Background pictures|Nine full scenes|Simple line art; the scenes are still to be drawn|
 |Lock-screen notes|On devices that offer them|None|

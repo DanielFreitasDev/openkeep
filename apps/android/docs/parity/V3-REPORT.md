@@ -110,6 +110,34 @@ from slowed recordings and was wrong. It is 250 ms without a pause.
   there.
 - **Small screens:** checked for themselves; there is no second app to compare with.
 
+## After 1.63.0
+
+Measured on 2026-12-24 with the same devices and notes. "Clearly" counts the pixels in which a color
+channel is more than 40 of 255 apart.
+
+|Widget|Pixels that differ by more than 8|Clearly|What remains|
+|---|---:|---:|---|
+|Quick capture as a bar|18–19|0–7|Edges of icons|
+|Quick capture as a flower|299–676|0–18|Edges of the shape and of icons|
+|Quick capture, smallest form|3,794–3,820|3,210–3,247|The name and the mark|
+|Collection of notes|272–12,216|0–4,009|The picture in a note is sharper|
+|Single note with text or a list|0–228|0|Nothing one can see|
+|Single note with a picture|112,499–112,606|48,557–48,750|The picture is sharper|
+|Samples in the launcher's list, with Keep's texts|137–2,220|0|Edges of icons|
+|Shortcuts of the app icon|3|0|Nothing one can see|
+
+The ranges span the light and the dark theme. What a finger presses looks the same as well, in the area
+it covers and in its color.
+
+**Notes opened from outside.** Opening one, and leaving it with Back, by gesture, with the arrow, by
+archiving or deleting it, was filmed on both devices with slowed animations. The steps and their order
+are the same. With the app already in memory the system reports a note as shown after 0.46 to 0.47 s,
+and after 0.38 to 0.40 s in Keep. The computer under the emulators was busy.
+
+**The page of the accounts** was compared open, folded, scrolled, in landscape, in the dark theme, at font
+scales from 1.0 to 2.0 and in Portuguese. Keep was signed in to a single account; how several look comes
+from its code.
+
 ## Reference behavior that changed during the study
 
 Keep's servers switch parts of it on and off:
@@ -147,7 +175,8 @@ themes, turning the device while typing, and the way through the browser.
 - Tablets and foldables, where Keep has two panes. OpenKeep does not have them yet.
 - Keep in Portuguese and Spanish. The words come from its translations, but the screens were
   compared in English only.
-- Widgets. OpenKeep still has its own.
+- The page of the accounts with several accounts in Keep.
+- Widgets at sizes that a phone's home screen does not offer.
 - A physical phone. Camera, microphone, stylus and battery have only met the emulator.
 - What a screen reader says beyond the board, the editor, its sheets, search, sharing and
   collaborators.

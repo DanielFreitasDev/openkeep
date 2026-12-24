@@ -2,12 +2,10 @@
 
 ## To equal Keep
 
-1. **Widgets.** Keep has three: quick capture, a collection of notes and a single note, each
-   with its own setup screen. OpenKeep has one.
-2. **Account menu.** Switch accounts from the picture in the header, as Keep does.
-3. **Background pictures.** Nine scenes of our own, by day and by night, that fill the note and
+1. **Background pictures.** Nine scenes of our own, by day and by night, that fill the note and
    its card.
-4. **Tablets.** Two panes on large screens, and menus in place of sheets.
+2. **Tablets.** Two panes on large screens, and menus in place of sheets. The page of the accounts
+   is a small window there.
 
 The [matrix](parity/MATRIX.md) lists the details, the [validation report](parity/V3-REPORT.md)
 what was compared.

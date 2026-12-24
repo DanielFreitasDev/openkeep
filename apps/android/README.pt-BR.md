@@ -42,7 +42,7 @@ O OpenKeep para Android é o cliente móvel do [OpenKeep](../../README.pt-BR.md)
 | **Funciona offline** | Todas as notas ficam no celular. Escreva, desenhe, adicione imagens, use marcadores e compartilhe sem conexão: tudo sincroniza quando a rede volta. Se uma nota mudou em dois aparelhos, as duas alterações são juntadas pelas regras do Keep. |
 | **Compartilhamento** | Adicione colaboradores por e-mail, com uma opção do OpenKeep para quem só pode ler. Salve textos, links, imagens e gravações de outros apps em qualquer uma das suas contas. |
 | **Seu servidor, suas contas** | Entre com e-mail e senha, com um provedor de identidade ou com uma chave de acesso no navegador, com verificação em duas etapas. Use várias contas e servidores no mesmo aparelho. |
-| **Na tela inicial** | Um widget redimensionável mostra uma coleção ou uma única nota. Os atalhos do ícone criam uma nota de texto, uma lista, uma gravação ou uma foto. |
+| **Na tela inicial** | Os três widgets do Keep: uma coleção de notas, uma única nota com itens que dá para marcar ali mesmo, e a captura rápida. Os atalhos do ícone criam uma nota de texto, uma lista, uma gravação ou uma foto. |
 | **Teclado físico** | Os atalhos do Keep para escrever, passar de uma nota para outra e buscar. |
 | **Claro e escuro** | Segue o tema e as cores do papel de parede do sistema, ou escolha o tema no próprio app. |
 

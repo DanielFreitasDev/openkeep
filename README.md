@@ -46,7 +46,7 @@ A native Kotlin app for the same account, built to match Google Keep for Android
 - **Offline first:** write, draw, add pictures and share without a connection. Everything syncs when you reconnect, and changes made on two devices are joined.
 - **Reminders that ring:** to the minute, for every account on the phone, also while the app is closed.
 - **Your sign-in:** email and password, identity providers, passkeys, two-step verification and several accounts per device.
-- **Home screen:** a note widget and launcher shortcuts.
+- **Home screen:** three widgets, for a collection, a single note and quick capture, and launcher shortcuts.
 
 <p align="center">
   <a href="https://github.com/DanielFreitasDev/openkeep/releases/latest/download/OpenKeep-Android.apk"><b>Download the APK</b></a> · <a href="apps/android/README.md"><b>Android app guide</b></a> · <a href="apps/android/docs/parity/V3-REPORT.md">Parity report</a>

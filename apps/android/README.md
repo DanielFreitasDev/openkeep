@@ -42,7 +42,7 @@ OpenKeep for Android is the mobile client of [OpenKeep](../../README.md), the se
 | **Works offline** | Every note lives on the phone. Write, draw, add pictures, label and share without a connection; everything syncs when the network returns. If a note changed on two devices, both changes are joined by Keep's rules. |
 | **Sharing** | Add collaborators by email, with an OpenKeep option for people who may only read. Save text, links, pictures and recordings from other apps, into any of your accounts. |
 | **Your server, your accounts** | Sign in with email and password, an identity provider or a passkey in the browser, with two-step verification. Keep several accounts and servers on one device. |
-| **On the home screen** | A resizable widget shows a collection or a single note. Launcher shortcuts start a text note, a list, a recording or a photo. |
+| **On the home screen** | Keep's three widgets: a collection of notes, a single note whose items you can check, and quick capture. Launcher shortcuts start a text note, a list, a recording or a photo. |
 | **Hardware keyboard** | Keep's shortcuts for writing, moving between notes and searching. |
 | **Light and dark** | Follows the system theme and wallpaper colors, or set it per app. |
 
