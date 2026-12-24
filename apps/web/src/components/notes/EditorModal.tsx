@@ -24,6 +24,7 @@ import searchSvg from '@material-symbols/svg-700/outlined/search.svg?raw';
 import shareSvg from '@material-symbols/svg-700/outlined/share.svg?raw';
 import {
   type AiNoteAction,
+  comparePositions,
   FILE_ACCEPT,
   type FullNote,
   htmlToPlainText,
@@ -568,7 +569,7 @@ function EditorBody({
   // Keep's "Add drawing": the full-screen drawing editor takes over; back
   // returns here with the drawing stacked above the title.
   const addDrawing = () => {
-    autosave.flush();
+    saveTyping();
     void navigate({
       to: '.',
       search: (old: Record<string, unknown>) => ({ ...old, ...newPageAddress() }),
@@ -582,7 +583,7 @@ function EditorBody({
    * simply becomes that note, with the back button undoing the hop.
    */
   const openNote = (id: string) => {
-    autosave.flush();
+    saveTyping();
     void navigate({
       to: '.',
       search: (old: Record<string, unknown>) => ({ ...old, note: id, new: undefined }),
@@ -696,7 +697,7 @@ function EditorBody({
    * leaves on the board.
    */
   const toggleProtection = () => {
-    autosave.flush();
+    saveTyping();
     if (note.locked) protection.unprotect.mutate(note.id);
     else {
       protection.protect.mutate(note.id);
@@ -886,6 +887,11 @@ function EditorBody({
       return UNTRACKED;
     },
   );
+  /** Sends what is still in its debounce, of the note and of its list, ahead of what comes next. */
+  const saveTyping = () => {
+    autosave.flush();
+    checklistRef.current?.flush();
+  };
 
   const bodyEmptyRef = useRef(htmlIsBlank(note.bodyHtml));
   /** Whether this session has typed into the body (merges respect the caret until then). */
@@ -1113,7 +1119,7 @@ function EditorBody({
     onFiles: (files) => void addPictures(files),
   });
   const sendToGoogleDocs = () => {
-    autosave.flush();
+    saveTyping();
     void copyToGoogleDocs([note.id]);
   };
   const limits = useLimitNotices({
@@ -1132,8 +1138,7 @@ function EditorBody({
    * word misses the list (Keep, which converts on the spot).
    */
   const convert = (change: Omit<ConvertVars, 'id' | 'how'>, then: Partial<Conversion> = {}) => {
-    autosave.flush();
-    checklistRef.current?.flush();
+    saveTyping();
     const conversion: Conversion = {
       before: readFields(),
       caret: false,
@@ -1279,7 +1284,7 @@ function EditorBody({
   const longEnough =
     (titleRef.current?.value ?? note.title).length + trimmed.length >= LIMITS.aiAssistMinChars;
   const openAi = (action: AiNoteAction) => {
-    autosave.flush();
+    saveTyping();
     setAiAction(action);
   };
   /**
@@ -1451,10 +1456,11 @@ function EditorBody({
 
   /**
    * Untouched-note discard (mobile FAB creates the note before the editor
-   * opens). Emptiness reads live sources — the DOM title and TipTap's own
-   * update stream — because autosave may not have flushed yet; everything
-   * else comes from the freshest render of the note.
+   * opens). Emptiness reads live sources — the DOM title, TipTap's own update
+   * stream and the list's last step — because autosave may not have flushed
+   * yet; everything else comes from the freshest render of the note.
    */
+  const typedItemsRef = useRef<readonly HistoryItem[] | null>(null);
   const noteSnapRef = useRef(note);
   noteSnapRef.current = note;
   const discardedRef = useRef(false);
@@ -1467,8 +1473,11 @@ function EditorBody({
     const n = noteSnapRef.current;
     if (n.trashedAt !== null) return false;
     const titleEmpty = (titleRef.current?.value ?? n.title).trim() === '';
+    // What was typed last may not be on the note yet, nor in the list another
+    // device's items.
+    const items = [...n.items, ...(typedItemsRef.current ?? [])];
     const bodyEmpty = isListRef.current
-      ? n.items.every((i) => i.text.trim() === '') && (!showBodyRef.current || bodyEmptyRef.current)
+      ? items.every((i) => i.text.trim() === '') && (!showBodyRef.current || bodyEmptyRef.current)
       : bodyEmptyRef.current;
     // A label alone is not content, as in the composer.
     if (!titleEmpty || !bodyEmpty || n.attachments.length > 0 || n.reminder) return false;
@@ -1500,7 +1509,7 @@ function EditorBody({
       onClose();
       return;
     }
-    autosave.flush();
+    saveTyping();
     animateClose(onClose);
   };
 
@@ -1509,7 +1518,7 @@ function EditorBody({
     if (extras) return setShowShare(true);
     const popup = popupRef.current;
     // What was typed goes first: whoever takes themselves off cannot save after.
-    autosave.flush();
+    saveTyping();
     placeHeldRef.current = true;
     switchView(popup, {
       show: () => {
@@ -1538,7 +1547,7 @@ function EditorBody({
 
   /** What takes the note out of the view underneath closes it as well (Keep). */
   const saveAndClose = () => {
-    autosave.flush();
+    saveTyping();
     onClose();
   };
   const toggleArchive = () => {
@@ -1595,13 +1604,18 @@ function EditorBody({
     ...note,
     title: titleRef.current?.value ?? note.title,
     bodyHtml: showBody && editor ? editor.getHTML() : note.bodyHtml,
+    items: (
+      checklistRef.current?.snapshot().map(({ key, ...item }) => ({ ...item, id: key })) ?? [
+        ...note.items,
+      ]
+    ).sort(comparePositions),
   });
 
   const shareNote = () => {
     const live = currentNote();
     const body = [
       live.bodyHtml ? htmlToShareText(live.bodyHtml) : '',
-      isList ? note.items.map((i) => `${i.checked ? '☑' : '☐'} ${i.text}`).join('\n') : '',
+      isList ? live.items.map((i) => `${i.checked ? '☑' : '☐'} ${i.text}`).join('\n') : '',
     ]
       .filter((part) => part !== '')
       .join('\n\n');
@@ -1767,7 +1781,7 @@ function EditorBody({
               toolbarRef.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus();
             } else if (key === 'save') {
               e.preventDefault();
-              autosave.flush();
+              saveTyping();
             }
           }}
         >
@@ -1936,6 +1950,7 @@ function EditorBody({
                       handleRef={checklistRef}
                       find={find.open ? checklistFind : undefined}
                       onStep={(items, groupKey) => {
+                        typedItemsRef.current = items;
                         lastSurfaceRef.current = 'fields';
                         history.record(
                           { title: titleRef.current?.value ?? note.title, items },
@@ -2206,7 +2221,7 @@ function EditorBody({
                           <Menu.Item
                             className={keepMenuItemClass}
                             onClick={() => {
-                              autosave.flush();
+                              saveTyping();
                               if (note.isTemplate) noteFromTemplate(note.id);
                               else void board.copy([note]);
                             }}
@@ -2311,7 +2326,7 @@ function EditorBody({
                               <Menu.Item
                                 className={keepMenuItemClass}
                                 onClick={() => {
-                                  autosave.flush();
+                                  saveTyping();
                                   downloadNoteMarkdown(currentNote());
                                 }}
                               >
@@ -2320,7 +2335,7 @@ function EditorBody({
                               <Menu.Item
                                 className={keepMenuItemClass}
                                 onClick={() => {
-                                  autosave.flush();
+                                  saveTyping();
                                   printNote(currentNote());
                                 }}
                               >
@@ -2573,7 +2588,7 @@ function EditorBody({
               label={note.isTemplate ? t('notes:useTemplate') : t('notes:makeACopy')}
               onClick={() => {
                 setSheet(null);
-                autosave.flush();
+                saveTyping();
                 if (note.isTemplate) noteFromTemplate(note.id);
                 else void board.copy([note]);
               }}
@@ -2669,7 +2684,7 @@ function EditorBody({
               label={t('downloadMarkdown')}
               onClick={() => {
                 setSheet(null);
-                autosave.flush();
+                saveTyping();
                 downloadNoteMarkdown(currentNote());
               }}
             />
@@ -2678,7 +2693,7 @@ function EditorBody({
               label={t('print')}
               onClick={() => {
                 setSheet(null);
-                autosave.flush();
+                saveTyping();
                 printNote(currentNote());
               }}
             />

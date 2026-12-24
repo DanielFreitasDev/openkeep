@@ -354,6 +354,27 @@ test('app shortcuts open a new note, list and drawing', async ({ page }) => {
   await expect(page.locator('canvas[aria-label="Drawing"]')).toBeVisible();
 });
 
+// A new note left empty is thrown away as it closes: what is still in the
+// list's debounce (400 ms) must count as words, and must be saved.
+test('a new list closed right after its first words is kept', async ({ page }) => {
+  await page.goto('/?compose=list');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByText('List item').first().click();
+  await expect(dialog.getByRole('textbox', { name: 'List item' })).toBeFocused();
+  await page.keyboard.type('oat milk');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('[data-note-id]').filter({ hasText: 'oat milk' })).toBeVisible();
+  await expect
+    .poll(async () => {
+      const notes = (await (await page.request.get('/api/notes')).json()) as {
+        items: { text: string }[];
+      }[];
+      return notes.flatMap((n) => n.items.map((i) => i.text));
+    })
+    .toEqual(['oat milk']);
+});
+
 test('the editor footer counts words and characters as you type', async ({ context, page }) => {
   // An OpenKeep extra: Keep has no such control.
   await enableExtras(context);
