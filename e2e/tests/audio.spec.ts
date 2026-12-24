@@ -2,11 +2,14 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import {
   cardByTitle,
+  cardRootByTitle,
   composeNote,
   enableExtras,
   openNoteCard,
+  settledEditor,
   signUpFreshUser,
 } from './helpers.js';
+import { toneWav } from './wav.js';
 
 /**
  * Chromium's fake capture device: a real `MediaRecorder` stream (a tone), so
@@ -24,8 +27,9 @@ test.use({
   launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
 });
 
-const audioPlayer = (page: Page) =>
-  page.getByRole('dialog').locator('audio[src*="/api/attachments/"]');
+/** Each recording of the open note has one. */
+const playButton = (page: Page) =>
+  page.getByRole('dialog').getByRole('button', { name: 'Play', exact: true });
 
 test.beforeEach(async ({ context, page }) => {
   await signUpFreshUser(context);
@@ -56,22 +60,79 @@ test('records audio into a note; the recording plays back and is searchable', as
   await expect(dialog.getByText('0:01')).toBeVisible();
 
   await dialog.getByRole('button', { name: 'Stop' }).click();
-  await expect(audioPlayer(page)).toBeVisible();
+  await expect(playButton(page)).toBeVisible();
   await expect(dialog.getByText('Recording…')).toHaveCount(0);
 
   await page.keyboard.press('Escape');
 
   // Search by type finds the note the way images already do.
   await page.getByRole('textbox', { name: 'Search' }).click();
-  await page.getByRole('button', { name: 'Audio' }).click();
+  await page.getByRole('button', { name: 'Recordings' }).click();
   await expect(cardByTitle(page, 'Voice note')).toBeVisible();
   await page.getByRole('button', { name: 'Clear search' }).click();
 
-  // Remove it again from the editor.
+  // What the browser recorded says nothing of its length; the player finds it out.
   await openNoteCard(page, 'Voice note');
-  await dialog.getByRole('button', { name: 'Remove audio' }).click();
-  await expect(audioPlayer(page)).toHaveCount(0);
+  const line = dialog.getByRole('slider', { name: 'Playback position' });
+  await expect(line).toHaveAttribute('aria-valuetext', /^00:00 \/ 00:0[1-9]$/);
+
+  // Remove it again: the bin comes with the first play.
+  await playButton(page).click();
+  await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(line).toHaveCount(0);
   await page.keyboard.press('Escape');
+});
+
+test('Keep’s player: one mark on the card, and in the note a line to any point', async ({
+  context,
+  page,
+}) => {
+  await context.request.patch('/api/settings', { data: { openkeepExtras: false } });
+  const created = await context.request.post('/api/notes', {
+    data: { title: 'From the phone', bodyHtml: '<p>two memos</p>' },
+  });
+  const { id } = (await created.json()) as { id: string };
+  for (const seconds of [20, 65]) {
+    const sent = await context.request.post(`/api/notes/${id}/audio`, {
+      multipart: { file: { name: 'm.wav', mimeType: 'audio/wav', buffer: toneWav(seconds) } },
+    });
+    expect(sent.status()).toBe(201);
+  }
+  await page.reload();
+  await expect(
+    cardRootByTitle(page, 'From the phone').getByRole('img', { name: 'Recordings' }),
+  ).toHaveCount(1);
+
+  await openNoteCard(page, 'From the phone');
+  await settledEditor(page);
+  const dialog = page.getByRole('dialog');
+  const line = dialog.getByRole('slider', { name: 'Playback position' });
+  await expect(line.nth(0)).toHaveAttribute('aria-valuetext', '00:00 / 00:20');
+  await expect(line.nth(1)).toHaveAttribute('aria-valuetext', '00:00 / 01:05');
+  const download = dialog.getByRole('link', { name: 'Download Audio' });
+  await expect(download).toHaveCount(0);
+
+  await playButton(page).first().click();
+  await expect(download).toHaveAttribute('download', 'recording.wav');
+  await dialog.getByRole('button', { name: 'Pause' }).click();
+  const box = (await line.nth(0).boundingBox())!;
+  await page.mouse.click(box.x + box.width * 0.75, box.y + box.height / 2);
+  await expect(line.nth(0)).toHaveAttribute('aria-valuetext', '00:15 / 00:20');
+  await line.nth(0).press('ArrowLeft');
+  await expect(line.nth(0)).toHaveAttribute('aria-valuetext', '00:10 / 00:20');
+  // It plays on from any point, and at the end it is back at the start.
+  await page.mouse.click(box.x + box.width * 0.97, box.y + box.height / 2);
+  await expect(line.nth(0)).toHaveAttribute('aria-valuetext', '00:19 / 00:20');
+  await playButton(page).first().click();
+  await expect(line.nth(0)).toHaveAttribute('aria-valuetext', '00:00 / 00:20');
+  await expect(playButton(page)).toHaveCount(2);
+
+  await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(line).toHaveCount(1);
+  const snackbar = page.locator('[data-snackbars]');
+  await expect(snackbar.getByText('Audio deleted')).toBeVisible();
+  await snackbar.getByRole('button', { name: 'Undo' }).click();
+  await expect(line).toHaveCount(2);
 });
 
 test('discarding a take attaches nothing and leaves the note open', async ({ page }) => {
@@ -84,7 +145,7 @@ test('discarding a take attaches nothing and leaves the note open', async ({ pag
   await dialog.getByRole('button', { name: 'Discard' }).click();
 
   await expect(dialog.getByText('Recording…')).toHaveCount(0);
-  await expect(audioPlayer(page)).toHaveCount(0);
+  await expect(playButton(page)).toHaveCount(0);
   // Discarding a take is not closing the note.
   await expect(dialog).toBeVisible();
 
@@ -127,7 +188,9 @@ test.describe('recording from the FAB (mobile)', () => {
     expect((await uploaded).status()).toBe(201);
 
     await page.reload();
-    await expect(page.locator('[data-note-id] audio')).toBeVisible();
+    await expect(
+      page.locator('[data-note-id]').getByRole('img', { name: 'Recordings' }),
+    ).toBeVisible();
   });
 
   test('the FAB arms the microphone once: the URL drops ?record, and a reload does not record', async ({
@@ -145,7 +208,7 @@ test.describe('recording from the FAB (mobile)', () => {
     expect((await uploaded).status()).toBe(201);
 
     await page.reload();
-    await expect(page.getByRole('dialog').locator('audio')).toBeVisible();
+    await expect(playButton(page)).toBeVisible();
     await expect(page.getByRole('dialog').getByText('Recording…')).toHaveCount(0);
   });
 
@@ -164,7 +227,7 @@ test.describe('recording from the FAB (mobile)', () => {
     const uploaded = page.waitForResponse((r) => r.url().includes('/audio'));
     await dialog.getByRole('button', { name: 'Stop' }).click();
     expect((await uploaded).status()).toBe(201);
-    await expect(dialog.locator('audio[src*="/api/attachments/"]')).toBeVisible();
+    await expect(playButton(page)).toBeVisible();
   });
 });
 
@@ -202,7 +265,7 @@ test('a take stopped on the way up says so instead of failing an upload', async 
   await dialog.getByRole('button', { name: 'Stop' }).click();
 
   await expect(page.getByText('That recording was too short')).toBeVisible();
-  await expect(audioPlayer(page)).toHaveCount(0);
+  await expect(playButton(page)).toHaveCount(0);
 });
 
 test('Escape cancels the recording before it cancels the note', async ({ page }) => {
@@ -217,5 +280,5 @@ test('Escape cancels the recording before it cancels the note', async ({ page })
   await page.keyboard.press('Escape');
   await expect(dialog.getByText('Recording…')).toHaveCount(0);
   await expect(dialog).toBeVisible();
-  await expect(audioPlayer(page)).toHaveCount(0);
+  await expect(playButton(page)).toHaveCount(0);
 });

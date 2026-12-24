@@ -273,7 +273,9 @@ test('an unsupported file is refused with a message, not silently', async ({ con
     buffer: Buffer.from('<h1>not a pdf at all</h1>'),
   });
 
-  await expect(page.getByText(/Unsupported file type/)).toBeVisible();
+  await expect(
+    page.getByText(/^Can’t upload this file\. We accept PDF, .+ files less than 25MB\.$/),
+  ).toBeVisible();
   await expect(dialog.getByRole('link', { name: /page\.pdf/ })).toHaveCount(0);
 });
 

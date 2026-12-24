@@ -3,6 +3,7 @@ import { enableExtras, signUpFreshUser } from './helpers.js';
 import { solidPng } from './png.js';
 
 // 120x80 flat red PNG — big enough to be a believable page to draw over.
+/** Its last bytes are missing, as in the photos of some phones: a browser shows it all the same. */
 const PHOTO = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAHgAAABQCAIAAABd+SbeAAAAgUlEQVR42u3QQQkAAAgEsAt2/TGWLcTHYAmWaTkQBaJFI1q0aAuiRSNatGgLokUjWrRoRItGtGjRiBaNaNGiES0a0aJFI1o0okWLRrRoRIsWjWjRohEtGtGiRSNaNKJFi0a0aET/sem24rNkIybRAAAAAElFTkSuQmCC',
   'base64',

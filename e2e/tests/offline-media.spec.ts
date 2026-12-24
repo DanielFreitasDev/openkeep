@@ -65,7 +65,7 @@ test.describe('across a browser restart', () => {
     await dialog.getByRole('button', { name: 'Record audio' }).click();
     await expect(dialog.getByText('0:01')).toBeVisible();
     await dialog.getByRole('button', { name: 'Stop' }).click();
-    await expect(dialog.locator('audio[src^="blob:"]')).toBeVisible();
+    await expect(dialog.locator('audio')).toHaveAttribute('src', /^blob:/);
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     // The thumbnail on the card comes from the local blob too.

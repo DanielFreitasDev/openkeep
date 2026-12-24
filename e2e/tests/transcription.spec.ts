@@ -8,6 +8,7 @@ import {
   signUpFreshUser,
 } from './helpers.js';
 import { STUB_TRANSCRIPT, TRANSCRIBE_STUB_URL } from './media-env.js';
+import { toneWav } from './wav.js';
 
 /**
  * Audio transcription, an OpenKeep extra: the API sends each recording to the
@@ -33,7 +34,7 @@ async function recordInto(page: Page, title: string) {
   await dialog.getByRole('button', { name: 'Record audio' }).click();
   await expect(dialog.getByText('0:01')).toBeVisible();
   await dialog.getByRole('button', { name: 'Stop' }).click();
-  await expect(dialog.locator('audio[src*="/api/attachments/"]')).toBeVisible();
+  await expect(dialog.locator('audio')).toHaveAttribute('src', /\/api\/attachments\//);
   return dialog;
 }
 
@@ -114,26 +115,13 @@ test('without extras there is no transcript control (Keep shows none)', async ({
     title: string;
   }[];
   const note = notes.find((n) => n.title === 'Imported memo')!;
-  const wav = Buffer.alloc(44 + 3200);
-  wav.write('RIFF', 0);
-  wav.writeUInt32LE(36 + 3200, 4);
-  wav.write('WAVEfmt ', 8);
-  wav.writeUInt32LE(16, 16);
-  wav.writeUInt16LE(1, 20);
-  wav.writeUInt16LE(1, 22);
-  wav.writeUInt32LE(16000, 24);
-  wav.writeUInt32LE(32000, 28);
-  wav.writeUInt16LE(2, 32);
-  wav.writeUInt16LE(16, 34);
-  wav.write('data', 36);
-  wav.writeUInt32LE(3200, 40);
   const up = await page.request.post(`/api/notes/${note.id}/audio`, {
-    multipart: { file: { name: 'memo.wav', mimeType: 'audio/wav', buffer: wav } },
+    multipart: { file: { name: 'memo.wav', mimeType: 'audio/wav', buffer: toneWav(1) } },
   });
   expect(up.status()).toBe(201);
   await page.reload();
   await openNoteCard(page, 'Imported memo');
   const dialog = page.getByRole('dialog');
-  await expect(dialog.locator('audio[src*="/api/attachments/"]')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Show transcript' })).toHaveCount(0);
 });
