@@ -41,6 +41,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [The first reminder after an update did not ring](docs/learning/bug-android-reminder-lost-after-update.md) — ask for state that begins lazily before deciding by it; test updates over the published version.
 - [Turning the device closed the screen of a note's people](docs/learning/bug-android-screen-closed-by-a-turn.md) — the notes are read again after a turn; a missing note means nothing while `loading`.
 - [A lost answer made one's own words pass for somebody else's](docs/learning/bug-android-lost-answer-doubled-words.md) — the base remembers what was sent last; new items are found by the id in their position.
+- [Only a note that was just made may go for being blank](docs/learning/bug-android-old-blank-note-deleted.md) — closing an old empty note deleted it for good.
 
 ## Environment, dependency and library gotchas
 
@@ -122,8 +123,11 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Views and Compose in one Android window](docs/learning/gotcha-android-views-in-compose.md) — order of disposal, focus that wanders, fields that scroll by themselves, autofill that commits on rotation.
 - [Material Components themes differ from Keep's](docs/learning/gotcha-android-material-theme-traps.md) — action bar overlay, button paddings, old alert overlay, contrast setting in the palette.
 - [Shared, dropped and pasted content is readable only for a while](docs/learning/gotcha-android-shared-content-lifetime.md) — copy the bytes before the activity ends; ask for the drop permission before the type.
-- [What looks right on Android 15 breaks on Android 8 to 12](docs/learning/gotcha-android-versions-before-12.md) — color selectors as backgrounds, shadow colors, bar colors, white buttons over sheets.
+- [What looks right on Android 15 breaks on Android 8 to 12](docs/learning/gotcha-android-versions-before-12.md) — color selectors as backgrounds, plain window colors, shadow colors, bar colors, white buttons over sheets.
 - [Decompiled Keep contains code it no longer runs](docs/learning/gotcha-android-dead-code-in-keep.md) — measure the behavior before porting what the code says.
+- [What a widget's views cannot do](docs/learning/gotcha-android-widgets.md) — few classes, rows used again without being cleared, the theme of the list around, less below Android 12.
+- [A gray veil over the board is Android's focus highlight](docs/learning/gotcha-android-focus-highlight.md) — after real key events, in Keep as well; replay there before calling it a defect.
+- [Where a pixel goes in an Android layout](docs/learning/gotcha-android-pixel-traps.md) — translucent tints, vectors at fractions, includes without margins, weights, tinted cards.
 
 ## Architecture decisions
 
@@ -136,6 +140,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [The Android screens are made of the classes Keep's are made of](docs/learning/decision-android-built-from-keeps-views.md) — Views, Material Components and Glide; Compose holds state and draws what Keep lacks.
 - [Android reminders ring by the rules of Google Calendar](docs/learning/decision-android-reminders-like-calendar.md) — one exact alarm for all accounts, told again daily for 14 days.
 - [A note changed on two devices is joined by Keep's rules, without a question](docs/learning/decision-android-changes-on-both-sides.md) — an edit brings a note back from the trash, deleting for good wins; cross all pairs after changing `Sync.kt`.
+- [A note opened from outside has no board under it](docs/learning/decision-android-note-alone.md) — Back ends the window; the launch screen waits for the note.
 
 - [Keep web merges offline text edits; the Help Center's conflict dialog does not exist there](docs/learning/decision-merge-offline-edits-like-keep.md) — measured before building; DECISIONS #75 supersedes #63's rule.
 
