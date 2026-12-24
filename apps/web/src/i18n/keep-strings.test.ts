@@ -130,7 +130,15 @@ const STAMPS: Record<Dynamic['format'], (iso: string, lang: string) => string> =
   created: formatCreatedTooltip,
   clock: formatClockTime,
   weekdayTime: formatWeekdayTime,
-  reminderStamp: formatReminderTime,
+  // The reminder chip names the days around today in the interface's words (REM-02).
+  reminderStamp: (iso, lang) => {
+    const t = translator(lang as Lang);
+    return formatReminderTime(iso, lang, {
+      yesterday: t('reminders:yesterday'),
+      today: t('reminders:today'),
+      tomorrow: t('reminders:tomorrow'),
+    });
+  },
   history: formatHistoryStamp,
 };
 
@@ -235,11 +243,7 @@ describe('dates and times follow Keep (frozen clock, America/Sao_Paulo)', () => 
         vi.useFakeTimers();
         vi.setSystemTime(new Date(d.now));
         const iso = new Date(d.at).toISOString();
-        // The reminder chip says "Tomorrow" in the interface's words (REM-02).
-        const stamp =
-          d.format === 'reminderStamp'
-            ? formatReminderTime(iso, lang, translator(lang)('reminders:tomorrow'))
-            : STAMPS[d.format](iso, lang);
+        const stamp = STAMPS[d.format](iso, lang);
         const received = d.key && d.param ? translator(lang)(d.key, { [d.param]: stamp }) : stamp;
         const report = literalReport({
           scenario: d.state,

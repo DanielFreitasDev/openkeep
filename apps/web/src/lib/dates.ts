@@ -12,28 +12,37 @@ function clock(date: Date, lang: string): string {
   return format(date, localeDefFor(lang).clock, { locale: dateFnsLocale(lang) });
 }
 
-/** Keep's "Edited" stamp: time when today, "Yesterday, HH:mm", else date. */
-export function formatEdited(iso: string, lang: string): string {
-  const date = new Date(iso);
-  const locale = dateFnsLocale(lang);
-  if (isToday(date)) return clock(date, lang);
-  if (isYesterday(date)) return `${localeDefFor(lang).yesterday}, ${clock(date, lang)}`;
-  if (isSameYear(date, new Date())) return format(date, 'd MMM', { locale });
-  return format(date, 'd MMM yyyy', { locale });
-}
+const dayFormats = new Map<string, Intl.DateTimeFormat>();
 
 /**
- * Reminder chip stamp: "Jul 30, 18:00" (this year) or with year. Given the
- * word, tomorrow reads as Keep's chip does: "Tomorrow, 8:00 AM" (REM-02).
+ * A day the way Keep writes it, the year only when it is not this one:
+ * "Aug 2" and "Aug 2, 2025", "2 de ago." and "2 de ago. de 2025", "2 ago" and
+ * "2 ago 2025". Those are the browser's own medium dates in each language
+ * (compared with Keep's tables on 2026-12-22); date-fns has no pattern for the
+ * Portuguese ones.
  */
-export function formatReminderTime(iso: string, lang: string, tomorrow?: string): string {
+function dayStamp(date: Date, lang: string): string {
+  const { code } = localeDefFor(lang);
+  const thisYear = isSameYear(date, new Date());
+  const key = `${code} ${thisYear}`;
+  let format = dayFormats.get(key);
+  if (!format) {
+    format = new Intl.DateTimeFormat(code, {
+      day: 'numeric',
+      month: 'short',
+      ...(thisYear ? {} : { year: 'numeric' }),
+    });
+    dayFormats.set(key, format);
+  }
+  return format.format(date);
+}
+
+/** Keep's "Edited" stamp: the time when today, "yesterday, <time>", else the day. */
+export function formatEdited(iso: string, lang: string): string {
   const date = new Date(iso);
-  const locale = dateFnsLocale(lang);
-  const time = clock(date, lang);
-  if (isToday(date)) return time;
-  if (tomorrow && isTomorrow(date)) return `${tomorrow}, ${time}`;
-  if (isSameYear(date, new Date())) return `${format(date, 'd MMM', { locale })}, ${time}`;
-  return `${format(date, 'd MMM yyyy', { locale })}, ${time}`;
+  if (isToday(date)) return clock(date, lang);
+  if (isYesterday(date)) return `${localeDefFor(lang).yesterday}, ${clock(date, lang)}`;
+  return dayStamp(date, lang);
 }
 
 /** The words a reminder uses for the days around today. */
@@ -41,6 +50,19 @@ export interface DayWords {
   yesterday: string;
   today: string;
   tomorrow: string;
+}
+
+/** The reminder chip's stamp: "Tomorrow, 8:00 AM", "Aug 2, 8:00 AM" (REM-02). */
+export function formatReminderTime(iso: string, lang: string, words: DayWords): string {
+  const date = new Date(iso);
+  const day = isToday(date)
+    ? words.today
+    : isYesterday(date)
+      ? words.yesterday
+      : isTomorrow(date)
+        ? words.tomorrow
+        : dayStamp(date, lang);
+  return `${day}, ${clock(date, lang)}`;
 }
 
 /**
@@ -71,16 +93,12 @@ export function reminderDay(iso: string, timezone: string): Date {
 }
 
 /**
- * Keep's version-history stamp: day, month and time, always absolute —
+ * Keep's version-history stamp: day and time, always absolute —
  * "18 de dez., 20:14" in pt-BR; the year joins once it is not this one.
  */
 export function formatHistoryStamp(iso: string, lang: string): string {
   const date = new Date(iso);
-  const locale = dateFnsLocale(lang);
-  const patterns = localeDefFor(lang).historyStamp;
-  return format(date, isSameYear(date, new Date()) ? patterns.sameYear : patterns.otherYear, {
-    locale,
-  });
+  return `${dayStamp(date, lang)}, ${clock(date, lang)}`;
 }
 
 /** Version history stamp: full date down to the second, so entries never tie. */

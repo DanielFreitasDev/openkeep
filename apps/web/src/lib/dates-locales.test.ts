@@ -28,14 +28,17 @@ const yesterday = iso(new Date(2026, 6, 27, 19, 11));
 const thisYear = iso(new Date(2026, 2, 14, 10, 0));
 const earlier = iso(new Date(2024, 11, 25, 8, 0));
 
+/** A reminder on none of the days with a word of their own. */
+const NO_WORDS = { yesterday: '', today: '', tomorrow: '' };
+
 /** Expected output of every date helper, per registered locale. */
 const EXPECTED: Record<string, Record<string, string>> = {
   en: {
     edited_today: '9:05\u202fAM',
     edited_yesterday: 'yesterday, 7:11\u202fPM',
-    edited_thisYear: '14 Mar',
-    edited_earlier: '25 Dec 2024',
-    reminder_thisYear: '14 Mar, 10:00\u202fAM',
+    edited_thisYear: 'Mar 14',
+    edited_earlier: 'Dec 25, 2024',
+    reminder_thisYear: 'Mar 14, 10:00\u202fAM',
     created: 'Created yesterday, 7:11\u202fPM',
     history: 'Mar 14, 10:00\u202fAM',
     historyOld: 'Dec 25, 2024, 8:00\u202fAM',
@@ -45,9 +48,9 @@ const EXPECTED: Record<string, Record<string, string>> = {
   'pt-BR': {
     edited_today: '09:05',
     edited_yesterday: 'ontem, 19:11',
-    edited_thisYear: '14 mar',
-    edited_earlier: '25 dez 2024',
-    reminder_thisYear: '14 mar, 10:00',
+    edited_thisYear: '14 de mar.',
+    edited_earlier: '25 de dez. de 2024',
+    reminder_thisYear: '14 de mar., 10:00',
     created: 'Criação: ontem, 19:11',
     history: '14 de mar., 10:00',
     historyOld: '25 de dez. de 2024, 08:00',
@@ -55,14 +58,14 @@ const EXPECTED: Record<string, Record<string, string>> = {
     bytes: '1,5 MB',
   },
   es: {
-    edited_today: '09:05',
+    edited_today: '9:05',
     edited_yesterday: 'ayer, 19:11',
     edited_thisYear: '14 mar',
     edited_earlier: '25 dic 2024',
     reminder_thisYear: '14 mar, 10:00',
     created: 'Fecha de creación: ayer, 19:11',
     history: '14 mar, 10:00',
-    historyOld: '25 dic 2024, 08:00',
+    historyOld: '25 dic 2024, 8:00',
     searchDay: '14 mar 2026',
     bytes: '1,5 MB',
   },
@@ -81,7 +84,7 @@ describe('date and number formats per locale', () => {
       expect(formatEdited(yesterday, code)).toBe(want.edited_yesterday);
       expect(formatEdited(thisYear, code)).toBe(want.edited_thisYear);
       expect(formatEdited(earlier, code)).toBe(want.edited_earlier);
-      expect(formatReminderTime(thisYear, code)).toBe(want.reminder_thisYear);
+      expect(formatReminderTime(thisYear, code, NO_WORDS)).toBe(want.reminder_thisYear);
       expect(formatCreatedTooltip(yesterday, code)).toBe(want.created);
     });
 

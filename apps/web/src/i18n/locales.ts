@@ -17,14 +17,12 @@ export interface LocaleDef {
   yesterday: string;
   /**
    * date-fns pattern of a time of day as Keep prints it: Chrome's ICU puts a
-   * narrow no-break space (U+202F) before AM/PM ("10:06 AM"), and pt-BR pads
-   * the hour ("08:00").
+   * narrow no-break space (U+202F) before AM/PM ("10:06 AM"), pt-BR pads the
+   * hour ("08:00") and Spanish does not ("8:00").
    */
   clock: string;
   /** Keep's creation tooltip around an already formatted stamp. */
   created: (stamp: string) => string;
-  /** date-fns patterns of the version-history stamp, this year and any other. */
-  historyStamp: { sameYear: string; otherYear: string };
 }
 
 export const LOCALES: readonly LocaleDef[] = [
@@ -35,7 +33,6 @@ export const LOCALES: readonly LocaleDef[] = [
     yesterday: 'yesterday',
     clock: 'h:mm\u202fa',
     created: (stamp) => `Created ${stamp}`,
-    historyStamp: { sameYear: 'MMM d, h:mm\u202fa', otherYear: 'MMM d, yyyy, h:mm\u202fa' },
   },
   {
     code: 'pt-BR',
@@ -44,16 +41,14 @@ export const LOCALES: readonly LocaleDef[] = [
     yesterday: 'ontem',
     clock: 'HH:mm',
     created: (stamp) => `Criação: ${stamp}`,
-    historyStamp: { sameYear: "d 'de' MMM'.', HH:mm", otherYear: "d 'de' MMM'.' 'de' yyyy, HH:mm" },
   },
   {
     code: 'es',
     nativeName: 'Español',
     dateFns: es,
     yesterday: 'ayer',
-    clock: 'HH:mm',
+    clock: 'H:mm',
     created: (stamp) => `Fecha de creación: ${stamp}`,
-    historyStamp: { sameYear: 'd MMM, HH:mm', otherYear: 'd MMM yyyy, HH:mm' },
   },
 ];
 

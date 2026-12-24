@@ -63,7 +63,11 @@ export function ReminderChip({
           today: t('today'),
           tomorrow: t('tomorrow'),
         })
-      : formatReminderTime(effective, i18n.language, t('tomorrow'));
+      : formatReminderTime(effective, i18n.language, {
+          yesterday: t('yesterday'),
+          today: t('today'),
+          tomorrow: t('tomorrow'),
+        });
   const deleteLabel = noteText ? t('deleteTaskFor', { title: noteText }) : t('deleteTask');
 
   const pill = (

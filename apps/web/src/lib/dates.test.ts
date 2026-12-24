@@ -34,41 +34,44 @@ describe('formatEdited (Keep relative rules)', () => {
     expect(formatEdited(iso(yesterday), 'pt-BR')).toBe('ontem, 22:30');
   });
 
-  it('shows day + month within the current year, localized', () => {
+  it('shows the day within the current year, in each language’s order', () => {
     const march = new Date(2026, 2, 14, 10, 0);
-    expect(formatEdited(iso(march), 'en')).toBe('14 Mar');
-    expect(formatEdited(iso(march), 'pt-BR')).toBe('14 mar');
+    expect(formatEdited(iso(march), 'en')).toBe('Mar 14');
+    expect(formatEdited(iso(march), 'pt-BR')).toBe('14 de mar.');
+    expect(formatEdited(iso(march), 'es')).toBe('14 mar');
   });
 
   it('adds the year for older dates', () => {
     const old = new Date(2024, 11, 25, 10, 0);
-    expect(formatEdited(iso(old), 'en')).toBe('25 Dec 2024');
-    expect(formatEdited(iso(old), 'pt-BR')).toBe('25 dez 2024');
+    expect(formatEdited(iso(old), 'en')).toBe('Dec 25, 2024');
+    expect(formatEdited(iso(old), 'pt-BR')).toBe('25 de dez. de 2024');
+    expect(formatEdited(iso(old), 'es')).toBe('25 dic 2024');
   });
 });
 
-describe('formatReminderTime', () => {
-  it('time only when today', () => {
-    const today = new Date(2026, 6, 28, 18, 0);
-    expect(formatReminderTime(iso(today), 'en')).toBe('6:00\u202fPM');
-    expect(formatReminderTime(iso(today), 'pt-BR')).toBe('18:00');
+const EN = { yesterday: 'Yesterday', today: 'Today', tomorrow: 'Tomorrow' };
+const PT = { yesterday: 'Ontem', today: 'Hoje', tomorrow: 'Amanhã' };
+
+describe('formatReminderTime (Keep’s chip, REM-02)', () => {
+  it('names the days around today', () => {
+    const today = iso(new Date(2026, 6, 28, 18, 0));
+    expect(formatReminderTime(today, 'en', EN)).toBe('Today, 6:00\u202fPM');
+    expect(formatReminderTime(today, 'pt-BR', PT)).toBe('Hoje, 18:00');
+    const yesterday = iso(new Date(2026, 6, 27, 8, 0));
+    expect(formatReminderTime(yesterday, 'en', EN)).toBe('Yesterday, 8:00\u202fAM');
+    expect(formatReminderTime(yesterday, 'pt-BR', PT)).toBe('Ontem, 08:00');
+    const tomorrow = iso(new Date(2026, 6, 29, 8, 0));
+    expect(formatReminderTime(tomorrow, 'en', EN)).toBe('Tomorrow, 8:00\u202fAM');
+    expect(formatReminderTime(tomorrow, 'pt-BR', PT)).toBe('Amanhã, 08:00');
   });
 
-  it('day + month + time within the year; year added otherwise', () => {
-    const aug = new Date(2026, 7, 2, 8, 0);
-    expect(formatReminderTime(iso(aug), 'en')).toBe('2 Aug, 8:00\u202fAM');
-    expect(formatReminderTime(iso(aug), 'pt-BR')).toBe('2 ago, 08:00');
-    const next = new Date(2027, 0, 1, 8, 0);
-    expect(formatReminderTime(iso(next), 'en')).toBe('1 Jan 2027, 8:00\u202fAM');
-    expect(formatReminderTime(iso(next), 'pt-BR')).toBe('1 jan 2027, 08:00');
-  });
-
-  it('says tomorrow as Keep’s chip does when given the word (REM-02)', () => {
-    const tomorrow = new Date(2026, 6, 29, 8, 0);
-    expect(formatReminderTime(iso(tomorrow), 'en', 'Tomorrow')).toBe('Tomorrow, 8:00\u202fAM');
-    expect(formatReminderTime(iso(tomorrow), 'pt-BR', 'Amanhã')).toBe('Amanhã, 08:00');
-    // Without the word, the date as before.
-    expect(formatReminderTime(iso(tomorrow), 'en')).toBe('29 Jul, 8:00\u202fAM');
+  it('dates any other day, with the year once it is not this one', () => {
+    const aug = iso(new Date(2026, 7, 2, 8, 0));
+    expect(formatReminderTime(aug, 'en', EN)).toBe('Aug 2, 8:00\u202fAM');
+    expect(formatReminderTime(aug, 'pt-BR', PT)).toBe('2 de ago., 08:00');
+    const next = iso(new Date(2027, 0, 1, 8, 0));
+    expect(formatReminderTime(next, 'en', EN)).toBe('Jan 1, 2027, 8:00\u202fAM');
+    expect(formatReminderTime(next, 'pt-BR', PT)).toBe('1 de jan. de 2027, 08:00');
   });
 });
 
@@ -101,7 +104,7 @@ describe('formatCreatedTooltip', () => {
     expect(formatCreatedTooltip(iso(yesterday), 'en')).toBe('Created yesterday, 7:11\u202fPM');
     expect(formatCreatedTooltip(iso(yesterday), 'pt-BR')).toBe('Criação: ontem, 19:11');
     const march = new Date(2026, 2, 14, 10, 0);
-    expect(formatCreatedTooltip(iso(march), 'pt-BR')).toBe('Criação: 14 mar');
+    expect(formatCreatedTooltip(iso(march), 'pt-BR')).toBe('Criação: 14 de mar.');
   });
 });
 
