@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useKeyScope } from '../../hooks/use-key-scope.js';
 import { useNotesCorpus } from '../../hooks/use-notes-corpus.js';
+import { useOfflineLocked } from '../../hooks/use-online.js';
 import { attachmentFileUrl } from '../../lib/attachments-api.js';
 import { canEditContent } from '../../lib/note-permissions.js';
 import { selectImageStack } from '../../lib/note-selectors.js';
@@ -53,6 +54,7 @@ export function PhotoViewer() {
  */
 function Viewer({ noteId, attachmentId }: { noteId: string; attachmentId: string }) {
   const { t } = useTranslation('notes');
+  const offlineLocked = useOfflineLocked();
   const navigate = useNavigate();
   const { notes, settled } = useNotesCorpus();
   const note = notes?.find((n) => n.id === noteId);
@@ -281,7 +283,10 @@ function Viewer({ noteId, attachmentId }: { noteId: string; attachmentId: string
         </span>
         <div className="pointer-events-auto absolute top-3 right-4 flex items-center gap-2">
           {barButton(printSvg, t('viewerPrint'), print)}
-          {canEditContent(note) && barButton(inkPenSvg, t('viewerEditDrawing'), draw)}
+          {/* Offline Keep takes the pen away; Print stays (MATRIX OFF-08). */}
+          {canEditContent(note) &&
+            !offlineLocked &&
+            barButton(inkPenSvg, t('viewerEditDrawing'), draw)}
         </div>
       </header>
 

@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import paletteSvg from '../../assets/icons/palette.svg?raw';
 import { Icon } from '../Icon.js';
+import { LockedIconButton } from '../IconButton.js';
 import { ColorPicker } from './ColorPicker.js';
 
 interface PalettePopoverProps {
@@ -26,6 +27,12 @@ interface PalettePopoverProps {
   placement?: 'card' | 'editor' | 'bar';
   /** Another glyph for the button (Keep's filled one over a shared card's band). */
   triggerSvg?: string;
+}
+
+/** The palette button as Keep shows it offline: dimmed, opening nothing (MATRIX OFF-05). */
+export function LockedPaletteButton({ className }: { className?: string }) {
+  const { t } = useTranslation('notes');
+  return <LockedIconButton svg={paletteSvg} label={t('backgroundOptions')} className={className} />;
 }
 
 /**

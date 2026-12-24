@@ -16,7 +16,6 @@ import { ApiTokensDialog } from '../components/shell/ApiTokensDialog.js';
 import { EmailToNoteDialog } from '../components/shell/EmailToNoteDialog.js';
 import { GoogleDialog } from '../components/shell/GoogleDialog.js';
 import { ImportExportDialog } from '../components/shell/ImportExportDialog.js';
-import { OfflineBanner } from '../components/shell/OfflineBanner.js';
 import { SecurityDialog } from '../components/shell/SecurityDialog.js';
 import { SelectionBar } from '../components/shell/SelectionBar.js';
 import { SettingsDialog } from '../components/shell/SettingsDialog.js';
@@ -132,7 +131,6 @@ function ShellLayout() {
         <Outlet />
       </main>
       <MarqueeOverlay box={marquee} />
-      <OfflineBanner />
       <EditorModal />
       <PhotoViewer />
       <UnlockDialog />

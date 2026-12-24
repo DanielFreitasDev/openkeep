@@ -26,6 +26,46 @@ export const headerButtonClass =
 export const cardButtonClass =
   'inline-flex flex-none items-center justify-center rounded-full border border-transparent text-(--k-glyph) opacity-71 hover:bg-(--k-hover-strong) hover:opacity-87 focus-visible:bg-(--k-hover-strong) focus-visible:opacity-87 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-25';
 
+/**
+ * A Keep toolbar button while the page is offline (MATRIX OFF-03, OFF-05,
+ * OFF-08): the glyph at 25%, a not-allowed cursor, no hover disc, out of the
+ * Tab order and `aria-disabled`, its tooltip still shown (keep.google.com,
+ * 2026-12-19). It stands in for whatever the button is online — a plain
+ * button, a popover or a menu trigger — so a dimmed one never opens anything.
+ * `glyphClass` carries the online button's glyph colour (the composer's
+ * buttons are the header's).
+ */
+export function LockedIconButton({
+  svg,
+  label,
+  size = 34,
+  iconSize = 18,
+  glyphClass = 'text-(--k-glyph)',
+  className = '',
+}: {
+  svg: string;
+  label: string;
+  size?: number;
+  iconSize?: number;
+  glyphClass?: string;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-disabled="true"
+      tabIndex={-1}
+      aria-label={label}
+      data-tooltip={label}
+      data-offline-locked=""
+      className={`inline-flex flex-none cursor-not-allowed items-center justify-center rounded-full border border-transparent opacity-25 outline-none ${glyphClass} ${className}`}
+      style={{ width: size, height: size }}
+    >
+      <Icon svg={svg} size={iconSize} />
+    </button>
+  );
+}
+
 interface IconButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   svg: string;
   label: string;

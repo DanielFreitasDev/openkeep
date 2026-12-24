@@ -13,7 +13,6 @@
   "rename": "Rename",
   "create": "Create",
   "error": "Something went wrong",
-  "offline": "You are offline. Changes can't be saved right now.",
   "offlineAnnouncement": "You’re offline. Some functionality may be unavailable.",
   "saveFailed": "Changes could not be saved.",
   "restoringUnsaved": "Restoring unsaved changes…",

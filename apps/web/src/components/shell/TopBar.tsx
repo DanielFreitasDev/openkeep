@@ -14,6 +14,7 @@ import searchSvg from '../../assets/icons/search.svg?raw';
 import viewAgendaSvg from '../../assets/icons/view-agenda.svg?raw';
 import { useExtras } from '../../hooks/use-extras.js';
 import { useKeepCompact } from '../../hooks/use-layout.js';
+import { useIsOnline } from '../../hooks/use-online.js';
 import { patchSettings, settingsQuery } from '../../lib/queries.js';
 import { useSelectionStore } from '../../stores/selection.js';
 import { useUiStore } from '../../stores/ui.js';
@@ -46,6 +47,9 @@ export function TopBar() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const extras = useExtras();
+  // Keep takes its Refresh button away while offline (there is nothing to
+  // refresh from); List view and Settings keep their places (MATRIX OFF-02).
+  const online = useIsOnline();
   const pathname = useRouterState({ select: (st) => st.location.pathname });
   const urlSearch = useSearch({ strict: false }) as {
     q?: string;
@@ -284,7 +288,7 @@ export function TopBar() {
             )}
 
             <div className="flex shrink-0">
-              <SyncButton />
+              {online && <SyncButton />}
               {extras && sortable && <SortMenu />}
               {/* Keep drops the view toggle below 600px, while the narrow
                   field is open, and on the search screen until it has

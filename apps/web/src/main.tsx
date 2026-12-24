@@ -14,6 +14,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import i18n, { initI18n } from './i18n/index.js';
 import { ApiError } from './lib/api.js';
+import { watchConnection } from './lib/connection.js';
 import { installErrorReporting } from './lib/error-reporting.js';
 import { createKeepHistory } from './lib/keep-history.js';
 import { readPhoneLayerHint, readReflowHint } from './lib/layout.js';
@@ -41,6 +42,7 @@ const updateSW = registerSW({
 // boots offline (a reload, a fresh tab) must start paused, or it resumes the
 // restored outbox straight into failed requests and drops it (DECISIONS #63).
 onlineManager.setOnline(navigator.onLine);
+watchConnection();
 
 const queryClient = new QueryClient({
   defaultOptions: {
