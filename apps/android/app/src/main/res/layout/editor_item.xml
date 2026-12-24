@@ -53,5 +53,6 @@
         android:importantForAccessibility="no"
         android:scaleType="center"
         android:src="@drawable/board_close"
-        android:visibility="invisible" />
+        android:visibility="invisible"
+        app:tint="?attr/editorCross" />
 </dev.openkeep.android.ItemView>

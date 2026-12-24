@@ -43,6 +43,7 @@
         <item name="boardHint">#4D000000</item>
         <item name="boardFaded">#BDBDBD</item>
         <item name="editorFade">#1B444444</item>
+        <item name="editorCross">#B6202124</item>
         <item name="editorTag">#F64285F4</item>
         <item name="repeatHead">#FFFFFF</item>
         <item name="repeatBody">#F2F2F2</item>
@@ -89,6 +90,7 @@
         <item name="boardHint">#9AA0A6</item>
         <item name="boardFaded">#BDBDBD</item>
         <item name="editorFade">#1BBBBBBB</item>
+        <item name="editorCross">#B6E8EAED</item>
         <item name="editorTag">#8AB4F8</item>
         <item name="repeatHead">#202124</item>
         <item name="repeatBody">#3C4043</item>
