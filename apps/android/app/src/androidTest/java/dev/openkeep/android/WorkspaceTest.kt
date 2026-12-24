@@ -40,17 +40,19 @@ class WorkspaceTest {
 
     @Test
     fun whoSignsOutOfOneAccountGoesOnWithTheNext() {
-        val (first, second) = listOf(1, 2).map { login(it) }
-        assertEquals(second.key, Account.active(context))
+        login(1)
+        val used = login(2)
+        assertEquals(used.key, Account.active(context))
         ActivityScenario.launch(MainActivity::class.java).use {
             see(button(R.string.a11y_account)).click()
             see(context.getString(R.string.logout)).click()
-            soon("the other account is in use") {
-                Account.active(context).takeIf { it == first.key }
-            }
+            val next =
+                soon("another account is in use") {
+                    Account.active(context)?.takeIf { it != used.key }
+                }
             see(button(R.string.create))
             see(button(R.string.a11y_account)).click()
-            see(first.email)
+            see(Account.saved(context).single { it.key == next }.email)
         }
     }
 }

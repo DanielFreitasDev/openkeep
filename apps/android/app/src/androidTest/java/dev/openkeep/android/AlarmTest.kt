@@ -46,7 +46,12 @@ class AlarmTest {
             account.forget(note)
         }
         Alarms.check(context)
-        assertTrue(told().isEmpty())
+        silence()
+    }
+
+    /** The system takes notifications away in its own time. */
+    private fun silence() {
+        soon("none of them is left") { told().isEmpty().takeIf { it } }
     }
 
     private fun told(): List<StatusBarNotification> =
@@ -67,9 +72,12 @@ class AlarmTest {
         soon("somebody has seen it") {
             other.memory.getStringSet("dismissed", null)?.takeIf { ids[0] in it }
         }
+        val unseen = of(used)!!.tag
         notices.cancelAll()
+        silence()
         Alarms.check(context, restart = true)
-        assertEquals("the other one is told again", listOf(of(used)!!.tag), told().map { it.tag })
+        val again = soon("the other one is told again") { told().ifEmpty { null } }
+        assertEquals(listOf(unseen), again.map { it.tag })
         val heard = mutableListOf<String>()
         Alarms.dismissed(other) { heard += it }
         assertTrue(ids[0] in heard)
