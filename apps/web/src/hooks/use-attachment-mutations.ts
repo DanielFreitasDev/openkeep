@@ -15,10 +15,7 @@ import { discardMedia, enqueueMedia, isLocalMedia, type MediaKind } from '../lib
 import { mergeNote } from '../lib/note-selectors.js';
 import { notesQuery } from '../lib/notes-api.js';
 import { storageQuery } from '../lib/queries.js';
-import { useSnackbarStore } from '../stores/snackbar.js';
-
-/** How long Keep's "Image deleted" stays up with its Undo (measured: about ten seconds). */
-const PICTURE_UNDO_MS = 10_000;
+import { SHOWN_MS, useSnackbarStore } from '../stores/snackbar.js';
 
 /**
  * Pictures removed but not yet deleted on the server: Keep's Undo puts them
@@ -183,12 +180,11 @@ export function useAttachmentMutations() {
       pendingRemovals.delete(seq);
       for (const id of ids) remove.mutate({ noteId, attachmentId: id });
     };
-    const timer = setTimeout(commit, PICTURE_UNDO_MS);
+    const timer = setTimeout(commit, SHOWN_MS);
     pendingRemovals.set(seq, { ids, timer });
     show({
       message,
       actionLabel: t('common:undo'),
-      durationMs: PICTURE_UNDO_MS,
       // Closed by hand: no Undo coming, so the server hears now.
       onDismiss: commit,
       onAction: () => {

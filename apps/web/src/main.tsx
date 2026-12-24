@@ -28,11 +28,11 @@ void initI18n();
 // PWA: prompt-style updates via the snackbar.
 const updateSW = registerSW({
   onNeedRefresh() {
-    useSnackbarStore.getState().show({
+    useSnackbarStore.getState().stand('update', {
       message: i18n.t('common:updateAvailable'),
       actionLabel: i18n.t('common:reload'),
       onAction: () => void updateSW(true),
-      durationMs: 60_000,
+      closable: true,
     });
   },
 });

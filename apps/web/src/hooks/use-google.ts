@@ -34,7 +34,7 @@ export function useGoogleIntegration() {
  */
 export function useCopyToGoogleDocs() {
   const { t } = useTranslation('editor');
-  const show = useSnackbarStore((s) => s.show);
+  const stand = useSnackbarStore((s) => s.stand);
   const queryClient = useQueryClient();
   const { data: session } = useQuery(sessionQuery);
   const email = session?.user.email;
@@ -42,19 +42,24 @@ export function useCopyToGoogleDocs() {
   return useCallback(
     async (noteId: string, opts: { connect?: boolean } = {}) => {
       const mayConnect = opts.connect ?? true;
-      show({ message: t('copyingToGoogleDocs'), durationMs: 60_000 });
+      // One notice from start to end, there until it is closed (Keep). Closed
+      // while the copy is under way, it comes back with the outcome.
+      const key = `google-docs-${noteId}`;
+      stand(key, { message: t('copyingToGoogleDocs'), busy: true, closable: true });
       try {
         // A save queued a moment ago (the editor flushes before calling)
         // must land first, or the Doc would hold the text before it.
         await new Promise((resolve) => setTimeout(resolve, 0));
         await noteWritesSettled(noteId);
         const doc = await copyToGoogleDocsApi(noteId);
-        show({
+        stand(key, {
           message: t('copiedToGoogleDocs'),
           actionLabel: t('openDoc'),
           onAction: () => {
             window.open(doc.url, '_blank', 'noopener,noreferrer');
+            stand(key, null);
           },
+          closable: true,
         });
       } catch (err) {
         if (err instanceof ApiError && err.code === 'google_not_connected' && mayConnect) {
@@ -66,10 +71,10 @@ export function useCopyToGoogleDocs() {
             // Fall through to the error snackbar.
           }
         }
-        show({ message: t('copyToGoogleDocsFailed') });
+        stand(key, { message: t('copyToGoogleDocsFailed'), closable: true });
       }
     },
-    [email, queryClient, show, t],
+    [email, queryClient, stand, t],
   );
 }
 

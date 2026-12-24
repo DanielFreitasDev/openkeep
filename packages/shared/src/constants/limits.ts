@@ -82,8 +82,6 @@ export const LIMITS = {
   trashRetentionDays: 7,
   /** Version snapshots kept per note (oldest pruned). */
   versionsPerNoteMax: 50,
-  /** Undo snackbar visibility, in ms. */
-  undoWindowMs: 8_000,
   /** "Help me create a list": the request typed into the composer. */
   aiPromptMax: 500,
   /** Items a drafted list may hold — a list to read, not the 1,000-item ceiling. */
