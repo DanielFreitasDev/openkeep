@@ -321,6 +321,17 @@ export function removeNoteDraft(noteId: string) {
 
 export const listNoteDraftIds = () => idsUnder(NOTE_PREFIX);
 
+/** The notes with words here that the server does not have, though it may have been asked. */
+export const listUndeliveredIds = () =>
+  listNoteDraftIds().filter((id) => {
+    const { fields, items } = readNoteDraft(id) ?? { fields: {} };
+    return (
+      // Typed and taken back, a text is again the one it was written on.
+      Object.values(fields).some(({ value, base }) => contentHash(value) !== base) ||
+      (items?.refused?.length ?? 0) > 0
+    );
+  });
+
 function idsUnder(prefix: string): string[] {
   const ids: string[] = [];
   try {

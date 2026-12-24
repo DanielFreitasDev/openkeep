@@ -4,7 +4,7 @@ import { onlineManager } from '@tanstack/react-query';
 import { del as legacyDel } from 'idb-keyval';
 import { sessionFound } from '../stores/session-lost.js';
 import { OFFLINE_NOTICE_MS, serverGone } from './connection.js';
-import { clearAllDrafts, listUnmadeIds } from './drafts.js';
+import { clearAllDrafts, listUndeliveredIds, listUnmadeIds, readUnmade } from './drafts.js';
 import { accountDb, deleteAccountDb, listAccountDbs } from './local-db.js';
 import {
   hydrateQueries,
@@ -190,7 +190,16 @@ export function hasUnsyncedChanges(qc: QueryClient): boolean {
     .getMutationCache()
     .getAll()
     .some((m) => m.state.status === 'pending');
-  return pendingWrites || hasUnsyncedMedia() || listUnmadeIds().length > 0;
+  return (
+    pendingWrites ||
+    hasUnsyncedMedia() ||
+    listUndeliveredIds().length > 0 ||
+    // One thrown away is not missed, whatever it was still to be given.
+    listUnmadeIds().some((id) => {
+      const unmade = readUnmade(id);
+      return unmade !== null && !unmade.trashed;
+    })
+  );
 }
 
 /**

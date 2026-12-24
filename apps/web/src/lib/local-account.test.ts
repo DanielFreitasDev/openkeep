@@ -2,7 +2,14 @@
 import type { FullNote } from '@openkeep/shared';
 import { MutationObserver, onlineManager, QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { listUnmadeIds, saveNoteDraftFields, saveUnmade } from './drafts.js';
+import {
+  clearAllDrafts,
+  listUnmadeIds,
+  markRefusedRow,
+  saveNoteDraftFields,
+  saveNoteDraftItems,
+  saveUnmade,
+} from './drafts.js';
 import {
   activateAccount,
   activeAccountId,
@@ -44,6 +51,22 @@ const note = (id: string, title: string): FullNote => ({
   createdAt: '2026-12-19T00:00:00.000Z',
   updatedAt: '2026-12-19T00:00:00.000Z',
 });
+
+const composing = {
+  note: {
+    id: 'c1',
+    type: 'text' as const,
+    title: 'composing',
+    bodyHtml: '',
+    items: [],
+    pinned: false,
+    color: 'default' as const,
+    background: 'none' as const,
+  },
+  labelIds: [],
+  reminder: null,
+  invites: [],
+};
 
 const refused = () => Promise.reject(new TypeError('Failed to fetch'));
 
@@ -144,9 +167,8 @@ describe('local account', () => {
   it('restores and resumes the outbox only for the same account', async () => {
     const qc = new QueryClient();
     await activateAccount(qc, 'alice');
-    let release: () => void = () => undefined;
     qc.setMutationDefaults(['notes', 'patchState'], {
-      mutationFn: () => new Promise<void>((r) => (release = r)),
+      mutationFn: () => new Promise(() => undefined),
     });
     void new MutationObserver<unknown, Error, unknown>(qc, { mutationKey: ['notes', 'patchState'] })
       .mutate({ id: 'n1', patch: { pinned: true } })
@@ -154,7 +176,6 @@ describe('local account', () => {
     await vi.waitFor(async () =>
       expect(await accountDb('alice').kv.values('outbox:')).toHaveLength(1),
     );
-    release();
 
     resetLocalAccountForTests();
     const sent: unknown[] = [];
@@ -249,21 +270,7 @@ describe('local account', () => {
     await activateAccount(qc, 'alice');
     // The server has not got it, so signing out asks first.
     expect(hasUnsyncedChanges(new QueryClient())).toBe(false);
-    saveUnmade({
-      note: {
-        id: 'c1',
-        type: 'text',
-        title: 'composing',
-        bodyHtml: '',
-        items: [],
-        pinned: false,
-        color: 'default',
-        background: 'none',
-      },
-      labelIds: [],
-      reminder: null,
-      invites: [],
-    });
+    saveUnmade(composing);
     expect(hasUnsyncedChanges(new QueryClient())).toBe(true);
     const db = accountDb('alice');
     await db.media.set('m1', { id: 'm1' });
@@ -277,6 +284,21 @@ describe('local account', () => {
 
   it('knows when signing out would lose unsynced work', async () => {
     const qc = new QueryClient();
+    expect(hasUnsyncedChanges(qc)).toBe(false);
+    // Typed and taken back, and then typed and refused.
+    saveNoteDraftFields('n1', { title: 'before' }, { title: 'before' });
+    expect(hasUnsyncedChanges(qc)).toBe(false);
+    saveNoteDraftFields('n1', { title: 'after' }, { title: 'before' });
+    expect(hasUnsyncedChanges(qc)).toBe(true);
+    clearAllDrafts();
+    const row = { text: 'milk', checked: false, indent: 0 as const, position: 'a0' };
+    saveNoteDraftItems('n1', [{ id: 'milk', key: 'milk', ...row }]);
+    expect(hasUnsyncedChanges(qc)).toBe(false);
+    markRefusedRow('n1', 'milk');
+    expect(hasUnsyncedChanges(qc)).toBe(true);
+    clearAllDrafts();
+    // Nobody misses the reminder of a note that was thrown away.
+    saveUnmade({ ...composing, reminder: { remindAt: '', timezone: 'UTC' }, trashed: true });
     expect(hasUnsyncedChanges(qc)).toBe(false);
     void new MutationObserver(qc, { mutationFn: () => new Promise(() => undefined) })
       .mutate(undefined)
