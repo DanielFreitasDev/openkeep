@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAi } from '../../hooks/use-ai.js';
-import { useLabelMutations } from '../../hooks/use-label-mutations.js';
+import { useNoteLabels } from '../../hooks/use-label-mutations.js';
 import { useSettled } from '../../hooks/use-settled.js';
 import { labelSuggestions } from '../../lib/ai-api.js';
 import { labelsQuery } from '../../lib/labels-api.js';
@@ -31,7 +31,7 @@ export function LabelSuggestions({ note, text }: { note: FullNote; text: string 
   const { t } = useTranslation('ai');
   const ai = useAi();
   const { data: labels } = useQuery(labelsQuery);
-  const labelM = useLabelMutations();
+  const { put } = useNoteLabels(note.id);
   const [dismissed, setDismissed] = useState(() => dismissedNotes.has(note.id));
   const version = useSettled(note.updatedAt, SETTLE_MS);
 
@@ -74,9 +74,7 @@ export function LabelSuggestions({ note, text }: { note: FullNote; text: string 
           type="button"
           aria-label={t('addSuggestedLabel', { name: paths.get(label.id) ?? label.name })}
           className="inline-flex h-6 max-w-[10rem] items-center gap-0.5 rounded-full border border-(--outline) border-dashed px-2 font-medium text-[0.6875rem] text-on-surface-variant hover:bg-(--surface-hover) focus-visible:bg-(--surface-hover) focus-visible:outline-2 focus-visible:outline-(--primary)"
-          onClick={() =>
-            labelM.setNoteLabel.mutate({ noteId: note.id, labelId: label.id, on: true })
-          }
+          onClick={() => put(label.id, true)}
         >
           <Icon svg={addSvg} size={14} />
           <span className="truncate">{label.name}</span>

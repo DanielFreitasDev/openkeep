@@ -37,6 +37,7 @@ import { isHistoryTransaction } from '@tiptap/pm/history';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import {
   type MouseEvent,
+  useCallback,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -61,6 +62,7 @@ import { useAi } from '../../hooks/use-ai.js';
 import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js';
 import { audioRecordingSupported, useAudioRecorder } from '../../hooks/use-audio-recorder.js';
 import { useAutosave } from '../../hooks/use-autosave.js';
+import { useBoardActions } from '../../hooks/use-board-actions.js';
 import { useCardLinks } from '../../hooks/use-card-links.js';
 import { useNoteFromTemplate } from '../../hooks/use-create-note.js';
 import { useExtras } from '../../hooks/use-extras.js';
@@ -81,6 +83,7 @@ import { useProtectionMutations, useRevealed } from '../../hooks/use-protection.
 import { type BandTipId, useTipBand } from '../../hooks/use-tip.js';
 import { ApiError } from '../../lib/api.js';
 import { grabImageTextApi } from '../../lib/attachments-api.js';
+import { isShared } from '../../lib/board-actions.js';
 import { countBody, countedText, isNearBodyLimit } from '../../lib/body-count.js';
 import { setBodyLinks } from '../../lib/body-links.js';
 import { bodyReads, focusBody, mergeBody, newBody, putBody } from '../../lib/body-state.js';
@@ -117,6 +120,7 @@ import {
   noteExtensions,
   returnCaretOnCancel,
 } from '../../lib/tiptap.js';
+import { clearBoardHistory } from '../../stores/board-history.js';
 import { useSnackbarStore } from '../../stores/snackbar.js';
 import { useUiStore } from '../../stores/ui.js';
 import { BottomSheet, SheetItem } from '../BottomSheet.js';
@@ -125,7 +129,7 @@ import { cardButtonClass, IconButton, LockedIconButton } from '../IconButton.js'
 import { NoteLabelChips } from '../labels/LabelChips.js';
 import { labelPickerPopupClass, NoteLabelPicker } from '../labels/LabelPicker.js';
 import { LabelSuggestions } from '../labels/LabelSuggestions.js';
-import { keepMenuItemClass, keepMenuPopupClass } from '../menu-styles.js';
+import { keepMenuItemClass, keepMenuLastItemClass, keepMenuPopupClass } from '../menu-styles.js';
 import { AiReviewDialog } from './AiReviewDialog.js';
 import { AudioRecorderBar } from './AudioRecorderBar.js';
 import { CaretHelp } from './CaretHelp.js';
@@ -135,6 +139,7 @@ import { ChipRow } from './ChipRow.js';
 import { ColorPicker } from './ColorPicker.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
 import { byPosition, displayGroups, indentTipDue } from './checklist-logic.js';
+import { DeleteNotesDialog } from './DeleteNotesDialog.js';
 import { FindBar } from './FindBar.js';
 import { FormatBar, ItemFormatBar } from './FormatBar.js';
 import { OpenLinkPreviews } from './LinkPreviews.js';
@@ -363,16 +368,44 @@ function EditorDialog({
       (mutation.state.variables as { id?: string } | undefined)?.id === noteId,
   });
 
+  /**
+   * The board's undo starts over as a note opens and as it closes, and closing
+   * takes the snackbar down (Keep). That comes before whatever is done to the
+   * note on its way out, which has a snackbar and an undo of its own.
+   */
+  const left = useRef(false);
+  const show = useSnackbarStore((s) => s.show);
+  const leave = useCallback(() => {
+    if (left.current) return;
+    left.current = true;
+    clearBoardHistory();
+    useSnackbarStore.getState().clearPassing();
+  }, []);
+  const close = useCallback(() => {
+    leave();
+    onClose();
+  }, [leave, onClose]);
+  useEffect(() => {
+    clearBoardHistory();
+    // Back, or a link to another note, takes it away without closing it.
+    return () => {
+      if (currentNoteId() !== noteId) leave();
+    };
+  }, [noteId, leave]);
+
   // A note that was open and is gone (deleted elsewhere, access withdrawn)
   // closes, once the server has said so: the device's copy the board boots
   // from can predate a note made elsewhere. A deep link to a note that never
   // existed, or that is not this account's, renders no editor and just shows
   // the board, leaving the address as typed, as Keep does.
-  const hadNote = useRef(false);
-  if (note) hadNote.current = true;
+  // Keep says so when it was somebody else's.
+  const hadNote = useRef<FullNote>(undefined);
+  if (note) hadNote.current = note;
   useEffect(() => {
-    if (settled && !note && creating === 0 && hadNote.current) onClose();
-  }, [settled, note, creating, onClose]);
+    if (!settled || note || creating > 0 || !hadNote.current || left.current) return;
+    close();
+    if (hadNote.current.role !== 'owner') show({ message: t('notes:noteUnshared') });
+  }, [settled, note, creating, close, show, t]);
 
   // A protected note arrives with nothing in it, so there is no editor to
   // open: the URL bounces to the unlock prompt, which navigates back here
@@ -383,8 +416,8 @@ function EditorDialog({
   useEffect(() => {
     if (!hidden) return;
     setUnlockPrompt(noteId);
-    onClose();
-  }, [hidden, noteId, setUnlockPrompt, onClose]);
+    close();
+  }, [hidden, noteId, setUnlockPrompt, close]);
 
   // A note just shared with me opens only through Keep's safety question
   // (SHARE-02), whichever road led here: the card or a `#NOTE/<id>` link.
@@ -393,8 +426,8 @@ function EditorDialog({
   useEffect(() => {
     if (!pendingShare) return;
     setPendingSharePrompt(noteId);
-    onClose();
-  }, [pendingShare, noteId, setPendingSharePrompt, onClose]);
+    close();
+  }, [pendingShare, noteId, setPendingSharePrompt, close]);
 
   if (!note || hidden || pendingShare) return null;
   return (
@@ -403,7 +436,8 @@ function EditorDialog({
       isNew={isNew}
       autoRecord={autoRecord}
       covered={covered}
-      onClose={onClose}
+      onLeave={leave}
+      onClose={close}
       t={t}
       lang={i18n.language}
       m={m}
@@ -416,6 +450,7 @@ function EditorBody({
   isNew,
   autoRecord,
   covered,
+  onLeave,
   onClose,
   t,
   lang,
@@ -430,6 +465,8 @@ function EditorBody({
    * pointer, no dismissal — until the viewer hands it back.
    */
   covered: boolean;
+  /** It is about to close: ahead of anything its closing has to say. */
+  onLeave: () => void;
   onClose: () => void;
   t: (k: string, o?: Record<string, unknown>) => string;
   lang: string;
@@ -440,6 +477,7 @@ function EditorBody({
   // view-only freezes just the shared content — this person keeps their own
   // pin, color, labels and reminder, so the chrome around it stays live.
   const viewOnly = isViewer(note);
+  const isMine = note.role === 'owner';
   /**
    * Keep's offline editor (MATRIX OFF-08): the title, the text and the items
    * take no input, the toolbar dims to 25% and does nothing, and formatting,
@@ -450,6 +488,7 @@ function EditorBody({
   const offlineLocked = useOfflineLocked();
   const canEditOnline = canEditContent(note);
   const canEdit = canEditOnline && !offlineLocked;
+  const board = useBoardActions();
   const extras = useExtras();
   const google = useGoogleIntegration();
   const copyToGoogleDocs = useCopyToGoogleDocs();
@@ -495,12 +534,18 @@ function EditorBody({
   // the binding registered here stays stable for the editor's whole life).
   const openFindRef = useRef<() => void>(() => {});
   const checklistRef = useRef<ChecklistHandle | null>(null);
+  /** The keys that act on the whole note, on the board and in an open one alike (Keep). */
+  const noteKeysRef = useRef({ archive: () => {}, pin: () => {}, remove: () => {} });
   // Keep's list-item keys. They reach the engine only when the focus is not
   // typing — inside the title, the body or an item's text field `n` is still the
   // letter n — so the checklist's own "selected item" is what they steer. On a
   // note that is not a list there is no handle to ask, and they do nothing.
   const editorBindings = useMemo(
     () => ({
+      e: () => noteKeysRef.current.archive(),
+      f: () => noteKeysRef.current.pin(),
+      '#': () => noteKeysRef.current.remove(),
+      delete: () => noteKeysRef.current.remove(),
       // Find in the note is an OpenKeep extra; without it Ctrl+F stays the
       // browser's, as in Keep.
       // The non-typing item selection (n/p, Shift+N/P) is an extra as well;
@@ -564,6 +609,7 @@ function EditorBody({
   const links = useCardLinks(note);
   const [showFormatBar, setShowFormatBar] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [askDelete, setAskDelete] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
   /** The AI action under review (summary or title), while its dialog is open. */
   const [aiAction, setAiAction] = useState<AiNoteAction | null>(null);
@@ -1028,7 +1074,7 @@ function EditorBody({
   };
   const sendToGoogleDocs = () => {
     autosave.flush();
-    void copyToGoogleDocs(note.id);
+    void copyToGoogleDocs([note.id]);
   };
   const limits = useLimitNotices({
     copyToGoogleDocs: google.available ? sendToGoogleDocs : undefined,
@@ -1411,6 +1457,7 @@ function EditorBody({
   const flushAndClose = () => {
     if (closingRef.current) return;
     closingRef.current = true;
+    onLeave();
     if (discardUntouched()) {
       onClose();
       return;
@@ -1419,24 +1466,34 @@ function EditorBody({
     animateClose(onClose);
   };
 
-  const toggleArchive = () => {
+  /** What takes the note out of the view underneath closes it as well (Keep). */
+  const saveAndClose = () => {
     autosave.flush();
-    if (note.archived) m.unarchiveWithUndo(note);
-    else {
-      m.archiveWithUndo(note);
-      onClose();
-    }
-  };
-
-  /**
-   * Onto the template shelf, or off it — and either way out of this editor,
-   * for the same reason archiving closes it: the note has just left the view
-   * that was underneath, so staying open would leave nothing to go back to.
-   */
-  const toggleTemplate = () => {
-    autosave.flush();
-    m.toggleTemplateWithUndo(note);
     onClose();
+  };
+  const toggleArchive = () => {
+    saveAndClose();
+    if (note.archived) board.unarchive([note]);
+    else board.archive([note]);
+  };
+  const togglePin = () => board.togglePin([note], announce);
+  /** Onto the template shelf, or off it. */
+  const toggleTemplate = () => {
+    saveAndClose();
+    board.toggleTemplate(note);
+  };
+  /** "Delete note"; one that others are on asks first. */
+  const deleteNote = () => {
+    if (isShared(note)) return setAskDelete(true);
+    saveAndClose();
+    board.trash([note]);
+  };
+  const actOnNote = !trashed && !offlineLocked;
+  noteKeysRef.current = {
+    // Keep's `e` only ever archives; the extras' goes both ways.
+    archive: () => actOnNote && (extras || !note.archived) && toggleArchive(),
+    pin: () => actOnNote && togglePin(),
+    remove: () => actOnNote && deleteNote(),
   };
 
   // ------------------------------------------------------- mixed notes (R13)
@@ -1508,7 +1565,7 @@ function EditorBody({
       message: t('trash:cantEdit'),
       ...(offlineLocked
         ? {}
-        : { actionLabel: t('trash:restore'), onAction: () => m.restoreWithUndo(note) }),
+        : { actionLabel: t('trash:restore'), onAction: () => board.restore([note]) }),
     });
     announce(t('trash:cantEdit'));
   };
@@ -1651,7 +1708,7 @@ function EditorBody({
                   svg={pinGlyph(note.pinned, false)}
                   label={note.pinned ? t('notes:unpinNote') : t('notes:pinNote')}
                   active={note.pinned}
-                  onClick={() => m.togglePin(note)}
+                  onClick={togglePin}
                 />
                 <MobileAction
                   svg={addAlertSvg}
@@ -1752,7 +1809,7 @@ function EditorBody({
                         iconSize={24}
                         bare
                         className={cardButtonClass}
-                        onClick={() => m.togglePin(note)}
+                        onClick={togglePin}
                       />
                     )}
                   </div>
@@ -1906,7 +1963,7 @@ function EditorBody({
                     iconSize={18}
                     bare
                     className={`${cardButtonClass} ${barGap}`}
-                    onClick={() => m.restoreWithUndo(note)}
+                    onClick={() => board.restore([note])}
                   />
                 </>
               )
@@ -2082,7 +2139,7 @@ function EditorBody({
                           onClick={() => {
                             autosave.flush();
                             if (note.isTemplate) noteFromTemplate(note.id);
-                            else m.copyWithUndo(note.id);
+                            else void board.copy([note]);
                           }}
                         >
                           {note.isTemplate ? t('notes:useTemplate') : t('notes:makeACopy')}
@@ -2191,18 +2248,9 @@ function EditorBody({
                             </Menu.Item>
                           </>
                         )}
-                        {canEdit && (
-                          <Menu.Item
-                            className={`${keepMenuItemClass} relative mt-1 before:absolute before:-top-0.5 before:right-3 before:left-3 before:h-px before:bg-(--outline-variant)`}
-                            onClick={() => {
-                              autosave.flush();
-                              m.trashWithUndo(note);
-                              onClose();
-                            }}
-                          >
-                            {t('notes:deleteNote')}
-                          </Menu.Item>
-                        )}
+                        <Menu.Item className={keepMenuLastItemClass} onClick={deleteNote}>
+                          {isMine ? t('notes:deleteNote') : t('notes:removeMyself')}
+                        </Menu.Item>
                       </Menu.Popup>
                     </Menu.Positioner>
                   </Menu.Portal>
@@ -2447,18 +2495,14 @@ function EditorBody({
               <div>{t('edited', { time: formatEdited(note.updatedAt, lang) })}</div>
               <BodyCounts words={words} chars={counted.length} lang={lang} />
             </div>
-            {canEdit && (
-              <SheetItem
-                svg={deleteSvg}
-                label={t('notes:deleteNote')}
-                onClick={() => {
-                  setSheet(null);
-                  autosave.flush();
-                  m.trashWithUndo(note);
-                  onClose();
-                }}
-              />
-            )}
+            <SheetItem
+              svg={deleteSvg}
+              label={isMine ? t('notes:deleteNote') : t('notes:removeMyself')}
+              onClick={() => {
+                setSheet(null);
+                deleteNote();
+              }}
+            />
             <SheetItem
               svg={contentCopySvg}
               label={note.isTemplate ? t('notes:useTemplate') : t('notes:makeACopy')}
@@ -2466,7 +2510,7 @@ function EditorBody({
                 setSheet(null);
                 autosave.flush();
                 if (note.isTemplate) noteFromTemplate(note.id);
-                else m.copyWithUndo(note.id);
+                else void board.copy([note]);
               }}
             />
             <SheetItem
@@ -2621,10 +2665,13 @@ function EditorBody({
             text={t('trash:confirmDeleteForever', { count: 1 })}
             confirmLabel={t('common:delete')}
             onConfirm={() => {
-              m.deleteForever([note.id]);
               onClose();
+              m.deleteForever([note.id]);
             }}
           />
+          {askDelete && (
+            <DeleteNotesDialog notes={[note]} onOpenChange={setAskDelete} onAccept={saveAndClose} />
+          )}
           {showVersions && (
             <VersionHistoryDialog
               note={note}
@@ -2638,6 +2685,7 @@ function EditorBody({
               note={note}
               open={showShare}
               onOpenChange={setShowShare}
+              onLeft={onClose}
               top={keepShareOver ? popupRef.current?.getBoundingClientRect().top : undefined}
             />
           )}

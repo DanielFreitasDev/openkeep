@@ -40,6 +40,7 @@ import formatSvg from '../../assets/icons/text-format.svg?raw';
 import undoSvg from '../../assets/icons/undo.svg?raw';
 import { useAi } from '../../hooks/use-ai.js';
 import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js';
+import { useBoardActions } from '../../hooks/use-board-actions.js';
 import { useCardLinks } from '../../hooks/use-card-links.js';
 import { useCollaboratorMutations } from '../../hooks/use-collaborator-mutations.js';
 import { useExtras } from '../../hooks/use-extras.js';
@@ -82,6 +83,7 @@ import {
   returnCaretOnCancel,
 } from '../../lib/tiptap.js';
 import { announce } from '../../stores/announcer.js';
+import { clearBoardHistory } from '../../stores/board-history.js';
 import { useSnackbarStore } from '../../stores/snackbar.js';
 import { Icon } from '../Icon.js';
 import { cardButtonClass, headerButtonClass, IconButton, LockedIconButton } from '../IconButton.js';
@@ -163,6 +165,7 @@ export function Composer({
 } = {}) {
   const { t } = useTranslation('notes');
   const m = useNoteMutations();
+  const board = useBoardActions();
   const reminderM = useReminderMutations();
   const labelM = useLabelMutations();
   const attachmentM = useAttachmentMutations();
@@ -453,7 +456,12 @@ export function Composer({
     setShowShare(false);
     setLabelPicker(false);
     draftRef.current = {};
+    clearBoardHistory();
   };
+  // The board's undo starts over with a new note (Keep).
+  useEffect(() => {
+    if (expanded) clearBoardHistory();
+  }, [expanded]);
 
   const putLabel = (labelId: string, on: boolean) =>
     setLabelIds((ids) => (on ? [...new Set([...ids, labelId])] : ids.filter((x) => x !== labelId)));
@@ -554,25 +562,19 @@ export function Composer({
 
     const making = makeNote(id, draft);
     onKept?.(id);
-    if (trash) {
-      m.trash.mutate(id);
-      showSnack({
-        message: t('noteTrashed'),
-        actionLabel: t('common:undo'),
-        onAction: () =>
-          void m.restore.mutateAsync(id).then(
-            () => applyRest(id, draft),
-            () => undefined,
-          ),
-      });
+    if (archive || trash) {
+      // The note is in the cache a microtask after it was asked for.
+      await null;
+      const made = queryClient.getQueryData(notesQuery.queryKey)?.filter((n) => n.id === id) ?? [];
+      if (archive) board.archive(made);
+      else board.trash(made, () => applyRest(id, draft));
     }
     const note = await making;
     savingRef.current = false;
     if (!note || trash) return note;
 
     applyRest(id, draft);
-    if (archive) m.archiveWithUndo(note);
-    else suggestLabel(id, draft);
+    if (!archive) suggestLabel(id, draft);
     return note;
   };
 
@@ -586,9 +588,9 @@ export function Composer({
       pinned: false,
     });
     showSnack({
-      message: t('noteCreated'),
+      message: t('notesCreated', { count: 1 }),
       actionLabel: t('common:undo'),
-      onAction: () => m.trash.mutate(id),
+      onAction: () => board.unmake([id]),
     });
   };
 
@@ -611,7 +613,7 @@ export function Composer({
       onKept: (id) => {
         if (!id) return;
         void openAsNote(id);
-        void copyToGoogleDocs(id);
+        void copyToGoogleDocs([id]);
       },
     });
   const limits = useLimitNotices({

@@ -14,6 +14,9 @@ export const keepMenuPopupClass =
 export const keepMenuItemClass =
   'flex cursor-pointer select-none items-center border border-transparent py-[5px] pr-2.5 pl-[17px] font-display text-(--k-menu-text) text-sm leading-5 tracking-[0.2px] outline-none data-[highlighted]:bg-(--k-menu-hover)';
 
+/** The last item of a note's menu, "Delete note", has a rule over it. */
+export const keepMenuLastItemClass = `${keepMenuItemClass} relative mt-1 before:absolute before:-top-0.5 before:right-3 before:left-3 before:h-px before:bg-(--outline-variant)`;
+
 /** Keep's greyed-out item: 54% text, the arrow cursor, no highlight. */
 export const keepMenuDisabledClass =
   'data-[disabled]:cursor-default data-[disabled]:bg-transparent data-[disabled]:text-(--k-menu-disabled)';

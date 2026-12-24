@@ -5,8 +5,8 @@ export interface Snack {
   message: string;
   actionLabel?: string;
   onAction?: () => void;
-  /** Called when the person closes it with its × (not on time-out or replacement). */
-  onDismiss?: () => void;
+  /** It went and its action was not used: out of time, closed, or replaced by another. */
+  onGone?: () => void;
   durationMs: number;
 }
 
@@ -33,6 +33,8 @@ interface SnackbarState {
   standing: StandingSnack[];
   show: (snack: Omit<Snack, 'id' | 'durationMs'> & { durationMs?: number }) => void;
   dismiss: (id?: number) => void;
+  /** Uses the action of the one that is up, which goes with it. */
+  act: () => void;
   /** Takes down an ordinary message, as Keep does when a title is typed in. */
   clearPassing: () => void;
   /** Puts a standing notice up, rewrites it in place, or takes it down (`null`). */
@@ -49,18 +51,25 @@ export const useSnackbarStore = create<SnackbarState>((set, get) => ({
   show: (snack) => {
     const id = nextId++;
     const durationMs = snack.durationMs ?? SHOWN_MS;
-    if (timer) clearTimeout(timer);
+    const replaced = get().current;
+    clearTimeout(timer);
     set({ current: { ...snack, id, durationMs } });
-    timer = setTimeout(() => {
-      if (get().current?.id === id) set({ current: null });
-    }, durationMs);
+    timer = setTimeout(() => get().dismiss(id), durationMs);
+    replaced?.onGone?.();
   },
   dismiss: (id) => {
     const cur = get().current;
-    if (cur && (id === undefined || cur.id === id)) {
-      if (timer) clearTimeout(timer);
-      set({ current: null });
-    }
+    if (!cur || (id !== undefined && cur.id !== id)) return;
+    clearTimeout(timer);
+    set({ current: null });
+    cur.onGone?.();
+  },
+  act: () => {
+    const cur = get().current;
+    if (!cur?.onAction) return;
+    clearTimeout(timer);
+    set({ current: null });
+    cur.onAction();
   },
   clearPassing: () => {
     const cur = get().current;

@@ -28,8 +28,8 @@ export function useGoogleIntegration() {
 
 /**
  * Keep's "Copy to Google Docs": "Copying to Google Docs" while Drive works,
- * then "Copied to Google Docs" with "Open Doc". No tab opens by itself and
- * the editor stays open. Without a grant it goes to Google's consent screen
+ * then "Copied to Google Docs" with "Open Doc". Several notes make one Doc.
+ * No tab opens by itself and the editor stays open. Without a grant it goes to Google's consent screen
  * and finishes the copy on the way back (`useGoogleReturn`).
  */
 export function useCopyToGoogleDocs() {
@@ -40,18 +40,23 @@ export function useCopyToGoogleDocs() {
   const email = session?.user.email;
 
   return useCallback(
-    async (noteId: string, opts: { connect?: boolean } = {}) => {
+    async (noteIds: string[], opts: { connect?: boolean } = {}) => {
+      const [first, ...others] = noteIds;
+      if (first === undefined) return;
       const mayConnect = opts.connect ?? true;
       // One notice from start to end, there until it is closed (Keep). Closed
       // while the copy is under way, it comes back with the outcome.
-      const key = `google-docs-${noteId}`;
+      const key = `google-docs-${noteIds.join()}`;
       stand(key, { message: t('copyingToGoogleDocs'), busy: true, closable: true });
       try {
         // A save queued a moment ago (the editor flushes before calling)
         // must land first, or the Doc would hold the text before it.
         await new Promise((resolve) => setTimeout(resolve, 0));
-        await noteWritesSettled(noteId);
-        const doc = await copyToGoogleDocsApi(noteId);
+        await Promise.all(noteIds.map(noteWritesSettled));
+        const doc = await copyToGoogleDocsApi(first, {
+          noteIds: others,
+          name: t('googleDocName'),
+        });
         stand(key, {
           message: t('copiedToGoogleDocs'),
           actionLabel: t('openDoc'),
@@ -65,7 +70,7 @@ export function useCopyToGoogleDocs() {
         if (err instanceof ApiError && err.code === 'google_not_connected' && mayConnect) {
           void queryClient.invalidateQueries({ queryKey: googleIntegrationQuery.queryKey });
           try {
-            await connectGoogle(['docs'], { action: 'copy-doc', noteId }, email);
+            await connectGoogle(['docs'], { action: 'copy-doc', noteIds }, email);
             return;
           } catch {
             // Fall through to the error snackbar.
@@ -111,7 +116,7 @@ export function useGoogleReturn() {
     const { pending } = back;
     if (pending.action === 'copy-doc') {
       // Once only: a second refusal is reported, not answered with another trip to Google.
-      void copy(pending.noteId, { connect: false });
+      void copy(pending.noteIds, { connect: false });
     } else if (pending.action === 'tasks-sync') {
       setActiveDialog('google');
       void setGoogleTasksSyncApi(true)

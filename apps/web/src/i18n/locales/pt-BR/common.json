@@ -9,6 +9,7 @@
   "back": "Voltar",
   "undo": "Desfazer",
   "actionUndone": "Ação desfeita",
+  "actionRedone": "Ação refeita",
   "delete": "Excluir",
   "rename": "Renomear",
   "create": "Criar",

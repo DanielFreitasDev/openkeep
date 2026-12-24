@@ -1,4 +1,9 @@
-import type { GoogleDocCopy, GoogleFeature, GoogleIntegration } from '@openkeep/shared';
+import type {
+  CopyToGoogleDocs,
+  GoogleDocCopy,
+  GoogleFeature,
+  GoogleIntegration,
+} from '@openkeep/shared';
 import { GOOGLE_SCOPES } from '@openkeep/shared';
 import { queryOptions } from '@tanstack/react-query';
 import { api } from './api.js';
@@ -11,8 +16,8 @@ export const googleIntegrationQuery = queryOptions({
   staleTime: 60_000,
 });
 
-export const copyToGoogleDocsApi = (noteId: string) =>
-  api<GoogleDocCopy>(`/api/notes/${noteId}/google-docs`, { method: 'POST' });
+export const copyToGoogleDocsApi = (noteId: string, body: CopyToGoogleDocs) =>
+  api<GoogleDocCopy>(`/api/notes/${noteId}/google-docs`, { method: 'POST', body });
 
 export const setGoogleTasksSyncApi = (enabled: boolean) =>
   api<GoogleIntegration>('/api/integrations/google/tasks-sync', {
@@ -25,7 +30,7 @@ export const disconnectGoogleApi = () =>
 
 /** What to finish once Google's consent screen sends the person back. */
 export type GooglePendingAction =
-  | { action: 'copy-doc'; noteId: string }
+  | { action: 'copy-doc'; noteIds: string[] }
   | { action: 'tasks-sync' }
   | { action: 'reconnect' };
 

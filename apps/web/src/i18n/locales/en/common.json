@@ -9,6 +9,7 @@
   "back": "Back",
   "undo": "Undo",
   "actionUndone": "Action undone",
+  "actionRedone": "Action redone",
   "delete": "Delete",
   "rename": "Rename",
   "create": "Create",

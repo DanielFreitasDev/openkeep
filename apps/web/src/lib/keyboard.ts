@@ -2,7 +2,7 @@
  * Scope-stack keyboard manager (Keep's model).
  * - One capture-phase listener; scopes stack: base < grid < editor < dialog.
  * - Inside editable targets, combos that produce or edit text (bare chars,
- *   shift+char, mod+a) never fire bindings — typing always wins.
+ *   shift+char, mod+a, mod+z) never fire bindings — typing always wins.
  * - Modal scopes (editor/dialog) block fall-through; grid falls through to base.
  * - The registry lives in @openkeep/shared SHORTCUTS — single source for the
  *   engine and the "?" help dialog.
@@ -33,6 +33,9 @@ export function normalizeCombo(event: KeyboardEvent): string | null {
   return parts.join('+');
 }
 
+/** What a text field does by itself with Ctrl: select all, undo and redo. */
+const FIELD_COMBOS: ReadonlySet<string> = new Set(['mod+a', 'mod+z', 'mod+y', 'mod+shift+z']);
+
 export function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable) return true;
@@ -56,6 +59,15 @@ const ACTIVATABLE = [
   '[role="menuitemcheckbox"]',
   '[role="menuitemradio"]',
 ].join(', ');
+
+/**
+ * What takes the keys while it is open and has the focus: the page under it
+ * hears none of them. One that is closing (Base UI marks it) no longer does,
+ * so a second Esc right after the first one gets through.
+ */
+const POPUPS = ['menu', 'listbox', 'dialog', 'alertdialog']
+  .map((role) => `[role="${role}"]:not([data-closed])`)
+  .join(', ');
 
 export function isActivatableTarget(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(ACTIVATABLE) !== null;
@@ -100,11 +112,11 @@ export class KeyboardManager {
     if (!combo) return;
 
     // While typing, anything that produces a character (bare keys like `j`,
-    // shifted letters like `shift+j` = "J") or edits text natively (mod+a =
-    // select all) must reach the field untouched.
+    // shifted letters like `shift+j` = "J") or edits text natively (select
+    // all, undo, redo) must reach the field untouched.
     if (isEditableTarget(event.target)) {
       const producesText = !combo.includes('mod+') && !combo.includes('alt+');
-      if (producesText || combo === 'mod+a') return;
+      if (producesText || FIELD_COMBOS.has(combo)) return;
     }
 
     // Enter and Space belong to the focused control: a link follows, a button clicks, a
@@ -112,8 +124,12 @@ export class KeyboardManager {
     // here would swallow the activation of every focused link and button on the page.
     if ((combo === 'enter' || combo === 'space') && isActivatableTarget(event.target)) return;
 
+    // Esc closes a card's menu without clearing the selection behind it, and an
+    // `e` on the question about deleting notes archives nothing.
+    const inPopup = event.target instanceof Element && event.target.closest(POPUPS) !== null;
     for (let i = this.stack.length - 1; i >= 0; i--) {
       const entry = this.stack[i]!;
+      if (inPopup && !MODAL_SCOPES.has(entry.scope)) return;
       const handler = entry.bindings.get(combo);
       if (handler) {
         event.preventDefault();

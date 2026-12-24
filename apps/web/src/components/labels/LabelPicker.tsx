@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import checkedSvg from '../../assets/icons/check-box.svg?raw';
 import searchSvg from '../../assets/icons/search.svg?raw';
+import { useBoardActions } from '../../hooks/use-board-actions.js';
 import { useLabelMutations, useNoteLabels } from '../../hooks/use-label-mutations.js';
 import { useOrderedLabels } from '../../hooks/use-ordered-labels.js';
 import { normalizeForSearch, selectBulkLabels } from '../../lib/note-selectors.js';
@@ -167,16 +168,19 @@ export function LabelPicker({
 export function BulkLabelPicker({ notes }: { notes: FullNote[] }) {
   const { t } = useTranslation('labels');
   const m = useLabelMutations();
+  const board = useBoardActions();
   const { checked, mixed } = selectBulkLabels(notes);
   const toggle = (labelId: string, on: boolean) => {
-    for (const note of notes) {
-      if (note.labelIds.includes(labelId) !== on)
-        m.setNoteLabel.mutate({ noteId: note.id, labelId, on });
-    }
+    const changing = notes.filter((n) => n.labelIds.includes(labelId) !== on);
+    board.label(
+      changing.map((n) => n.id),
+      labelId,
+      on,
+    );
   };
   return (
     <LabelPicker
-      title={t('labelNotes')}
+      title={notes.length > 1 ? t('labelNotes') : undefined}
       selectedIds={checked}
       mixedIds={mixed}
       onToggle={toggle}

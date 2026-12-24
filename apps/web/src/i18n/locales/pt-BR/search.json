@@ -34,6 +34,8 @@
   "removeSavedSearch": "Busca salva",
   "savedSearchesFull": "Você atingiu o limite de buscas salvas.",
   "noResults": "Nenhum resultado encontrado.",
+  "resultCount_one": "{{count}} resultado da pesquisa",
+  "resultCount_other": "{{count}} resultados da pesquisa",
   "thing_BOOKS": "Livros",
   "thing_FOOD": "Comida",
   "thing_MOVIES": "Filmes",

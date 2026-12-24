@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useExtras } from '../../hooks/use-extras.js';
-import { useLabelMutations } from '../../hooks/use-label-mutations.js';
+import { useNoteLabels } from '../../hooks/use-label-mutations.js';
 import { useOfflineLocked } from '../../hooks/use-online.js';
 import { labelsQuery } from '../../lib/labels-api.js';
 import {
@@ -22,7 +22,7 @@ import { LabelDot } from './LabelStyleMenu.js';
 const labelTextRoomClass =
   'group-hover/chip:w-[calc(100%-8px)] group-hover/chip:text-left group-has-[:focus-visible]/chip:w-[calc(100%-8px)] group-has-[:focus-visible]/chip:text-left no-hover:w-[calc(100%-8px)] no-hover:text-left';
 
-/** A note's labels in the order Keep shows them, A to Z; the drawer's own order with the extras on. */
+/** A note's labels in the order Keep shows them, A to Z; as the drawer's tree has them with the extras on. */
 export function chipLabels(labels: Label[], labelIds: string[], extras: boolean): Label[] {
   const ordered = extras ? labels : labels.map((l) => ({ ...l, position: '', parentId: null }));
   const mine = new Set(labelIds);
@@ -103,16 +103,14 @@ export function LabelChips({
 
 /** The chips of a saved note. Its × is gone in the Trash and, as on Keep, while offline. */
 export function NoteLabelChips({ note, onCard = false }: { note: FullNote; onCard?: boolean }) {
-  const m = useLabelMutations();
+  const { put } = useNoteLabels(note.id);
   const offlineLocked = useOfflineLocked();
   return (
     <LabelChips
       labelIds={note.labelIds}
       onCard={onCard}
       onRemove={
-        offlineLocked || note.trashedAt !== null
-          ? undefined
-          : (labelId) => m.setNoteLabel.mutate({ noteId: note.id, labelId, on: false })
+        offlineLocked || note.trashedAt !== null ? undefined : (labelId) => put(labelId, false)
       }
     />
   );

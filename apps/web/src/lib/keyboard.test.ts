@@ -75,6 +75,46 @@ describe('KeyboardManager scope stack', () => {
     expect(gridE).toHaveBeenCalledOnce();
   });
 
+  it('a menu or a dialog that holds the focus keeps the keys from the page', () => {
+    const gridE = vi.fn();
+    const gridEsc = vi.fn();
+    km.push('grid', { e: gridE, escape: gridEsc });
+    for (const role of ['menu', 'listbox', 'dialog', 'alertdialog']) {
+      const popup = document.createElement('div');
+      popup.setAttribute('role', role);
+      const inside = popup.appendChild(document.createElement('button'));
+      km.handle(keyEvent('e', {}, inside));
+      km.handle(keyEvent('Escape', {}, popup));
+    }
+    expect(gridE).not.toHaveBeenCalled();
+    expect(gridEsc).not.toHaveBeenCalled();
+
+    // On its way out it still has the focus for a moment.
+    const closing = document.createElement('div');
+    closing.setAttribute('role', 'menu');
+    closing.setAttribute('data-closed', '');
+    km.handle(keyEvent('Escape', {}, closing));
+    expect(gridEsc).toHaveBeenCalledOnce();
+  });
+
+  it("a field keeps its own undo from the board's", () => {
+    const undo = vi.fn();
+    km.push('grid', { 'mod+z': undo, 'mod+y': undo, 'mod+shift+z': undo });
+    const input = document.createElement('input');
+    for (const [key, shiftKey] of [
+      ['z', false],
+      ['y', false],
+      ['Z', true],
+    ] as const) {
+      const event = keyEvent(key, { ctrlKey: true, shiftKey }, input);
+      km.handle(event);
+      expect(event.defaultPrevented).toBe(false);
+    }
+    expect(undo).not.toHaveBeenCalled();
+    km.handle(keyEvent('z', { ctrlKey: true }));
+    expect(undo).toHaveBeenCalledOnce();
+  });
+
   it('single-char bindings stay quiet in editable targets; modified combos fire', () => {
     const gridE = vi.fn();
     const gridToggle = vi.fn();

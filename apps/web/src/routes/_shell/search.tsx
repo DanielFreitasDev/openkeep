@@ -10,7 +10,7 @@ import {
 } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { Children, useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { Children, useCallback, useEffect, useEffectEvent, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { NotesGrid } from '../../components/grid/NotesGrid.js';
@@ -21,10 +21,10 @@ import { usePublishViewOrder } from '../../hooks/use-app-keys.jsx';
 import { useExtras } from '../../hooks/use-extras.js';
 import { useKeepCompact } from '../../hooks/use-layout.js';
 import { useNoteSort } from '../../hooks/use-note-sort.js';
+import { useOrderedLabels } from '../../hooks/use-ordered-labels.js';
 import { useRevealed } from '../../hooks/use-protection.js';
 import { semanticSearch } from '../../lib/ai-api.js';
 import { formatSearchDay } from '../../lib/dates.js';
-import { labelsQuery } from '../../lib/labels-api.js';
 import type { SearchFilters } from '../../lib/note-selectors.js';
 import {
   noteThings,
@@ -35,6 +35,7 @@ import {
 } from '../../lib/note-selectors.js';
 import { notesQuery } from '../../lib/notes-api.js';
 import { sessionQuery, settingsQuery } from '../../lib/queries.js';
+import { announce } from '../../stores/announcer.js';
 
 const searchParams = z.object({
   /** Free text and operators, exactly as typed (see parseSearchQuery). */
@@ -78,7 +79,7 @@ function SearchView() {
   const extras = useExtras();
   const compact = useKeepCompact();
   const navigate = useNavigate({ from: Route.fullPath });
-  const { data: labels } = useQuery(labelsQuery);
+  const labels = useOrderedLabels();
   const { data: settings } = useQuery(settingsQuery);
   const { data: session } = useQuery(sessionQuery);
   const myId = session?.user.id;
@@ -265,6 +266,16 @@ function SearchView() {
   const archived = shown?.archived ?? [];
   usePublishViewOrder(useMemo(() => [...active, ...archived].map((n) => n.id), [active, archived]));
   const nothing = hasAny && active.length === 0 && archived.length === 0;
+
+  /** As on Keep, a search says how many notes it found; while one types, once that settles. */
+  const sayFound = useEffectEvent((key: string) => {
+    if (!hasAny || key !== paramsKey) return;
+    announce(t('resultCount', { count: active.length + archived.length }));
+  });
+  const answered = results !== undefined && !(semanticOn && semantic.isLoading);
+  useEffect(() => {
+    if (answered) sayFound(settledKey);
+  }, [answered, settledKey]);
 
   return (
     <div className="px-3 pt-4 pb-6 md:px-0">

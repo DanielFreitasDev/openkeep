@@ -6,6 +6,7 @@ import { DrawingScreen } from '../components/drawing/DrawingScreen.js';
 import { MarqueeOverlay } from '../components/grid/MarqueeOverlay.js';
 import { LiveAnnouncer } from '../components/LiveAnnouncer.js';
 import { EditLabelsDialog } from '../components/labels/EditLabelsDialog.js';
+import { DeletePrompt } from '../components/notes/DeleteNotesDialog.js';
 import { EditorModal } from '../components/notes/EditorModal.js';
 import { PendingShareDialog } from '../components/notes/PendingShareDialog.js';
 import { PhotoViewer } from '../components/notes/PhotoViewer.js';
@@ -38,6 +39,7 @@ import { useRealtime } from '../hooks/use-realtime.js';
 import { useReminderToasts } from '../hooks/use-reminder-toasts.js';
 import { useRetireDarkPromo, useRetirePinTip } from '../hooks/use-tip.js';
 import { useUnsavedGuard } from '../hooks/use-unsaved-guard.js';
+import { useViewChange } from '../hooks/use-view-change.js';
 import { setPhoneLayer, setReflow } from '../lib/layout.js';
 import { activateAccount, resolveSession } from '../lib/local-account.js';
 import { settingsQuery } from '../lib/queries.js';
@@ -108,6 +110,7 @@ function ShellLayout() {
   useReminderToasts();
   usePushRegistration();
   useAppKeys();
+  useViewChange();
   useUnsavedGuard();
   useDraftRestore();
   useComposeShortcut();
@@ -148,6 +151,7 @@ function ShellLayout() {
       <GoogleDialog />
       <AdminDialog />
       <SelectionBar />
+      <DeletePrompt />
       <SnackbarHost />
       <LiveAnnouncer />
     </div>

@@ -58,6 +58,7 @@ export function useCollaboratorMutations() {
         collaborators: n.collaborators.filter((c) => c.userId !== userId),
       }));
     },
+    onError: () => show({ message: t('common:saveFailed') }),
   });
 
   const setRole = useMutation({

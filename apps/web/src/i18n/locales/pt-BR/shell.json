@@ -50,6 +50,8 @@
   "editLabelsTip": "Editar marcadores",
   "navArchiveTip": "Arquivadas",
   "switchedToView": "Alternada para visualização {{view}}",
+  "switchedToLabelView": "Alternada para visualização de marcador {{label}}",
+  "switchedTo": "Alternada para {{layout}}",
   "searchLabel": "Pesquisa",
   "google": "Google",
   "signOutUnsynced": "Algumas alterações ainda não foram salvas. Sair as apaga deste navegador."

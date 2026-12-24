@@ -2785,7 +2785,10 @@
       "selector": "snackbar >> text",
       "channel": "text",
       "openkeep": {
-        "key": "notes:noteArchived"
+        "key": "notes:notesArchived",
+        "params": {
+          "count": 1
+        }
       }
     },
     {
@@ -2795,7 +2798,10 @@
       "selector": "snackbar >> text",
       "channel": "text",
       "openkeep": {
-        "key": "notes:noteTrashed"
+        "key": "notes:notesTrashed",
+        "params": {
+          "count": 1
+        }
       }
     },
     {
@@ -2805,7 +2811,10 @@
       "selector": "snackbar >> text",
       "channel": "text",
       "openkeep": {
-        "key": "notes:noteCreated"
+        "key": "notes:notesCreated",
+        "params": {
+          "count": 1
+        }
       }
     },
     {
@@ -3819,7 +3828,10 @@
       "selector": "snackbar >> text",
       "channel": "text",
       "openkeep": {
-        "key": "notes:noteUnarchived"
+        "key": "notes:notesUnarchived",
+        "params": {
+          "count": 1
+        }
       }
     },
     {
@@ -3829,7 +3841,10 @@
       "selector": "snackbar >> text",
       "channel": "text",
       "openkeep": {
-        "key": "notes:noteUnarchivedAndPinned"
+        "key": "notes:notesUnarchivedAndPinned",
+        "params": {
+          "count": 1
+        }
       }
     },
     {
@@ -4480,6 +4495,562 @@
         "key": "labels:createNamed",
         "params": {
           "name": "Trips"
+        }
+      }
+    },
+    {
+      "id": "snackbar.archived.other",
+      "surface": "Snackbar",
+      "state": "archive several notes",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:notesArchived",
+        "params": {
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": "snackbar.archived.some",
+      "surface": "Snackbar",
+      "state": "archive notes, some archived already",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:someArchived"
+      }
+    },
+    {
+      "id": "snackbar.unpinnedAndArchived.one",
+      "surface": "Snackbar",
+      "state": "archive pinned notes, one note",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:notesUnpinnedAndArchived",
+        "params": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": "snackbar.unpinnedAndArchived.other",
+      "surface": "Snackbar",
+      "state": "archive pinned notes, several notes",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:notesUnpinnedAndArchived",
+        "params": {
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": "snackbar.unpinnedAndArchived.some",
+      "surface": "Snackbar",
+      "state": "archive notes, some of them pinned",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:someUnpinnedAndArchived"
+      }
+    },
+    {
+      "id": "snackbar.unarchived.other",
+      "surface": "Snackbar",
+      "state": "unarchive several notes",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:notesUnarchived",
+        "params": {
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": "snackbar.trashed.other",
+      "surface": "Snackbar",
+      "state": "delete several notes",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:notesTrashed",
+        "params": {
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": "snackbar.unpinnedAndTrashed.one",
+      "surface": "Snackbar",
+      "state": "delete pinned notes, one note",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:notesUnpinnedAndTrashed",
+        "params": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": "snackbar.unpinnedAndTrashed.other",
+      "surface": "Snackbar",
+      "state": "delete pinned notes, several notes",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:notesUnpinnedAndTrashed",
+        "params": {
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": "snackbar.unpinnedAndTrashed.some",
+      "surface": "Snackbar",
+      "state": "delete notes, some of them pinned",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:someUnpinnedAndTrashed"
+      }
+    },
+    {
+      "id": "snackbar.restored.one",
+      "surface": "Snackbar",
+      "state": "restore from the Trash, one note",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:notesRestored",
+        "params": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": "snackbar.restored.other",
+      "surface": "Snackbar",
+      "state": "restore from the Trash, several notes",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:notesRestored",
+        "params": {
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": "snackbar.unarchivedAndPinned.other",
+      "surface": "Snackbar",
+      "state": "pin several archived notes",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:notesUnarchivedAndPinned",
+        "params": {
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": "snackbar.unarchivedAndPinned.some",
+      "surface": "Snackbar",
+      "state": "pin notes, some of them archived",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:someUnarchivedAndPinned"
+      }
+    },
+    {
+      "id": "snackbar.copied.other",
+      "surface": "Snackbar",
+      "state": "make a copy of several notes",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:notesCreated",
+        "params": {
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": "snackbar.unarchivedCreated.one",
+      "surface": "Snackbar",
+      "state": "make a copy in the Archive, one note",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:unarchivedNotesCreated",
+        "params": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": "snackbar.unarchivedCreated.other",
+      "surface": "Snackbar",
+      "state": "make a copy in the Archive, several notes",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:unarchivedNotesCreated",
+        "params": {
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": "snackbar.redone",
+      "surface": "Snackbar",
+      "state": "Ctrl+Y on the board",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "common:actionRedone"
+      }
+    },
+    {
+      "id": "snackbar.unshared",
+      "surface": "Snackbar",
+      "state": "the open note is no longer shared with me",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:noteUnshared"
+      }
+    },
+    {
+      "id": "live.pinned.one",
+      "surface": "Live region",
+      "state": "pin, one note",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "notes:notesPinned",
+        "params": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": "live.pinned.other",
+      "surface": "Live region",
+      "state": "pin, several notes",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "notes:notesPinned",
+        "params": {
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": "live.pinned.some",
+      "surface": "Live region",
+      "state": "pin notes, some pinned already",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "notes:somePinned"
+      }
+    },
+    {
+      "id": "live.unpinned.one",
+      "surface": "Live region",
+      "state": "unpin, one note",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "notes:notesUnpinned",
+        "params": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": "live.unpinned.other",
+      "surface": "Live region",
+      "state": "unpin, several notes",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "notes:notesUnpinned",
+        "params": {
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": "live.selected.one",
+      "surface": "Live region",
+      "state": "the selection changes, one note",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "notes:selectedSpoken",
+        "params": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": "live.selected.other",
+      "surface": "Live region",
+      "state": "the selection changes, several notes",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "notes:selectedSpoken",
+        "params": {
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": "live.moved",
+      "surface": "Live region",
+      "state": "Shift+J or Shift+K on a card",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "notes:noteMoved",
+        "params": {
+          "index": 2
+        }
+      }
+    },
+    {
+      "id": "live.labelView",
+      "surface": "Live region",
+      "state": "a label's view opens",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "shell:switchedToLabelView",
+        "params": {
+          "label": "Trips"
+        }
+      }
+    },
+    {
+      "id": "live.gridView",
+      "surface": "Live region",
+      "state": "Grid view",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "shell:switchedTo",
+        "params": {
+          "layout": "@shell:gridView"
+        }
+      }
+    },
+    {
+      "id": "live.listView",
+      "surface": "Live region",
+      "state": "List view",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "shell:switchedTo",
+        "params": {
+          "layout": "@shell:listView"
+        }
+      }
+    },
+    {
+      "id": "selection.count.other",
+      "surface": "Selection bar",
+      "state": "several notes selected",
+      "selector": "selection bar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:selectedCount",
+        "params": {
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": "selection.delete.one",
+      "surface": "Selection bar",
+      "state": "More, one note",
+      "selector": "menu >> last item",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:deleteNote"
+      }
+    },
+    {
+      "id": "selection.delete.other",
+      "surface": "Selection bar",
+      "state": "More, several notes",
+      "selector": "menu >> last item",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:deleteNotes"
+      }
+    },
+    {
+      "id": "selection.removeMyself",
+      "surface": "Selection bar",
+      "state": "More, one note of somebody else's",
+      "selector": "menu >> last item",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:removeMyself"
+      }
+    },
+    {
+      "id": "selection.labelNote",
+      "surface": "Selection bar",
+      "state": "Add label, one note",
+      "selector": "label panel >> heading",
+      "channel": "text",
+      "openkeep": {
+        "key": "labels:labelNote"
+      }
+    },
+    {
+      "id": "selection.labelNotes",
+      "surface": "Selection bar",
+      "state": "Add label, several notes",
+      "selector": "label panel >> heading",
+      "channel": "text",
+      "openkeep": {
+        "key": "labels:labelNotes"
+      }
+    },
+    {
+      "id": "deleteQuestion.title.one",
+      "surface": "Delete question",
+      "state": "delete a shared note",
+      "selector": "role=alertdialog",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:deleteTitle",
+        "params": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": "deleteQuestion.title.other",
+      "surface": "Delete question",
+      "state": "delete shared notes",
+      "selector": "role=alertdialog",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:deleteTitle",
+        "params": {
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": "deleteQuestion.someShared",
+      "surface": "Delete question",
+      "state": "only some of them are shared",
+      "selector": "role=alertdialog >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:deleteSomeShared"
+      }
+    },
+    {
+      "id": "deleteQuestion.mineAndTheirs",
+      "surface": "Delete question",
+      "state": "mine and somebody else's",
+      "selector": "role=alertdialog >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:deleteMineAndTheirs"
+      }
+    },
+    {
+      "id": "deleteQuestion.mine.one",
+      "surface": "Delete question",
+      "state": "a note of mine",
+      "selector": "role=alertdialog >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:deleteMine",
+        "params": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": "deleteQuestion.mine.other",
+      "surface": "Delete question",
+      "state": "notes of mine",
+      "selector": "role=alertdialog >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:deleteMine",
+        "params": {
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": "deleteQuestion.theirs.one",
+      "surface": "Delete question",
+      "state": "somebody else's note",
+      "selector": "role=alertdialog >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:deleteTheirs",
+        "params": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": "deleteQuestion.theirs.other",
+      "surface": "Delete question",
+      "state": "somebody else's notes",
+      "selector": "role=alertdialog >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:deleteTheirs",
+        "params": {
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": "live.searchResults.one",
+      "surface": "Live region",
+      "state": "a search finds one note",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "search:resultCount",
+        "params": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": "live.searchResults.other",
+      "surface": "Live region",
+      "state": "a search finds several notes",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "search:resultCount",
+        "params": {
+          "count": 3
         }
       }
     }

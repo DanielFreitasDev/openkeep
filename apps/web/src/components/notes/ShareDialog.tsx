@@ -498,11 +498,14 @@ export function NoteShareDialog({
   note,
   open,
   onOpenChange,
+  onLeft,
   top,
 }: {
   note: FullNote;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** I took myself off the note. */
+  onLeft?: () => void;
   top?: number;
 }) {
   const m = useCollaboratorMutations();
@@ -525,7 +528,14 @@ export function NoteShareDialog({
       onInvite={(email, role) => m.invite.mutate({ noteId: note.id, email, role })}
       onRole={(userId, role) => m.setRole.mutate({ noteId: note.id, userId, role })}
       onRemove={(userId) =>
-        m.remove.mutate({ noteId: note.id, userId, onLeft: () => onOpenChange(false) })
+        m.remove.mutate({
+          noteId: note.id,
+          userId,
+          onLeft: () => {
+            onOpenChange(false);
+            onLeft?.();
+          },
+        })
       }
     />
   );

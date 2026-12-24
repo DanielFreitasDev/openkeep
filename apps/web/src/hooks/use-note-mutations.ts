@@ -70,18 +70,8 @@ export function useNoteMutations() {
   const copy = useMutation({
     mutationFn: (id: string) => apiNotes.copyNote(id),
     onSuccess: (note) => setNotes((old) => upsertNote(old, note)),
+    onError: () => show({ message: t('common:saveFailed') }),
   });
-
-  /** "Make a copy" on one note: Keep says "Note created" / "Nota criada.", with Undo. */
-  const copyWithUndo = (id: string) =>
-    copy.mutate(id, {
-      onSuccess: (note) =>
-        show({
-          message: t('noteCreated'),
-          actionLabel: t('common:undo'),
-          onAction: () => trash.mutate(note.id),
-        }),
-    });
 
   /**
    * Merge: the first id survives with its own id, the rest are folded in and
@@ -119,70 +109,6 @@ export function useNoteMutations() {
     mutationKey: noteMutationKeys.patchItem,
   });
 
-  // ------------------------------------------------------------ with undo
-
-  const archiveWithUndo = (note: FullNote) => {
-    // Pinning is exclusive with archive (Keep: archiving unpins visually;
-    // unarchive returns to OTHERS).
-    patchState.mutate({ id: note.id, patch: { archived: true, pinned: false } });
-    show({
-      message: t('noteArchived'),
-      actionLabel: t('common:undo'),
-      onAction: () =>
-        patchState.mutate({ id: note.id, patch: { archived: false, pinned: note.pinned } }),
-    });
-  };
-
-  const unarchiveWithUndo = (note: FullNote) => {
-    patchState.mutate({ id: note.id, patch: { archived: false } });
-    show({
-      message: t('noteUnarchived'),
-      actionLabel: t('common:undo'),
-      onAction: () => patchState.mutate({ id: note.id, patch: { archived: true } }),
-    });
-  };
-
-  /**
-   * Save as template, and the same gesture back.
-   *
-   * Saving MOVES the note to the shelf rather than copying it there: a
-   * template is a state of the note, not a second copy of it — copying would
-   * leave two things to keep in step and one of them to delete by hand. The
-   * way back is this same menu item, and the snackbar offers it immediately,
-   * because the note has just left the grid the click happened on.
-   */
-  const toggleTemplateWithUndo = (note: FullNote) => {
-    const isTemplate = !note.isTemplate;
-    patchState.mutate({ id: note.id, patch: { isTemplate } });
-    show({
-      message: t(isTemplate ? 'noteSavedAsTemplate' : 'noteUnsavedAsTemplate'),
-      actionLabel: t('common:undo'),
-      onAction: () => patchState.mutate({ id: note.id, patch: { isTemplate: !isTemplate } }),
-    });
-  };
-
-  const trashWithUndo = (note: FullNote) => {
-    trash.mutate(note.id);
-    show({
-      message: t('noteTrashed'),
-      actionLabel: t('common:undo'),
-      onAction: () => restore.mutate(note.id),
-    });
-  };
-
-  /** Bulk trash (selection bar + Delete key): one snackbar restores them all. */
-  const trashManyWithUndo = (ids: string[]) => {
-    if (ids.length === 0) return;
-    for (const id of ids) trash.mutate(id);
-    show({
-      message: t('notesTrashed', { count: ids.length }),
-      actionLabel: t('common:undo'),
-      onAction: () => {
-        for (const id of ids) restore.mutate(id);
-      },
-    });
-  };
-
   /**
    * No Undo action, deliberately: the sources are recoverable from the trash,
    * but the survivor already holds the merged text — a button that only put
@@ -196,30 +122,6 @@ export function useNoteMutations() {
     });
   };
 
-  const restoreWithUndo = (note: FullNote) => {
-    restore.mutate(note.id);
-    show({
-      message: t('noteRestored'),
-      actionLabel: t('common:undo'),
-      onAction: () => trash.mutate(note.id),
-    });
-  };
-
-  const togglePin = (note: FullNote) => {
-    if (note.archived && !note.pinned) {
-      // Keep parity: pinning an archived note unarchives it.
-      patchState.mutate({ id: note.id, patch: { pinned: true, archived: false } });
-      show({
-        message: t('noteUnarchivedAndPinned'),
-        actionLabel: t('common:undo'),
-        onAction: () =>
-          patchState.mutate({ id: note.id, patch: { pinned: false, archived: true } }),
-      });
-    } else {
-      patchState.mutate({ id: note.id, patch: { pinned: !note.pinned } });
-    }
-  };
-
   return {
     create,
     patchContent,
@@ -229,20 +131,12 @@ export function useNoteMutations() {
     deleteForever,
     emptyTrash: emptyTrashMut,
     copy,
-    copyWithUndo,
     convert,
     merge,
     mergeWithToast,
     uncheckAll,
     patchItem,
     deleteChecked,
-    archiveWithUndo,
-    unarchiveWithUndo,
-    toggleTemplateWithUndo,
-    trashWithUndo,
-    trashManyWithUndo,
-    restoreWithUndo,
-    togglePin,
     newNoteId: newId,
   };
 }

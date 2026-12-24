@@ -76,7 +76,9 @@ export function PalettePopover({
           <Popover.Popup
             data-composer-popover={inComposer ? '' : undefined}
             aria-label={t('paletteLabel')}
-            className="overflow-hidden rounded-[10px] bg-(--k-menu-bg) shadow-(--k-menu-shadow) outline-none transition-opacity duration-[218ms] ease-linear data-[starting-style]:opacity-0"
+            // The selection bar's button ends on a half pixel, which Base UI
+            // rounds and Keep does not.
+            className={`overflow-hidden rounded-[10px] bg-(--k-menu-bg) shadow-(--k-menu-shadow) outline-none transition-opacity duration-[218ms] ease-linear data-[starting-style]:opacity-0 ${placement === 'bar' ? '-mt-[0.5px]' : ''}`}
           >
             <ColorPicker
               color={color}

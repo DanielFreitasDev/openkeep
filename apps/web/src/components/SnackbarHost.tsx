@@ -106,8 +106,7 @@ export function SnackbarHost() {
 
 function PassingSnackbar({ snack, leaving }: { snack: Snack; leaving: boolean }) {
   const { t } = useTranslation('common');
-  const dismiss = useSnackbarStore((s) => s.dismiss);
-  const show = useSnackbarStore((s) => s.show);
+  const { dismiss, act, show } = useSnackbarStore.getState();
   return (
     <MessageSnackbar
       message={snack.message}
@@ -115,18 +114,14 @@ function PassingSnackbar({ snack, leaving }: { snack: Snack; leaving: boolean })
       onAction={
         snack.onAction &&
         (() => {
-          snack.onAction?.();
-          dismiss(snack.id);
+          act();
           // Keep confirms an undo in a snackbar of its own: "Action undone".
           if (snack.actionLabel === t('undo')) {
             show({ message: t('actionUndone'), durationMs: BRIEFLY_MS });
           }
         })
       }
-      onClose={() => {
-        snack.onDismiss?.();
-        dismiss(snack.id);
-      }}
+      onClose={() => dismiss(snack.id)}
       leaving={leaving}
     />
   );

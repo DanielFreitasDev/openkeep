@@ -1,7 +1,6 @@
 import arrowBackSvg from '@material-symbols/svg-700/outlined/arrow_back.svg?raw';
 import gridViewSvg from '@material-symbols/svg-700/outlined/grid_view.svg?raw';
-import type { UserSettings } from '@openkeep/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useRouterState, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,8 +14,10 @@ import viewAgendaSvg from '../../assets/icons/view-agenda.svg?raw';
 import { useExtras } from '../../hooks/use-extras.js';
 import { useKeepCompact } from '../../hooks/use-layout.js';
 import { useIsOnline } from '../../hooks/use-online.js';
-import { patchSettings, settingsQuery } from '../../lib/queries.js';
-import { useSelectionStore } from '../../stores/selection.js';
+import { headerEdgeClass, useScrolled } from '../../hooks/use-scrolled.js';
+import { useHeaderCovered } from '../../hooks/use-selection.js';
+import { useToggleView } from '../../hooks/use-toggle-view.js';
+import { settingsQuery } from '../../lib/queries.js';
 import { useUiStore } from '../../stores/ui.js';
 import { Icon } from '../Icon.js';
 import { headerButtonClass, IconButton } from '../IconButton.js';
@@ -28,23 +29,12 @@ import { headerViewTitle } from './view-heading.js';
 
 export function TopBar() {
   const { t } = useTranslation('shell');
-  const selecting = useSelectionStore((s) => s.selected.size > 0);
-  // Keep's header trades its hairline for a raised shadow once the page scrolls.
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    const onScroll = () =>
-      setScrolled(
-        Math.max(window.scrollY, document.documentElement.scrollTop, document.body.scrollTop) > 0,
-      );
-    onScroll();
-    window.addEventListener('scroll', onScroll, { capture: true, passive: true });
-    return () => window.removeEventListener('scroll', onScroll, { capture: true });
-  }, []);
+  const covered = useHeaderCovered();
+  const scrolled = useScrolled();
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
   const toggleCompactDrawer = useUiStore((s) => s.toggleCompactDrawer);
   const setDrawerOpen = useUiStore((s) => s.setMobileDrawerOpen);
   const compact = useKeepCompact();
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const extras = useExtras();
   // Keep takes its Refresh button away while offline (there is nothing to
@@ -110,16 +100,7 @@ export function TopBar() {
   const { data: settings } = useQuery(settingsQuery);
 
   const viewMode = settings?.viewMode ?? 'grid';
-  const toggleView = useMutation({
-    mutationFn: () => patchSettings({ viewMode: viewMode === 'grid' ? 'list' : 'grid' }),
-    onMutate: () => {
-      const next: UserSettings['viewMode'] = viewMode === 'grid' ? 'list' : 'grid';
-      queryClient.setQueryData(settingsQuery.queryKey, (old): UserSettings | undefined =>
-        old ? { ...old, viewMode: next } : undefined,
-      );
-    },
-    onSuccess: (data) => queryClient.setQueryData(settingsQuery.queryKey, data),
-  });
+  const toggleView = useToggleView();
 
   const viewToggleButton = (size?: number, iconSize?: number) => (
     <IconButton
@@ -129,7 +110,7 @@ export function TopBar() {
       iconSize={iconSize}
       bare={size === undefined}
       className={size === undefined ? headerButtonClass : undefined}
-      onClick={() => toggleView.mutate()}
+      onClick={toggleView}
     />
   );
 
@@ -138,15 +119,13 @@ export function TopBar() {
       {/* Desktop: Keep-web bar. Geometry mirrors keep.google.com box for box:
           an 8px inset row of three groups — menu + logo (232px), the search
           field with the three actions, and the account. */}
-      {/* While notes are selected the selection bar takes the header's place,
-          as in Keep. Leaving the header painted underneath would also force
-          the bar's text off subpixel antialiasing (an overlapped layer). */}
+      {/* While notes are selected the selection bar is over the header, as in Keep. */}
       <header
         // A phone on its side puts the notch on a side: keep the bar's
         // controls clear of it (the insets are 0 everywhere else).
-        className={`@container/topbar fixed inset-x-0 top-0 z-30 hidden h-(--topbar-h) bg-surface pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] ${
-          scrolled ? 'shadow-(--k-header-raised)' : 'shadow-[inset_0_-1px_0_0_var(--k-header-line)]'
-        } ${selecting ? '' : 'md:block'}`}
+        className={`@container/topbar fixed inset-x-0 top-0 z-30 hidden h-(--topbar-h) bg-surface pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] ${headerEdgeClass(scrolled)} ${
+          covered ? '' : 'md:block'
+        }`}
       >
         {/* Below 600px Keep tightens the row (56px tall, 4px insets) and lets
             the logo give way, its name ending in an ellipsis. */}

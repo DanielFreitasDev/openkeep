@@ -164,6 +164,7 @@ export const SHORTCUTS: ShortcutDef[] = [
     group: 'actions',
   },
   {
+    // Delete is Keep's too, though its list leaves it out; Backspace is an extra.
     id: 'trash-selection',
     keys: ['delete', 'backspace'],
     display: 'Delete',
@@ -182,7 +183,7 @@ export const SHORTCUTS: ShortcutDef[] = [
   },
   {
     id: 'open',
-    keys: ['enter'],
+    keys: ['enter', 'o'],
     display: 'Enter',
     scope: 'grid',
     labelKey: 'openNote',

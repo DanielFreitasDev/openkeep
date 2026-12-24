@@ -132,5 +132,6 @@
   "copyingToGoogleDocs": "Copiando para o Google Docs",
   "copiedToGoogleDocs": "Copiada para o Google Docs",
   "openDoc": "Abrir documento",
-  "copyToGoogleDocsFailed": "Falha ao copiar para o Google Docs"
+  "copyToGoogleDocsFailed": "Falha ao copiar para o Google Docs",
+  "googleDocName": "Documento do OpenKeep"
 }

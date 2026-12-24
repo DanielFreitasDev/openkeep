@@ -18,6 +18,7 @@ import {
   NOTE_COLORS,
   noteLinkHref,
   parseSearchQuery,
+  positionBefore,
   previewUrls,
   THING_CATEGORIES,
 } from '@openkeep/shared';
@@ -553,6 +554,13 @@ export function selectSearch(
     active: matched.filter((n) => !n.archived).sort(cmp),
     archived: matched.filter((n) => n.archived).sort(cmp),
   };
+}
+
+/** The place over every other note's, where Keep puts one that is new or has moved. */
+export function topOf(notes: readonly FullNote[] | undefined): string {
+  let first: string | null = null;
+  for (const { position } of notes ?? []) if (first === null || position < first) first = position;
+  return positionBefore(first);
 }
 
 // ---------------------------------------------------------------- cache ops

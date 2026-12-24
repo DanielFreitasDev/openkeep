@@ -50,6 +50,8 @@
   "editLabelsTip": "Editar etiquetas",
   "navArchiveTip": "Archivadas",
   "switchedToView": "Se ha cambiado a la vista {{view}}",
+  "switchedToLabelView": "Cambiado a vista de etiqueta {{label}}",
+  "switchedTo": "Se ha cambiado a {{layout}}",
   "searchLabel": "Búsqueda",
   "google": "Google",
   "signOutUnsynced": "Algunos cambios aún no se han guardado. Al cerrar sesión se eliminarán de este navegador."

@@ -22,7 +22,6 @@ import {
   idsOfLines,
   itemsToText,
   newId,
-  positionBefore,
   positionsBetween,
   textToItems,
 } from '@openkeep/shared';
@@ -52,7 +51,7 @@ import {
 } from './items-api.js';
 import { addLabelToNoteApi, removeLabelFromNoteApi } from './labels-api.js';
 import { inOrder } from './note-queue.js';
-import { mergeNote, removeNote, upsertNote } from './note-selectors.js';
+import { mergeNote, removeNote, topOf, upsertNote } from './note-selectors.js';
 import * as apiNotes from './notes-api.js';
 import { notesQuery } from './notes-api.js';
 import { registerNotesOverlay } from './notes-overlay.js';
@@ -292,10 +291,6 @@ function coalesceItem(qc: QueryClient, vars: PatchItemVars): PatchItemInput {
  * happened.
  */
 function optimisticNote(list: FullNote[] | undefined, input: CreateNote & { id: string }) {
-  const minPos = list
-    ?.map((n) => n.position)
-    .sort()
-    .at(0);
   const now = new Date().toISOString();
   const note: FullNote = {
     id: input.id,
@@ -317,7 +312,7 @@ function optimisticNote(list: FullNote[] | undefined, input: CreateNote & { id: 
     background: input.background ?? 'none',
     hiddenLinks: input.hiddenLinks ?? [],
     completedCollapsed: input.completedCollapsed ?? false,
-    position: positionBefore(minPos ?? null),
+    position: topOf(list),
     trashedAt: null,
     createdAt: now,
     updatedAt: now,
@@ -417,7 +412,7 @@ const appliers: Record<string, (list: FullNote[], vars: unknown) => FullNote[]> 
   'notes/restore': (list, vars) => {
     const note = list.find((n) => n.id === vars);
     if (!note?.trashedAt) return list;
-    return mergeNote(list, vars as string, { trashedAt: null });
+    return mergeNote(list, vars as string, { trashedAt: null, position: topOf(list) });
   },
   'notes/deleteForever': (list, vars) => removeNote(list, vars as string),
   'notes/emptyTrash': (list) => list.filter((n) => n.trashedAt === null),
@@ -588,6 +583,12 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
    */
   const alreadyDone = (err: unknown, statuses: number[]) =>
     err instanceof ApiError && statuses.includes(err.status);
+
+  /** Queued behind the making of a note that was refused, which has said so. */
+  const neverMade = (noteId: string) => {
+    const notes = queryClient.getQueryData(notesQuery.queryKey);
+    return notes !== undefined && !notes.some((n) => n.id === noteId);
+  };
 
   /**
    * An answer that brings a note, or its items, as the server had them when it
@@ -769,11 +770,12 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
       inOrder(id, () => apiNotes.patchNoteState(id, patch)),
     onMutate: (vars: { id: string; patch: PatchNoteState }) =>
       apply(noteMutationKeys.patchState, vars),
-    onSuccess: (result) => {
+    onSuccess: (result, vars) => {
       const { id, ...state } = result;
-      setNotes((old) => mergeNote(old, id, state));
+      setNotes((old) => underQueue(mergeNote(old, id, state), id, vars));
     },
     onError: (_e, vars) => {
+      if (neverMade(vars.id)) return;
       saveFailedToast(() => refire(queryClient, noteMutationKeys.patchState, vars));
     },
   });
@@ -786,6 +788,7 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
       removeNoteDraft(id);
     },
     onError: (_e, id: string) => {
+      if (neverMade(id)) return;
       saveFailedToast(() => refire(queryClient, noteMutationKeys.trash, id));
     },
   });
@@ -878,9 +881,7 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
       }),
     onMutate: (vars: NoteLabelVars) => apply(noteMutationKeys.setNoteLabel, vars),
     onError: (_e, vars: NoteLabelVars) => {
-      // Queued behind the making of a note that was refused, which has said so.
-      const notes = queryClient.getQueryData(notesQuery.queryKey);
-      if (notes && !notes.some((n) => n.id === vars.noteId)) return;
+      if (neverMade(vars.noteId)) return;
       saveFailedToast(() => refire(queryClient, noteMutationKeys.setNoteLabel, vars));
     },
   });

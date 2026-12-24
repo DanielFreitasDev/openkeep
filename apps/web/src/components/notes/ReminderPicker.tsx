@@ -160,7 +160,7 @@ function ReminderMenu({
       <div className="p-[15px] text-(--k-reminder-title) text-[14px] leading-4">
         {t('remindLater')}
       </div>
-      <div className="px-[15px] pb-[15px] text-(--k-reminder-title) text-[13px] leading-[15px]">
+      <div className="px-[15px] pb-[15px] text-(--k-reminder-title) text-[13px] leading-[15px] opacity-90">
         {google?.tasksSync ? t('savedInGoogleTasks') : t('savedHere')}
       </div>
       {laterToday && (

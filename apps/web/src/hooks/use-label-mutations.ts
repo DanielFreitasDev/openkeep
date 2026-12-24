@@ -12,6 +12,7 @@ import { createLabelApi, deleteLabelApi, labelsQuery, patchLabelApi } from '../l
 import { type NoteLabelVars, noteMutationKeys } from '../lib/note-mutation-defaults.js';
 import { notesQuery } from '../lib/notes-api.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
+import { useBoardActions } from './use-board-actions.js';
 
 export function useLabelMutations() {
   const queryClient = useQueryClient();
@@ -155,8 +156,9 @@ export function useLabelMutations() {
 
 /** The labels of one note: puts one on or takes it off, and makes the one at a typed path. */
 export function useNoteLabels(noteId: string) {
-  const { createPath, setNoteLabel } = useLabelMutations();
-  const put = (labelId: string, on: boolean) => setNoteLabel.mutate({ noteId, labelId, on });
+  const { createPath } = useLabelMutations();
+  const board = useBoardActions();
+  const put = (labelId: string, on: boolean) => board.label([noteId], labelId, on);
   const create = (path: string) =>
     void createPath(path).then((label) => label && put(label.id, true));
   return { put, create };

@@ -19,6 +19,7 @@ import personAddSvg from '../../assets/icons/person-add.svg?raw';
 import restoreSvg from '../../assets/icons/restore-from-trash.svg?raw';
 import unarchiveSvg from '../../assets/icons/unarchive.svg?raw';
 import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js';
+import { useBoardActions } from '../../hooks/use-board-actions.js';
 import { useCardLinks } from '../../hooks/use-card-links.js';
 import { useNoteFromTemplate } from '../../hooks/use-create-note.js';
 import { useExtras } from '../../hooks/use-extras.js';
@@ -36,6 +37,7 @@ import { downloadNoteMarkdown } from '../../lib/download-markdown.js';
 import { setEditorOrigin } from '../../lib/editor-origin.js';
 import { isPhoneLayout } from '../../lib/layout.js';
 import { focusNoteCard, noteCardRects } from '../../lib/note-focus.js';
+import { noteKey } from '../../lib/note-keys.js';
 import { canEditContent } from '../../lib/note-permissions.js';
 import {
   isLinksOnly,
@@ -51,7 +53,7 @@ import { Icon } from '../Icon.js';
 import { cardButtonClass, IconButton, LockedIconButton } from '../IconButton.js';
 import { NoteLabelChips } from '../labels/LabelChips.js';
 import { labelPickerPopupClass, NoteLabelPicker } from '../labels/LabelPicker.js';
-import { keepMenuItemClass, keepMenuPopupClass } from '../menu-styles.js';
+import { keepMenuItemClass, keepMenuLastItemClass, keepMenuPopupClass } from '../menu-styles.js';
 import { ChipRow } from './ChipRow.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
 import { CardLinkPreviews } from './LinkPreviews.js';
@@ -119,6 +121,7 @@ export const NoteCard = memo(function NoteCard({
   const { t, i18n } = useTranslation('notes');
   const navigate = useNavigate();
   const m = useNoteMutations();
+  const board = useBoardActions();
   const noteFromTemplate = useNoteFromTemplate();
   const attachmentM = useAttachmentMutations();
   const printNote = usePrintNote();
@@ -149,6 +152,7 @@ export const NoteCard = memo(function NoteCard({
   const google = useGoogleIntegration();
   const copyToGoogleDocs = useCopyToGoogleDocs();
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showLabelPicker, setShowLabelPicker] = useState(false);
   /** Keep opens "Add label" where the More menu was: hung from the same button. */
@@ -246,6 +250,10 @@ export const NoteCard = memo(function NoteCard({
       m.convert.mutate({ id: note.id, to: 'text' });
     },
   );
+  const toggleCheckboxes = ({ byKey = false } = {}) => {
+    if (note.type === 'list') hideCheckboxes.request({ byKey });
+    else m.convert.mutate({ id: note.id, to: 'list' });
+  };
   const wordless = isWordless(note);
   /** Keep's card says so unless a label is there to tell the note by. */
   const isEmpty = wordless && note.attachments.length === 0 && note.labelIds.length === 0;
@@ -323,6 +331,17 @@ export const NoteCard = memo(function NoteCard({
           if (e.target.matches(':focus-visible')) setFocusedNoteId(note.id);
         }}
         onKeyDown={(e) => {
+          const key = noteKey(e);
+          if (key === 'toolbar') {
+            e.preventDefault();
+            toolbarRef.current?.querySelector<HTMLElement>('button')?.focus();
+            return;
+          }
+          if (key === 'list') {
+            e.preventDefault();
+            if (canEdit && !offlineLocked) toggleCheckboxes({ byKey: true });
+            return;
+          }
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             if (!e.repeat) openEditor();
@@ -441,7 +460,7 @@ export const NoteCard = memo(function NoteCard({
                 iconSize={24}
                 bare
                 className={cardButtonClass}
-                onClick={() => m.togglePin(note)}
+                onClick={() => board.togglePin([note])}
               />
             )}
           </div>
@@ -558,6 +577,7 @@ export const NoteCard = memo(function NoteCard({
           40px strip over their foot, the same whatever the note's colour
           (CARD-13, CARD-17). */}
       <div
+        ref={toolbarRef}
         className={`pointer-events-none ${
           slidingToolbar
             ? 'absolute inset-x-0 bottom-0 h-10 rounded-b-[7px] [background:var(--k-picture-strip)]'
@@ -586,7 +606,7 @@ export const NoteCard = memo(function NoteCard({
               iconSize={18}
               bare
               className={`${cardButtonClass} mx-[3px]`}
-              onClick={() => m.restoreWithUndo(note)}
+              onClick={() => board.restore([note])}
             />
           </>
         ) : (
@@ -677,7 +697,7 @@ export const NoteCard = memo(function NoteCard({
               iconSize={18}
               bare
               className={`${cardButtonClass} mx-[3px]`}
-              onClick={() => (note.archived ? m.unarchiveWithUndo(note) : m.archiveWithUndo(note))}
+              onClick={() => (note.archived ? board.unarchive([note]) : board.archive([note]))}
             />
 
             {!hidden && (
@@ -728,7 +748,7 @@ export const NoteCard = memo(function NoteCard({
                       ) : (
                         <Menu.Item
                           className={keepMenuItemClass}
-                          onClick={() => m.copyWithUndo(note.id)}
+                          onClick={() => void board.copy([note])}
                         >
                           {t('makeACopy')}
                         </Menu.Item>
@@ -750,14 +770,7 @@ export const NoteCard = memo(function NoteCard({
                         </>
                       )}
                       {canEdit && (
-                        <Menu.Item
-                          className={keepMenuItemClass}
-                          onClick={() =>
-                            note.type === 'list'
-                              ? hideCheckboxes.request()
-                              : m.convert.mutate({ id: note.id, to: 'list' })
-                          }
-                        >
+                        <Menu.Item className={keepMenuItemClass} onClick={() => toggleCheckboxes()}>
                           {note.type === 'list'
                             ? t('editor:hideCheckboxes')
                             : t('editor:showCheckboxes')}
@@ -766,7 +779,7 @@ export const NoteCard = memo(function NoteCard({
                       {google.available && (
                         <Menu.Item
                           className={keepMenuItemClass}
-                          onClick={() => void copyToGoogleDocs(note.id)}
+                          onClick={() => void copyToGoogleDocs([note.id])}
                         >
                           {t('editor:copyToGoogleDocs')}
                         </Menu.Item>
@@ -781,7 +794,7 @@ export const NoteCard = memo(function NoteCard({
                         <>
                           <Menu.Item
                             className={keepMenuItemClass}
-                            onClick={() => m.toggleTemplateWithUndo(note)}
+                            onClick={() => board.toggleTemplate(note)}
                           >
                             {note.isTemplate ? t('removeFromTemplates') : t('saveAsTemplate')}
                           </Menu.Item>
@@ -806,14 +819,12 @@ export const NoteCard = memo(function NoteCard({
                           </Menu.Item>
                         </>
                       )}
-                      {canEdit && (
-                        <Menu.Item
-                          className={`${keepMenuItemClass} relative mt-1 before:absolute before:-top-0.5 before:right-3 before:left-3 before:h-px before:bg-(--outline-variant)`}
-                          onClick={() => m.trashWithUndo(note)}
-                        >
-                          {t('deleteNote')}
-                        </Menu.Item>
-                      )}
+                      <Menu.Item
+                        className={keepMenuLastItemClass}
+                        onClick={() => board.remove([note])}
+                      >
+                        {note.role === 'owner' ? t('deleteNote') : t('removeMyself')}
+                      </Menu.Item>
                     </Menu.Popup>
                   </Menu.Positioner>
                 </Menu.Portal>

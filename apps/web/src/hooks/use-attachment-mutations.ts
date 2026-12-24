@@ -15,20 +15,18 @@ import { discardMedia, enqueueMedia, isLocalMedia, type MediaKind } from '../lib
 import { mergeNote } from '../lib/note-selectors.js';
 import { notesQuery } from '../lib/notes-api.js';
 import { storageQuery } from '../lib/queries.js';
-import { SHOWN_MS, useSnackbarStore } from '../stores/snackbar.js';
+import { useSnackbarStore } from '../stores/snackbar.js';
 
 /**
  * Pictures removed but not yet deleted on the server: Keep's Undo puts them
  * back. Module-wide, so closing the note does not lose them; the page going
  * away sends what is left at once.
  */
-const pendingRemovals = new Map<number, { ids: string[]; timer: ReturnType<typeof setTimeout> }>();
-let removalSeq = 0;
+const pendingRemovals = new Set<{ ids: string[] }>();
 if (typeof window !== 'undefined') {
   window.addEventListener('pagehide', () => {
-    for (const [seq, pending] of pendingRemovals) {
-      clearTimeout(pending.timer);
-      pendingRemovals.delete(seq);
+    for (const pending of pendingRemovals) {
+      pendingRemovals.delete(pending);
       for (const id of pending.ids) {
         void fetch(`/api/attachments/${id}`, {
           method: 'DELETE',
@@ -161,8 +159,8 @@ export function useAttachmentMutations() {
   /**
    * Keep's "Remove image": the picture (with the photo a drawing replaced,
    * when that goes too) leaves the note at once and "Image deleted" offers
-   * Undo for ten seconds, which puts everything back in its place. The server
-   * is told when that time is up.
+   * Undo, which puts everything back in its place. The server is told once
+   * that offer is gone.
    */
   const removeWithUndo = (noteId: string, ids: string[], message: string) => {
     const before = queryClient
@@ -171,27 +169,17 @@ export function useAttachmentMutations() {
     if (!before) return;
     const removed = before.filter((a) => ids.includes(a.id));
     setNote(noteId, (n) => ({ attachments: n.attachments.filter((a) => !ids.includes(a.id)) }));
-    removalSeq += 1;
-    const seq = removalSeq;
-    const commit = () => {
-      const pending = pendingRemovals.get(seq);
-      if (!pending) return;
-      clearTimeout(pending.timer);
-      pendingRemovals.delete(seq);
-      for (const id of ids) remove.mutate({ noteId, attachmentId: id });
-    };
-    const timer = setTimeout(commit, SHOWN_MS);
-    pendingRemovals.set(seq, { ids, timer });
+    const pending = { ids };
+    pendingRemovals.add(pending);
     show({
       message,
       actionLabel: t('common:undo'),
-      // Closed by hand: no Undo coming, so the server hears now.
-      onDismiss: commit,
+      onGone: () => {
+        if (!pendingRemovals.delete(pending)) return;
+        for (const id of ids) remove.mutate({ noteId, attachmentId: id });
+      },
       onAction: () => {
-        const pending = pendingRemovals.get(seq);
-        if (!pending) return;
-        clearTimeout(pending.timer);
-        pendingRemovals.delete(seq);
+        if (!pendingRemovals.delete(pending)) return;
         // Back where they were, among whatever the note holds now.
         setNote(noteId, (n) => {
           const order = before.map((a) => a.id);

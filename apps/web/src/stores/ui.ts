@@ -91,6 +91,12 @@ interface UiState {
    */
   pendingSharePrompt: string | null;
   setPendingSharePrompt: (noteId: string | null) => void;
+  /**
+   * Keep's "Delete note?", when it is up: the ids of the notes somebody else
+   * is on, or the others picked with them. Null closes it.
+   */
+  deletePrompt: string[] | null;
+  setDeletePrompt: (noteIds: string[] | null) => void;
   /** Small-screen overlay drawer (hamburger on mobile). */
   mobileDrawerOpen: boolean;
   setMobileDrawerOpen: (open: boolean) => void;
@@ -124,6 +130,8 @@ export const useUiStore = create<UiState>((set, get) => ({
   setUnlockPrompt: (unlockPrompt) => set({ unlockPrompt }),
   pendingSharePrompt: null,
   setPendingSharePrompt: (pendingSharePrompt) => set({ pendingSharePrompt }),
+  deletePrompt: null,
+  setDeletePrompt: (deletePrompt) => set({ deletePrompt }),
   mobileDrawerOpen: false,
   setMobileDrawerOpen: (mobileDrawerOpen) => set({ mobileDrawerOpen }),
   compactDrawerOpen: false,
