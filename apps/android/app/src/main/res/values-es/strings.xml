@@ -71,11 +71,6 @@
     <string name="edited">Fecha de modificación</string>
     <string name="created">Fecha de creación</string>
     <string name="delete_label">¿Eliminar etiqueta y subetiquetas?</string>
-    <string name="review_list">Revisar cambios en la lista</string>
-    <string name="keep_both">Conservar ambas</string>
-    <string name="keep_both_hint">Tu lista se guardará como copia privada. Los archivos adjuntos y colaboradores permanecerán en la original.</string>
-    <string name="on_device">En este dispositivo</string>
-    <string name="on_server">En el servidor</string>
     <string name="once">No se repite</string>
     <string name="daily">Cada día</string>
     <string name="weekly">Cada semana</string>

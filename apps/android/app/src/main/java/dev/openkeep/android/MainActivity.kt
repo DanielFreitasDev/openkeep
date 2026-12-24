@@ -226,8 +226,6 @@ private fun Workspace(
     var settings by rememberSaveable { mutableStateOf(false) }
     /** The state of the label picker while it is open. */
     var picking by rememberSaveable { mutableStateOf<Bundle?>(null) }
-    var conflict by remember { mutableStateOf<ChecklistConflict?>(null) }
-    var reviewing by remember { mutableStateOf(false) }
     var status by remember { mutableIntStateOf(0) }
     /** Whether the server was out of reach at the last try. Like Keep, the board says nothing. */
     var offline by remember { mutableStateOf(false) }
@@ -280,7 +278,6 @@ private fun Workspace(
         if (first) notices.hold(resources.getString(R.string.downloading_notes))
         try {
             account.sync { withContext(Dispatchers.Main.immediate) { reload() } }
-            conflict = null
             status = 0
             // What other accounts have to send may be waiting for a while yet.
             if (offline) schedule(c, anew = true)
@@ -288,12 +285,10 @@ private fun Workspace(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            conflict = e as? ChecklistConflict
             offline = e is java.io.IOException && e !is ApiFailure
             status =
                 when {
                     offline -> 0
-                    e is ChecklistConflict -> R.string.review_list
                     e is ApiFailure && e.status == 401 -> R.string.expired
                     else -> R.string.conflict
                 }
@@ -614,10 +609,7 @@ private fun Workspace(
         busy,
         loading,
         status,
-        {
-            if (status == R.string.expired) accounts()
-            else if (conflict != null) reviewing = true else retry()
-        },
+        { if (status == R.string.expired) accounts() else retry() },
         { action, notes -> mutate(action, notes) },
         notices,
         look,
@@ -663,51 +655,6 @@ private fun Workspace(
         val ids = LabelPicker.notesOf(memory)
         val labelled = notes.filter { it.id in ids }
         PickLabels(book, memory, labelled, { id, on -> label(labelled, id, on) }) { picking = null }
-    }
-    val problem = conflict
-    if (reviewing && problem != null) {
-        KeepDialog(
-            title = stringResource(R.string.review_list),
-            confirm = stringResource(R.string.keep_both),
-            enabled = !busy,
-            act = {
-                scope.launch {
-                    busy = true
-                    try {
-                        account.keepBoth(problem)
-                        conflict = null
-                        reload()
-                    } catch (e: java.io.IOException) {
-                        status = R.string.conflict
-                    } finally {
-                        busy = false
-                    }
-                    refresh()
-                }
-            },
-            close = { reviewing = false },
-        ) {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(stringResource(R.string.keep_both_hint))
-                for ((label, note) in
-                    listOf(
-                        R.string.on_device to problem.change.local,
-                        R.string.on_server to problem.remote,
-                    )) {
-                    Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
-                    Text(note.optString("title"))
-                    for (item in note.rows("items")) {
-                        Text(
-                            (if (item.optBoolean("checked")) "☑ " else "☐ ") +
-                                item.optString("text")
-                        )
-                    }
-                }
-            }
-        }
     }
     if (widget != -1) {
         fun pick(target: String?) {

@@ -546,53 +546,97 @@ class SyncTest {
         assertFalse(restored.db.pending().any { it.local.id == draft.id })
     }
 
+    /** Measured with the reference's app without a connection and its web page at the same time. */
     @Test
-    fun preserveBothChecklistEditsAndRejectStaleDecision(): Unit = runBlocking {
+    fun whatChangesOnBothSidesComesTogether(): Unit = runBlocking {
         val a = login()
-        val n = newNote(true).put("title", "Conflict " + UUID.randomUUID().toString().take(8))
-        val item =
-            obj(
-                "id" to UUID.randomUUID().toString(),
-                "text" to "Tea",
-                "checked" to false,
-                "indent" to 0,
-            )
-        a.db.save(n.put("items", JSONArray().put(item)))
-        a.sync()
-        val path = "/api/notes/" + n.id
-        fun read(id: String) =
-            JSONObject(a.request("GET", "/api/notes/$id")).rows("items").single().getString("text")
-        val local = a.db.notes().single { it.id == n.id }
-        val row = local.rows("items").single()
-        row.put("text", "Green tea")
-        a.db.save(local)
-        a.request("PATCH", "$path/items/" + row.id, obj("text" to "Black tea"))
-        suspend fun conflict(): ChecklistConflict {
-            try {
-                a.sync()
-            } catch (e: ChecklistConflict) {
-                assertEquals(n.id, e.change.local.id)
-                return e
-            }
-            error("Expected a conflict")
+        val away = "2030-05-05T12:00:00.000Z"
+        fun JSONObject.edit(line: Int, text: String) {
+            rows("items")[line].put("text", text).put("html", "<p>$text</p>")
         }
-        val first = conflict()
-        assertEquals("Black tea", read(n.id))
-        row.put("text", "White tea")
-        a.db.save(local)
-        try {
-            a.keepBoth(first)
-            fail("An outdated decision must not replace a newer edit")
-        } catch (e: ApiFailure) {
-            assertEquals(409, e.status)
+        val body: JSONObject.() -> Unit = { put("bodyHtml", "one here\ntwo".plainBody()) }
+        val first: JSONObject.() -> Unit = { edit(0, "one here") }
+        val added: JSONObject.() -> Unit = { getJSONArray("items").put(entry("here")) }
+        val list: JSONObject.() -> Unit = {
+            put("type", "list").put("bodyHtml", "")
+            put("items", JSONArray(listOf("one", "two").map(::entry)))
         }
-        val second = conflict()
-        val copy = a.keepBoth(second)
-        assertNotEquals(n.id, copy)
-        a.sync()
-        assertEquals("Black tea", read(n.id))
-        assertEquals("White tea", read(copy))
-        assertEquals(2, a.db.notes().count { it.optString("title") == n.getString("title") })
+        suspend fun check(
+            expected: String?,
+            lines: Boolean,
+            here: JSONObject.() -> Unit,
+            there: (String, List<String>) -> Unit,
+        ) {
+            val note = newNote(lines).put("title", "Both sides")
+            note.put("reminder", obj("remindAt" to away, "timezone" to "UTC"))
+            if (lines) note.list() else note.put("bodyHtml", "one\ntwo".plainBody())
+            a.db.save(note)
+            a.sync()
+            val stored = a.db.notes().single { it.id == note.id }.cloneNote()
+            val path = "/api/notes/" + note.id
+            a.db.save(stored.apply(here))
+            there(path, JSONObject(a.request("GET", path)).rows("items").map { it.id })
+            a.sync()
+            assertTrue("nothing waits for ever: $expected", a.db.pending().isEmpty())
+            val end = a.db.notes().find { it.id == note.id }
+            assertEquals(expected, end?.told())
+            val server = runCatching { JSONObject(a.request("GET", path)) }.getOrNull()
+            assertEquals(expected, server?.told())
+            if (end == null) return
+            if (end.isNull("trashedAt")) a.request("POST", "$path/trash")
+            a.request("DELETE", path)
+        }
+        fun trash(path: String, items: List<String>) {
+            a.request("POST", "$path/trash")
+        }
+        fun delete(path: String, items: List<String>) {
+            trash(path, items)
+            a.request("DELETE", path)
+        }
+        fun retype(path: String, items: List<String>) {
+            a.request("PATCH", "$path/items/${items[0]}", obj("text" to "one there"))
+        }
+        fun remove(path: String, items: List<String>) {
+            a.request("DELETE", "$path/items/${items[0]}")
+        }
+        fun convert(type: String): (String, List<String>) -> Unit = { path, _ ->
+            a.request("POST", "$path/convert", obj("to" to type))
+        }
+        // Who goes on with a note brings it back from the trash, but not from beyond it.
+        check("one here/two", false, body, ::trash)
+        check("one/two mint", false, { put("color", "mint") }, ::trash)
+        check("one/two trash", false, { put("reminder", JSONObject.NULL) }, ::trash)
+        val both: JSONObject.() -> Unit = { apply(body).put("trashedAt", "${Instant.now()}") }
+        check("one here/two trash", false, both, ::trash)
+        check(null, false, body, ::delete)
+        check("[]one here,[]two", true, first, ::trash)
+        check(null, true, first, ::delete)
+        // The items of a list.
+        check("[]one here there,[]two", true, first, ::retype)
+        check("[]one here,[]two", true, first, ::remove)
+        check("[x]one,[]two", true, { rows("items")[0].put("checked", true) }, ::remove)
+        check("[]two", true, { getJSONArray("items").remove(0) }, ::retype)
+        check("[]two,[]here", true, added, ::remove)
+        // Unlike there, what was written here is not lost when the list becomes a text elsewhere.
+        check("one here/two", true, first, convert("text"))
+        check("one/two/here", true, added, convert("text"))
+        check("[]one,[]two", false, list, convert("list"))
+    }
+
+    private fun entry(text: String) =
+        obj("id" to UUID.randomUUID().toString(), "text" to text, "checked" to false, "indent" to 0)
+
+    /** The lines of the note, and what else there is to say of it. */
+    private fun JSONObject.told(): String {
+        val lines =
+            if (isList)
+                rows("items").joinToString(",") {
+                    (if (it.optBoolean("checked")) "[x]" else "[]") + it.optString("text")
+                }
+            else plain().replace("\n", "/")
+        val color = optString("color").takeIf { it != "default" }
+        val trash = "trash".takeIf { !isNull("trashedAt") }
+        return listOfNotNull(lines, color, trash).joinToString(" ")
     }
 
     @Test
@@ -688,7 +732,23 @@ class SyncTest {
         a.sync()
         assertEquals(1, people())
         assertNull(mine())
+        // Deleting it for good leaves it as well, and is nothing to do to somebody else's note.
+        owner.request("POST", "$path/collaborators", obj("email" to a.email))
+        a.sync()
+        val left = mine()!!.cloneNote().put("purge", true)
+        a.db.save(left.put("trashedAt", "${Instant.now().minusSeconds(11)}"))
+        a.sync()
+        assertEquals(1, people())
+        assertNull(mine())
+        // Once its owner deletes it, there is nothing left of it here.
+        owner.request("POST", "$path/collaborators", obj("email" to a.email))
+        a.sync()
+        a.db.save(mine()!!.cloneNote().put("title", "Too late"))
+        a.attach(note.id, picture(), "attachments", "image/png")
         owner.request("POST", "$path/trash")
+        a.sync()
+        assertNull(mine())
+        assertTrue(a.db.pending().isEmpty() && a.db.uploads().isEmpty())
         owner.request("DELETE", path)
     }
 

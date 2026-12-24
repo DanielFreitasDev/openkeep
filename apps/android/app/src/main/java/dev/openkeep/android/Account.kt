@@ -26,7 +26,11 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 
-open class ApiFailure(val status: Int) : IOException("HTTP $status")
+class ApiFailure(val status: Int, private val code: String = "") : IOException("HTTP $status") {
+    /** Whether it is OpenKeep that does not know what was asked for, and not a proxy before it. */
+    val isGone
+        get() = status == 404 && code == "not_found"
+}
 
 fun origin(value: String): String {
     val input = value.trim()
@@ -289,7 +293,10 @@ private constructor(
             response = execute(accessToken(token))
         }
         return response.use {
-            if (!it.isSuccessful) throw ApiFailure(it.code)
+            if (!it.isSuccessful) {
+                val problem = runCatching { JSONObject(it.body?.string().orEmpty()) }.getOrNull()
+                throw ApiFailure(it.code, problem?.optString("code").orEmpty())
+            }
             read(requireNotNull(it.body))
         }
     }

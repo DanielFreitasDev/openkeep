@@ -73,11 +73,6 @@
     <string name="edited">Data da modificação</string>
     <string name="created">Data de criação</string>
     <string name="delete_label">Excluir marcador e submarcadores?</string>
-    <string name="review_list">Revisar alterações da lista</string>
-    <string name="keep_both">Manter as duas</string>
-    <string name="keep_both_hint">Sua lista será salva como cópia privada. Os anexos e colaboradores ficarão na original.</string>
-    <string name="on_device">Neste dispositivo</string>
-    <string name="on_server">No servidor</string>
     <string name="once">Não se repete</string>
     <string name="daily">Diariamente</string>
     <string name="weekly">Semanalmente</string>

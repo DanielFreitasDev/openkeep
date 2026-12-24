@@ -86,51 +86,55 @@ private fun Account.fetch(id: String): JSONObject? =
     try {
         JSONObject(request("GET", "/api/notes/$id"))
     } catch (e: ApiFailure) {
-        if (e.status == 404) null else throw e
+        if (e.isGone) null else throw e
     }
 
-class ChecklistConflict(val change: Change, val remote: JSONObject) : ApiFailure(409)
+/** Whether something else than an end to its reminder has happened to this note since [base]. */
+private fun JSONObject.goesOnFrom(base: JSONObject): Boolean {
+    val reminder = reminder()
+    return delta(base, "type", "title", "bodyHtml", *stateFields).length() > 0 ||
+        rows("items").toString() != base.rows("items").toString() ||
+        ids() != base.ids() ||
+        reminder != null && base.reminder()?.became(reminder) != true
+}
 
-suspend fun Account.keepBoth(conflict: ChecklistConflict): String =
-    withContext(Dispatchers.IO) {
-        syncLock.withLock {
-            val local = conflict.change.local
-            if (Account.active(context) != key) throw ApiFailure(401)
-            // Never publish a stale snapshot as the original. Recheck access and the reviewed list.
-            val fresh = fetch(local.id) ?: throw ApiFailure(409)
-            if (
-                fresh.rows("items").toString() != conflict.remote.rows("items").toString() ||
-                    fresh.optBoolean("locked") ||
-                    !fresh.isNull("trashedAt") ||
-                    fresh.optString("role") == "viewer" ||
-                    fresh.optString("type") != "list"
-            )
-                throw ApiFailure(409)
-            val copy = newNote(true)
-            for (field in
-                listOf(
-                    "title",
-                    "bodyHtml",
-                    "color",
-                    "background",
-                    "labelIds",
-                    "pinned",
-                    "archived",
-                    "reminder",
-                    "items",
-                )) if (local.has(field)) copy.put(field, local.opt(field))
-            val draft = copy.cloneNote()
-            draft.rows("items").forEach { it.put("id", java.util.UUID.randomUUID().toString()) }
-            db.keepBoth(ChecklistConflict(conflict.change, fresh), draft)
-            schedule(context)
-            draft.id
-        }
-    }
+/** What of a note is one person's own, and goes its own way to the server. */
+private val stateFields =
+    arrayOf("color", "pinned", "archived", "background", "position", "isTemplate", "pendingShareAt")
 
+/** This list as the text that hiding its checkboxes makes of it. */
+private fun JSONObject.asTextNote() =
+    cloneNote().put("type", "text").put("bodyHtml", asText()).put("items", JSONArray())
+
+/**
+ * Sends [change] on top of what has become of the note elsewhere. Nobody is asked anything: as in
+ * the reference, what does not get in each other's way both counts, and else the last to arrive
+ * does, which is this one.
+ */
 private fun Account.push(change: Change) {
-    val n = change.local
+    var n = change.local
     val path = "/api/notes/${n.id}"
     val remote = fetch(n.id)
+    val mine = n.optString("role") == "owner"
+    var base = change.base
+    // Deleted for good elsewhere is the last word on a note. So is it on somebody else's if they
+    // share it no more or have put it in their trash.
+    val gone =
+        if (remote == null) base != null && !base.optBoolean("_creating")
+        else !mine && !remote.isNull("trashedAt")
+    if (gone) {
+        db.ack(change, null)
+        return
+    }
+    // Someone else's note has no trash here: deleting it ends the sharing with this person. That
+    // cannot be taken back, so it waits for as long as the snackbar offers to undo it.
+    if (!mine && !n.isNull("trashedAt")) {
+        if (Instant.parse(n.getString("trashedAt")) > Instant.now().minusSeconds(UNDO_SECONDS))
+            return
+        request("DELETE", "$path/collaborators/$user")
+        db.ack(change, null)
+        return
+    }
     if (n.optBoolean("purge")) {
         if (remote != null) {
             if (remote.isNull("trashedAt")) {
@@ -139,7 +143,7 @@ private fun Account.push(change: Change) {
                 // another device has written in it meanwhile it is not empty any more.
                 val stays =
                     if (n.optBoolean("discard")) !remote.isBlankNote()
-                    else change.base?.isNull("trashedAt") == false
+                    else base?.isNull("trashedAt") == false
                 if (stays) {
                     db.ack(change, remote)
                     return
@@ -151,22 +155,7 @@ private fun Account.push(change: Change) {
         db.ack(change, null)
         return
     }
-    // Someone else's note has no trash here: deleting it ends the sharing with this person. That
-    // cannot be taken back, so it waits for as long as the snackbar offers to undo it.
-    if (
-        n.optString("role") != "owner" &&
-            !n.isNull("trashedAt") &&
-            remote?.isNull("trashedAt") != false
-    ) {
-        if (Instant.parse(n.getString("trashedAt")) > Instant.now().minusSeconds(UNDO_SECONDS))
-            return
-        if (remote != null) request("DELETE", "$path/collaborators/$user")
-        db.ack(change, null)
-        return
-    }
-    var base = change.base
     if (remote == null) {
-        if (base != null && !base.optBoolean("_creating")) throw ApiFailure(409)
         val create =
             (base ?: n).delta(
                 JSONObject(),
@@ -182,8 +171,10 @@ private fun Account.push(change: Change) {
         request("POST", "/api/notes", create)
         base = create
     }
-    base = base ?: throw ApiFailure(409)
-    if (!base.isNull("trashedAt") && n.isNull("trashedAt") && remote?.isNull("trashedAt") == false)
+    base = base ?: remote ?: throw ApiFailure(409)
+    // Whoever goes on with a note takes it out of the trash that somebody else put it in.
+    val restored = !base.isNull("trashedAt") && n.isNull("trashedAt")
+    if (remote?.isNull("trashedAt") == false && (restored || n.goesOnFrom(base)))
         request("POST", "$path/restore")
     if (base.isList != n.isList) {
         val before = remote ?: fetch(n.id) ?: throw ApiFailure(409)
@@ -200,23 +191,18 @@ private fun Account.push(change: Change) {
         // The text from here takes the place of the one that the server made of the same list. If
         // the list was another one by then, or text already, the server merges the two.
         if (!n.isList) base = base.cloneNote().put("bodyHtml", made ?: base.asText())
+        else if (before.isList) base = base.cloneNote().put("items", twins(n, before))
+    } else if (n.isList && remote?.isList == false) {
+        // It is text by now, which is where to add what changed in the list.
+        base = base.asTextNote()
+        n = n.asTextNote()
     }
     val patch = contentPatch(base, n)
     if (patch.length() > 0) request("PATCH", path, patch)
-    val state =
-        n.delta(
-            base,
-            "color",
-            "pinned",
-            "archived",
-            "background",
-            "position",
-            "isTemplate",
-            "pendingShareAt",
-        )
+    val state = n.delta(base, *stateFields)
     if (state.length() > 0) request("PATCH", "$path/state", state)
     if (n.isList && n.rows("items").toString() != base.rows("items").toString())
-        syncItems(path, change, base, n, fetch(n.id) ?: throw ApiFailure(409))
+        syncItems(path, base, n, fetch(n.id) ?: throw ApiFailure(409))
     for (id in base.ids() - n.ids()) request("DELETE", "$path/labels/$id")
     for (id in n.ids() - base.ids()) request("PUT", "$path/labels/$id")
     if (base.reminder().toString() != n.reminder().toString())
@@ -227,6 +213,28 @@ private fun Account.push(change: Change) {
         request("POST", "$path/trash")
     }
     db.ack(change, fetch(n.id) ?: throw ApiFailure(409))
+}
+
+/**
+ * The items of the list [there] that lines of [next] are the same as, both lists being made of one
+ * text. From now on they are the same items.
+ */
+private fun Account.twins(next: JSONObject, there: JSONObject): JSONArray {
+    val items = next.rows("items")
+    val known = items.map { itemId(it.id) }.toSet()
+    val left = there.rows("items").toMutableList()
+    val found = JSONArray()
+    for (item in items) {
+        val twin =
+            left.find { it.id == itemId(item.id) }
+                ?: left.find { it.id !in known && it.words() == item.words() }
+                ?: continue
+        left.remove(twin)
+        // What happened to it there since is news.
+        found.put(twin.cloneNote().put("checked", false).put("indent", 0))
+        learn(item.id, twin.id)
+    }
+    return found
 }
 
 private fun Account.syncReminder(path: String, base: JSONObject?, next: JSONObject?) {
@@ -264,73 +272,81 @@ private fun Account.complete(path: String, done: Instant) {
 internal fun Account.itemId(id: String): String =
     memory.getString(id, null)?.takeIf { it != id }?.let { itemId(it) } ?: id
 
+/** From now on [itemId] leads from [id] to [real]. */
+private fun Account.learn(id: String, real: String) {
+    if (itemId(id) != real) check(memory.edit().putString(itemId(id), real).commit())
+}
+
+/** What the item says, always written the same way whoever wrote it. */
+private fun JSONObject.words() = encodeBody(decodeBody(entryHtml()))
+
+private fun JSONObject.says(other: JSONObject) =
+    entryHtml() == other.entryHtml() || words() == other.words()
+
+private fun JSONObject.isLike(other: JSONObject) =
+    says(other) &&
+        listOf("checked", "indent").all { opt(it).toString() == other.opt(it).toString() }
+
+/** Takes what the server has to be told of the words of [item], which was [original] before. */
+private fun JSONObject.takeWords(item: JSONObject, original: JSONObject?, there: JSONObject?) {
+    if (there != null && item.says(original ?: there)) return
+    val ours = item.words()
+    val both =
+        if (there == null || original == null) ours
+        else merge(original.words(), there.words(), ours)
+    if (there != null && both == there.words()) return
+    val text = decodeBody(both).toString()
+    // Too long for one item: then the last to arrive has it, and the history has the other.
+    if (both == ours || text.length > ITEM_MAX) {
+        put("text", item.optString("text"))
+        if (item.optString("html").isNotEmpty()) put("html", item.optString("html"))
+    } else put("text", text).put("html", both)
+}
+
+/** The position of the item that is number [index] in a list. */
+private fun placed(index: Int) = "a0" + index.toString().padStart(6, '0') + "V"
+
+/** Sends what differs between the lists [base] and [next], to go on top of the one [remote] has. */
 private fun Account.syncItems(
     path: String,
-    change: Change,
     base: JSONObject,
     next: JSONObject,
     remote: JSONObject,
 ) {
+    if (remote.optBoolean("locked") || remote.optString("role") == "viewer") throw ApiFailure(409)
     val before = base.rows("items").associateBy { it.id }
     val current = remote.rows("items").associateByTo(mutableMapOf()) { it.id }
-    val items = next.rows("items")
+    // What was taken off the list elsewhere stays away, unless somebody went on with it here.
+    val items =
+        next.rows("items").filter {
+            val id = itemId(it.id)
+            id in current || before[id]?.isLike(it) != true
+        }
     val ids = items.map { itemId(it.id) }
-    val reordered = ids != before.keys.toList()
-    // Check the entire list before deleting or reordering a single item.
-    val local = ids.zip(items).toMap()
-    if (
-        remote.optString("type") != "list" ||
-            remote.optBoolean("locked") ||
-            !remote.isNull("trashedAt") ||
-            remote.optString("role") == "viewer"
-    )
-        throw ApiFailure(409)
-    for ((id, original) in before) {
-        val theirs = current[id]
-        val ours = local[id]
-        val conflict =
-            when {
-                theirs == null -> ours != null
-                ours == null ->
-                    listOf("text", "html", "checked", "indent").any {
-                        theirs.opt(it) != original.opt(it)
-                    }
-                else ->
-                    listOf("text", "html", "checked", "indent").any {
-                        ours.opt(it) != original.opt(it) &&
-                            theirs.opt(it) != original.opt(it) &&
-                            theirs.opt(it) != ours.opt(it)
-                    }
-            }
-        if (conflict) throw ChecklistConflict(change, remote)
-    }
-    for (id in before.keys - ids.toSet()) {
-        if (current.remove(id) != null) request("DELETE", "$path/items/$id")
-    }
+    val reordered = ids != before.keys.filter(ids.toSet()::contains)
+    for (id in before.keys - ids.toSet()) if (current.remove(id) != null)
+        request("DELETE", "$path/items/$id")
     val checked = current.mapValues { (_, item) -> item.optBoolean("checked") }.toMutableMap()
     val wanted = mutableMapOf<String, Boolean>()
     items.forEachIndexed { i, item ->
         val id = itemId(item.id)
-        val original = before[id] ?: JSONObject()
-        val data = item.delta(original, "text", "indent")
-        if (
-            item.optString("html").isNotEmpty() &&
-                item.optString("html") != original.optString("html")
-        )
-            data.put("html", item.optString("html"))
-        if (reordered) data.put("position", "a0" + i.toString().padStart(6, '0') + "V")
+        val there = current[id]
+        val original = before[id]
         val on = item.optBoolean("checked")
-        if (id in current) {
+        val data = item.delta((if (there == null) null else original) ?: JSONObject(), "indent")
+        data.takeWords(item, original, there)
+        if (there != null) {
+            if (reordered) data.put("position", placed(i))
             if (data.length() > 0) request("PATCH", "$path/items/$id", data)
-            wanted[id] = if (on != original.optBoolean("checked")) on else checked.getValue(id)
+            val changed = on != (original?.optBoolean("checked") ?: false)
+            wanted[id] = if (changed) on else checked.getValue(id)
         } else {
-            if (id in before) throw ApiFailure(409)
-            val position = "a0" + i.toString().padStart(6, '0') + "V" + id.replace("-", "") + "V"
+            val position = placed(i) + id.replace("-", "") + "V"
             data.put("position", position).put("checked", on)
             val added =
                 current.values.singleOrNull { it.optString("position") == position }
                     ?: JSONObject(request("POST", "$path/items", data))
-            check(memory.edit().putString(id, added.id).commit())
+            learn(id, added.id)
             checked[added.id] = added.optBoolean("checked")
             wanted[added.id] = on
         }
@@ -371,7 +387,7 @@ private fun Account.transfer(change: JSONObject) {
         keep(change, stored)
     } catch (e: ApiFailure) {
         // Without its note, or the drawing it changes, there is nothing left to do for it.
-        if (e.status != 404 || db.isUnsent(note)) throw e
+        if (!e.isGone || db.isUnsent(note)) throw e
         db.dropUpload(id)
     }
 }
@@ -404,7 +420,7 @@ private fun Account.sendDrawing(change: JSONObject, note: String, target: String
     if (target.isNotEmpty())
         return JSONObject(upload("PUT", "/api/attachments/$target/drawing", change, strokes))
     val sending = Account.sendingKey(change.id)
-    val there = fetch(note)?.rows("attachments") ?: throw ApiFailure(404)
+    val there = fetch(note)?.rows("attachments") ?: throw ApiFailure(404, "not_found")
     val before = memory.getStringSet(sending, null)
     if (before == null)
         check(memory.edit().putStringSet(sending, there.map { it.id }.toSet()).commit())
@@ -480,13 +496,13 @@ private fun Account.sendChanges(): ApiFailure? {
         push(entry)
     } catch (e: ApiFailure) {
         if (e.status == 401 || e.status >= 500) throw e
-        if (failure !is ChecklistConflict) failure = e
+        failure = e
     }
     for (change in db.uploads()) try {
         // Until its note comes back from the trash, it waits.
         if (!db.isTrashed(change.getString("note"))) hand(change.id, ::transfer)
     } catch (e: ApiFailure) {
-        if (failure !is ChecklistConflict) failure = e
+        failure = e
     }
     return failure
 }

@@ -200,9 +200,11 @@ class Store internal constructor(private val c: Context, key: String) :
     fun ack(change: Change, canonical: JSONObject?) = transaction {
         val id = change.local.id
         canonical?.taken(change.local.reminder())
-        if (canonical == null)
-            delete("notes", "id=? AND rev=?", arrayOf(id, change.revision.toString()))
-        else {
+        if (canonical == null) {
+            val gone = delete("notes", "id=? AND rev=?", arrayOf(id, change.revision.toString()))
+            // What was still to be attached to it goes along.
+            if (gone > 0) delete("uploads", "value LIKE ?", arrayOf("%\"note\":\"$id\"%"))
+        } else {
             execSQL(
                 "UPDATE notes SET base=?,media=? WHERE id=?",
                 arrayOf(canonical.toString(), canonical.media(), id),
@@ -212,27 +214,6 @@ class Store internal constructor(private val c: Context, key: String) :
                 arrayOf<Any>(canonical.toString(), id, change.revision),
             )
         }
-    }
-
-    // Replace only the reviewed revision. If a second window edited it, roll back both writes.
-    fun keepBoth(conflict: ChecklistConflict, copy: JSONObject) = transaction {
-        val change = conflict.change
-        val removed =
-            delete(
-                "notes",
-                "id=? AND dirty=1 AND rev=? AND value=?",
-                arrayOf(change.local.id, change.revision.toString(), change.local.toString()),
-            )
-        if (removed != 1) throw ApiFailure(409)
-        val canonical = conflict.remote.toString()
-        execSQL(
-            "INSERT INTO notes(id,value,base,media) VALUES(?,?,?,?)",
-            arrayOf(change.local.id, canonical, canonical, conflict.remote.media()),
-        )
-        execSQL(
-            "INSERT INTO notes(id,value,rev,dirty) VALUES(?,?,1,1)",
-            arrayOf(copy.id, copy.toString()),
-        )
     }
 
     fun createLabel(name: String): JSONObject {

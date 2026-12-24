@@ -73,11 +73,6 @@
     <string name="edited">Date modified</string>
     <string name="created">Date created</string>
     <string name="delete_label">Delete label and sublabels?</string>
-    <string name="review_list">Review list changes</string>
-    <string name="keep_both">Keep both</string>
-    <string name="keep_both_hint">Your list will be saved as a private copy. Attachments and collaborators stay with the original.</string>
-    <string name="on_device">On this device</string>
-    <string name="on_server">On the server</string>
     <string name="once">Does not repeat</string>
     <string name="daily">Daily</string>
     <string name="weekly">Weekly</string>
