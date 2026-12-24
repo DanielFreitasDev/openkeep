@@ -6,6 +6,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
+import java.util.UUID
+import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -132,6 +134,26 @@ class WorkspaceTest {
             see(disc(account)).click()
             see(add)
         }
+    }
+
+    @Test
+    fun onlyANoteThatWasJustMadeGoesForBeingBlank() {
+        val account = login()
+        val label = account.db.createLabel("Blank " + UUID.randomUUID().toString().take(8))
+        val old = newNote().put("labelIds", JSONArray().put(label.id))
+        account.db.save(old)
+        val card = By.descContains(context.getString(R.string.card_label, label.name))
+        ActivityScenario.launch(MainActivity::class.java).use {
+            repeat(2) {
+                see(card).click()
+                see(button(R.string.a11y_navigate_up)).click()
+            }
+            see(card)
+        }
+        val left = account.db.notes().filter { label.id in it.ids() && !it.optBoolean("purge") }
+        assertEquals(listOf(old.id), left.map { it.id })
+        account.forget(old)
+        account.db.deleteLabel(label.id)
     }
 
     /** What opens the accounts, once [account] is the one in use. */

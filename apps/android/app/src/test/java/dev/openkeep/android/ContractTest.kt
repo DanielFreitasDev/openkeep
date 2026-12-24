@@ -70,8 +70,8 @@ class ContractTest {
             newNote(true).put("items", JSONArray().put(JSONObject().put("text", "a"))).isBlankNote()
         )
         assertFalse(newNote().put("attachments", JSONArray().put(JSONObject())).isBlankNote())
-        assertFalse(newNote().put("labelIds", JSONArray().put("1")).isBlankNote())
-        assertFalse(newNote().put("reminder", JSONObject()).isBlankNote())
+        assertTrue(newNote().put("labelIds", JSONArray().put("1")).isBlankNote())
+        assertTrue(newNote().put("reminder", JSONObject()).isBlankNote())
         assertFalse("its text is only on the server", newNote().put("locked", true).isBlankNote())
     }
 }

@@ -57,16 +57,16 @@ private val blankMarkup = Regex("</?(?:p|br)\\b[^>]*>|&nbsp;|\\s", RegexOption.I
 /** Whether the body holds text, which a list can also have above its items. */
 fun JSONObject.hasText() = optString("bodyHtml").replace(blankMarkup, "").isNotEmpty()
 
-/** Nothing in it worth keeping. Keep discards such a note when its editor closes. */
+/**
+ * Whether nobody has put anything into it. As in Keep a color, a label or a reminder is nothing.
+ * What a locked one has in it is only on the server.
+ */
 fun JSONObject.isBlankNote() =
     !optBoolean("locked") &&
         optString("title").isBlank() &&
         !hasText() &&
         rows("items").all { it.optString("text").isBlank() } &&
-        rows("attachments").isEmpty() &&
-        isNull("reminder") &&
-        ids().isEmpty() &&
-        rows("collaborators").size <= 1
+        rows("attachments").isEmpty()
 
 // Keep in lockstep with packages/shared/src/lib/content-hash.ts, including UTF-16 indexing.
 fun contentHash(text: String): String {

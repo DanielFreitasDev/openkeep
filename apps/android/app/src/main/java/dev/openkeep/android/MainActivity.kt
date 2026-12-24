@@ -219,6 +219,10 @@ private fun Workspace(
         }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     var start by rememberSaveable { mutableStateOf<Start?>(null) }
+    /**
+     * The open note, if it was made for that. As in Keep only such a one goes if it stays blank.
+     */
+    var made by rememberSaveable { mutableStateOf<String?>(null) }
     /** A note that is only made once there is a picture or a recording for it. */
     var planned by rememberSaveable { mutableStateOf<String?>(null) }
     var asksForPicture by rememberSaveable { mutableStateOf(false) }
@@ -229,7 +233,7 @@ private fun Workspace(
     /** Notes an action just changed, as the screen still shows them until its snackbar is up. */
     var held by remember { mutableStateOf(emptyMap<String, JSONObject>()) }
     /** What to do once the closing note is back in its card. */
-    var farewell by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var farewell by remember { mutableStateOf<(suspend () -> Unit)?>(null) }
     var menu by rememberSaveable { mutableStateOf("") }
     var settings by rememberSaveable { mutableStateOf(false) }
     /** The state of the label picker while it is open. */
@@ -347,27 +351,25 @@ private fun Workspace(
         notes = listOf(n) + notes.filterNot { it.id == n.id }
         revision++
     }
-    fun discard(n: JSONObject) {
-        scope.launch {
-            // A picture may still be on its way into it.
-            open.media?.settle()
-            val left = withContext(Dispatchers.IO) { account.db.notes().find { it.id == n.id } }
-            if (left?.isBlankNote() != true) return@launch
-            save(left.put("purge", true).put("discard", true))
-            notices.show(resources.getString(R.string.empty_note_discarded))
-        }
+    /** Deletes the note [id] for good unless there is something in it, and may [say] so. */
+    suspend fun discard(id: String, say: Boolean) {
+        // A picture may still be on its way into it.
+        open.media?.settle()
+        val left = withContext(Dispatchers.IO) { account.db.notes().find { it.id == id } }
+        if (left?.isBlankNote() != true) return
+        save(left.put("purge", true).put("discard", true))
+        if (say) notices.show(resources.getString(R.string.empty_note_discarded))
     }
     fun close() {
-        val left = notes.find { it.id == opened }
-        if (
-            farewell == null &&
-                left != null &&
-                left.isNull("trashedAt") &&
-                left.optString("role") == "owner" &&
-                left.isBlankNote()
-        )
-            farewell = { discard(left) }
+        val id = opened
+        val told = farewell
+        if (id != null && id == made)
+            farewell = {
+                told?.invoke()
+                discard(id, say = told == null)
+            }
         opened = null
+        made = null
         start = null
         menu = ""
         picking = null
@@ -378,6 +380,7 @@ private fun Workspace(
         arriving = n.id
         save(n)
         opened = n.id
+        made = n.id
         start = with
     }
     /** Opens the new note [n], and has [bring] add to it what there is besides text. */
@@ -528,7 +531,7 @@ private fun Workspace(
         }
         menu = ""
         val told = { announce(action, old, staying) { held = held - old.map { it.id }.toSet() } }
-        if (leaving) farewell = told
+        if (leaving) farewell = { told() }
         if (!staying) close()
         if (waiting && !leaving || unarchiving) told()
     }
@@ -609,8 +612,10 @@ private fun Workspace(
                 try {
                     stage.close()
                 } finally {
-                    farewell?.invoke()
+                    val last = farewell
                     farewell = null
+                    // Not in here, where another note may already be on its way.
+                    scope.launch(start = CoroutineStart.UNDISPATCHED) { last?.invoke() }
                 }
             }
             // Keep animates notes opened from its board; links, shares and restores just appear.
