@@ -1,0 +1,267 @@
+<!-- A cake with candles, balloons and confetti. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:width="30dp"
+    android:height="30dp"
+    android:viewportWidth="400"
+    android:viewportHeight="400"
+    tools:ignore="VectorPath">
+    <path
+        android:fillColor="@color/scene_celebration_halo"
+        android:pathData="M174 236C174 163.1 233.1 104 306 104C378.9 104 438 163.1 438 236C438 308.9 378.9 368 306 368C233.1 368 174 308.9 174 236Z" />
+    <path
+        android:pathData="M-12 38C5 45.7 54.7 75 90 84C125.3 93 163.3 94.3 200 92C236.7 89.7 274.7 82.3 310 70C345.3 57.7 395 26.7 412 18"
+        android:strokeWidth="2"
+        android:strokeColor="@color/scene_celebration_string"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/scene_celebration_flag"
+        android:pathData="M5.3 46.7L21.3 55.1L4.1 68.6Z" />
+    <path
+        android:fillColor="@color/scene_celebration_flag2"
+        android:pathData="M26.9 57.9L43.1 65.9L26.1 79.8Z" />
+    <path
+        android:fillColor="@color/scene_celebration_flag"
+        android:pathData="M50.3 69.3L66.8 76.4L50.6 91.2Z" />
+    <path
+        android:fillColor="@color/scene_celebration_flag2"
+        android:pathData="M76 79.9L93.2 85.2L78.7 101.6Z" />
+    <path
+        android:fillColor="@color/scene_celebration_flag"
+        android:pathData="M99.9 86.4L117.6 89.7L105.2 107.7Z" />
+    <path
+        android:fillColor="@color/scene_celebration_flag2"
+        android:pathData="M124.5 90.5L142.4 92.3L131.4 111.3Z" />
+    <path
+        android:fillColor="@color/scene_celebration_flag"
+        android:pathData="M152.2 92.7L170.2 93.1L160.7 112.9Z" />
+    <path
+        android:fillColor="@color/scene_celebration_flag2"
+        android:pathData="M177.2 93L195.2 92.4L186.9 112.7Z" />
+    <path
+        android:fillColor="@color/scene_celebration_flag"
+        android:pathData="M204.8 91.7L222.8 90.1L215.7 110.8Z" />
+    <path
+        android:fillColor="@color/scene_celebration_flag2"
+        android:pathData="M229.9 89.1L247.7 86.3L241.9 107.5Z" />
+    <path
+        android:fillColor="@color/scene_celebration_flag"
+        android:pathData="M255 84.9L272.6 81.1L268 102.6Z" />
+    <path
+        android:fillColor="@color/scene_celebration_flag2"
+        android:pathData="M279.8 79.2L297.2 74.4L293.9 96.1Z" />
+    <path
+        android:fillColor="@color/scene_celebration_flag"
+        android:pathData="M304.2 72.1L321.1 66L319.4 87.9Z" />
+    <path
+        android:fillColor="@color/scene_celebration_flag2"
+        android:pathData="M330.3 61.8L346.6 54L347.1 75.9Z" />
+    <path
+        android:fillColor="@color/scene_celebration_flag"
+        android:pathData="M354.2 50L370.1 41.5L371.6 63.4Z" />
+    <path
+        android:fillColor="@color/scene_celebration_flag2"
+        android:pathData="M376.3 38L392 29.1L394 51Z" />
+    <path
+        android:fillColor="@color/scene_celebration_flag"
+        android:pathData="M398.1 25.6L413.8 16.9L415.7 38.7Z" />
+    <path
+        android:pathData="M366 198.4C376 238.4 356 278.4 372 356"
+        android:strokeWidth="2"
+        android:strokeColor="@color/scene_celebration_string"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/scene_celebration_one"
+        android:pathData="M339 166C339 148.7 351.1 134.7 366 134.7C380.9 134.7 393 148.7 393 166C393 183.3 380.9 197.3 366 197.3C351.1 197.3 339 183.3 339 166ZM366 195.7L371 201.1L361 201.1Z" />
+    <path
+        android:fillColor="@color/scene_celebration_shine"
+        android:pathData="M351.3 152C353.2 148 356.5 145.5 358.6 146.5C360.8 147.5 361 151.6 359.1 155.7C357.2 159.7 353.9 162.2 351.8 161.2C349.6 160.2 349.4 156.1 351.3 152Z" />
+    <path
+        android:pathData="M322 170.8C316 210.8 328 250.8 372 356"
+        android:strokeWidth="2"
+        android:strokeColor="@color/scene_celebration_string"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/scene_celebration_two"
+        android:pathData="M298 142C298 126.6 308.7 114.2 322 114.2C335.3 114.2 346 126.6 346 142C346 157.4 335.3 169.8 322 169.8C308.7 169.8 298 157.4 298 142ZM322 168.4L327 173.2L317 173.2Z" />
+    <path
+        android:fillColor="@color/scene_celebration_shine"
+        android:pathData="M308.9 129.6C310.6 126 313.5 123.8 315.4 124.7C317.4 125.6 317.6 129.2 315.9 132.8C314.2 136.4 311.3 138.6 309.4 137.7C307.4 136.8 307.2 133.2 308.9 129.6Z" />
+    <path
+        android:pathData="M392 232.4C396 272.4 388 312.4 372 356"
+        android:strokeWidth="2"
+        android:strokeColor="@color/scene_celebration_string"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/scene_celebration_three"
+        android:pathData="M370 206C370 191.9 379.8 180.5 392 180.5C404.2 180.5 414 191.9 414 206C414 220.1 404.2 231.5 392 231.5C379.8 231.5 370 220.1 370 206ZM392 230.2L397 234.6L387 234.6Z" />
+    <path
+        android:fillColor="@color/scene_celebration_shine"
+        android:pathData="M380 194.6C381.6 191.3 384.2 189.3 386 190.1C387.8 190.9 387.9 194.3 386.4 197.6C384.8 200.9 382.2 202.9 380.4 202.1C378.6 201.3 378.5 197.9 380 194.6Z" />
+    <path
+        android:fillColor="@color/scene_celebration_table"
+        android:pathData="M-2 356L402 356L402 406L-2 406L-2 356Z" />
+    <path
+        android:fillColor="@color/scene_celebration_edge"
+        android:pathData="M-2 356L402 356L402 361L-2 361L-2 356Z" />
+    <path
+        android:fillColor="@color/scene_celebration_shade"
+        android:pathData="M220 363C220 360.2 249.5 358 286 358C322.5 358 352 360.2 352 363C352 365.8 322.5 368 286 368C249.5 368 220 365.8 220 363Z" />
+    <path
+        android:fillColor="@color/scene_celebration_stand2"
+        android:pathData="M278 332L294 332L298 354L274 354ZM252 356C252 353.2 267.2 351 286 351C304.8 351 320 353.2 320 356C320 358.8 304.8 361 286 361C267.2 361 252 358.8 252 356Z" />
+    <path
+        android:fillColor="@color/scene_celebration_stand"
+        android:pathData="M204 330C204 326.1 240.7 323 286 323C331.3 323 368 326.1 368 330C368 333.9 331.3 337 286 337C240.7 337 204 333.9 204 330Z" />
+    <path
+        android:fillColor="@color/scene_celebration_stand2"
+        android:pathData="M204 330C208 340 250 342 286 342C322 342 364 340 368 330C358 336 320 337 286 337C252 337 214 336 204 330Z" />
+    <path
+        android:fillColor="@color/scene_celebration_cake"
+        android:pathData="M230 280L342 280C346.4 280 350 283.6 350 288L350 326C350 328.2 348.2 330 346 330L226 330C223.8 330 222 328.2 222 326L222 288C222 283.6 225.6 280 230 280Z" />
+    <path
+        android:fillColor="@color/scene_celebration_cake2"
+        android:pathData="M222 304L350 304L350 311L222 311L222 304Z" />
+    <path
+        android:fillColor="@color/scene_celebration_jam"
+        android:pathData="M222 311L350 311L350 314L222 314L222 311Z" />
+    <path
+        android:fillColor="@color/scene_celebration_icing"
+        android:pathData="M222 290C222 283 226 278 232 278L340 278C346 278 350 283 350 290L350 293C350 301 340 301 339 294C338 288 328 289 327 296C326 306 313 306 312 296C311 289 301 289 300 295C299 303 287 303 286 295C285 289 275 289 274 297C273 308 260 308 259 297C258 289 248 289 247 294C246 301 236 301 235 295C234 291 222 301 222 293Z" />
+    <path
+        android:fillColor="@color/scene_celebration_cake"
+        android:pathData="M254 238L318 238C322.4 238 326 241.6 326 246L326 277C326 278.7 324.7 280 323 280L249 280C247.3 280 246 278.7 246 277L246 246C246 241.6 249.6 238 254 238Z" />
+    <path
+        android:fillColor="@color/scene_celebration_cake2"
+        android:pathData="M246 260L326 260L326 266L246 266L246 260Z" />
+    <path
+        android:fillColor="@color/scene_celebration_icing"
+        android:pathData="M246 247C246 240 250 236 256 236L316 236C322 236 326 240 326 247C326 257 315 257 314 249C313 245 303 245 302 251C301 260 289 260 288 251C287 245 278 245 277 250C276 257 265 257 264 249C263 244 256 247 255 252C254 256 246 255 246 247Z" />
+    <path
+        android:fillColor="@color/scene_celebration_candle2"
+        android:pathData="M262 213L266 213C266.6 213 267 213.4 267 214L267 236C267 236.6 266.6 237 266 237L262 237C261.4 237 261 236.6 261 236L261 214C261 213.4 261.4 213 262 213Z" />
+    <path
+        android:fillColor="@color/scene_celebration_glow"
+        android:pathData="M251 202C251 194.8 256.8 189 264 189C271.2 189 277 194.8 277 202C277 209.2 271.2 215 264 215C256.8 215 251 209.2 251 202Z" />
+    <path
+        android:fillColor="@color/scene_celebration_flame"
+        android:pathData="M264 190C271 200 269 209 264 209C259 209 257 200 264 190Z" />
+    <path
+        android:fillColor="@color/scene_celebration_candle"
+        android:pathData="M284 209L288 209C288.6 209 289 209.4 289 210L289 236C289 236.6 288.6 237 288 237L284 237C283.4 237 283 236.6 283 236L283 210C283 209.4 283.4 209 284 209Z" />
+    <path
+        android:fillColor="@color/scene_celebration_glow"
+        android:pathData="M273 198C273 190.8 278.8 185 286 185C293.2 185 299 190.8 299 198C299 205.2 293.2 211 286 211C278.8 211 273 205.2 273 198Z" />
+    <path
+        android:fillColor="@color/scene_celebration_flame"
+        android:pathData="M286 186C293 196 291 205 286 205C281 205 279 196 286 186Z" />
+    <path
+        android:fillColor="@color/scene_celebration_candle2"
+        android:pathData="M306 213L310 213C310.6 213 311 213.4 311 214L311 236C311 236.6 310.6 237 310 237L306 237C305.4 237 305 236.6 305 236L305 214C305 213.4 305.4 213 306 213Z" />
+    <path
+        android:fillColor="@color/scene_celebration_glow"
+        android:pathData="M295 202C295 194.8 300.8 189 308 189C315.2 189 321 194.8 321 202C321 209.2 315.2 215 308 215C300.8 215 295 209.2 295 202Z" />
+    <path
+        android:fillColor="@color/scene_celebration_flame"
+        android:pathData="M308 190C315 200 313 209 308 209C303 209 301 200 308 190Z" />
+    <path
+        android:fillColor="@color/scene_celebration_jam"
+        android:pathData="M236.6 324C236.6 322.1 238.1 320.6 240 320.6C241.9 320.6 243.4 322.1 243.4 324C243.4 325.9 241.9 327.4 240 327.4C238.1 327.4 236.6 325.9 236.6 324ZM259.6 324C259.6 322.1 261.1 320.6 263 320.6C264.9 320.6 266.4 322.1 266.4 324C266.4 325.9 264.9 327.4 263 327.4C261.1 327.4 259.6 325.9 259.6 324ZM282.6 324C282.6 322.1 284.1 320.6 286 320.6C287.9 320.6 289.4 322.1 289.4 324C289.4 325.9 287.9 327.4 286 327.4C284.1 327.4 282.6 325.9 282.6 324ZM305.6 324C305.6 322.1 307.1 320.6 309 320.6C310.9 320.6 312.4 322.1 312.4 324C312.4 325.9 310.9 327.4 309 327.4C307.1 327.4 305.6 325.9 305.6 324ZM328.6 324C328.6 322.1 330.1 320.6 332 320.6C333.9 320.6 335.4 322.1 335.4 324C335.4 325.9 333.9 327.4 332 327.4C330.1 327.4 328.6 325.9 328.6 324Z" />
+    <path
+        android:fillColor="@color/scene_celebration_bit"
+        android:pathData="M32.4 150C32.4 148 34 146.4 36 146.4C38 146.4 39.6 148 39.6 150C39.6 152 38 153.6 36 153.6C34 153.6 32.4 152 32.4 150Z" />
+    <path
+        android:fillColor="@color/scene_celebration_bit2"
+        android:pathData="M73 205.4L78.5 211.3C78.9 211.7 78.8 212.3 78.4 212.7L76.4 214.6C76 215 75.3 215 75 214.6L69.5 208.7C69.1 208.3 69.2 207.7 69.6 207.3L71.6 205.4C72 205 72.7 205 73 205.4Z" />
+    <path
+        android:pathData="M120.6 156C121.2 156.7 124.4 159 124.3 160.3C124.2 161.6 121.4 162.8 120 164C118.6 165.2 115.8 166.4 115.7 167.7C115.6 169 118.8 171.3 119.4 172"
+        android:strokeWidth="3"
+        android:strokeColor="@color/scene_celebration_bit3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/scene_celebration_bit"
+        android:pathData="M154.6 237.3L148.4 242.4C148 242.7 147.3 242.7 147 242.2L145.2 240.1C144.9 239.6 145 239 145.4 238.7L151.6 233.6C152 233.3 152.7 233.3 153 233.8L154.8 235.9C155.1 236.4 155 237 154.6 237.3Z" />
+    <path
+        android:fillColor="@color/scene_celebration_bit2"
+        android:pathData="M199.6 176.5C199.3 178.5 197.5 179.8 195.5 179.6C193.5 179.3 192.2 177.5 192.4 175.5C192.7 173.5 194.5 172.2 196.5 172.4C198.5 172.7 199.8 174.5 199.6 176.5Z" />
+    <path
+        android:fillColor="@color/scene_celebration_bit3"
+        android:pathData="M212.3 248.7L207.7 242.1C207.4 241.6 207.5 241 208 240.7L210.3 239.1C210.7 238.8 211.4 238.9 211.7 239.3L216.3 245.9C216.6 246.4 216.5 247 216 247.3L213.7 248.9C213.3 249.2 212.6 249.1 212.3 248.7Z" />
+    <path
+        android:pathData="M54.3 283.8C53.8 283 51 280.4 51.3 279.1C51.5 277.8 54.4 277 56 276C57.6 275 60.5 274.2 60.7 272.9C61 271.6 58.2 269 57.7 268.2"
+        android:strokeWidth="3"
+        android:strokeColor="@color/scene_celebration_bit"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/scene_celebration_bit2"
+        android:pathData="M103.3 306L110.2 301.9C110.7 301.6 111.3 301.8 111.6 302.2L113 304.6C113.3 305.1 113.1 305.7 112.7 306L105.8 310.1C105.3 310.4 104.7 310.2 104.4 309.8L103 307.4C102.7 306.9 102.9 306.3 103.3 306Z" />
+    <path
+        android:fillColor="@color/scene_celebration_bit3"
+        android:pathData="M164.5 311C165.1 309.1 167.1 308 169 308.5C170.9 309.1 172 311.1 171.5 313C170.9 314.9 168.9 316 167 315.5C165.1 314.9 164 312.9 164.5 311Z" />
+    <path
+        android:fillColor="@color/scene_celebration_bit"
+        android:pathData="M24.3 333.3L28 340.5C28.2 341 28 341.6 27.5 341.8L25 343.1C24.5 343.3 23.9 343.1 23.7 342.7L20 335.5C19.8 335 20 334.4 20.5 334.2L23 332.9C23.5 332.7 24.1 332.9 24.3 333.3Z" />
+    <path
+        android:pathData="M240.7 146.5C241.1 147.3 243.6 150.4 243.1 151.6C242.7 152.9 239.7 153.2 238 154C236.3 154.8 233.3 155.1 232.9 156.4C232.4 157.6 234.9 160.7 235.3 161.5"
+        android:strokeWidth="3"
+        android:strokeColor="@color/scene_celebration_bit2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/scene_celebration_bit3"
+        android:pathData="M150.6 118.6L143.3 121.8C142.7 122 142.2 121.8 141.9 121.2L140.9 118.7C140.6 118.2 140.9 117.6 141.4 117.4L148.7 114.2C149.3 114 149.8 114.2 150.1 114.8L151.1 117.3C151.4 117.8 151.1 118.4 150.6 118.6Z" />
+    <path
+        android:fillColor="@color/scene_celebration_bit"
+        android:pathData="M277.3 113.5C276.5 115.3 274.4 116.1 272.5 115.3C270.7 114.5 269.9 112.4 270.7 110.5C271.5 108.7 273.6 107.9 275.5 108.7C277.3 109.5 278.1 111.6 277.3 113.5Z" />
+    <path
+        android:fillColor="@color/scene_celebration_bit2"
+        android:pathData="M195 296.6L192.4 289C192.2 288.5 192.5 287.9 193 287.7L195.7 286.8C196.2 286.6 196.8 286.9 197 287.4L199.6 295C199.8 295.5 199.5 296.1 199 296.3L196.3 297.2C195.8 297.4 195.2 297.1 195 296.6Z" />
+    <path
+        android:pathData="M78.2 351.1C78 350.2 76 346.8 76.6 345.7C77.2 344.5 80.2 344.6 82 344C83.8 343.4 86.8 343.5 87.4 342.3C88 341.2 86 337.8 85.8 336.9"
+        android:strokeWidth="3"
+        android:strokeColor="@color/scene_celebration_bit3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/scene_celebration_bit"
+        android:pathData="M135.5 346.7L143.2 344.6C143.8 344.5 144.3 344.8 144.5 345.4L145.2 348.1C145.3 348.6 145 349.1 144.5 349.3L136.8 351.4C136.2 351.5 135.7 351.2 135.5 350.6L134.8 347.9C134.7 347.4 135 346.9 135.5 346.7Z" />
+    <path
+        android:fillColor="@color/scene_celebration_bit2"
+        android:pathData="M350.9 252.1C352 250.4 354.2 249.9 355.9 250.9C357.6 252 358.1 254.2 357.1 255.9C356 257.6 353.8 258.1 352.1 257.1C350.4 256 349.9 253.8 350.9 252.1Z" />
+    <path
+        android:fillColor="@color/scene_celebration_bit3"
+        android:pathData="M377.6 291.6L379.1 299.5C379.2 300 378.9 300.5 378.3 300.6L375.6 301.2C375 301.3 374.5 300.9 374.4 300.4L372.9 292.5C372.8 292 373.1 291.5 373.7 291.4L376.4 290.8C377 290.7 377.5 291.1 377.6 291.6Z" />
+    <path
+        android:pathData="M32.7 215.5C32.8 216.5 34.4 220 33.6 221.1C32.8 222.2 29.9 221.7 28 222C26.1 222.3 23.2 221.8 22.4 222.9C21.6 224 23.2 227.5 23.3 228.5"
+        android:strokeWidth="3"
+        android:strokeColor="@color/scene_celebration_bit"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/scene_celebration_bit"
+        android:pathData="M26 370L34 370C34.6 370 35 370.4 35 371L35 373C35 373.6 34.6 374 34 374L26 374C25.4 374 25 373.6 25 373L25 371C25 370.4 25.4 370 26 370Z" />
+    <path
+        android:fillColor="@color/scene_celebration_bit3"
+        android:pathData="M63.6 375.2L70.5 379.3C70.9 379.6 71.1 380.2 70.8 380.7L69.8 382.4C69.5 382.9 68.9 383.1 68.4 382.8L61.5 378.7C61.1 378.4 60.9 377.8 61.2 377.3L62.2 375.6C62.5 375.1 63.1 374.9 63.6 375.2Z" />
+    <path
+        android:fillColor="@color/scene_celebration_bit2"
+        android:pathData="M103.9 381.5L107.6 388.6C107.9 389.1 107.7 389.7 107.2 389.9L105.5 390.9C105 391.1 104.4 391 104.1 390.5L100.4 383.4C100.1 382.9 100.3 382.3 100.8 382.1L102.5 381.1C103 380.9 103.6 381 103.9 381.5Z" />
+    <path
+        android:fillColor="@color/scene_celebration_bit"
+        android:pathData="M152.2 371.1L151.8 379.1C151.8 379.7 151.3 380.1 150.7 380L148.7 379.9C148.2 379.9 147.8 379.4 147.8 378.9L148.2 370.9C148.2 370.3 148.7 369.9 149.3 370L151.3 370.1C151.8 370.1 152.2 370.6 152.2 371.1Z" />
+    <path
+        android:fillColor="@color/scene_celebration_bit3"
+        android:pathData="M189.9 379.8L185.4 386.4C185.1 386.9 184.5 387 184 386.7L182.4 385.6C181.9 385.3 181.8 384.7 182.1 384.2L186.6 377.6C186.9 377.1 187.5 377 188 377.3L189.6 378.4C190.1 378.7 190.2 379.3 189.9 379.8Z" />
+    <path
+        android:fillColor="@color/scene_celebration_bit2"
+        android:pathData="M360.5 389.1L353.2 392.5C352.7 392.7 352.1 392.5 351.9 392L351 390.2C350.8 389.7 351 389.1 351.5 388.9L358.8 385.5C359.3 385.3 359.9 385.5 360.1 386L361 387.8C361.2 388.3 361 388.9 360.5 389.1Z" />
+    <path
+        android:fillColor="@color/scene_celebration_bit"
+        android:pathData="M389.8 380.4L381.8 379.6C381.3 379.5 380.9 379 380.9 378.5L381.1 376.5C381.2 375.9 381.7 375.5 382.2 375.6L390.2 376.4C390.7 376.5 391.1 377 391.1 377.5L390.9 379.5C390.8 380.1 390.3 380.5 389.8 380.4Z" />
+</vector>

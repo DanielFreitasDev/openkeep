@@ -26,6 +26,7 @@ the state of the open screen and draws what Keep does not have, such as signing 
 |Pictures|`Pictures.kt`, `PhotoActivity.kt`, `PhotoView.kt`, `Attachments.kt`|Glide loads them, as in Keep. The viewer is an activity of its own.|
 |Drawings|`DrawingScreen.kt`, `DrawingCanvas.kt`, `Drawing.kt`, `DrawingPage.kt`, `Ink.kt`, `InkShapes.kt`, `InkPainter.kt`|The shapes of the strokes come from a port of the Web app's ink model. Keep's own engine is native code of Google's and is not used.|
 |Sharing to the app|`ShareActivity.kt`, `ShareDialog.kt`|A small form over the other app. It can save into any signed-in account.|
+|Background pictures|`Scenes.kt`, `res/drawable/scene_*.xml`, `res/values*/scenes.xml`|One vector each. Its colors have names, with one value by day and one by night, and the color of the note shows in between.|
 |Themes and type|`Theme.kt`, `BoardContext.kt`, `Fonts.kt`, `res/values/*_theme.xml`|Dynamic colors where the device has them. Google Sans comes from Google Play's font provider; without it the bundled open-source version stands in.|
 
 Two Kotlin helpers carry the views' part of the theme: `boardContext()` dresses a context with

@@ -1,0 +1,96 @@
+<!-- A bowl with batter, a whisk and what else it takes. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:width="30dp"
+    android:height="30dp"
+    android:viewportWidth="400"
+    android:viewportHeight="400"
+    tools:ignore="VectorPath">
+    <path
+        android:fillColor="@color/scene_recipes_halo"
+        android:pathData="M172 250C172 179.3 229.3 122 300 122C370.7 122 428 179.3 428 250C428 320.7 370.7 378 300 378C229.3 378 172 320.7 172 250Z" />
+    <path
+        android:pathData="M196 92L404 92"
+        android:strokeWidth="5"
+        android:strokeColor="@color/scene_recipes_rail"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M236 92L236 112M284 92L284 112M332 92L332 112M378 92L378 112"
+        android:strokeWidth="4"
+        android:strokeColor="@color/scene_recipes_tool"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/scene_recipes_tool"
+        android:pathData="M236 108L236 108C238.8 108 241 110.2 241 113L241 161C241 163.8 238.8 166 236 166L236 166C233.2 166 231 163.8 231 161L231 113C231 110.2 233.2 108 236 108ZM218 170C218 163 254 163 254 170C254 188 246 196 236 196C226 196 218 188 218 170ZM284 108L284 108C286.8 108 289 110.2 289 113L289 153C289 155.8 286.8 158 284 158L284 158C281.2 158 279 155.8 279 153L279 113C279 110.2 281.2 108 284 108ZM277 154L291 154C294.3 154 297 156.7 297 160L297 192C297 195.3 294.3 198 291 198L277 198C273.7 198 271 195.3 271 192L271 160C271 156.7 273.7 154 277 154ZM332 108L332 108C334.8 108 337 110.2 337 113L337 163C337 165.8 334.8 168 332 168L332 168C329.2 168 327 165.8 327 163L327 113C327 110.2 329.2 108 332 108ZM318 184C318 173 324.3 164 332 164C339.7 164 346 173 346 184C346 195 339.7 204 332 204C324.3 204 318 195 318 184ZM378 108L378 108C380.8 108 383 110.2 383 113L383 153C383 155.8 380.8 158 378 158L378 158C375.2 158 373 155.8 373 153L373 113C373 110.2 375.2 108 378 108ZM356 176C356 163.8 365.8 154 378 154C390.2 154 400 163.8 400 176C400 188.2 390.2 198 378 198C365.8 198 356 188.2 356 176Z" />
+    <path
+        android:fillColor="@color/scene_recipes_counter"
+        android:pathData="M-2 354L402 354L402 404L-2 404L-2 354Z" />
+    <path
+        android:fillColor="@color/scene_recipes_edge"
+        android:pathData="M-2 354L402 354L402 359L-2 359L-2 354Z" />
+    <path
+        android:fillColor="@color/scene_recipes_shade"
+        android:pathData="M230 361C230 357.7 264 355 306 355C348 355 382 357.7 382 361C382 364.3 348 367 306 367C264 367 230 364.3 230 361ZM32 361C32 358.2 66.9 356 110 356C153.1 356 188 358.2 188 361C188 363.8 153.1 366 110 366C66.9 366 32 363.8 32 361ZM182 360C182 357.8 196.3 356 214 356C231.7 356 246 357.8 246 360C246 362.2 231.7 364 214 364C196.3 364 182 362.2 182 360ZM366 360C366 357.8 375.8 356 388 356C400.2 356 410 357.8 410 360C410 362.2 400.2 364 388 364C375.8 364 366 362.2 366 360Z" />
+    <path
+        android:fillColor="@color/scene_recipes_grip"
+        android:pathData="M399.7 176.7L399.7 176.7C402.5 178.5 403.3 182.2 401.5 185L374.2 226.9C372.4 229.7 368.7 230.5 365.9 228.6L365.9 228.6C363.2 226.8 362.4 223.1 364.2 220.3L391.4 178.4C393.2 175.6 396.9 174.8 399.7 176.7Z" />
+    <path
+        android:fillColor="@color/scene_recipes_metal"
+        android:pathData="M365.2 223.4L371.1 227.2L362.3 240.6L356.5 236.8L365.2 223.4Z" />
+    <path
+        android:pathData="M358.8 235.9C333.3 238.5 308.8 270.2 310.2 290.2M359.7 236.5C344.2 245.6 321.3 278.4 316.8 294.5M360.5 237C356 253.2 334.8 287.1 323.8 299.1M361.3 237.6C366.9 260.3 347.4 295.3 330.3 303.3"
+        android:strokeWidth="2.6"
+        android:strokeColor="@color/scene_recipes_metal"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/scene_recipes_inside"
+        android:pathData="M234 288C234 280.3 266.2 274 306 274C345.8 274 378 280.3 378 288C378 295.7 345.8 302 306 302C266.2 302 234 295.7 234 288Z" />
+    <path
+        android:fillColor="@color/scene_recipes_dough2"
+        android:pathData="M244 291C244 285.5 271.8 281 306 281C340.2 281 368 285.5 368 291C368 296.5 340.2 301 306 301C271.8 301 244 296.5 244 291Z" />
+    <path
+        android:fillColor="@color/scene_recipes_dough"
+        android:pathData="M252 289C252 285.1 273.5 282 300 282C326.5 282 348 285.1 348 289C348 292.9 326.5 296 300 296C273.5 296 252 292.9 252 289Z" />
+    <path
+        android:fillColor="@color/scene_recipes_bowl"
+        android:pathData="M234 288C240 302 276 303 306 303C336 303 372 302 378 288C378 324 356 346 336 352L336 358L276 358L276 352C256 346 234 324 234 288Z" />
+    <path
+        android:fillColor="@color/scene_recipes_band"
+        android:pathData="M236 306C250 315 280 317 306 317C332 317 362 315 376 306L373 317C358 325 330 327 306 327C282 327 254 325 239 317Z" />
+    <path
+        android:fillColor="@color/scene_recipes_dough"
+        android:pathData="M262 299C262 292 282 292 282 300L281 316C281 322 274 322 273 316L272 311C271 306 268 316 266 312Z" />
+    <path
+        android:fillColor="@color/scene_recipes_egg2"
+        android:pathData="M187.4 346.1C185.2 337.6 189.2 329.2 196.1 327.5C203.1 325.7 210.5 331.3 212.6 339.9C214.8 348.4 210.8 356.8 203.9 358.5C196.9 360.3 189.5 354.7 187.4 346.1Z" />
+    <path
+        android:fillColor="@color/scene_recipes_egg"
+        android:pathData="M209.5 341.4C211.8 333.5 219.2 328.6 226.1 330.6C233 332.6 236.8 340.6 234.5 348.6C232.2 356.5 224.8 361.4 217.9 359.4C211 357.4 207.2 349.4 209.5 341.4Z" />
+    <path
+        android:fillColor="@color/scene_recipes_wood2"
+        android:pathData="M34.8 342.9L184.6 335.1C187.4 334.9 189.7 337.1 189.9 339.8L189.9 339.8C190 342.6 187.9 344.9 185.2 345.1L35.4 352.9C32.6 353.1 30.3 350.9 30.1 348.2L30.1 348.2C30 345.4 32.1 343.1 34.8 342.9Z" />
+    <path
+        android:fillColor="@color/scene_recipes_wood"
+        android:pathData="M58.4 333.7L160.2 328.3C164.1 328.1 167.4 331.1 167.6 335L168.2 347C168.4 350.8 165.5 354.1 161.6 354.3L59.8 359.7C55.9 359.9 52.6 356.9 52.4 353L51.8 341C51.6 337.2 54.5 333.9 58.4 333.7Z" />
+    <path
+        android:pathData="M62.4 352.5L150.3 347.9"
+        android:strokeWidth="2"
+        android:strokeColor="@color/scene_recipes_wood2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/scene_recipes_jar"
+        android:pathData="M380 300L412 300L412 358L380 358C375.6 358 372 354.4 372 350L372 308C372 303.6 375.6 300 380 300Z" />
+    <path
+        android:fillColor="@color/scene_recipes_flour"
+        android:pathData="M376 318L412 318L412 354L381 354C378.2 354 376 351.8 376 349L376 318Z" />
+    <path
+        android:fillColor="@color/scene_recipes_lid"
+        android:pathData="M372 290L406 290C407.7 290 409 291.3 409 293L409 299C409 300.7 407.7 302 406 302L372 302C370.3 302 369 300.7 369 299L369 293C369 291.3 370.3 290 372 290Z" />
+    <path
+        android:fillColor="@color/scene_recipes_label"
+        android:pathData="M386 328L410 328C411.1 328 412 328.9 412 330L412 340C412 341.1 411.1 342 410 342L386 342C384.9 342 384 341.1 384 340L384 330C384 328.9 384.9 328 386 328Z" />
+</vector>

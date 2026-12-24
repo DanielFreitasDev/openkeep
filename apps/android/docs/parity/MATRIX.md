@@ -64,7 +64,7 @@ OpenKeep stands. [PARITY.md](../PARITY.md) explains each difference and the
 |Find in note|Same|Pixels|Automated||
 |Undo and redo|Same|Values|Automated|The title is no part of it, as in Keep|
 |Hardware keyboard: shortcuts and where the focus is|Same|Pixels|Automated|Without the shortcuts for two panes|
-|Colors and backgrounds|Partly|Pixels|By hand|The nine scenes are still to be drawn|
+|Colors and backgrounds|Same|Pixels|Automated|The pictures are OpenKeep's own|
 |Snoozed, passed and completed reminders|Same|Pixels|Automated||
 
 ## Pictures, recordings and drawings

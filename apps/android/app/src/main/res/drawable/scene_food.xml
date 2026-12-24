@@ -1,0 +1,165 @@
+<!-- Pancakes with syrup, and something hot to drink. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:width="30dp"
+    android:height="30dp"
+    android:viewportWidth="400"
+    android:viewportHeight="400"
+    tools:ignore="VectorPath">
+    <path
+        android:fillColor="@color/scene_food_halo"
+        android:pathData="M170 246C170 174.2 228.2 116 300 116C371.8 116 430 174.2 430 246C430 317.8 371.8 376 300 376C228.2 376 170 317.8 170 246Z" />
+    <path
+        android:fillColor="@color/scene_food_cloth"
+        android:pathData="M-2 348L402 348L402 404L-2 404L-2 348Z" />
+    <path
+        android:fillColor="@color/scene_food_hem"
+        android:pathData="M-2 348L402 348L402 353L-2 353L-2 348Z" />
+    <path
+        android:fillColor="@color/scene_food_band"
+        android:pathData="M-20 353L2 353L2 403L-20 403L-20 353Z" />
+    <path
+        android:fillColor="@color/scene_food_band"
+        android:pathData="M24 353L46 353L46 403L24 403L24 353Z" />
+    <path
+        android:fillColor="@color/scene_food_band"
+        android:pathData="M68 353L90 353L90 403L68 403L68 353Z" />
+    <path
+        android:fillColor="@color/scene_food_band"
+        android:pathData="M112 353L134 353L134 403L112 403L112 353Z" />
+    <path
+        android:fillColor="@color/scene_food_band"
+        android:pathData="M156 353L178 353L178 403L156 403L156 353Z" />
+    <path
+        android:fillColor="@color/scene_food_band"
+        android:pathData="M200 353L222 353L222 403L200 403L200 353Z" />
+    <path
+        android:fillColor="@color/scene_food_band"
+        android:pathData="M244 353L266 353L266 403L244 403L244 353Z" />
+    <path
+        android:fillColor="@color/scene_food_band"
+        android:pathData="M288 353L310 353L310 403L288 403L288 353Z" />
+    <path
+        android:fillColor="@color/scene_food_band"
+        android:pathData="M332 353L354 353L354 403L332 403L332 353Z" />
+    <path
+        android:fillColor="@color/scene_food_band"
+        android:pathData="M376 353L398 353L398 403L376 403L376 353Z" />
+    <path
+        android:pathData="M276 232C274.7 229.3 267.3 221.3 268 216C268.7 210.7 279.3 205.3 280 200C280.7 194.7 271.7 189.3 272 184C272.3 178.7 280.3 170.7 282 168M306 226C304.7 222.7 297 212.3 298 206C299 199.7 311.2 194.3 312 188C312.8 181.7 302.7 174.7 303 168C303.3 161.3 312.2 151.3 314 148M334 232C333 229.7 327.3 222.7 328 218C328.7 213.3 337.3 208.7 338 204C338.7 199.3 333 192.3 332 190"
+        android:strokeWidth="6"
+        android:strokeColor="@color/scene_food_steam"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M164 288C163 286 157.3 280 158 276C158.7 272 167.3 268 168 264C168.7 260 163 254 162 252M182 288C181 285.7 175.3 278.7 176 274C176.7 269.3 185.2 265 186 260C186.8 255 181.8 246.7 181 244"
+        android:strokeWidth="5"
+        android:strokeColor="@color/scene_food_steam"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M150 312C130 306 126 340 151 337"
+        android:strokeWidth="8"
+        android:strokeColor="@color/scene_food_dark"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/scene_food_shade"
+        android:pathData="M138 354C138 351.2 154.1 349 174 349C193.9 349 210 351.2 210 354C210 356.8 193.9 359 174 359C154.1 359 138 356.8 138 354Z" />
+    <path
+        android:fillColor="@color/scene_food_mug"
+        android:pathData="M150 298L196 298C198.2 298 200 299.8 200 302L200 336C200 345.9 191.9 354 182 354L164 354C154.1 354 146 345.9 146 336L146 302C146 299.8 147.8 298 150 298Z" />
+    <path
+        android:fillColor="@color/scene_food_dark"
+        android:pathData="M150 298L196 298C198.2 298 200 299.8 200 302L200 302C200 304.2 198.2 306 196 306L150 306C147.8 306 146 304.2 146 302L146 302C146 299.8 147.8 298 150 298Z" />
+    <path
+        android:pathData="M157 316L157 332"
+        android:strokeWidth="3"
+        android:strokeColor="@color/scene_food_steam"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/scene_food_shade"
+        android:pathData="M198 361C198 356 244.6 352 302 352C359.4 352 406 356 406 361C406 366 359.4 370 302 370C244.6 370 198 366 198 361Z" />
+    <path
+        android:fillColor="@color/scene_food_rim"
+        android:pathData="M200 349C212 362 246 364 302 364C358 364 392 362 404 349Z" />
+    <path
+        android:fillColor="@color/scene_food_plate"
+        android:pathData="M200 349C200 344 245.7 340 302 340C358.3 340 404 344 404 349C404 354 358.3 358 302 358C245.7 358 200 354 200 349Z" />
+    <path
+        android:fillColor="@color/scene_food_cake2"
+        android:pathData="M238 332L366 332C371 332 375 336 375 341L375 341C375 346 371 350 366 350L238 350C233 350 229 346 229 341L229 341C229 336 233 332 238 332Z" />
+    <path
+        android:fillColor="@color/scene_food_cake"
+        android:pathData="M237 332L367 332C371.4 332 375 335.6 375 340L375 338C375 341.3 372.3 344 369 344L235 344C231.7 344 229 341.3 229 338L229 340C229 335.6 232.6 332 237 332Z" />
+    <path
+        android:fillColor="@color/scene_food_cake2"
+        android:pathData="M232 315L364 315C369 315 373 319 373 324L373 324C373 329 369 333 364 333L232 333C227 333 223 329 223 324L223 324C223 319 227 315 232 315Z" />
+    <path
+        android:fillColor="@color/scene_food_cake"
+        android:pathData="M231 315L365 315C369.4 315 373 318.6 373 323L373 321C373 324.3 370.3 327 367 327L229 327C225.7 327 223 324.3 223 321L223 323C223 318.6 226.6 315 231 315Z" />
+    <path
+        android:fillColor="@color/scene_food_cake2"
+        android:pathData="M242 298L368 298C373 298 377 302 377 307L377 307C377 312 373 316 368 316L242 316C237 316 233 312 233 307L233 307C233 302 237 298 242 298Z" />
+    <path
+        android:fillColor="@color/scene_food_cake"
+        android:pathData="M241 298L369 298C373.4 298 377 301.6 377 306L377 304C377 307.3 374.3 310 371 310L239 310C235.7 310 233 307.3 233 304L233 306C233 301.6 236.6 298 241 298Z" />
+    <path
+        android:fillColor="@color/scene_food_cake2"
+        android:pathData="M235 281L365 281C370 281 374 285 374 290L374 290C374 295 370 299 365 299L235 299C230 299 226 295 226 290L226 290C226 285 230 281 235 281Z" />
+    <path
+        android:fillColor="@color/scene_food_cake"
+        android:pathData="M234 281L366 281C370.4 281 374 284.6 374 289L374 287C374 290.3 371.3 293 368 293L232 293C228.7 293 226 290.3 226 287L226 289C226 284.6 229.6 281 234 281Z" />
+    <path
+        android:fillColor="@color/scene_food_cake2"
+        android:pathData="M241 264L365 264C370 264 374 268 374 273L374 273C374 278 370 282 365 282L241 282C236 282 232 278 232 273L232 273C232 268 236 264 241 264Z" />
+    <path
+        android:fillColor="@color/scene_food_cake"
+        android:pathData="M240 264L366 264C370.4 264 374 267.6 374 272L374 270C374 273.3 371.3 276 368 276L238 276C234.7 276 232 273.3 232 270L232 272C232 267.6 235.6 264 240 264Z" />
+    <path
+        android:fillColor="@color/scene_food_top"
+        android:pathData="M232 265C232 257.8 263.8 252 303 252C342.2 252 374 257.8 374 265C374 272.2 342.2 278 303 278C263.8 278 232 272.2 232 265Z" />
+    <path
+        android:fillColor="@color/scene_food_syrup"
+        android:pathData="M243 263C250 255 274 253 303 253C334 253 356 256 362 264C366 270 362 275 357 277L357 296C357 304 346 304 346 296L346 280L334 281L334 318C334 327 322 327 322 318L322 283L288 283L288 302C288 311 276 311 276 302L276 281L262 279L262 290C262 297 252 297 252 290L252 276C245 273 240 268 243 263Z" />
+    <path
+        android:pathData="M328 292L328 314M282 288L282 299"
+        android:strokeWidth="3"
+        android:strokeColor="@color/scene_food_gloss"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/scene_food_side"
+        android:pathData="M284 253L304 259L304 267L284 261ZM304 259L324 252L324 260L304 267Z" />
+    <path
+        android:fillColor="@color/scene_food_butter"
+        android:pathData="M284 253L304 247L324 252L304 259Z" />
+    <path
+        android:fillColor="@color/scene_food_berry"
+        android:pathData="M210 340C210 335 214 331 219 331C224 331 228 335 228 340C228 345 224 349 219 349C214 349 210 345 210 340Z" />
+    <path
+        android:fillColor="@color/scene_food_dot"
+        android:pathData="M220 332Q220.8 336.2 225 337Q220.8 337.8 220 342Q219.2 337.8 215 337Q219.2 336.2 220 332Z" />
+    <path
+        android:fillColor="@color/scene_food_berry"
+        android:pathData="M227 343C227 338 231 334 236 334C241 334 245 338 245 343C245 348 241 352 236 352C231 352 227 348 227 343Z" />
+    <path
+        android:fillColor="@color/scene_food_dot"
+        android:pathData="M237 335Q237.8 339.2 242 340Q237.8 340.8 237 345Q236.2 340.8 232 340Q236.2 339.2 237 335Z" />
+    <path
+        android:fillColor="@color/scene_food_berry"
+        android:pathData="M219 329C219 324 223 320 228 320C233 320 237 324 237 329C237 334 233 338 228 338C223 338 219 334 219 329Z" />
+    <path
+        android:fillColor="@color/scene_food_dot"
+        android:pathData="M229 321Q229.8 325.2 234 326Q229.8 326.8 229 331Q228.2 326.8 224 326Q228.2 325.2 229 321Z" />
+    <path
+        android:fillColor="@color/scene_food_red"
+        android:pathData="M378 324C381.8 323.8 387.8 325.7 390 328C392.2 330.3 392.7 334.3 391 338C389.3 341.7 383.8 349.7 380 350C376.2 350.3 370.2 343.5 368 340C365.8 336.5 365.3 331.7 367 329C368.7 326.3 374.2 324.2 378 324Z" />
+    <path
+        android:fillColor="@color/scene_food_leaf"
+        android:pathData="M379 315Q380.8 324.2 390 326Q380.8 327.8 379 337Q377.2 327.8 368 326Q377.2 324.2 379 315Z" />
+    <path
+        android:fillColor="@color/scene_food_butter"
+        android:pathData="M372.8 336C372.8 335.3 373.3 334.8 374 334.8C374.7 334.8 375.2 335.3 375.2 336C375.2 336.7 374.7 337.2 374 337.2C373.3 337.2 372.8 336.7 372.8 336ZM380.8 335C380.8 334.3 381.3 333.8 382 333.8C382.7 333.8 383.2 334.3 383.2 335C383.2 335.7 382.7 336.2 382 336.2C381.3 336.2 380.8 335.7 380.8 335ZM377.8 342C377.8 341.3 378.3 340.8 379 340.8C379.7 340.8 380.2 341.3 380.2 342C380.2 342.7 379.7 343.2 379 343.2C378.3 343.2 377.8 342.7 377.8 342ZM383.8 341C383.8 340.3 384.3 339.8 385 339.8C385.7 339.8 386.2 340.3 386.2 341C386.2 341.7 385.7 342.2 385 342.2C384.3 342.2 383.8 341.7 383.8 341Z" />
+</vector>

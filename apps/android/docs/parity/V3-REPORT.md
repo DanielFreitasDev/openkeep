@@ -134,6 +134,12 @@ archiving or deleting it, was filmed on both devices with slowed animations. The
 are the same. With the app already in memory the system reports a note as shown after 0.46 to 0.47 s,
 and after 0.38 to 0.40 s in Keep. The computer under the emulators was busy.
 
+**Backgrounds.** The nine pictures are OpenKeep's own and fill a note, its card and its widget the way
+Keep's do. A note was compared on the board in both layouts, open, with the keyboard, in the sheet
+where one chooses it and in the widget: everything but the picture is in the same place. Text over
+them was measured as well. By day it falls short of a contrast of 3:1 on at most 0.5 % of a scene, in
+Keep on up to 8 %. By night it is at most 0.7 %, in Keep up to 4 %.
+
 **The page of the accounts** was compared open, folded, scrolled, in landscape, in the dark theme, at font
 scales from 1.0 to 2.0 and in Portuguese. Keep was signed in to a single account; how several look comes
 from its code.

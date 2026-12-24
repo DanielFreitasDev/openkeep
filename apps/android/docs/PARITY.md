@@ -12,8 +12,11 @@ How each screen compares today is in the [validation report](parity/V3-REPORT.md
 ### OpenKeep is not Keep
 
 - **Name, logo and artwork.** The app carries its own name, and the lightbulb of the Web app. The
-  background pictures of notes are its own as well, and so are the notes that the widgets show as
-  samples.
+  notes that the widgets show as samples are its own as well.
+- **Background pictures.** The nine themes, their names and the color a note takes on with them are
+  Keep's, and so is how a picture lies behind a note and its card. The drawings are OpenKeep's own. They
+  are drawn so that text stays legible over them, by day and by night. The Web app has simpler ones
+  for the same themes.
 - **Signing in** asks for the address of a server. Password reset, two-step codes, passkeys and
   other sign-in providers belong to it.
 - **Typeface.** Google Sans and Google Sans Text come from Google Play's font provider, which
@@ -144,14 +147,14 @@ Android 8 on and looks the same there, as far as the system allows:
 - Up to Android 12 the system draws its three buttons in white over every sheet, so a sheet has
   a dark bar behind them there.
 - Before Android 12 a widget cannot be told its exact size. The one for quick capture is a bar or its
-  smallest form there, never a flower, and the launcher shows drawings in place of samples.
+  smallest form there, never a flower, and the launcher shows drawings in place of samples. A note
+  with a background picture has only its color in a widget.
 
 ## Still missing
 
 |What|Keep|OpenKeep|
 |---|---|---|
 |Tablets|Two panes, and menus in place of sheets|The layout of phones|
-|Background pictures|Nine full scenes|Simple line art; the scenes are still to be drawn|
 |Lock-screen notes|On devices that offer them|None|
 
 ## Comparing the two apps

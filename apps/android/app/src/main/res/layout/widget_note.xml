@@ -17,6 +17,14 @@
         android:scaleType="fitXY"
         android:src="@drawable/widget_back" />
 
+    <ImageView
+        android:id="@+id/widget_scene"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:visibility="gone" />
+
     <ListView
         android:id="@+id/widget_list"
         android:layout_width="match_parent"

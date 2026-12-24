@@ -7,13 +7,11 @@
     android:focusable="true"
     android:focusableInTouchMode="true">
 
-    <!-- What the note has for a background, at the end of the bottom. -->
+    <!-- What the note has for a background. -->
     <ImageView
         android:id="@+id/editor_art"
-        android:layout_width="80dp"
-        android:layout_height="80dp"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="4dp"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:importantForAccessibility="no" />
 
     <dev.openkeep.android.NoteList

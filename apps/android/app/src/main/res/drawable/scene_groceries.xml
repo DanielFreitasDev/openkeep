@@ -1,0 +1,138 @@
+<!-- A paper bag on a table, with a loaf and greens in it, and fruit beside it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:width="30dp"
+    android:height="30dp"
+    android:viewportWidth="400"
+    android:viewportHeight="400"
+    tools:ignore="VectorPath">
+    <path
+        android:fillColor="@color/scene_groceries_halo"
+        android:pathData="M184 236C184 163.1 243.1 104 316 104C388.9 104 448 163.1 448 236C448 308.9 388.9 368 316 368C243.1 368 184 308.9 184 236Z" />
+    <path
+        android:fillColor="@color/scene_groceries_table"
+        android:pathData="M-2 354L402 354L402 404L-2 404L-2 354Z" />
+    <path
+        android:fillColor="@color/scene_groceries_edge"
+        android:pathData="M-2 354L402 354L402 359L-2 359L-2 354Z" />
+    <path
+        android:fillColor="@color/scene_groceries_shade"
+        android:pathData="M216 361C216 357.7 253.6 355 300 355C346.4 355 384 357.7 384 361C384 364.3 346.4 367 300 367C253.6 367 216 364.3 216 361ZM164 360C164 357.2 185.5 355 212 355C238.5 355 260 357.2 260 360C260 362.8 238.5 365 212 365C185.5 365 164 362.8 164 360ZM68 361C68 358.8 90.4 357 118 357C145.6 357 168 358.8 168 361C168 363.2 145.6 365 118 365C90.4 365 68 363.2 68 361Z" />
+    <path
+        android:fillColor="@color/scene_groceries_crust"
+        android:pathData="M374.1 133L374.1 133C382.1 135.2 386.8 143.4 384.7 151.4L356.2 257.6C354.1 265.6 345.9 270.4 337.9 268.2L337.9 268.2C329.9 266.1 325.1 257.9 327.3 249.9L355.7 143.6C357.9 135.6 366.1 130.9 374.1 133Z" />
+    <path
+        android:pathData="M357.9 158.7L376.6 154.4M352.2 179.9L371 175.7M346.5 201.2L365.3 196.9"
+        android:strokeWidth="4.5"
+        android:strokeColor="@color/scene_groceries_cut"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/scene_groceries_dark"
+        android:pathData="M284 232C284.5 208.5 261.3 166.2 235.3 149.1C241.4 179.6 262.1 223.6 284 232Z" />
+    <path
+        android:fillColor="@color/scene_groceries_leaf"
+        android:pathData="M284 232C289.5 204.9 273.4 148 249.3 119.1C249.4 156.7 262.4 214.7 284 232Z" />
+    <path
+        android:fillColor="@color/scene_groceries_dark"
+        android:pathData="M284 232C294.8 205.5 282.7 143.4 266.9 107.1C258.9 146 267.9 208.3 284 232Z" />
+    <path
+        android:fillColor="@color/scene_groceries_leaf"
+        android:pathData="M284 232C300.5 211.7 302.8 155.5 295.6 120.5C279.1 152.1 273.7 207.9 284 232Z" />
+    <path
+        android:pathData="M277.2 213.2L254.9 152.2M286.8 212.2L295.2 152.1"
+        android:strokeWidth="2"
+        android:strokeColor="@color/scene_groceries_vein"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/scene_groceries_stalk"
+        android:pathData="M276 200L292 200L296 240L272 240Z" />
+    <path
+        android:fillColor="@color/scene_groceries_leaf"
+        android:pathData="M287 206C287 196.6 294.6 189 304 189C313.4 189 321 196.6 321 206C321 215.4 313.4 223 304 223C294.6 223 287 215.4 287 206Z" />
+    <path
+        android:fillColor="@color/scene_groceries_leaf"
+        android:pathData="M311 209C311 200.7 317.7 194 326 194C334.3 194 341 200.7 341 209C341 217.3 334.3 224 326 224C317.7 224 311 217.3 311 209Z" />
+    <path
+        android:fillColor="@color/scene_groceries_leaf"
+        android:pathData="M299 192C299 183.7 305.7 177 314 177C322.3 177 329 183.7 329 192C329 200.3 322.3 207 314 207C305.7 207 299 200.3 299 192Z" />
+    <path
+        android:fillColor="@color/scene_groceries_dark"
+        android:pathData="M287 190C287 183.9 291.9 179 298 179C304.1 179 309 183.9 309 190C309 196.1 304.1 201 298 201C291.9 201 287 196.1 287 190Z" />
+    <path
+        android:fillColor="@color/scene_groceries_side"
+        android:pathData="M340 222L345 216L350 220L355 214L360 218L365 212L370 216L364 350L338 357Z" />
+    <path
+        android:fillColor="@color/scene_groceries_fold"
+        android:pathData="M340 222L353 292L338 357Z" />
+    <path
+        android:fillColor="@color/scene_groceries_bag"
+        android:pathData="M256 222L260.7 217L265.3 222L270 217L274.7 222L279.3 217L284 222L288.7 217L293.3 222L298 217L302.7 222L307.3 217L312 222L316.7 217L321.3 222L326 217L330.7 222L335.3 217L340 222L338 357L261 357Z" />
+    <path
+        android:pathData="M262 245L338 245"
+        android:strokeWidth="2"
+        android:strokeColor="@color/scene_groceries_side"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/scene_groceries_leaf"
+        android:pathData="M300 322C319.7 322 326 302.9 316.3 285.5C296.8 289.9 286.8 307.4 300 322Z" />
+    <path
+        android:fillColor="@color/scene_groceries_dark"
+        android:pathData="M298 322C307.1 308.9 297.2 295 281 292.6C275 307.8 282.1 323.3 298 322Z" />
+    <path
+        android:fillColor="@color/scene_groceries_apple"
+        android:pathData="M230 322C233.3 322 236.5 316.7 240 317C243.5 317.3 249 320.2 251 324C253 327.8 253.5 334.7 252 340C250.5 345.3 245.7 353.7 242 356C238.3 358.3 234 354 230 354C226 354 221.7 358.3 218 356C214.3 353.7 209.5 345.3 208 340C206.5 334.7 207 327.8 209 324C211 320.2 216.5 317.3 220 317C223.5 316.7 226.7 322 230 322Z" />
+    <path
+        android:pathData="M230 322C230 315 232 311 236 308"
+        android:strokeWidth="3"
+        android:strokeColor="@color/scene_groceries_stem"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/scene_groceries_leaf"
+        android:pathData="M234 313C238.8 316.9 245.5 313.5 247.9 307.4C241.9 304.6 234.8 306.9 234 313Z" />
+    <path
+        android:fillColor="@color/scene_groceries_shine"
+        android:pathData="M214 330C214 326.7 215.8 324 218 324C220.2 324 222 326.7 222 330C222 333.3 220.2 336 218 336C215.8 336 214 333.3 214 330Z" />
+    <path
+        android:fillColor="@color/scene_groceries_pear"
+        android:pathData="M190 298C193 298 196.3 300.3 198 304C199.7 307.7 198.3 314.3 200 320C201.7 325.7 207.8 332.5 208 338C208.2 343.5 204.5 349.8 201 353C197.5 356.2 191.7 357 187 357C182.3 357 176.3 356.2 173 353C169.7 349.8 166.5 343.5 167 338C167.5 332.5 173.8 325.7 176 320C178.2 314.3 177.7 307.7 180 304C182.3 300.3 187 298 190 298Z" />
+    <path
+        android:pathData="M190 299C190 293 188 290 185 287"
+        android:strokeWidth="3"
+        android:strokeColor="@color/scene_groceries_stem"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/scene_groceries_shine"
+        android:pathData="M176 334C176 330.1 177.8 327 180 327C182.2 327 184 330.1 184 334C184 337.9 182.2 341 180 341C177.8 341 176 337.9 176 334Z" />
+    <path
+        android:fillColor="@color/scene_groceries_orange"
+        android:pathData="M365 339C365 329.1 373.1 321 383 321C392.9 321 401 329.1 401 339C401 348.9 392.9 357 383 357C373.1 357 365 348.9 365 339Z" />
+    <path
+        android:fillColor="@color/scene_groceries_dark"
+        android:pathData="M383 321Q383.8 325.2 388 326Q383.8 326.8 383 331Q382.2 326.8 378 326Q382.2 325.2 383 321Z" />
+    <path
+        android:fillColor="@color/scene_groceries_shine"
+        android:pathData="M372 333C372 330.8 373.8 329 376 329C378.2 329 380 330.8 380 333C380 335.2 378.2 337 376 337C373.8 337 372 335.2 372 333Z" />
+    <path
+        android:fillColor="@color/scene_groceries_dark"
+        android:pathData="M82 349C78.7 341.6 64.8 336.1 54.6 336.8C60.9 344.8 74.3 351.5 82 349Z" />
+    <path
+        android:fillColor="@color/scene_groceries_dark"
+        android:pathData="M82 349C75.4 342.9 57.4 341.6 46.2 345.2C56.4 351.1 74.3 353.6 82 349Z" />
+    <path
+        android:fillColor="@color/scene_groceries_dark"
+        android:pathData="M82 349C75.3 345 61.8 348.7 54.7 355.3C64 358.1 77.8 355.5 82 349Z" />
+    <path
+        android:fillColor="@color/scene_groceries_carrot"
+        android:pathData="M82 343C84 339 90 338 97 339C118 341 138 347 152 354C137 357 112 359 94 358C84 357 80 350 82 343Z" />
+    <path
+        android:pathData="M98 343L101 349M114 346L116 351M128 349L129 353"
+        android:strokeWidth="2"
+        android:strokeColor="@color/scene_groceries_shine"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

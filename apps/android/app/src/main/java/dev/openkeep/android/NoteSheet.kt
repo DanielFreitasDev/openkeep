@@ -23,6 +23,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.ViewCompat
 import androidx.core.view.doOnLayout
 import androidx.core.view.isInvisible
@@ -271,7 +272,7 @@ internal class ArtStrip(context: Context, attrs: AttributeSet?) : RecyclerView(c
             line.scrollToPositionWithOffset(index, 0)
     }
 
-    /** What stands for the drawing: the colors a note takes on with it, and the lines on them. */
+    /** What stands for the background. The view makes it round. */
     private fun sample(name: String): Drawable {
         val fill =
             artTint(name, look.dark)
@@ -281,11 +282,7 @@ internal class ArtStrip(context: Context, attrs: AttributeSet?) : RecyclerView(c
                     },
                     look.pixels(15f),
                 )
-        val circle = GradientDrawable()
-        circle.shape = GradientDrawable.OVAL
-        circle.setColor(fill)
-        val lines = ArtDrawable(name, artInk(look.dark), look.pixels(28f), look.pixels(18f))
-        return LayerDrawable(arrayOf(circle, lines))
+        return LayerDrawable(arrayOf(fill.toDrawable(), look.sceneSample(name)))
     }
 
     private class Holder(view: View) : ViewHolder(view)

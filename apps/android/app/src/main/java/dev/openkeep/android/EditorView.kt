@@ -2,7 +2,6 @@ package dev.openkeep.android
 
 import android.annotation.SuppressLint
 import android.graphics.Rect
-import android.graphics.drawable.Drawable
 import android.view.GestureDetector
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -17,7 +16,6 @@ import androidx.appcompat.R.attr.popupMenuStyle
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.PopupMenu
 import androidx.coordinatorlayout.widget.CoordinatorLayout
-import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.Insets
 import androidx.core.view.ContentInfoCompat
 import androidx.core.view.ViewCompat
@@ -26,7 +24,6 @@ import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
-import com.google.android.material.R.attr.colorOnSurfaceVariant
 import com.google.android.material.R.attr.colorSurface
 import java.time.Instant
 import org.json.JSONObject
@@ -133,7 +130,7 @@ internal class EditorView(
 
     /** Whether the note has a drawing in the background. */
     val drawn
-        get() = draft.current.optString("background") in ArtDrawable
+        get() = scenePicture(draft.current.optString("background")) != null
 
     private val tint
         get() = noteTint(draft.current, look.dark)
@@ -251,10 +248,7 @@ internal class EditorView(
         val name = draft.current.optString("background")
         if (art.tag == name) return
         art.tag = name
-        val ink = ColorUtils.setAlphaComponent(look.themeColor(colorOnSurfaceVariant), 64)
-        val drawing: Drawable? =
-            if (drawn) ArtDrawable(name, ink, art.layoutParams.width, gap = 0) else null
-        art.setImageDrawable(drawing)
+        art.setImageDrawable(look.scene(name))
     }
 
     /**

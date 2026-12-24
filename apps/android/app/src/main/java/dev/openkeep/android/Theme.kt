@@ -187,7 +187,7 @@ internal fun fixedColors(dark: Boolean): ColorScheme =
         )
 
 val colors = "default coral peach sand mint sage fog storm dusk blossom clay chalk".split(" ")
-/** Keep's backgrounds in its order. The drawings themselves are OpenKeep's own. */
+/** Keep's backgrounds in its order. */
 val art =
     listOf(
         "none",
@@ -219,9 +219,6 @@ private val artPalette =
 /** The fill that comes with a background, or null for none. */
 internal fun artTint(name: String, dark: Boolean): Int? =
     artPalette[name]?.let { (day, night) -> (if (dark) night else day).toInt() }
-
-/** The color of the lines in a small picture of a background. */
-internal fun artInk(dark: Boolean): Int = (if (dark) 0xb3e8eaed else 0x9e202124).toInt()
 
 private val lightPalette =
     "ffffff faafa8 f39f76 fff8b8 e2f6d3 b4ddd3 d4e4ed aeccdc d3bfdb f6e2dd e9e3d4 efeff1".split(" ")

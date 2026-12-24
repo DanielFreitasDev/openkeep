@@ -18,9 +18,8 @@ reasons are in
 
 Next, in this order:
 
-1. Nine background scenes of our own.
-2. Tablets.
-3. The checks named in [the validation report](parity/V3-REPORT.md#not-compared-yet).
+1. Tablets.
+2. The checks named in [the validation report](parity/V3-REPORT.md#not-compared-yet).
 
 The Web app's own progress files are out of scope here.
 
@@ -57,8 +56,8 @@ The published installers up to 1.61.0, and 1.63.0, were downloaded, verified and
 one before, with the session and a note written offline still there.
 
 Since 1.63.0, not released yet: Google's page for the accounts and the swipe that changes them, Keep's
-three widgets with their setup, the shortcuts of the app icon with their pictures, and notes that are
-opened from outside alone in their window.
+three widgets with their setup, the shortcuts of the app icon with their pictures, notes that are
+opened from outside alone in their window, and nine scenes of our own for the backgrounds.
 
 **A mistake in 1.61.0:** a checked item took 640 ms to move, after a pause of 35 ms. Keep takes
 250 ms and does not wait. The time had been read from slowed recordings, and Keep's code says

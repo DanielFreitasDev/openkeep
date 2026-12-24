@@ -5,10 +5,11 @@
     android:layout_height="wrap_content"
     android:layout_marginHorizontal="2dp">
 
-    <ImageView
+    <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/background_art"
         style="@style/SheetBackground"
-        android:background="?attr/selectableItemBackgroundBorderless" />
+        android:background="?attr/selectableItemBackgroundBorderless"
+        app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full" />
 
     <ImageView
         android:id="@+id/background_ring"

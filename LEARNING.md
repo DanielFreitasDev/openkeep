@@ -140,6 +140,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [The Android screens are made of the classes Keep's are made of](docs/learning/decision-android-built-from-keeps-views.md) — Views, Material Components and Glide; Compose holds state and draws what Keep lacks.
 - [Android reminders ring by the rules of Google Calendar](docs/learning/decision-android-reminders-like-calendar.md) — one exact alarm for all accounts, told again daily for 14 days.
 - [A note changed on two devices is joined by Keep's rules, without a question](docs/learning/decision-android-changes-on-both-sides.md) — an edit brings a note back from the trash, deleting for good wins; cross all pairs after changing `Sync.kt`.
+- [The Android backgrounds are scenes of our own, drawn to be written on](docs/learning/decision-android-background-scenes.md) — one vector with named colors; measure the contrast of text over them, by night most of all.
 - [A note opened from outside has no board under it](docs/learning/decision-android-note-alone.md) — Back ends the window; the launch screen waits for the note.
 
 - [Keep web merges offline text edits; the Help Center's conflict dialog does not exist there](docs/learning/decision-merge-offline-edits-like-keep.md) — measured before building; DECISIONS #75 supersedes #63's rule.

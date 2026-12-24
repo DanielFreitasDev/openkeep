@@ -340,6 +340,11 @@ private class WidgetMaker(
     fun note(note: JSONObject, account: Account) =
         layout(R.layout.widget_note).apply {
             fill(c, android.R.id.background, note)
+            // Before Android 12 nothing would cut it off at the round corners.
+            val scene =
+                if (Build.VERSION.SDK_INT < 31) null else scenePicture(note.optString("background"))
+            if (scene != null) setImageViewResource(R.id.widget_scene, scene)
+            setViewVisibility(R.id.widget_scene, if (scene == null) View.GONE else View.VISIBLE)
             val touched = Intent(c, NoteWidget::class.java)
             lists(PendingIntent.getBroadcast(c, 0, touched, TEMPLATE_FLAGS))
             opens(R.id.widget_open, noteIntent(c, note.id, account.key))

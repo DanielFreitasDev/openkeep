@@ -27,7 +27,6 @@ import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
 import androidx.annotation.LayoutRes
 import androidx.appcompat.R.attr.colorPrimary
-import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.children
 import androidx.core.view.isNotEmpty
@@ -40,7 +39,6 @@ import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import com.google.android.flexbox.FlexboxLayout
 import com.google.android.material.R.attr.colorOnSecondaryContainer
 import com.google.android.material.R.attr.colorOnSurface
-import com.google.android.material.R.attr.colorOnSurfaceVariant
 import com.google.android.material.R.attr.colorOutlineVariant
 import com.google.android.material.R.attr.colorSecondaryContainer
 import com.google.android.material.R.attr.colorSurface
@@ -165,7 +163,9 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
         bindDetails(note, look)
         val hasDetails = details.isNotEmpty()
         val filled = title.isVisible || hasBody || hasDetails
-        interior.isVisible = filled || pictures.isEmpty()
+        val scene = note.optString("background")
+        val drawn = scenePicture(scene) != null
+        interior.isVisible = filled || drawn || pictures.isEmpty()
         title.updateLayoutParams<ViewGroup.MarginLayoutParams> {
             topMargin = padding
             bottomMargin = if (hasBody || hasDetails) gap else 0
@@ -178,19 +178,10 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
             top = if (title.isVisible || hasBody) 0 else padding,
             bottom = if (filled) padding else 0,
         )
-        val drawing = note.optString("background")
-        if (background != drawing) {
-            background = drawing
-            interior.background =
-                if (drawing in ArtDrawable)
-                    ArtDrawable(
-                        drawing,
-                        ColorUtils.setAlphaComponent(context.themeColor(colorOnSurfaceVariant), 64),
-                        context.pixels(80f),
-                        context.pixels(4f),
-                    )
-                else null
-            interior.minimumHeight = if (interior.background == null) 0 else context.pixels(64f)
+        if (background != scene) {
+            background = scene
+            interior.background = context.scene(scene)
+            interior.minimumHeight = if (drawn) context.pixels(64f) else 0
         }
         card.contentDescription = context.spoken(note, look.account, look.labels)
         outline()
