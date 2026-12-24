@@ -223,11 +223,12 @@ internal fun Editor(
         null -> Unit
         Asking.Convert ->
             KeepDialog(
-                title = stringResource(R.string.ed_delete_checked),
-                confirm = stringResource(R.string.delete),
-                act = { view.convert(keepChecked = false) },
-                decline = stringResource(R.string.ed_keep),
-                refuse = { view.convert() },
+                title = null,
+                message = stringResource(R.string.ed_delete_checked),
+                confirm = stringResource(R.string.ed_keep),
+                act = { view.convert() },
+                decline = stringResource(R.string.delete),
+                refuse = { view.convert(keepChecked = false) },
                 close = done,
             )
         Asking.Link -> view.field?.let { AskForLink(it::link, done) }
