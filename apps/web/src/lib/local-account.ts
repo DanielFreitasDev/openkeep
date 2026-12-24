@@ -2,6 +2,7 @@ import type { FullNote } from '@openkeep/shared';
 import type { QueryClient } from '@tanstack/react-query';
 import { onlineManager } from '@tanstack/react-query';
 import { del as legacyDel } from 'idb-keyval';
+import { OFFLINE_NOTICE_MS, serverGone } from './connection.js';
 import { clearAllDrafts } from './drafts.js';
 import { accountDb, deleteAccountDb, listAccountDbs } from './local-db.js';
 import {
@@ -86,11 +87,24 @@ export async function resolveSession(qc: QueryClient): Promise<Session | null> {
   const cached = qc.getQueryData(sessionQuery.queryKey);
   if (verified && cached) return cached;
   if (cached && !onlineManager.isOnline()) return cached;
+  let waiting = true;
+  const asked = qc.fetchQuery({ ...sessionQuery, staleTime: 0 }).finally(() => {
+    waiting = false;
+  });
+  // A request to a machine that is not there can take minutes to fail, and
+  // there is a board to show meanwhile.
+  const answered = async () => {
+    await new Promise((resolve) => setTimeout(resolve, OFFLINE_NOTICE_MS));
+    if (waiting && (await serverGone())) throw new Error('server out of reach');
+    return asked;
+  };
   try {
-    const fresh = await qc.fetchQuery({ ...sessionQuery, staleTime: 0 });
+    const fresh = await (cached ? Promise.race([asked, answered()]) : asked);
     verified = true;
     return fresh;
   } catch {
+    // What this browser has queued waits for the server, too.
+    if (cached) await serverGone();
     return cached ?? null;
   }
 }

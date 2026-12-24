@@ -93,6 +93,10 @@ function idbAccountDb(userId: string): AccountDb {
         tx = conn.transaction(name, mode);
       }
       const req = fn(tx.objectStore(name));
+      // Left to auto-commit, a transaction waits for the page to handle its
+      // requests' events; one the page does not live to handle (a reload right
+      // after a click) is aborted, and the write is lost.
+      if (mode === 'readwrite') tx.commit();
       const [result] = await Promise.all([req ? promisify(req) : undefined, done(tx)]);
       return result;
     };

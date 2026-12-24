@@ -73,8 +73,9 @@ import type { FieldSnapshot, HistoryItem } from '../../lib/field-history.js';
 import { applyFind, findInText, findMatchCount } from '../../lib/find-in-note.js';
 import { currentNoteId } from '../../lib/keep-history.js';
 import { isKeepCompact, isPhoneLayout } from '../../lib/layout.js';
-import { noteMutationKeys, noteWritesSettled } from '../../lib/note-mutation-defaults.js';
+import { noteMutationKeys } from '../../lib/note-mutation-defaults.js';
 import { canEditContent, isViewer } from '../../lib/note-permissions.js';
+import { noteWritesSettled } from '../../lib/note-queue.js';
 import { removeNote, selectImageStack } from '../../lib/note-selectors.js';
 import { deleteNoteForever, notesQuery, trashNote } from '../../lib/notes-api.js';
 import { metaQuery, settingsQuery } from '../../lib/queries.js';
@@ -2389,7 +2390,7 @@ function EditorBody({
             text={t('trash:confirmDeleteForever', { count: 1 })}
             confirmLabel={t('common:delete')}
             onConfirm={() => {
-              m.deleteForever.mutate(note.id);
+              m.deleteForever([note.id]);
               onClose();
             }}
           />

@@ -48,7 +48,13 @@ export const OUTBOX_KEYS = new Set([
   'notes/restore',
   'notes/deleteForever',
   'notes/emptyTrash',
+  'notes/convert',
   'labels/setNoteLabel',
+  'items/create',
+  'items/patch',
+  'items/delete',
+  'items/uncheckAll',
+  'items/deleteChecked',
 ]);
 
 export const keyOf = (key: readonly unknown[] | undefined) =>
@@ -58,7 +64,13 @@ export const keyOf = (key: readonly unknown[] | undefined) =>
 export function toStoredNote(note: FullNote): FullNote {
   if (!note.locked) return note;
   // Keep's sharee list is who the owner shared it with: as private as the text.
-  const { keepSharees: _keepSharees, ...rest } = note;
+  // So is what its addresses lead to, and which of them were waved away.
+  const {
+    keepSharees: _keepSharees,
+    linkPreviews: _linkPreviews,
+    hiddenLinks: _hiddenLinks,
+    ...rest
+  } = note;
   return { ...rest, title: '', bodyHtml: '', hasLinks: false, items: [], attachments: [] };
 }
 

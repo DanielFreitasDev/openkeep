@@ -1,17 +1,28 @@
 // @vitest-environment happy-dom
-import type { FullNote } from '@openkeep/shared';
-import { contentHash } from '@openkeep/shared';
+import type { FullNote, NoteItem } from '@openkeep/shared';
+import {
+  contentHash,
+  idsOfLines,
+  itemsToText,
+  newId,
+  positionsBetween,
+  textToItems,
+} from '@openkeep/shared';
 import { MutationObserver, onlineManager, QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initI18n } from '../i18n/index.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
-import { readNoteDraft, saveNoteDraftFields } from './drafts.js';
+import { ApiError } from './api.js';
+import { readNoteDraft, saveNoteDraftFields, saveNoteDraftItems } from './drafts.js';
 import {
   type ContentVars,
+  type ConvertVars,
   noteMutationKeys,
+  notesWithQueuedItems,
   overlayPendingWrites,
   registerNoteMutationDefaults,
 } from './note-mutation-defaults.js';
+import { inOrder, noteWritesSettled, RESEND_AFTER_MS } from './note-queue.js';
 
 /**
  * The client half of the offline merge rule (DECISIONS #63, #75) and the
@@ -56,18 +67,21 @@ describe('note outbox', () => {
   let qc: QueryClient;
   let sent: Sent[];
   let reply: (req: Sent) => Response;
+  let serverUp = true;
 
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
   beforeAll(async () => {
     await initI18n('en');
+    RESEND_AFTER_MS.fill(10);
   });
 
   beforeEach(() => {
     localStorage.clear();
     useSnackbarStore.setState({ current: null });
     sent = [];
+    serverUp = true;
     reply = (req) => {
       const patch = req.body ?? {};
       return json({
@@ -86,20 +100,24 @@ describe('note outbox', () => {
           url,
           body: init.body ? JSON.parse(init.body as string) : undefined,
         };
+        // Whether the server is there, asked when a request got lost.
+        if (req.method === 'HEAD') return new Response(null, { status: serverUp ? 200 : 502 });
         sent.push(req);
         return reply(req);
       }),
     );
-    qc = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    qc = new QueryClient();
     registerNoteMutationDefaults(qc);
     // Mounted like the app's client: coming back online resumes the outbox.
     qc.mount();
     qc.setQueryData(['notes'], [note()]);
   });
   afterEach(() => {
-    onlineManager.setOnline(true);
+    // Forgotten before the connection is back, or what a test left waiting
+    // would go out in the middle of the next one.
     qc.unmount();
     qc.clear();
+    onlineManager.setOnline(true);
     vi.unstubAllGlobals();
   });
 
@@ -267,6 +285,83 @@ describe('note outbox', () => {
     ]);
   });
 
+  /** The first request that `matches` gets lost, `times` over. */
+  const lose = (matches: (req: Sent) => boolean, times = 1) => {
+    const answer = reply;
+    let lost = 0;
+    reply = (req) => {
+      if (matches(req) && lost++ < times) throw new TypeError('Failed to fetch');
+      return answer(req);
+    };
+  };
+
+  it('a write whose request got lost goes again from its place, before the newer ones', async () => {
+    lose((req) => req.body?.title === 'Typ', 2);
+    await Promise.all([patchContent({ title: 'Typ' }), patchContent({ title: 'Typed' })]);
+    expect(patches().map((p) => p.body?.title)).toEqual(['Typ', 'Typ', 'Typ', 'Typed']);
+    expect(cached()?.title).toBe('Typed');
+    expect(message()).toBe('');
+  });
+
+  it('fails when only its own request never gets through', async () => {
+    lose(() => true, 10);
+    await patchContent({ title: 'Blocked' });
+    expect(patches()).toHaveLength(1 + RESEND_AFTER_MS.length);
+    expect(message()).toContain('could not be saved');
+    expect(onlineManager.isOnline()).toBe(true);
+  });
+
+  it('waits for a server that is out of reach, or whose proxy answers for it', async () => {
+    vi.useFakeTimers();
+    try {
+      serverUp = false;
+      const answer = reply;
+      reply = () => new Response('Bad gateway', { status: 502 });
+      const saved = patchContent({ title: 'Kept' });
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(onlineManager.isOnline()).toBe(false);
+      expect(message()).toBe('');
+      reply = answer;
+      serverUp = true;
+      await vi.advanceTimersByTimeAsync(30_000);
+      await saved;
+      expect(onlineManager.isOnline()).toBe(true);
+      expect(patches().at(-1)?.body?.title).toBe('Kept');
+      expect(message()).toBe('');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('"Retry" on a refused offline edit sends it again', async () => {
+    onlineManager.setOnline(false);
+    void patchContent({ title: 'Refused once' });
+    await vi.waitFor(() => expect(cached()?.title).toBe('Refused once'));
+    const answer = reply;
+    reply = () =>
+      json({ type: 'about:blank', title: 'x', status: 500, code: 'internal_error' }, 500);
+    await reconnect();
+    expect(message()).toContain('could not be saved');
+    reply = answer;
+    useSnackbarStore.getState().current?.onAction?.();
+    await vi.waitFor(() => expect(patches()).toHaveLength(2));
+    expect(patches()[1]?.body?.title).toBe('Refused once');
+  });
+
+  it('"Retry" does not put old words over what was written since', async () => {
+    const answer = reply;
+    reply = () =>
+      json({ type: 'about:blank', title: 'x', status: 500, code: 'internal_error' }, 500);
+    await patchContent({ title: 'Old', bodyHtml: '<p>only here</p>' });
+    const retry = useSnackbarStore.getState().current?.onAction;
+    reply = answer;
+    await patchContent({ title: 'New' });
+    retry?.();
+    await vi.waitFor(() => expect(patches()).toHaveLength(3));
+    expect(patches()[2]?.body).toEqual({ bodyHtml: '<p>only here</p>' });
+    expect(cached()?.bodyHtml).toBe('<p>only here</p>');
+  });
+
   it('a delete that already happened (404 on replay) counts as done', async () => {
     reply = () =>
       json({ type: 'about:blank', title: 'Not found', status: 404, code: 'not_found' }, 404);
@@ -324,5 +419,437 @@ describe('note outbox', () => {
     await reconnect();
     const created = qc.getQueryData<FullNote[]>(['notes'])?.find((n) => n.id === id);
     expect(created?.attachments.map((a) => a.id)).toEqual(['att-local']);
+  });
+
+  describe('list items', () => {
+    const item = (id: string, over: Partial<NoteItem> = {}): NoteItem => ({
+      id,
+      text: id,
+      html: '',
+      checked: false,
+      indent: 0,
+      position: `a${id}`,
+      ...over,
+    });
+    const items = () => cached()?.items ?? [];
+    const texts = () => items().map((i) => i.text);
+    /** The server's own copy of the list, so an answer is what a real one would be. */
+    let server: NoteItem[];
+
+    beforeEach(() => {
+      server = [item('1'), item('2')];
+      qc.setQueryData(['notes'], [note({ type: 'list', items: server })]);
+      reply = (req) => {
+        const id = req.url.split('/items/')[1];
+        if (req.method === 'POST' && req.url.endsWith('/items')) {
+          const made = req.body as unknown as NoteItem;
+          server = [...server, made];
+          return json(made, 201);
+        }
+        if (req.method === 'DELETE') {
+          server = server.filter((i) => i.id !== id);
+          return new Response(null, { status: 204 });
+        }
+        if (req.method === 'PATCH' && id) {
+          const before = server.find((i) => i.id === id);
+          if (!before)
+            return json({ type: 'about:blank', title: 'x', status: 404, code: 'not_found' }, 404);
+          const after = { ...before, ...req.body };
+          server = server.map((i) => (i.id === id ? after : i));
+          return json({ item: after, cascaded: [] });
+        }
+        if (req.url.endsWith('/delete-checked')) server = server.filter((i) => !i.checked);
+        return json({ noteId: ID, items: server });
+      };
+    });
+
+    const patchItem = (itemId: string, patch: Partial<NoteItem>) =>
+      write(noteMutationKeys.patchItem, { noteId: ID, itemId, patch });
+    const calls = () => sent.map((r) => `${r.method} ${r.url.replace(`/api/notes/${ID}/`, '')}`);
+
+    it('made offline, show at once, wait, and reach the server as they were left', async () => {
+      onlineManager.setOnline(false);
+      void patchItem('1', { text: 'one', html: '' });
+      void write(noteMutationKeys.createItem, { noteId: ID, item: item('3', { text: '' }) });
+      void patchItem('3', { text: 'thr', html: '' });
+      void patchItem('3', { text: 'three', html: '' });
+      void patchItem('3', { checked: true });
+      void write(noteMutationKeys.deleteItem, { noteId: ID, itemId: '2' });
+      await vi.waitFor(() => expect(texts()).toEqual(['one', 'three']));
+      expect(items()[1]?.checked).toBe(true);
+      expect(sent).toHaveLength(0);
+      expect([...notesWithQueuedItems(qc)]).toEqual([ID]);
+
+      await reconnect();
+      expect(server.map((i) => [i.text, i.checked])).toEqual([
+        ['one', false],
+        ['three', true],
+      ]);
+      expect(texts()).toEqual(['one', 'three']);
+      // The text on the way to the final one was never sent.
+      expect(calls().filter((c) => c === 'PATCH items/3')).toHaveLength(2);
+      expect(calls().indexOf('POST items')).toBeLessThan(calls().indexOf('PATCH items/3'));
+      expect(notesWithQueuedItems(qc).size).toBe(0);
+      expect(message()).toBe('');
+    });
+
+    it('lie over a corpus the server sends meanwhile', async () => {
+      onlineManager.setOnline(false);
+      void patchItem('1', { text: 'one', html: '' });
+      void write(noteMutationKeys.deleteItem, { noteId: ID, itemId: '2' });
+      await vi.waitFor(() => expect(texts()).toEqual(['one']));
+      const fresh = [note({ type: 'list', items: [item('1'), item('2'), item('9')] })];
+      expect(overlayPendingWrites(fresh, qc)[0]?.items.map((i) => i.text)).toEqual(['one', '9']);
+    });
+
+    it('an answer never puts back what was typed after it was asked for', async () => {
+      let release: () => void = () => undefined;
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const answer = reply;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string, init: RequestInit = {}) => {
+          const req: Sent = {
+            method: init.method ?? 'GET',
+            url,
+            body: init.body ? JSON.parse(init.body as string) : undefined,
+          };
+          sent.push(req);
+          if (req.body?.text === 'on') await held;
+          return answer(req);
+        }),
+      );
+      const first = patchItem('1', { text: 'on', html: '' });
+      await vi.waitFor(() => expect(sent).toHaveLength(1));
+      const second = patchItem('1', { text: 'one', html: '' });
+      await vi.waitFor(() => expect(texts()[0]).toBe('one'));
+      release();
+      await first;
+      expect(texts()[0]).toBe('one');
+      await second;
+      expect(server[0]?.text).toBe('one');
+    });
+
+    it('a list made offline has its items on the board, and they take edits', async () => {
+      onlineManager.setOnline(false);
+      const id = '01920000-0000-7000-8000-0000000000dd';
+      void write(noteMutationKeys.create, {
+        id,
+        type: 'list',
+        title: 'New list',
+        bodyHtml: '',
+        items: [
+          { text: 'first', checked: false, indent: 0 },
+          { text: 'second', checked: false, indent: 0 },
+        ],
+        pinned: false,
+        color: 'default',
+        background: 'none',
+      });
+      const made = () => qc.getQueryData<FullNote[]>(['notes'])?.find((n) => n.id === id);
+      await vi.waitFor(() => expect(made()?.items.map((i) => i.text)).toEqual(['first', 'second']));
+      const second = made()?.items[1]?.id ?? '';
+      void write(noteMutationKeys.patchItem, {
+        noteId: id,
+        itemId: second,
+        patch: { checked: true },
+      });
+      await vi.waitFor(() => expect(made()?.items[1]?.checked).toBe(true));
+
+      const answer = reply;
+      reply = (req) => {
+        if (req.url !== '/api/notes' || !req.body) return answer(req);
+        server = (req.body.items as NoteItem[]).map((i, n) => ({
+          ...i,
+          html: '',
+          position: `a${n}`,
+        }));
+        return json(note({ id, type: 'list', title: 'New list', items: server }), 201);
+      };
+      await reconnect();
+      // The server took the ids the device had given, so the tick found its item.
+      expect(server.map((i) => [i.id === second, i.checked])).toEqual([
+        [false, false],
+        [true, true],
+      ]);
+      expect(made()?.items.map((i) => i.checked)).toEqual([false, true]);
+    });
+
+    it('drop the local mirror once all of them landed, and keep it when one is refused', async () => {
+      const mirror = () => readNoteDraft(ID)?.items;
+      saveNoteDraftItems(ID, []);
+      await patchItem('1', { text: 'one', html: '' });
+      expect(mirror()).toBeUndefined();
+
+      saveNoteDraftItems(ID, []);
+      const answer = reply;
+      reply = () =>
+        json({ type: 'about:blank', title: 'x', status: 500, code: 'internal_error' }, 500);
+      await patchItem('1', { text: 'uno', html: '' });
+      expect(message()).toContain('could not be saved');
+      expect(mirror()).toBeDefined();
+      reply = answer;
+      await patchItem('2', { text: 'two', html: '' });
+      expect(mirror()).toBeDefined();
+      // "Retry" delivers it, and then nothing is left to keep.
+      useSnackbarStore.getState().current?.onAction?.();
+      await vi.waitFor(() => expect(mirror()).toBeUndefined());
+      expect(server[0]?.text).toBe('uno');
+    });
+
+    it('what is typed into a new item waits for it, even when its request got lost', async () => {
+      lose((req) => req.method === 'POST');
+      const made = write(noteMutationKeys.createItem, {
+        noteId: ID,
+        item: item('3', { text: '' }),
+      });
+      const typed = patchItem('3', { text: 'milk', html: '' });
+      await Promise.all([made, typed]);
+      expect(calls()).toEqual(['POST items', 'POST items', 'PATCH items/3']);
+      expect(server.map((i) => i.text)).toEqual(['1', '2', 'milk']);
+      expect(texts()).toEqual(['1', '2', 'milk']);
+    });
+
+    it('an item deleted on another device meanwhile is not a failure', async () => {
+      onlineManager.setOnline(false);
+      void patchItem('2', { text: 'two', html: '' });
+      void write(noteMutationKeys.deleteItem, { noteId: ID, itemId: '1' });
+      await vi.waitFor(() => expect(texts()).toEqual(['two']));
+      server = [];
+      reply = () => json({ type: 'about:blank', title: 'x', status: 404, code: 'not_found' }, 404);
+      await reconnect();
+      expect(message()).toBe('');
+    });
+  });
+
+  describe('showing and hiding the checkboxes', () => {
+    /** The note as the server has it: it does to it what the real one would. */
+    let server: FullNote;
+    const texts = (n: FullNote | undefined) => n?.items.map((i) => i.text);
+    const LINE_TOO_LONG =
+      "We can't show checkboxes due to a character limit. Try shortening the lengths of your lines.";
+    const convert = (vars: Omit<ConvertVars, 'id'>) =>
+      write(noteMutationKeys.convert, { id: ID, ...vars });
+    const calls = () =>
+      sent.map((r) => `${r.method} ${r.url.replace(`/api/notes/${ID}`, '')}`.trim());
+
+    beforeEach(() => {
+      server = note({ bodyHtml: '<p>milk</p>' });
+      qc.setQueryData(['notes'], [server]);
+      reply = (req) => {
+        const itemId = req.url.split('/items/')[1];
+        if (req.url.endsWith('/convert')) {
+          const { to, lines, back } = req.body as unknown as ConvertVars;
+          if (to === server.type) return json(server);
+          if (to === 'list') {
+            const made = back?.items ?? textToItems(server.bodyHtml).items ?? [];
+            const positions = positionsBetween(null, null, made.length);
+            const ids = idsOfLines(
+              made.map((x) => x.text),
+              lines ?? [],
+            );
+            const items = made.map((x, i) => ({
+              ...x,
+              html: x.html ?? '',
+              id: ('id' in x && x.id) || ids[i] || newId(),
+              position: positions[i]!,
+            }));
+            server = { ...server, type: 'list', bodyHtml: back?.bodyHtml ?? '', items };
+          } else {
+            const { bodyHtml } = back ?? itemsToText(server, { bullets: false, checkedLast: true });
+            server = { ...server, type: 'text', bodyHtml: bodyHtml ?? '', items: [] };
+          }
+          return json(server);
+        }
+        if (itemId) {
+          if (!server.items.some((i) => i.id === itemId))
+            return json({ type: 'about:blank', title: 'x', status: 404, code: 'not_found' }, 404);
+          const items = server.items.map((i) => (i.id === itemId ? { ...i, ...req.body } : i));
+          server = { ...server, items };
+          return json({ item: items.find((i) => i.id === itemId), cascaded: [] });
+        }
+        const { title = server.title, bodyHtml = server.bodyHtml } = req.body as Partial<FullNote>;
+        server = { ...server, title, bodyHtml };
+        return json(server);
+      };
+    });
+
+    it('takes the words typed just before along, and is on the board at once', async () => {
+      const typed = patchContent({ bodyHtml: '<p>milk</p><p>bread</p>' });
+      const shown = convert({ to: 'list' });
+      await vi.waitFor(() => expect(texts(cached())).toEqual(['milk', 'bread']));
+      expect(texts(server)).toEqual([]);
+      const ids = cached()?.items.map((i) => i.id);
+      await Promise.all([typed, shown]);
+      expect(calls()).toEqual(['PATCH', 'POST /convert']);
+      expect(server.items.map((i) => i.id)).toEqual(ids);
+      expect(cached()).toMatchObject({ type: 'list', bodyHtml: '', items: server.items });
+    });
+
+    it('lets the new items be typed into before the server has them', async () => {
+      const shown = convert({ to: 'list' });
+      await vi.waitFor(() => expect(cached()?.type).toBe('list'));
+      const itemId = cached()!.items[0]!.id;
+      const typed = write(noteMutationKeys.patchItem, {
+        noteId: ID,
+        itemId,
+        patch: { text: 'milk, two', html: '' },
+      });
+      await Promise.all([shown, typed]);
+      expect(texts(server)).toEqual(['milk, two']);
+      expect(texts(cached())).toEqual(['milk, two']);
+    });
+
+    it('finds the items typed into when the text has changed on another device', async () => {
+      const shown = convert({ to: 'list' });
+      await vi.waitFor(() => expect(cached()?.type).toBe('list'));
+      const itemId = cached()!.items[0]!.id;
+      // The server has a line more by the time it hears of the list.
+      server = { ...server, bodyHtml: '<p>eggs</p><p>milk</p>' };
+      const patch = { text: 'milk, two', html: '' };
+      await Promise.all([shown, write(noteMutationKeys.patchItem, { noteId: ID, itemId, patch })]);
+      expect(texts(server)).toEqual(['eggs', 'milk, two']);
+      expect(texts(cached())).toEqual(['eggs', 'milk, two']);
+    });
+
+    it('offline, keeps both what was typed before it and after it', async () => {
+      onlineManager.setOnline(false);
+      void patchContent({ bodyHtml: '<p>milk</p><p>bread</p>' });
+      void convert({ to: 'list' });
+      void patchContent({ bodyHtml: '<p>For the week</p>' });
+      await vi.waitFor(() => expect(cached()?.bodyHtml).toBe('<p>For the week</p>'));
+      // A copy fresh from the server shows the same, under the same names.
+      const ids = cached()?.items.map((i) => i.id);
+      const fresh = overlayPendingWrites([note({ bodyHtml: '<p>milk</p>' })], qc)[0];
+      expect(texts(fresh)).toEqual(['milk', 'bread']);
+      expect(fresh?.items.map((i) => i.id)).toEqual(ids);
+
+      await reconnect();
+      expect(server).toMatchObject({ type: 'list', bodyHtml: '<p>For the week</p>' });
+      expect(server.items.map((i) => [i.id, i.text])).toEqual([
+        [ids?.[0], 'milk'],
+        [ids?.[1], 'bread'],
+      ]);
+      // The text of the list is this device's own: there is nothing to compare it with.
+      expect(sent.at(-1)?.body).toEqual({ bodyHtml: '<p>For the week</p>' });
+    });
+
+    it('writes the list out as this account has it, and Undo gives it back whole', async () => {
+      const item = (text: string, over: Partial<NoteItem> = {}): NoteItem => ({
+        id: newId(),
+        text,
+        html: '',
+        checked: false,
+        indent: 0,
+        position: 'a0',
+        ...over,
+      });
+      const items = [
+        item('eggs', { checked: true }),
+        item('milk', { position: 'a1' }),
+        item('skimmed', { indent: 1, position: 'a2' }),
+      ];
+      server = note({ type: 'list', bodyHtml: '', items });
+      qc.setQueryData(['notes'], [server]);
+      qc.setQueryData(['settings'], { openkeepExtras: false, moveCheckedToBottom: false });
+      const hidden = convert({ to: 'text' });
+      await vi.waitFor(() =>
+        expect(cached()?.bodyHtml).toBe('<p>eggs</p><p>milk</p><p>skimmed</p>'),
+      );
+      await hidden;
+      await convert({ to: 'list', back: { bodyHtml: '', items } });
+      const read = (n: FullNote | undefined) => n?.items.map((i) => [i.id, i.checked, i.indent]);
+      expect(read(server)).toEqual(items.map((i) => [i.id, i.checked, i.indent]));
+      expect(read(cached())).toEqual(read(server));
+    });
+
+    it('does nothing, and says why, when the note does not fit', async () => {
+      const long = `<p>${'x'.repeat(1001)}</p>`;
+      qc.setQueryData(['notes'], [note({ bodyHtml: long })]);
+      await convert({ to: 'list' });
+      expect(sent).toEqual([]);
+      expect(cached()).toMatchObject({ type: 'text', bodyHtml: long });
+      expect(message()).toBe(LINE_TOO_LONG);
+    });
+
+    it('goes back to the text when only the server knows that it does not fit', async () => {
+      reply = () =>
+        json({ type: 'about:blank', title: 'x', status: 409, code: 'convert_line_too_long' }, 409);
+      await convert({ to: 'list' });
+      expect(cached()).toMatchObject({ type: 'text', bodyHtml: '<p>milk</p>', items: [] });
+      expect(message()).toBe(LINE_TOO_LONG);
+    });
+  });
+});
+
+describe('inOrder', () => {
+  /** Runs `lanes` on one note and tells which had started before any had finished. */
+  const startedTogether = async (lanes: Parameters<typeof inOrder>[2][]) => {
+    const started: number[] = [];
+    let finish: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const all = lanes.map((lane, i) =>
+      inOrder(
+        ID,
+        () => {
+          started.push(i);
+          return gate;
+        },
+        lane,
+      ),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const first = [...started];
+    finish();
+    await Promise.all(all);
+    expect(started).toHaveLength(lanes.length);
+    return first;
+  };
+
+  it('writes to different items go together; to the same one, in order', async () => {
+    expect(await startedTogether([{ item: 'a' }, { item: 'b' }, { item: 'a' }])).toEqual([0, 1]);
+  });
+
+  it('a write to the whole list waits for its items and holds back the later ones', async () => {
+    expect(await startedTogether([{ item: 'a' }, 'items', { item: 'b' }])).toEqual([0]);
+  });
+
+  it('an upload holds back neither the text nor the list, only a write to the note', async () => {
+    expect(await startedTogether(['media', { item: 'a' }, 'items', 'media'])).toEqual([0, 1]);
+    expect(await startedTogether(['media', 'note'])).toEqual([0]);
+  });
+
+  it('nothing goes before the note itself, and a failure stops nothing', async () => {
+    expect(await startedTogether(['note', { item: 'a' }, 'media', 'items'])).toEqual([0]);
+    const refusal = new ApiError({
+      type: 'about:blank',
+      title: 'no',
+      status: 409,
+      code: 'conflict',
+    });
+    const failed = inOrder(ID, () => Promise.reject(refusal));
+    const next = inOrder(ID, async () => 'sent', { item: 'a' });
+    await expect(failed).rejects.toBe(refusal);
+    await expect(next).resolves.toBe('sent');
+  });
+
+  it('noteWritesSettled waits for every lane', async () => {
+    let done = 0;
+    for (const lane of ['media', 'items', { item: 'a' }] as const) {
+      void inOrder(
+        ID,
+        async () => {
+          await new Promise((resolve) => setTimeout(resolve, 10));
+          done += 1;
+        },
+        lane,
+      );
+    }
+    await noteWritesSettled(ID);
+    expect(done).toBe(3);
   });
 });

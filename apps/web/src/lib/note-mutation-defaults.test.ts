@@ -2,6 +2,7 @@
 import type { NoteContentResult, PatchNoteContent } from '@openkeep/shared';
 import { MutationObserver, QueryClient } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from './api.js';
 import { noteMutationKeys, registerNoteMutationDefaults } from './note-mutation-defaults.js';
 
 vi.mock('./notes-api.js', async (importOriginal) => ({
@@ -75,7 +76,8 @@ describe('writes to one note', () => {
   });
 
   it('keep flowing after one of them fails', async () => {
-    vi.mocked(patchNoteContent).mockRejectedValueOnce(new Error('offline'));
+    const refusal = { type: 'about:blank', title: 'No', status: 500, code: 'internal' } as const;
+    vi.mocked(patchNoteContent).mockRejectedValueOnce(new ApiError(refusal));
     void patch('failing', '<p>failed</p>');
     void patch('failing', '<p>after the failure</p>');
     // The rejected call never records, so seeing the next one prove the queue

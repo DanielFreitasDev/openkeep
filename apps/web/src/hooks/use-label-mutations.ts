@@ -1,5 +1,11 @@
 import type { Label, PatchLabel } from '@openkeep/shared';
-import { flattenLabelTree, labelSubtreeIds, positionBetween, sortLabels } from '@openkeep/shared';
+import {
+  flattenLabelTree,
+  labelSubtreeIds,
+  positionBetween,
+  sortLabels,
+  splitLabelPath,
+} from '@openkeep/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '../lib/api.js';
 import { createLabelApi, deleteLabelApi, labelsQuery, patchLabelApi } from '../lib/labels-api.js';
@@ -53,6 +59,26 @@ export function useLabelMutations() {
   };
 
   const current = () => queryClient.getQueryData(labelsQuery.queryKey) ?? [];
+
+  /**
+   * The label at a typed path, made with whatever it is missing: "Work/Ideas"
+   * makes Ideas under Work, and Work first when there is none. Anything else
+   * would leave the separator meaning one thing in the URL and another where a
+   * name is typed. Null when the server takes no more (it has been said why).
+   */
+  const createPath = async (path: string): Promise<Label | null> => {
+    let label: Label | null = null;
+    let parentId: string | null = null;
+    for (const name of splitLabelPath(path)) {
+      const known = current().find(
+        (l) => l.parentId === parentId && l.name.toLowerCase() === name.toLowerCase(),
+      );
+      label = known ?? (await create.mutateAsync({ name, parentId }).catch(() => null));
+      if (!label) return null;
+      parentId = label.id;
+    }
+    return label;
+  };
 
   /**
    * The one primitive behind every rearrangement: put `id` at `toIndex` of
@@ -124,5 +150,14 @@ export function useLabelMutations() {
     mutationKey: noteMutationKeys.setNoteLabel,
   });
 
-  return { create, patch, rename, move, reorder, setParent, remove, setNoteLabel };
+  return { create, createPath, patch, rename, move, reorder, setParent, remove, setNoteLabel };
+}
+
+/** The labels of one note: puts one on or takes it off, and makes the one at a typed path. */
+export function useNoteLabels(noteId: string) {
+  const { createPath, setNoteLabel } = useLabelMutations();
+  const put = (labelId: string, on: boolean) => setNoteLabel.mutate({ noteId, labelId, on });
+  const create = (path: string) =>
+    void createPath(path).then((label) => label && put(label.id, true));
+  return { put, create };
 }

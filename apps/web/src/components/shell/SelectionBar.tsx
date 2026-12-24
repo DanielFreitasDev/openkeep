@@ -181,7 +181,7 @@ export function SelectionBar() {
             text={t('trash:confirmDeleteForever', { count: picked.length })}
             confirmLabel={t('common:delete')}
             onConfirm={() => {
-              for (const n of picked) m.deleteForever.mutate(n.id);
+              m.deleteForever(picked.map((n) => n.id));
               clear();
             }}
           />

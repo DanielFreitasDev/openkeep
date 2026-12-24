@@ -1,6 +1,8 @@
 import type {
   CreateNote,
   FullNote,
+  ItemPatchResult,
+  ItemsReplacedResult,
   NoteContentResult,
   NoteStateResult,
   PatchNoteState,
@@ -8,14 +10,13 @@ import type {
 import { newId } from '@openkeep/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { checkItemWithCascade } from '../components/notes/checklist-logic.js';
 import {
-  deleteCheckedApi,
-  patchItemApi,
-  uncheckAllApi,
-  updateCachedItems,
-} from '../lib/items-api.js';
-import { type ContentVars, noteMutationKeys } from '../lib/note-mutation-defaults.js';
+  type ContentVars,
+  type ConvertVars,
+  convertRefusal,
+  noteMutationKeys,
+  type PatchItemVars,
+} from '../lib/note-mutation-defaults.js';
 import { mergeNote, upsertNote } from '../lib/note-selectors.js';
 import * as apiNotes from '../lib/notes-api.js';
 import { notesQuery } from '../lib/notes-api.js';
@@ -54,9 +55,14 @@ export function useNoteMutations() {
   // persisted and replayed in order with the note's other writes.
   const trash = useMutation<FullNote, Error, string>({ mutationKey: noteMutationKeys.trash });
   const restore = useMutation<FullNote, Error, string>({ mutationKey: noteMutationKeys.restore });
-  const deleteForever = useMutation<void, Error, string>({
+  const deleteForeverMut = useMutation<void, Error, string>({
     mutationKey: noteMutationKeys.deleteForever,
   });
+  /** Keep says it is done for one note, and nothing for several. */
+  const deleteForever = (ids: string[]) => {
+    for (const id of ids) deleteForeverMut.mutate(id);
+    if (ids.length === 1) show({ message: t('noteDeleted') });
+  };
   const emptyTrashMut = useMutation<{ deleted: number }, Error, void>({
     mutationKey: noteMutationKeys.emptyTrash,
   });
@@ -92,47 +98,25 @@ export function useNoteMutations() {
         }
         return next;
       }),
+    onError: (err) => show({ message: convertRefusal(err) ?? t('common:saveFailed') }),
   });
 
-  const convert = useMutation({
-    mutationFn: ({ id, to, keepText }: { id: string; to: 'text' | 'list'; keepText?: boolean }) =>
-      apiNotes.convertNote(id, to, keepText),
-    onSuccess: (note) => setNotes((old) => upsertNote(old, note)),
+  // Shown at once and queued behind what was typed, like any other edit.
+  const convert = useMutation<FullNote, Error, ConvertVars>({
+    mutationKey: noteMutationKeys.convert,
   });
 
-  const uncheckAll = useMutation({
-    mutationFn: (id: string) => uncheckAllApi(id),
-    onSuccess: (res) => setNotes((old) => mergeNote(old, res.noteId, { items: res.items })),
+  // List edits are outbox writes as well; the open editor makes its own with
+  // `writeNote`, these are the ones a card makes.
+  const uncheckAll = useMutation<ItemsReplacedResult, Error, string>({
+    mutationKey: noteMutationKeys.uncheckAll,
   });
-
-  /**
-   * Ticking a box straight from a card (Keep does not make you open the note).
-   * The editor drives its own local rows, so this path only touches the cache.
-   */
-  const toggleItem = useMutation({
-    mutationFn: ({
-      noteId,
-      itemId,
-      checked,
-    }: {
-      noteId: string;
-      itemId: string;
-      checked: boolean;
-    }) => patchItemApi(noteId, itemId, { checked }),
-    onMutate: ({ noteId, itemId, checked }) =>
-      updateCachedItems(queryClient, noteId, (items) =>
-        checkItemWithCascade(items, itemId, checked),
-      ),
-    onSuccess: (result, { noteId }) =>
-      updateCachedItems(queryClient, noteId, (items) => {
-        const acked = new Map([result.item, ...result.cascaded].map((i) => [i.id, i]));
-        return items.map((i) => acked.get(i.id) ?? i);
-      }),
+  const deleteChecked = useMutation<ItemsReplacedResult, Error, string>({
+    mutationKey: noteMutationKeys.deleteChecked,
   });
-
-  const deleteChecked = useMutation({
-    mutationFn: (id: string) => deleteCheckedApi(id),
-    onSuccess: (res) => setNotes((old) => mergeNote(old, res.noteId, { items: res.items })),
+  /** Ticking a box straight from a card (Keep does not make you open the note). */
+  const patchItem = useMutation<ItemPatchResult | null, Error, PatchItemVars>({
+    mutationKey: noteMutationKeys.patchItem,
   });
 
   // ------------------------------------------------------------ with undo
@@ -250,7 +234,7 @@ export function useNoteMutations() {
     merge,
     mergeWithToast,
     uncheckAll,
-    toggleItem,
+    patchItem,
     deleteChecked,
     archiveWithUndo,
     unarchiveWithUndo,

@@ -45,6 +45,8 @@ const note = (id: string, title: string): FullNote => ({
   updatedAt: '2026-12-19T00:00:00.000Z',
 });
 
+const refused = () => Promise.reject(new TypeError('Failed to fetch'));
+
 describe('local account', () => {
   const dbs = new Map<string, AccountDb>();
   let reload: ReturnType<typeof vi.fn>;
@@ -63,6 +65,7 @@ describe('local account', () => {
     resetLocalAccountForTests();
     reload = vi.fn();
     vi.stubGlobal('location', { ...window.location, reload, assign: vi.fn() });
+    vi.stubGlobal('fetch', vi.fn(refused));
   });
   afterEach(() => {
     stopMediaOutbox();
@@ -91,6 +94,51 @@ describe('local account', () => {
     qc.setQueryData(['session'], cached);
     onlineManager.setOnline(false);
     expect(await resolveSession(qc)).toEqual(cached);
+  });
+
+  it('with the server out of reach it stands in too, however long the request hangs', async () => {
+    const cached = { user: { id: 'alice' }, session: { id: 's' } };
+    const boot = () => {
+      const qc = new QueryClient();
+      qc.setQueryData(['session'], cached);
+      return resolveSession(qc);
+    };
+    vi.useFakeTimers();
+    try {
+      expect(await boot()).toEqual(cached);
+      // The page is offline, so what it has queued stays queued.
+      expect(onlineManager.isOnline()).toBe(false);
+
+      onlineManager.setOnline(true);
+      vi.stubGlobal(
+        'fetch',
+        vi.fn((_url: unknown, init?: RequestInit) =>
+          init?.method === 'HEAD' ? refused() : new Promise(() => undefined),
+        ),
+      );
+      const session = boot();
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(await session).toEqual(cached);
+      expect(onlineManager.isOnline()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not doubt a server that has answered', async () => {
+    const answer = { user: { id: 'alice' }, session: { id: 's' } };
+    const fetched = vi.fn(async () => new Response(JSON.stringify(answer)));
+    vi.stubGlobal('fetch', fetched);
+    const qc = new QueryClient();
+    qc.setQueryData(['session'], answer);
+    vi.useFakeTimers();
+    try {
+      expect(await resolveSession(qc)).toEqual(answer);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(fetched).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('restores and resumes the outbox only for the same account', async () => {

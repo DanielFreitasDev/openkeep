@@ -2,33 +2,61 @@ import type {
   ContentBase,
   ContentBaseText,
   ContentField,
+  ConvertNote,
+  ConvertRefusal,
+  CreateItemInput,
   CreateNote,
+  CreateNoteItem,
   FullNote,
+  ItemPatchResult,
+  ItemsReplacedResult,
   NoteContentResult,
+  NoteItem,
+  PatchItemInput,
   PatchNoteContent,
   PatchNoteState,
 } from '@openkeep/shared';
-import { contentHash, positionBefore } from '@openkeep/shared';
+import {
+  comparePositions,
+  contentHash,
+  idsOfLines,
+  itemsToText,
+  newId,
+  positionBefore,
+  positionsBetween,
+  textToItems,
+} from '@openkeep/shared';
 import {
   type Mutation,
   MutationObserver,
   onlineManager,
   type QueryClient,
 } from '@tanstack/react-query';
+import { checkItemWithCascade } from '../components/notes/checklist-logic.js';
 import i18n from '../i18n/index.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
 import { ApiError } from './api.js';
 import {
   clearAckedDraftFields,
   clearComposerDraftIfNote,
+  clearDraftItems,
   dropDraftFields,
   removeNoteDraft,
 } from './drafts.js';
+import {
+  createItemApi,
+  deleteCheckedApi,
+  deleteItemApi,
+  patchItemApi,
+  uncheckAllApi,
+} from './items-api.js';
 import { addLabelToNoteApi, removeLabelFromNoteApi } from './labels-api.js';
+import { inOrder } from './note-queue.js';
 import { mergeNote, removeNote, upsertNote } from './note-selectors.js';
 import * as apiNotes from './notes-api.js';
 import { notesQuery } from './notes-api.js';
 import { registerNotesOverlay } from './notes-overlay.js';
+import { settingsQuery } from './queries.js';
 
 /**
  * The offline outbox. Every write below carries a mutationKey and registers
@@ -45,7 +73,13 @@ export const noteMutationKeys = {
   restore: ['notes', 'restore'] as const,
   deleteForever: ['notes', 'deleteForever'] as const,
   emptyTrash: ['notes', 'emptyTrash'] as const,
+  convert: ['notes', 'convert'] as const,
   setNoteLabel: ['labels', 'setNoteLabel'] as const,
+  createItem: ['items', 'create'] as const,
+  patchItem: ['items', 'patch'] as const,
+  deleteItem: ['items', 'delete'] as const,
+  uncheckAll: ['items', 'uncheckAll'] as const,
+  deleteChecked: ['items', 'deleteChecked'] as const,
 };
 
 export interface ContentVars {
@@ -71,77 +105,78 @@ export interface NoteLabelVars {
   on: boolean;
 }
 
+/** The item is named by the device that makes it, so later writes can name it too. */
+export interface CreateItemVars {
+  noteId: string;
+  item: CreateItemInput & { id: string; position: string };
+}
+
+export interface PatchItemVars {
+  noteId: string;
+  itemId: string;
+  patch: PatchItemInput;
+}
+
+export interface DeleteItemVars {
+  noteId: string;
+  itemId: string;
+}
+
+/**
+ * Showing or hiding the checkboxes. The list is on screen, and typed into,
+ * before the server has made it, so the device names its items (`lines`);
+ * and it notes how this account has its lists written out, for the text it
+ * shows until the server's is in. Both are filled in when the write is made.
+ */
+export interface ConvertVars extends ConvertNote {
+  id: string;
+  how?: { bullets: boolean; checkedLast: boolean };
+}
+
+/** Why the checkboxes could not be shown or hidden, in Keep's words. */
+export const CONVERT_REFUSED: Record<ConvertRefusal, string> = {
+  convert_too_many_lines: 'editor:tooManyLines',
+  convert_line_too_long: 'editor:lineTooLong',
+  convert_list_too_long: 'editor:listTooLong',
+};
+
+/** The note does not fit the other way: nothing changes, and nothing is sent. */
+class ConvertRefused extends Error {
+  constructor(readonly code: ConvertRefusal) {
+    super(code);
+  }
+}
+
+/** The message for a refused conversion; null when it failed for anything else. */
+export function convertRefusal(err: unknown): string | null {
+  const code = err instanceof ConvertRefused || err instanceof ApiError ? err.code : '';
+  return code in CONVERT_REFUSED ? i18n.t(CONVERT_REFUSED[code as ConvertRefusal]) : null;
+}
+
 const CONTENT_FIELDS: readonly ContentField[] = ['title', 'bodyHtml'];
-
-/**
- * One note, one queue: writes to the same note leave in the order they were
- * made.
- *
- * React Query resumes paused mutations concurrently, so an outbox drained on
- * reconnect used to put three PATCHes for one note on the wire at once and let
- * the server apply whichever arrived last — "last writer wins" quietly became
- * "last arriver wins", and the order of arrival is not the order somebody
- * typed. That is how an offline edit could end up overwritten by an earlier
- * value of the same field. Chaining by note id costs nothing at this volume
- * (saves are debounced) and leaves writes to *other* notes untouched, so a
- * slow request never holds up a different card. Queued media uploads ride the
- * same chain, so a picture never reaches a note before the note does.
- *
- * A failed link must not stall the queue behind it, hence `then(run, run)`;
- * the caller still gets the real rejection so `onError` fires as before.
- */
-const noteWriteChain = new Map<string, Promise<unknown>>();
-
-export function inOrder<T>(noteId: string, run: () => Promise<T>): Promise<T> {
-  const previous = noteWriteChain.get(noteId) ?? Promise.resolve();
-  const result = previous.then(run, run);
-  const settled = result.then(
-    () => undefined,
-    () => undefined,
-  );
-  noteWriteChain.set(noteId, settled);
-  void settled.then(() => {
-    // Only the tail clears the entry, or a slower predecessor would drop a
-    // queue that is still being written to.
-    if (noteWriteChain.get(noteId) === settled) noteWriteChain.delete(noteId);
-  });
-  return result;
-}
-
-/**
- * Resolves once the writes already made to this note have reached the server
- * (or failed) — what a server-side read of the note (Copy to Google Docs, an AI
- * summary or title) waits for, so it works on what the person just typed rather
- * than the save before it. A macrotask first: React Query starts a mutation's
- * function a few microtasks after `mutate`, and the chain only knows it from
- * then on.
- */
-export async function noteWritesSettled(noteId: string): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  await (noteWriteChain.get(noteId) ?? Promise.resolve());
-}
 
 const sameKey = (m: Mutation<unknown, Error, unknown, unknown>, key: readonly string[]) =>
   m.options.mutationKey?.join('/') === key.join('/');
 
-/** Content writes to `id` still pending, oldest first. */
-function pendingContent(qc: QueryClient, id: string) {
-  return qc
-    .getMutationCache()
-    .getAll()
-    .filter(
-      (m) =>
-        m.state.status === 'pending' &&
-        sameKey(m, noteMutationKeys.patchContent) &&
-        (m.state.variables as ContentVars | undefined)?.id === id,
-    ) as Mutation<NoteContentResult, Error, ContentVars, unknown>[];
-}
-
-/** The pending content writes made after `vars` (found by identity). */
-function laterContent(qc: QueryClient, vars: ContentVars) {
-  const all = pendingContent(qc, vars.id);
-  const index = all.findIndex((m) => m.state.variables === vars);
-  return index === -1 ? [] : all.slice(index + 1);
+/**
+ * The writes of one kind still queued behind `vars`, up to the next time the
+ * note's checkboxes are shown or hidden: that takes the text, or the items, as
+ * they are by then, so nothing after it stands in for what came before.
+ */
+function laterWrites<V>(
+  qc: QueryClient,
+  key: readonly string[],
+  noteId: string,
+  vars: V,
+  { pastConversions = false } = {},
+): V[] {
+  const later = queuedWrites(qc, noteId, vars);
+  const conversion = pastConversions
+    ? -1
+    : later.findIndex((m) => sameKey(m, noteMutationKeys.convert));
+  return (conversion === -1 ? later : later.slice(0, conversion))
+    .filter((m) => sameKey(m, key))
+    .map((m) => m.state.variables as V);
 }
 
 /**
@@ -167,24 +202,20 @@ export function captureBaseWithText(
   { inheritOnly = false }: { inheritOnly?: boolean } = {},
 ): { base: ContentBase; baseText: ContentBaseText } {
   const note = qc.getQueryData(notesQuery.queryKey)?.find((n) => n.id === vars.id);
-  const createQueued = qc
-    .getMutationCache()
-    .getAll()
-    .some(
-      (m) =>
-        m.state.status === 'pending' &&
-        sameKey(m, noteMutationKeys.create) &&
-        (m.state.variables as { id?: string } | undefined)?.id === vars.id,
-    );
+  const queued = queuedWrites(qc, vars.id);
+  const has = (key: readonly string[]) => queued.some((m) => sameKey(m, key));
   // A note nobody else has seen yet cannot conflict.
-  if (!note || createQueued) return { base: {}, baseText: {} };
-  const earlier = pendingContent(qc, vars.id)
-    .map((m) => m.state.variables)
-    .filter((v): v is ContentVars => v?.base !== undefined);
+  if (!note || has(noteMutationKeys.create)) return { base: {}, baseText: {} };
+  // Nor can the text a list has just been turned into, here.
+  const converted = has(noteMutationKeys.convert);
+  const earlier = queued
+    .filter((m) => sameKey(m, noteMutationKeys.patchContent))
+    .map((m) => m.state.variables as ContentVars)
+    .filter((v) => v.base !== undefined);
   const base: ContentBase = {};
   const baseText: ContentBaseText = {};
   for (const field of CONTENT_FIELDS) {
-    if (vars.patch[field] === undefined) continue;
+    if (vars.patch[field] === undefined || (converted && field === 'bodyHtml')) continue;
     const from = earlier.find((v) => v.base?.[field] !== undefined);
     const inherited = from?.base?.[field];
     if (inherited !== undefined) {
@@ -205,29 +236,51 @@ export function captureBaseWithText(
  * one conflict into one version per autosave. A superseded field is dropped
  * here and its base handed to the write that supersedes it, so the check is
  * made once, on the final text — even when that write was made after the
- * connection came back.
+ * connection came back. An online write goes out as it is.
  */
 function coalesce(qc: QueryClient, vars: ContentVars): PatchNoteContent {
-  if (!vars.base) return vars.patch;
-  const later = laterContent(qc, vars);
+  if (vars.base === undefined) return vars.patch;
+  const key = noteMutationKeys.patchContent;
+  const later = laterWrites(qc, key, vars.id, vars, { pastConversions: true });
+  const beforeConversion = laterWrites(qc, key, vars.id, vars);
   const send: PatchNoteContent = {};
   for (const field of CONTENT_FIELDS) {
     const value = vars.patch[field];
     if (value === undefined) continue;
-    const successor = later.find((m) => m.state.variables?.patch[field] !== undefined);
-    if (!successor) {
+    const next = (field === 'bodyHtml' ? beforeConversion : later).find(
+      (v) => v.patch[field] !== undefined,
+    );
+    if (!next) {
       send[field] = value;
       continue;
     }
-    const next = successor.state.variables;
     const base = vars.base[field];
-    if (next && base !== undefined && next.base?.[field] === undefined) {
+    if (base !== undefined && next.base?.[field] === undefined) {
       next.base = { ...next.base, [field]: base };
       const text = vars.baseText?.[field];
       if (text !== undefined) next.baseText = { ...next.baseText, [field]: text };
     }
   }
+  // The removed previews go as a whole list, so the last one says it all.
+  if (vars.patch.hiddenLinks && !later.some((v) => v.patch.hiddenLinks)) {
+    send.hiddenLinks = vars.patch.hiddenLinks;
+  }
   return send;
+}
+
+/**
+ * The same for an item. Its text goes once, whole, with the last write that
+ * has it: an hour of typing offline is one request per item. Ticks, indents
+ * and moves are all sent, in order: a parent's tick reaches the sub-items it
+ * has at that moment.
+ */
+function coalesceItem(qc: QueryClient, vars: PatchItemVars): PatchItemInput {
+  const retyped = laterWrites(qc, noteMutationKeys.patchItem, vars.noteId, vars).some(
+    (v) => v.itemId === vars.itemId && (v.patch.text !== undefined || v.patch.html !== undefined),
+  );
+  if (!retyped) return vars.patch;
+  const { text: _text, html: _html, ...rest } = vars.patch;
+  return rest;
 }
 
 // ------------------------------------------------- optimistic appliers
@@ -250,7 +303,7 @@ function optimisticNote(list: FullNote[] | undefined, input: CreateNote & { id: 
     title: input.title ?? '',
     bodyHtml: input.bodyHtml ?? '',
     hasLinks: false,
-    items: [],
+    items: firstItems(input.items ?? []),
     labelIds: [],
     attachments: [],
     reminder: null,
@@ -262,6 +315,8 @@ function optimisticNote(list: FullNote[] | undefined, input: CreateNote & { id: 
     locked: false,
     color: input.color ?? 'default',
     background: input.background ?? 'none',
+    hiddenLinks: input.hiddenLinks ?? [],
+    completedCollapsed: input.completedCollapsed ?? false,
     position: positionBefore(minPos ?? null),
     trashedAt: null,
     createdAt: now,
@@ -270,10 +325,72 @@ function optimisticNote(list: FullNote[] | undefined, input: CreateNote & { id: 
   return note;
 }
 
+/** A list's first items, where the server will put them. */
+function firstItems(items: readonly CreateNoteItem[]): NoteItem[] {
+  const positions = positionsBetween(null, null, items.length);
+  return items.map((item, i) => ({
+    id: item.id ?? newId(),
+    text: item.text,
+    html: item.html ?? '',
+    checked: item.checked,
+    indent: item.indent,
+    position: positions[i]!,
+  }));
+}
+
+/** What a note holds once its checkboxes are shown or hidden. */
+function converted(
+  note: FullNote,
+  vars: ConvertVars,
+): { note: Partial<FullNote>; refused?: undefined } | { refused: ConvertRefusal } {
+  const { to, back, keepText, how } = vars;
+  if (back) {
+    return {
+      note: { bodyHtml: back.bodyHtml, items: to === 'list' ? firstItems(back.items) : [] },
+    };
+  }
+  if (to === 'list') {
+    if (keepText) return { note: {} };
+    const { items, refused } = textToItems(note.bodyHtml);
+    if (refused) return { refused };
+    // On the write itself, which is what the outbox keeps: the same line has
+    // the same name every time this runs, and on the server too.
+    const texts = items.map((item) => item.text);
+    const ids = idsOfLines(texts, vars.lines ?? []);
+    const lines = texts.map((text, i) => ({ id: ids[i] ?? newId(), text }));
+    vars.lines = lines;
+    return {
+      note: {
+        bodyHtml: '',
+        items: firstItems(items.map((item, i) => ({ ...item, id: lines[i]!.id }))),
+      },
+    };
+  }
+  const text = itemsToText(
+    {
+      bodyHtml: note.bodyHtml,
+      items: [...note.items].sort(comparePositions),
+    },
+    how ?? { bullets: false, checkedLast: true },
+  );
+  return text.refused ? text : { note: { bodyHtml: text.bodyHtml, items: [] } };
+}
+
+/** `update` on the items of one note; a list the device does not hold is left alone. */
+function withItems(
+  list: FullNote[],
+  noteId: string,
+  update: (items: NoteItem[]) => NoteItem[],
+): FullNote[] {
+  const note = list.find((n) => n.id === noteId);
+  return note ? mergeNote(list, noteId, { items: update(note.items) }) : list;
+}
+
 const contentOf = (patch: PatchNoteContent): Partial<FullNote> => {
   const out: Partial<FullNote> = {};
   if (patch.title !== undefined) out.title = patch.title;
   if (patch.bodyHtml !== undefined) out.bodyHtml = patch.bodyHtml;
+  if (patch.hiddenLinks !== undefined) out.hiddenLinks = patch.hiddenLinks;
   return out;
 };
 
@@ -304,6 +421,14 @@ const appliers: Record<string, (list: FullNote[], vars: unknown) => FullNote[]> 
   },
   'notes/deleteForever': (list, vars) => removeNote(list, vars as string),
   'notes/emptyTrash': (list) => list.filter((n) => n.trashedAt === null),
+  'notes/convert': (list, vars) => {
+    const change = vars as ConvertVars;
+    const note = list.find((n) => n.id === change.id);
+    if (!note || note.type === change.to) return list;
+    const next = converted(note, change);
+    // Another device's words may no longer fit: the server says so in its turn.
+    return next.refused ? list : mergeNote(list, change.id, { type: change.to, ...next.note });
+  },
   'labels/setNoteLabel': (list, vars) => {
     const { noteId, labelId, on } = vars as NoteLabelVars;
     const note = list.find((n) => n.id === noteId);
@@ -311,7 +436,74 @@ const appliers: Record<string, (list: FullNote[], vars: unknown) => FullNote[]> 
     const labelIds = on ? [...note.labelIds, labelId] : note.labelIds.filter((x) => x !== labelId);
     return mergeNote(list, noteId, { labelIds });
   },
+  'items/create': (list, vars) => {
+    const { noteId, item } = vars as CreateItemVars;
+    return withItems(list, noteId, (items) =>
+      items.some((i) => i.id === item.id) ? items : [...items, { ...item, html: item.html ?? '' }],
+    );
+  },
+  'items/patch': (list, vars) => {
+    const { noteId, itemId, patch } = vars as PatchItemVars;
+    const { checked, ...fields } = patch;
+    return withItems(list, noteId, (items) => {
+      const next = items.map((i) => (i.id === itemId ? { ...i, ...fields } : i));
+      return checked === undefined ? next : checkItemWithCascade(next, itemId, checked);
+    });
+  },
+  'items/delete': (list, vars) => {
+    const { noteId, itemId } = vars as DeleteItemVars;
+    return withItems(list, noteId, (items) => items.filter((i) => i.id !== itemId));
+  },
+  'items/uncheckAll': (list, vars) =>
+    withItems(list, vars as string, (items) =>
+      items.map((i) => (i.checked ? { ...i, checked: false } : i)),
+    ),
+  'items/deleteChecked': (list, vars) =>
+    withItems(list, vars as string, (items) => items.filter((i) => !i.checked)),
 };
+
+type PendingWrite = Mutation<unknown, Error, unknown, unknown>;
+
+/** The note a queued write is about (`emptyTrash` is about none in particular). */
+function noteIdOf(m: PendingWrite): string | undefined {
+  const vars = m.state.variables as string | { id?: string; noteId?: string } | undefined;
+  return typeof vars === 'string' ? vars : (vars?.noteId ?? vars?.id);
+}
+
+/** The writes to a note still queued, oldest first; with `after`, those made after that one. */
+function queuedWrites(qc: QueryClient, noteId: string, after?: unknown): PendingWrite[] {
+  const all = qc
+    .getMutationCache()
+    .getAll()
+    .filter(
+      (m) =>
+        m.state.status === 'pending' &&
+        (m.options.mutationKey?.join('/') ?? '') in appliers &&
+        noteIdOf(m) === noteId,
+    );
+  if (after === undefined) return all;
+  const index = all.findIndex((m) => m.state.variables === after);
+  return index === -1 ? [] : all.slice(index + 1);
+}
+
+/**
+ * Whether something typed in a note's title or text has yet to reach the
+ * server. True from the very call that saves it: `isPending` of a `useMutation`
+ * is only as new as the last render.
+ */
+export function contentUnderWay(qc: QueryClient, noteId: string): boolean {
+  return queuedWrites(qc, noteId).some((m) => sameKey(m, noteMutationKeys.patchContent));
+}
+
+/** The lists with edits still in the outbox (the draft mirror leaves those to it). */
+export function notesWithQueuedItems(qc: QueryClient): Set<string> {
+  const ids = qc
+    .getMutationCache()
+    .getAll()
+    .filter((m) => m.state.status === 'pending' && m.options.mutationKey?.[0] === 'items')
+    .map(noteIdOf);
+  return new Set(ids.filter((id) => id !== undefined));
+}
 
 /** Replay every queued write over a corpus fresh from the server. */
 export function overlayPendingWrites(list: FullNote[], qc: QueryClient): FullNote[] {
@@ -324,12 +516,23 @@ export function overlayPendingWrites(list: FullNote[], qc: QueryClient): FullNot
   return next;
 }
 
+/**
+ * Makes one of the writes above from outside `useMutation`: same lifecycle,
+ * same outbox, and nothing re-renders the caller as it goes.
+ */
+export function writeNote<T>(
+  queryClient: QueryClient,
+  mutationKey: readonly string[],
+  variables: unknown,
+): Promise<T> {
+  return new MutationObserver<T, Error, unknown>(queryClient, {
+    mutationKey: [...mutationKey],
+  }).mutate(variables);
+}
+
 /** Re-fires a keyed mutation (defaults supply the lifecycle); errors re-toast. */
 function refire(queryClient: QueryClient, mutationKey: readonly string[], variables: unknown) {
-  const observer = new MutationObserver<unknown, Error, unknown>(queryClient, {
-    mutationKey: [...mutationKey],
-  });
-  void observer.mutate(variables).catch(() => undefined);
+  void writeNote(queryClient, mutationKey, variables).catch(() => undefined);
 }
 
 export function registerNoteMutationDefaults(queryClient: QueryClient) {
@@ -340,6 +543,13 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
   const apply = (key: readonly string[], vars: unknown) =>
     setNotes((old) => appliers[key.join('/')]!(old ?? [], vars));
 
+  /**
+   * A write of a note's queue, which sends a lost request again in its place;
+   * a retry of React Query's would go to the end of it.
+   */
+  const queued: typeof queryClient.setMutationDefaults = (key, options) =>
+    queryClient.setMutationDefaults(key, { ...options, retry: false });
+
   const saveFailedToast = (retry: () => void) =>
     useSnackbarStore.getState().show({
       message: i18n.t('common:saveFailed'),
@@ -348,13 +558,77 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
     });
 
   /**
+   * "Retry" on a patch: what was written since to the same fields stands, and
+   * only the rest goes again.
+   */
+  const refirePatch = <V extends { patch: object }>(
+    key: readonly string[],
+    vars: V,
+    sameTarget: (other: V) => boolean,
+  ) => {
+    const all = queryClient
+      .getMutationCache()
+      .getAll()
+      .filter((m) => sameKey(m, key));
+    const since = all
+      .slice(all.findIndex((m) => m.state.variables === vars) + 1)
+      .filter((m) => m.state.status !== 'error')
+      .map((m) => m.state.variables as V)
+      .filter(sameTarget);
+    const rewritten = new Set(since.flatMap((v) => Object.keys(v.patch)));
+    const patch = Object.fromEntries(
+      Object.entries(vars.patch).filter(([field]) => !rewritten.has(field)),
+    );
+    if (Object.keys(patch).length > 0) refire(queryClient, key, { ...vars, patch });
+  };
+
+  /**
    * A server reply that says the write is already done — a replay of a delete
    * that landed before the tab closed — is not a failure.
    */
   const alreadyDone = (err: unknown, statuses: number[]) =>
     err instanceof ApiError && statuses.includes(err.status);
 
-  queryClient.setMutationDefaults(noteMutationKeys.create, {
+  /**
+   * An answer that brings a note, or its items, as the server had them when it
+   * was sent: what this device did to the note since goes back on top.
+   */
+  const underQueue = (list: FullNote[], noteId: string, answered: unknown) =>
+    queuedWrites(queryClient, noteId, answered).reduce(
+      (acc, m) => appliers[m.options.mutationKey!.join('/')]!(acc, m.state.variables),
+      list,
+    );
+  /** Whether the checkboxes are to be shown or hidden after a write now answered. */
+  const convertedSince = (noteId: string, answered: unknown) =>
+    queuedWrites(queryClient, noteId, answered).some((m) => sameKey(m, noteMutationKeys.convert));
+  /** Lists with a write the server refused on this page: their local mirror stays. */
+  const refusedLists = new Set<string>();
+  const ackItems = (
+    noteId: string,
+    answered: unknown,
+    update: (items: NoteItem[]) => NoteItem[],
+  ) => {
+    // These items are gone, or are others, if the note was converted since.
+    if (!convertedSince(noteId, answered)) {
+      setNotes((old) => underQueue(withItems(old ?? [], noteId, update), noteId, answered));
+    }
+    // The last of the list's writes has landed (this one still counts as
+    // queued): its local mirror has nothing left to give back, unless one was
+    // refused, which the next boot tries again.
+    const queued = queuedWrites(queryClient, noteId).filter(
+      (m) => m.options.mutationKey?.[0] === 'items',
+    );
+    if (queued.length <= 1 && !refusedLists.has(noteId)) clearDraftItems(noteId);
+  };
+  const itemRefused = (noteId: string, again: () => void) => {
+    refusedLists.add(noteId);
+    saveFailedToast(() => {
+      refusedLists.delete(noteId);
+      again();
+    });
+  };
+
+  queued(noteMutationKeys.create, {
     mutationFn: async (input: CreateNote & { id: string }): Promise<FullNote> => {
       try {
         return await inOrder(input.id, () => apiNotes.createNote(input));
@@ -371,18 +645,24 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
         throw err;
       }
     },
-    onMutate: (input: CreateNote & { id: string }) => apply(noteMutationKeys.create, input),
-    onSuccess: (note) => {
+    onMutate: (input: CreateNote & { id: string }) => {
+      // A list's items are named here, on the variables the outbox keeps, so
+      // what is done to them before the server answers names the same ones.
+      if (input.items) input.items = input.items.map((item) => ({ id: newId(), ...item }));
+      apply(noteMutationKeys.create, input);
+    },
+    onSuccess: (note, input) => {
       // Media added while the create was queued is already on the cached note.
       setNotes((old) => {
         const cached = old?.find((n) => n.id === note.id);
         const local = cached?.attachments.filter(
           (a) => !note.attachments.some((b) => b.id === a.id),
         );
-        return upsertNote(
+        const list = upsertNote(
           old,
           local?.length ? { ...note, attachments: [...note.attachments, ...local] } : note,
         );
+        return underQueue(list, note.id, input);
       });
       clearComposerDraftIfNote(note.id);
     },
@@ -392,13 +672,13 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
     },
   });
 
-  queryClient.setMutationDefaults(noteMutationKeys.patchContent, {
+  queued(noteMutationKeys.patchContent, {
     mutationFn: (vars: ContentVars) =>
-      inOrder(vars.id, async (): Promise<NoteContentResult> => {
+      inOrder(vars.id, async (): Promise<NoteContentResult & { superseded?: true }> => {
         const send = coalesce(queryClient, vars);
         if (Object.keys(send).length === 0) {
-          // Everything here is superseded by a later queued write: nothing to
-          // send, and the cache already shows the newer text.
+          // Everything here is superseded by a later write: nothing to send,
+          // and the cache already shows the newer text.
           const n = queryClient.getQueryData(notesQuery.queryKey)?.find((x) => x.id === vars.id);
           return {
             id: vars.id,
@@ -407,6 +687,7 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
             hasLinks: n?.hasLinks ?? false,
             hiddenLinks: n?.hiddenLinks ?? [],
             updatedAt: n?.updatedAt ?? new Date().toISOString(),
+            superseded: true,
           };
         }
         const fields = CONTENT_FIELDS.filter(
@@ -442,20 +723,25 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
       apply(noteMutationKeys.patchContent, vars);
       return { sentAt: Date.now() };
     },
-    onSuccess: (result: NoteContentResult, vars: ContentVars, ctx) => {
+    onSuccess: (result: NoteContentResult & { superseded?: true }, vars: ContentVars, ctx) => {
+      // Nothing was sent: the cache and the draft belong to the later write.
+      if (result.superseded) return;
       // A field a later queued write sets again stays as the user left it;
       // merging this ack would flash the older text in between.
       const later = new Set(
-        laterContent(queryClient, vars).flatMap((m) =>
-          CONTENT_FIELDS.filter((f) => m.state.variables?.patch[f] !== undefined),
-        ),
+        laterWrites(queryClient, noteMutationKeys.patchContent, vars.id, vars, {
+          pastConversions: true,
+        }).flatMap((v) => Object.keys(v.patch)),
       );
+      // The text is in the list's items by now.
+      if (convertedSince(vars.id, vars)) later.add('bodyHtml');
       const merge: Partial<FullNote> = { updatedAt: result.updatedAt };
       if (!later.has('title')) merge.title = result.title;
       if (!later.has('bodyHtml')) {
         merge.bodyHtml = result.bodyHtml;
         merge.hasLinks = result.hasLinks;
       }
+      if (!later.has('hiddenLinks')) merge.hiddenLinks = result.hiddenLinks;
       setNotes((old) => mergeNote(old, result.id, merge));
       // Resumed-after-reload mutations may lose their context; sentAt 0 keeps
       // the clear equality-only, which never over-clears.
@@ -472,11 +758,13 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
       if (merged.length > 0) dropDraftFields(result.id, merged);
     },
     onError: (_e, vars: ContentVars) => {
-      saveFailedToast(() => refire(queryClient, noteMutationKeys.patchContent, vars));
+      saveFailedToast(() =>
+        refirePatch(noteMutationKeys.patchContent, vars, (other) => other.id === vars.id),
+      );
     },
   });
 
-  queryClient.setMutationDefaults(noteMutationKeys.patchState, {
+  queued(noteMutationKeys.patchState, {
     mutationFn: ({ id, patch }: { id: string; patch: PatchNoteState }) =>
       inOrder(id, () => apiNotes.patchNoteState(id, patch)),
     onMutate: (vars: { id: string; patch: PatchNoteState }) =>
@@ -490,28 +778,29 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
     },
   });
 
-  queryClient.setMutationDefaults(noteMutationKeys.trash, {
+  queued(noteMutationKeys.trash, {
     mutationFn: (id: string) => inOrder(id, () => apiNotes.trashNote(id)),
     onMutate: (id: string) => apply(noteMutationKeys.trash, id),
-    onSuccess: (note: FullNote) => {
-      setNotes((old) => upsertNote(old, note));
-      removeNoteDraft(note.id);
+    onSuccess: (note: FullNote, id: string) => {
+      setNotes((old) => underQueue(upsertNote(old, note), id, id));
+      removeNoteDraft(id);
     },
     onError: (_e, id: string) => {
       saveFailedToast(() => refire(queryClient, noteMutationKeys.trash, id));
     },
   });
 
-  queryClient.setMutationDefaults(noteMutationKeys.restore, {
+  queued(noteMutationKeys.restore, {
     mutationFn: (id: string) => inOrder(id, () => apiNotes.restoreNote(id)),
     onMutate: (id: string) => apply(noteMutationKeys.restore, id),
-    onSuccess: (note: FullNote) => setNotes((old) => upsertNote(old, note)),
+    onSuccess: (note: FullNote, id: string) =>
+      setNotes((old) => underQueue(upsertNote(old, note), id, id)),
     onError: (_e, id: string) => {
       saveFailedToast(() => refire(queryClient, noteMutationKeys.restore, id));
     },
   });
 
-  queryClient.setMutationDefaults(noteMutationKeys.deleteForever, {
+  queued(noteMutationKeys.deleteForever, {
     mutationFn: (id: string) =>
       inOrder(id, async () => {
         try {
@@ -538,7 +827,45 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
     },
   });
 
-  queryClient.setMutationDefaults(noteMutationKeys.setNoteLabel, {
+  queued(noteMutationKeys.convert, {
+    mutationFn: ({ id, how: _how, ...change }: ConvertVars) =>
+      inOrder(id, () => apiNotes.convertNote(id, change)),
+    onMutate: (vars: ConvertVars) => {
+      const note = queryClient.getQueryData(notesQuery.queryKey)?.find((n) => n.id === vars.id);
+      if (!note || note.type === vars.to) return undefined;
+      const settings = queryClient.getQueryData(settingsQuery.queryKey);
+      vars.how = {
+        bullets: settings?.openkeepExtras ?? false,
+        checkedLast: settings?.moveCheckedToBottom ?? true,
+      };
+      const { refused } = converted(note, vars);
+      if (refused) throw new ConvertRefused(refused);
+      apply(noteMutationKeys.convert, vars);
+      // What was typed is in the writes before this one, and has moved.
+      if (vars.to === 'text') clearDraftItems(vars.id);
+      else if (!vars.keepText) dropDraftFields(vars.id, ['bodyHtml']);
+      return { before: { type: note.type, bodyHtml: note.bodyHtml, items: note.items } };
+    },
+    onSuccess: (note: FullNote, vars: ConvertVars) => {
+      const { type, bodyHtml, hasLinks, items, updatedAt } = note;
+      setNotes((old) =>
+        underQueue(
+          mergeNote(old, vars.id, { type, bodyHtml, hasLinks, items, updatedAt }),
+          vars.id,
+          vars,
+        ),
+      );
+    },
+    onError: (err, vars: ConvertVars, ctx) => {
+      const before = (ctx as { before?: Partial<FullNote> } | undefined)?.before;
+      if (before) setNotes((old) => underQueue(mergeNote(old, vars.id, before), vars.id, vars));
+      const refused = convertRefusal(err);
+      if (refused) useSnackbarStore.getState().show({ message: refused });
+      else saveFailedToast(() => refire(queryClient, noteMutationKeys.convert, vars));
+    },
+  });
+
+  queued(noteMutationKeys.setNoteLabel, {
     mutationFn: ({ noteId, labelId, on }: NoteLabelVars) =>
       inOrder(noteId, async () => {
         try {
@@ -551,7 +878,87 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
       }),
     onMutate: (vars: NoteLabelVars) => apply(noteMutationKeys.setNoteLabel, vars),
     onError: (_e, vars: NoteLabelVars) => {
+      // Queued behind the making of a note that was refused, which has said so.
+      const notes = queryClient.getQueryData(notesQuery.queryKey);
+      if (notes && !notes.some((n) => n.id === vars.noteId)) return;
       saveFailedToast(() => refire(queryClient, noteMutationKeys.setNoteLabel, vars));
     },
   });
+
+  // ------------------------------------------------------------ list items
+
+  queued(noteMutationKeys.createItem, {
+    mutationFn: ({ noteId, item }: CreateItemVars) =>
+      inOrder(noteId, () => createItemApi(noteId, item), { item: item.id }),
+    onMutate: (vars: CreateItemVars) => apply(noteMutationKeys.createItem, vars),
+    onSuccess: (item: NoteItem, vars: CreateItemVars) =>
+      ackItems(vars.noteId, vars, (items) => [...items.filter((i) => i.id !== item.id), item]),
+    onError: (_e, vars: CreateItemVars) =>
+      itemRefused(vars.noteId, () => refire(queryClient, noteMutationKeys.createItem, vars)),
+  });
+
+  queued(noteMutationKeys.patchItem, {
+    mutationFn: (vars: PatchItemVars) => {
+      const { noteId, itemId, patch } = vars;
+      const own = Object.keys(patch).every((field) => field === 'text' || field === 'html');
+      return inOrder(
+        noteId,
+        async (): Promise<ItemPatchResult | null> => {
+          const send = coalesceItem(queryClient, vars);
+          if (Object.keys(send).length === 0) return null;
+          try {
+            return await patchItemApi(noteId, itemId, send);
+          } catch (err) {
+            // Deleted meanwhile on another device: nothing is left to change.
+            if (alreadyDone(err, [404])) return null;
+            throw err;
+          }
+        },
+        own ? { item: itemId } : 'items',
+      );
+    },
+    onMutate: (vars: PatchItemVars) => apply(noteMutationKeys.patchItem, vars),
+    onSuccess: (result: ItemPatchResult | null, vars: PatchItemVars) => {
+      const answered = result ? [result.item, ...result.cascaded] : [];
+      const acked = new Map(answered.map((i) => [i.id, i]));
+      ackItems(vars.noteId, vars, (items) => items.map((i) => acked.get(i.id) ?? i));
+    },
+    onError: (_e, vars: PatchItemVars) =>
+      itemRefused(vars.noteId, () =>
+        refirePatch(noteMutationKeys.patchItem, vars, (other) => other.itemId === vars.itemId),
+      ),
+  });
+
+  queued(noteMutationKeys.deleteItem, {
+    mutationFn: ({ noteId, itemId }: DeleteItemVars) =>
+      inOrder(
+        noteId,
+        async () => {
+          try {
+            await deleteItemApi(noteId, itemId);
+          } catch (err) {
+            if (!alreadyDone(err, [404])) throw err;
+          }
+        },
+        { item: itemId },
+      ),
+    onMutate: (vars: DeleteItemVars) => apply(noteMutationKeys.deleteItem, vars),
+    onSuccess: (_result, vars: DeleteItemVars) =>
+      ackItems(vars.noteId, vars, (items) => items.filter((i) => i.id !== vars.itemId)),
+    onError: (_e, vars: DeleteItemVars) =>
+      itemRefused(vars.noteId, () => refire(queryClient, noteMutationKeys.deleteItem, vars)),
+  });
+
+  for (const [key, send] of [
+    [noteMutationKeys.uncheckAll, uncheckAllApi],
+    [noteMutationKeys.deleteChecked, deleteCheckedApi],
+  ] as const) {
+    queued(key, {
+      mutationFn: (noteId: string) => inOrder(noteId, () => send(noteId), 'items'),
+      onMutate: (noteId: string) => apply(key, noteId),
+      onSuccess: (result: ItemsReplacedResult, noteId: string) =>
+        ackItems(noteId, noteId, () => result.items),
+      onError: (_e, noteId: string) => itemRefused(noteId, () => refire(queryClient, key, noteId)),
+    });
+  }
 }

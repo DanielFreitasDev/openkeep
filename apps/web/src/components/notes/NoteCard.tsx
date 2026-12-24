@@ -429,7 +429,7 @@ export const NoteCard = memo(function NoteCard({
                   <NoteBody
                     note={note}
                     onToggleItem={(itemId, checked) =>
-                      m.toggleItem.mutate({ noteId: note.id, itemId, checked })
+                      m.patchItem.mutate({ noteId: note.id, itemId, patch: { checked } })
                     }
                   />
                 )}
@@ -741,7 +741,7 @@ export const NoteCard = memo(function NoteCard({
         onOpenChange={setConfirmDelete}
         text={t('trash:confirmDeleteForever', { count: 1 })}
         confirmLabel={t('common:delete')}
-        onConfirm={() => m.deleteForever.mutate(note.id)}
+        onConfirm={() => m.deleteForever([note.id])}
       />
 
       {showShare && <NoteShareDialog note={note} open={showShare} onOpenChange={setShowShare} />}

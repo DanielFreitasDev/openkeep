@@ -13,7 +13,8 @@ import {
   registerLocalMedia,
   unregisterLocalMedia,
 } from './media-registry.js';
-import { inOrder, noteMutationKeys } from './note-mutation-defaults.js';
+import { noteMutationKeys } from './note-mutation-defaults.js';
+import { inOrder } from './note-queue.js';
 import { mergeNote } from './note-selectors.js';
 import { notesQuery } from './notes-api.js';
 import { registerNotesOverlay } from './notes-overlay.js';
@@ -273,7 +274,7 @@ export async function drain(): Promise<void> {
         if (state !== current || !onlineManager.isOnline()) return;
         if (!records.has(r.id) || createPending(current.qc, r.noteId)) continue;
         try {
-          const attachment = await inOrder(r.noteId, () => upload(r));
+          const attachment = await inOrder(r.noteId, () => upload(r), 'media');
           backoffMs = 1000;
           records.delete(r.id);
           memoryOnly.delete(r.id);

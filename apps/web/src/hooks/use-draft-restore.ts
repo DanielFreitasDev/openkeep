@@ -1,6 +1,12 @@
-import type { ContentBase, ContentBaseText, FullNote, PatchNoteContent } from '@openkeep/shared';
+import type {
+  ContentBase,
+  ContentBaseText,
+  FullNote,
+  NoteItem,
+  PatchNoteContent,
+} from '@openkeep/shared';
 import { contentHash } from '@openkeep/shared';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError, api } from '../lib/api.js';
@@ -8,12 +14,19 @@ import {
   clearAckedDraftFields,
   clearComposerDraft,
   clearDraftItems,
+  type DraftItemRow,
   listNoteDraftIds,
   readComposerDraft,
   readNoteDraft,
   removeNoteDraft,
 } from '../lib/drafts.js';
-import { createItemApi, patchItemApi } from '../lib/items-api.js';
+import {
+  type CreateItemVars,
+  noteMutationKeys,
+  notesWithQueuedItems,
+  type PatchItemVars,
+  writeNote,
+} from '../lib/note-mutation-defaults.js';
 import { mergeNote } from '../lib/note-selectors.js';
 import { notesQuery } from '../lib/notes-api.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
@@ -57,6 +70,7 @@ export function useDraftRestore() {
     painted = true;
     const list = queryClient.getQueryData(notesQuery.queryKey);
     if (!list) return;
+    const queuedItems = notesWithQueuedItems(queryClient);
     for (const id of listNoteDraftIds()) {
       const draft = readNoteDraft(id);
       const note = list.find((n) => n.id === id);
@@ -71,7 +85,13 @@ export function useDraftRestore() {
         const current = entry.base ? contentHash(note[field]) === entry.base : entry.at > serverAt;
         if (current) patch[field] = entry.value;
       }
-      if (draft.items && draft.items.at > serverAt && note.type === 'list') {
+      // A list the outbox still has edits of is on the board as they left it.
+      if (
+        draft.items &&
+        !queuedItems.has(id) &&
+        draft.items.at > serverAt &&
+        note.type === 'list'
+      ) {
         // Uncreated rows borrow their client key as a provisional item id.
         patch.items = draft.items.rows.map((r) => ({
           id: r.id ?? r.key,
@@ -90,7 +110,7 @@ export function useDraftRestore() {
     }
   }, [isSuccess, queryClient]);
 
-  const resubmit = (list: FullNote[]) => {
+  const resubmit = (list: FullNote[], queuedItems: Set<string>) => {
     let restoring = false;
 
     // Fields already inside a queued (outbox) content patch need no resend.
@@ -152,39 +172,9 @@ export function useDraftRestore() {
       if (draft.items) {
         if (draft.items.at <= serverAt || note.type !== 'list') {
           clearDraftItems(id);
-        } else {
-          restoring = true;
-          const ops = draft.items.rows.map((row) =>
-            row.id
-              ? patchItemApi(id, row.id, {
-                  text: row.text,
-                  // Drafts from before rich items carry no html: their text
-                  // alone keeps whatever block the item has.
-                  ...(row.html !== undefined ? { html: row.html } : {}),
-                  checked: row.checked,
-                  indent: row.indent,
-                  position: row.position,
-                }).catch((err: unknown) => {
-                  // A remotely deleted row is gone for good — not a failure.
-                  if (err instanceof ApiError && err.status === 404) return null;
-                  throw err;
-                })
-              : row.text.trim() === ''
-                ? Promise.resolve(null)
-                : createItemApi(id, {
-                    text: row.text,
-                    ...(row.html !== undefined ? { html: row.html } : {}),
-                    checked: row.checked,
-                    indent: row.indent,
-                    position: row.position,
-                  }),
-          );
-          void Promise.allSettled(ops).then((results) => {
-            if (results.every((r) => r.status === 'fulfilled')) {
-              clearDraftItems(id);
-              void queryClient.invalidateQueries({ queryKey: notesQuery.queryKey });
-            }
-          });
+        } else if (!queuedItems.has(id)) {
+          if (resendRows(queryClient, note, draft.items.rows)) restoring = true;
+          else clearDraftItems(id);
         }
       }
     }
@@ -230,16 +220,53 @@ export function useDraftRestore() {
     if (!isSuccess || !online || resubmitted) return;
     if (listNoteDraftIds().length === 0 && !readComposerDraft()) return;
     resubmitted = true;
+    // Asked before the server is: by the time it answers they may be delivered.
+    const queuedItems = notesWithQueuedItems(queryClient);
     // Compared against the server itself, not the cache: the cache now boots
     // from the local copy (DECISIONS #63), which already shows these edits and
     // would make every draft look delivered.
     void fetchServerNotes()
-      .then((list) => resubmitRef.current(list))
+      .then((list) => resubmitRef.current(list, queuedItems))
       .catch(() => {
         // Unreachable after all: try again on the next boot.
         resubmitted = false;
       });
-  }, [isSuccess, online]);
+  }, [isSuccess, online, queryClient]);
+}
+
+/**
+ * What a list's mirror holds that the server does not, as writes of the outbox,
+ * which drops the mirror once they have landed. False when there is nothing.
+ */
+function resendRows(
+  queryClient: QueryClient,
+  note: FullNote,
+  rows: readonly DraftItemRow[],
+): boolean {
+  let sent = false;
+  const send = (key: readonly string[], vars: CreateItemVars | PatchItemVars) => {
+    sent = true;
+    // A refusal says so itself, and keeps the mirror for the next boot.
+    writeNote(queryClient, key, vars).catch(() => undefined);
+  };
+  for (const { id, key, ...row } of rows) {
+    const itemId = id ?? key;
+    const item = note.items.find((i) => i.id === itemId);
+    if (item) {
+      const patch = Object.fromEntries(
+        Object.entries(row).filter(
+          ([field, value]) => value !== undefined && value !== item[field as keyof NoteItem],
+        ),
+      );
+      if (Object.keys(patch).length > 0) {
+        send(noteMutationKeys.patchItem, { noteId: note.id, itemId, patch });
+      }
+    } else if (id === null && row.text.trim() !== '') {
+      send(noteMutationKeys.createItem, { noteId: note.id, item: { id: itemId, ...row } });
+    }
+    // With an id and no item: deleted on another device, and gone for good.
+  }
+  return sent;
 }
 
 /** The corpus as the server has it, with nothing local laid over it. */

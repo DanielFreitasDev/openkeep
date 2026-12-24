@@ -9,7 +9,7 @@ import {
   setGoogleTasksSyncApi,
   takeGoogleReturn,
 } from '../lib/google-api.js';
-import { noteWritesSettled } from '../lib/note-mutation-defaults.js';
+import { noteWritesSettled } from '../lib/note-queue.js';
 import { metaQuery, sessionQuery } from '../lib/queries.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
 import { useUiStore } from '../stores/ui.js';

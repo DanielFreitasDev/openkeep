@@ -1,4 +1,5 @@
 import type {
+  ConvertNote,
   CreateNote,
   FullNote,
   NoteContentResult,
@@ -54,12 +55,8 @@ export const emptyTrash = () =>
 
 export const copyNote = (id: string) => api<FullNote>(`/api/notes/${id}/copy`, { method: 'POST' });
 
-/** `keepText`: add a checklist under the text instead of converting it (DECISIONS #72). */
-export const convertNote = (id: string, to: 'text' | 'list', keepText?: boolean) =>
-  api<FullNote>(`/api/notes/${id}/convert`, {
-    method: 'POST',
-    body: keepText ? { to, keepText } : { to },
-  });
+export const convertNote = (id: string, change: ConvertNote) =>
+  api<FullNote>(`/api/notes/${id}/convert`, { method: 'POST', body: change });
 
 /** First id survives (keeps its id and state); the rest are folded in + trashed. */
 export const mergeNotes = (noteIds: string[]) =>
