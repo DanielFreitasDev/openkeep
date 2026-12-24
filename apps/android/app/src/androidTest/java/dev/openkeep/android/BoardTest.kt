@@ -13,6 +13,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
 import com.google.android.material.chip.Chip
 import java.time.Instant
+import java.util.regex.Pattern
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
@@ -204,6 +205,17 @@ class BoardTest {
         assertEquals(255, soon("a chip") { ink() })
         soon("it has paled") { ink().takeIf { it < 255 } }
         assertTrue(Instant.now() >= due)
+    }
+
+    @Test
+    fun aCardShowsTheBlankLinesAroundItsText() {
+        fun write(body: String) {
+            notes = notes.map { it.cloneNote().put("bodyHtml", body) }
+        }
+        write("<p></p><p>tea</p><p></p>")
+        see(By.text("\ntea\n"))
+        write("<p></p><p> </p>")
+        miss(By.text(Pattern.compile("\\s+")))
     }
 
     private fun chip(): Chip {

@@ -425,7 +425,8 @@ private fun Context.cardText(html: String): CharSequence {
                 else -> null
             }
         }
-    return bodySized(text.trim()).also { decoded.put(html, it) }
+    // Blank lines count as text only around some.
+    return (if (text.isBlank()) "" else bodySized(text)).also { decoded.put(html, it) }
 }
 
 /**
