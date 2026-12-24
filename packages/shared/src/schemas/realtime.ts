@@ -26,7 +26,8 @@ export type WsEvent =
   | { type: 'note.added'; payload: { note: FullNote } }
   | { type: 'note.updated'; payload: NoteContentResult }
   | { type: 'note.trashed'; payload: { id: string; trashedAt: string } }
-  | { type: 'note.restored'; payload: { id: string } }
+  /** `position` tells its owner where it is on their board now. */
+  | { type: 'note.restored'; payload: { id: string; position?: string } }
   | { type: 'note.removed'; payload: { id: string; reason: 'deleted' | 'unshared' | 'left' } }
   | { type: 'note.state_changed'; payload: NoteStateResult }
   | { type: 'note.labels_changed'; payload: { id: string; labelIds: string[] } }

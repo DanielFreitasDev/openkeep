@@ -193,6 +193,10 @@ export const zPatchNoteState = z
     color: zNoteColor,
     background: zNoteBackground,
     completedCollapsed: z.boolean(),
+    /**
+     * Where the note goes. Without it, one that is pinned, unpinned, archived
+     * or unarchived goes to the top.
+     */
     position: z.string().max(256),
     /** Only `null`: "Open note" on a note just shared with me (accepting it). */
     pendingShareAt: z.null(),

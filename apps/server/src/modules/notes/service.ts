@@ -764,6 +764,11 @@ export async function patchNoteContent(
   });
 }
 
+/**
+ * A note that is pinned, unpinned, archived or taken out of the archive goes to
+ * the top of where it lands (Keep), unless the request says where it goes: a
+ * drag, or an Undo that puts it back.
+ */
 export async function patchNoteState(
   db: Db,
   userId: string,
@@ -773,15 +778,22 @@ export async function patchNoteState(
   // `allowLocked`: none of this is content. A protected note still has a card
   // on the board, and pinning it, colouring it, archiving it or dragging it
   // somewhere else says nothing about what it holds.
-  const { note } = await assertNoteAccess(db, userId, noteId, 'member', { allowLocked: true });
+  const { note, member } = await assertNoteAccess(db, userId, noteId, 'member', {
+    allowLocked: true,
+  });
   // Folding the completed items is a way to look at a note, not an edit of it:
   // one in the trash folds too.
   const { completedCollapsed: _, ...edits } = patch;
   if (Object.keys(edits).length > 0) assertNotTrashed(note);
 
+  const moves = (['pinned', 'archived'] as const).some(
+    (flag) => patch[flag] !== undefined && patch[flag] !== member[flag],
+  );
+  const position = patch.position ?? (moves ? await topPosition(db, userId) : undefined);
+
   const [updated] = await db
     .update(noteMembers)
-    .set(patch)
+    .set({ ...patch, position })
     .where(and(eq(noteMembers.noteId, noteId), eq(noteMembers.userId, userId)))
     .returning();
   const m = updated!;
@@ -815,6 +827,11 @@ export async function restoreNote(db: Db, userId: string, noteId: string): Promi
     const { note } = await assertNoteAccess(tx as unknown as Db, userId, noteId, 'owner');
     if (note.trashedAt !== null) {
       await tx.update(notes).set({ trashedAt: null }).where(eq(notes.id, noteId));
+      // Back at the top (Keep); on the boards it is shared with, where it was.
+      await tx
+        .update(noteMembers)
+        .set({ position: await topPosition(tx, userId) })
+        .where(and(eq(noteMembers.noteId, noteId), eq(noteMembers.userId, userId)));
     }
     return loadFullNote(tx, userId, noteId);
   });

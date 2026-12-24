@@ -39,10 +39,12 @@ const HANDLERS: { [T in WsEvent as T['type']]: (qc: QueryClient, p: T['payload']
       title: p.title,
       bodyHtml: p.bodyHtml,
       hasLinks: p.hasLinks,
+      hiddenLinks: p.hiddenLinks,
       updatedAt: p.updatedAt,
     }),
   'note.trashed': (qc, p) => mergeIfKnown(qc, p.id, { trashedAt: p.trashedAt, pinned: false }),
-  'note.restored': (qc, p) => mergeIfKnown(qc, p.id, { trashedAt: null }),
+  'note.restored': (qc, { id, position }) =>
+    mergeIfKnown(qc, id, { trashedAt: null, ...(position ? { position } : {}) }),
   'note.removed': (qc, p) => {
     qc.setQueryData(notesQuery.queryKey, (old) => removeNote(old, p.id));
     return true;
@@ -61,6 +63,7 @@ const HANDLERS: { [T in WsEvent as T['type']]: (qc: QueryClient, p: T['payload']
       isTemplate: p.isTemplate,
       color: p.color,
       background: p.background,
+      completedCollapsed: p.completedCollapsed,
       position: p.position,
     }),
   'note.labels_changed': (qc, p) => mergeIfKnown(qc, p.id, { labelIds: p.labelIds }),

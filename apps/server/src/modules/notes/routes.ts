@@ -182,11 +182,14 @@ export function registerNotesRoutes(
     { ...auth, schema: { tags: ['notes'], params: zNoteParams, response: { 200: zFullNote } } },
     async (req) => {
       const note = await svc.restoreNote(db, req.user.id, req.params.id);
+      const { id, position } = note;
+      const others = (await memberIds(db, id)).filter((userId) => userId !== req.user.id);
       realtime.publishToUsers(
-        await memberIds(db, req.params.id),
-        { type: 'note.restored', payload: { id: note.id } },
+        [req.user.id],
+        { type: 'note.restored', payload: { id, position } },
         originOf(req),
       );
+      realtime.publishToUsers(others, { type: 'note.restored', payload: { id } }, originOf(req));
       return note;
     },
   );

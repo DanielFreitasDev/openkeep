@@ -144,6 +144,53 @@ describe('notes core', () => {
     expect(res.json()).toMatchObject({ pinned: true, color: 'coral', position: 'zzz' });
   });
 
+  it('puts a note that changes section on top of it, unless told where', async () => {
+    const [first, second] = [await create({ title: 'First' }), await create({ title: 'Second' })];
+    const top = async () => {
+      const res = await t.app.inject({ method: 'GET', url: '/api/notes', headers: { cookie } });
+      return (res.json() as FullNote[]).map((n) => n.position).sort()[0]!;
+    };
+    const state = async (id: string, payload: Record<string, unknown>) => {
+      const url = `/api/notes/${id}/state`;
+      const res = await t.app.inject({ method: 'PATCH', url, headers: { cookie }, payload });
+      return res.json().position as string;
+    };
+    expect(await top()).toBe(second.position);
+
+    for (const change of [
+      { pinned: true },
+      { pinned: false },
+      { archived: true },
+      { archived: false },
+    ]) {
+      const before = await top();
+      const position = await state(first.id, change);
+      expect(position < before, JSON.stringify(change)).toBe(true);
+      expect(await top()).toBe(position);
+      // Said again, it changes nothing.
+      expect(await state(first.id, change)).toBe(position);
+      expect(await state(second.id, { color: 'mint' })).toBe(second.position);
+      await state(second.id, { pinned: true });
+      await state(second.id, { pinned: false, position: second.position });
+    }
+
+    // An Undo says where it was; the archive an Undo gives back too.
+    expect(await state(first.id, { pinned: true, position: first.position })).toBe(first.position);
+
+    await t.app.inject({
+      method: 'POST',
+      url: `/api/notes/${first.id}/trash`,
+      headers: { cookie },
+    });
+    const before = await top();
+    const back = await t.app.inject({
+      method: 'POST',
+      url: `/api/notes/${first.id}/restore`,
+      headers: { cookie },
+    });
+    expect((back.json() as FullNote).position < before).toBe(true);
+  });
+
   it('keeps the completed items folded, from the start or from then on', async () => {
     const list = { type: 'list', items: [{ text: 'milk', checked: true }] };
     expect((await create(list)).completedCollapsed).toBe(false);

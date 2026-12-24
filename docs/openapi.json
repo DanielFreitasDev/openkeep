@@ -2041,6 +2041,64 @@
                       "hasLinks": {
                         "type": "boolean"
                       },
+                      "hiddenLinks": {
+                        "maxItems": 500,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 2000
+                        }
+                      },
+                      "linkPreviews": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "url": {
+                              "type": "string"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "pending",
+                                "ok",
+                                "failed",
+                                "disabled"
+                              ]
+                            },
+                            "title": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "description": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "siteName": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "faviconUrl": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "imageUrl": {
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "url",
+                            "status",
+                            "title",
+                            "description",
+                            "siteName",
+                            "faviconUrl",
+                            "imageUrl"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
                       "items": {
                         "type": "array",
                         "items": {
@@ -2335,6 +2393,9 @@
                           "celebration"
                         ]
                       },
+                      "completedCollapsed": {
+                        "type": "boolean"
+                      },
                       "position": {
                         "type": "string"
                       },
@@ -2433,6 +2494,11 @@
                     "items": {
                       "type": "object",
                       "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
                         "text": {
                           "type": "string",
                           "maxLength": 1000
@@ -2505,6 +2571,17 @@
                       "video",
                       "celebration"
                     ]
+                  },
+                  "hiddenLinks": {
+                    "maxItems": 500,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 2000
+                    }
+                  },
+                  "completedCollapsed": {
+                    "type": "boolean"
                   }
                 }
               }
@@ -2539,6 +2616,64 @@
                     },
                     "hasLinks": {
                       "type": "boolean"
+                    },
+                    "hiddenLinks": {
+                      "maxItems": 500,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 2000
+                      }
+                    },
+                    "linkPreviews": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "url": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "ok",
+                              "failed",
+                              "disabled"
+                            ]
+                          },
+                          "title": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "description": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "siteName": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "faviconUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "imageUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "url",
+                          "status",
+                          "title",
+                          "description",
+                          "siteName",
+                          "faviconUrl",
+                          "imageUrl"
+                        ],
+                        "additionalProperties": false
+                      }
                     },
                     "items": {
                       "type": "array",
@@ -2833,6 +2968,9 @@
                         "video",
                         "celebration"
                       ]
+                    },
+                    "completedCollapsed": {
+                      "type": "boolean"
                     },
                     "position": {
                       "type": "string"
@@ -2937,6 +3075,64 @@
                     "hasLinks": {
                       "type": "boolean"
                     },
+                    "hiddenLinks": {
+                      "maxItems": 500,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 2000
+                      }
+                    },
+                    "linkPreviews": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "url": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "ok",
+                              "failed",
+                              "disabled"
+                            ]
+                          },
+                          "title": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "description": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "siteName": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "faviconUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "imageUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "url",
+                          "status",
+                          "title",
+                          "description",
+                          "siteName",
+                          "faviconUrl",
+                          "imageUrl"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "items": {
                       "type": "array",
                       "items": {
@@ -3231,6 +3427,9 @@
                         "celebration"
                       ]
                     },
+                    "completedCollapsed": {
+                      "type": "boolean"
+                    },
                     "position": {
                       "type": "string"
                     },
@@ -3306,6 +3505,14 @@
                     "type": "string",
                     "maxLength": 100000
                   },
+                  "hiddenLinks": {
+                    "maxItems": 500,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 2000
+                    }
+                  },
                   "base": {
                     "type": "object",
                     "properties": {
@@ -3371,6 +3578,14 @@
                     "hasLinks": {
                       "type": "boolean"
                     },
+                    "hiddenLinks": {
+                      "maxItems": 500,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 2000
+                      }
+                    },
                     "updatedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -3392,6 +3607,7 @@
                     "title",
                     "bodyHtml",
                     "hasLinks",
+                    "hiddenLinks",
                     "updatedAt"
                   ],
                   "additionalProperties": false
@@ -3488,6 +3704,9 @@
                       "celebration"
                     ]
                   },
+                  "completedCollapsed": {
+                    "type": "boolean"
+                  },
                   "position": {
                     "type": "string",
                     "maxLength": 256
@@ -3570,6 +3789,9 @@
                         "celebration"
                       ]
                     },
+                    "completedCollapsed": {
+                      "type": "boolean"
+                    },
                     "position": {
                       "type": "string"
                     },
@@ -3587,6 +3809,7 @@
                     "isTemplate",
                     "color",
                     "background",
+                    "completedCollapsed",
                     "position",
                     "pendingShareAt"
                   ],
@@ -3736,6 +3959,64 @@
                     "hasLinks": {
                       "type": "boolean"
                     },
+                    "hiddenLinks": {
+                      "maxItems": 500,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 2000
+                      }
+                    },
+                    "linkPreviews": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "url": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "ok",
+                              "failed",
+                              "disabled"
+                            ]
+                          },
+                          "title": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "description": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "siteName": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "faviconUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "imageUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "url",
+                          "status",
+                          "title",
+                          "description",
+                          "siteName",
+                          "faviconUrl",
+                          "imageUrl"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "items": {
                       "type": "array",
                       "items": {
@@ -4029,6 +4310,9 @@
                         "video",
                         "celebration"
                       ]
+                    },
+                    "completedCollapsed": {
+                      "type": "boolean"
                     },
                     "position": {
                       "type": "string"
@@ -4133,6 +4417,64 @@
                     "hasLinks": {
                       "type": "boolean"
                     },
+                    "hiddenLinks": {
+                      "maxItems": 500,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 2000
+                      }
+                    },
+                    "linkPreviews": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "url": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "ok",
+                              "failed",
+                              "disabled"
+                            ]
+                          },
+                          "title": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "description": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "siteName": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "faviconUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "imageUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "url",
+                          "status",
+                          "title",
+                          "description",
+                          "siteName",
+                          "faviconUrl",
+                          "imageUrl"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "items": {
                       "type": "array",
                       "items": {
@@ -4426,6 +4768,9 @@
                         "video",
                         "celebration"
                       ]
+                    },
+                    "completedCollapsed": {
+                      "type": "boolean"
                     },
                     "position": {
                       "type": "string"
@@ -4558,6 +4903,64 @@
                     "hasLinks": {
                       "type": "boolean"
                     },
+                    "hiddenLinks": {
+                      "maxItems": 500,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 2000
+                      }
+                    },
+                    "linkPreviews": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "url": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "ok",
+                              "failed",
+                              "disabled"
+                            ]
+                          },
+                          "title": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "description": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "siteName": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "faviconUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "imageUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "url",
+                          "status",
+                          "title",
+                          "description",
+                          "siteName",
+                          "faviconUrl",
+                          "imageUrl"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "items": {
                       "type": "array",
                       "items": {
@@ -4851,6 +5254,9 @@
                         "video",
                         "celebration"
                       ]
+                    },
+                    "completedCollapsed": {
+                      "type": "boolean"
                     },
                     "position": {
                       "type": "string"
@@ -4930,6 +5336,85 @@
                   },
                   "keepText": {
                     "type": "boolean"
+                  },
+                  "lines": {
+                    "maxItems": 1000,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "text": {
+                          "type": "string",
+                          "maxLength": 1000
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "text"
+                      ]
+                    }
+                  },
+                  "back": {
+                    "type": "object",
+                    "properties": {
+                      "bodyHtml": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 100000
+                      },
+                      "items": {
+                        "default": [],
+                        "maxItems": 1000,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "text": {
+                              "type": "string",
+                              "maxLength": 1000
+                            },
+                            "html": {
+                              "type": "string",
+                              "maxLength": 32000
+                            },
+                            "checked": {
+                              "default": false,
+                              "type": "boolean"
+                            },
+                            "indent": {
+                              "default": 0,
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    0
+                                  ]
+                                },
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    1
+                                  ]
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "text"
+                          ]
+                        }
+                      }
+                    }
                   }
                 },
                 "required": [
@@ -4979,6 +5464,64 @@
                     },
                     "hasLinks": {
                       "type": "boolean"
+                    },
+                    "hiddenLinks": {
+                      "maxItems": 500,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 2000
+                      }
+                    },
+                    "linkPreviews": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "url": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "ok",
+                              "failed",
+                              "disabled"
+                            ]
+                          },
+                          "title": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "description": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "siteName": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "faviconUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "imageUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "url",
+                          "status",
+                          "title",
+                          "description",
+                          "siteName",
+                          "faviconUrl",
+                          "imageUrl"
+                        ],
+                        "additionalProperties": false
+                      }
                     },
                     "items": {
                       "type": "array",
@@ -5273,6 +5816,9 @@
                         "video",
                         "celebration"
                       ]
+                    },
+                    "completedCollapsed": {
+                      "type": "boolean"
                     },
                     "position": {
                       "type": "string"
@@ -5447,6 +5993,64 @@
                     "hasLinks": {
                       "type": "boolean"
                     },
+                    "hiddenLinks": {
+                      "maxItems": 500,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 2000
+                      }
+                    },
+                    "linkPreviews": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "url": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "ok",
+                              "failed",
+                              "disabled"
+                            ]
+                          },
+                          "title": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "description": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "siteName": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "faviconUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "imageUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "url",
+                          "status",
+                          "title",
+                          "description",
+                          "siteName",
+                          "faviconUrl",
+                          "imageUrl"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "items": {
                       "type": "array",
                       "items": {
@@ -5740,6 +6344,9 @@
                         "video",
                         "celebration"
                       ]
+                    },
+                    "completedCollapsed": {
+                      "type": "boolean"
                     },
                     "position": {
                       "type": "string"
@@ -5944,6 +6551,64 @@
                     "hasLinks": {
                       "type": "boolean"
                     },
+                    "hiddenLinks": {
+                      "maxItems": 500,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 2000
+                      }
+                    },
+                    "linkPreviews": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "url": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "ok",
+                              "failed",
+                              "disabled"
+                            ]
+                          },
+                          "title": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "description": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "siteName": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "faviconUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "imageUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "url",
+                          "status",
+                          "title",
+                          "description",
+                          "siteName",
+                          "faviconUrl",
+                          "imageUrl"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "items": {
                       "type": "array",
                       "items": {
@@ -6238,6 +6903,9 @@
                         "celebration"
                       ]
                     },
+                    "completedCollapsed": {
+                      "type": "boolean"
+                    },
                     "position": {
                       "type": "string"
                     },
@@ -6307,6 +6975,11 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
                   "text": {
                     "default": "",
                     "type": "string",
@@ -7382,6 +8055,64 @@
                       "hasLinks": {
                         "type": "boolean"
                       },
+                      "hiddenLinks": {
+                        "maxItems": 500,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 2000
+                        }
+                      },
+                      "linkPreviews": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "url": {
+                              "type": "string"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "pending",
+                                "ok",
+                                "failed",
+                                "disabled"
+                              ]
+                            },
+                            "title": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "description": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "siteName": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "faviconUrl": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "imageUrl": {
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "url",
+                            "status",
+                            "title",
+                            "description",
+                            "siteName",
+                            "faviconUrl",
+                            "imageUrl"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
                       "items": {
                         "type": "array",
                         "items": {
@@ -7675,6 +8406,9 @@
                           "video",
                           "celebration"
                         ]
+                      },
+                      "completedCollapsed": {
+                        "type": "boolean"
                       },
                       "position": {
                         "type": "string"
