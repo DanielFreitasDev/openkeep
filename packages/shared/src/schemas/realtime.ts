@@ -56,7 +56,11 @@ export type WsEvent =
   | { type: 'reminder.deleted'; payload: { noteId: string } }
   | { type: 'reminder.fired'; payload: { noteId: string; title: string; remindAt: string } }
   | { type: 'reminder.dismissed'; payload: { noteId: string } }
-  | { type: 'attachment.added'; payload: { noteId: string; attachment: Attachment } }
+  /** `after`: the attachment it comes right after; without it, it is the note's last. */
+  | {
+      type: 'attachment.added';
+      payload: { noteId: string; attachment: Attachment; after?: string };
+    }
   | { type: 'attachment.updated'; payload: { noteId: string; attachment: Attachment } }
   | { type: 'attachment.removed'; payload: { noteId: string; attachmentId: string } }
   | { type: 'collaborator.added'; payload: { noteId: string; collaborator: Collaborator } }

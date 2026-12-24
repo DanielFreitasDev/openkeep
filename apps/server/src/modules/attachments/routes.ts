@@ -25,6 +25,8 @@ const zAttachmentParams = z.object({ id: zId });
  */
 const zUploadQuery = z.object({ id: zId.optional() });
 const uploadResponses = { 200: zAttachment, 201: zAttachment };
+/** `after`: the attachment a new drawing comes right after, instead of the note's last. */
+const zDrawingUploadQuery = zUploadQuery.extend({ after: zId.optional() });
 
 /**
  * Drawing uploads are multipart: a `drawing` JSON field (sent before the file
@@ -221,22 +223,45 @@ export async function registerAttachmentRoutes(
     {
       preHandler: [app.requireAuth],
       config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
-      schema: { tags: ['attachments'], params: zNoteParams, response: { 201: zAttachment } },
+      schema: {
+        tags: ['attachments'],
+        params: zNoteParams,
+        querystring: zDrawingUploadQuery,
+        response: uploadResponses,
+      },
     },
     async (req, reply) => {
       const { file, drawing } = await readDrawingMultipart(req);
-      const attachment = await svc.uploadDrawing(
-        db,
-        storage,
-        req.user.id,
-        req.params.id,
-        file,
-        drawing,
-        quota,
-      );
+      const noteId = req.params.id;
+      const { id, after } = req.query;
+      // Sent again after an answer that got lost, it may hold ink added since:
+      // unlike a photo's, the bytes of this attempt are the ones that count.
+      const replayed = await replay(req.user.id, noteId, id);
+      if (replayed) {
+        const { attachment } = await svc.updateDrawing(
+          db,
+          storage,
+          req.user.id,
+          replayed.id,
+          file,
+          drawing,
+          { ...quota, id },
+        );
+        realtime.publishToUsers(
+          await contentAudience(db, noteId),
+          { type: 'attachment.updated', payload: { noteId, attachment } },
+          originOf(req),
+        );
+        return reply.status(200).send(attachment);
+      }
+      const attachment = await svc.uploadDrawing(db, storage, req.user.id, noteId, file, drawing, {
+        ...quota,
+        id,
+        after,
+      });
       realtime.publishToUsers(
-        await contentAudience(db, req.params.id),
-        { type: 'attachment.added', payload: { noteId: req.params.id, attachment } },
+        await contentAudience(db, noteId),
+        { type: 'attachment.added', payload: { noteId, attachment, ...(after ? { after } : {}) } },
         originOf(req),
       );
       return reply.status(201).send(attachment);

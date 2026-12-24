@@ -5,7 +5,7 @@ import {
   LIMITS,
   sanitizeAttachmentFilename,
 } from '@openkeep/shared';
-import { and, asc, count, eq, inArray, sum } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, type SQL, sql, sum } from 'drizzle-orm';
 import sharp, { type FormatEnum, type Metadata } from 'sharp';
 import type { Db } from '../../db/client.js';
 import { attachments } from '../../db/schema/attachments.js';
@@ -101,11 +101,16 @@ async function insertUpload(
   storage: Storage,
   values: typeof attachments.$inferInsert,
   id: string | undefined,
+  after?: string,
 ): Promise<{ row: AttachmentRow } | { replayed: Attachment }> {
   try {
     const [created] = await db
       .insert(attachments)
-      .values({ ...values, ...(id ? { id } : {}) })
+      .values({
+        ...values,
+        ...(id ? { id } : {}),
+        ...(after ? { createdAt: await momentAfter(db, values.noteId, after) } : {}),
+      })
       .returning();
     return { row: created! };
   } catch (err) {
@@ -116,6 +121,22 @@ async function insertUpload(
     if (!existing) throw err;
     return { replayed: existing };
   }
+}
+
+/**
+ * The moment that puts an upload right after another attachment, since a note
+ * shows its pictures in the order they were added. What follows moves on by two
+ * microseconds: that leaves room even where a copy stamped them all alike. An
+ * `after` the note does not have (deleted meanwhile) means the end.
+ */
+async function momentAfter(db: Db, noteId: string, after: string): Promise<SQL> {
+  const anchor = sql`select a.created_at, a.id from ${attachments} a where a.id = ${after} and a.note_id = ${noteId}`;
+  await db.execute(sql`
+    update ${attachments} later set created_at = later.created_at + interval '2 microseconds'
+    from (${anchor}) as anchor
+    where later.note_id = ${noteId} and (later.created_at, later.id) > (anchor.created_at, anchor.id)
+  `);
+  return sql`coalesce((select anchor.created_at + interval '1 microsecond' from (${anchor}) as anchor), now())`;
 }
 
 /**
@@ -502,7 +523,10 @@ async function processDrawingImage(data: Buffer): Promise<{
   return { stored, thumb, width, height, mime: format.mime, ext: format.ext };
 }
 
-/** Create a drawing attachment: stroke vectors + their PNG render. */
+/**
+ * Create a drawing attachment: stroke vectors + their PNG render. `after`
+ * places it: a new page of a note's drawings follows the one it was opened from.
+ */
 export async function uploadDrawing(
   db: Db,
   storage: Storage,
@@ -510,11 +534,11 @@ export async function uploadDrawing(
   noteId: string,
   data: Buffer,
   drawing: DrawingData,
-  quota: QuotaOpts,
+  opts: UploadOpts & { after?: string },
 ): Promise<Attachment> {
   const { note } = await assertNoteAccess(db, userId, noteId, 'editor');
-  assertNotTrashed(note);
-  await assertStorageQuota(db, quota, note.ownerId, data.length);
+  assertTakesUpload(note, opts);
+  await assertStorageQuota(db, opts, note.ownerId, data.length);
 
   const [row] = await db
     .select({ n: count() })
@@ -530,9 +554,10 @@ export async function uploadDrawing(
   await storage.write('attachments', storageKey, stored);
   await storage.write('thumbs', thumbKey, thumb);
 
-  const [created] = await db
-    .insert(attachments)
-    .values({
+  const inserted = await insertUpload(
+    db,
+    storage,
+    {
       noteId,
       kind: 'drawing',
       storageKey,
@@ -542,10 +567,13 @@ export async function uploadDrawing(
       width,
       height,
       drawingData: drawing,
-    })
-    .returning();
+    },
+    opts.id,
+    opts.after,
+  );
+  if ('replayed' in inserted) return inserted.replayed;
   await db.update(notes).set({ lastEditedBy: userId }).where(eq(notes.id, noteId));
-  return toAttachmentDto(created!);
+  return toAttachmentDto(inserted.row);
 }
 
 /** Replace a drawing's strokes + render in place (same attachment id). */
@@ -556,19 +584,19 @@ export async function updateDrawing(
   attachmentId: string,
   data: Buffer,
   drawing: DrawingData,
-  quota: QuotaOpts,
+  opts: UploadOpts,
 ): Promise<{ attachment: Attachment; noteId: string }> {
   const att = await findForUser(db, userId, attachmentId);
   if (att.kind !== 'drawing') throw errors.notFound();
   const { note } = await assertNoteAccess(db, userId, att.noteId, 'editor');
-  assertNotTrashed(note);
+  assertTakesUpload(note, opts);
   const { stored, thumb, width, height, mime, ext } = await processDrawingImage(data);
   // A replacement pays only for what it adds: the row it overwrites is already
   // in the sum, so re-saving a drawing that got simpler never trips the cap.
   // Measured on the bytes that will be stored (the unit of the ledger), not on
   // the PNG as it arrived — a bulky upload that re-encodes small adds little —
   // and before anything is written, so a refusal leaves no orphan files.
-  await assertStorageQuota(db, quota, note.ownerId, stored.length - att.size);
+  await assertStorageQuota(db, opts, note.ownerId, stored.length - att.size);
 
   const storageKey = storage.newKey(ext);
   const thumbKey = storage.newKey('webp');

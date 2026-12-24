@@ -75,10 +75,14 @@ export const LIMITS = {
   attachmentFilenameMax: 200,
   /** Takeout archives carry full-size photos — far beyond the image cap. */
   importZipMaxBytes: 512 * 1024 * 1024,
-  /** Drawings: stroke/point caps keep the vector JSON bounded (~1 MB). */
-  drawingStrokesMax: 2_000,
+  /**
+   * Drawings: what the vectors of one may weigh. A handwritten stroke is about
+   * half a kilobyte of JSON, so either cap is some pages of writing; the editor
+   * offers a new drawing before it gets there, as Keep does.
+   */
+  drawingStrokesMax: 10_000,
   drawingPointsPerStrokeMax: 10_000,
-  drawingDataMaxBytes: 1024 * 1024,
+  drawingDataMaxBytes: 8 * 1024 * 1024,
   /** Page side ceiling — where a canvas stops growing under the pen. */
   drawingSideMax: 8_192,
   /** Default trash retention before permanent purge, in days (Keep parity; TRASH_RETENTION_DAYS overrides). */

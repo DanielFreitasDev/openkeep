@@ -1,4 +1,6 @@
 import type { Attachment, DrawingData, FullNote } from '@openkeep/shared';
+import { newId } from '@openkeep/shared';
+import { sql } from 'drizzle-orm';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { TestApp } from './harness.js';
@@ -231,6 +233,83 @@ describe('drawings', () => {
     });
     expect(data.statusCode).toBe(200);
     expect((data.json() as DrawingData).strokes).toHaveLength(1);
+  });
+
+  describe('from a device’s queue', () => {
+    const newNote = async (title: string) => {
+      const res = await t.app.inject({
+        method: 'POST',
+        url: '/api/notes',
+        headers: { cookie },
+        payload: { title },
+      });
+      return (res.json() as FullNote).id;
+    };
+    const send = async (note: string, query: string, strokes = [PEN_STROKE]) => {
+      const { payload, headers } = drawingMultipart(await makePng(64, 64), drawing(strokes));
+      return t.app.inject({
+        method: 'POST',
+        url: `/api/notes/${note}/drawings${query}`,
+        headers: { ...headers, cookie },
+        payload,
+      });
+    };
+    const drawingsOf = async (note: string) => {
+      const res = await t.app.inject({ method: 'GET', url: '/api/notes', headers: { cookie } });
+      const found = (res.json() as FullNote[]).find((n) => n.id === note);
+      return found?.attachments.map((a) => a.id);
+    };
+
+    it('the same upload sent again is the same drawing, with the ink of the last one', async () => {
+      const note = await newNote('Sent twice');
+      const id = newId();
+      expect((await send(note, `?id=${id}`)).statusCode).toBe(201);
+      // The answer was lost, and a stroke came on before the next try.
+      const again = await send(note, `?id=${id}`, [PEN_STROKE, PEN_STROKE]);
+      expect(again.statusCode).toBe(200);
+      expect((again.json() as Attachment).id).toBe(id);
+      expect(await drawingsOf(note)).toEqual([id]);
+      const data = await t.app.inject({
+        method: 'GET',
+        url: `/api/attachments/${id}/drawing`,
+        headers: { cookie },
+      });
+      expect((data.json() as DrawingData).strokes).toHaveLength(2);
+    });
+
+    it('a new page goes right after the one it was opened from', async () => {
+      const note = await newNote('Pages');
+      const [a, b, c, d] = [newId(), newId(), newId(), newId()];
+      await send(note, `?id=${a}`);
+      await send(note, `?id=${b}`);
+      await send(note, `?id=${c}&after=${a}`);
+      expect(await drawingsOf(note)).toEqual([a, c, b]);
+      await send(note, `?id=${d}&after=${a}`);
+      expect(await drawingsOf(note)).toEqual([a, d, c, b]);
+      // One that is gone by then leaves it at the end.
+      const last = newId();
+      await send(note, `?id=${last}&after=${newId()}`);
+      expect(await drawingsOf(note)).toEqual([a, d, c, b, last]);
+    });
+
+    it('…even where the pages were all added at the same moment', async () => {
+      const note = await newNote('Same moment');
+      const [a, b, c] = [newId(), newId(), newId()];
+      await send(note, `?id=${a}`);
+      await send(note, `?id=${b}`);
+      await t.db.execute(sql`update attachments set created_at = now() where note_id = ${note}`);
+      await send(note, `?id=${c}&after=${a}`);
+      expect(await drawingsOf(note)).toEqual([a, c, b]);
+    });
+
+    it('is taken by a note that went to the trash meanwhile; one made there is not', async () => {
+      const note = await newNote('Trashed meanwhile');
+      await t.app.inject({ method: 'POST', url: `/api/notes/${note}/trash`, headers: { cookie } });
+      expect((await send(note, '')).statusCode).toBeGreaterThanOrEqual(400);
+      const id = newId();
+      expect((await send(note, `?id=${id}`)).statusCode).toBe(201);
+      expect((await send(note, `?id=${id}`)).statusCode).toBe(200);
+    });
   });
 
   describe('over a photo', () => {

@@ -1,3 +1,4 @@
+import { LIMITS } from '@openkeep/shared';
 import { describe, expect, it } from 'vitest';
 import { parseKeepSharees, parseTakeoutNote } from './takeout.js';
 
@@ -165,7 +166,9 @@ describe('parseTakeoutNote', () => {
 
   it('caps the sharees at what a note can hold as collaborators', () => {
     const sharees = Array.from({ length: 60 }, (_, i) => ({ email: `p${i}@example.com` }));
-    expect(parseTakeoutNote({ textContent: 'x', sharees })?.sharees).toHaveLength(20);
+    expect(parseTakeoutNote({ textContent: 'x', sharees })?.sharees).toHaveLength(
+      LIMITS.collaboratorsPerNoteMax,
+    );
     expect(parseKeepSharees(['a@example.com', 'broken'])).toEqual([
       { email: 'a@example.com', type: null },
     ]);
