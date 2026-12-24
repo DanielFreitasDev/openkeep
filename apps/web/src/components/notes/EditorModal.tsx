@@ -2666,7 +2666,6 @@ function EditorBody({
               open={showShare}
               onOpenChange={setShowShare}
               onLeft={onClose}
-              top={keepShareOver ? popupRef.current?.getBoundingClientRect().top : undefined}
             />
           )}
           {notePicker && (

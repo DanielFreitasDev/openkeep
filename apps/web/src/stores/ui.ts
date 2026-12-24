@@ -90,7 +90,9 @@ interface UiState {
    * id of the note just shared with me that I tried to open. Null closes it.
    */
   pendingSharePrompt: string | null;
-  setPendingSharePrompt: (noteId: string | null) => void;
+  /** Whether the note is to open on the people it is shared with, once accepted. */
+  pendingSharePeople: boolean;
+  setPendingSharePrompt: (noteId: string | null, people?: boolean) => void;
   /**
    * Keep's "Delete note?", when it is up: the ids of the notes somebody else
    * is on, or the others picked with them. Null closes it.
@@ -135,7 +137,9 @@ export const useUiStore = create<UiState>((set, get) => ({
   unlockPrompt: null,
   setUnlockPrompt: (unlockPrompt) => set({ unlockPrompt }),
   pendingSharePrompt: null,
-  setPendingSharePrompt: (pendingSharePrompt) => set({ pendingSharePrompt }),
+  pendingSharePeople: false,
+  setPendingSharePrompt: (pendingSharePrompt, pendingSharePeople = false) =>
+    set({ pendingSharePrompt, pendingSharePeople }),
   deletePrompt: null,
   setDeletePrompt: (deletePrompt) => set({ deletePrompt }),
   sentSearch: null,

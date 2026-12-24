@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useCollaboratorMutations } from '../../hooks/use-collaborator-mutations.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
+import { setEditorOrigin } from '../../lib/editor-origin.js';
 import { notesQuery } from '../../lib/notes-api.js';
 import { sessionQuery } from '../../lib/queries.js';
 import { useUiStore } from '../../stores/ui.js';
@@ -20,6 +21,7 @@ import { ConfirmDialog } from './ConfirmDialog.js';
 export function PendingShareDialog() {
   const { t } = useTranslation('sharing');
   const noteId = useUiStore((s) => s.pendingSharePrompt);
+  const onPeople = useUiStore((s) => s.pendingSharePeople);
   const setPrompt = useUiStore((s) => s.setPendingSharePrompt);
   const navigate = useNavigate();
   const m = useNoteMutations();
@@ -41,6 +43,7 @@ export function PendingShareDialog() {
       onConfirm={() => {
         if (!note) return;
         m.patchState.mutate({ id: note.id, patch: { pendingShareAt: null } });
+        if (onPeople) setEditorOrigin(note.id, null, true);
         void navigate({
           to: '.',
           search: (old: Record<string, unknown>) => ({ ...old, note: note.id }),

@@ -3,13 +3,14 @@ import { type Collaborator, LIMITS } from '@openkeep/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createInstance } from 'i18next';
-import { type ComponentProps, useState } from 'react';
+import { type ComponentProps, createRef } from 'react';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resources } from '../../i18n/index.js';
 import * as queries from '../../lib/queries.js';
 import { useSnackbarStore } from '../../stores/snackbar.js';
 import { CollaboratorButton } from './CollaboratorButton.js';
+import { KeepShareBox, type ShareBoxHandle } from './KeepShareBox.js';
 import { ShareDialog } from './ShareDialog.js';
 
 vi.mock('../../lib/queries.js', async (importOriginal) => ({
@@ -28,8 +29,6 @@ const ana = person('Ana');
 const vic = person('Vic', 'viewer');
 
 let qc: QueryClient;
-const onInvite = vi.fn();
-const onRemove = vi.fn();
 
 async function wrap(ui: React.ReactNode, { me = 'Olga', extras = false, sharing = true } = {}) {
   qc = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
@@ -52,22 +51,23 @@ async function wrap(ui: React.ReactNode, { me = 'Olga', extras = false, sharing 
   );
 }
 
-type DialogProps = ComponentProps<typeof ShareDialog>;
-function Opened(props: Partial<DialogProps>) {
-  const [open, setOpen] = useState(true);
-  return (
-    <ShareDialog
-      open={open}
-      onOpenChange={setOpen}
-      collaborators={[olga, ana]}
-      isOwner
-      mayShare
-      onInvite={onInvite}
-      onRemove={onRemove}
-      {...props}
-    />
-  );
-}
+/** The box as its sheet holds it: the way out, and what is asked before it, are the sheet's. */
+const box = createRef<ShareBoxHandle>();
+const onSave = vi.fn();
+const onCancel = vi.fn();
+const onLeave = vi.fn();
+const Box = (props: Partial<ComponentProps<typeof KeepShareBox>>) => (
+  <KeepShareBox
+    ref={box}
+    collaborators={[olga, ana]}
+    mayShare
+    inDialog
+    onSave={onSave}
+    onCancel={onCancel}
+    onLeave={onLeave}
+    {...props}
+  />
+);
 
 const field = () =>
   screen.getByRole<HTMLInputElement>('textbox', { name: 'Person or email to share with' });
@@ -75,13 +75,10 @@ const type = (value: string) => fireEvent.change(field(), { target: { value } })
 const press = (key: string) => fireEvent.keyDown(field(), { key });
 const button = (name: string) => screen.getByRole('button', { name });
 const said = () => screen.getByTestId('dialog-announcer').textContent;
-const closed = () =>
-  waitFor(() => expect(screen.queryByRole('dialog', { name: 'Collaborators' })).toBeNull());
 
 describe('Collaborators', () => {
   beforeEach(() => {
-    onInvite.mockReset();
-    onRemove.mockReset();
+    for (const heard of [onSave, onCancel, onLeave]) heard.mockReset();
     useSnackbarStore.setState({ current: null });
   });
   afterEach(() => {
@@ -89,9 +86,10 @@ describe('Collaborators', () => {
     cleanup();
   });
 
-  it('lines people up with Enter, a comma and the check, and sends them with Save', async () => {
-    await wrap(<Opened />);
-    await waitFor(() => expect(document.activeElement).toBe(field()));
+  it('lines people up with Enter, a comma and the check, and hands them over with Save', async () => {
+    await wrap(<Box />);
+    expect(screen.getByRole('region', { name: 'Collaborators' })).toBeTruthy();
+    expect(box.current?.focusTarget()).toBe(field());
     expect(screen.queryByRole('button', { name: 'Add collaborator' })).toBeNull();
     type('Bia@Example.com');
     press('Enter');
@@ -104,21 +102,19 @@ describe('Collaborators', () => {
     expect(document.activeElement).toBe(field());
     fireEvent.click(button('Delete caio@example.com'));
     expect(said()).toBe('Removed caio@example.com');
-    expect(onInvite).not.toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
 
     // What is still in the field counts too.
     type('eva@example.com');
     fireEvent.click(button('Save'));
-    expect(onInvite).toHaveBeenCalledExactlyOnceWith(
-      ['bia@example.com', 'duda@example.com', 'eva@example.com'],
-      'collaborator',
-    );
-    expect(onRemove).not.toHaveBeenCalled();
-    await closed();
+    expect(onSave).toHaveBeenCalledExactlyOnceWith({
+      added: ['bia@example.com', 'duda@example.com', 'eva@example.com'],
+      removed: [],
+    });
   });
 
   it('says for five seconds what is wrong with an address', async () => {
-    await wrap(<Opened />);
+    await wrap(<Box />);
     vi.useFakeTimers();
     type('nobody');
     press('Enter');
@@ -141,7 +137,7 @@ describe('Collaborators', () => {
     const crowd = Array.from({ length: LIMITS.collaboratorsPerNoteMax - 1 }, (_, i) =>
       person(`P${i}`),
     );
-    await wrap(<Opened collaborators={[olga, ...crowd]} />);
+    await wrap(<Box collaborators={[olga, ...crowd]} />);
     type('last@example.com');
     press('Enter');
     expect(said()).toBe('Added last@example.com');
@@ -155,81 +151,98 @@ describe('Collaborators', () => {
   });
 
   it('does not save with a wrong address in the field, and says so in a box of its own', async () => {
-    await wrap(<Opened />);
+    await wrap(<Box />);
     type('nobody');
     fireEvent.click(button('Save'));
-    const box = await screen.findByRole('alertdialog', { name: 'This email isn’t valid' });
-    expect(within(box).queryByRole('button', { name: 'Cancel' })).toBeNull();
-    fireEvent.click(within(box).getByRole('button', { name: 'OK' }));
+    const refusal = await screen.findByRole('alertdialog', { name: 'This email isn’t valid' });
+    expect(within(refusal).queryByRole('button', { name: 'Cancel' })).toBeNull();
+    fireEvent.click(within(refusal).getByRole('button', { name: 'OK' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(onInvite).not.toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
     expect(field().value).toBe('nobody');
   });
 
   it('takes a removal back when the same person is typed again', async () => {
-    await wrap(<Opened />);
+    await wrap(<Box />);
     fireEvent.click(button('Delete ana@example.com'));
     expect(said()).toBe('Removed Ana');
     type('ana@example.com');
     press('Enter');
     expect(said()).toBe('Added Ana');
     fireEvent.click(button('Save'));
-    expect(onInvite).not.toHaveBeenCalled();
-    expect(onRemove).not.toHaveBeenCalled();
-    await closed();
+    expect(onSave).toHaveBeenCalledExactlyOnceWith({ added: [], removed: [] });
   });
 
-  it('asks before Escape drops changes, and Cancel drops them at once', async () => {
-    await wrap(<Opened />);
+  it('asks before its sheet closes over changes, and Cancel drops them at once', async () => {
+    await wrap(<Box />);
+    // An address still being typed is not a change yet.
+    type('bia@');
+    expect(box.current?.ask()).toBe(false);
     type('bia@example.com');
     press('Enter');
-    fireEvent.keyDown(field(), { key: 'Escape' });
+    act(() => expect(box.current?.ask()).toBe(true));
     const question = await screen.findByRole('alertdialog', {
       name: 'Discard changes? Your changes won’t be saved.',
     });
     fireEvent.click(within(question).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(button('Delete bia@example.com')).toBeTruthy();
-    fireEvent.keyDown(field(), { key: 'Escape' });
+    expect(onLeave).not.toHaveBeenCalled();
+    act(() => expect(box.current?.ask()).toBe(true));
     fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
-    await closed();
-    expect(onInvite).not.toHaveBeenCalled();
-  });
+    expect(onLeave).toHaveBeenCalledExactlyOnceWith();
 
-  it('closes on Escape without a question when nobody was added or removed', async () => {
-    await wrap(<Opened />);
-    type('bia@');
-    fireEvent.keyDown(field(), { key: 'Escape' });
-    await closed();
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    fireEvent.click(button('Cancel'));
+    expect(onCancel).toHaveBeenCalledOnce();
+    expect(onSave).not.toHaveBeenCalled();
   });
 
   it('asks before I take myself off', async () => {
-    await wrap(<Opened isOwner={false} />, { me: 'Ana' });
+    await wrap(<Box />, { me: 'Ana' });
     // Whoever edits the note may take anyone off but its owner.
     expect(screen.queryByRole('button', { name: 'Delete olga@example.com' })).toBeNull();
     fireEvent.click(button('Delete ana@example.com'));
-    fireEvent.keyDown(field(), { key: 'Enter', ctrlKey: true });
+    act(() => box.current?.save());
     const question = await screen.findByRole('alertdialog', {
       name: 'This note will no longer be shared with you.',
     });
-    expect(onRemove).not.toHaveBeenCalled();
+    expect(onLeave).not.toHaveBeenCalled();
     fireEvent.click(within(question).getByRole('button', { name: 'OK' }));
-    expect(onRemove).toHaveBeenCalledExactlyOnceWith('id-Ana');
-    await closed();
+    expect(onLeave).toHaveBeenCalledExactlyOnceWith({ added: [], removed: ['id-Ana'] });
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('hands the people to whoever ends the note as well', async () => {
+    await wrap(<Box />);
+    type('bia@example.com');
+    const end = vi.fn();
+    act(() => box.current?.save(end));
+    expect(end).toHaveBeenCalledExactlyOnceWith({ added: ['bia@example.com'], removed: [] });
+    expect(onSave).not.toHaveBeenCalled();
   });
 
   it('lets a viewer only leave', async () => {
-    await wrap(<Opened collaborators={[olga, ana, vic]} isOwner={false} mayShare={false} />, {
-      me: 'Vic',
-    });
+    await wrap(<Box collaborators={[olga, ana, vic]} mayShare={false} />, { me: 'Vic' });
     expect(screen.queryByRole('textbox')).toBeNull();
+    expect(box.current?.focusTarget()).toBe(button('Cancel'));
     expect(screen.getAllByRole('button', { name: /^Delete/ })).toEqual([
       button('Delete vic@example.com'),
     ]);
   });
 
+  it('leaves it to the owner to take a viewer off', async () => {
+    const removable = () =>
+      screen.getAllByRole('button', { name: /^Delete/ }).map((b) => b.getAttribute('aria-label'));
+    await wrap(<Box collaborators={[olga, ana, vic]} />, { me: 'Ana' });
+    expect(removable()).toEqual(['Delete ana@example.com']);
+    cleanup();
+    await wrap(<Box collaborators={[olga, ana, vic]} />);
+    expect(removable()).toEqual(['Delete ana@example.com', 'Delete vic@example.com']);
+  });
+
   it('saves nothing while sharing is turned off, and says why', async () => {
-    await wrap(<Opened />, { sharing: false });
+    await wrap(<Box />, { sharing: false });
     expect(screen.getByRole('status').textContent).toBe(
       "Can't share because sharing is turned off.",
     );
@@ -237,21 +250,33 @@ describe('Collaborators', () => {
     press('Enter');
     expect(button('Save').getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(button('Save'));
-    expect(onInvite).not.toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
     expect(button('Delete bia@example.com')).toBeTruthy();
   });
 
   it('with extras, whoever edits invites and removes, and only the owner sets levels', async () => {
-    await wrap(<Opened collaborators={[olga, ana, vic]} isOwner={false} onRole={vi.fn()} />, {
-      me: 'Ana',
-      extras: true,
-    });
+    const onInvite = vi.fn();
+    const onRemove = vi.fn();
+    await wrap(
+      <ShareDialog
+        open
+        onOpenChange={vi.fn()}
+        collaborators={[olga, ana, person('Bia'), vic]}
+        isOwner={false}
+        mayShare
+        onInvite={onInvite}
+        onRemove={onRemove}
+        onRole={vi.fn()}
+      />,
+      { me: 'Ana', extras: true },
+    );
     expect(screen.queryByRole('combobox', { name: 'Permission for Vic' })).toBeNull();
+    // Bia's; a viewer is the owner's to take off.
     fireEvent.click(button('Remove'));
-    expect(onRemove).toHaveBeenCalledExactlyOnceWith('id-Vic');
-    type('bia@example.com');
+    expect(onRemove).toHaveBeenCalledExactlyOnceWith('id-Bia');
+    type('caio@example.com');
     fireEvent.submit(field().closest('form') as HTMLFormElement);
-    expect(onInvite).toHaveBeenCalledExactlyOnceWith(['bia@example.com'], 'collaborator');
+    expect(onInvite).toHaveBeenCalledExactlyOnceWith(['caio@example.com'], 'collaborator');
   });
 });
 
