@@ -94,6 +94,7 @@ import { LabelChips } from '../labels/LabelChips.js';
 import { LabelPicker, labelPickerPopupClass } from '../labels/LabelPicker.js';
 import { SUGGEST_MIN_CHARS } from '../labels/LabelSuggestions.js';
 import { keepMenuDisabledClass, keepMenuItemClass, keepMenuPopupClass } from '../menu-styles.js';
+import { textButtonClass } from '../text-button.js';
 import { AiListForm } from './AiListForm.js';
 import { CaretHelp } from './CaretHelp.js';
 import type { ChecklistHandle, ItemFormatState } from './ChecklistEditor.js';
@@ -1353,13 +1354,7 @@ export function Composer({
                       locked={offlineLocked}
                       onDelete={() => setReminder(null)}
                       picker={(close) => (
-                        <ReminderPicker
-                          reminder={reminder}
-                          onApply={setReminder}
-                          onDelete={() => setReminder(null)}
-                          onDone={close}
-                          initialView="pick"
-                        />
+                        <ReminderPicker reminder={reminder} onApply={setReminder} onDone={close} />
                       )}
                     />
                     <LabelChips
@@ -1439,7 +1434,7 @@ export function Composer({
                   <Popover.Portal>
                     <Popover.Positioner className="z-50" sideOffset={0} align="start">
                       <Popover.Popup data-composer-popover className="outline-none">
-                        <ComposerReminderPop reminder={reminder} onChange={setReminder} />
+                        <ComposerReminderPop reminder={reminder} onApply={setReminder} />
                       </Popover.Popup>
                     </Popover.Positioner>
                   </Popover.Portal>
@@ -1556,7 +1551,7 @@ export function Composer({
                 <button
                   type="button"
                   onClick={() => void save()}
-                  className="mr-[15px] ml-auto rounded-[4px] px-6 py-2 font-display font-medium text-(--k-close-text) text-sm leading-5 tracking-[0.25px] outline-none hover:bg-(--k-close-hover) focus-visible:bg-(--k-close-hover)"
+                  className={`${textButtonClass} mr-[15px] ml-auto`}
                 >
                   {t('common:close')}
                 </button>
@@ -1699,10 +1694,10 @@ function OfflineComposerToolbar({ archive, className }: { archive: boolean; clas
 /** The draft reminder picker inside an uncontrolled popover. */
 function ComposerReminderPop({
   reminder,
-  onChange,
+  onApply,
 }: {
   reminder: SetReminder | null;
-  onChange: (r: SetReminder | null) => void;
+  onApply: (r: SetReminder) => void;
 }) {
   const closeRef = useRef<HTMLButtonElement | null>(null);
   return (
@@ -1710,8 +1705,7 @@ function ComposerReminderPop({
       <Popover.Close ref={closeRef} className="hidden" />
       <ReminderPicker
         reminder={reminder}
-        onApply={onChange}
-        onDelete={() => onChange(null)}
+        onApply={onApply}
         onDone={() => closeRef.current?.click()}
       />
     </>

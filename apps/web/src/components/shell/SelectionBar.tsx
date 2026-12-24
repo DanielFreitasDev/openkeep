@@ -21,7 +21,9 @@ import { useMountTransition } from '../../hooks/use-mount-transition.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
 import { useReminderMutations } from '../../hooks/use-reminder-mutations.js';
 import { headerEdgeClass, useScrolled } from '../../hooks/use-scrolled.js';
+import { useSearchedThing } from '../../hooks/use-searched-thing.js';
 import { useHeaderCovered, useSelectedNotes } from '../../hooks/use-selection.js';
+import { canEditContent } from '../../lib/note-permissions.js';
 import { notesQuery } from '../../lib/notes-api.js';
 import { announce } from '../../stores/announcer.js';
 import { useSelectionStore } from '../../stores/selection.js';
@@ -56,24 +58,30 @@ function BarButton({ svg, label, onClick }: { svg: string; label: string; onClic
 }
 
 /**
- * One reminder for the whole selection. The picker only needs *a* reminder to
- * offer "Delete reminder", so it gets the first one found — deleting then
- * clears every note that has one, and setting overwrites all of them.
+ * One reminder for the whole selection, filled with the first note's as Keep
+ * does; saving it overwrites all of them. With the extras its menu also takes
+ * away the ones there are.
  */
 function BulkReminderPicker({ picked }: { picked: FullNote[] }) {
   const closeRef = useRef<HTMLButtonElement | null>(null);
+  const extras = useExtras();
   const m = useReminderMutations();
+  const reminded = picked.filter((n) => n.reminder);
   return (
     <>
       <Popover.Close ref={closeRef} className="hidden" />
       <ReminderPicker
-        reminder={picked.find((n) => n.reminder)?.reminder ?? null}
+        reminder={picked[0]?.reminder ?? null}
         onApply={(body) => {
           for (const n of picked) m.set.mutate({ noteId: n.id, body });
         }}
-        onDelete={() => {
-          for (const n of picked) if (n.reminder) m.remove.mutate(n.id);
-        }}
+        onDelete={
+          extras && reminded.length > 0
+            ? () => {
+                for (const n of reminded) m.remove.mutate(n.id);
+              }
+            : undefined
+        }
         onDone={() => closeRef.current?.click()}
       />
     </>
@@ -188,6 +196,7 @@ function NoteActions({ picked }: { picked: FullNote[] }) {
   const extras = useExtras();
   const google = useGoogleIntegration();
   const copyToGoogleDocs = useCopyToGoogleDocs();
+  const thing = useSearchedThing();
   // Panels the menu opens, hung from its button (an item cannot own a popover).
   const moreRef = useRef<HTMLButtonElement | null>(null);
   const [panel, setPanel] = useState<'labels' | 'reminder' | null>(null);
@@ -290,6 +299,14 @@ function NoteActions({ picked }: { picked: FullNote[] }) {
                   onClick={() => void copyToGoogleDocs(inViewOrder.map((n) => n.id))}
                 >
                   {t('editor:copyToGoogleDocs')}
+                </Menu.Item>
+              )}
+              {thing && picked.every(canEditContent) && (
+                <Menu.Item
+                  className={keepMenuItemClass}
+                  onClick={() => board.takeOutOf(thing, picked)}
+                >
+                  {t('search:removeFromResults')}
                 </Menu.Item>
               )}
               {/* Sharing several notes at once and merging them are OpenKeep

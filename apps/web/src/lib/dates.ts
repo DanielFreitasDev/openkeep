@@ -79,12 +79,7 @@ export function formatReminderDay(
   if (isToday(date)) return words.today;
   if (isYesterday(date)) return words.yesterday;
   if (isTomorrow(date)) return words.tomorrow;
-  const { code } = localeDefFor(lang);
-  return new Intl.DateTimeFormat(code, {
-    day: 'numeric',
-    month: 'short',
-    ...(isSameYear(date, new Date()) ? {} : { year: 'numeric' }),
-  }).format(date);
+  return dayStamp(date, lang);
 }
 
 /** The start, here, of the day an instant falls on in `timezone`. */

@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { EmptyView } from '../../components/EmptyView.js';
 import { NotesGrid } from '../../components/grid/NotesGrid.js';
 import { ConfirmDialog } from '../../components/notes/ConfirmDialog.js';
+import { blueWash, textButtonFace } from '../../components/text-button.js';
 import { usePublishViewOrder } from '../../hooks/use-app-keys.jsx';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
 import { selectTrashed } from '../../lib/note-selectors.js';
@@ -46,7 +47,7 @@ function TrashView() {
         {!isEmpty && (
           <button
             type="button"
-            className="h-9 flex-none rounded px-6 font-display font-medium text-primary text-sm leading-5 tracking-[0.25px] hover:bg-(--surface-hover)"
+            className={`${textButtonFace} ${blueWash} flex-none px-6 text-primary`}
             onClick={() => setConfirmEmpty(true)}
           >
             {t('emptyTrashAction')}

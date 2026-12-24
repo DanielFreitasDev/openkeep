@@ -34,6 +34,19 @@
   }
 }
 
+/* No room round a popup for what hangs from it: the mobile layer's sheets and
+   a very low window. There the popup itself scrolls. */
+@custom-variant snug {
+  @media (width < 48rem) {
+    :root[data-mobile-layer] & {
+      @slot;
+    }
+  }
+  @media (height < 34rem) {
+    @slot;
+  }
+}
+
 /*
  * Design tokens. The semantic layer (surface/on-surface/outline/primary) and
  * the 12 Keep note colors, each with distinct light and dark values (hexes
@@ -123,7 +136,6 @@
   --k-history-bg: #fff;
   --k-history-text: #202124;
   --k-history-rule: #f1f2f3;
-  --k-history-link: #1a73e8;
   --k-history-dismiss: rgba(0, 0, 0, 0.87);
   --k-history-footer-shadow: 0 1px 3px 0 rgba(60, 64, 67, 0.3), 0 4px 8px 3px rgba(60, 64, 67, 0.15);
   /* Keep's floating formatting bar. */
@@ -215,19 +227,32 @@
   --k-people-more-bg: rgba(0, 0, 0, 0.5);
   --k-people-more-outline: transparent;
   --k-people-more-text: #fff;
-  /* Keep's questions (SHARE-02, DLG-01): the 4% wash under an answer pointed
-     at and the 12% one under the answer with the focus. */
-  --k-alert-button-hover: rgba(95, 99, 104, 0.04);
-  --k-alert-button-focus: rgba(95, 99, 104, 0.12);
-  --k-alert-primary-hover: rgba(66, 133, 244, 0.04);
-  --k-alert-primary-focus: rgba(66, 133, 244, 0.12);
-  /* Keep's reminder menu. */
+  /* The washes of Keep's text buttons (components/text-button.ts). */
+  --k-text-button-hover: rgba(95, 99, 104, 0.04);
+  --k-text-button-focus: rgba(95, 99, 104, 0.12);
+  --k-text-button-both: rgba(95, 99, 104, 0.157);
+  --k-blue-button-hover: rgba(66, 133, 244, 0.04);
+  --k-blue-button-focus: rgba(66, 133, 244, 0.12);
+  --k-blue-button-both: rgba(66, 133, 244, 0.157);
+  /* Keep's reminder box (REM-01, REM-05, REM-06): its menu, fields and lists,
+     the calendar and the radio buttons of the custom repeat. */
   --k-reminder-border: rgba(0, 0, 0, 0.2);
   --k-reminder-title: #202124;
   --k-reminder-item: #3c4043;
   --k-reminder-time: rgba(60, 64, 67, 0.87);
+  --k-reminder-slot: #5f6368;
+  --k-reminder-off: rgba(0, 0, 0, 0.54);
   --k-reminder-hover: rgba(0, 0, 0, 0.08);
-  --k-reminder-rule: #e0e0e0;
+  --k-reminder-pressed: rgba(0, 0, 0, 0.16);
+  --k-reminder-rule: #dadce0;
+  --k-field-rule: rgba(0, 0, 0, 0.2);
+  --k-field-focus: rgba(0, 0, 0, 0.6);
+  --k-calendar-bg: #fff;
+  --k-calendar-line: rgba(0, 0, 0, 0.2);
+  --k-calendar-day: #fff;
+  --k-calendar-today: rgba(95, 99, 104, 0.16);
+  --k-radio-line: rgba(0, 0, 0, 0.3);
+  --k-radio-dot: #666;
   /* Keep's checklist (editor and composer). */
   --k-list-row-focus: rgba(0, 0, 0, 0.15);
   /* Where a dragged item would land: the same in both themes. */
@@ -270,11 +295,6 @@
   --k-preview-picture: #fff;
   --k-edited-text: rgba(0, 0, 0, 0.8);
   --k-close-text: rgba(0, 0, 0, 0.87);
-  --k-close-hover: rgba(95, 99, 104, 0.157);
-  /* A Material text button's washes (the search screen's "More"): hover,
-     focus, and both at once (measured 2026-12-19). */
-  --k-text-button-hover: rgba(95, 99, 104, 0.04);
-  --k-text-button-focus: rgba(95, 99, 104, 0.12);
   --k-editor-scrim: rgba(32, 33, 36, 0.6);
 
   --card-w: 240px;
@@ -335,10 +355,12 @@
   --k-people-more-bg: transparent;
   --k-people-more-outline: rgba(218, 220, 224, 0.87);
   --k-people-more-text: #e8eaed;
-  --k-alert-button-hover: rgba(154, 160, 166, 0.04);
-  --k-alert-button-focus: rgba(154, 160, 166, 0.12);
-  --k-alert-primary-hover: rgba(138, 180, 248, 0.04);
-  --k-alert-primary-focus: rgba(138, 180, 248, 0.12);
+  --k-text-button-hover: rgba(154, 160, 166, 0.04);
+  --k-text-button-focus: rgba(154, 160, 166, 0.12);
+  --k-text-button-both: rgba(154, 160, 166, 0.157);
+  --k-blue-button-hover: rgba(138, 180, 248, 0.04);
+  --k-blue-button-focus: rgba(138, 180, 248, 0.12);
+  --k-blue-button-both: rgba(138, 180, 248, 0.157);
   --outline: #5f6368;
   --outline-variant: #3c4043;
   --primary: #8ab4f8;
@@ -370,7 +392,7 @@
   --k-header-line: #5f6368;
   --k-header-icon: #fff;
   --k-hover: rgba(232, 234, 237, 0.08);
-  --k-hover-strong: rgba(232, 234, 237, 0.157);
+  --k-hover-strong: rgba(154, 160, 166, 0.157);
   --k-search-bg: #282a2c;
   --k-search-text: #e3e3e3;
   /* Keep keeps the narrow header's opened field light in the dark theme. */
@@ -405,7 +427,6 @@
   --k-history-text: #e8eaed;
   /* Keep's rule is a hairline SVG stroke; this is the colour it lands as. */
   --k-history-rule: #36383c;
-  --k-history-link: #8ab4f8;
   --k-history-dismiss: #dadce0;
   --k-history-footer-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.6), 0 4px 8px 3px rgba(0, 0, 0, 0.3);
   --k-format-bg: #202124;
@@ -463,8 +484,19 @@
   --k-reminder-title: #e8eaed;
   --k-reminder-item: #e8eaed;
   --k-reminder-time: rgba(232, 234, 237, 0.87);
-  --k-reminder-hover: rgba(255, 255, 255, 0.08);
+  --k-reminder-slot: #9aa0a6;
+  --k-reminder-off: rgba(232, 234, 237, 0.54);
+  --k-reminder-hover: rgba(255, 255, 255, 0.16);
+  --k-reminder-pressed: rgba(255, 255, 255, 0.24);
   --k-reminder-rule: #5f6368;
+  --k-field-rule: #5f6368;
+  --k-field-focus: #9aa0a6;
+  --k-calendar-bg: #2d2e30;
+  --k-calendar-line: #5f6368;
+  --k-calendar-day: #202124;
+  --k-calendar-today: rgba(232, 234, 237, 0.153);
+  --k-radio-line: #5f6368;
+  --k-radio-dot: #9aa0a6;
   --k-list-row-focus: rgba(255, 255, 255, 0.15);
   --k-list-rule: rgba(255, 255, 255, 0.1);
   --k-list-done-text: #9aa0a6;
@@ -503,9 +535,6 @@
   --k-preview-picture: #202124;
   --k-edited-text: rgba(255, 255, 255, 0.8);
   --k-close-text: #dadce0;
-  --k-close-hover: rgba(232, 234, 237, 0.157);
-  --k-text-button-hover: rgba(232, 234, 237, 0.04);
-  --k-text-button-focus: rgba(232, 234, 237, 0.12);
   --k-editor-scrim: rgba(32, 33, 36, 0.75);
 }
 

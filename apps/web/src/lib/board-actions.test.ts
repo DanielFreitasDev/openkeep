@@ -215,4 +215,44 @@ describe('board actions', () => {
     await undo();
     expect(shown()).toBe('a b');
   });
+
+  it('makes no copy twice when a request gets lost, and Undo takes away those of a failure', async () => {
+    start(note('a', 'a1'), note('b', 'a2'));
+    qc.setDefaultOptions({ mutations: { retry: 1, retryDelay: 0 } });
+    const asked: string[] = [];
+    let lost = 1;
+    vi.mocked(copyNote).mockImplementation(async (id) => {
+      asked.push(id);
+      if (id === 'a' && lost-- > 0) throw new TypeError('Failed to fetch');
+      return note(`${id}2`, `Z${9 - asked.length}`);
+    });
+    onlineManager.setOnline(true);
+    await board.copy(get('a', 'b'));
+    expect(asked).toEqual(['b', 'a', 'a']);
+    expect(shown()).toBe('a2 b2 a b');
+
+    start(note('a', 'a1'), note('b', 'a2'));
+    lost = 2;
+    await board.copy(get('a', 'b'));
+    expect(shown()).toBe('b2 a b');
+    expect(snack()).toContain('could not be saved');
+    onlineManager.setOnline(false);
+    await undo();
+    expect(shown()).toBe('a b');
+  });
+
+  it('takes notes out of a "Things" category for good, without a word', async () => {
+    start(
+      note('trip', 'a', { title: 'Viagem', bodyHtml: '<p>hotel e museu</p>' }),
+      note('market', 'b', { title: 'Feira', bodyHtml: '<p>pizza</p>' }),
+    );
+    board.takeOutOf('TRAVEL', get('trip', 'market'));
+    await settled();
+    expect(get('trip', 'market').map((n) => n.hiddenThings)).toEqual([['TRAVEL'], undefined]);
+    board.takeOutOf('PLACES', get('trip'));
+    board.takeOutOf('TRAVEL', get('trip'));
+    await settled();
+    expect(get('trip')[0]?.hiddenThings).toEqual(['TRAVEL', 'PLACES']);
+    expect([snack(), said()]).toEqual([undefined, undefined]);
+  });
 });

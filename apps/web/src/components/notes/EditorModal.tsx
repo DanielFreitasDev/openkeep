@@ -81,11 +81,11 @@ import { useCorpusNote } from '../../hooks/use-notes-corpus.js';
 import { useOfflineLocked } from '../../hooks/use-online.js';
 import { usePrintNote } from '../../hooks/use-print-note.js';
 import { useProtectionMutations, useRevealed } from '../../hooks/use-protection.js';
+import { useSearchedThing } from '../../hooks/use-searched-thing.js';
 import { useSharingOff } from '../../hooks/use-sharing-off.js';
 import { type BandTipId, useTipBand } from '../../hooks/use-tip.js';
 import { ApiError } from '../../lib/api.js';
 import { grabImageTextApi } from '../../lib/attachments-api.js';
-import { isShared } from '../../lib/board-actions.js';
 import { countBody, countedText, isNearBodyLimit } from '../../lib/body-count.js';
 import { setBodyLinks } from '../../lib/body-links.js';
 import { bodyReads, focusBody, mergeBody, newBody, putBody } from '../../lib/body-state.js';
@@ -130,6 +130,7 @@ import { NoteLabelChips } from '../labels/LabelChips.js';
 import { labelPickerPopupClass, NoteLabelPicker } from '../labels/LabelPicker.js';
 import { LabelSuggestions } from '../labels/LabelSuggestions.js';
 import { keepMenuItemClass, keepMenuLastItemClass, keepMenuPopupClass } from '../menu-styles.js';
+import { textButtonClass } from '../text-button.js';
 import { AiReviewDialog } from './AiReviewDialog.js';
 import { AudioRecorderBar } from './AudioRecorderBar.js';
 import { CaretHelp } from './CaretHelp.js';
@@ -157,6 +158,7 @@ import { pinGlyph } from './pin-glyph.js';
 import { Recordings } from './Recordings.js';
 import { NoteReminderChip } from './ReminderChip.js';
 import { NoteReminderPicker } from './ReminderPicker.js';
+import { SentBand } from './SentBand.js';
 import { NoteShareDialog } from './ShareDialog.js';
 import { isPendingShare } from './SharedFromBand.js';
 import { TipBand } from './TipBand.js';
@@ -485,6 +487,7 @@ function EditorBody({
   const extras = useExtras();
   const google = useGoogleIntegration();
   const copyToGoogleDocs = useCopyToGoogleDocs();
+  const thing = useSearchedThing();
   const ai = useAi();
   const compact = useKeepCompact();
   // Below 600px Keep packs the bottom bar (40px apart instead of 50) and
@@ -1469,7 +1472,7 @@ function EditorBody({
   };
   /** "Delete note"; one that others are on asks first. */
   const deleteNote = () => {
-    if (isShared(note)) return setAskDelete(true);
+    if (board.asksFirst([note])) return setAskDelete(true);
     saveAndClose();
     board.trash([note]);
   };
@@ -1676,6 +1679,7 @@ function EditorBody({
         >
           <NoteBackgroundArt background={note.background} />
           <DropCover shown={takesFiles} color={note.color} />
+          <SentBand note={note} />
           {tips.tip === 'pin-notes' && <TipBand tip={tips.tip} onGone={tips.lower} />}
 
           {/* Mobile top bar: back + pin / reminder / archive (Keep-app chrome). */}
@@ -2163,6 +2167,14 @@ function EditorBody({
                             {t('copyToGoogleDocs')}
                           </Menu.Item>
                         )}
+                        {thing && canEdit && (
+                          <Menu.Item
+                            className={keepMenuItemClass}
+                            onClick={() => board.takeOutOf(thing, [note])}
+                          >
+                            {t('search:removeFromResults')}
+                          </Menu.Item>
+                        )}
                         <Menu.Item
                           className={keepMenuItemClass}
                           onClick={() => setShowVersions(true)}
@@ -2263,7 +2275,7 @@ function EditorBody({
             <button
               type="button"
               onClick={flushAndClose}
-              className="mr-[15px] ml-auto rounded-[4px] px-6 py-2 font-display font-medium text-(--k-close-text) text-sm leading-5 tracking-[0.25px] outline-none hover:bg-(--k-close-hover) focus-visible:bg-(--k-close-hover)"
+              className={`${textButtonClass} mr-[15px] ml-auto`}
             >
               {t('common:close')}
             </button>

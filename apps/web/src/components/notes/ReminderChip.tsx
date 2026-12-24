@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import repeatSvg from '../../assets/icons/repeat.svg?raw';
 import { useOfflineLocked } from '../../hooks/use-online.js';
 import { useReminderMutations } from '../../hooks/use-reminder-mutations.js';
-import { formatReminderDay, formatReminderTime } from '../../lib/dates.js';
+import { passesAt, type ReminderDraft, reminderWhen } from '../../lib/reminder-state.js';
 import { Icon } from '../Icon.js';
 import {
   ChipRemove,
@@ -21,22 +21,11 @@ import {
 import { ConfirmDialog } from './ConfirmDialog.js';
 import { NoteReminderPicker } from './ReminderPicker.js';
 
-/** What the chip renders — a draft (composer) reminder has no note yet. */
-export interface ReminderChipValue {
-  remindAt: string;
-  allDay?: boolean;
-  timezone: string;
-  rrule?: string | null;
-  snoozedUntil?: string | null;
-  done?: boolean;
-}
-
 /** setTimeout's longest wait; a reminder further off is not watched. */
 const LONGEST_TIMEOUT = 2 ** 31 - 1;
 
 /** Whether the moment has gone by, turning true by itself when it does. */
-function usePast(iso: string | null): boolean {
-  const at = iso === null ? null : Date.parse(iso);
+function usePast(at: number | null): boolean {
   const [, setNow] = useState(0);
   useEffect(() => {
     if (at === null) return;
@@ -53,7 +42,7 @@ function usePast(iso: string | null): boolean {
  * 2026-12-22): a button named "Task set for <when>" ("Recurring task…",
  * "Completed task…") showing "<when>" after an 18px task icon at 54%, and the
  * repeat arrows after it when it recurs. One whose time has gone by is drawn at
- * 54%, a completed one struck through as well. Its × ("Delete task", named with
+ * 54%, one marked as complete struck through as well. Its × ("Delete task", named with
  * the note's title or text) asks first. Clicking the chip opens "Pick date &
  * time" straight away, filled with the reminder's values — that is how a
  * reminder is edited; the back arrow reaches the menu.
@@ -65,7 +54,7 @@ export function ReminderChip({
   noteText = '',
   locked = false,
 }: {
-  reminder: ReminderChipValue | null;
+  reminder: ReminderDraft | null;
   picker: (close: () => void) => ReactNode;
   onDelete: () => void;
   /** The note's title or first words, for the ×'s name. */
@@ -76,21 +65,15 @@ export function ReminderChip({
   const { t, i18n } = useTranslation('reminders');
   const [open, setOpen] = useState(false);
   const [asking, setAsking] = useState(false);
-  const effective = reminder ? (reminder.snoozedUntil ?? reminder.remindAt) : null;
-  const past = usePast(effective);
-  if (!reminder || !effective) return null;
-  const days = { yesterday: t('yesterday'), today: t('today'), tomorrow: t('tomorrow') };
-  // Put off to an hour, a reminder is no longer for the whole day.
-  const when =
-    reminder.allDay && !reminder.snoozedUntil
-      ? formatReminderDay(effective, reminder.timezone, i18n.language, days)
-      : formatReminderTime(effective, i18n.language, days);
+  const past = usePast(reminder && passesAt(reminder));
+  if (!reminder) return null;
+  const when = reminderWhen(reminder, t, i18n.language);
   const name = t(
-    reminder.done ? 'taskCompletedFor' : reminder.rrule ? 'taskRecurringFor' : 'taskSetFor',
+    reminder.completedAt ? 'taskCompletedFor' : reminder.rrule ? 'taskRecurringFor' : 'taskSetFor',
     { when },
   );
   const pill = `${chipClass} ${
-    reminder.done ? 'line-through opacity-54' : past ? 'opacity-54' : ''
+    reminder.completedAt ? 'line-through opacity-54' : past ? 'opacity-54' : ''
   }`;
 
   const face = (
@@ -156,6 +139,7 @@ export function ReminderChip({
         title={t('deleteTaskTitle')}
         text={t('deleteTaskText')}
         confirmLabel={t('common:delete')}
+        focusAnswer
         onConfirm={onDelete}
       />
     </Popover.Root>
@@ -202,7 +186,7 @@ export function NoteReminderChip({ note }: { note: FullNote }) {
       reminder={note.reminder}
       noteText={noteNameForTask(note, t)}
       onDelete={() => m.remove.mutate(note.id)}
-      picker={(close) => <NoteReminderPicker note={note} onDone={close} initialView="pick" />}
+      picker={(close) => <NoteReminderPicker note={note} onDone={close} />}
     />
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { isPhoneLayout } from '../lib/layout.js';
 
 /** Gap between the anchor and the tooltip, in px: Keep hangs it right off the button's foot. */
 const GAP = 0;
@@ -44,11 +45,16 @@ export function TooltipHost() {
     let target: HTMLElement | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let lastClosedAt = 0;
+    // Shown for the focus rather than for the pointer, which can then come and
+    // go over anything without a tooltip of its own.
+    let held = false;
+    let pressing = false;
 
     const hide = () => {
       if (timer) clearTimeout(timer);
       if (target) lastClosedAt = performance.now();
       target = null;
+      held = false;
       setAnchor(null);
       setPos(null);
     };
@@ -69,8 +75,9 @@ export function TooltipHost() {
       // the way there.
       if (e.pointerType === 'touch') return;
       const el = (e.target as Element | null)?.closest?.<HTMLElement>('[data-tooltip]') ?? null;
-      if (el === target) return;
+      if (el === target || (!el && held)) return;
       if (timer) clearTimeout(timer);
+      held = false;
       if (!el) {
         hide();
         return;
@@ -88,14 +95,34 @@ export function TooltipHost() {
     const onFocusIn = (e: FocusEvent) => {
       const el = (e.target as Element | null)?.closest?.<HTMLElement>('[data-tooltip]') ?? null;
       // Only keyboard focus — a click already focuses the button, and Keep
-      // does not show a tooltip over what you just pressed.
-      if (!el?.matches(':focus-visible')) {
+      // does not show a tooltip over what you just pressed. The reminder box's
+      // buttons also show theirs when the box itself gives them the focus,
+      // which in the phone layer's sheets would only be in the way.
+      const given = el !== null && 'tooltipOnFocus' in el.dataset && !pressing && !isPhoneLayout();
+      if (!el || !(given || el.matches(':focus-visible'))) {
         hide();
         return;
       }
       if (timer) clearTimeout(timer);
       target = el;
-      open(el);
+      held = given;
+      if (!given) {
+        open(el);
+        return;
+      }
+      // What gave it the focus may be moving it too: a view on its way in, or
+      // a list that went and let the rest close up.
+      requestAnimationFrame(() => {
+        if (target === el) open(el);
+      });
+    };
+
+    const onPress = () => {
+      pressing = true;
+      hide();
+    };
+    const onRelease = () => {
+      pressing = false;
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -103,7 +130,9 @@ export function TooltipHost() {
     };
 
     document.addEventListener('pointerover', onOver, true);
-    document.addEventListener('pointerdown', hide, true);
+    document.addEventListener('pointerdown', onPress, true);
+    document.addEventListener('pointerup', onRelease, true);
+    document.addEventListener('pointercancel', onRelease, true);
     document.addEventListener('focusin', onFocusIn, true);
     document.addEventListener('focusout', hide, true);
     document.addEventListener('keydown', onKeyDown, true);
@@ -112,7 +141,9 @@ export function TooltipHost() {
     return () => {
       if (timer) clearTimeout(timer);
       document.removeEventListener('pointerover', onOver, true);
-      document.removeEventListener('pointerdown', hide, true);
+      document.removeEventListener('pointerdown', onPress, true);
+      document.removeEventListener('pointerup', onRelease, true);
+      document.removeEventListener('pointercancel', onRelease, true);
       document.removeEventListener('focusin', onFocusIn, true);
       document.removeEventListener('focusout', hide, true);
       document.removeEventListener('keydown', onKeyDown, true);

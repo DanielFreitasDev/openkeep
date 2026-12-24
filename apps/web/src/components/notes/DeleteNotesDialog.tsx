@@ -1,9 +1,11 @@
 import type { FullNote } from '@openkeep/shared';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useBoardActions } from '../../hooks/use-board-actions.js';
 import { useCollaboratorMutations } from '../../hooks/use-collaborator-mutations.js';
-import { isShared } from '../../lib/board-actions.js';
+import { useReminderMutations } from '../../hooks/use-reminder-mutations.js';
+import { hasGoogleTask, isShared } from '../../lib/board-actions.js';
 import { notesQuery } from '../../lib/notes-api.js';
 import { sessionQuery } from '../../lib/queries.js';
 import { useSnackbarStore } from '../../stores/snackbar.js';
@@ -13,9 +15,10 @@ import { ConfirmDialog } from './ConfirmDialog.js';
 const isMine = (note: FullNote) => note.role === 'owner';
 
 /**
- * Keep's question before notes that others are on go (MATRIX BOARD-03): what
- * happens to them for everyone else, or for me when they are not mine. My own
- * go to the trash; I leave the others.
+ * Keep's questions before notes go (MATRIX BOARD-03). When others are on them:
+ * what happens to them for everyone else, or for me when they are not mine. My
+ * own go to the trash; I leave the others. Then, when a reminder is kept in
+ * Google Tasks: whether its task goes too.
  */
 export function DeleteNotesDialog({
   notes,
@@ -29,11 +32,17 @@ export function DeleteNotesDialog({
 }) {
   const { t } = useTranslation('notes');
   const board = useBoardActions();
+  const qc = useQueryClient();
   const { remove } = useCollaboratorMutations();
+  const { letGo } = useReminderMutations();
   const { data: session } = useQuery(sessionQuery);
   const show = useSnackbarStore((s) => s.show);
 
+  const [agreed, setAgreed] = useState(!notes.some(isShared));
+  const movingOn = useRef(false);
+
   const count = notes.length;
+  const withTask = notes.filter((n) => hasGoogleTask(qc, n));
   const mine = notes.filter(isMine);
   const theirs = notes.filter((n) => !isMine(n));
   const text = notes.some((n) => !isShared(n))
@@ -54,14 +63,42 @@ export function DeleteNotesDialog({
     if (count === 1) show({ message: t('noteDeleted') });
   };
 
+  /** The tasks are let go of first, or they would leave Google Tasks with their notes. */
+  const acceptWithoutTasks = () =>
+    void Promise.all(withTask.map((n) => letGo.mutateAsync(n.id))).then(accept, () =>
+      show({ message: t('common:saveFailed') }),
+    );
+
+  if (agreed) {
+    return (
+      <ConfirmDialog
+        key="tasks"
+        open={count > 0}
+        onOpenChange={onOpenChange}
+        title={t('deleteTasksTitle', { count })}
+        text={t('deleteTasksText', { count })}
+        confirmLabel={t('deleteBoth')}
+        cancelLabel={t('deleteNoteOnly')}
+        closable
+        onConfirm={accept}
+        onCancel={acceptWithoutTasks}
+      />
+    );
+  }
   return (
     <ConfirmDialog
+      key="sharing"
       open={count > 0}
-      onOpenChange={onOpenChange}
+      // The second question takes the place of the first.
+      onOpenChange={(open) => !movingOn.current && onOpenChange(open)}
       title={t('deleteTitle', { count })}
       text={text}
       confirmLabel={t('common:delete')}
-      onConfirm={accept}
+      onConfirm={() => {
+        if (withTask.length === 0) return accept();
+        movingOn.current = true;
+        setAgreed(true);
+      }}
     />
   );
 }

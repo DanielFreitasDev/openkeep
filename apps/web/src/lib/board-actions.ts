@@ -1,20 +1,27 @@
-import type { FullNote, PatchNoteState } from '@openkeep/shared';
+import type { FullNote, PatchNoteState, ThingCategory } from '@openkeep/shared';
 import { comparePositions, positionBefore } from '@openkeep/shared';
-import { MutationObserver, type QueryClient } from '@tanstack/react-query';
+import { MutationObserver, onlineManager, type QueryClient } from '@tanstack/react-query';
 import i18n from '../i18n/index.js';
 import { announce } from '../stores/announcer.js';
 import { remember } from '../stores/board-history.js';
 import { useSelectionStore } from '../stores/selection.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
 import { useUiStore } from '../stores/ui.js';
+import { googleIntegrationQuery } from './google-api.js';
 import { currentAppHref } from './keep-history.js';
 import { noteMutationKeys, writeNote } from './note-mutation-defaults.js';
 import { noteWritesSettled } from './note-queue.js';
-import { topOf, upsertNote } from './note-selectors.js';
+import { noteThings, topOf, upsertNote } from './note-selectors.js';
 import { copyNote, notesQuery } from './notes-api.js';
 
 /** Somebody besides its owner is on it. */
 export const isShared = (note: FullNote) => note.role !== 'owner' || note.collaborators.length > 1;
+
+/** Its reminder is a task in Google Tasks as well, which can be reached right now. */
+export const hasGoogleTask = (qc: QueryClient, note: FullNote) =>
+  note.reminder !== null &&
+  qc.getQueryData(googleIntegrationQuery.queryKey)?.tasksSync === true &&
+  onlineManager.isOnline();
 
 export type BoardActions = ReturnType<typeof boardActions>;
 
@@ -121,10 +128,14 @@ export function boardActions(qc: QueryClient) {
     );
   };
 
-  /** "Delete note", wherever it is: notes that others see go only once that is accepted. */
+  /** Notes that others see, or whose reminder is a task too, go only once that is accepted. */
+  const asksFirst = (notes: FullNote[]) =>
+    notes.some((note) => isShared(note) || hasGoogleTask(qc, note));
+
+  /** "Delete note", wherever it is. */
   const remove = (notes: FullNote[]) => {
     const live = notes.filter((n) => !n.trashedAt);
-    if (live.some(isShared)) useUiStore.getState().setDeletePrompt(live.map((n) => n.id));
+    if (asksFirst(live)) useUiStore.getState().setDeletePrompt(live.map((n) => n.id));
     else trash(live);
   };
 
@@ -216,6 +227,20 @@ export function boardActions(qc: QueryClient) {
     );
   };
 
+  /**
+   * Keep's "Remove from results": notes that do not belong in a "Things"
+   * category leave it for good, for everyone on them (MATRIX SRCH-11). Keep
+   * says nothing of it either.
+   */
+  const takeOutOf = (thing: ThingCategory, notes: FullNote[]) => {
+    for (const note of notes) {
+      if (!noteThings(note).includes(thing)) continue;
+      const hiddenThings = [...(note.hiddenThings ?? []), thing];
+      write(noteMutationKeys.patchContent, { id: note.id, patch: { hiddenThings } });
+    }
+    deselect();
+  };
+
   /** A label on notes, or off them. Nothing is said, and Ctrl+Z on the board takes it back. */
   const label = (noteIds: string[], labelId: string, on: boolean) => {
     if (noteIds.length === 0) return;
@@ -234,11 +259,13 @@ export function boardActions(qc: QueryClient) {
     unarchive,
     togglePin,
     trash,
+    asksFirst,
     remove,
     restore,
     copy,
     unmake,
     toggleTemplate,
+    takeOutOf,
     label,
   };
 }

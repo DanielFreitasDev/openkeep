@@ -15,6 +15,7 @@ import {
   selectImageStack,
   selectLinkTargets,
   selectMain,
+  selectReminders,
   selectSearch,
   selectSearchFacets,
   selectTemplates,
@@ -202,6 +203,43 @@ describe('note selectors', () => {
   });
 });
 
+describe('the Reminders page', () => {
+  const reminder = (remindAt: string, more: Partial<NonNullable<FullNote['reminder']>> = {}) => ({
+    remindAt,
+    allDay: false,
+    rrule: null,
+    timezone: 'UTC',
+    snoozedUntil: null,
+    rangAt: null,
+    done: false,
+    completedAt: null,
+    ...more,
+  });
+
+  it('goes by the time each one shows, those gone by first', () => {
+    const later = note({ reminder: reminder('2026-12-28T10:00:00.000Z') });
+    const gone = note({ reminder: reminder('2026-12-20T10:00:00.000Z', { done: true }) });
+    // It rang on the 21st and shows that until it is marked as complete.
+    const rang = note({
+      reminder: reminder('2026-12-29T10:00:00.000Z', {
+        rrule: 'FREQ=WEEKLY',
+        rangAt: '2026-12-21T10:00:00.000Z',
+      }),
+    });
+    const putOff = note({
+      reminder: reminder('2026-12-19T10:00:00.000Z', { snoozedUntil: '2026-12-24T10:00:00.000Z' }),
+    });
+    expect(selectReminders([later, putOff, rang, gone])).toEqual([gone, rang, putOff, later]);
+  });
+
+  it('has no place for one marked as complete, nor for what is off the board', () => {
+    const at = '2026-12-20T10:00:00.000Z';
+    const over = note({ reminder: reminder(at, { done: true, completedAt: at }) });
+    const trashed = note({ reminder: reminder(at), trashedAt: at });
+    expect(selectReminders([over, trashed, note({})])).toEqual([]);
+  });
+});
+
 describe('templates', () => {
   const tpl = (over: Partial<FullNote> = {}) => note({ isTemplate: true, ...over });
 
@@ -327,6 +365,12 @@ describe('Things', () => {
     });
     expect(noteThings(photo)).toEqual(['FOOD']);
     expect(noteThings(memo)).toEqual(['MOVIES']);
+  });
+
+  it('stays out of what somebody took it out of', () => {
+    const out = { ...trip, hiddenThings: ['PLACES' as const] };
+    expect(noteThings(out)).toEqual(['TRAVEL']);
+    expect(selectSearchFacets([out]).things).toEqual(['TRAVEL']);
   });
 
   it('follows an edit: the edited note is a new object and is read again', () => {

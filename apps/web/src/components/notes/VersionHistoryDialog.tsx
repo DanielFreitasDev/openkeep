@@ -19,6 +19,7 @@ import {
 } from '../../lib/notes-api.js';
 import { Icon } from '../Icon.js';
 import { KeepSpinner } from '../KeepSpinner.js';
+import { blueButtonClass, greyWash, textButtonFace } from '../text-button.js';
 
 interface VersionHistoryDialogProps {
   note: FullNote;
@@ -32,8 +33,6 @@ interface VersionHistoryDialogProps {
 const PAGE = 10;
 
 const rowClass = 'flex border-(--k-history-rule) border-b pt-[11px] pb-[13px] last:border-b-0';
-const textButton =
-  'h-9 flex-none rounded font-display font-medium text-sm leading-5 tracking-[0.25px] outline-none hover:bg-(--k-hover) focus-visible:bg-(--k-hover)';
 
 /**
  * Keep's version history: a 429px dialog — title and close cross, the line
@@ -83,7 +82,9 @@ export function VersionHistoryDialog({
           <VersionList note={note} canRestore={canRestore} onRestored={() => onOpenChange(false)} />
           {/* Keep raises the footer over the list instead of ruling it off. */}
           <div className="relative z-10 flex h-12 flex-none items-start justify-end bg-(--k-history-bg) pt-1 pr-3 shadow-(--k-history-footer-shadow)">
-            <Dialog.Close className={`${textButton} px-3 text-(--k-history-dismiss)`}>
+            <Dialog.Close
+              className={`${textButtonFace} ${greyWash} h-9 flex-none px-3 text-(--k-history-dismiss) outline-none`}
+            >
               {t('dismiss')}
             </Dialog.Close>
           </div>
@@ -159,7 +160,7 @@ function VersionList({
           {v.current ? (
             <button
               type="button"
-              className={`${textButton} px-6 text-(--k-history-link)`}
+              className={`${blueButtonClass} flex-none`}
               onClick={() => downloadNoteMarkdown(note)}
             >
               {t('downloadVersionText')}
@@ -168,7 +169,7 @@ function VersionList({
             <a
               href={versionDownloadUrl(noteId, v.id)}
               download
-              className={`${textButton} flex items-center px-6 text-(--k-history-link)`}
+              className={`${blueButtonClass} h-9 flex-none`}
             >
               {t('downloadVersionText')}
             </a>
@@ -176,7 +177,7 @@ function VersionList({
           {extras && canRestore && !v.current && (
             <button
               type="button"
-              className={`${textButton} px-6 text-(--k-history-link)`}
+              className={`${blueButtonClass} flex-none`}
               onClick={() => void restore(v.id)}
             >
               {t('restoreVersion')}
@@ -197,7 +198,7 @@ function VersionList({
           </span>
           <button
             type="button"
-            className={`${textButton} px-6 text-(--k-history-link)`}
+            className={`${blueButtonClass} flex-none`}
             onClick={() => void versions.refetch()}
           >
             {t('versionsRetry')}
@@ -208,7 +209,7 @@ function VersionList({
           <li className={`${rowClass} justify-center`}>
             <button
               type="button"
-              className={`${textButton} px-6 text-(--k-history-link)`}
+              className={`${blueButtonClass} flex-none`}
               onClick={() => setListed(listed + PAGE)}
             >
               {t('versionsMore')}

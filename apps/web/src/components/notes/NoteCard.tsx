@@ -32,6 +32,7 @@ import { useNotePeople } from '../../hooks/use-note-people.js';
 import { useOfflineLocked } from '../../hooks/use-online.js';
 import { usePrintNote } from '../../hooks/use-print-note.js';
 import { useProtectionMutations, useRevealed } from '../../hooks/use-protection.js';
+import { useSearchedThing } from '../../hooks/use-searched-thing.js';
 import { CARD_LIMITS, type CardLayout, cardTitleHtml } from '../../lib/card-html.js';
 import { formatEdited } from '../../lib/dates.js';
 import { downloadNoteMarkdown } from '../../lib/download-markdown.js';
@@ -156,6 +157,7 @@ export const NoteCard = memo(function NoteCard({
   const offlineLocked = useOfflineLocked();
   const google = useGoogleIntegration();
   const copyToGoogleDocs = useCopyToGoogleDocs();
+  const thing = useSearchedThing();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const toolbarRef = useRef<HTMLDivElement | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -789,6 +791,14 @@ export const NoteCard = memo(function NoteCard({
                           onClick={() => void copyToGoogleDocs([note.id])}
                         >
                           {t('editor:copyToGoogleDocs')}
+                        </Menu.Item>
+                      )}
+                      {thing && canEdit && (
+                        <Menu.Item
+                          className={keepMenuItemClass}
+                          onClick={() => board.takeOutOf(thing, [note])}
+                        >
+                          {t('search:removeFromResults')}
                         </Menu.Item>
                       )}
                       <Menu.Item

@@ -9,7 +9,8 @@ import { useReminderMutations } from './use-reminder-mutations.js';
 /**
  * In-app reminder toasts: scans the corpus every 30s; when a reminder's
  * effective time passes while the app is open, shows a snackbar once per
- * occurrence. Dismissal syncs to other devices via POST /dismiss.
+ * occurrence. Dismissal syncs to other devices via POST /dismiss. One already
+ * marked complete has nothing left to say.
  */
 export function useReminderToasts() {
   const { t } = useTranslation('reminders');
@@ -29,7 +30,7 @@ export function useReminderToasts() {
       const now = Date.now();
       for (const note of list) {
         const rem = note.reminder;
-        if (!rem || note.trashedAt) continue;
+        if (!rem || rem.completedAt || note.trashedAt) continue;
         const effective = new Date(rem.snoozedUntil ?? rem.remindAt).getTime();
         const key = `${note.id}:${rem.snoozedUntil ?? rem.remindAt}`;
         const recentWindow = now - 10 * 60 * 1000; // only toast for the last 10 min

@@ -615,7 +615,7 @@ function FilterCard({
             // in from its side, a 4% wash on hover, 12% while it holds the
             // focus and 15.7% for both (measured 2026-12-19). Over a wash the
             // words go a step darker than Keep's to keep 4.5:1 (WCAG 1.4.3).
-            className="mt-0.5 mr-1 h-9 rounded-[4px] px-6 py-2 font-display font-medium text-(--k-search-focus) text-sm leading-5 tracking-[0.25px] outline-none hover:bg-(--k-text-button-hover) hover:text-(--k-search-more-active) focus:bg-(--k-text-button-focus) focus:text-(--k-search-more-active) focus:hover:bg-(--k-close-hover)"
+            className="mt-0.5 mr-1 h-9 rounded-[4px] px-6 py-2 font-display font-medium text-(--k-search-focus) text-sm leading-5 tracking-[0.25px] outline-none hover:bg-(--k-text-button-hover) hover:text-(--k-search-more-active) focus:bg-(--k-text-button-focus) focus:text-(--k-search-more-active) focus:hover:bg-(--k-text-button-both)"
           >
             {expanded ? t('less') : t('more')}
           </button>

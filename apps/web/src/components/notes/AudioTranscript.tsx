@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js';
 
 const linkButtonClass =
-  'rounded-[4px] px-2 py-1 font-display font-medium text-(--primary) text-sm leading-5 outline-none hover:bg-(--k-close-hover) focus-visible:ring-2 focus-visible:ring-(--primary)';
+  'rounded-[4px] px-2 py-1 font-display font-medium text-(--primary) text-sm leading-5 outline-none hover:bg-(--k-blue-button-hover) focus-visible:ring-2 focus-visible:ring-(--primary)';
 
 /**
  * The transcript under a recording — an OpenKeep extra (Keep's web app shows

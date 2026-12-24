@@ -64,11 +64,13 @@ export const keyOf = (key: readonly unknown[] | undefined) =>
 export function toStoredNote(note: FullNote): FullNote {
   if (!note.locked) return note;
   // Keep's sharee list is who the owner shared it with: as private as the text.
-  // So is what its addresses lead to, and which of them were waved away.
+  // So is what its addresses lead to, and what was waved away: which of them,
+  // and which of the "Things" it might be about.
   const {
     keepSharees: _keepSharees,
     linkPreviews: _linkPreviews,
     hiddenLinks: _hiddenLinks,
+    hiddenThings: _hiddenThings,
     ...rest
   } = note;
   return { ...rest, title: '', bodyHtml: '', hasLinks: false, items: [], attachments: [] };

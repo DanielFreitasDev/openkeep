@@ -8,6 +8,7 @@ import openInNewSvg from '../../assets/icons/open-in-new-14.svg?raw';
 import { Icon } from '../Icon.js';
 import { headerButtonClass } from '../IconButton.js';
 import { keepMenuItemClass, keepMenuPopupClass } from '../menu-styles.js';
+import { textButtonFace } from '../text-button.js';
 
 /** Keep shows three, on every surface, and counts the rest. */
 const SHOWN = 3;
@@ -121,8 +122,8 @@ export function CardLinkPreviews({
   );
 }
 
-const textButtonClass =
-  'max-w-full truncate rounded-[4px] px-6 py-2 font-display font-medium text-(--k-close-text) text-sm leading-5 tracking-[0.25px] opacity-65 outline-none hover:bg-(--k-close-hover) hover:opacity-100 focus-visible:bg-(--k-close-hover) focus-visible:opacity-100';
+/** Faint until pointed at or focused, and without a wash (Keep's stylesheet). */
+const faintButtonClass = `${textButtonFace} max-w-full truncate px-6 text-(--k-close-text) opacity-65 outline-none hover:opacity-100 focus:opacity-100`;
 
 /**
  * The link previews of the open note and the composer (MATRIX CARD-17): a
@@ -242,7 +243,7 @@ export function OpenLinkPreviews({
           <button
             type="button"
             aria-expanded={expanded}
-            className={textButtonClass}
+            className={faintButtonClass}
             onClick={expand}
           >
             {expanded ? t('lessPreviews') : t('morePreviews', { n: more })}
@@ -250,7 +251,7 @@ export function OpenLinkPreviews({
           {onRemove && (
             <button
               type="button"
-              className={textButtonClass}
+              className={faintButtonClass}
               onClick={() => onRemove(previews.map((preview) => preview.url))}
             >
               {t('removeAllPreviews')}

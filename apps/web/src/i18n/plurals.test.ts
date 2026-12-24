@@ -42,8 +42,6 @@ const PLURALS: Record<string, [string, number, string][]> = {
     ['editor:wordCount', 1_000_000, '1000000 de palabras'],
     ['trash:banner', 1, 'Las notas de la papelera se eliminan después de 1 día.'],
     ['trash:banner', 30, 'Las notas de la papelera se eliminan después de 30 días.'],
-    ['reminders:unitMonths', 1, 'mes'],
-    ['reminders:unitMonths', 3, 'meses'],
   ],
 };
 

@@ -20,6 +20,7 @@ import {
   parseSearchQuery,
   positionBefore,
   previewUrls,
+  reminderMoment,
   THING_CATEGORIES,
 } from '@openkeep/shared';
 
@@ -197,16 +198,15 @@ export function selectById(notes: FullNote[], id: string): FullNote | undefined 
   return notes.find((n) => n.id === id);
 }
 
-/** Reminders view: notes with my reminder, upcoming first (done last) — likewise unsorted by preference. */
+/**
+ * Reminders view (REM-08), likewise unsorted by preference: notes with a
+ * reminder of mine in the order of their times, so those that have gone by come
+ * first. One marked as complete is not here any more.
+ */
 export function selectReminders(notes: FullNote[]): FullNote[] {
   return notes
-    .filter((n) => onBoard(n) && n.reminder !== null)
-    .sort((a, b) => {
-      if (a.reminder!.done !== b.reminder!.done) return a.reminder!.done ? 1 : -1;
-      const ea = a.reminder!.snoozedUntil ?? a.reminder!.remindAt;
-      const eb = b.reminder!.snoozedUntil ?? b.reminder!.remindAt;
-      return ea.localeCompare(eb);
-    });
+    .filter((n) => onBoard(n) && n.reminder !== null && !n.reminder.completedAt)
+    .sort((a, b) => reminderMoment(a.reminder!).localeCompare(reminderMoment(b.reminder!)));
 }
 
 /**
@@ -427,7 +427,8 @@ export const KEEP_TYPE_ORDER: readonly SearchType[] = [
  * cached against the note and dies with it, like the search words are.
  *
  * Text that arrives with a note — the text read from an image, the transcript
- * of a recording — is read too, from whichever attachment carries it.
+ * of a recording — is read too, from whichever attachment carries it. What
+ * somebody took the note out of (Keep's "Remove from results") stays off.
  */
 const thingsCache = new WeakMap<FullNote, readonly ThingCategory[]>();
 
@@ -445,7 +446,7 @@ export function noteThings(n: FullNote): readonly ThingCategory[] {
     body: htmlToPlainText(n.bodyHtml),
     items: n.items.map((i) => i.text),
     extra,
-  });
+  }).filter((thing) => !n.hiddenThings?.includes(thing));
   thingsCache.set(n, things);
   return things;
 }

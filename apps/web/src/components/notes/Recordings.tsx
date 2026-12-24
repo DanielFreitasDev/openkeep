@@ -233,7 +233,7 @@ function Player({
             href={url}
             download={recordingFileName(recording.mime)}
             aria-describedby={stampId}
-            className="mx-2 flex items-center gap-[17px] rounded-[4px] py-2 pr-[10px] pl-[5px] font-display font-medium text-(--k-close-text) text-sm leading-5 tracking-[0.25px] hover:bg-(--k-recording-hover) focus-visible:bg-(--k-close-hover) focus-visible:outline-none max-md:mx-1"
+            className="mx-2 flex items-center gap-[17px] rounded-[4px] py-2 pr-[10px] pl-[5px] font-display font-medium text-(--k-close-text) text-sm leading-5 tracking-[0.25px] hover:bg-(--k-recording-hover) focus-visible:bg-(--k-text-button-both) focus-visible:outline-none max-md:mx-1"
           >
             <Icon svg={downloadSvg} size={24} className="-my-0.5 text-(--k-glyph)" />
             {t('downloadAudio')}

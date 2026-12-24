@@ -65,6 +65,5 @@
   "pendingTitle": "Esta nota se ha compartido contigo",
   "pendingBody": "El propietario de esta nota es {{email}}. Solo debes abrir notas de personas de confianza. ¿Qué quieres hacer?",
   "pendingDelete": "Eliminar nota",
-  "pendingOpen": "Abrir nota",
-  "pendingCancel": "Cancelar"
+  "pendingOpen": "Abrir nota"
 }

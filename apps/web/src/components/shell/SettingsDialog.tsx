@@ -12,6 +12,7 @@ import { announce } from '../../stores/announcer.js';
 import { isDarkEffective, useUiStore } from '../../stores/ui.js';
 import { Icon } from '../Icon.js';
 import { Select } from '../Select.js';
+import { dialogBlueButtonClass, dialogButtonClass } from '../text-button.js';
 import { AiSection } from './AiSection.js';
 import { CalendarFeedSection } from './CalendarFeedSection.js';
 import { DeleteAllNotesSection } from './DeleteAllNotesSection.js';
@@ -223,14 +224,10 @@ export function SettingsDialog() {
           )}
 
           <div className="mt-[30px] flex justify-end">
-            <button
-              type="button"
-              className={`${dialogButtonClass} text-(--k-close-text)`}
-              onClick={close}
-            >
+            <button type="button" className={dialogButtonClass} onClick={close}>
               {t('common:cancel')}
             </button>
-            <button type="button" className={`${dialogButtonClass} text-primary`} onClick={save}>
+            <button type="button" className={dialogBlueButtonClass} onClick={save}>
               {t('common:save')}
             </button>
           </div>
@@ -242,8 +239,6 @@ export function SettingsDialog() {
 
 const sectionClass =
   'pt-[10px] font-display font-medium text-[14px] text-primary leading-5 tracking-[0.25px]';
-const dialogButtonClass =
-  'rounded-[4px] px-6 py-2 font-display font-medium text-sm leading-5 tracking-[0.25px] outline-none hover:bg-(--k-close-hover) focus-visible:bg-(--k-close-hover)';
 
 /** Keep's settings row: a Google Sans 12 label and an 18px Material box at 54%. */
 function KeepCheck({

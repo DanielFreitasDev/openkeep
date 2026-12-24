@@ -38,7 +38,7 @@ export function BottomSheet({
         />
         <Dialog.Popup
           aria-label={label}
-          className="sheet-panel fixed inset-x-0 bottom-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-2xl bg-surface pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-(--elevation-3) outline-none"
+          className="sheet-panel fixed inset-x-0 bottom-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-2xl bg-surface pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-(--elevation-3) outline-none [--sheet-room:calc(70vh-1rem-env(safe-area-inset-bottom))]"
         >
           {children}
         </Dialog.Popup>

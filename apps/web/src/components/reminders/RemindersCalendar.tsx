@@ -62,7 +62,7 @@ function reminderSignature(notes: FullNote[] | undefined): string {
     const r = n.reminder;
     if (!r || n.trashedAt !== null || n.isTemplate) continue;
     parts.push(
-      `${n.id}|${r.remindAt}|${r.allDay}|${r.rrule ?? ''}|${r.timezone}|${r.snoozedUntil ?? ''}|${r.done}`,
+      `${n.id}|${r.remindAt}|${r.allDay}|${r.rrule ?? ''}|${r.timezone}|${r.snoozedUntil ?? ''}|${r.rangAt ?? ''}|${r.completedAt ?? ''}`,
     );
   }
   return parts.join(';');
@@ -89,7 +89,7 @@ function CalendarEntry({
   const caption = protectedHidden ? t('calendarProtected') : noteCaption(note) || t('untitled');
   const states = [
     o.day ? t('slotAllDay') : null,
-    o.done ? t('calendarDone') : null,
+    o.completed ? t('calendarDone') : null,
     o.snoozed ? t('calendarSnoozed') : null,
     o.recurring ? t('calendarRepeats') : null,
   ].filter(Boolean);
@@ -101,7 +101,12 @@ function CalendarEntry({
       tabIndex={tabbable ? 0 : -1}
       onClick={(e) => onOpen(note, e.currentTarget)}
       className={`flex w-full min-w-0 items-center gap-1 rounded-md bg-surface-container px-1.5 py-0.5 text-left text-[0.75rem] leading-5 hover:bg-(--surface-hover) focus-visible:outline-2 focus-visible:outline-(--primary) ${
-        o.done ? 'text-on-surface-variant line-through' : 'text-on-surface'
+        // As the chip: faded once it has rung, struck through when completed.
+        o.completed
+          ? 'text-on-surface-variant line-through'
+          : o.done
+            ? 'text-on-surface-variant'
+            : 'text-on-surface'
       }`}
     >
       {!o.day && <span className="flex-none font-medium">{formatClockTime(o.at, locale)}</span>}

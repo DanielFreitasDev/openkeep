@@ -40,6 +40,7 @@ import { Icon } from '../Icon.js';
 import { IconButton } from '../IconButton.js';
 import { LiveAnnouncer } from '../LiveAnnouncer.js';
 import { ConfirmDialog } from '../notes/ConfirmDialog.js';
+import { dialogButtonClass } from '../text-button.js';
 import { LabelDot, LabelStyleMenu } from './LabelStyleMenu.js';
 
 const EMPTY_DIALOG_BINDINGS: Record<string, (e: KeyboardEvent) => void> = {};
@@ -251,7 +252,7 @@ export function EditLabelsDialog() {
           <div className="flex justify-end border-(--k-palette-divider) border-t px-[10px] pt-[15px] pb-[19px]">
             <button
               type="button"
-              className="rounded-[4px] px-6 py-2 font-display font-medium text-(--k-close-text) text-sm leading-5 tracking-[0.25px] outline-none hover:bg-(--k-close-hover) focus-visible:bg-(--k-close-hover)"
+              className={dialogButtonClass}
               onClick={() => {
                 createIfValid();
                 close();

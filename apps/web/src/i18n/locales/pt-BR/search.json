@@ -34,6 +34,7 @@
   "removeSavedSearch": "Busca salva",
   "savedSearchesFull": "Você atingiu o limite de buscas salvas.",
   "noResults": "Nenhum resultado encontrado.",
+  "removeFromResults": "Remover dos resultados",
   "resultCount_one": "{{count}} resultado da pesquisa",
   "resultCount_other": "{{count}} resultados da pesquisa",
   "thing_BOOKS": "Livros",
