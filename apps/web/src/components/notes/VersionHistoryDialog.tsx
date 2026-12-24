@@ -1,7 +1,7 @@
 import { Dialog } from '@base-ui/react/dialog';
 import type { FullNote } from '@openkeep/shared';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { onlineManager, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import assignmentSvg from '../../assets/icons/assignment.svg?raw';
 import closeSvg from '../../assets/icons/close.svg?raw';
@@ -19,7 +19,7 @@ import {
 } from '../../lib/notes-api.js';
 import { Icon } from '../Icon.js';
 import { KeepSpinner } from '../KeepSpinner.js';
-import { blueButtonClass, greyWash, textButtonFace } from '../text-button.js';
+import { dialogBlueButtonClass, dialogFrame, greyWash, textButtonFace } from '../text-button.js';
 
 interface VersionHistoryDialogProps {
   note: FullNote;
@@ -35,10 +35,10 @@ const PAGE = 10;
 const rowClass = 'flex border-(--k-history-rule) border-b pt-[11px] pb-[13px] last:border-b-0';
 
 /**
- * Keep's version history: a 429px dialog — title and close cross, the line
- * saying versions download as text, then each version's stamp ("Versão
- * atual" on the newest) and author with a blue Download, ten at a time, and
- * "Dispensar". Restoring a version is an OpenKeep extra.
+ * Keep's version history: title and close cross, the line saying versions
+ * download as text, then each version's stamp ("Versão atual" on the newest)
+ * and author with a blue Download, ten at a time, and "Dispensar". Restoring a
+ * version is an OpenKeep extra.
  */
 export function VersionHistoryDialog({
   note,
@@ -49,8 +49,10 @@ export function VersionHistoryDialog({
   const { t } = useTranslation('editor');
 
   // Keep sizes the dialog to its widest line (the subtitle, so English runs
-  // narrower than Portuguese), centres it and lands it on a half pixel.
-  const snapToHalfPixel = useHalfPixelSnap();
+  // narrower than Portuguese) up to 565px or the window's edges, centres it 2px
+  // low and lands it on a half pixel. The list asks for 295px of height.
+  const popupRef = useRef<HTMLDivElement>(null);
+  const snapToHalfPixel = useHalfPixelSnap(popupRef);
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -58,32 +60,35 @@ export function VersionHistoryDialog({
         <Dialog.Backdrop forceRender className="fixed inset-0 z-50 bg-(--k-dialog-scrim)" />
         <Dialog.Popup
           ref={snapToHalfPixel}
-          className="fixed inset-x-0 top-[max(16px,calc((100%-438px)/2+2px))] z-50 mx-auto flex h-[min(438px,calc(100%-32px))] w-max max-w-[calc(100%-32px)] flex-col overflow-hidden rounded-xl bg-(--k-history-bg) shadow-(--elevation-3) outline-none"
+          // Keep starts on the dialog itself, not on its first button.
+          initialFocus={popupRef}
+          className="fixed inset-x-0 top-1 bottom-0 z-50 m-auto flex h-fit max-h-[calc(100%-4px)] w-max max-w-[min(565px,100%)] flex-col overflow-hidden rounded-xl bg-(--k-history-bg) shadow-(--elevation-3) outline-none"
         >
           {/* Every block of text sits on its own opaque background, as in
               Keep's dialog: under the popup's shadow, Chrome draws text with
               subpixel antialiasing only where it knows the background is
               opaque. */}
-          <div className="flex items-start bg-(--k-history-bg) px-6 pt-[30px]">
+          <div className="flex flex-none items-start bg-(--k-history-bg) px-6 pt-[30px]">
             <Dialog.Title className="flex-1 font-display text-(--k-history-text) text-[22px] leading-7">
               {t('versionHistory')}
             </Dialog.Title>
             <Dialog.Close
               aria-label={t('common:close')}
               data-tooltip={t('common:close')}
-              className="flex h-[26px] w-[26px] flex-none items-center justify-center rounded-full text-(--k-history-text) opacity-54 outline-none hover:bg-(--k-hover) focus-visible:bg-(--k-hover)"
+              className="flex h-[26px] w-[26px] flex-none items-center justify-center rounded-full border border-transparent text-(--k-history-text) opacity-54 outline-none hover:bg-(--k-hover-strong) hover:opacity-87 focus-visible:border-(--k-focus-frame-faint)"
             >
               <Icon svg={closeSvg} size={24} />
             </Dialog.Close>
           </div>
-          <p className="mr-10 ml-6 border-(--k-history-rule) border-b bg-(--k-history-bg) pt-2.5 pb-[11px] font-display text-(--k-history-text) text-xs leading-4 tracking-[0.3px]">
+          {/* Its rule lies over the first pixel of the list. */}
+          <p className="-mb-px relative mr-10 ml-6 flex-none border-(--k-history-rule) border-b bg-(--k-history-bg) pt-2.5 pb-[11px] font-display text-(--k-history-text) text-xs leading-4 tracking-[0.3px]">
             <span className="opacity-71">{t('versionHistoryHint')}</span>
           </p>
           <VersionList note={note} canRestore={canRestore} onRestored={() => onOpenChange(false)} />
           {/* Keep raises the footer over the list instead of ruling it off. */}
           <div className="relative z-10 flex h-12 flex-none items-start justify-end bg-(--k-history-bg) pt-1 pr-3 shadow-(--k-history-footer-shadow)">
             <Dialog.Close
-              className={`${textButtonFace} ${greyWash} h-9 flex-none px-3 text-(--k-history-dismiss) outline-none`}
+              className={`${textButtonFace} ${greyWash} ${dialogFrame} h-9 flex-none px-3 text-(--k-history-dismiss)`}
             >
               {t('dismiss')}
             </Dialog.Close>
@@ -95,10 +100,10 @@ export function VersionHistoryDialog({
 }
 
 /**
- * Keep's geometry: 11px over each version and 13px under it (the first sits 4px
+ * Keep's geometry: 11px over each version and 13px under it (the first sits 5px
  * lower), a 25px stamp line with the clipboard 3px down and the stamp 5px after it,
- * then "Versão atual" and, 5px lower and 5px in, the author. Download is a 36px button
- * level with the stamp.
+ * then "Versão atual" and, 5px lower, the author as an item of a list. All that takes
+ * 70% of the row at most; Download is a 36px button level with the stamp.
  */
 function VersionList({
   note,
@@ -116,8 +121,16 @@ function VersionList({
   const [listed, setListed] = useState(PAGE);
   const versions = useQuery({
     queryKey: ['versions', noteId],
-    // What was just typed is part of the history, so it goes first (Keep waits too).
-    queryFn: () => noteWritesSettled(noteId).then(() => listVersions(noteId)),
+    queryFn: async () => {
+      // Without a connection neither the note's writes nor the list would come.
+      if (!onlineManager.isOnline()) throw new Error('offline');
+      // What was just typed is part of the history, so it goes first (Keep waits too).
+      await noteWritesSettled(noteId);
+      return listVersions(noteId);
+    },
+    // Asked for offline too, to say that it cannot be read instead of nothing.
+    networkMode: 'always',
+    refetchOnReconnect: true,
     // Read anew each time, and "Try again" is a button here.
     gcTime: 0,
     retry: false,
@@ -133,34 +146,36 @@ function VersionList({
   return (
     <ul
       aria-busy={versions.isFetching}
-      className="min-h-0 flex-1 overflow-y-auto bg-(--k-history-bg) bg-local pt-1 pr-10 pb-[3px] pl-6 contain-inline-size"
+      className="min-h-0 flex-[1_1_295px] overflow-y-scroll bg-(--k-history-bg) bg-local px-6 pt-[5px] pb-[2px]"
     >
       {rows.slice(0, listed).map((v) => (
         <li key={v.id} className={`${rowClass} items-start`}>
-          <span className="min-w-0 flex-1 pr-6 font-display text-(--k-history-text)">
-            <span className="flex items-start text-sm leading-[25px]">
+          <div className="max-w-[70%] flex-[1_0_auto] overflow-hidden pr-6 font-display text-(--k-history-text)">
+            <div className="flex items-start text-sm leading-[25px]">
               <Icon
                 svg={assignmentSvg}
                 size={18}
                 className="mt-[3px] flex-none text-(--k-history-text) opacity-87"
               />
-              <span className="pl-[5px] tracking-[0.2px]">
+              <span className="truncate pl-[5px] tracking-[0.2px]">
                 {formatHistoryStamp(v.createdAt, i18n.language)}
               </span>
-            </span>
+            </div>
             {v.current && (
-              <span className="block text-xs leading-4 tracking-[0.3px] opacity-71">
+              <div className="truncate text-xs leading-4 tracking-[0.3px] opacity-71">
                 {t('currentVersion')}
-              </span>
+              </div>
             )}
-            <span className="mt-[5px] block truncate pl-[5px] text-xs leading-4 tracking-[0.3px] opacity-71">
-              {v.createdByName ?? t('versionAuthorGone')}
-            </span>
-          </span>
+            <ul className="list-inside list-disc pt-[5px]">
+              <li className="truncate pl-[5px] text-xs leading-4 tracking-[0.2px]">
+                {v.createdByName ?? t('versionAuthorGone')}
+              </li>
+            </ul>
+          </div>
           {v.current ? (
             <button
               type="button"
-              className={`${blueButtonClass} flex-none`}
+              className={`${dialogBlueButtonClass} flex-none`}
               onClick={() => downloadNoteMarkdown(note)}
             >
               {t('downloadVersionText')}
@@ -169,7 +184,7 @@ function VersionList({
             <a
               href={versionDownloadUrl(noteId, v.id)}
               download
-              className={`${blueButtonClass} h-9 flex-none`}
+              className={`${dialogBlueButtonClass} h-9 flex-none`}
             >
               {t('downloadVersionText')}
             </a>
@@ -177,7 +192,7 @@ function VersionList({
           {extras && canRestore && !v.current && (
             <button
               type="button"
-              className={`${blueButtonClass} flex-none`}
+              className={`${dialogBlueButtonClass} flex-none`}
               onClick={() => void restore(v.id)}
             >
               {t('restoreVersion')}
@@ -198,7 +213,7 @@ function VersionList({
           </span>
           <button
             type="button"
-            className={`${blueButtonClass} flex-none`}
+            className={`${dialogBlueButtonClass} flex-none`}
             onClick={() => void versions.refetch()}
           >
             {t('versionsRetry')}
@@ -209,7 +224,7 @@ function VersionList({
           <li className={`${rowClass} justify-center`}>
             <button
               type="button"
-              className={`${blueButtonClass} flex-none`}
+              className={`${dialogBlueButtonClass} flex-none`}
               onClick={() => setListed(listed + PAGE)}
             >
               {t('versionsMore')}

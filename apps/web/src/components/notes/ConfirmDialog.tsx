@@ -7,10 +7,11 @@ import { dialogBlueButtonClass, dialogButtonClass } from '../text-button.js';
 
 /**
  * The box of Keep's questions, measured on keep.google.com (2026-12-19 and
- * 2026-12-22): 430px wide, 24px in, centred on whole pixels, over a 45% veil.
+ * 2026-12-22): 430px wide (270px below 600px), 24px in, centred on whole
+ * pixels, over a 45% veil.
  */
 export const alertPopupClass =
-  '-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 w-[430px] max-w-[calc(100vw-32px)] rounded-lg bg-surface p-6 shadow-(--elevation-3) outline-none';
+  'fixed inset-0 z-50 m-auto h-fit w-[430px] max-w-[calc(100vw-32px)] rounded-lg bg-surface p-6 shadow-(--elevation-3) outline-none compact:w-[270px]';
 
 /** Its title, Google Sans 16px medium with 16px under it. */
 export const alertTitleClass =
@@ -20,8 +21,11 @@ export const alertTitleClass =
 export const alertTextClass =
   'pb-6 font-sans text-(--k-menu-text) text-sm leading-5 tracking-[0.2px]';
 
-/** The answers' row, 40px that eat 16px of the bottom padding; the last answer is the blue one. */
-export const alertAnswersClass = '-mb-4 flex h-10 items-start justify-end';
+/**
+ * The answers, 40px a row, over 16px of the bottom padding; the last one is the
+ * blue one, and it goes to a second row where the two do not fit one.
+ */
+export const alertAnswersClass = '-mb-4 flex flex-wrap items-start justify-end gap-y-1 pb-1';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -91,7 +95,10 @@ export function ConfirmDialog({
           )}
           <div className={alertAnswersClass}>
             {cancelLabel !== null && (
-              <AlertDialog.Close className={`${dialogButtonClass} mr-4`} onClick={onCancel}>
+              <AlertDialog.Close
+                className={`${dialogButtonClass} mr-4 compact:mr-0`}
+                onClick={onCancel}
+              >
                 {cancelLabel ?? t('cancel')}
               </AlertDialog.Close>
             )}
@@ -111,7 +118,7 @@ export function ConfirmDialog({
             <AlertDialog.Close
               aria-label={t('cancel')}
               data-tooltip={t('cancel')}
-              className="absolute top-2 right-2 flex h-[26px] w-[26px] items-center justify-center rounded-full text-(--k-glyph) opacity-54 outline-none hover:bg-(--k-hover-strong) hover:opacity-87 focus-visible:bg-(--k-hover-strong) focus-visible:opacity-87"
+              className="absolute top-2 right-2 flex h-[26px] w-[26px] items-center justify-center rounded-full border border-transparent text-(--k-glyph) opacity-54 outline-none hover:bg-(--k-hover-strong) hover:opacity-87 focus-visible:border-(--k-focus-frame-faint)"
             >
               <Icon svg={closeSvg} size={18} />
             </AlertDialog.Close>

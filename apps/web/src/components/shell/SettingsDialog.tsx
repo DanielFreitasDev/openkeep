@@ -1,7 +1,7 @@
 import { Dialog } from '@base-ui/react/dialog';
 import type { UserSettings } from '@openkeep/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import checkedSvg from '../../assets/icons/check-box.svg?raw';
 import uncheckedSvg from '../../assets/icons/check-box-blank.svg?raw';
@@ -50,6 +50,7 @@ export function SettingsDialog() {
   const { data: settings } = useQuery(settingsQuery);
   const extras = useExtras();
   const [draft, setDraft] = useState<Draft | null>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
 
   const patch = useMutation({
     mutationFn: patchSettings,
@@ -116,7 +117,10 @@ export function SettingsDialog() {
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-(--k-dialog-scrim)" />
         <Dialog.Popup
-          className={`-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 max-h-[90vh] overflow-y-auto rounded-lg bg-(--k-dialog-bg) p-[15px] shadow-(--k-dialog-shadow) outline-none ${
+          ref={popupRef}
+          // Keep starts on the dialog itself, not on its first box.
+          initialFocus={popupRef}
+          className={`fixed inset-0 z-50 m-auto h-fit max-h-[90vh] overflow-y-auto rounded-lg bg-(--k-dialog-bg) p-[15px] shadow-(--k-dialog-shadow) outline-none ${
             extras ? 'w-[min(92vw,440px)]' : 'w-[min(92vw,300px)]'
           }`}
         >
@@ -263,12 +267,14 @@ function KeepCheck({
         aria-checked={checked}
         aria-describedby={description ? descriptionId : undefined}
         onClick={onChange}
-        className="mt-[15px] flex h-[18px] w-full items-center justify-between text-left focus-visible:outline-2 focus-visible:outline-(--primary)"
+        className="group mt-[15px] flex h-[18px] w-full items-center justify-between text-left outline-none"
       >
         <span className="font-display text-(--k-menu-text) text-xs leading-4 tracking-[0.3px]">
           {label}
         </span>
-        <span className="flex h-[18px] w-[18px] flex-none text-(--k-glyph) opacity-54">
+        {/* On Keep the box with the focus only darkens; the frame is the one
+            its checkboxes in a note have (WCAG 2.4.7). */}
+        <span className="flex h-[18px] w-[18px] flex-none rounded-[2px] text-(--k-glyph) opacity-54 outline-(--k-focus-frame) outline-offset-2 hover:opacity-87 group-focus-visible:outline-2 group-focus:opacity-87">
           <Icon svg={checked ? checkedSvg : uncheckedSvg} size={18} />
         </span>
       </button>

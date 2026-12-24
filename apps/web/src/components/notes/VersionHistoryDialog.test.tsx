@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import type { FullNote, NoteVersionMeta } from '@openkeep/shared';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
@@ -62,6 +62,13 @@ describe('version history', () => {
   afterEach(() => {
     cleanup();
     qc.clear();
+    onlineManager.setOnline(true);
+  });
+
+  it('starts on itself, not on its first button', async () => {
+    listVersions.mockResolvedValue(history(1));
+    open();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('dialog')));
   });
 
   it('lists ten at a time', async () => {
@@ -92,11 +99,25 @@ describe('version history', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('says so offline as well, and reads them once the connection is back', async () => {
+    onlineManager.setOnline(false);
+    listVersions.mockResolvedValue(history(1));
+    open({ extras: true });
+    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+    expect(listVersions).not.toHaveBeenCalled();
+    act(() => onlineManager.setOnline(true));
+    await waitFor(() => expect(downloads()).toBe(2));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('names who wrote each version, also once their account is gone', async () => {
     listVersions.mockResolvedValue([...history(0), ...history(1, null).slice(1)]);
     open();
     await waitFor(() => expect(screen.getByText('Ana')).toBeTruthy());
     expect(screen.getByText('Deleted account')).toBeTruthy();
+    // Keep prints the name as the one item of a list, after a bullet.
+    expect(screen.getByText('Ana').tagName).toBe('LI');
+    expect(screen.getByText('Ana').parentElement?.className).toContain('list-disc');
   });
 
   it('restores an earlier version, never the current one, with the extras only', async () => {
