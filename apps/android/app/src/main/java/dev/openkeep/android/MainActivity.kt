@@ -31,6 +31,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewModelScope
 import java.time.Instant
@@ -78,6 +79,20 @@ class MainActivity : FragmentActivity() {
             else SystemBarStyle.light(TRANSPARENT, TRANSPARENT)
         enableEdgeToEdge(bars, bars)
         slowMotionForMeasurement()
+        // Begun this early because the first frame takes its time as well.
+        val restoring =
+            lifecycleScope.async(Dispatchers.IO) {
+                launch { KeepFonts.await(applicationContext) }
+                if (!Things.isLoaded)
+                    launch {
+                        runCatching {
+                            val words = assets.open("things-lexicon.json")
+                            Things.load(words.bufferedReader().use { it.readText() })
+                        }
+                    }
+                if (savedInstanceState == null) intent.data?.account?.let(::follow)
+                restored()
+            }
         // The launch screen stays until there is something to show in its place.
         var waiting = true
         val reveal = { waiting = false }
@@ -133,18 +148,7 @@ class MainActivity : FragmentActivity() {
                         }
                 }
                 LaunchedEffect(Unit) {
-                    account =
-                        withContext(Dispatchers.IO) {
-                            launch { KeepFonts.await(applicationContext) }
-                            launch {
-                                runCatching {
-                                    val words = assets.open("things-lexicon.json")
-                                    Things.load(words.bufferedReader().use { it.readText() })
-                                }
-                            }
-                            if (savedInstanceState == null) intent.data?.account?.let(::follow)
-                            restored()
-                        }
+                    account = restoring.await()
                     ready = true
                     withContext(Dispatchers.IO) {
                         runCatching { shortcuts(applicationContext) }
