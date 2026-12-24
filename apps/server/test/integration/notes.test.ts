@@ -192,6 +192,24 @@ describe('notes core', () => {
     expect((back.json() as FullNote).position < before).toBe(true);
   });
 
+  it('gives each of the notes that move at once a place of its own', async () => {
+    const notes = await Promise.all(
+      Array.from({ length: 12 }, (_, i) => create({ title: `At once ${i}` })),
+    );
+    const archived = await Promise.all(
+      notes.map(({ id }) =>
+        t.app.inject({
+          method: 'PATCH',
+          url: `/api/notes/${id}/state`,
+          headers: { cookie },
+          payload: { archived: true },
+        }),
+      ),
+    );
+    expect(new Set(notes.map((n) => n.position)).size).toBe(12);
+    expect(new Set(archived.map((res) => res.json().position)).size).toBe(12);
+  });
+
   it('keeps the completed items folded, from the start or from then on', async () => {
     const list = { type: 'list', items: [{ text: 'milk', checked: true }] };
     expect((await create(list)).completedCollapsed).toBe(false);

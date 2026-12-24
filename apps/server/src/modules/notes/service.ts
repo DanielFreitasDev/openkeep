@@ -450,6 +450,17 @@ async function topPosition(db: Db | Tx, userId: string): Promise<string> {
 }
 
 /**
+ * The same, kept for this transaction alone: notes that move at the same time
+ * would read the same top and end up in one place, and nothing can be dropped
+ * between two of those. For a transaction that is over in a moment, because the
+ * person's other notes wait for it.
+ */
+async function claimTopPosition(tx: Tx, userId: string): Promise<string> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`board:${userId}`}, 0))`);
+  return topPosition(tx, userId);
+}
+
+/**
  * What a version keeps of each item. `html` only when the item is formatted:
  * a plain item's entry stays exactly what snapshots always held, so a note
  * with no formatting never looks different from its older versions.
@@ -617,7 +628,7 @@ export async function createNote(db: Db, userId: string, input: CreateNote): Pro
   const { bodyHtml, bodyText, hasLinks } = deriveContent(input.bodyHtml);
 
   return db.transaction(async (tx) => {
-    const position = await topPosition(tx, userId);
+    const position = await claimTopPosition(tx, userId);
     let noteRow: NoteRow;
     try {
       const inserted = await tx
@@ -801,13 +812,14 @@ export async function patchNoteState(
   const moves = (['pinned', 'archived'] as const).some(
     (flag) => patch[flag] !== undefined && patch[flag] !== member[flag],
   );
-  const position = patch.position ?? (moves ? await topPosition(db, userId) : undefined);
-
-  const [updated] = await db
-    .update(noteMembers)
-    .set({ ...patch, position })
-    .where(and(eq(noteMembers.noteId, noteId), eq(noteMembers.userId, userId)))
-    .returning();
+  const [updated] = await db.transaction(async (tx) => {
+    const position = patch.position ?? (moves ? await claimTopPosition(tx, userId) : undefined);
+    return tx
+      .update(noteMembers)
+      .set({ ...patch, position })
+      .where(and(eq(noteMembers.noteId, noteId), eq(noteMembers.userId, userId)))
+      .returning();
+  });
   const m = updated!;
   return {
     id: noteId,
@@ -842,7 +854,7 @@ export async function restoreNote(db: Db, userId: string, noteId: string): Promi
       // Back at the top (Keep); on the boards it is shared with, where it was.
       await tx
         .update(noteMembers)
-        .set({ position: await topPosition(tx, userId) })
+        .set({ position: await claimTopPosition(tx, userId) })
         .where(and(eq(noteMembers.noteId, noteId), eq(noteMembers.userId, userId)));
     }
     return loadFullNote(tx, userId, noteId);
