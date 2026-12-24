@@ -2693,6 +2693,36 @@
       }
     },
     {
+      "id": "offline.newListUnavailable",
+      "surface": "Composer",
+      "state": "board, no connection",
+      "selector": "closed composer >> role=button (aria-disabled)",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:newListUnavailable"
+      }
+    },
+    {
+      "id": "offline.drawingUnavailable",
+      "surface": "Composer",
+      "state": "board, no connection",
+      "selector": "closed composer >> role=button (aria-disabled)",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:drawingUnavailable"
+      }
+    },
+    {
+      "id": "offline.imageUploadsUnavailable",
+      "surface": "Composer",
+      "state": "board, no connection",
+      "selector": "closed composer >> role=button (aria-disabled)",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:imageUploadsUnavailable"
+      }
+    },
+    {
       "id": "search.archivedSection",
       "surface": "Search",
       "state": "search results (earlier)",
@@ -3668,6 +3698,789 @@
       "channel": "name",
       "openkeep": {
         "key": "editor:dismiss"
+      }
+    },
+    {
+      "id": "snackbar.charactersLeft.one",
+      "surface": "Snackbar",
+      "state": "a title one character short of full",
+      "selector": "standing snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:charactersLeft",
+        "params": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": "snackbar.charactersLeft.other",
+      "surface": "Snackbar",
+      "state": "a title near its limit",
+      "selector": "standing snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:charactersLeft",
+        "params": {
+          "count": 100
+        }
+      }
+    },
+    {
+      "id": "snackbar.listItemsLeft.one",
+      "surface": "Snackbar",
+      "state": "a list one item short of full",
+      "selector": "standing snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:listItemsLeft",
+        "params": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": "snackbar.listItemsLeft.other",
+      "surface": "Snackbar",
+      "state": "a full list",
+      "selector": "standing snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:listItemsLeft",
+        "params": {
+          "count": 0
+        }
+      }
+    },
+    {
+      "id": "snackbar.tooManyLines",
+      "surface": "Snackbar",
+      "state": "Show checkboxes on more lines than a list takes",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:tooManyLines"
+      }
+    },
+    {
+      "id": "snackbar.lineTooLong",
+      "surface": "Snackbar",
+      "state": "Show checkboxes on a line longer than an item",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:lineTooLong"
+      }
+    },
+    {
+      "id": "snackbar.listTooLong",
+      "surface": "Snackbar",
+      "state": "Hide checkboxes on more words than a text takes",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:listTooLong"
+      }
+    },
+    {
+      "id": "snackbar.noteTooLarge",
+      "surface": "Snackbar",
+      "state": "Grab image text on a note with no room for it",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:noteTooLarge"
+      }
+    },
+    {
+      "id": "snackbar.labelLimitReached",
+      "surface": "Snackbar",
+      "state": "a new label past the limit",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "labels:limitReached"
+      }
+    },
+    {
+      "id": "snackbar.noteDeleted",
+      "surface": "Snackbar",
+      "state": "Delete forever on one note",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:noteDeleted"
+      }
+    },
+    {
+      "id": "snackbar.noteUnarchived",
+      "surface": "Snackbar",
+      "state": "unarchive a note",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:noteUnarchived"
+      }
+    },
+    {
+      "id": "snackbar.noteUnarchivedAndPinned",
+      "surface": "Snackbar",
+      "state": "pin an archived note",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:noteUnarchivedAndPinned"
+      }
+    },
+    {
+      "id": "snackbar.emptyDrawingDiscarded",
+      "surface": "Snackbar",
+      "state": "Back on a new drawing with nothing on it",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "drawing:emptyDiscarded"
+      }
+    },
+    {
+      "id": "snackbar.cantEditInTrash",
+      "surface": "Snackbar",
+      "state": "a click on the text of a note in the Trash",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "trash:cantEdit"
+      }
+    },
+    {
+      "id": "snackbar.linkPreviewsRemoved.one",
+      "surface": "Snackbar",
+      "state": "Remove on a link preview",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:linkPreviewsRemoved",
+        "params": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": "snackbar.linkPreviewsRemoved.other",
+      "surface": "Snackbar",
+      "state": "Remove All on the link previews",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:linkPreviewsRemoved",
+        "params": {
+          "count": 5
+        }
+      }
+    },
+    {
+      "id": "editor.tipQuickLabels",
+      "surface": "Editor",
+      "state": "a labelled note, first time on the account",
+      "selector": "tip band under the bar",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:tipQuickLabels"
+      }
+    },
+    {
+      "id": "editor.convertedToText",
+      "surface": "Editor",
+      "state": "Hide checkboxes on an open list",
+      "selector": "editor live region",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "editor:convertedToText"
+      }
+    },
+    {
+      "id": "linkBubble.openLink",
+      "surface": "Editor",
+      "state": "caret in an address",
+      "selector": "link bubble >> link",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:openLink"
+      }
+    },
+    {
+      "id": "linkBubble.openLinkShown",
+      "surface": "Editor",
+      "state": "caret in an address",
+      "selector": "live region",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "editor:openLinkShown"
+      }
+    },
+    {
+      "id": "linkBubble.goToLabel",
+      "surface": "Editor",
+      "state": "caret in a #label of the note",
+      "selector": "link bubble >> link",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:goToLabel"
+      }
+    },
+    {
+      "id": "linkBubble.goToLabelShown",
+      "surface": "Editor",
+      "state": "caret in a #label of the note",
+      "selector": "live region",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "editor:goToLabelShown"
+      }
+    },
+    {
+      "id": "linkBubble.remove",
+      "surface": "Editor",
+      "state": "caret in a #label of the note",
+      "selector": "link bubble >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "labels:remove"
+      }
+    },
+    {
+      "id": "labelMenu.create",
+      "surface": "Editor",
+      "state": "# and a new name typed in the text",
+      "selector": "label menu >> last option",
+      "channel": "text",
+      "openkeep": {
+        "key": "labels:createLabelOption",
+        "params": {
+          "name": "Trips"
+        }
+      }
+    },
+    {
+      "id": "labelMenu.createInTitle",
+      "surface": "Editor",
+      "state": "# and a new name typed in the title",
+      "selector": "label menu >> last option",
+      "channel": "name",
+      "openkeep": {
+        "key": "labels:createLabelNamed",
+        "params": {
+          "name": "Trips"
+        }
+      }
+    },
+    {
+      "id": "labelMenu.opened",
+      "surface": "Editor",
+      "state": "# typed in the title",
+      "selector": "live region",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "labels:menuOpened"
+      }
+    },
+    {
+      "id": "labelMenu.added",
+      "surface": "Editor",
+      "state": "a label picked from the # menu of the title",
+      "selector": "live region",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "labels:labelAdded",
+        "params": {
+          "name": "Trips"
+        }
+      }
+    },
+    {
+      "id": "labelMenu.created",
+      "surface": "Editor",
+      "state": "a label made from the # menu of the title",
+      "selector": "live region",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "labels:labelCreated",
+        "params": {
+          "name": "Trips"
+        }
+      }
+    },
+    {
+      "id": "labelChip.remove",
+      "surface": "Note card",
+      "state": "a labelled note",
+      "selector": "label chip >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "labels:removeLabel"
+      }
+    },
+    {
+      "id": "listItem.indented",
+      "surface": "List items",
+      "state": "a sub-item",
+      "selector": "role=combobox",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:listItemNameIndented"
+      }
+    },
+    {
+      "id": "listItem.disabled",
+      "surface": "List items",
+      "state": "an item of a read-only list",
+      "selector": "role=combobox",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:listItemNameDisabled"
+      }
+    },
+    {
+      "id": "listItem.disabledIndented",
+      "surface": "List items",
+      "state": "a sub-item of a read-only list",
+      "selector": "role=combobox",
+      "channel": "name",
+      "openkeep": {
+        "key": "editor:listItemNameDisabledIndented"
+      }
+    },
+    {
+      "id": "listItem.checkedSuggestion",
+      "surface": "List items",
+      "state": "the start of a completed item typed in another",
+      "selector": "suggestion >> note",
+      "channel": "text",
+      "openkeep": {
+        "key": "editor:checkedItem"
+      }
+    },
+    {
+      "id": "listItem.suggestionAdded",
+      "surface": "List items",
+      "state": "a completed item taken back from the suggestions",
+      "selector": "live region",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "editor:suggestionAdded",
+        "params": {
+          "text": "Milk"
+        }
+      }
+    },
+    {
+      "id": "listItem.added",
+      "surface": "List items",
+      "state": "Enter in an item",
+      "selector": "live region",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "editor:itemAdded"
+      }
+    },
+    {
+      "id": "listItem.toggled",
+      "surface": "List items",
+      "state": "an item ticked",
+      "selector": "live region",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "editor:itemToggled"
+      }
+    },
+    {
+      "id": "listItem.madeSubItem",
+      "surface": "List items",
+      "state": "Ctrl+] in an item",
+      "selector": "live region",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "editor:itemIndented"
+      }
+    },
+    {
+      "id": "listItem.unindented",
+      "surface": "List items",
+      "state": "Ctrl+[ in a sub-item",
+      "selector": "live region",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "editor:itemUnindented"
+      }
+    },
+    {
+      "id": "listItem.moved",
+      "surface": "List items",
+      "state": "Ctrl+Shift+O in an item",
+      "selector": "live region",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "editor:itemMoved"
+      }
+    },
+    {
+      "id": "listItem.deleted",
+      "surface": "List items",
+      "state": "the × of an item",
+      "selector": "live region",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "editor:itemDeleted"
+      }
+    },
+    {
+      "id": "listItem.split",
+      "surface": "List items",
+      "state": "Enter inside the words of an item",
+      "selector": "live region",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "editor:itemSplit"
+      }
+    },
+    {
+      "id": "listItem.merged",
+      "surface": "List items",
+      "state": "Backspace at the start of an item",
+      "selector": "live region",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "editor:itemsMerged"
+      }
+    },
+    {
+      "id": "listItem.pasted",
+      "surface": "List items",
+      "state": "several lines pasted in an item",
+      "selector": "live region",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "editor:itemsPasted"
+      }
+    },
+    {
+      "id": "listItem.allUnchecked",
+      "surface": "List items",
+      "state": "Uncheck all items",
+      "selector": "live region",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "editor:allItemsUnchecked"
+      }
+    },
+    {
+      "id": "listItem.checkedDeleted",
+      "surface": "List items",
+      "state": "Delete checked items",
+      "selector": "live region",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "editor:checkedItemsDeleted"
+      }
+    },
+    {
+      "id": "linkPreview.name",
+      "surface": "Link previews",
+      "state": "a note with an address",
+      "selector": "role=link",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:linkPreviewName",
+        "params": {
+          "title": "Example Domain",
+          "host": "example.com"
+        }
+      }
+    },
+    {
+      "id": "linkPreview.goTo",
+      "surface": "Link previews",
+      "state": "pointer on a preview of the open note",
+      "selector": "tooltip",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:goToLink"
+      }
+    },
+    {
+      "id": "linkPreview.options",
+      "surface": "Link previews",
+      "state": "a preview of the open note",
+      "selector": "preview >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:linkPreviewOptions"
+      }
+    },
+    {
+      "id": "linkPreview.remove",
+      "surface": "Link previews",
+      "state": "Link preview options open",
+      "selector": "role=menuitem",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:removePreview"
+      }
+    },
+    {
+      "id": "linkPreview.copyUrl",
+      "surface": "Link previews",
+      "state": "Link preview options open",
+      "selector": "role=menuitem",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:copyUrl"
+      }
+    },
+    {
+      "id": "linkPreview.more",
+      "surface": "Link previews",
+      "state": "an open note with five addresses",
+      "selector": "role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:morePreviews",
+        "params": {
+          "n": 2
+        }
+      }
+    },
+    {
+      "id": "linkPreview.less",
+      "surface": "Link previews",
+      "state": "an open note with five addresses, all of them shown",
+      "selector": "role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:lessPreviews"
+      }
+    },
+    {
+      "id": "linkPreview.expanded",
+      "surface": "Link previews",
+      "state": "+ N MORE pressed",
+      "selector": "live region",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "notes:previewsExpanded",
+        "params": {
+          "n": 2
+        }
+      }
+    },
+    {
+      "id": "linkPreview.removeAll",
+      "surface": "Link previews",
+      "state": "an open note with five addresses, all of them shown",
+      "selector": "role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:removeAllPreviews"
+      }
+    },
+    {
+      "id": "reminderChip.recurring",
+      "surface": "Reminder chip",
+      "state": "a note with a repeating reminder",
+      "selector": "note >> reminder chip",
+      "channel": "name",
+      "openkeep": {
+        "key": "reminders:taskRecurringFor",
+        "params": {
+          "when": "8:00"
+        }
+      }
+    },
+    {
+      "id": "reminderChip.completed",
+      "surface": "Reminder chip",
+      "state": "a note whose task was completed",
+      "selector": "note >> reminder chip",
+      "channel": "name",
+      "openkeep": {
+        "key": "reminders:taskCompletedFor",
+        "params": {
+          "when": "8:00"
+        }
+      }
+    },
+    {
+      "id": "reminderChip.deleteTitle",
+      "surface": "Reminder chip",
+      "state": "the × of the chip pressed",
+      "selector": "alertdialog >> heading",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:deleteTaskTitle"
+      }
+    },
+    {
+      "id": "reminderChip.deleteText",
+      "surface": "Reminder chip",
+      "state": "the × of the chip pressed",
+      "selector": "alertdialog >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:deleteTaskText"
+      }
+    },
+    {
+      "id": "reminderChip.photoNote",
+      "surface": "Reminder chip",
+      "state": "a picture note without words",
+      "selector": "the note’s name in the × of the chip",
+      "channel": "name",
+      "openkeep": {
+        "key": "reminders:photoNote"
+      }
+    },
+    {
+      "id": "reminderChip.drawingNote",
+      "surface": "Reminder chip",
+      "state": "a drawing without words",
+      "selector": "the note’s name in the × of the chip",
+      "channel": "name",
+      "openkeep": {
+        "key": "reminders:drawingNote"
+      }
+    },
+    {
+      "id": "reminderChip.audioNote",
+      "surface": "Reminder chip",
+      "state": "a recording without words",
+      "selector": "the note’s name in the × of the chip",
+      "channel": "name",
+      "openkeep": {
+        "key": "reminders:audioNote"
+      }
+    },
+    {
+      "id": "reminderChip.blankNote",
+      "surface": "Reminder chip",
+      "state": "an empty note",
+      "selector": "the note’s name in the × of the chip",
+      "channel": "name",
+      "openkeep": {
+        "key": "reminders:blankNote"
+      }
+    },
+    {
+      "id": "reminderChip.yesterday",
+      "surface": "Reminder chip",
+      "state": "a reminder of the day before",
+      "selector": "chip >> day",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:yesterday"
+      }
+    },
+    {
+      "id": "reminderChip.today",
+      "surface": "Reminder chip",
+      "state": "a reminder of the same day",
+      "selector": "chip >> day",
+      "channel": "text",
+      "openkeep": {
+        "key": "reminders:today"
+      }
+    },
+    {
+      "id": "people.sharedWith",
+      "surface": "Shared note",
+      "state": "a disc of the people it is shared with",
+      "selector": "note >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "sharing:sharedWithPerson",
+        "params": {
+          "who": "Ana (ana@example.com)"
+        }
+      }
+    },
+    {
+      "id": "editor.noteInTrash",
+      "surface": "Editor",
+      "state": "a note of the Trash open",
+      "selector": "before \"Edited\"",
+      "channel": "text",
+      "openkeep": {
+        "key": "trash:noteInTrash",
+        "render": "{value}  •  "
+      }
+    },
+    {
+      "id": "editor.noteInArchive",
+      "surface": "Editor",
+      "state": "an archived note open",
+      "selector": "before \"Edited\"",
+      "channel": "text",
+      "openkeep": {
+        "key": "trash:noteInArchive",
+        "render": "{value}  •  "
+      }
+    },
+    {
+      "id": "trash.deleteForever.one",
+      "surface": "Trash",
+      "state": "Delete forever on one note",
+      "selector": "alertdialog >> heading",
+      "channel": "text",
+      "openkeep": {
+        "key": "trash:confirmDeleteForever",
+        "params": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": "trash.deleteForever.other",
+      "surface": "Trash",
+      "state": "Delete forever on several notes",
+      "selector": "alertdialog >> heading",
+      "channel": "text",
+      "openkeep": {
+        "key": "trash:confirmDeleteForever",
+        "params": {
+          "count": 2
+        }
+      }
+    },
+    {
+      "id": "trash.confirmEmpty",
+      "surface": "Trash",
+      "state": "Empty Trash pressed",
+      "selector": "alertdialog >> heading",
+      "channel": "text",
+      "openkeep": {
+        "key": "trash:confirmEmptyTrash"
+      }
+    },
+    {
+      "id": "trash.nothing",
+      "surface": "Trash",
+      "state": "nothing in the Trash",
+      "selector": "main >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "trash:emptyStateTrash"
+      }
+    },
+    {
+      "id": "labelMenu.createRow",
+      "surface": "Editor",
+      "state": "# and a new name typed in the title",
+      "selector": "label menu >> last option",
+      "channel": "text",
+      "openkeep": {
+        "key": "labels:createNamed",
+        "params": {
+          "name": "Trips"
+        }
       }
     }
   ],

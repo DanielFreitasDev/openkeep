@@ -16,11 +16,19 @@
   "labelNote": "Label note",
   "labelNotes": "Label notes",
   "enterLabelName": "Enter label name",
-  "createNamed": "Create “{{name}}”",
+  "label": "Label",
+  "createNamed": "Create \"{{name}}\"",
+  "createLabelOption": "Create label: {{name}}",
+  "createLabelNamed": "Create label {{name}}",
+  "limitReached": "Label limit reached. Delete an existing label to add a new one.",
+  "labelAdded": "Label {{name}} added.",
+  "labelCreated": "Label {{name}} created and added to note.",
+  "menuOpened": "Opened label picker menu",
   "addLabel": "Add label",
   "changeLabels": "Change labels",
-  "removeLabel": "Remove label {{name}}",
+  "removeLabel": "Remove label",
+  "remove": "Remove",
   "emptyLabelView": "No notes with this label yet",
   "createLabelAction": "Create label",
-  "deleteLabelConfirm": "We’ll delete this label and remove it from all of your notes. Your notes won’t be deleted."
+  "deleteLabelConfirm": "We’ll delete this label and remove it from all of your OpenKeep notes. Your notes won’t be deleted."
 }

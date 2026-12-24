@@ -19,12 +19,13 @@ Read off Keep in Spanish and matched literally:
 - **sharing**: `collaborator`. **common**: `cancel`, `close`, `done` ("Hecho"), `save` ("Guardar").
 - **shortcuts**: the dialog title, `keep_table`, the four `keep_group_*`, every row title `keep_*` and every row description `keep_*_desc` (27 rows; the keys are printed the same in every language).
 - **Dates**: "Editada: 10:06", "Fecha de creación: 10:06" (`locales.ts`).
+- **Without a connection** (read off Keep in Spanish on 2026-12-19): **common** `offlineAnnouncement` ("No tienes conexión. Puede que algunas funciones no estén disponibles."); **notes** `newListUnavailable` ("La opción de nueva lista no está disponible"), `drawingUnavailable` ("El dibujo no está disponible") and `imageUploadsUnavailable` ("La subida de imágenes no está disponible").
 - **Image text, drawing editor and image viewer** (read off Keep in Spanish on 2026-12-19, the drawing menus and two messages from Keep's loaded Spanish JS): **editor** `grabImageText` ("Texto de imagen guardado", Keep's own wording for the action), `grabImageTextFailed`, `imageTextGrabbed`, `newTextAddedToEnd` ("Nuevo texto añadido"); **notes** `removeImage` ("Quitar imagen"), the viewer's `viewerShowing`, `viewerClose`, `viewerPrint`, `viewerEditDrawing`, `viewerZoomIn`, `viewerZoomOut` and `resetZoom` (Keep's viewer is not translated: it says "Showing viewer.", "Close", "Print"… in Spanish too) and `imageIcon` ("Imagen icon", half-translated by Keep); **drawing** `lasso`, `eraser` ("Goma de borrar"), `pen` ("Herramienta de caligrafía"), `marker` ("Rotulador"), `highlighter` ("Subrayador"), `grid` ("Abrir las opciones de cuadrícula"), `openEraserOptions`, the three `openPalette_*`, `fullscreen`, `more`, `clearPage`, the four `grid_*` ("Cuadros", "Puntos", "Rayas", "Nada"), `newDrawing` ("Nuevo dibujo"), `exportAsImage`, `deleteCurrentDrawing` and `tipMoreSpace`. `tipUndoRedo` and the untitled viewer title `photoNote` ("Nota con foto") were read in a second Spanish window, and `imageDeleted`/`drawingDeleted` ("Imagen eliminada"/"Dibujo eliminado") come from Keep's Spanish JS.
 - **Documented, not captured**: `checkboxesShown`/`checkboxesHidden` ("Casillas mostradas"/"Casillas ocultas"), from the Help Center article 16914649 in Spanish.
 
 ## Not yet captured in Spanish (still unverified)
 
-No capture shows these surfaces in Spanish (most are not captured in any language; see the catalog for English and Portuguese): snackbars and undo messages; error, offline and permission messages (the offline announcement was read in English only); the label picker, the format bar, the collaborators dialog and its owner line, version history, the reminder date/time picker and its times ("6:00 PM" style rules are verified for English and Portuguese only); the reminder chip; the unpin name (`unpinNote` "Dejar de fijar" and `disableDarkTheme` "Inhabilitar tema oscuro" are inferred from their verified twins); the selected-note names; the label view's empty state; the archive and trash empty states; the dark-theme card; the drawing editor and image viewer; Keep's mobile layer.
+No capture shows these surfaces in Spanish (most are not captured in any language; see the catalog for English and Portuguese): snackbars and undo messages; error and permission messages; the label picker, the format bar, the collaborators dialog and its owner line, version history, the reminder date/time picker and its times ("6:00 PM" style rules are verified for English and Portuguese only); the reminder chip; the unpin name (`unpinNote` "Dejar de fijar" and `disableDarkTheme` "Inhabilitar tema oscuro" are inferred from their verified twins); the selected-note names; the label view's empty state; the archive and trash empty states; the dark-theme card; the drawing editor and image viewer; Keep's mobile layer.
 
 ## Unverified, by namespace
 
@@ -77,9 +78,6 @@ Keys already listed under "Verified" are left out here.
 ### trash
 - **K**: `banner_*`, `emptyStateTrash` "No hay notas en la papelera.", `noteInTrash`.
 - **F**: the two confirm strings.
-
-### common (announcements)
-- **F**: `offlineAnnouncement` (Keep's sentence was read in English only).
 
 ### drawing
 - **K**: `drawing` "Dibujo", `color`, `size`; the toolbar, its menus and the tip are verified (above); the rest **F**.

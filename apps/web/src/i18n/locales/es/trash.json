@@ -5,12 +5,13 @@
   "bannerWeek": "Las notas de la papelera se eliminan después de 7 días.",
   "emptyTrashAction": "Vaciar papelera",
   "noteInTrash": "Nota en la papelera",
+  "noteInArchive": "Nota archivada",
+  "cantEdit": "No se puede editar en la papelera",
   "restore": "Restaurar",
   "deleteForever": "Eliminar definitivamente",
-  "confirmDeleteForever": "¿Eliminar la nota para siempre? No se puede deshacer.",
-  "confirmDeleteForeverNotes_one": "¿Eliminar {{count}} nota para siempre? No se puede deshacer.",
-  "confirmDeleteForeverNotes_many": "¿Eliminar {{count}} de notas para siempre? No se puede deshacer.",
-  "confirmDeleteForeverNotes_other": "¿Eliminar {{count}} notas para siempre? No se puede deshacer.",
-  "confirmEmptyTrash": "¿Vaciar la papelera? Todas las notas de la papelera se eliminarán definitivamente.",
-  "emptyStateTrash": "No hay notas en la papelera."
+  "confirmDeleteForever_one": "¿Eliminar nota definitivamente?",
+  "confirmDeleteForever_many": "¿Eliminar notas definitivamente?",
+  "confirmDeleteForever_other": "¿Eliminar notas definitivamente?",
+  "confirmEmptyTrash": "¿Quieres vaciar la papelera? Todas las notas de la papelera se eliminarán definitivamente.",
+  "emptyStateTrash": "No hay notas en la papelera"
 }

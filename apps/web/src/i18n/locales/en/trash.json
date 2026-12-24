@@ -4,11 +4,12 @@
   "bannerWeek": "Notes in Trash are deleted after 7 days.",
   "emptyTrashAction": "Empty Trash",
   "noteInTrash": "Note in Trash",
+  "noteInArchive": "Note in Archive",
+  "cantEdit": "Can’t edit in Trash",
   "restore": "Restore",
   "deleteForever": "Delete forever",
-  "confirmDeleteForever": "Delete note forever? This can't be undone.",
-  "confirmDeleteForeverNotes_one": "Delete {{count}} note forever? This can't be undone.",
-  "confirmDeleteForeverNotes_other": "Delete {{count}} notes forever? This can't be undone.",
-  "confirmEmptyTrash": "Empty Trash? All notes in Trash will be permanently deleted.",
-  "emptyStateTrash": "No notes in Trash."
+  "confirmDeleteForever_one": "Delete note forever?",
+  "confirmDeleteForever_other": "Delete notes forever?",
+  "confirmEmptyTrash": "Empty trash?  All notes in Trash will be permanently deleted.",
+  "emptyStateTrash": "No notes in Trash"
 }

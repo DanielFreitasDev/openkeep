@@ -13,6 +13,7 @@
   "grid_rules": "Rayas",
   "grid_none": "Nada",
   "newDrawing": "Nuevo dibujo",
+  "emptyDiscarded": "Dibujo vacío descartado",
   "exportAsImage": "Exportar como imagen",
   "deleteCurrentDrawing": "Eliminar el dibujo actual",
   "editDrawing": "Editar dibujo",

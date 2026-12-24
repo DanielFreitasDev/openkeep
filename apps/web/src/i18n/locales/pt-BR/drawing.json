@@ -13,6 +13,7 @@
   "grid_rules": "Pautas",
   "grid_none": "Nenhuma",
   "newDrawing": "Novo desenho",
+  "emptyDiscarded": "Desenho vazio descartado",
   "exportAsImage": "Exportar como imagem",
   "deleteCurrentDrawing": "Excluir desenho atual",
   "editDrawing": "Editar desenho",

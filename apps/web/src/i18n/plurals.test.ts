@@ -56,11 +56,11 @@ const INTERPOLATION: Record<string, [string, Record<string, unknown>, string][]>
       'Your storage is full (1 GB). Delete attachments or empty the trash to free space.',
     ],
     ['editor:findCount', { current: 2, total: 5 }, '2/5'],
-    ['labels:createNamed', { name: 'Work' }, 'Create “Work”'],
+    ['labels:createNamed', { name: 'Work' }, 'Create "Work"'],
   ],
   'pt-BR': [
     ['editor:findCount', { current: 2, total: 5 }, '2/5'],
-    ['labels:createNamed', { name: 'Trabalho' }, 'Criar “Trabalho”'],
+    ['labels:createNamed', { name: 'Trabalho' }, 'Criar "Trabalho"'],
   ],
   es: [
     [
@@ -69,7 +69,7 @@ const INTERPOLATION: Record<string, [string, Record<string, unknown>, string][]>
       'Tu almacenamiento está lleno (1 GB). Elimina archivos adjuntos o vacía la papelera para liberar espacio.',
     ],
     ['editor:findCount', { current: 2, total: 5 }, '2/5'],
-    ['labels:createNamed', { name: 'Trabajo' }, 'Crear “Trabajo”'],
+    ['labels:createNamed', { name: 'Trabajo' }, 'Crear "Trabajo"'],
     ['admin:deleteDone', { email: 'a@b.c', count: 3 }, 'a@b.c eliminada, con 3 notas.'],
     ['search:chip_before', { value: '3 mar 2026' }, 'Editada antes del 3 mar 2026'],
   ],

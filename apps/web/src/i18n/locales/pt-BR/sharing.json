@@ -46,6 +46,7 @@
   "keepFailed": "Não foi possível compartilhar",
   "keepForgetShort": "Esquecer",
   "sharedFrom": "Compartilhada por",
+  "sharedWithPerson": "Compartilhada com {{who}}",
   "sharedFromLabel": "Compartilhada por {{email}}, {{time}}",
   "pendingTitle": "Esta nota foi compartilhada com você",
   "pendingBody": "A nota pertence a {{email}}. Só abra notas de pessoas confiáveis. O que você quer fazer?",

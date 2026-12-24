@@ -2386,7 +2386,7 @@ function EditorBody({
           <ConfirmDialog
             open={confirmDelete}
             onOpenChange={setConfirmDelete}
-            text={t('trash:confirmDeleteForever')}
+            text={t('trash:confirmDeleteForever', { count: 1 })}
             confirmLabel={t('common:delete')}
             onConfirm={() => {
               m.deleteForever.mutate(note.id);

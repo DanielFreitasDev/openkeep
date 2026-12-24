@@ -3,12 +3,13 @@
   "banner_other": "As notas na lixeira são excluídas após {{count}} dias.",
   "bannerWeek": "As notas na lixeira são excluídas após sete dias.",
   "emptyTrashAction": "Esvaziar lixeira",
-  "noteInTrash": "Nota na Lixeira",
+  "noteInTrash": "Nota na lixeira",
+  "noteInArchive": "Nota no arquivo",
+  "cantEdit": "Não é possível editar na lixeira",
   "restore": "Restaurar",
   "deleteForever": "Excluir definitivamente",
-  "confirmDeleteForever": "Excluir a nota definitivamente? Isso não pode ser desfeito.",
-  "confirmDeleteForeverNotes_one": "Excluir {{count}} nota definitivamente? Isso não pode ser desfeito.",
-  "confirmDeleteForeverNotes_other": "Excluir {{count}} notas definitivamente? Isso não pode ser desfeito.",
-  "confirmEmptyTrash": "Esvaziar a Lixeira? Todas as notas na Lixeira serão excluídas permanentemente.",
-  "emptyStateTrash": "Nenhuma nota na Lixeira."
+  "confirmDeleteForever_one": "Excluir a nota definitivamente?",
+  "confirmDeleteForever_other": "Excluir as notas definitivamente?",
+  "confirmEmptyTrash": "Esvaziar a lixeira? Todas as notas na lixeira serão excluídas permanentemente.",
+  "emptyStateTrash": "Nenhuma nota na lixeira"
 }

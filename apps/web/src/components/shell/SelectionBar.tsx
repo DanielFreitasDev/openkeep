@@ -178,12 +178,8 @@ export function SelectionBar() {
           <ConfirmDialog
             open={confirmDeleteForever}
             onOpenChange={setConfirmDeleteForever}
-            text={
-              picked.length === 1
-                ? t('trash:confirmDeleteForever')
-                : t('trash:confirmDeleteForeverNotes', { count: picked.length })
-            }
-            confirmLabel={t('trash:deleteForever')}
+            text={t('trash:confirmDeleteForever', { count: picked.length })}
+            confirmLabel={t('common:delete')}
             onConfirm={() => {
               for (const n of picked) m.deleteForever.mutate(n.id);
               clear();

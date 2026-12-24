@@ -46,6 +46,7 @@
   "keepFailed": "Couldn't share",
   "keepForgetShort": "Forget",
   "sharedFrom": "Shared from",
+  "sharedWithPerson": "Shared with {{who}}",
   "sharedFromLabel": "Shared from {{email}}, {{time}}",
   "pendingTitle": "This note has been shared with you",
   "pendingBody": "The owner of this note is {{email}}. You should only open notes from someone you trust. How would you like to proceed?",

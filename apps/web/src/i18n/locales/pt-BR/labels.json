@@ -16,11 +16,19 @@
   "labelNote": "Nota do marcador",
   "labelNotes": "Marcar notas",
   "enterLabelName": "Digite o nome do marcador",
-  "createNamed": "Criar “{{name}}”",
+  "label": "Marcador",
+  "createNamed": "Criar \"{{name}}\"",
+  "createLabelOption": "Criar marcador: {{name}}",
+  "createLabelNamed": "Criar marcador {{name}}",
+  "limitReached": "Limite de marcadores atingido. Exclua um marcador existente para adicionar outro.",
+  "labelAdded": "Marcador {{name}} adicionado.",
+  "labelCreated": "Marcador {{name}} criado e adicionado à nota.",
+  "menuOpened": "O menu do seletor de marcadores foi aberto",
   "addLabel": "Adicionar marcador",
   "changeLabels": "Alterar marcadores",
-  "removeLabel": "Remover marcador {{name}}",
+  "removeLabel": "Remover marcador",
+  "remove": "Remover",
   "emptyLabelView": "Não há notas com este marcador ainda",
   "createLabelAction": "Criar marcador",
-  "deleteLabelConfirm": "Excluiremos esse marcador e o removeremos de todas as suas notas. Suas notas não serão excluídas."
+  "deleteLabelConfirm": "Excluiremos esse marcador e o removeremos de todas as suas notas do OpenKeep. Suas notas não serão excluídas."
 }

@@ -13,6 +13,7 @@
   "grid_rules": "Rules",
   "grid_none": "None",
   "newDrawing": "New drawing",
+  "emptyDiscarded": "Empty drawing discarded",
   "exportAsImage": "Export as image",
   "deleteCurrentDrawing": "Delete current drawing",
   "editDrawing": "Edit drawing",

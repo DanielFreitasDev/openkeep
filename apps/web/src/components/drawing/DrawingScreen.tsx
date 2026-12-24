@@ -961,12 +961,8 @@ function DrawingEditor({
     // Nothing drawn on a fresh page: no note, no attachment (Keep discards).
     if (strokesRef.current.length === 0 && !drawingId) {
       doneRef.current = true;
-      if (!noteId) {
-        show({ message: t('notes:emptyNoteDiscarded') });
-        exitTo({ note: undefined, new: undefined });
-      } else {
-        exitTo();
-      }
+      show({ message: t('drawing:emptyDiscarded') });
+      exitTo(noteId ? {} : { note: undefined, new: undefined });
       return;
     }
     setSaving(true);

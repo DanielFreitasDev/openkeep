@@ -24,7 +24,8 @@ Read off keep.google.com on 2026-12-19 in Chrome, with the test accounts' langua
 - the visual audit's extra states in English and Portuguese (label picker, format bar, collaborators dialog,
   search with a query, label view);
 - later probes: version history (`keep-details`), the reminder chip and the offline announcement (`keep-help`), the
-  Copy to Google Docs snackbars, read online and offline (residual-share);
+  Copy to Google Docs snackbars, read online and offline (residual-share), the board without a connection in the three
+  languages (offline announcement, the composer's renamed buttons);
 - the Help Center article on screen readers (16914649) for "Checkboxes shown/hidden", which no capture shows;
 - strings read earlier in December and pinned by the old `keep-wording.test.ts`, folded in here.
 
