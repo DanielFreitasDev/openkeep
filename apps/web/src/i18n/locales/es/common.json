@@ -3,6 +3,8 @@
   "loading": "Cargando…",
   "retry": "Reintentar",
   "cancel": "Cancelar",
+  "ok": "Aceptar",
+  "discard": "Descartar",
   "save": "Guardar",
   "done": "Hecho",
   "close": "Cerrar",

@@ -147,6 +147,7 @@
   --k-collab-email: #5f6368;
   --k-collab-placeholder: #3c4043;
   --k-collab-ring: rgba(0, 0, 0, 0.6);
+  --k-collab-avatar-shadow: 0 1px 1px 1px rgba(60, 64, 67, 0.15);
   --k-collab-add-icon: rgba(0, 0, 0, 0.5);
   --k-collab-footer: rgba(0, 0, 0, 0.07);
   --k-collab-button: rgba(0, 0, 0, 0.87);
@@ -173,7 +174,7 @@
   --k-label-field-rule: rgba(0, 0, 0, 0.2);
   /* Edit labels' field rule: the same 20% black, but #5f6368 in the dark theme. */
   --k-label-edit-rule: rgba(0, 0, 0, 0.2);
-  --k-label-problem: #d93025;
+  --k-field-problem: #d93025;
   --k-select-bar-icon: #1a73e8;
   --k-snackbar-bg: #323232;
   --k-snackbar-text: #fff;
@@ -412,6 +413,7 @@
   --k-collab-email: #9aa0a6;
   --k-collab-placeholder: #e8eaed;
   --k-collab-ring: #9aa0a6;
+  --k-collab-avatar-shadow: 0 1px 1px 1px rgba(0, 0, 0, 0.3);
   --k-collab-add-icon: #9aa0a6;
   --k-collab-footer: rgba(0, 0, 0, 0.14);
   --k-collab-button: #dadce0;
@@ -432,7 +434,7 @@
   --k-dialog-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.6), 0 4px 8px 3px rgba(0, 0, 0, 0.3);
   --k-label-field-rule: rgba(255, 255, 255, 0.2);
   --k-label-edit-rule: #5f6368;
-  --k-label-problem: #f6aea9;
+  --k-field-problem: #f6aea9;
   --k-select-bar-icon: #8ab4f8;
   --k-snackbar-bg: #313235;
   --k-snackbar-text: #fff;

@@ -1,9 +1,23 @@
 import type { Collaborator } from '@openkeep/shared';
 import { useTranslation } from 'react-i18next';
+import personDiscSvg from '../../assets/icons/person-disc.svg?raw';
+import { isInvited } from '../../lib/drafts.js';
+import { Icon } from '../Icon.js';
 import { fitOnCard } from './ChipRow.js';
 
 const discClass =
   'mt-[6px] mr-1 flex flex-none items-center justify-center rounded-full border-2 border-white bg-primary font-medium text-on-primary shadow-[0_1px_1px_1px_rgba(0,0,0,0.1)]';
+
+type Person = Pick<Collaborator, 'userId' | 'name' | 'email'>;
+
+/**
+ * What a disc shows: an initial, or a silhouette for someone a draft will be
+ * shared with (whether they have an account here is not known before that).
+ */
+function Face({ userId, name, email }: Person) {
+  if (isInvited(userId)) return <Icon svg={personDiscSvg} size={26} />;
+  return (name || email).charAt(0).toUpperCase();
+}
 
 /**
  * Everyone else on a shared note, at the end of its chip row (MATRIX CARD-16):
@@ -17,7 +31,7 @@ export function PeopleDiscs({
   onCard = false,
   onOpen,
 }: {
-  people: Pick<Collaborator, 'userId' | 'name' | 'email'>[];
+  people: Person[];
   onCard?: boolean;
   /** Opens the collaborators; without it (offline, in the Trash) a disc is only a picture. */
   onOpen?: () => void;
@@ -30,7 +44,6 @@ export function PeopleDiscs({
       {shown.map(({ userId, name, email }) => {
         const who = name && name !== email ? `${name} (${email})` : email;
         const label = t('sharedWithPerson', { who });
-        const letter = (name || email).charAt(0).toUpperCase();
         return onOpen ? (
           <button
             key={userId}
@@ -44,7 +57,7 @@ export function PeopleDiscs({
               onOpen();
             }}
           >
-            {letter}
+            <Face userId={userId} name={name} email={email} />
           </button>
         ) : (
           <span
@@ -54,7 +67,7 @@ export function PeopleDiscs({
             data-tooltip={who}
             className={`${discClass} ${box}`}
           >
-            {letter}
+            <Face userId={userId} name={name} email={email} />
           </span>
         );
       })}

@@ -2,10 +2,20 @@ import type { Collaborator, FullNote, InviteRole, ShareKeepShareesResult } from 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ApiError, api } from '../lib/api.js';
+import type { DraftInvite } from '../lib/drafts.js';
 import { mergeNote, removeNote } from '../lib/note-selectors.js';
 import { notesQuery } from '../lib/notes-api.js';
 import { sessionQuery } from '../lib/queries.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
+
+/** Why the server would not add someone, in our words. */
+const REFUSED: Record<string, string> = {
+  collaborator_not_registered: 'keepNoAccount',
+  sharing_disabled_for_target: 'keepNotAccepting',
+  collaborator_limit_reached: 'tooManyPeople',
+  already_collaborator: 'emailExists',
+  sharing_disabled: 'sharingOff',
+};
 
 export function useCollaboratorMutations() {
   const queryClient = useQueryClient();
@@ -20,29 +30,53 @@ export function useCollaboratorMutations() {
       return mergeNote(old, noteId, fn(note));
     });
 
+  /** Adds people one by one, then says at once who could not be added, and why. */
   const invite = useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       noteId,
-      email,
+      emails,
       role = 'collaborator',
     }: {
       noteId: string;
-      email: string;
+      emails: string[];
       role?: InviteRole;
-    }) =>
-      api<Collaborator>(`/api/notes/${noteId}/collaborators`, {
-        method: 'POST',
-        body: { email, role },
-      }),
-    onSuccess: (collaborator, { noteId }) =>
-      patchNote(noteId, (n) => ({ collaborators: [...n.collaborators, collaborator] })),
-    onError: (err) => {
-      show({
-        message:
-          err instanceof ApiError ? (err.problem.detail ?? err.problem.title) : t('inviteFailed'),
-      });
+    }) => {
+      const refused = new Map<string, string[]>();
+      for (const email of emails) {
+        try {
+          const collaborator = await api<Collaborator>(`/api/notes/${noteId}/collaborators`, {
+            method: 'POST',
+            body: { email, role },
+          });
+          patchNote(noteId, (n) => ({
+            collaborators: [
+              ...n.collaborators.filter((c) => c.userId !== collaborator.userId),
+              collaborator,
+            ],
+          }));
+        } catch (err) {
+          const why = t((err instanceof ApiError && REFUSED[err.code]) || 'inviteFailed');
+          refused.set(why, [...(refused.get(why) ?? []), email]);
+        }
+      }
+      return refused;
+    },
+    onSuccess: (refused) => {
+      if (refused.size === 0) return;
+      const reasons = [...refused].map(([reason, people]) =>
+        t('refusedFor', { reason: reason.replace(/\.$/, ''), people: people.join(', ') }),
+      );
+      show({ message: reasons.join('; ') });
     },
   });
+
+  /** The people a draft was to be shared with, once its note exists. */
+  const inviteAll = (noteId: string, invites: DraftInvite[]) => {
+    for (const role of new Set(invites.map((i) => i.role))) {
+      const emails = invites.filter((i) => i.role === role).map((i) => i.email);
+      invite.mutate({ noteId, emails, role });
+    }
+  };
 
   const remove = useMutation({
     mutationFn: ({ noteId, userId }: { noteId: string; userId: string; onLeft?: () => void }) =>
@@ -74,10 +108,7 @@ export function useCollaboratorMutations() {
         ),
       })),
     onError: (err) => {
-      show({
-        message:
-          err instanceof ApiError ? (err.problem.detail ?? err.problem.title) : t('inviteFailed'),
-      });
+      show({ message: t((err instanceof ApiError && REFUSED[err.code]) || 'inviteFailed') });
     },
   });
 
@@ -104,10 +135,7 @@ export function useCollaboratorMutations() {
       }));
     },
     onError: (err) => {
-      show({
-        message:
-          err instanceof ApiError ? (err.problem.detail ?? err.problem.title) : t('inviteFailed'),
-      });
+      show({ message: t((err instanceof ApiError && REFUSED[err.code]) || 'inviteFailed') });
     },
   });
 
@@ -126,5 +154,5 @@ export function useCollaboratorMutations() {
       }),
   });
 
-  return { invite, remove, setRole, shareKeepSharees, forgetKeepSharees };
+  return { invite, inviteAll, remove, setRole, shareKeepSharees, forgetKeepSharees };
 }

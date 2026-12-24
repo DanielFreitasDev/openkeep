@@ -52,6 +52,10 @@ export interface DraftInvite {
   role: InviteRole;
 }
 
+/** Someone a draft will be shared with stands in its list of people under this id. */
+export const invitedId = (email: string) => `invited:${email}`;
+export const isInvited = (userId: string) => userId.startsWith('invited:');
+
 export interface ComposerDraft {
   note: CreateNote & { id: string };
   labelIds: string[];

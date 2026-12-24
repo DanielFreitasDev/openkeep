@@ -209,8 +209,8 @@ function NoteActions({ picked }: { picked: FullNote[] }) {
   // Keep reminds of one note at a time; the extras of the whole selection.
   const remindable = extras || picked.length === 1;
 
-  const invite = (email: string, role: InviteRole) => {
-    for (const { id: noteId } of owned) collaboratorM.invite.mutate({ noteId, email, role });
+  const invite = (emails: string[], role: InviteRole) => {
+    for (const { id: noteId } of owned) collaboratorM.invite.mutate({ noteId, emails, role });
     setShowShare(false);
     board.deselect();
   };
@@ -343,6 +343,7 @@ function NoteActions({ picked }: { picked: FullNote[] }) {
           onOpenChange={setShowShare}
           collaborators={[]}
           isOwner
+          mayShare
           subtitle={t('sharing:shareCount', { count: owned.length })}
           inviting={collaboratorM.invite.isPending}
           onInvite={invite}

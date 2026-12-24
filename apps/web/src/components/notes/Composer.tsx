@@ -67,7 +67,7 @@ import {
   undoComposer,
 } from '../../lib/composer-history.js';
 import type { DraftInvite } from '../../lib/drafts.js';
-import { clearComposerDraft, saveComposerDraft } from '../../lib/drafts.js';
+import { clearComposerDraft, invitedId, saveComposerDraft } from '../../lib/drafts.js';
 import type { HistoryItem } from '../../lib/field-history.js';
 import { labelsQuery } from '../../lib/labels-api.js';
 import { moreBelowShadow, watchMoreBelow } from '../../lib/more-below.js';
@@ -96,6 +96,7 @@ import { CaretHelp } from './CaretHelp.js';
 import type { ChecklistHandle, ItemFormatState } from './ChecklistEditor.js';
 import { ChecklistEditor } from './ChecklistEditor.js';
 import { ChipRow } from './ChipRow.js';
+import { CollaboratorButton } from './CollaboratorButton.js';
 import { Collage } from './Collage.js';
 import { byPosition, indentTipDue } from './checklist-logic.js';
 import { FormatBar, ItemFormatBar } from './FormatBar.js';
@@ -169,7 +170,7 @@ export function Composer({
   const reminderM = useReminderMutations();
   const labelM = useLabelMutations();
   const attachmentM = useAttachmentMutations();
-  const collaboratorM = useCollaboratorMutations();
+  const { inviteAll } = useCollaboratorMutations();
   const { data: session } = useQuery(sessionQuery);
   const { data: settings } = useQuery(settingsQuery);
   const navigate = useNavigate();
@@ -524,7 +525,7 @@ export function Composer({
   /** What only a note the server has, and not in the Trash, can be given. */
   const applyRest = (id: string, { reminder, invites }: Draft) => {
     if (reminder) reminderM.set.mutate({ noteId: id, body: reminder });
-    for (const { email, role } of invites) collaboratorM.invite.mutate({ noteId: id, email, role });
+    inviteAll(id, invites);
   };
 
   /**
@@ -997,7 +998,7 @@ export function Composer({
         ]
       : []),
     ...invites.map((inv) => ({
-      userId: `pending:${inv.email}`,
+      userId: invitedId(inv.email),
       email: inv.email,
       name: inv.email,
       role: inv.role,
@@ -1421,15 +1422,7 @@ export function Composer({
                     </Popover.Positioner>
                   </Popover.Portal>
                 </Popover.Root>
-                <IconButton
-                  svg={personAddSvg}
-                  label={t('sharing:collaborator')}
-                  size={34}
-                  iconSize={18}
-                  bare
-                  className={`${cardButtonClass} mx-2`}
-                  onClick={() => setShowShare(true)}
-                />
+                <CollaboratorButton gap="mx-2" onOpen={() => setShowShare(true)} />
                 <IconButton
                   svg={imageSvg}
                   label={t('addImage')}
@@ -1564,18 +1557,22 @@ export function Composer({
               onOpenChange={setShowShare}
               collaborators={draftCollaborators}
               isOwner
-              onInvite={(email, role) =>
-                setInvites((prev) =>
-                  prev.some((i) => i.email === email) ? prev : [...prev, { email, role }],
-                )
+              mayShare
+              onInvite={(emails, role) =>
+                setInvites((prev) => [
+                  ...prev,
+                  ...emails
+                    .filter((email) => prev.every((i) => i.email !== email))
+                    .map((email) => ({ email, role })),
+                ])
               }
               onRole={(userId, role) =>
                 setInvites((prev) =>
-                  prev.map((i) => (`pending:${i.email}` === userId ? { ...i, role } : i)),
+                  prev.map((i) => (invitedId(i.email) === userId ? { ...i, role } : i)),
                 )
               }
               onRemove={(userId) =>
-                setInvites((prev) => prev.filter((i) => `pending:${i.email}` !== userId))
+                setInvites((prev) => prev.filter((i) => invitedId(i.email) !== userId))
               }
             />
             {notePicker && (

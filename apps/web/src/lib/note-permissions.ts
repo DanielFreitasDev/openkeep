@@ -1,4 +1,4 @@
-import type { FullNote } from '@openkeep/shared';
+import type { Collaborator, FullNote } from '@openkeep/shared';
 
 /**
  * The client-side half of the server's access levels (modules/notes/access.ts).
@@ -21,4 +21,17 @@ export function isViewer(note: Pick<FullNote, 'role'>): boolean {
  */
 export function canEditContent(note: Pick<FullNote, 'role' | 'trashedAt'>): boolean {
   return note.trashedAt === null && note.role !== 'viewer';
+}
+
+/**
+ * May I take this person off the note? Whoever edits it may, as on Keep, but
+ * for those who only view it: invited again they could edit, and that is the
+ * owner's to give. Anyone but the owner may leave.
+ */
+export function canTakeOff(
+  person: Pick<Collaborator, 'userId' | 'role'>,
+  me: { id: string | undefined; isOwner: boolean; mayShare: boolean },
+): boolean {
+  if (person.role === 'owner') return false;
+  return person.userId === me.id || me.isOwner || (me.mayShare && person.role !== 'viewer');
 }

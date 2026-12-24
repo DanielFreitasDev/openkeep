@@ -287,7 +287,7 @@ const labelInputClass =
   'h-[26px] w-[188px] min-w-0 flex-1 border-b bg-transparent font-medium font-sans text-(--k-menu-text) text-sm outline-none placeholder:text-(--k-menu-text)';
 
 const labelProblemClass =
-  'p-[10px] font-sans text-(--k-label-problem) text-[11px] italic leading-[normal]';
+  'p-[10px] font-sans text-(--k-field-problem) text-[11px] italic leading-[normal]';
 
 /** Keep's list: every label by name, A to Z, each a delete button, a field and a pencil. */
 function KeepLabelList({ labels, ...rows }: { labels: Label[] } & RowProps) {

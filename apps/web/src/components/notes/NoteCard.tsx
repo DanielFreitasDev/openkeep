@@ -55,6 +55,7 @@ import { NoteLabelChips } from '../labels/LabelChips.js';
 import { labelPickerPopupClass, NoteLabelPicker } from '../labels/LabelPicker.js';
 import { keepMenuItemClass, keepMenuLastItemClass, keepMenuPopupClass } from '../menu-styles.js';
 import { ChipRow } from './ChipRow.js';
+import { CollaboratorButton } from './CollaboratorButton.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
 import { CardLinkPreviews } from './LinkPreviews.js';
 import { NoteBackgroundArt } from './NoteBackground.js';
@@ -655,15 +656,7 @@ export const NoteCard = memo(function NoteCard({
                   </Popover.Portal>
                 </Popover.Root>
 
-                <IconButton
-                  svg={personAddSvg}
-                  label={t('sharing:collaborator')}
-                  size={34}
-                  iconSize={18}
-                  bare
-                  className={`${cardButtonClass} mx-[3px]`}
-                  onClick={() => setShowShare(true)}
-                />
+                <CollaboratorButton gap="mx-[3px]" onOpen={() => setShowShare(true)} />
 
                 <IconButton
                   svg={pendingShare ? imageFilledSvg : imageSvg}

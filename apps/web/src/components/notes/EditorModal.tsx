@@ -80,6 +80,7 @@ import { useNotesCorpus } from '../../hooks/use-notes-corpus.js';
 import { useOfflineLocked } from '../../hooks/use-online.js';
 import { usePrintNote } from '../../hooks/use-print-note.js';
 import { useProtectionMutations, useRevealed } from '../../hooks/use-protection.js';
+import { useSharingOff } from '../../hooks/use-sharing-off.js';
 import { type BandTipId, useTipBand } from '../../hooks/use-tip.js';
 import { ApiError } from '../../lib/api.js';
 import { grabImageTextApi } from '../../lib/attachments-api.js';
@@ -136,6 +137,7 @@ import { CaretHelp } from './CaretHelp.js';
 import type { ChecklistHandle, ItemFormatState } from './ChecklistEditor.js';
 import { ChecklistEditor } from './ChecklistEditor.js';
 import { ChipRow } from './ChipRow.js';
+import { CollaboratorButton } from './CollaboratorButton.js';
 import { ColorPicker } from './ColorPicker.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
 import { byPosition, displayGroups, indentTipDue } from './checklist-logic.js';
@@ -619,6 +621,7 @@ function EditorBody({
   const tipAboutHash = () => tips.raise('quick-labels');
   const [notePicker, setNotePicker] = useState(false);
   const [showShare, setShowShare] = useState(false);
+  const sharing = useSharingOff();
   const toolbarRef = useRef<HTMLDivElement | null>(null);
   // Keep swaps the editor for its Collaborators dialog, at the editor's top;
   // the extras dialog opens over the editor instead.
@@ -2049,15 +2052,7 @@ function EditorBody({
                     </Popover.Positioner>
                   </Popover.Portal>
                 </Popover.Root>
-                <IconButton
-                  svg={personAddSvg}
-                  label={t('sharing:collaborator')}
-                  size={34}
-                  iconSize={18}
-                  bare
-                  className={`${cardButtonClass} ${barGap}`}
-                  onClick={() => setShowShare(true)}
-                />
+                <CollaboratorButton gap={barGap} onOpen={() => setShowShare(true)} />
                 {canEdit && (
                   <IconButton
                     svg={imageSvg}
@@ -2536,7 +2531,8 @@ function EditorBody({
               label={t('sharing:collaborator')}
               onClick={() => {
                 setSheet(null);
-                setShowShare(true);
+                if (sharing.off) sharing.explain();
+                else setShowShare(true);
               }}
             />
             <SheetItem

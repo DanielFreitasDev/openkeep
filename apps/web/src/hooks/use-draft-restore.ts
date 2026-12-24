@@ -61,7 +61,7 @@ export function useDraftRestore() {
   const m = useNoteMutations();
   const labelM = useLabelMutations();
   const reminderM = useReminderMutations();
-  const collaboratorM = useCollaboratorMutations();
+  const { inviteAll } = useCollaboratorMutations();
   const show = useSnackbarStore((s) => s.show);
   const { t } = useTranslation('common');
 
@@ -186,12 +186,7 @@ export function useDraftRestore() {
           labelM.setNoteLabel.mutate({ noteId: composer.note.id, labelId, on: true });
         if (composer.reminder)
           reminderM.set.mutate({ noteId: composer.note.id, body: composer.reminder });
-        for (const inv of composer.invites)
-          collaboratorM.invite.mutate({
-            noteId: composer.note.id,
-            email: inv.email,
-            role: inv.role,
-          });
+        inviteAll(composer.note.id, composer.invites);
         clearComposerDraft();
       };
       if (list.some((n) => n.id === composer.note.id)) {

@@ -117,9 +117,12 @@ export function useNoteMutations() {
    */
   const mergeWithToast = (ids: string[]) => {
     if (ids.length < 2) return;
-    merge.mutate(ids, {
-      onSuccess: () => show({ message: t('notesMerged', { count: ids.length }) }),
-    });
+    // The promise, not a callback of `mutate`: React Query drops those once the
+    // selection bar that asked has left the page, which it does right away.
+    merge.mutateAsync(ids).then(
+      () => show({ message: t('notesMerged', { count: ids.length }) }),
+      () => undefined, // `onError` has said why.
+    );
   };
 
   return {
