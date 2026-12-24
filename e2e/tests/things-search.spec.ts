@@ -134,9 +134,10 @@ test('Things: a tile filters the board, and combines with text and the other fil
   await expect(cardByTitle(page, 'Movie night')).toBeVisible();
   await expect(cardByTitle(page, 'Pizza night')).toHaveCount(0);
   await page.getByRole('button', { name: 'Clear search' }).click();
-  await expect(cardByTitle(page, 'Movie night')).toBeVisible();
-  await expect(cardByTitle(page, 'Pizza night')).toBeVisible();
-  await expect(page).not.toHaveURL(/categories/);
+  await expect(page).toHaveURL(/\/#search$/);
+  await expect(searchBox(page)).toHaveValue('');
+  await expect(searchBox(page)).toHaveAttribute('placeholder', 'Search');
+  await expect(page.getByRole('region', { name: 'Things' })).toBeVisible();
 });
 
 test('Things: the tiles follow the notes as they are deleted', async ({ page }) => {
@@ -166,6 +167,7 @@ test('Things: a note that does not belong is taken out of the results, for good'
     { title: 'Pizza night', body: 'recipe: flour, cheese and tomato' },
     { title: 'Tomato soup', body: 'recipe: tomato and bread' },
     { title: 'Birthday cake', body: 'recipe: flour, eggs and butter' },
+    ...NOTES.slice(4, 6),
   ]);
   const remove = page.getByRole('menuitem', { name: 'Remove from results' });
   const menuOf = async (title: string) => {
@@ -215,7 +217,9 @@ test('Things: a note that does not belong is taken out of the results, for good'
   await page.reload();
   await expect(cardByTitle(page, 'Pizza night')).toBeVisible();
   await searchBox(page).click();
-  await expect(page.getByRole('region', { name: 'Things' })).toHaveCount(0);
+  await expect
+    .poll(() => tiles(page.getByRole('region', { name: 'Things' })))
+    .toEqual(['Places', 'Travel']);
 });
 
 test('search tiles: Keep’s blue Things icons, and More as Keep’s text button', async ({ page }) => {

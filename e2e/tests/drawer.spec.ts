@@ -42,16 +42,28 @@ test('rail discs name themselves in a tooltip; the open drawer does not', async 
   await expect(tooltip).toHaveText('Reminders');
 });
 
-test('the gear menu opens from the left edge of the gear, as in Keep', async ({ page }) => {
+test('the gear menu hangs from the gear\u2019s left edge, or its right one where it does not fit', async ({
+  page,
+}) => {
+  // Keep's English menu is a pixel wider than the room from the gear to the
+  // window's edge, and its Portuguese one is not (measured 2026-12-19).
   const gear = page.getByRole('button', { name: 'Settings', exact: true });
-  await gear.click();
-  const menu = page.getByRole('menu');
-  await expect(menu).toBeVisible();
-  const g = await gear.boundingBox();
-  const m = await menu.boundingBox();
-  // At most nudged by the few pixels it would overhang the window; never
-  // flipped to end at the gear's right edge.
-  expect(Math.abs((m?.x ?? 0) - (g?.x ?? 0))).toBeLessThanOrEqual(4);
+  const gap = async (side: 'left' | 'right') => {
+    await gear.click();
+    const menu = page.getByRole('menu');
+    await expect(menu).toBeVisible();
+    const g = await gear.boundingBox();
+    const m = await menu.boundingBox();
+    if (!g || !m) throw new Error('no box');
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    return side === 'left' ? m.x - g.x : m.x + m.width - (g.x + g.width);
+  };
+  expect(Math.abs(await gap('right'))).toBeLessThanOrEqual(1);
+  await page.evaluate(
+    `document.querySelector('[aria-label="Settings"]').style.marginRight = '20px'`,
+  );
+  expect(Math.abs(await gap('left'))).toBeLessThanOrEqual(1);
 });
 
 /**

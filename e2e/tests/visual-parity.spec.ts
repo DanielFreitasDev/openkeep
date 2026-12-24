@@ -72,16 +72,18 @@ test.describe('board and header', () => {
     }
   });
 
-  test('the Trash banner: Roboto 17px italic, its row 24px under the header', async ({ page }) => {
+  test('the Trash banner: Roboto 17px italic, its words 24px under the header', async ({
+    page,
+  }) => {
     await page.goto('/#trash');
     const banner = page.getByText('Notes in Trash are deleted after 7 days.');
     await expect(banner).toBeVisible();
     await expect(banner).toHaveCSS('font-size', '17px');
     await expect(banner).toHaveCSS('font-style', 'italic');
     expect(await page.evaluate("document.fonts.check('italic 400 17px Roboto')")).toBe(true);
-    const row = await box(banner.locator('xpath=..'));
-    expect(row.y).toBe(88);
-    expect(row.height).toBe(36);
+    expect((await box(banner)).y).toBe(88);
+    // With nothing to empty there is no button, and the banner is 52px high.
+    expect((await box(banner.locator('xpath=..'))).height).toBe(52);
   });
 
   test('#11/#12 the search field gives 49px back once something is typed, unchecked spelling', async ({
@@ -139,7 +141,9 @@ test.describe('board and header', () => {
   test('#18 the Google bar tips wait about 545ms and hang 4px under, 8px off the edge', async ({
     page,
   }) => {
+    // Stopped, so that only the time asked for goes by, however slow the machine.
     await page.clock.install();
+    await page.clock.pauseAt(Date.now() + 60_000);
     await page.mouse.move(700, 600);
     const menuButton = page.getByRole('button', { name: 'Main menu' });
     await menuButton.hover();
@@ -316,8 +320,8 @@ test.describe('dialogs', () => {
  * probe). Playwright's Chromium shapes the subtitle a little differently
  * (319.81px instead of 317.23 in English), so this pins Keep's rules rather than
  * Chrome 159's numbers: as wide as the subtitle plus 64px, centred on a half
- * pixel, 233px down and 438px tall, Download 40px and the dismiss button 12px
- * from the right edge.
+ * pixel, 233px down and 438px tall, Download 24px and the list's scrollbar (which
+ * a headless browser hides) from the right edge, the dismiss button 12px.
  */
 for (const { locale, more, history, dismiss } of [
   { locale: 'en-US', more: 'More', history: 'Version history', dismiss: 'Dismiss' },
@@ -350,7 +354,14 @@ for (const { locale, more, history, dismiss } of [
       // "Download" stays in English in both languages, as Keep's does.
       const dl = await box(dialog.getByRole('button', { name: 'Download', exact: true }));
       expect(dl.height).toBe(36);
-      expect(d.x + d.width - (dl.x + dl.width)).toBeCloseTo(40, 0);
+      const scrollbar = await dialog
+        .getByRole('list')
+        .first()
+        .evaluate((el) => {
+          const list = el as unknown as { offsetWidth: number; clientWidth: number };
+          return list.offsetWidth - list.clientWidth;
+        });
+      expect(d.x + d.width - (dl.x + dl.width)).toBeCloseTo(24 + scrollbar, 0);
       const dismissBox = await box(dialog.getByRole('button', { name: dismiss, exact: true }));
       expect(d.x + d.width - (dismissBox.x + dismissBox.width)).toBeCloseTo(12, 0);
       expect(dismissBox.y).toBe(627);

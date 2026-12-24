@@ -417,6 +417,7 @@ test('item formatting made offline survives a reload and replays when the server
 
   // Still offline, a reload shows the edits, which wait in the outbox.
   await page.reload();
+  await expect(cardByTitle(page, 'Offline rich')).toBeVisible({ timeout: 30_000 });
   await expect(cardRootByTitle(page, 'Offline rich').locator('strong')).toHaveText('bold me');
   expect((await serverNote(context, note.id)).items.map((i) => i.html)).toEqual(['', '']);
 
@@ -541,7 +542,9 @@ test.describe('text and a checklist in one note (R13)', () => {
     await itemsOf(page).nth(0).click();
     await openFormatBar(page);
     await expectNoSeriousViolations(page, 'mixed editor light');
-    await closeEditor(page);
+    // The caret is still in the item, where Escape would only step out of it (extras).
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
     const card = cardRootByTitle(page, 'Trip');
     await expect(card.getByText('Pack light. Really.')).toBeVisible();
     await expect(card.getByRole('checkbox', { name: 'socks' })).toBeVisible();

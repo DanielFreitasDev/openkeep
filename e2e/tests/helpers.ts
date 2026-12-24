@@ -46,6 +46,41 @@ export async function enableExtras(context: BrowserContext): Promise<void> {
   expect(res.ok(), `enabling extras failed: ${res.status()}`).toBeTruthy();
 }
 
+interface NewNote {
+  type?: 'text' | 'list';
+  title?: string;
+  bodyHtml?: string;
+  items?: { text: string; checked?: boolean; indent?: number }[];
+}
+
+/** Creates a note through the API and gives its id. */
+export async function seedNote(
+  context: BrowserContext,
+  { type = 'text', title = '', bodyHtml, items }: NewNote = {},
+): Promise<string> {
+  const res = await context.request.post('/api/notes', {
+    data: {
+      type,
+      title,
+      bodyHtml,
+      items: items?.map((item) => ({ checked: false, indent: 0, ...item })),
+    },
+  });
+  expect(res.ok(), `creating a note failed: ${res.status()} ${await res.text()}`).toBeTruthy();
+  return ((await res.json()) as { id: string }).id;
+}
+
+/** The note as the server has it: its type, its text and its items, `>` for indented and `*` for ticked. */
+export async function noteOnServer(context: BrowserContext, id: string): Promise<string> {
+  const note = (await (await context.request.get(`/api/notes/${id}`)).json()) as {
+    type: string;
+    bodyHtml: string;
+    items: { text: string; checked: boolean; indent: number }[];
+  };
+  const items = note.items.map((i) => `${i.indent ? '>' : ''}${i.checked ? '*' : ''}${i.text}`);
+  return [note.type, note.bodyHtml, ...items].filter((part) => part !== '').join(' | ');
+}
+
 /**
  * Create a note through the composer, waiting until the card appears.
  *
@@ -231,6 +266,8 @@ export async function openSharedNote(page: Page, title: string) {
 /** The editor morphs open from its card; pixel math has to wait for it to land. */
 export async function settledEditor(page: Page) {
   const dialog = page.getByRole('dialog');
+  // The first note opened on a page also waits for the editor's code.
+  await dialog.waitFor();
   let previous = -1;
   await expect
     .poll(async () => {

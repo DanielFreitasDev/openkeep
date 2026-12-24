@@ -1,6 +1,13 @@
-import type { BrowserContext, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { cardByTitle, enableExtras, openNoteCard, signUpFreshUser } from './helpers.js';
+import {
+  cardByTitle,
+  enableExtras,
+  noteOnServer,
+  openNoteCard,
+  seedNote,
+  signUpFreshUser,
+} from './helpers.js';
 import { goOffline, goOnline, installOfflineSwitch, waitForLocalCopy } from './local-data.js';
 
 /**
@@ -10,31 +17,6 @@ import { goOffline, goOnline, installOfflineSwitch, waitForLocalCopy } from './l
  */
 
 const TOGGLE = 'Control+Shift+8';
-
-interface NewNote {
-  title: string;
-  type?: 'text' | 'list';
-  bodyHtml?: string;
-  items?: { text: string; checked?: boolean; indent?: number }[];
-}
-
-async function seed(context: BrowserContext, note: NewNote): Promise<string> {
-  const items = note.items?.map((item) => ({ checked: false, indent: 0, ...item }));
-  const res = await context.request.post('/api/notes', { data: { ...note, items } });
-  expect(res.ok(), await res.text()).toBeTruthy();
-  return ((await res.json()) as { id: string }).id;
-}
-
-/** The note as the server has it: its type, its text and its items, `>` for indented and `*` for ticked. */
-async function onServer(context: BrowserContext, id: string): Promise<string> {
-  const note = (await (await context.request.get(`/api/notes/${id}`)).json()) as {
-    type: string;
-    bodyHtml: string;
-    items: { text: string; checked: boolean; indent: number }[];
-  };
-  const items = note.items.map((i) => `${i.indent ? '>' : ''}${i.checked ? '*' : ''}${i.text}`);
-  return [note.type, note.bodyHtml, ...items].filter((part) => part !== '').join(' | ');
-}
 
 async function openIn(page: Page, title: string) {
   await openNoteCard(page, title);
@@ -57,7 +39,7 @@ test('words typed right before the shortcut are in what the note becomes, both w
   context,
   page,
 }) => {
-  const id = await seed(context, { title: 'Quick', bodyHtml: '<p>one</p>' });
+  const id = await seedNote(context, { title: 'Quick', bodyHtml: '<p>one</p>' });
   await page.goto('/');
   const { body, rows, dialog } = await openIn(page, 'Quick');
 
@@ -74,19 +56,19 @@ test('words typed right before the shortcut are in what the note becomes, both w
   await expect(body).toHaveText('one two three');
   await expect(rows).toHaveCount(0);
   await expect(body).toBeFocused();
-  await expect.poll(() => onServer(context, id)).toBe('text | <p>one two three</p>');
+  await expect.poll(() => noteOnServer(context, id)).toBe('text | <p>one two three</p>');
 
   await page.keyboard.type(' four');
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
-  await expect.poll(() => onServer(context, id)).toBe('text | <p>one two three four</p>');
+  await expect.poll(() => noteOnServer(context, id)).toBe('text | <p>one two three four</p>');
 });
 
 test('Ctrl+Z takes a conversion back between the steps around it, and Ctrl+Y does it again', async ({
   context,
   page,
 }) => {
-  const id = await seed(context, { title: 'Back and forth', bodyHtml: '<p>one</p>' });
+  const id = await seedNote(context, { title: 'Back and forth', bodyHtml: '<p>one</p>' });
   await page.goto('/');
   const { body, rows, undo, redo } = await openIn(page, 'Back and forth');
 
@@ -104,7 +86,7 @@ test('Ctrl+Z takes a conversion back between the steps around it, and Ctrl+Y doe
   await expect(rows).toHaveCount(0);
   await expect(body).toHaveText('one two');
   await expect(body).toBeFocused();
-  await expect.poll(() => onServer(context, id)).toBe('text | <p>one two</p>');
+  await expect.poll(() => noteOnServer(context, id)).toBe('text | <p>one two</p>');
   // The text came back with its own undo behind it.
   await page.keyboard.press('Control+z');
   await expect(body).toHaveText('one');
@@ -113,7 +95,7 @@ test('Ctrl+Z takes a conversion back between the steps around it, and Ctrl+Y doe
   for (const _ of [1, 2, 3]) await page.keyboard.press('Control+y');
   await expect(rows).toHaveText(['one two three']);
   await expect(redo).toBeDisabled();
-  await expect.poll(() => onServer(context, id)).toBe('list | one two three');
+  await expect.poll(() => noteOnServer(context, id)).toBe('list | one two three');
 
   // Typing after an undo leaves nothing to do again: the list's words are not
   // brought back over the new ones.
@@ -127,7 +109,7 @@ test('Ctrl+Z takes a conversion back between the steps around it, and Ctrl+Y doe
 });
 
 test('a list comes back from its text with its ticks and sub-items', async ({ context, page }) => {
-  const id = await seed(context, {
+  const id = await seedNote(context, {
     title: 'Ticked',
     type: 'list',
     items: [{ text: 'bread' }, { text: 'rye', indent: 1 }, { text: 'milk', checked: true }],
@@ -139,18 +121,20 @@ test('a list comes back from its text with its ticks and sub-items', async ({ co
   await page.getByRole('menuitem', { name: 'Hide checkboxes' }).click();
   await page.getByRole('button', { name: 'Keep', exact: true }).click();
   await expect(body.locator('p')).toHaveText(['bread', 'rye', 'milk']);
-  await expect.poll(() => onServer(context, id)).toBe('text | <p>bread</p><p>rye</p><p>milk</p>');
+  await expect
+    .poll(() => noteOnServer(context, id))
+    .toBe('text | <p>bread</p><p>rye</p><p>milk</p>');
 
   await undo.click();
   await expect(rows).toHaveText(['bread', 'rye', 'milk']);
-  await expect.poll(() => onServer(context, id)).toBe('list | bread | >rye | *milk');
+  await expect.poll(() => noteOnServer(context, id)).toBe('list | bread | >rye | *milk');
 });
 
 test('a line too long for an item leaves the note as it was, and says why', async ({
   context,
   page,
 }) => {
-  const id = await seed(context, { title: 'Long', bodyHtml: `<p>${'a'.repeat(1001)}</p>` });
+  const id = await seedNote(context, { title: 'Long', bodyHtml: `<p>${'a'.repeat(1001)}</p>` });
   await page.goto('/');
   const { dialog, body, rows, undo } = await openIn(page, 'Long');
   await body.click();
@@ -161,7 +145,7 @@ test('a line too long for an item leaves the note as it was, and says why', asyn
   await expect(dialog.locator('[aria-live]').getByText(refusal)).toHaveCount(1);
   await expect(rows).toHaveCount(0);
   await expect(undo).toBeDisabled();
-  expect(await onServer(context, id)).toContain('text | <p>aaa');
+  expect(await noteOnServer(context, id)).toContain('text | <p>aaa');
 });
 
 test('the draft in the composer converts by the same rules', async ({ context, page }) => {
@@ -197,7 +181,7 @@ test('the draft in the composer converts by the same rules', async ({ context, p
   await composer.getByRole('button', { name: 'Close' }).click();
   await expect(page.locator('[data-note-id]')).toHaveCount(1);
   const id = await page.locator('[data-note-id]').getAttribute('data-note-id');
-  await expect.poll(() => onServer(context, id ?? '')).toBe('text | <p>one two three</p>');
+  await expect.poll(() => noteOnServer(context, id ?? '')).toBe('text | <p>one two three</p>');
 });
 
 test.describe('with the extras on', () => {
@@ -207,7 +191,7 @@ test.describe('with the extras on', () => {
     context,
     page,
   }) => {
-    const id = await seed(context, { title: 'On the train', bodyHtml: '<p>one</p>' });
+    const id = await seedNote(context, { title: 'On the train', bodyHtml: '<p>one</p>' });
     await page.goto('/');
     await expect(cardByTitle(page, 'On the train')).toBeVisible();
     await waitForLocalCopy(page, 'On the train');
@@ -228,7 +212,7 @@ test.describe('with the extras on', () => {
     const again = await openIn(page, 'On the train');
     await expect(again.rows).toHaveText(['one two three']);
     await goOnline(context, page);
-    await expect.poll(() => onServer(context, id)).toBe('list | one two three');
+    await expect.poll(() => noteOnServer(context, id)).toBe('list | one two three');
     await expect(again.rows).toHaveText(['one two three']);
   });
 
@@ -236,7 +220,7 @@ test.describe('with the extras on', () => {
     context,
     page,
   }) => {
-    await seed(context, { title: 'Bullets', bodyHtml: '<ul><li>one</li><li>two</li></ul>' });
+    await seedNote(context, { title: 'Bullets', bodyHtml: '<ul><li>one</li><li>two</li></ul>' });
     const writes: string[] = [];
     page.on('request', (r) => {
       if (r.method() === 'PATCH' && r.url().includes('/api/notes/')) writes.push(r.url());

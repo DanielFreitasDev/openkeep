@@ -457,6 +457,35 @@ test('REM-08: the Reminders page goes by time, and leaves out what is complete',
   await expect(cardByTitle(page, 'Last week')).toBeVisible();
 });
 
+test('REM-09: on the Reminders page a reminder gone by has a tick where the bell was', async ({
+  context,
+  page,
+}) => {
+  await noteWithReminder(context, 'Last week', { remindAt: inDays(-7) });
+  await noteWithReminder(context, 'In two days', { remindAt: inDays(2) });
+  const tool = async (title: string, name: string) => {
+    await cardRootByTitle(page, title).hover();
+    return cardRootByTitle(page, title).getByRole('button', { name, exact: true });
+  };
+  await page.reload();
+  // Elsewhere it is the bell, whatever the reminder.
+  await expect(await tool('Last week', 'Remind me')).toBeVisible();
+
+  await page.goto('/#reminders');
+  await expect(await tool('In two days', 'Remind me')).toBeVisible();
+  const done = await tool('Last week', 'Mark as done');
+  await expect(done).toBeVisible();
+  await expect(await tool('Last week', 'Remind me')).toHaveCount(0);
+  await done.click();
+  await expect(cardByTitle(page, 'Last week')).toHaveCount(0);
+  await expect(cardByTitle(page, 'In two days')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Notes', exact: true }).click();
+  await expect(
+    cardRootByTitle(page, 'Last week').getByRole('button', { name: /^Completed task set for / }),
+  ).toBeVisible();
+});
+
 test('calendar feed: create the link, it serves the reminder, revoking kills it', async ({
   context,
   page,

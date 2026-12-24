@@ -9,12 +9,13 @@ import { expect, type Page } from '@playwright/test';
  *
  * Asking once whether `getAnimations()` is quiet is not enough, which is what
  * used to make this spec flaky under load: these screens animate on mount (the
- * search panel's sections stagger in over ~440ms, the editor morphs out of the
- * card), and a check that runs before the animation has been registered sees an
- * empty list and passes *before* the fade begins — the report then names greys
- * that are in no palette. So quiet has to hold across several consecutive
- * frames, and anything found in between is waited out; the callers help by
- * asserting something on the new screen first, which is what proves it mounted.
+ * search panel's sections come in one after the other for up to ~700ms, the
+ * editor morphs out of the card), and a check that runs before the animation
+ * has been registered sees an empty list and passes *before* the fade begins —
+ * the report then names greys that are in no palette. So quiet has to hold
+ * across several consecutive frames, and anything found in between is waited
+ * out; the callers help by asserting something on the new screen first, which
+ * is what proves it mounted.
  * Looping animations (the sync spinner) never finish and are excluded; the
  * deadline keeps a restarting one from hanging the test.
  */

@@ -149,7 +149,12 @@ async function seed(context: BrowserContext) {
       { text: 'KS two', checked: true },
     ],
   });
-  const archived = await post({ type: 'text', title: 'KS archived', bodyHtml: '<p>a</p>' });
+  // An address: the search screen has its "Types" from the second kind of note on.
+  const archived = await post({
+    type: 'text',
+    title: 'KS archived',
+    bodyHtml: '<p>https://example.com</p>',
+  });
   const state = await context.request.patch(`/api/notes/${archived.id}/state`, {
     data: { archived: true },
   });

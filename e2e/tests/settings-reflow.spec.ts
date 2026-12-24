@@ -11,10 +11,10 @@ import {
 } from './helpers.js';
 
 /**
- * "Reflow in narrow windows" (Settings > Accessibility): the opt-out from
- * Keep's fixed 440px page (`narrow.spec.ts`), for WCAG 1.4.10. It belongs to
- * the account, shows with extras on or off, and with it on the page fits any
- * window down to 320px without scrolling sideways.
+ * "Reflow in narrow windows" (Settings > Accessibility): the opt-out from the
+ * least width of Keep's notes, which a window under 440px cuts at its edge
+ * (`narrow.spec.ts`), for WCAG 1.4.10. It belongs to the account, shows with
+ * extras on or off, and with it on everything fits down to 320px.
  */
 test.use({ viewport: { width: 1000, height: 900 } });
 
@@ -70,7 +70,7 @@ test('keyboard: Space toggles the row, the hint is its description, Cancel keeps
   const box = reflowBox(page);
   await box.focus();
   await expect(box).toBeFocused();
-  await expect(box).toHaveAccessibleDescription(/Below 440 px, fit the page to the window/);
+  await expect(box).toHaveAccessibleDescription(/Below 440 px, fit the notes to the window/);
   await page.keyboard.press('Space');
   await expect(box).toHaveAttribute('aria-checked', 'true');
 
@@ -111,7 +111,7 @@ test('with extras on the row is there too, ahead of the extras sections', async 
 });
 
 for (const width of [320, 390]) {
-  test(`with the option on nothing scrolls sideways at ${width}px`, async ({ context, page }) => {
+  test(`with the option on nothing is cut at ${width}px`, async ({ context, page }) => {
     const res = await context.request.patch('/api/settings', { data: { reflowNarrow: true } });
     expect(res.ok()).toBeTruthy();
     await page.goto('/');
@@ -149,7 +149,7 @@ test('the phone layout needs no option: extras on reflow at 320px and 390px', as
   }
 });
 
-test('the option is remembered before settings load: a reload does not flash the 440px page', async ({
+test('the option is remembered before settings load: a reload does not flash the wider notes', async ({
   context,
   page,
 }) => {

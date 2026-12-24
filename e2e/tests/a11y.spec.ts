@@ -247,7 +247,7 @@ test('axe: list cards on every note color and background keep their contrast, in
     await page.getByRole('textbox', { name: 'Search' }).fill('zebra');
     await expect(page.locator('mark.search-match')).toHaveCount(colors.length);
     await expectNoSeriousViolations(page, `search highlights on colored lists ${theme}`);
-    await page.getByRole('button', { name: 'Clear search' }).click();
+    await page.keyboard.press('Escape');
   }
 });
 

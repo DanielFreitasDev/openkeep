@@ -63,11 +63,24 @@ test('Ctrl+F walks the matches in a text note and Esc keeps the note open', asyn
   await expect(dialog.getByText('No results')).toBeVisible();
   await expect(dialog.locator('.find-match')).toHaveCount(0);
 
-  // Escape closes the bar; the note stays open and unchanged.
+  // Escape closes the bar; the note stays open and unchanged, the cursor back
+  // where it was.
   await find.press('Escape');
   await expect(find).toHaveCount(0);
   await expect(dialog).toBeVisible();
   await expect(dialog.getByLabel('Title', { exact: true })).toHaveValue('Beach trip');
+  const text = dialog.locator('.tiptap');
+  await expect(text).toBeFocused();
+
+  // From a match in the text it is on the match, ready to be written over.
+  await page.keyboard.press('Control+f');
+  await find.fill('sunscreen');
+  await expect(dialog.locator('.find-match-current')).toHaveText('sunscreen');
+  await find.press('Escape');
+  await expect(text).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'Formatting options' })).toBeEnabled();
+  await page.keyboard.type('a hat');
+  await expect(text).toHaveText('pack the beach towel, buy a hat, the beach opens at 8');
 
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);

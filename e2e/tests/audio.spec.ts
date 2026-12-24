@@ -69,7 +69,7 @@ test('records audio into a note; the recording plays back and is searchable', as
   await page.getByRole('textbox', { name: 'Search' }).click();
   await page.getByRole('button', { name: 'Recordings' }).click();
   await expect(cardByTitle(page, 'Voice note')).toBeVisible();
-  await page.getByRole('button', { name: 'Clear search' }).click();
+  await page.keyboard.press('Escape');
 
   // What the browser recorded says nothing of its length; the player finds it out.
   await openNoteCard(page, 'Voice note');

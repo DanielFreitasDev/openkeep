@@ -6,6 +6,7 @@ import {
   composeNote,
   enableExtras,
   openNoteCard,
+  seedNote,
   settledEditor,
   signUpFreshUser,
 } from './helpers.js';
@@ -37,7 +38,9 @@ test.beforeEach(async ({ context, page }) => {
   await expect(page.getByLabel('Take a note…')).toBeVisible();
 });
 
-test('editor image upload renders on card; delete removes it', async ({ page }) => {
+test('editor image upload renders on card; delete removes it', async ({ context, page }) => {
+  // The search screen offers its tiles from the second one on.
+  await seedNote(context, { type: 'list', title: 'A list', items: [{ text: 'milk' }] });
   await composeNote(page, { title: 'Picture note', body: 'has a picture' });
   await cardByTitle(page, 'Picture note').click();
 
@@ -56,7 +59,7 @@ test('editor image upload renders on card; delete removes it', async ({ page }) 
   await page.getByRole('textbox', { name: 'Search' }).click();
   await page.getByRole('button', { name: 'Images' }).click();
   await expect(cardByTitle(page, 'Picture note')).toBeVisible();
-  await page.getByRole('button', { name: 'Clear search' }).click();
+  await page.keyboard.press('Escape');
 
   // Delete from the editor, once it has landed: the button moves with it until then.
   await cardByTitle(page, 'Picture note').click();
@@ -247,7 +250,7 @@ test('editor file attachment becomes a download chip on the card', async ({ cont
   await page.getByRole('textbox', { name: 'Search' }).click();
   await page.getByRole('button', { name: 'Files' }).click();
   await expect(cardByTitle(page, 'Contract note')).toBeVisible();
-  await page.getByRole('button', { name: 'Clear search' }).click();
+  await page.keyboard.press('Escape');
 
   // Removing it from the editor takes the chip with it.
   // The card now carries its file chip: open it by the title.

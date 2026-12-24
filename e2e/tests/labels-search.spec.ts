@@ -1,9 +1,11 @@
+import type { Locator } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import {
   cardByTitle,
   cardRootByTitle,
   composeNote,
   enableExtras,
+  seedNote,
   settledEditor,
   signUpFreshUser,
 } from './helpers.js';
@@ -44,6 +46,40 @@ test('label lifecycle: create in Edit labels, appears in sidebar, assign via pic
   await cardRootByTitle(page, 'Labeled note').getByRole('button', { name: 'Projects' }).click();
   await expect(page).toHaveURL(/\/#label\/Projects$/);
   await expect(cardByTitle(page, 'Labeled note')).toBeVisible();
+});
+
+test('LAB-06: in the label panel Enter takes the match, the arrows walk, a new label stays on top', async ({
+  context,
+  page,
+}) => {
+  for (const name of ['Travel', 'Trips', 'Home']) {
+    await context.request.post('/api/labels', { data: { name } });
+  }
+  await page.reload();
+  await composeNote(page, { title: 'Packing', body: 'body' });
+  const root = cardRootByTitle(page, 'Packing');
+  const chip = (name: string) => root.getByRole('button', { name, exact: true });
+  await root.hover();
+  await root.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Add label' }).click();
+
+  const field = page.getByRole('textbox', { name: 'Enter label name' });
+  await expect(field).toBeFocused();
+  await page.keyboard.type('tr');
+  await page.keyboard.press('Enter');
+  await expect(chip('Travel')).toBeVisible();
+  await expect(chip('tr')).toHaveCount(0);
+
+  // Travel, Trips, then the row that makes a label.
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('checkbox', { name: 'Trips' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(chip('tr')).toBeVisible();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('');
+  await expect(page.getByRole('checkbox')).toHaveCount(4);
+  await expect(page.getByRole('checkbox').first()).toHaveAccessibleName('tr');
 });
 
 test('rename and delete labels update sidebar and chips', async ({ page }) => {
@@ -114,11 +150,13 @@ test('search: live text, color filter, archive grouping, no-results', async ({ p
   await page.getByRole('textbox', { name: 'Search' }).fill('banana');
   await expect(page.getByText('No matching results.')).toBeVisible();
 
-  // Clear search returns home.
+  // The × lets go of the words and the color, then goes home (SRCH-14).
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await expect(page).toHaveURL(/\/#search$/);
   await page.getByRole('button', { name: 'Clear search' }).click();
   await expect(page).toHaveURL(/\/#home$/);
 
-  // So does Esc from inside the field (Keep).
+  // Esc from inside the field goes there at once (Keep).
   await page.getByRole('textbox', { name: 'Search' }).click();
   await page.getByRole('textbox', { name: 'Search' }).fill('banana');
   await expect(page).toHaveURL(/\/#search/);
@@ -140,7 +178,7 @@ test('search marks the matched words on the result cards', async ({ page }) => {
   // A word the search never matched stays unmarked, and so does the board.
   await page.getByRole('textbox', { name: 'Search' }).fill('cinnamon');
   await expect(card.locator('mark.search-match')).toHaveText(['cinnamon']);
-  await page.getByRole('button', { name: 'Clear search' }).click();
+  await page.keyboard.press('Escape');
   await expect(page).toHaveURL(/\/#home$/);
   await expect(cardRootByTitle(page, 'Banana bread').locator('mark.search-match')).toHaveCount(0);
 });
@@ -509,7 +547,8 @@ test('the People tile filters to the notes shared with that person', async ({
       return (await res.json()) as { id: string };
     };
     const shared = await create('Shared with Pat');
-    await create('Only mine');
+    // A list: the screen offers its tiles from the second one on.
+    await seedNote(context, { type: 'list', title: 'Only mine', items: [{ text: 'milk' }] });
     const invite = await context.request.post(`/api/notes/${shared.id}/collaborators`, {
       data: { email: friendEmail },
     });
@@ -532,4 +571,74 @@ test('the People tile filters to the notes shared with that person', async ({
   } finally {
     await friendContext.close();
   }
+});
+
+test('SRCH-01, SRCH-03: the filters wait for two tiles, and come back when nothing is found', async ({
+  context,
+  page,
+}) => {
+  // Words of no "thing" (milk is food, and would be a second tile).
+  await seedNote(context, { type: 'list', title: 'A list', items: [{ text: 'one' }] });
+  await page.goto('/');
+  const field = page.getByRole('textbox', { name: 'Search' });
+  await field.click();
+  await field.fill('zzz');
+  const nothing = page.getByText('No matching results.');
+  await expect(nothing).toBeVisible();
+  // One kind of note and no label: there is nothing to choose from.
+  const types = page.getByRole('region', { name: 'Types' });
+  await expect(types).toHaveCount(0);
+
+  await seedNote(context, { title: 'Read later', bodyHtml: '<p>https://example.com</p>' });
+  await expect(types).toBeVisible();
+  // The words stand 40px under the header and the first card 60px below them.
+  const top = async (locator: Locator) => (await locator.boundingBox())?.y;
+  await expect.poll(() => top(nothing)).toBe(104);
+  await expect.poll(() => top(types)).toBe(164);
+
+  // A tile starts a search of its own: the words are gone.
+  await types.getByRole('button', { name: 'Lists' }).click();
+  await expect(cardByTitle(page, 'A list')).toBeVisible();
+  await expect(field).toHaveValue('');
+  await expect(cardByTitle(page, 'Read later')).toHaveCount(0);
+});
+
+test('PAGE-03, SRCH-02: a section has its caption only where Keep gives it one', async ({
+  context,
+  page,
+}) => {
+  const made = await context.request.post('/api/labels', { data: { name: 'Trips' } });
+  const label = ((await made.json()) as { id: string }).id;
+  const state = (id: string, data: object) =>
+    context.request.patch(`/api/notes/${id}/state`, { data });
+  const inTrips = async (title: string) => {
+    const id = await seedNote(context, { title });
+    await context.request.put(`/api/notes/${id}/labels/${label}`);
+    return id;
+  };
+  const archived = await inTrips('Kyoto in the archive');
+  await state(archived, { archived: true });
+
+  const captions = page.getByRole('main').getByRole('heading', { level: 2 });
+  const top = async (title: string) => (await cardRootByTitle(page, title).boundingBox())?.y;
+
+  // Archived notes alone: a label's page says what they are, the results do not.
+  await page.goto('/#label/Trips');
+  await page.reload();
+  await expect(captions).toHaveText(['Archive']);
+  await page.goto('/#search/text%253DKyoto');
+  await expect(cardByTitle(page, 'Kyoto in the archive')).toBeVisible();
+  await expect(captions).toHaveCount(0);
+  await expect.poll(() => top('Kyoto in the archive')).toBe(80);
+
+  // With others before them, both do; the others have none while nothing is pinned.
+  const other = await inTrips('Kyoto on the board');
+  await expect(captions).toHaveText(['Archive']);
+  await page.goto('/#label/Trips');
+  await expect(captions).toHaveText(['Archive']);
+  await expect.poll(() => top('Kyoto on the board')).toBe(174);
+  await state(other, { pinned: true });
+  await expect(captions).toHaveText(['Pinned', 'Archive']);
+  await inTrips('Nara on the board');
+  await expect(captions).toHaveText(['Pinned', 'Others', 'Archive']);
 });

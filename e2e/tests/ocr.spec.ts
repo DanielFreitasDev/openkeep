@@ -53,13 +53,13 @@ async function openMore(page: Page) {
 
 test.beforeEach(async ({ context, page }) => {
   await signUpFreshUser(context, 'OCR User', { tips: true });
-  await page.goto('/');
-  await expect(page.getByLabel('Take a note…')).toBeVisible();
-  // The board's own one-time card stays out of the way of this file's band.
+  // One tip at a time (Keep): the others would take the undo tip's turn. Put
+  // away before the page opens, which reads them once.
   await context.request.patch('/api/settings', {
-    // One tip at a time (Keep): the others would take the undo tip's turn.
     data: { dismissedTips: ['dark-theme-promo', 'list-indent', 'pin-notes', 'quick-labels'] },
   });
+  await page.goto('/');
+  await expect(page.getByLabel('Take a note…')).toBeVisible();
 });
 
 test("Keep's More menu offers Grab image text only for a note with a picture, in Keep's place", async ({
@@ -247,7 +247,7 @@ test('search finds a note by a word that only its picture holds, until the pictu
   await search.fill('azulado quiabo');
   await expect(cardByTitle(page, 'Market')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Clear search' }).click();
+  await search.press('Escape');
   await openNoteCard(page, 'Market');
   const dialog = page.getByRole('dialog');
   await dialog.locator('img[src*="/api/attachments/"]').hover();

@@ -40,6 +40,9 @@ test('sharing: live content sync between two users; per-user color isolation', a
   await owner.getByLabel('Person or email to share with').press('Enter');
   await expect(owner.getByText(collabEmail, { exact: true })).toBeVisible();
   await owner.getByRole('button', { name: 'Save', exact: true }).click();
+  // Its people came with the note, which is open now.
+  const ownerEditor = owner.getByRole('dialog', { name: 'Team plan' });
+  await expect(ownerEditor.locator('.tiptap')).toBeVisible();
 
   // Collaborator receives the note over WS without reloading.
   await expect(cardByTitle(collab, 'Team plan')).toBeVisible({ timeout: 5000 });
@@ -51,11 +54,10 @@ test('sharing: live content sync between two users; per-user color isolation', a
   await expect(collabEditor).toBeVisible();
 
   // Owner edits content in the editor → collaborator card updates live.
-  await cardByTitle(owner, 'Team plan').click();
-  const ownerEditor = owner.getByRole('dialog');
   await ownerEditor.getByLabel('Title').fill('Team plan v2');
-  await ownerEditor.locator('.tiptap').click();
-  await ownerEditor.locator('.tiptap').pressSequentially(' plus live edits');
+  const ownerText = owner.getByRole('dialog').locator('.tiptap');
+  await ownerText.click();
+  await ownerText.pressSequentially(' plus live edits');
   await owner.waitForTimeout(800); // autosave debounce
   await owner.keyboard.press('Escape');
 
@@ -94,8 +96,8 @@ test('sharing: live content sync between two users; per-user color isolation', a
 });
 
 /**
- * Keep's Collaborators dialog changes nothing until Save: Cancel drops the
- * people lined up, and over the editor it hands the note back.
+ * Keep's Collaborators change nothing until Save: Cancel drops the people
+ * lined up, and gives the note back.
  */
 test('Collaborators: Cancel drops the people lined up and returns to the note', async ({
   context,
@@ -168,13 +170,16 @@ test('Collaborators: what is wrong with an address, and the question before chan
   // A click beside the dialog asks the same.
   await page.mouse.click(5, 400);
   await question.getByRole('button', { name: 'Discard' }).click();
-  await expect(dialog).toHaveCount(0);
-  await expect(editor.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
+  // The note goes with them.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   // Someone without an account here cannot be added: the note says who.
-  await editor.getByRole('button', { name: 'Collaborator' }).click();
+  const card = cardRootByTitle(page, 'Quiet plan');
+  await card.hover();
+  await card.getByRole('button', { name: 'Collaborator' }).click();
   await field.fill('nobody-yet@example.com');
   await page.keyboard.press('Control+Enter');
+  await expect(editor.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
   await expect(page.locator('[data-snackbars]')).toContainText(
     'No account on this instance: nobody-yet@example.com',
   );
@@ -221,13 +226,19 @@ test('a collaborator invites and removes people, but not the owner', async ({ br
   };
   await open();
   await page.keyboard.type(bia.email);
-  await dialog.getByRole('button', { name: 'Save' }).click();
-  await expect(dialog).toHaveCount(0);
+  // Save gives the note back, still open.
+  const save = async () => {
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('dialog', { name: 'Trip of three' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  };
+  await save();
   await expect(cardByTitle(friend, 'Trip of three')).toBeVisible();
 
   await open();
   await dialog.getByRole('button', { name: `Delete ${bia.email}` }).click();
-  await dialog.getByRole('button', { name: 'Save' }).click();
+  await save();
   await expect(cardByTitle(friend, 'Trip of three')).toHaveCount(0);
 
   // Taking oneself off is asked first.
