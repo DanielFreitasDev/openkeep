@@ -21,7 +21,33 @@ internal class LabelChange(val id: String, val kind: String, val name: String) {
 
 // The local projection and its first unsent server base live in the same row.
 // An acknowledgement may advance the base but must never replace a later edit.
-class Store(c: Context, key: String) : SQLiteOpenHelper(c, "notes-$key.db", null, 3) {
+class Store internal constructor(private val c: Context, key: String) :
+    SQLiteOpenHelper(c, "notes-$key.db", null, 3) {
+    companion object {
+        private val stores = HashMap<String, Store>()
+
+        /**
+         * The store of the account [key]. The whole app shares it: two of them could both find that
+         * the file has yet to be set up, and what one writes would lock out the other.
+         */
+        fun of(c: Context, key: String): Store =
+            synchronized(stores) { stores.getOrPut(key) { Store(c.applicationContext, key) } }
+    }
+
+    init {
+        // A reminder that goes off must not have to wait until a sync has written what it brought.
+        setWriteAheadLoggingEnabled(true)
+    }
+
+    /**
+     * Deletes the file. Nobody can open it in between; whoever looks into it later gets a new one.
+     */
+    fun delete() =
+        synchronized(this) {
+            close()
+            c.deleteDatabase(databaseName)
+        }
+
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE notes(id TEXT PRIMARY KEY, value TEXT NOT NULL, base TEXT, rev INTEGER DEFAULT 0, dirty INTEGER DEFAULT 0)"

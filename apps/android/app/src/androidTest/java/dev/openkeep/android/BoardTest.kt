@@ -63,7 +63,7 @@ class BoardTest {
     @After
     fun close() {
         shown.close()
-        context.deleteDatabase("notes-${account.key}.db")
+        account.db.delete()
     }
 
     private fun words(id: Int) = context.getString(id)

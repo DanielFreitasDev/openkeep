@@ -466,11 +466,7 @@ private fun Account.sendChanges(): ApiFailure? {
 internal suspend fun Account.deliver() =
     withContext(Dispatchers.IO) {
         syncLock.withLock {
-            try {
-                if (Account.active(context) != key) sendChanges()?.let { throw it }
-            } finally {
-                db.close()
-            }
+            if (Account.active(context) != key) sendChanges()?.let { throw it }
         }
     }
 

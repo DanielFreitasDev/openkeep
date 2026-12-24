@@ -104,7 +104,7 @@ private constructor(
     /** What this device remembers of the account besides its notes. */
     internal val memory by lazy { context.getSharedPreferences(key, Context.MODE_PRIVATE) }
     private val directory by lazy { File(context.filesDir, key).apply { mkdirs() } }
-    val db by lazy { Store(context, key) }
+    val db by lazy { Store.of(context, key) }
     private val clientId = UUID.randomUUID().toString()
     private val client =
         OkHttpClient.Builder()

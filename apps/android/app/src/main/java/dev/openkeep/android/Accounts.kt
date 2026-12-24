@@ -32,12 +32,12 @@ private suspend fun Account.removeLocal(): Boolean =
             if (
                 Account.active(context) == key ||
                     db.pending().isNotEmpty() ||
-                    db.uploads().isNotEmpty()
+                    db.uploads().isNotEmpty() ||
+                    db.labelChanges().isNotEmpty()
             )
                 return@withLock false
-            db.close()
             logout()
-            context.deleteDatabase("notes-$key.db")
+            db.delete()
             context.deleteSharedPreferences(key)
             File(context.filesDir, key).deleteRecursively()
             Glide.get(context).clearDiskCache()

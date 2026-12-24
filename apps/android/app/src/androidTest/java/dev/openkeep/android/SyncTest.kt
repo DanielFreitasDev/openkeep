@@ -7,6 +7,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.time.Instant
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -58,6 +61,15 @@ class SyncTest {
                 assertEquals("edited", it.pending().single().local.getString("title"))
             }
             c.deleteDatabase(name)
+        }
+    }
+
+    @Test
+    fun anAccountCanBeOpenedFromSeveralSidesAtOnce(): Unit = runBlocking {
+        repeat(10) {
+            val sides = List(4) { Account.temporary(c, "http://127.0.0.1:1") }
+            sides.map { async(Dispatchers.IO) { it.db.notes() } }.awaitAll()
+            sides[0].db.delete()
         }
     }
 

@@ -196,7 +196,6 @@ class NotesWidget : AppWidgetProvider() {
                 }
                 manager.updateAppWidget(id, root)
             }
-            account?.db?.close()
         }
     }
 }
