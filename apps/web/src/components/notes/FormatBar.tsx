@@ -9,16 +9,55 @@ import linkSvg from '@material-symbols/svg-700/outlined/link.svg?raw';
 import tableSvg from '@material-symbols/svg-700/outlined/table.svg?raw';
 import { type Editor, useEditorState } from '@tiptap/react';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import boldSvg from '../../assets/icons/format-bold.svg?raw';
 import clearSvg from '../../assets/icons/format-clear.svg?raw';
+import h1Svg from '../../assets/icons/format-h1.svg?raw';
+import h2Svg from '../../assets/icons/format-h2.svg?raw';
 import italicSvg from '../../assets/icons/format-italic.svg?raw';
+import normalSvg from '../../assets/icons/format-normal.svg?raw';
 import underlinedSvg from '../../assets/icons/format-underlined.svg?raw';
+import formatSvg from '../../assets/icons/text-format.svg?raw';
 import { useExtras } from '../../hooks/use-extras.js';
+import type { Formatting } from '../../hooks/use-formatting.js';
 import { applyLink, chainFromCaret } from '../../lib/tiptap.js';
 import { Icon } from '../Icon.js';
+import { cardButtonClass, IconButton } from '../IconButton.js';
 import type { ItemFormatState } from './ChecklistEditor.js';
 import type { ItemFormat } from './RichItemField.js';
+
+/** Whether the bar floats (Keep's popup) or runs inline (the phone layer). */
+const FloatingContext = createContext(false);
+
+/** Keep's "A": brings up the bar that formats where the caret is, and puts it away. */
+export function FormatOptionsButton({ formatting, gap }: { formatting: Formatting; gap: string }) {
+  const { t } = useTranslation('editor');
+  const { target, open, setOpen } = formatting;
+  return (
+    <IconButton
+      svg={formatSvg}
+      label={t('formattingOptions')}
+      size={34}
+      iconSize={18}
+      bare
+      className={`${cardButtonClass} ${gap} ${open ? 'bg-(--k-hover-strong) opacity-87' : ''}`}
+      disabled={target === null}
+      // The caret stays where it is: the bar acts on it.
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={(e) => {
+        const toolbar = e.currentTarget.closest('[data-note-toolbar]');
+        flushSync(() => setOpen(!open));
+        // Brought up from the keyboard, the bar takes the focus (Keep).
+        if (e.detail === 0) toolbar?.querySelector<HTMLElement>('[role="toolbar"] button')?.focus();
+      }}
+    />
+  );
+}
+
+/** One row, which in a narrow window runs over the note's edge (Keep); reflow breaks it in two. */
+const floatingBarClass =
+  'absolute bottom-full z-10 mb-[6px] w-max rounded-[2px] bg-(--k-format-bg) p-[2px] shadow-(--k-format-shadow) reflow:max-w-[calc(100%-16px)]';
 
 /**
  * Keep's formatting bar: a small raised strip floating over the note, just
@@ -27,9 +66,6 @@ import type { ItemFormat } from './RichItemField.js';
  * OpenKeep extras widen it to the markdown vocabulary. The phone layer keeps
  * it as a scrolling strip above its bottom bar (`inline`).
  */
-/** Whether the bar floats (Keep's popup) or runs inline (the phone layer). */
-const FloatingContext = createContext(false);
-
 export function FormatBar({
   editor,
   inline = false,
@@ -58,26 +94,26 @@ export function FormatBar({
         className={
           inline
             ? 'relative border-(--outline-variant) border-t'
-            : `absolute bottom-full z-10 mb-[6px] max-w-[calc(100%-16px)] rounded-[2px] bg-(--k-format-bg) p-[2px] shadow-(--k-format-shadow) ${className}`
+            : `${floatingBarClass} ${extras ? 'max-w-[calc(100%-16px)]' : ''} ${className}`
         }
       >
         {linkOpen && <LinkField editor={editor} onClose={closeLink} />}
         <div
-          className={`flex items-center ${inline ? 'gap-0.5 overflow-x-auto px-2 py-1' : 'flex-wrap gap-y-1'}`}
+          className={`flex items-center ${inline ? 'gap-0.5 overflow-x-auto px-2 py-1' : `gap-y-1 ${extras ? 'flex-wrap' : 'reflow:flex-wrap'}`}`}
         >
           <FormatButton
             label={t('formatH1')}
             active={editor.isActive('heading', { level: 1 })}
             onClick={() => chainFromCaret(editor).toggleHeading({ level: 1 }).run()}
           >
-            <TextGlyph>H1</TextGlyph>
+            <Icon svg={h1Svg} size={18} />
           </FormatButton>
           <FormatButton
             label={t('formatH2')}
             active={editor.isActive('heading', { level: 2 })}
             onClick={() => chainFromCaret(editor).toggleHeading({ level: 2 }).run()}
           >
-            <TextGlyph>H2</TextGlyph>
+            <Icon svg={h2Svg} size={18} />
           </FormatButton>
           {extras && (
             <FormatButton
@@ -93,7 +129,7 @@ export function FormatBar({
             active={editor.isActive('paragraph')}
             onClick={() => chainFromCaret(editor).setParagraph().run()}
           >
-            <TextGlyph>Aa</TextGlyph>
+            <Icon svg={normalSvg} size={18} />
           </FormatButton>
           <Divider />
           <FormatButton
@@ -227,15 +263,15 @@ export function ItemFormatBar({
         className={
           inline
             ? 'relative border-(--outline-variant) border-t'
-            : `absolute bottom-full z-10 mb-[6px] max-w-[calc(100%-16px)] rounded-[2px] bg-(--k-format-bg) p-[2px] shadow-(--k-format-shadow) ${className}`
+            : `${floatingBarClass} ${className}`
         }
       >
         <div
-          className={`flex items-center ${inline ? 'gap-0.5 overflow-x-auto px-2 py-1' : 'flex-wrap gap-y-1'}`}
+          className={`flex items-center ${inline ? 'gap-0.5 overflow-x-auto px-2 py-1' : 'gap-y-1 reflow:flex-wrap'}`}
         >
-          {button('h1', t('formatH1'), block === 'h1', <TextGlyph>H1</TextGlyph>)}
-          {button('h2', t('formatH2'), block === 'h2', <TextGlyph>H2</TextGlyph>)}
-          {button('p', t('formatNormal'), block === 'p', <TextGlyph>Aa</TextGlyph>)}
+          {button('h1', t('formatH1'), block === 'h1', <Icon svg={h1Svg} size={18} />)}
+          {button('h2', t('formatH2'), block === 'h2', <Icon svg={h2Svg} size={18} />)}
+          {button('p', t('formatNormal'), block === 'p', <Icon svg={normalSvg} size={18} />)}
           <Divider />
           {button('b', t('formatBold'), state?.marks.b ?? false, <Icon svg={boldSvg} size={18} />)}
           {button(
@@ -391,7 +427,7 @@ function Divider() {
 
 /** Keep's floating buttons: 34px discs, 8px apart on either side, glyph at 71% (87% when on). */
 const floatingButtonClass = (active: boolean) =>
-  `mx-2 flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full border border-transparent text-(--k-format-glyph) outline-none first:ml-0 last:mr-0 hover:bg-(--k-hover-strong) focus-visible:bg-(--k-hover-strong) ${
+  `mx-2 flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full border border-transparent text-(--k-format-glyph) outline-none first:ml-0 last:mr-0 hover:bg-(--k-hover-strong) focus-visible:border-(--k-focus-frame) ${
     active ? 'bg-(--k-format-active) [&>*]:opacity-87' : '[&>*]:opacity-71'
   }`;
 
@@ -402,11 +438,6 @@ const inlineButtonClass = (active: boolean) =>
 
 const formatButtonClass = (active: boolean, floating = false) =>
   floating ? floatingButtonClass(active) : inlineButtonClass(active);
-
-/** H1, H2 and Normal are letters in Keep's bar. */
-function TextGlyph({ children }: { children: React.ReactNode }) {
-  return <span className="font-bold font-display text-[15px] leading-none">{children}</span>;
-}
 
 /**
  * One button of the bar. A press leaves the focus, and the selection it acts
