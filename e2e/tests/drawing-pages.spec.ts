@@ -1,7 +1,7 @@
 import type { BrowserContext, Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { addPicture, button, CANVAS, drawStroke, px, savedDrawing } from './drawing-helpers.js';
-import { composeNote, enableExtras, openNoteCard, signUpFreshUser } from './helpers.js';
+import { composeNote, enableExtras, openNoteCard, seedNote, signUpFreshUser } from './helpers.js';
 import { goOffline, goOnline, installOfflineSwitch } from './local-data.js';
 import { solidPng } from './png.js';
 
@@ -462,8 +462,7 @@ test('a stylus takes the ink over, and fingers move the paper', async ({ context
 });
 
 test('a page that is full stops the ink until something goes', async ({ context, page }) => {
-  await composeNote(page, { title: 'Full' });
-  const note = await onServer(context);
+  const note = await seedNote(context, { title: 'Full' });
   // Keep stops at 95% of what it can store; here that is 9,000 strokes. All
   // but one are out of the eraser's way.
   const dot = (x: number, y: number) => ({
@@ -474,7 +473,7 @@ test('a page that is full stops the ink until something goes', async ({ context,
   });
   const strokes = [dot(300, 300), ...Array.from({ length: 8999 }, (_, i) => dot(900, i / 30))];
   const drawing = { version: 1, width: 1440, height: 844, background: 'none', strokes };
-  const res = await context.request.post(`/api/notes/${note?.id}/drawings`, {
+  const res = await context.request.post(`/api/notes/${note}/drawings`, {
     multipart: {
       drawing: JSON.stringify(drawing),
       file: {

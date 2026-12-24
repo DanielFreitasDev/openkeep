@@ -5,6 +5,7 @@ import {
   composeNote,
   enableExtras,
   openNoteCard,
+  seedNote,
   signUpFreshUser,
 } from './helpers.js';
 import { STUB_TRANSCRIPT, TRANSCRIBE_STUB_URL } from './media-env.js';
@@ -107,19 +108,15 @@ test('without extras there is no transcript control (Keep shows none)', async ({
   await signUpFreshUser(context);
   // Recording is an extra too, so the memo arrives the way Keep's own would:
   // already on the note (uploaded here through the API).
-  await page.goto('/');
-  await expect(page.getByLabel('Take a note…')).toBeVisible();
-  await composeNote(page, { title: 'Imported memo', body: 'from the phone' });
-  const notes = (await (await page.request.get('/api/notes')).json()) as {
-    id: string;
-    title: string;
-  }[];
-  const note = notes.find((n) => n.title === 'Imported memo')!;
-  const up = await page.request.post(`/api/notes/${note.id}/audio`, {
+  const note = await seedNote(context, {
+    title: 'Imported memo',
+    bodyHtml: '<p>from the phone</p>',
+  });
+  const up = await context.request.post(`/api/notes/${note}/audio`, {
     multipart: { file: { name: 'memo.wav', mimeType: 'audio/wav', buffer: toneWav(1) } },
   });
   expect(up.status()).toBe(201);
-  await page.reload();
+  await page.goto('/');
   await openNoteCard(page, 'Imported memo');
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
