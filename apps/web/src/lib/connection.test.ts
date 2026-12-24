@@ -47,6 +47,7 @@ describe('connection', () => {
     expect(connection.isOnline()).toBe(true);
     await vi.advanceTimersByTimeAsync(100);
     expect(connection.isOnline()).toBe(false);
+    expect(connection.outage()).toBe('network');
     restore();
     expect(connection.isOnline()).toBe(true);
     expect(heard).toHaveBeenCalledTimes(2);
@@ -101,6 +102,7 @@ describe('connection', () => {
     fetchMock.mockResolvedValue({ ok: false });
     expect(await Promise.all([serverGone(), serverGone()])).toEqual([true, true]);
     expect(connection.isOnline()).toBe(false);
+    expect(connection.outage()).toBe('server');
     expect(onlineManager.isOnline()).toBe(false);
     fetchMock.mockClear();
     await vi.advanceTimersByTimeAsync(60_000);

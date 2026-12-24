@@ -12,17 +12,24 @@ import { onlineManager } from '@tanstack/react-query';
  * "offline" even when the server is this very computer. So the wait is spent
  * asking the server, and when it answers nothing is locked and the paused
  * writes go out.
+ *
+ * Keep tells the two outages apart: with no network it says that you are
+ * offline, and with a network but no server, that it can't connect right now.
+ * The interface is as locked in one as in the other (its script, 2026-12-22).
  */
 export const OFFLINE_NOTICE_MS = 3200;
 
-let online = typeof navigator === 'undefined' || navigator.onLine;
+/** What is missing: the network, or only the server at the other end of it. */
+export type Outage = 'network' | 'server';
+
+let outage: Outage | null = typeof navigator === 'undefined' || navigator.onLine ? null : 'network';
 /** Counts the drops and the returns, so an answer to an older one is ignored. */
 let turn = 0;
 const listeners = new Set<() => void>();
 
-function set(next: boolean) {
-  if (online === next) return;
-  online = next;
+function set(next: Outage | null) {
+  if (outage === next) return;
+  outage = next;
   for (const listener of listeners) listener();
 }
 
@@ -45,23 +52,23 @@ async function dropped() {
   if (await serverAnswers()) {
     if (mine !== turn) return;
     onlineManager.setOnline(true);
-    set(true);
+    set(null);
     return;
   }
   await notice;
-  if (mine === turn) set(false);
+  if (mine === turn) set('network');
 }
 
 function restored() {
   turn += 1;
-  set(true);
+  set(null);
 }
 
 /** Asks again and again whether the server is back, less and less often. */
 async function away() {
   const mine = ++turn;
   onlineManager.setOnline(false);
-  set(false);
+  set('server');
   for (let ms = 2000; ; ms = Math.min(ms * 2, 30_000)) {
     await wait(ms);
     if (mine !== turn) return;
@@ -96,7 +103,8 @@ export function watchConnection() {
 }
 
 export const connection = {
-  isOnline: () => online,
+  isOnline: () => outage === null,
+  outage: () => outage,
   subscribe: (listener: () => void) => {
     listeners.add(listener);
     return () => {

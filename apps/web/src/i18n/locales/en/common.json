@@ -15,6 +15,7 @@
   "create": "Create",
   "error": "Something went wrong",
   "offlineAnnouncement": "You’re offline. Some functionality may be unavailable.",
+  "cannotConnect": "Can’t connect right now. Try again later.",
   "saveFailed": "Changes could not be saved.",
   "restoringUnsaved": "Restoring unsaved changes…",
   "updateAvailable": "A new version is available",

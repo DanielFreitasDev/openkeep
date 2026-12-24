@@ -15,6 +15,7 @@
   "create": "Criar",
   "error": "Algo deu errado",
   "offlineAnnouncement": "Você está off-line. Talvez alguns recursos não estejam disponíveis.",
+  "cannotConnect": "Não é possível estabelecer uma conexão no momento. Tente novamente mais tarde.",
   "saveFailed": "Não foi possível salvar as alterações.",
   "restoringUnsaved": "Restaurando alterações não salvas…",
   "updateAvailable": "Uma nova versão está disponível",

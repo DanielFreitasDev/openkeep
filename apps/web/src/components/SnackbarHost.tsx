@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import closeSvg from '../assets/icons/close-18.svg?raw';
-import { useIsOnline } from '../hooks/use-online.js';
+import { useOutage } from '../hooks/use-online.js';
+import type { Outage } from '../lib/connection.js';
 import { announce } from '../stores/announcer.js';
 import {
   BRIEFLY_MS,
@@ -19,7 +20,7 @@ const MOTION_MS = 218;
 type Shown = { key: string; leaving: boolean } & (
   | { kind: 'passing'; snack: Snack }
   | { kind: 'standing'; notice: StandingSnack }
-  | { kind: 'offline' }
+  | { kind: 'offline'; outage: Outage }
 );
 
 /** The same snackbar with the same words: a standing notice changes them in place. */
@@ -32,14 +33,14 @@ const same = (a: Shown, b: Shown | undefined) =>
  * one comes in above the one it replaces, 10px apart, while that one leaves.
  * Each fades in as it rises 20px into place, in 218ms, and leaves the same way
  * (2026-12-22). A standing notice stays under them until what it says is no
- * longer true. While the page has no connection, Keep's offline notice holds
- * the corner whenever no other snackbar does (MATRIX OFF-01, SNK-01).
+ * longer true. While the page has no connection, Keep's word on it holds the
+ * corner whenever no other snackbar does (MATRIX OFF-01, OFF-13, SNK-01).
  */
 export function SnackbarHost() {
   const { t } = useTranslation('common');
   const snack = useSnackbarStore((s) => s.current);
   const standing = useSnackbarStore((s) => s.standing);
-  const online = useIsOnline();
+  const outage = useOutage();
   const [stack, setStack] = useState<Shown[]>([]);
 
   const passing: Shown[] = snack
@@ -51,8 +52,8 @@ export function SnackbarHost() {
     notice,
     leaving: false,
   }));
-  if (!online && passing.length + holding.length === 0) {
-    holding.push({ kind: 'offline', key: 'offline', leaving: false });
+  if (outage && passing.length + holding.length === 0) {
+    holding.push({ kind: 'offline', key: `offline-${outage}`, outage, leaving: false });
   }
   const wanted = [...passing, ...holding];
   const up = stack.filter((s) => !s.leaving);
@@ -82,8 +83,8 @@ export function SnackbarHost() {
 
   // Keep says it once per outage in the page's live region as well.
   useEffect(() => {
-    if (!online) announce(t('offlineAnnouncement'));
-  }, [online, t]);
+    if (outage) announce(t(outage === 'network' ? 'offlineAnnouncement' : 'cannotConnect'));
+  }, [outage, t]);
 
   if (stack.length === 0) return null;
   return (
@@ -97,7 +98,7 @@ export function SnackbarHost() {
         ) : s.kind === 'standing' ? (
           <StandingSnackbar key={s.key} notice={s.notice} leaving={s.leaving} />
         ) : (
-          <OfflineSnackbar key={s.key} leaving={s.leaving} />
+          <OfflineSnackbar key={s.key} outage={s.outage} leaving={s.leaving} />
         ),
       )}
     </div>
@@ -215,10 +216,21 @@ function MessageSnackbar({
  * Keep's offline notice: "You’re offline. Some functionality may be
  * unavailable." for as long as the connection is gone, with the extras off or
  * on. A 452px box with no action and no close button; Portuguese and Spanish
- * wrap to a second line rather than widening it (2026-12-19).
+ * wrap to a second line rather than widening it (2026-12-19). When it is the
+ * server that does not answer, Keep offers to load the page again instead.
  */
-function OfflineSnackbar({ leaving }: { leaving: boolean }) {
+function OfflineSnackbar({ outage, leaving }: { outage: Outage; leaving: boolean }) {
   const { t } = useTranslation('common');
+  if (outage === 'server') {
+    return (
+      <MessageSnackbar
+        message={t('cannotConnect')}
+        actionLabel={t('reload')}
+        onAction={() => window.location.reload()}
+        leaving={leaving}
+      />
+    );
+  }
   return (
     <output
       data-testid="offline-snackbar"

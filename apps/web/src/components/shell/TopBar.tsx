@@ -10,10 +10,11 @@ import cloudDoneSvg from '../../assets/icons/cloud-done.svg?raw';
 import menuSvg from '../../assets/icons/menu.svg?raw';
 import refreshSvg from '../../assets/icons/refresh.svg?raw';
 import searchSvg from '../../assets/icons/search.svg?raw';
+import syncProblemSvg from '../../assets/icons/sync-problem.svg?raw';
 import viewAgendaSvg from '../../assets/icons/view-agenda.svg?raw';
 import { useExtras } from '../../hooks/use-extras.js';
 import { useKeepCompact } from '../../hooks/use-layout.js';
-import { useIsOnline } from '../../hooks/use-online.js';
+import { useOutage } from '../../hooks/use-online.js';
 import { headerEdgeClass, useScrolled } from '../../hooks/use-scrolled.js';
 import { useHeaderCovered } from '../../hooks/use-selection.js';
 import { useToggleView } from '../../hooks/use-toggle-view.js';
@@ -39,7 +40,7 @@ export function TopBar() {
   const extras = useExtras();
   // Keep takes its Refresh button away while offline (there is nothing to
   // refresh from); List view and Settings keep their places (MATRIX OFF-02).
-  const online = useIsOnline();
+  const outage = useOutage();
   const pathname = useRouterState({ select: (st) => st.location.pathname });
   const urlSearch = useSearch({ strict: false }) as {
     q?: string;
@@ -267,7 +268,7 @@ export function TopBar() {
             )}
 
             <div className="flex shrink-0">
-              {online && <SyncButton />}
+              {outage !== 'network' && <SyncButton failing={outage === 'server'} />}
               {extras && sortable && <SortMenu />}
               {/* Keep drops the view toggle below 600px, while the narrow
                   field is open, and on the search screen until it has
@@ -420,7 +421,7 @@ function NarrowSearchField({
  * Keep-web refresh: the arrow becomes a spinner while queries refetch, then a
  * cloud-done check for a beat before settling back to the arrow.
  */
-function SyncButton() {
+function SyncButton({ failing }: { failing: boolean }) {
   const { t } = useTranslation('shell');
   const queryClient = useQueryClient();
   const [phase, setPhase] = useState<'idle' | 'syncing' | 'done'>('idle');
@@ -445,6 +446,7 @@ function SyncButton() {
     });
   };
 
+  const shown = failing ? 'failing' : phase;
   const layer =
     'pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-[218ms] ease-linear';
   return (
@@ -471,6 +473,14 @@ function SyncButton() {
         className={`${layer} text-(--k-header-icon) ${phase === 'done' ? 'opacity-54' : 'opacity-0'}`}
       >
         <Icon svg={cloudDoneSvg} size={24} />
+      </span>
+      {/* Keep's own picture of a server it can't reach, in the arrow's place. */}
+      <span
+        aria-hidden="true"
+        data-testid="sync-problem"
+        className={`${layer} text-(--k-header-icon) ${shown === 'failing' ? 'opacity-54' : 'opacity-0'}`}
+      >
+        <Icon svg={syncProblemSvg} size={24} />
       </span>
     </span>
   );

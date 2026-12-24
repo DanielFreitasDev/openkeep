@@ -1,10 +1,14 @@
 import { useSyncExternalStore } from 'react';
-import { connection } from '../lib/connection.js';
+import { connection, type Outage } from '../lib/connection.js';
 import { useExtras } from './use-extras.js';
 
-/** Whether the page has a connection, as React state (see lib/connection.ts). */
-export function useIsOnline() {
-  return useSyncExternalStore(connection.subscribe, connection.isOnline, () => true);
+/** What the page's connection is missing, if anything, as React state (see lib/connection.ts). */
+export function useOutage(): Outage | null {
+  return useSyncExternalStore(connection.subscribe, connection.outage, () => null);
+}
+
+export function useIsOnline(): boolean {
+  return useOutage() === null;
 }
 
 /**

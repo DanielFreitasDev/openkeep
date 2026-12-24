@@ -8,11 +8,12 @@ import { useAnnouncerStore } from '../stores/announcer.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
 import { SnackbarHost } from './SnackbarHost.js';
 
-let online = true;
+let outage: 'network' | 'server' | null = null;
 const listeners = new Set<() => void>();
 vi.mock('../lib/connection.js', () => ({
   connection: {
-    isOnline: () => online,
+    isOnline: () => outage === null,
+    outage: () => outage,
     subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -20,11 +21,12 @@ vi.mock('../lib/connection.js', () => ({
   },
 }));
 
-const setOnline = (next: boolean) =>
+const setOutage = (next: typeof outage) =>
   act(() => {
-    online = next;
+    outage = next;
     for (const listener of listeners) listener();
   });
+const setOnline = (next: boolean) => setOutage(next ? null : 'network');
 const show = (message: string) => act(() => useSnackbarStore.getState().show({ message }));
 const pass = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 
@@ -39,7 +41,7 @@ const OFFLINE = 'You’re offline. Some functionality may be unavailable.';
 describe('SnackbarHost', () => {
   beforeEach(async () => {
     vi.useFakeTimers();
-    online = true;
+    outage = null;
     useAnnouncerStore.setState({ current: null });
     const i18n = createInstance();
     await i18n.use(initReactI18next).init({
@@ -148,6 +150,25 @@ describe('SnackbarHost', () => {
     act(() => screen.getByRole('button', { name: 'Dismiss' }).click());
     expect(stack()).toEqual(['Copied to Google Docs (leaving)']);
     expect(useSnackbarStore.getState().standing).toEqual([]);
+  });
+
+  it('offers to load the page again when it is the server that does not answer', () => {
+    const reload = vi.fn();
+    vi.stubGlobal('location', { ...window.location, reload });
+    setOutage('server');
+    expect(stack()).toEqual(['Can’t connect right now. Try again later.Reload']);
+    expect(useAnnouncerStore.getState().current?.text).toBe(
+      'Can’t connect right now. Try again later.',
+    );
+    expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
+    act(() => screen.getByRole('button', { name: 'Reload' }).click());
+    expect(reload).toHaveBeenCalledOnce();
+
+    // The network goes as well: the other notice takes its place.
+    setOutage('network');
+    pass(218);
+    expect(stack()).toEqual([OFFLINE]);
+    vi.unstubAllGlobals();
   });
 
   it('never shows the notice twice when the connection drops again while it leaves', () => {

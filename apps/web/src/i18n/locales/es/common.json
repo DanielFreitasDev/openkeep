@@ -15,6 +15,7 @@
   "create": "Crear",
   "error": "Se ha producido un error",
   "offlineAnnouncement": "No tienes conexión. Puede que algunas funciones no estén disponibles.",
+  "cannotConnect": "No se puede establecer conexión en este momento. Vuelve a intentarlo más tarde.",
   "saveFailed": "No se han podido guardar los cambios.",
   "restoringUnsaved": "Recuperando cambios sin guardar…",
   "updateAvailable": "Hay una versión nueva disponible",
