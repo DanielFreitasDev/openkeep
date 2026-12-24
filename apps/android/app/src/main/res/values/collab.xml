@@ -1,0 +1,23 @@
+<!-- The screen of the people on a note: Keep's measurements. -->
+<resources>
+    <style name="CollabFace" parent="">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+    </style>
+    <!-- The first letter of an address, in the place of a picture. -->
+    <style name="CollabLetter" parent="CollabFace">
+        <item name="android:background">@drawable/board_circle</item>
+        <item name="android:backgroundTint">?attr/colorSecondaryContainer</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">?attr/colorOnSecondaryContainer</item>
+    </style>
+    <style name="CollabText" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:paddingTop">2dp</item>
+        <item name="android:paddingBottom">2dp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+</resources>

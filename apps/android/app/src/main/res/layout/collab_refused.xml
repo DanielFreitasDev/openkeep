@@ -1,0 +1,29 @@
+<!-- Above those whom the note could not be shared with. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/collab_refused"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:paddingLeft="22dp"
+        android:paddingRight="22dp"
+        android:text="@string/collab_refused"
+        android:textColor="?attr/colorError" />
+
+    <TextView
+        android:id="@+id/collab_forget"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:paddingLeft="22dp"
+        android:paddingTop="12dp"
+        android:paddingRight="22dp"
+        android:paddingBottom="12dp"
+        android:text="@string/collab_forget"
+        android:textAllCaps="true"
+        android:textColor="?attr/colorError" />
+</LinearLayout>

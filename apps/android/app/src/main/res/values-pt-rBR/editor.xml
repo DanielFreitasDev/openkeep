@@ -1,4 +1,6 @@
-<resources>
+<!-- Portuguese says 0 in the singular as well; nothing here is ever about none. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="ImpliedQuantity">
     <string name="ed_back">Voltar</string>
     <string name="ed_pending">Aguardando sincronização</string>
     <string name="ed_pin">Fixar</string>
@@ -88,7 +90,37 @@
     <string name="collab_title">Colaboradores</string>
     <string name="collab_hint">Pessoa ou e-mail para compartilhamento</string>
     <string name="collab_viewer">Somente visualização</string>
-    <string name="owner">Proprietário</string>
+    <string name="collab_view_only">Compartilhar somente para visualização</string>
+    <string name="collab_suggestions">Sugestões</string>
+    <string name="collab_invalid">Este e-mail não é válido</string>
+    <string name="collab_repeated">Este e-mail já existe.</string>
+    <string name="collab_full">Esta nota foi compartilhada com o número máximo de pessoas.</string>
+    <string name="collab_updated">Os colaboradores serão atualizados.</string>
+    <string name="collab_discard">Descart. alterações?</string>
+    <string name="collab_discard_message">As alterações não serão salvas.</string>
+    <string name="collab_discard_confirm">Descartar</string>
+    <string name="collab_share">Comp.</string>
+    <string name="collab_ignore">Ignorar a nota?</string>
+    <string name="collab_off">Compartilhamento desativado.</string>
+    <string name="collab_turn_on">Ativar</string>
+    <string name="collab_refused">Não é possível compartilhar com os usuários a seguir.</string>
+    <string name="collab_forget">Remover pessoas</string>
+    <string name="collab_some_refused">Não é possível compartilhar com alguns colaboradores</string>
+    <string name="collab_no_account">Sem conta nesta instância</string>
+    <string name="collab_not_accepting">Não aceita notas compartilhadas</string>
+    <string name="collab_limit">Limite de colaboradores atingido</string>
+    <string name="collab_own_setting">O compartilhamento está desativado nas suas configurações</string>
+    <string name="collab_failed">Não foi possível compartilhar</string>
+    <plurals name="collab_invalid_title">
+        <item quantity="one">Endereço de e-mail inválido</item>
+        <item quantity="many">Endereços de e-mail inválidos</item>
+        <item quantity="other">Endereços de e-mail inválidos</item>
+    </plurals>
+    <plurals name="collab_invalid_message">
+        <item quantity="one">Sua nota não será compartilhada com este endereço de e-mail:</item>
+        <item quantity="many">Sua nota não será compartilhada com estes endereços de e-mail:</item>
+        <item quantity="other">Sua nota não será compartilhada com estes endereços de e-mail:</item>
+    </plurals>
     <string name="rem_title">Lembrar mais tarde</string>
     <string name="rem_subtitle">Seus lembretes ficam salvos no OpenKeep</string>
     <string name="rem_later_today">Ainda hoje, mais tarde</string>

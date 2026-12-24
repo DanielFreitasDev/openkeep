@@ -226,6 +226,8 @@ private fun Workspace(
     var settings by rememberSaveable { mutableStateOf(false) }
     /** The state of the label picker while it is open. */
     var picking by rememberSaveable { mutableStateOf<Bundle?>(null) }
+    /** The state of the screen of the people on a note while it is open. */
+    var sharing by rememberSaveable { mutableStateOf<Bundle?>(null) }
     var status by remember { mutableIntStateOf(0) }
     /** Whether the server was out of reach at the last try. Like Keep, the board says nothing. */
     var offline by remember { mutableStateOf(false) }
@@ -345,6 +347,8 @@ private fun Workspace(
         opened = null
         start = null
         menu = ""
+        picking = null
+        sharing = null
         selected = emptySet()
     }
     fun create(n: JSONObject, with: Start? = null) {
@@ -418,6 +422,13 @@ private fun Workspace(
                 picking = LabelPicker.start(targets)
                 selected = emptySet()
             }
+            "collab",
+            "collab/look",
+            "collab/view" ->
+                sharing =
+                    targets.singleOrNull()?.let {
+                        PeopleScreen.start(it, look = "look" in page, view = "view" in page)
+                    }
             "send" -> targets.singleOrNull()?.let(::send)
             "shortcuts" -> (c as? android.app.Activity)?.requestShowKeyboardShortcuts()
             else -> menu = page
@@ -655,6 +666,36 @@ private fun Workspace(
         val ids = LabelPicker.notesOf(memory)
         val labelled = notes.filter { it.id in ids }
         PickLabels(book, memory, labelled, { id, on -> label(labelled, id, on) }) { picking = null }
+    }
+    val people = sharing
+    if (people != null) {
+        val shared = notes.find { it.id == PeopleScreen.noteOf(people) }
+        // After a turn of the device the notes have to be read again first.
+        if (shared == null) LaunchedEffect(loading) { if (!loading) sharing = null }
+        else
+            SharePeople(
+                account,
+                people,
+                shared,
+                notes,
+                { now, leaving ->
+                    sharing = null
+                    val next = shared.cloneNote().put("collaborators", JSONArray(now))
+                    if (leaving) mutate("trash", listOf(next))
+                    else {
+                        save(next)
+                        val told = resources.getString(R.string.collab_updated)
+                        notices.show(told, inEditor = true, time = 4000)
+                    }
+                },
+                {
+                    account.db.forgive(shared.id)
+                    scope.launch { reload() }
+                },
+                { revision++ },
+            ) {
+                sharing = null
+            }
     }
     if (widget != -1) {
         fun pick(target: String?) {

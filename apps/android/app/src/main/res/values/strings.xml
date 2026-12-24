@@ -55,7 +55,6 @@
     <string name="untitled">Empty note</string>
     <string name="locked">Locked</string>
     <string name="calendar">Add to calendar</string>
-    <string name="remove">Remove</string>
     <string name="accept">Open note</string>
     <string name="extras">OpenKeep extras</string>
     <string name="summary">Summarize</string>

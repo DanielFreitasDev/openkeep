@@ -169,6 +169,8 @@ internal class EditorSheets(
         if (writes) {
             turns(R.drawable.extra_summary, R.string.summary, "summarize")
             turns(R.drawable.extra_title, R.string.suggest_title, "title")
+            if (view.page.shares)
+                turns(R.drawable.editor_person, R.string.collab_view_only, "collab/view")
         }
         turns(R.drawable.extra_markdown, R.string.markdown, "markdown")
         turns(R.drawable.extra_history, R.string.history, "history")

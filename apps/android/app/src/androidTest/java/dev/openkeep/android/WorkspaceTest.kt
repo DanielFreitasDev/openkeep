@@ -60,6 +60,24 @@ class WorkspaceTest {
     }
 
     @Test
+    fun turningTheDeviceKeepsThePeopleOfANoteOnTheScreen() {
+        val note = newNote().put("title", "Turned with people")
+        login().db.save(note)
+        ActivityScenario.launch(MainActivity::class.java).use { app ->
+            see(By.descContains("Turned with people. ")).click()
+            see(button(R.string.ed_collaborator)).click()
+            write(By.res(context.packageName, "collab_who"), "carla@example.com, do")
+            repeat(2) {
+                see("carla@example.com")
+                app.recreate()
+            }
+            see("carla@example.com")
+            see("do")
+        }
+        login().forget(note)
+    }
+
+    @Test
     fun whoSignsOutOfOneAccountGoesOnWithTheNext() {
         login(1)
         val used = login(2)

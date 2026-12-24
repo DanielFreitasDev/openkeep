@@ -266,6 +266,8 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
         }
         val tags = note.ids().mapNotNull { page.labels[it] }
         for (name in tags.fold()) details.addView(chip(name, colors.fill, colors.ink))
+        if (note.has(REFUSED))
+            details.addView(refusedSign(context), context.pixels(24f), context.pixels(24f))
         val people = note.people(page.account)
         val faces = if (people.size > 3) 2 else people.size
         for (email in people.take(faces)) details.addView(
@@ -463,6 +465,7 @@ private val LOOKS =
         "background",
         "labelIds",
         "collaborators",
+        REFUSED,
         "locked",
     )
 

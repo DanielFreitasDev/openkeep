@@ -51,10 +51,6 @@ internal fun Options(
         if (n?.reminder()?.asksFor(reminder) == true) dismiss() else update("reminder", reminder)
     }
     val kind = page.substringBefore("/")
-    if (kind == "collab" && n != null) {
-        CollaboratorEditor(account, n) { runRemote {} }
-        return
-    }
     if (kind == "confirmTrash") {
         // Keep confirms before moving notes to the trash and says when they will be purged, or
         // what becomes of the ones that other people have too.

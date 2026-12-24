@@ -31,6 +31,7 @@ internal class Notices {
         action: String? = null,
         inEditor: Boolean = false,
         shown: () -> Unit = {},
+        time: Int = NOTICE_MS,
         act: () -> Unit = {},
     ) {
         // The library drops a snackbar that waits for its turn when yet another one comes.
@@ -44,7 +45,7 @@ internal class Notices {
         }
         announced = carryOut
         passing =
-            Snackbar.make(host, text, NOTICE_MS).apply {
+            Snackbar.make(host, text, time).apply {
                 if (action != null) setAction(action) { act() }
                 addCallback(
                     object : Snackbar.Callback() {
@@ -109,12 +110,13 @@ internal class Notices {
     fun outOfEditor(host: ViewGroup) {
         if (editor === host) editor = null
     }
-
-    private fun Snackbar.display() {
-        view.findViewById<TextView>(MaterialR.id.snackbar_text).maxLines = 10
-        show()
-    }
 }
 
 /** Keep leaves its snackbars up for eight seconds. */
 internal const val NOTICE_MS = 8000
+
+/** Shows a snackbar that has room for what other languages need to say the same. */
+internal fun Snackbar.display() {
+    view.findViewById<TextView>(MaterialR.id.snackbar_text).maxLines = 10
+    show()
+}

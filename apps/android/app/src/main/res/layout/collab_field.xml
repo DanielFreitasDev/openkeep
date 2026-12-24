@@ -1,0 +1,38 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingLeft="22dp"
+    android:paddingTop="6dp"
+    android:paddingRight="22dp">
+
+    <ImageView
+        android:id="@+id/collab_add"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:alpha=".54"
+        android:importantForAccessibility="no"
+        android:padding="4dp"
+        android:src="@drawable/collab_add" />
+
+    <AutoCompleteTextView
+        android:id="@+id/collab_who"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@null"
+        android:completionThreshold="1"
+        android:dropDownVerticalOffset="-5.72dp"
+        android:fontFamily="sans-serif-light"
+        android:hint="@string/collab_hint"
+        android:imeOptions="actionDone|flagNoExtractUi"
+        android:importantForAutofill="no"
+        android:inputType="textEmailAddress"
+        android:minHeight="48dp"
+        android:paddingLeft="10dp"
+        android:paddingRight="10dp"
+        android:popupBackground="?attr/popupMenuBackground"
+        android:textColor="?attr/colorOnSurface"
+        android:textColorHint="?attr/colorOutline"
+        android:textSize="16sp" />
+</LinearLayout>

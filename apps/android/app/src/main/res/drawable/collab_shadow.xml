@@ -1,0 +1,24 @@
+<!-- The shadow around a person's picture. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:tint="?attr/boardIcon"
+    android:width="60dp" android:height="60dp"
+    android:viewportWidth="180" android:viewportHeight="180">
+    <path android:pathData="M0,89.4a89.4,89.4 0 1 1 178.8,0a89.4,89.4 0 1 1 -178.8,0">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial"
+                android:centerX="89.4" android:centerY="89.4" android:gradientRadius="89.4">
+                <item android:offset=".861" android:color="#00000000" />
+                <item android:offset=".872" android:color="#27000000" />
+                <item android:offset=".883" android:color="#1F000000" />
+                <item android:offset=".894" android:color="#18000000" />
+                <item android:offset=".906" android:color="#12000000" />
+                <item android:offset=".917" android:color="#0D000000" />
+                <item android:offset=".928" android:color="#08000000" />
+                <item android:offset=".939" android:color="#05000000" />
+                <item android:offset=".95" android:color="#02000000" />
+                <item android:offset=".972" android:color="#00000000" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

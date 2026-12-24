@@ -8,6 +8,7 @@ import android.text.format.DateUtils
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.annotation.ColorInt
 import androidx.compose.runtime.Composable
@@ -140,6 +141,7 @@ internal class ChipColors(context: Context, color: String, drawing: String, dark
 internal data class NoteDetails(
     private val reminder: String?,
     private val labels: List<String>,
+    private val refused: Boolean,
     private val people: List<String>,
     private val color: String,
     private val drawing: String,
@@ -154,6 +156,7 @@ internal data class NoteDetails(
     ) : this(
         note.shownReminder()?.toString(),
         note.ids().let { ids -> labels.filter { it.id in ids } }.map { it.name },
+        note.has(REFUSED),
         note
             .rows("collaborators")
             .filter { it.optString("userId") != user }
@@ -164,7 +167,8 @@ internal data class NoteDetails(
         time,
     )
 
-    fun isEmpty() = reminder == null && labels.isEmpty() && people.isEmpty() && hidden == null
+    fun isEmpty() =
+        reminder == null && labels.isEmpty() && !refused && people.isEmpty() && hidden == null
 
     /** Fills [row], where a tap has [open] turn to what it shows. */
     fun show(row: FlexboxLayout, context: BoardContext, open: (String) -> Unit) {
@@ -185,15 +189,31 @@ internal data class NoteDetails(
             contentDescription = context.getString(R.string.label_named, name)
             setOnClickListener { open("labels") }
         }
-        for (person in people) row.addPerson(person).setOnClickListener { open("collab") }
+        val size = context.pixels(40f)
+        val look = { _: View -> open("collab/look") }
+        if (refused) {
+            val sign = refusedSign(context)
+            sign.setOnClickListener(look)
+            row.addView(sign, FlexboxLayout.LayoutParams(size, size))
+        }
+        for (person in people) row.addPerson(person).setOnClickListener(look)
         if (hidden != null) {
             val swatch = ColorSwatch(context, hidden)
             swatch.setOnClickListener { open("palette") }
-            val size = context.pixels(40f)
             row.addView(swatch, FlexboxLayout.LayoutParams(size, size))
         }
     }
 }
+
+/** What shows on a note that could not be shared with everybody it was to be shared with. */
+internal fun refusedSign(context: Context) =
+    ImageView(context).apply {
+        setImageResource(R.drawable.collab_error)
+        scaleType = ImageView.ScaleType.FIT_XY
+        setColorFilter(context.themeColor(R.attr.boardInk))
+        alpha = .54f
+        contentDescription = context.getString(R.string.collab_some_refused)
+    }
 
 private fun FlexboxLayout.addChip(): Chip {
     val chip = LayoutInflater.from(context).inflate(R.layout.editor_chip, this, false) as Chip

@@ -76,6 +76,23 @@ internal fun ShowScreen(screen: ViewGroup, close: () -> Unit) {
     BackHandler(onBack = close)
 }
 
+/** Keeps the [toolbar] of this screen and the [list] under it clear of what the system shows. */
+internal fun ViewGroup.keepClear(toolbar: View, list: View) =
+    ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+        val taken =
+            insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.ime()
+            )
+        toolbar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            leftMargin = taken.left
+            rightMargin = taken.right
+        }
+        list.updatePadding(left = taken.left, right = taken.right, bottom = taken.bottom)
+        insets
+    }
+
 /**
  * A list of labels under an app bar, made of the same classes as Keep's. [memory] is what outlives
  * the screen when the device is turned.
@@ -103,20 +120,7 @@ internal abstract class LabelScreen(
             close()
         }
         list.layoutManager = LinearLayoutManager(context)
-        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
-            val taken =
-                insets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() or
-                        WindowInsetsCompat.Type.displayCutout() or
-                        WindowInsetsCompat.Type.ime()
-                )
-            toolbar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                leftMargin = taken.left
-                rightMargin = taken.right
-            }
-            list.updatePadding(left = taken.left, right = taken.right, bottom = taken.bottom)
-            insets
-        }
+        root.keepClear(toolbar, list)
     }
 
     protected fun arrange() {

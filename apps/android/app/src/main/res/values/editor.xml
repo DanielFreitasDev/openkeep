@@ -87,7 +87,35 @@
     <string name="collab_title">Collaborators</string>
     <string name="collab_hint">Person or email to share with</string>
     <string name="collab_viewer">Can view only</string>
-    <string name="owner">Owner</string>
+    <string name="collab_view_only">Share as view only</string>
+    <string name="collab_suggestions">Suggestions</string>
+    <string name="collab_invalid">This email isn’t valid</string>
+    <string name="collab_repeated">This email already exists.</string>
+    <string name="collab_full">This note has been shared with the maximum number of people.</string>
+    <string name="collab_updated">Collaborators will be updated.</string>
+    <string name="collab_discard">Discard changes?</string>
+    <string name="collab_discard_message">Your changes won’t be saved.</string>
+    <string name="collab_discard_confirm">Discard</string>
+    <string name="collab_share">Share</string>
+    <string name="collab_ignore">Ignore note?</string>
+    <string name="collab_off">Sharing turned off.</string>
+    <string name="collab_turn_on">Turn on</string>
+    <string name="collab_refused">The following users can’t be shared with.</string>
+    <string name="collab_forget">Remove them</string>
+    <string name="collab_some_refused">Some collaborators can’t be shared with</string>
+    <string name="collab_no_account">No account on this instance</string>
+    <string name="collab_not_accepting">Not accepting shared notes</string>
+    <string name="collab_limit">Collaborator limit reached</string>
+    <string name="collab_own_setting">Sharing is off in your settings</string>
+    <string name="collab_failed">Couldn’t share</string>
+    <plurals name="collab_invalid_title">
+        <item quantity="one">Invalid email address</item>
+        <item quantity="other">Invalid email addresses</item>
+    </plurals>
+    <plurals name="collab_invalid_message">
+        <item quantity="one">Your note won’t be shared with this email address:</item>
+        <item quantity="other">Your note won’t be shared with these email addresses:</item>
+    </plurals>
     <string name="rem_title">Remind me later</string>
     <string name="rem_subtitle">Your reminders are saved in OpenKeep</string>
     <string name="rem_later_today">Later today</string>
