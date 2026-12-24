@@ -21,7 +21,8 @@ export interface KeyValueStore {
   setMany(entries: [string, unknown][]): Promise<void>;
   del(key: string): Promise<void>;
   delMany(keys: string[]): Promise<void>;
-  values<T>(): Promise<T[]>;
+  /** Every record, or those whose key starts with `prefix`, in the order of their keys. */
+  values<T>(prefix?: string): Promise<T[]>;
   clear(): Promise<void>;
 }
 
@@ -122,7 +123,10 @@ function idbAccountDb(userId: string): AccountDb {
           return undefined;
         });
       },
-      values: async <T>() => (await run('readonly', (s) => s.getAll() as IDBRequest<T[]>)) ?? [],
+      values: async <T>(prefix?: string) => {
+        const range = prefix ? IDBKeyRange.bound(prefix, `${prefix}\uffff`) : undefined;
+        return (await run('readonly', (s) => s.getAll(range) as IDBRequest<T[]>)) ?? [];
+      },
       clear: async () => {
         await run('readwrite', (s) => s.clear());
       },
@@ -170,7 +174,11 @@ export function memoryAccountDb(userId: string): AccountDb {
       delMany: async (keys) => {
         for (const k of keys) map.delete(k);
       },
-      values: async <T>() => [...map.values()].map(copy) as T[],
+      values: async <T>(prefix = '') =>
+        [...map]
+          .filter(([key]) => key.startsWith(prefix))
+          .sort(([a], [b]) => (a < b ? -1 : 1))
+          .map(([, value]) => copy(value)) as T[],
       clear: async () => map.clear(),
     };
   };

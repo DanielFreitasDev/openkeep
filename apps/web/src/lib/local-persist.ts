@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-query';
 import { del as legacyDel, get as legacyGet } from 'idb-keyval';
 import type { AccountDb } from './local-db.js';
+import { PAGE } from './page.js';
 
 /**
  * Local-first persistence of one account (DECISIONS #63). Three things are
@@ -19,7 +20,8 @@ import type { AccountDb } from './local-db.js';
  *   finds the handful to write without serializing thousands of notes on every
  *   keystroke;
  * - the small queries the shell boots from (session, settings, labels, meta);
- * - the outbox: every keyed note write still pending, paused or in flight.
+ * - the outbox: every keyed note write still pending, paused or in flight, one
+ *   record per write, so that a tab does not store its own over another's.
  *
  * What never reaches the disk: the session token (the cookie is the
  * credential; the client only needs to know who it is), and the content of a
@@ -30,7 +32,9 @@ import type { AccountDb } from './local-db.js';
 
 const NOTES_KEY: QueryKey = ['notes'];
 const NOTES_AT = 'notes:updatedAt';
-const OUTBOX = 'outbox';
+const OUTBOX = 'outbox:';
+/** Where versions before that kept all of them, as one list. */
+const OUTBOX_LIST = 'outbox';
 const SMALL_QUERIES = ['session', 'settings', 'labels', 'meta'] as const;
 type SmallQuery = (typeof SMALL_QUERIES)[number];
 
@@ -108,22 +112,34 @@ export async function hydrateQueries(qc: QueryClient, db: AccountDb): Promise<Fu
   return notes;
 }
 
-/** Persisted shape of a mutation: as dehydrate() writes it, always resumable. */
-function snapshotMutation(m: Mutation<unknown, Error, unknown, unknown>) {
-  return {
-    mutationKey: m.options.mutationKey,
-    state: { ...m.state, isPaused: true, failureReason: null, error: null },
-    ...(m.options.scope ? { scope: m.options.scope } : {}),
-  };
+type Write = Mutation<unknown, Error, unknown, unknown>;
+type StoredWrite = DehydratedState['mutations'][number] & { at: string };
+
+/** Where a write is stored: in the order the writes were made. */
+const storedAt = new WeakMap<Write, string>();
+const recordKey = (submittedAt: number, nth: number, page: string) =>
+  `${OUTBOX}${submittedAt}:${String(nth).padStart(9, '0')}:${page}`;
+
+function recordOf(m: Write): string {
+  const at = storedAt.get(m) ?? recordKey(m.state.submittedAt, m.mutationId, PAGE);
+  storedAt.set(m, at);
+  return at;
 }
 
-export function outboxSnapshot(qc: QueryClient) {
-  return qc
+/** Persisted shape of a mutation: as dehydrate() writes it, always resumable. */
+const toStoredWrite = (m: Write): StoredWrite => ({
+  at: recordOf(m),
+  mutationKey: m.options.mutationKey,
+  state: { ...m.state, isPaused: true, failureReason: null, error: null },
+  ...(m.options.scope ? { scope: m.options.scope } : {}),
+});
+
+/** The writes this page still has to deliver. */
+export const pendingWrites = (qc: QueryClient): Write[] =>
+  qc
     .getMutationCache()
     .getAll()
-    .filter((m) => m.state.status === 'pending' && OUTBOX_KEYS.has(keyOf(m.options.mutationKey)))
-    .map(snapshotMutation);
-}
+    .filter((m) => m.state.status === 'pending' && OUTBOX_KEYS.has(keyOf(m.options.mutationKey)));
 
 /**
  * The outbox written by builds before per-account storage: one idb-keyval
@@ -151,11 +167,20 @@ async function takeLegacyOutbox(): Promise<DehydratedState['mutations']> {
 
 /** Put the account's pending writes back in the mutation cache. */
 export async function restoreOutbox(qc: QueryClient, db: AccountDb): Promise<number> {
-  const stored = (await db.kv.get<DehydratedState['mutations']>(OUTBOX)) ?? [];
-  const legacy = await takeLegacyOutbox();
-  const mutations = [...legacy, ...stored];
-  if (mutations.length > 0) hydrate(qc, { mutations, queries: [] });
-  return mutations.length;
+  const earlier = [
+    ...(await takeLegacyOutbox()),
+    ...((await db.kv.get<DehydratedState['mutations']>(OUTBOX_LIST)) ?? []),
+  ].map((m, i): StoredWrite => ({ ...m, at: recordKey(m.state.submittedAt, i, 'earlier') }));
+  await db.kv.setMany(earlier.map((m) => [m.at, m]));
+  await db.kv.del(OUTBOX_LIST);
+
+  const stored = await db.kv.values<StoredWrite>(OUTBOX);
+  const cache = qc.getMutationCache();
+  const before = new Set(cache.getAll());
+  hydrate(qc, { mutations: stored.map(({ at: _at, ...m }) => m), queries: [] });
+  const restored = cache.getAll().filter((m) => !before.has(m));
+  restored.forEach((m, i) => void storedAt.set(m, stored[i]!.at));
+  return stored.length;
 }
 
 export interface Persistence {
@@ -188,7 +213,8 @@ export function startPersistence(
   let writtenAt = -1;
   const dirtySmall = new Set<SmallQuery>();
   let notesDirty = false;
-  let outboxDirty = false;
+  /** Writes made, answered or refused since they were last stored. */
+  const dirtyWrites = new Set<Write>();
   let outboxQueued = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let chain: Promise<void> = Promise.resolve();
@@ -198,9 +224,10 @@ export function startPersistence(
     const small = [...dirtySmall];
     dirtySmall.clear();
     const doNotes = notesDirty;
-    const doOutbox = outboxDirty;
     notesDirty = false;
-    outboxDirty = false;
+    const writes = [...dirtyWrites];
+    dirtyWrites.clear();
+    const pending = new Set(pendingWrites(qc));
 
     const kvEntries: [string, unknown][] = [];
     for (const name of small) {
@@ -211,7 +238,8 @@ export function startPersistence(
         { data: toStoredQuery(name, state.data), updatedAt: state.dataUpdatedAt },
       ]);
     }
-    if (doOutbox) kvEntries.push([OUTBOX, outboxSnapshot(qc)]);
+    for (const m of writes) if (pending.has(m)) kvEntries.push([recordOf(m), toStoredWrite(m)]);
+    const settled = writes.filter((m) => !pending.has(m)).flatMap((m) => storedAt.get(m) ?? []);
 
     let puts: [string, unknown][] = [];
     let gone: string[] = [];
@@ -226,7 +254,15 @@ export function startPersistence(
       if (state.dataUpdatedAt !== writtenAt) kvEntries.push([NOTES_AT, state.dataUpdatedAt]);
     }
 
-    await Promise.all([db.kv.setMany(kvEntries), db.notes.setMany(puts), db.notes.delMany(gone)]);
+    await Promise.all([
+      db.kv.setMany(kvEntries),
+      db.kv.delMany(settled),
+      db.notes.setMany(puts),
+      db.notes.delMany(gone),
+    ]).catch((err: unknown) => {
+      for (const m of writes) dirtyWrites.add(m);
+      throw err;
+    });
     if (next && state) {
       written.clear();
       for (const [id, n] of next) written.set(id, n);
@@ -265,7 +301,7 @@ export function startPersistence(
   });
   const unsubMutations = qc.getMutationCache().subscribe((event) => {
     if (!event.mutation || !OUTBOX_KEYS.has(keyOf(event.mutation.options.mutationKey))) return;
-    outboxDirty = true;
+    dirtyWrites.add(event.mutation);
     // Unthrottled (batched to one write per tick): the outbox is small, a
     // write the user just made must be on disk before a reload can outrun it,
     // and one that just settled must leave before a reload replays it twice.
@@ -291,7 +327,7 @@ export function startPersistence(
   // Whatever is in the cache right now (a session fetched before this started,
   // an outbox just restored) is written once.
   notesDirty = true;
-  outboxDirty = true;
+  for (const m of pendingWrites(qc)) dirtyWrites.add(m);
   for (const name of SMALL_QUERIES) dirtySmall.add(name);
   schedule();
 

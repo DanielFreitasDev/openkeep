@@ -2,10 +2,10 @@
 import type { FullNote } from '@openkeep/shared';
 import { MutationObserver, QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { memoryAccountDb } from './local-db.js';
+import { type AccountDb, memoryAccountDb } from './local-db.js';
 import {
   hydrateQueries,
-  outboxSnapshot,
+  pendingWrites,
   restoreOutbox,
   startPersistence,
   toStoredNote,
@@ -35,6 +35,9 @@ const note = (id: string, over: Partial<FullNote> = {}): FullNote => ({
   updatedAt: '2026-12-19T00:00:00.000Z',
   ...over,
 });
+
+/** The pending writes on the disk. */
+const outbox = (db: AccountDb) => db.kv.values<{ state: { isPaused: boolean } }>('outbox:');
 
 describe('local persistence', () => {
   let qc: QueryClient;
@@ -165,18 +168,18 @@ describe('local persistence', () => {
     void new MutationObserver(qc, { mutationFn: () => new Promise(() => undefined) })
       .mutate(undefined)
       .catch(() => undefined);
-    await vi.waitFor(() => expect(outboxSnapshot(qc)).toHaveLength(1));
-    expect(outboxSnapshot(qc)[0]?.state.isPaused).toBe(true);
+    await vi.waitFor(() => expect(pendingWrites(qc)).toHaveLength(1));
 
     const p = startPersistence(qc, db, { throttleMs: 0 });
     await p.flush();
     // The browser closes here, mid-request: what is on disk is what survives.
-    const onDisk = await db.kv.get('outbox');
+    const onDisk = await outbox(db);
+    expect(onDisk[0]?.state.isPaused).toBe(true);
     release();
     await p.stop();
 
     const restartedDb = memoryAccountDb('u1');
-    await restartedDb.kv.set('outbox', onDisk);
+    await restartedDb.kv.set('outbox:1', onDisk[0]);
     const restarted = new QueryClient();
     const sent: unknown[] = [];
     restarted.setMutationDefaults(['notes', 'patchState'], {
@@ -201,11 +204,59 @@ describe('local persistence', () => {
       .mutate('a')
       .catch(() => undefined);
     await p.flush();
-    expect(await db.kv.get<unknown[]>('outbox')).toHaveLength(1);
+    expect(await outbox(db)).toHaveLength(1);
     fail(new Error('refused'));
     // No throttle wait: a settled write leaves the stored outbox right away.
-    await vi.waitFor(async () => expect(await db.kv.get<unknown[]>('outbox')).toHaveLength(0));
+    await vi.waitFor(async () => expect(await outbox(db)).toHaveLength(0));
     await p.stop();
+  });
+
+  it('keeps the writes of every tab, and a new page sends them in the order they were made', async () => {
+    const db = memoryAccountDb('u1');
+    const offline = {
+      networkMode: 'offlineFirst',
+      mutationFn: () => new Promise(() => {}),
+    } as const;
+    const change = async (tab: QueryClient, id: string) => {
+      void new MutationObserver<unknown, Error, unknown>(tab, { mutationKey: ['notes', 'trash'] })
+        .mutate(id)
+        .catch(() => undefined);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    };
+    const other = new QueryClient();
+    const tabs = [qc, other].map((tab) => {
+      tab.setMutationDefaults(['notes', 'trash'], offline);
+      return startPersistence(tab, db, { throttleMs: 0 });
+    });
+    await change(qc, 'a');
+    await change(other, 'b');
+    await change(qc, 'c');
+    for (const p of tabs) await p.stop();
+
+    const next = new QueryClient();
+    const sent: unknown[] = [];
+    next.setMutationDefaults(['notes', 'trash'], { mutationFn: async (id) => void sent.push(id) });
+    await restoreOutbox(next, db);
+    const p = startPersistence(next, db, { throttleMs: 0 });
+    await next.resumePausedMutations();
+    expect(sent).toEqual(['a', 'b', 'c']);
+    // Each is off the disk once it is delivered, whoever had made it.
+    await vi.waitFor(async () => expect(await outbox(db)).toEqual([]));
+    await p.stop();
+  });
+
+  it('takes over the one list earlier versions kept them in', async () => {
+    const db = memoryAccountDb('u1');
+    const state = { status: 'pending', isPaused: true, submittedAt: 1 };
+    const write = (id: string) => ({
+      mutationKey: ['notes', 'trash'],
+      state: { ...state, variables: id },
+    });
+    await db.kv.set('outbox', [write('a'), write('b')]);
+    expect(await restoreOutbox(qc, db)).toBe(2);
+    expect(pendingWrites(qc).map((m) => m.state.variables)).toEqual(['a', 'b']);
+    expect(await db.kv.get('outbox')).toBeUndefined();
+    expect(await outbox(db)).toHaveLength(2);
   });
 
   it('writes a new outbox entry and its optimistic note at once, not after the throttle', async () => {
@@ -225,7 +276,7 @@ describe('local persistence', () => {
       .catch(() => undefined);
     // A minute of throttle, and still on disk right away.
     await vi.waitFor(async () => {
-      expect(await db.kv.get<unknown[]>('outbox')).toHaveLength(1);
+      expect(await outbox(db)).toHaveLength(1);
       expect((await db.notes.get<FullNote>('a'))?.archived).toBe(true);
     });
     await p.stop();

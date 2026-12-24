@@ -151,7 +151,9 @@ describe('local account', () => {
     void new MutationObserver<unknown, Error, unknown>(qc, { mutationKey: ['notes', 'patchState'] })
       .mutate({ id: 'n1', patch: { pinned: true } })
       .catch(() => undefined);
-    await vi.waitFor(async () => expect(await accountDb('alice').kv.get('outbox')).toHaveLength(1));
+    await vi.waitFor(async () =>
+      expect(await accountDb('alice').kv.values('outbox:')).toHaveLength(1),
+    );
     release();
 
     resetLocalAccountForTests();
