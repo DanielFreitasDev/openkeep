@@ -399,7 +399,7 @@ private fun Workspace(
         return true
     }
     val sources =
-        rememberSources({ notices.show(resources.getString(it)) }) { found ->
+        rememberSources(notices, inEditor = false) { found ->
             val n = JSONObject(planned ?: return@rememberSources)
             planned = null
             animated = true

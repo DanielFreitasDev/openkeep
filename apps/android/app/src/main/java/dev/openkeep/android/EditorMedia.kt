@@ -464,13 +464,14 @@ internal fun MediaScreens(
     mix: () -> Unit,
     append: (String) -> Boolean,
     say: (Int) -> Unit,
+    notices: Notices,
     look: BoardContext,
     over: ViewGroup,
 ) {
     val context = LocalContext.current
     val entries = note.rows("attachments")
     LaunchedEffect(entries.map { it.id }) { media.measure(note) }
-    val sources = rememberSources(say) { media.add(it, note.room()) }
+    val sources = rememberSources(notices, inEditor = true) { media.add(it, note.room()) }
     val pickFile =
         rememberLauncherForActivityResult(OpenDocument()) { uri ->
             if (uri != null) media.addFile(uri)

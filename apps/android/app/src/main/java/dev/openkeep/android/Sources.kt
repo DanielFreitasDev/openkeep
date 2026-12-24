@@ -1,11 +1,13 @@
 package dev.openkeep.android
 
-import android.Manifest
+import android.Manifest.permission.RECORD_AUDIO
 import android.content.Context
 import android.content.Intent
 import android.media.MediaRecorder
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.GetMultipleContents
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
@@ -19,7 +21,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import java.io.File
@@ -60,10 +64,30 @@ private class PickPictures : GetMultipleContents() {
         super.createIntent(context, input).addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT)
 }
 
-/** Has what is [found] come to a note, and what goes wrong told by [say]. */
+/** Has what is [found] come to a note, and what goes wrong told among the [notices]. */
 @Composable
-internal fun rememberSources(say: (Int) -> Unit, found: (Brought) -> Unit): Sources {
+internal fun rememberSources(
+    notices: Notices,
+    inEditor: Boolean,
+    found: (Brought) -> Unit,
+): Sources {
     val context = LocalContext.current
+    val resources = LocalResources.current
+    val activity = checkNotNull(LocalActivity.current)
+    fun failed() = notices.show(resources.getString(R.string.ed_error), inEditor = inEditor)
+    /** As in Keep this has a word only for whoever will not be asked again. */
+    fun refused() {
+        if (ActivityCompat.shouldShowRequestPermissionRationale(activity, RECORD_AUDIO))
+            return
+        notices.show(
+            resources.getString(R.string.microphone_blocked),
+            resources.getString(R.string.settings),
+            inEditor,
+        ) {
+            val app = Uri.fromParts("package", context.packageName, null)
+            activity.startActivity(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, app))
+        }
+    }
     var taken by rememberSaveable { mutableStateOf("") }
     val camera =
         rememberLauncherForActivityResult(TakePicture()) { ok ->
@@ -76,12 +100,12 @@ internal fun rememberSources(say: (Int) -> Unit, found: (Brought) -> Unit): Sour
     var recording by remember { mutableStateOf<Pair<MediaRecorder, File>?>(null) }
     val microphone =
         rememberLauncherForActivityResult(RequestPermission()) { granted ->
-            if (!granted) return@rememberLauncherForActivityResult say(R.string.ed_error)
+            if (!granted) return@rememberLauncherForActivityResult refused()
             val file = File.createTempFile("memo", ".m4a", context.cacheDir)
             try {
                 recording = recorderTo(context, file) to file
             } catch (_: IOException) {
-                say(R.string.ed_error)
+                failed()
             }
         }
     fun finish() {
@@ -92,7 +116,7 @@ internal fun rememberSources(say: (Int) -> Unit, found: (Brought) -> Unit): Sour
             found(Brought.Recording(file))
         } catch (_: RuntimeException) {
             // Nothing was recorded yet.
-            say(R.string.ed_error)
+            failed()
         } finally {
             recorder.release()
         }
@@ -125,7 +149,7 @@ internal fun rememberSources(say: (Int) -> Unit, found: (Brought) -> Unit): Sour
 
         override fun pickPictures() = gallery.launch("image/*")
 
-        override fun record() = microphone.launch(Manifest.permission.RECORD_AUDIO)
+        override fun record() = microphone.launch(RECORD_AUDIO)
     }
 }
 

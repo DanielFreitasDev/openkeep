@@ -50,6 +50,7 @@
     <string name="ed_edit_drawing">Editar desenho</string>
     <string name="ed_close">Fechar</string>
     <string name="ed_error">Não foi possível concluir esta ação. Verifique o arquivo, as permissões e a conexão.</string>
+    <string name="microphone_blocked">Microfone bloqueado neste dispositivo</string>
     <string name="ed_too_many_lines">Não é possível mostrar as caixas de seleção devido ao limite de itens na lista. Tente reduzir o número de linhas.</string>
     <string name="ed_line_too_long">Não é possível mostrar as caixas de seleção devido ao limite de caracteres. Tente diminuir o tamanho das linhas.</string>
     <string name="ed_text_too_long">Não é possível ocultar caixas de seleção devido ao limite de caracteres. Tente encurtar ou remover os itens da lista.</string>

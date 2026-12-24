@@ -213,6 +213,7 @@ internal fun Editor(
         mix = { view.convert(keepText = true) },
         append = draft::append,
         say = view::say,
+        notices,
         look,
         over = stage,
     )
