@@ -96,17 +96,22 @@ function pointAt(root: HTMLElement, offset: number): { node: Node; offset: numbe
   return { node: root, offset: root.childNodes.length };
 }
 
-/** Selects [start, end) inside the field (a caret when they are equal). */
-export function setItemSelection(root: HTMLElement, start: number, end = start): void {
-  const selection = root.ownerDocument.getSelection();
-  if (!selection) return;
+/** [start, end) of the words under `root`, wherever they are in it. */
+export function textRange(root: HTMLElement, start: number, end: number): Range {
   const from = pointAt(root, start);
   const to = start === end ? from : pointAt(root, end);
   const range = root.ownerDocument.createRange();
   range.setStart(from.node, from.offset);
   range.setEnd(to.node, to.offset);
+  return range;
+}
+
+/** Selects [start, end) inside the field (a caret when they are equal). */
+export function setItemSelection(root: HTMLElement, start: number, end = start): void {
+  const selection = root.ownerDocument.getSelection();
+  if (!selection) return;
   selection.removeAllRanges();
-  selection.addRange(range);
+  selection.addRange(textRange(root, start, end));
 }
 
 /** The field's text length (what `value.length` was for the textarea). */

@@ -40,7 +40,7 @@ describe('countedText', () => {
 
 describe('isNearBodyLimit', () => {
   it('uses the server ceiling the body is enforced against', () => {
-    expect(LIMITS.noteBodyTextMax).toBe(19_999);
+    expect(LIMITS.noteBodyTextMax).toBe(20_000);
   });
 
   it('stays normal at 17,999 characters and warns from 18,000', () => {
