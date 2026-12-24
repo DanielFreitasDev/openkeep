@@ -20,6 +20,9 @@ internal class VoicePlayer(private val failed: () -> Unit) {
     var playing = false
         private set
 
+    /** The recordings that were started at least once. */
+    val heard = mutableSetOf<String>()
+
     /** How much of it was heard, out of 100. */
     var progress = 0
         private set
@@ -48,6 +51,7 @@ internal class VoicePlayer(private val failed: () -> Unit) {
     private fun start(target: String, file: File) {
         release()
         id = target
+        heard += target
         val next = MediaPlayer()
         player = next
         next.setOnCompletionListener { release() }

@@ -557,7 +557,8 @@ internal fun MediaScreens(
             val voice = entry.optString("kind") == "audio"
             val question = if (voice) R.string.ed_delete_voice else R.string.ed_delete_attachment
             KeepDialog(
-                title = stringResource(question),
+                title = null,
+                message = stringResource(question),
                 confirm = stringResource(if (voice) R.string.delete else R.string.ed_remove),
                 act = { media.remove(entry) },
                 close = { media.askToRemove(null) },

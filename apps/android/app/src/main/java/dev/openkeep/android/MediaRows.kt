@@ -91,7 +91,14 @@ internal class VoiceRow(screen: EditorView, recordings: List<JSONObject>) :
         )
         view.findViewById<ImageView>(R.id.editor_voice_play).run {
             imageTintList = ink
-            setImageResource(if (playing) R.drawable.editor_pause else R.drawable.editor_play)
+            setImageResource(
+                when {
+                    playing -> R.drawable.editor_pause
+                    // Keep's sign for it is another one from then on.
+                    entry.id in player.heard -> R.drawable.editor_play_again
+                    else -> R.drawable.editor_play
+                }
+            )
             contentDescription =
                 context.getString(if (playing) R.string.ed_pause else R.string.ed_play)
             setOnClickListener { player.toggle(entry.id, screen.media.file(entry)) }

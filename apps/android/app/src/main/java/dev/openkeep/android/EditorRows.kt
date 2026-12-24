@@ -52,11 +52,8 @@ internal class EditorRows(private val screen: EditorView) : NoteList.Mover {
         val page = screen.page
         if (note.hasFired()) add(FiredRow())
         val media = note.rows("attachments")
-        val kinds = media.groupBy { it.optString("kind") }
         val images = media.filter { it.isPicture }
         if (images.isNotEmpty()) add(ImagesRow(screen, images))
-        kinds["audio"]?.let { add(VoiceRow(screen, it)) }
-        kinds["file"]?.let { add(FilesRow(screen, it)) }
         add(TitleRow())
         val body = note.optString("bodyHtml")
         when {
@@ -65,6 +62,9 @@ internal class EditorRows(private val screen: EditorView) : NoteList.Mover {
         }
         if (note.isList) addItems(note)
         add(SpaceRow())
+        val kinds = media.groupBy { it.optString("kind") }
+        kinds["audio"]?.let { add(VoiceRow(screen, it)) }
+        kinds["file"]?.let { add(FilesRow(screen, it)) }
         val details = NoteDetails(note, page.labels, page.user, page.time)
         if (!details.isEmpty()) add(DetailsRow(details))
         if (page.links.isNotEmpty()) add(LinksRow(screen, page.links))
