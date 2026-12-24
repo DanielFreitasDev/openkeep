@@ -290,6 +290,7 @@
     <string name="card_shared">Nota compartida con %s</string>
     <string name="card_label">Con la etiqueta %s</string>
     <string name="card_color">Color de fondo: %s</string>
+    <string name="card_theme">Tema de fondo: %s</string>
     <string name="card_select_or_drag">seleccionar o arrastrar</string>
     <string name="card_select">seleccionar</string>
     <string name="card_toggle">alternar selección</string>

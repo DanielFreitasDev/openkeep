@@ -275,6 +275,7 @@
     <string name="card_shared">Note shared with %s</string>
     <string name="card_label">Labeled %s</string>
     <string name="card_color">Background Color %s</string>
+    <string name="card_theme">Background Theme %s</string>
     <string name="card_select_or_drag">select or drag</string>
     <string name="card_select">select</string>
     <string name="card_toggle">toggle selection</string>

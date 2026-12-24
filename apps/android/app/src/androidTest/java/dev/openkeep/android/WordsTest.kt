@@ -7,6 +7,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.util.Locale
 import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
@@ -79,6 +80,22 @@ class WordsTest {
         assertEquals("Reminder: Tomorrow", spoken(ReminderPlan(day, null)))
         val evening = ReminderPlan(day, LocalTime.of(18, 0), Cycle.WEEKLY)
         assertEquals("Recurring reminder: Tomorrow, 6:00 PM", spoken(evening))
+    }
+
+    @Test
+    fun aCardSaysThatItsNoteHasNoTextAndWhatItsBackgroundIs() {
+        val english = speaking("en-US")
+        val account = Account.temporary(english, "http://127.0.0.1:1")
+        fun spoken(note: JSONObject) = english.spoken(note, account, emptyMap())
+        assertEquals("Text note. Trip. Empty note. ", spoken(newNote().put("title", "Trip")))
+        val list = newNote(list = true).put("title", "Trip")
+        list.put("items", JSONArray().put(obj("text" to "bread")))
+        assertEquals("List note. Trip. bread, Not Checked. ", spoken(list))
+        assertEquals(
+            "Text note. Empty note. Background Theme Groceries. ",
+            spoken(newNote().put("background", "groceries")),
+        )
+        account.db.delete()
     }
 
     @Test

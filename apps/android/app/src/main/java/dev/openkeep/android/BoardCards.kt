@@ -374,8 +374,7 @@ internal fun Context.spoken(note: JSONObject, account: Account, labels: Map<Stri
                 if (item.optBoolean("checked")) R.string.card_checked else R.string.card_unchecked
             say(item.optString("text") + ", " + getString(state))
         }
-        if (name.isEmpty() && words.isEmpty() && items.isEmpty())
-            say(getString(R.string.untitled))
+        if (words.isEmpty() && items.isEmpty()) say(getString(R.string.untitled))
         note.shownReminder()?.let { say(Due(this@spoken, it).spoken) }
         if (people.isNotEmpty()) say(getString(R.string.card_shared, people.joinToString()))
         for (id in note.ids()) labels[id]?.let { say(getString(R.string.card_label, it)) }
@@ -386,7 +385,12 @@ internal fun Context.spoken(note: JSONObject, account: Account, labels: Map<Stri
             )
         val drawing = art.indexOf(note.optString("background"))
         if (drawing > 0)
-            say(resources.getStringArray(R.array.background_names)[drawing])
+            say(
+                getString(
+                    R.string.card_theme,
+                    resources.getStringArray(R.array.background_names)[drawing],
+                )
+            )
     }
 
 /** The addresses of all who have the note besides whoever is signed in. */
