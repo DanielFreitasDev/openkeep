@@ -318,13 +318,19 @@ private constructor(
 
     /** The strokes of a drawing. Those that are not on this device come from the server. */
     fun strokes(entry: JSONObject): JSONObject {
-        val file = strokes(file(entry).name)
-        if (!file.exists()) fetchStrokes(entry.id)
-        return JSONObject(file.readText())
+        val id = file(entry).name
+        if (!strokes(id).exists()) {
+            // Up to version 1.61 those that were still to be sent waited in the change itself.
+            val waiting = db.uploads().find { it.id == id }?.optString("drawing").orEmpty()
+            if (waiting.isEmpty()) fetchStrokes(entry.id) else putStrokes(id, waiting)
+        }
+        return JSONObject(strokes(id).readText())
     }
 
-    fun fetchStrokes(id: String) =
-        strokes(id).writeText(request("GET", "/api/attachments/$id/drawing"))
+    fun fetchStrokes(id: String) = putStrokes(id, request("GET", "/api/attachments/$id/drawing"))
+
+    private fun putStrokes(id: String, strokes: String) =
+        put(File(directory, "$id.json.part").apply { writeText(strokes) }, strokes(id))
 
     /**
      * Adds [file] to the note [note], where it goes along with its [strokes] if it is a drawing. It
@@ -358,10 +364,7 @@ private constructor(
             val waiting = if (replace == null) null else db.uploads().find { it.brings(replace) }
             change.put("id", waiting?.id ?: UUID.randomUUID().toString())
             if (change.id != replace) change.put("replace", replace)
-            if (strokes != null) {
-                val part = File(directory, change.id + ".part").apply { writeText("$strokes") }
-                put(part, strokes(change.id))
-            }
+            if (strokes != null) putStrokes(change.id, "$strokes")
             put(file, file(change.id))
             db.upload(change)
         }

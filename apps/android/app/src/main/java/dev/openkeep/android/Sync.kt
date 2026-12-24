@@ -381,8 +381,7 @@ private fun Account.upload(
 
 /** Older servers cannot tell a drawing that comes twice, so this looks for it there first. */
 private fun Account.sendDrawing(change: JSONObject, note: String, target: String): JSONObject {
-    // Up to 1.61 the strokes were a part of the change.
-    val strokes = change.optString("drawing").ifEmpty { strokes(change).toString() }
+    val strokes = strokes(change).toString()
     if (target.isNotEmpty())
         return JSONObject(upload("PUT", "/api/attachments/$target/drawing", change, strokes))
     val sending = Account.sendingKey(change.id)

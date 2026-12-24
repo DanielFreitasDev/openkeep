@@ -265,6 +265,24 @@ class SyncTest {
     }
 
     @Test
+    fun aDrawingThatVersion161HadYetToSendOpensWithoutTheServer() {
+        val account = Account.temporary(c, "http://127.0.0.1:1")
+        try {
+            val id = UUID.randomUUID().toString()
+            val change = obj("id" to id, "note" to "n", "kind" to "drawings", "mime" to "image/png")
+            account.db.upload(change.put("drawing", drawing(10f).encode().toString()))
+            // It may also be a newer version of one that the server has.
+            for (entry in listOf(obj("id" to id), obj("id" to "there", "file" to id))) {
+                val page = DrawingPage.decode(account.strokes(entry))
+                assertEquals(10f, page.strokes.single().points[1])
+            }
+        } finally {
+            account.db.delete()
+            File(c.filesDir, account.key).deleteRecursively()
+        }
+    }
+
+    @Test
     fun whatIsRemovedWithoutAConnectionIsGoneAfterTheNextOne(): Unit = runBlocking {
         val a = login()
         val note = newNote().put("title", "Removed " + UUID.randomUUID().toString().take(8))
