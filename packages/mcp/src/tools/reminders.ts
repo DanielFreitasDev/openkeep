@@ -21,7 +21,11 @@ export const setReminder = defineTool({
       .describe(
         'For the whole day of remind_at: only the date is shown, remind_at is when it rings',
       ),
-    rrule: z.string().max(500).optional().describe('RFC 5545 RRULE body; omit for one-shot'),
+    rrule: z
+      .string()
+      .max(500)
+      .optional()
+      .describe('RFC 5545 RRULE body, repeating every hour at the most; omit for one-shot'),
     timezone: z
       .string()
       .max(80)

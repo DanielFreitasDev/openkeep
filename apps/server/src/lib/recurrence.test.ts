@@ -114,10 +114,63 @@ describe('nextOccurrence', () => {
     expect(next).toBeNull();
   });
 
+  // "hourly since 2001" is 220,000 hours to walk through, and none to skip.
+  it.each([
+    'FREQ=HOURLY;INTERVAL=5',
+    'FREQ=DAILY',
+    'FREQ=DAILY;INTERVAL=3;BYHOUR=7,19;BYMINUTE=15',
+    'FREQ=DAILY;INTERVAL=2;BYDAY=MO,FR',
+    'FREQ=WEEKLY;INTERVAL=3;BYDAY=SU,WE;WKST=SU',
+    'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1',
+    'FREQ=MONTHLY;INTERVAL=5',
+    'FREQ=YEARLY;INTERVAL=3',
+  ])('skips the years gone by of %s, and lands where a walk through them does', (rrule) => {
+    const dtstart = wallToUtc(NY, { y: 2023, mo: 11, d: 3, h: 9, mi: 40, s: 0 });
+    for (const after of ['2025-03-09T06:59:59Z', '2026-07-19T13:40:00Z', '2027-01-01T00:00:00Z']) {
+      const from = { dtstart, timezone: NY, after: at(after) };
+      // What is counted is walked through from its first day.
+      const walked = nextOccurrence({ rrule: `${rrule};COUNT=30000`, ...from });
+      expect(walked).not.toBeNull();
+      expect(nextOccurrence({ rrule, ...from })).toEqual(walked);
+    }
+  });
+
+  it('goes on for a rule set many years ago', () => {
+    const dtstart = wallToUtc(SP, { y: 2001, mo: 1, d: 1, h: 8, mi: 5, s: 0 });
+    const after = at('2026-12-23T12:00:00.000Z');
+    const next = nextOccurrence({ rrule: 'FREQ=HOURLY', dtstart, timezone: SP, after });
+    expect(next?.toISOString()).toBe('2026-12-23T12:05:00.000Z');
+  });
+
+  // Each of these kept the server from answering anybody: for half a minute, or for good.
+  it.each([
+    'FREQ=DAILY;BYMONTH=2;BYMONTHDAY=30',
+    'FREQ=DAILY;INTERVAL=7;BYDAY=MO',
+    'FREQ=HOURLY;BYMONTH=4;BYMONTHDAY=31',
+    'FREQ=HOURLY;INTERVAL=2;BYHOUR=1',
+    'FREQ=DAILY;INTERVAL=-1',
+    'FREQ=DAILY;INTERVAL=soon',
+    'FREQ=SECONDLY;BYMONTH=2;BYMONTHDAY=30',
+  ])('gives up on %s, which never comes', (rrule) => {
+    const tuesday = at('2026-12-22T08:00:00.000Z');
+    expect(nextOccurrence({ rrule, dtstart: tuesday, timezone: 'UTC', after: tuesday })).toBeNull();
+  });
+
   it('validates rule strings', () => {
     expect(isValidRule('FREQ=DAILY;INTERVAL=3')).toBe(true);
     expect(isValidRule('gibberish')).toBe(false);
     expect(isValidRule('INTERVAL=2')).toBe(false);
+  });
+
+  it('takes no rule that repeats more often than hourly, or leads nowhere', () => {
+    expect(isValidRule('FREQ=HOURLY;BYMINUTE=0,15,30,45')).toBe(true);
+    expect(isValidRule('FREQ=DAILY;BYHOUR=9,13;BYMINUTE=30')).toBe(true);
+    expect(isValidRule('FREQ=MINUTELY;INTERVAL=30')).toBe(false);
+    expect(isValidRule('FREQ=SECONDLY')).toBe(false);
+    expect(isValidRule('FREQ=HOURLY;BYHOUR=9')).toBe(false);
+    expect(isValidRule('FREQ=DAILY;INTERVAL=0')).toBe(false);
+    const minutes = Array.from({ length: 60 }, (_, i) => i).join(',');
+    expect(isValidRule(`FREQ=DAILY;BYHOUR=9,10;BYMINUTE=${minutes}`)).toBe(false);
   });
 });
 

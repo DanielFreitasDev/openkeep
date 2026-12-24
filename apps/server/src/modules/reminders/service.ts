@@ -45,7 +45,7 @@ export async function setReminder(
   assertNotTrashed(note);
   assertTimezone(input.timezone);
   if (input.rrule && !isValidRule(input.rrule)) {
-    throw errors.badRequest('Invalid recurrence rule');
+    throw errors.badRequest('Invalid recurrence rule: RFC 5545, hourly at the most');
   }
 
   const { timezone } = input;

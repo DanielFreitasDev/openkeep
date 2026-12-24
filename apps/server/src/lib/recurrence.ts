@@ -23,6 +23,22 @@ interface WallParts {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** What a step of a rule lasts, by its FREQ; months and years vary, and are few. */
+const STEP_MS: Partial<Record<number, number>> = {
+  [RRule.WEEKLY]: 7 * DAY_MS,
+  [RRule.DAILY]: DAY_MS,
+  [RRule.HOURLY]: DAY_MS / 24,
+};
+
+/**
+ * How far a rule is followed for the next time it falls on: half a second's
+ * work. Daily ones get 137 years, hourly ones five.
+ */
+const MAX_STEPS = 50_000;
+
+/** The times of the day a rule can name: every quarter of an hour. */
+const MAX_TIMES = 24 * 4;
+
 const partsCache = new Map<string, Intl.DateTimeFormat>();
 
 function formatterFor(tz: string): Intl.DateTimeFormat {
@@ -107,10 +123,26 @@ function fromFakeUtc(fake: Date, tz: string): Date {
   });
 }
 
-/** Parses + validates an RRULE body; throws on unsupported input. */
+/**
+ * Parses + validates an RRULE body; throws on what a reminder cannot repeat by.
+ * That includes the rules `rrule` never comes back from, with the whole server
+ * waiting: an INTERVAL that leads nowhere, and an hour its steps never meet
+ * (`FREQ=HOURLY;INTERVAL=2;BYHOUR=1`, from an even hour).
+ */
 export function parseRule(rruleBody: string): ReturnType<typeof RRule.parseString> {
   const options = RRule.parseString(`RRULE:${rruleBody}`);
-  if (!options.freq && options.freq !== 0) throw new Error('RRULE must declare FREQ');
+  const { freq, interval = 1, byhour, byminute, bysecond } = options;
+  if (freq === undefined || !(freq <= RRule.HOURLY)) {
+    throw new Error('RRULE must declare FREQ, hourly at the most');
+  }
+  if (!Number.isInteger(interval) || interval < 1) throw new Error('INTERVAL must be 1 or more');
+  if (freq === RRule.HOURLY && byhour != null) {
+    throw new Error('BYHOUR goes with FREQ=DAILY or longer');
+  }
+  const times = [byhour, byminute, bysecond].map((list) => [list ?? 0].flat().length);
+  if (times.reduce((n, length) => n * length, 1) > MAX_TIMES) {
+    throw new Error(`RRULE names more than ${MAX_TIMES} times`);
+  }
   return options;
 }
 
@@ -124,12 +156,17 @@ export function isValidRule(rruleBody: string): boolean {
 }
 
 /**
- * The rule in the wall-clock space it is expanded in. Its end needs moving
- * there too: RFC 5545 writes UNTIL as an instant in UTC when the start has a
- * time zone. A bare date is the whole of that day, and a time without the Z is
- * on the wall already.
+ * The rule in the wall-clock space it is expanded in, for what it falls on from
+ * `from` on. Its end needs moving there too: RFC 5545 writes UNTIL as an
+ * instant in UTC when the start has a time zone. A bare date is the whole of
+ * that day, and a time without the Z is on the wall already.
  */
-function wallRule(rruleBody: string, dtstart: Date, tz: string): InstanceType<typeof RRule> {
+function wallRule(
+  rruleBody: string,
+  dtstart: Date,
+  tz: string,
+  from: Date,
+): InstanceType<typeof RRule> {
   const parsed = parseRule(rruleBody);
   const until = parsed.until;
   if (until) {
@@ -138,12 +175,26 @@ function wallRule(rruleBody: string, dtstart: Date, tz: string): InstanceType<ty
       parsed.until = new Date(until.getTime() + DAY_MS - 1000);
     }
   }
-  return new RRule({ ...parsed, dtstart: toFakeUtc(dtstart, tz) });
+  const { freq, interval = 1, count } = parsed;
+  const start = toFakeUtc(dtstart, tz).getTime();
+  // The years gone by are skipped in whole steps, unless their times count.
+  const step = count ? 0 : (STEP_MS[freq ?? RRule.YEARLY] ?? 0) * interval;
+  const gone = step && Math.max(0, Math.floor((toFakeUtc(from, tz).getTime() - start) / step));
+  const rule = new RRule({ ...parsed, dtstart: new Date(start + gone * step) });
+  // A rule may fall on no day at all (30 February; every seventh day from a
+  // Tuesday, on Mondays), and rrule looks for it up to the year 9999. It reads
+  // the interval twice at each step, and stops where it finds a 0.
+  let reads = 0;
+  Object.defineProperty(rule.options, 'interval', {
+    get: () => (reads++ <= 2 * MAX_STEPS ? interval : 0),
+  });
+  return rule;
 }
 
 /**
  * Next occurrence strictly after `after`, expanded in the reminder's zone.
- * Returns null when the rule is exhausted (COUNT/UNTIL).
+ * Returns null when the rule is exhausted (COUNT/UNTIL), falls on no day, or is
+ * one that was stored before it was refused.
  */
 export function nextOccurrence(opts: {
   rrule: string;
@@ -151,7 +202,8 @@ export function nextOccurrence(opts: {
   timezone: string;
   after: Date;
 }): Date | null {
-  const rule = wallRule(opts.rrule, opts.dtstart, opts.timezone);
+  if (!isValidRule(opts.rrule)) return null;
+  const rule = wallRule(opts.rrule, opts.dtstart, opts.timezone, opts.after);
   const fakeNext = rule.after(toFakeUtc(opts.after, opts.timezone), false);
   if (!fakeNext) return null;
   return fromFakeUtc(fakeNext, opts.timezone);
@@ -183,7 +235,7 @@ export function occurrencesBetween(opts: {
   to: Date;
   limit: number;
 }): Date[] {
-  return wallRule(opts.rrule, opts.dtstart, opts.timezone)
+  return wallRule(opts.rrule, opts.dtstart, opts.timezone, opts.from)
     .between(toFakeUtc(opts.from, opts.timezone), toFakeUtc(opts.to, opts.timezone), true)
     .slice(0, opts.limit)
     .map((fake) => fromFakeUtc(fake, opts.timezone));

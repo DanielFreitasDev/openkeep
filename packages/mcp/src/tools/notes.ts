@@ -128,7 +128,9 @@ export const createNote = defineTool({
           .string()
           .max(500)
           .optional()
-          .describe('RFC 5545 RRULE body for recurrence, e.g. FREQ=WEEKLY;BYDAY=MO'),
+          .describe(
+            'RFC 5545 RRULE body for recurrence, every hour at the most, e.g. FREQ=WEEKLY;BYDAY=MO',
+          ),
         timezone: z
           .string()
           .max(80)

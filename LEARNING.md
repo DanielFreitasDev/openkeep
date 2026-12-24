@@ -28,7 +28,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Six ways the drawing editor lost ink](docs/learning/bug-drawing-editor-lost-ink.md) — never save what has not loaded, version addresses whose answer changes, give back what an abandoned gesture did.
 - [A version belongs to who wrote it, not to who replaced it](docs/learning/bug-version-filed-under-next-editor.md) — and what is no edit must not move `updated_at` or `last_edited_by`.
 - [A sync that mirrors a reminder must hear about the note too](docs/learning/bug-google-task-outlived-its-note.md) — trash, merge, leave and restore call `googleTasksMirror(...).note`.
-- [An RRULE's first day and its UNTIL](docs/learning/bug-recurrence-first-day-and-until.md) — the day it was set on may be no occurrence; `UNTIL` is an instant in UTC.
+- [An RRULE's first day, its UNTIL, and rules that never match](docs/learning/bug-recurrence-first-day-and-until.md) — the day it was set on may be no occurrence; `UNTIL` is an instant in UTC; `rrule` without a limit stops the server.
 
 ## Environment, dependency and library gotchas
 
