@@ -59,6 +59,7 @@ internal fun Editor(
     save: (JSONObject) -> Unit,
     turn: (String) -> Unit,
     mutate: (String) -> Unit,
+    permit: () -> Unit,
     close: () -> Unit,
 ) {
     val activity = checkNotNull(LocalActivity.current) as FragmentActivity
@@ -215,8 +216,8 @@ internal fun Editor(
         look,
         over = stage,
     )
-    val permit = rememberReminderPermit()
-    val sheets = remember { EditorSheets(view, account, { asking = it }, permit) }
+    val permitting by rememberUpdatedState(permit)
+    val sheets = remember { EditorSheets(view, account, { asking = it }) { permitting() } }
     val done = { asking = null }
     when (val now = asking) {
         null -> Unit

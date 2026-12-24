@@ -10,6 +10,11 @@
     <string name="reminder">Recordatorio</string>
     <string name="mark_completed">Completada</string>
     <string name="reschedule">Reprogramar</string>
+    <string name="urge_title">Asegúrate de recibir las notificaciones de recordatorios</string>
+    <string name="urge_message">Para seguir recibiendo recordatorios en OpenKeep, actualiza los ajustes de notificaciones.</string>
+    <string name="refused_title">Actualizar los ajustes de notificaciones</string>
+    <string name="refused_message">Para recibir recordatorios de OpenKeep, actualiza los ajustes de notificaciones.</string>
+    <string name="update_settings">Actualizar ajustes</string>
     <string name="labels">Etiquetas</string>
     <string name="new_label">Crear etiqueta</string>
     <string name="pinned">Fijadas</string>

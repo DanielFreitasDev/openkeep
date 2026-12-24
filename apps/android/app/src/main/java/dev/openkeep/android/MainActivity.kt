@@ -553,6 +553,7 @@ private fun Workspace(
             }
         }
     }
+    val permit = rememberReminderPermit(notes.takeUnless { loading })
     val look = boardContext()
     val stage = remember { NoteStage(look) }
     val target = current?.id
@@ -632,6 +633,7 @@ private fun Workspace(
                     ::save,
                     turn,
                     { mutate(it, listOf(shown)) },
+                    permit,
                     ::close,
                 )
             }
@@ -748,6 +750,7 @@ private fun Workspace(
             ::save,
             { mutate(it) },
             ::turn,
+            permit,
         ) { work ->
             menu = ""
             scope.launch {

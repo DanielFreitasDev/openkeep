@@ -11,6 +11,11 @@
     <string name="reminder">Reminder</string>
     <string name="mark_completed">Mark completed</string>
     <string name="reschedule">Reschedule</string>
+    <string name="urge_title">Ensure your reminder notifications arrive</string>
+    <string name="urge_message">To continue to get reminders in OpenKeep, update your notification settings.</string>
+    <string name="refused_title">Update notification settings</string>
+    <string name="refused_message">To get reminders from OpenKeep, update your notification settings.</string>
+    <string name="update_settings">Update settings</string>
     <string name="labels">Labels</string>
     <string name="new_label">Create new label</string>
     <string name="pinned">Pinned</string>

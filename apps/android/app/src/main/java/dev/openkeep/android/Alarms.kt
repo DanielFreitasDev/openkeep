@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.res.Resources
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -53,6 +54,23 @@ internal object Alarms {
 
     /** What came before this is an old story to the device, which has just met the account. */
     fun begin(account: Account) = account.memory.edit { putLong(SINCE, System.currentTimeMillis()) }
+
+    /** Whether what goes off here can be seen at all. */
+    fun areHeard(c: Context): Boolean {
+        val notices = NotificationManagerCompat.from(c)
+        val channel = notices.getNotificationChannelCompat(CHANNEL)
+        return notices.areNotificationsEnabled() &&
+            channel?.importance != NotificationManagerCompat.IMPORTANCE_NONE
+    }
+
+    /** Where the user can change that: the settings of the app, or of its reminders alone. */
+    fun settings(c: Context): Intent {
+        val app = Intent().putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName)
+        if (!NotificationManagerCompat.from(c).areNotificationsEnabled())
+            return app.setAction(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        return app.setAction(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL)
+    }
 
     /** Has [work] done where all of this happens, one after the other. */
     fun enqueue(work: () -> Unit) = worker.execute(work)

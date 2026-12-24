@@ -12,6 +12,11 @@
     <string name="reminder">Lembrete</string>
     <string name="mark_completed">Concluída</string>
     <string name="reschedule">Reprogramar</string>
+    <string name="urge_title">Como garantir o recebimento das notificações de lembretes</string>
+    <string name="urge_message">Para continuar recebendo lembretes no OpenKeep, atualize as configurações de notificação.</string>
+    <string name="refused_title">Atualizar as configurações de notificação</string>
+    <string name="refused_message">Para receber lembretes do OpenKeep, atualize as configurações de notificação.</string>
+    <string name="update_settings">Atualizar configurações</string>
     <string name="labels">Marcadores</string>
     <string name="new_label">Criar novo marcador</string>
     <string name="pinned">Fixadas</string>

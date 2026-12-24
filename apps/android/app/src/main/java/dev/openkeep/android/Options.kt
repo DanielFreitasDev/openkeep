@@ -33,11 +33,11 @@ internal fun Options(
     save: (JSONObject) -> Unit,
     mutate: (String) -> Unit,
     menu: (String) -> Unit,
+    permit: () -> Unit,
     runRemote: (() -> Unit) -> Unit,
 ) {
     val c = LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
-    val permit = rememberReminderPermit()
     val n = notes.firstOrNull()
     val path = "/api/notes/" + n?.id
     var value by remember(page) { mutableStateOf("") }
@@ -348,19 +348,6 @@ private fun noteWindow(c: android.content.Context, note: JSONObject) =
                 Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
                 Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
         )
-
-/** What has the user let the app show reminders, where the system asks for that. */
-@Composable
-internal fun rememberReminderPermit(): () -> Unit {
-    val ask =
-        androidx.activity.compose.rememberLauncherForActivityResult(
-            androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
-        ) {}
-    return {
-        if (android.os.Build.VERSION.SDK_INT >= 33)
-            ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-    }
-}
 
 /** Asks the device's calendar for an event at the time of the [reminder] of [note]. */
 private fun calendarEvent(note: JSONObject, reminder: JSONObject) =
