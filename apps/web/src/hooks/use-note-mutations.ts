@@ -14,6 +14,7 @@ import {
   type ContentVars,
   type ConvertVars,
   convertRefusal,
+  type EmptyTrashVars,
   noteMutationKeys,
   type PatchItemVars,
 } from '../lib/note-mutation-defaults.js';
@@ -63,7 +64,7 @@ export function useNoteMutations() {
     for (const id of ids) deleteForeverMut.mutate(id);
     if (ids.length === 1) show({ message: t('noteDeleted') });
   };
-  const emptyTrashMut = useMutation<{ deleted: number }, Error, void>({
+  const emptyTrashMut = useMutation<void, Error, EmptyTrashVars>({
     mutationKey: noteMutationKeys.emptyTrash,
   });
 

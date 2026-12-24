@@ -66,7 +66,7 @@ function TrashView() {
         onOpenChange={setConfirmEmpty}
         text={t('confirmEmptyTrash')}
         confirmLabel={t('emptyTrashAction')}
-        onConfirm={() => m.emptyTrash.mutate()}
+        onConfirm={() => m.emptyTrash.mutate({ ids: (trashed ?? []).map((n) => n.id) })}
       />
     </div>
   );

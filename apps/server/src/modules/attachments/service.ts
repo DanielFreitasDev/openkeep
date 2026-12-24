@@ -856,7 +856,7 @@ export async function deleteAttachment(
 
 /** Storage keys for a set of notes (collected BEFORE hard deletes). */
 export async function attachmentKeysForNotes(
-  db: Db,
+  db: Pick<Db, 'select'>,
   noteIds: string[],
 ): Promise<{ storageKey: string; thumbKey: string | null }[]> {
   if (noteIds.length === 0) return [];

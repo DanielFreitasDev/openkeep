@@ -876,21 +876,38 @@ export async function deleteNoteForever(
   if (storage) await unlinkAttachmentFiles(storage, keys);
 }
 
-export async function emptyTrash(db: Db, userId: string, storage?: Storage): Promise<number> {
-  const trashedIds = (
-    await db
+/**
+ * Deletes for good what my trash holds, or what it holds of `ids`. Answers with
+ * the notes that are gone and everyone who was on each.
+ */
+export async function emptyTrash(
+  db: Db,
+  userId: string,
+  { ids, storage }: { ids?: string[] | undefined; storage?: Storage } = {},
+): Promise<Map<string, string[]>> {
+  const { members, keys } = await db.transaction(async (tx) => {
+    const trashed = await tx
       .select({ id: notes.id })
       .from(notes)
-      .where(and(eq(notes.ownerId, userId), isNotNull(notes.trashedAt)))
-  ).map((r) => r.id);
-  if (trashedIds.length === 0) return 0;
-  const keys = await attachmentKeysForNotes(db, trashedIds);
-  const deleted = await db
-    .delete(notes)
-    .where(inArray(notes.id, trashedIds))
-    .returning({ id: notes.id });
+      .where(
+        and(eq(notes.ownerId, userId), isNotNull(notes.trashedAt), ids && inArray(notes.id, ids)),
+      )
+      // One that is being put back at this moment is either put back or deleted.
+      .for('update');
+    const gone = trashed.map((r) => r.id);
+    const members = new Map(gone.map((id): [string, string[]] => [id, []]));
+    if (gone.length === 0) return { members, keys: [] };
+    const rows = await tx
+      .select({ noteId: noteMembers.noteId, userId: noteMembers.userId })
+      .from(noteMembers)
+      .where(inArray(noteMembers.noteId, gone));
+    for (const row of rows) members.get(row.noteId)?.push(row.userId);
+    const keys = await attachmentKeysForNotes(tx, gone);
+    await tx.delete(notes).where(inArray(notes.id, gone));
+    return { members, keys };
+  });
   if (storage) await unlinkAttachmentFiles(storage, keys);
-  return deleted.length;
+  return members;
 }
 
 /** The two halves of "my notes": the ones I own and the ones shared with me. */

@@ -2,6 +2,7 @@ import {
   zConvertNote,
   zCreateNote,
   zDeleteAllNotes,
+  zEmptyTrash,
   zFullNote,
   zId,
   zListNotesQuery,
@@ -14,12 +15,10 @@ import {
   zPatchNoteContent,
   zPatchNoteState,
 } from '@openkeep/shared';
-import { and, eq, isNotNull } from 'drizzle-orm';
 import { z } from 'zod';
 import type { App } from '../../app.js';
 import type { Config } from '../../config.js';
 import type { Db } from '../../db/client.js';
-import { notes as notesTable } from '../../db/schema/notes.js';
 import type { Storage } from '../../lib/storage.js';
 import type { Realtime } from '../../realtime/registry.js';
 import { contentAudience, memberIds } from '../../realtime/registry.js';
@@ -216,25 +215,24 @@ export function registerNotesRoutes(
 
   app.post(
     '/api/notes/trash/empty',
-    { ...auth, schema: { tags: ['notes'], response: { 200: z.object({ deleted: z.number() }) } } },
+    {
+      ...auth,
+      schema: {
+        tags: ['notes'],
+        body: zEmptyTrash.nullish(),
+        response: { 200: z.object({ deleted: z.number() }) },
+      },
+    },
     async (req) => {
-      const trashedIds = (
-        await db
-          .select({ id: notesTable.id })
-          .from(notesTable)
-          .where(and(eq(notesTable.ownerId, req.user.id), isNotNull(notesTable.trashedAt)))
-      ).map((r) => r.id);
-      const memberMap = new Map<string, string[]>();
-      for (const id of trashedIds) memberMap.set(id, await memberIds(db, id));
-      const deleted = await svc.emptyTrash(db, req.user.id, storage);
-      for (const [id, members] of memberMap) {
+      const gone = await svc.emptyTrash(db, req.user.id, { ids: req.body?.ids, storage });
+      for (const [id, members] of gone) {
         realtime.publishToUsers(
           members,
           { type: 'note.removed', payload: { id, reason: 'deleted' } },
           originOf(req),
         );
       }
-      return { deleted };
+      return { deleted: gone.size };
     },
   );
 

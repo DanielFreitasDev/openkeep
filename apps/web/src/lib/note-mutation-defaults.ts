@@ -21,6 +21,7 @@ import {
   contentHash,
   idsOfLines,
   itemsToText,
+  LIMITS,
   newId,
   positionsBetween,
   textToItems,
@@ -61,7 +62,7 @@ import {
   uncheckAllApi,
 } from './items-api.js';
 import { addLabelToNoteApi, removeLabelFromNoteApi } from './labels-api.js';
-import { inOrder } from './note-queue.js';
+import { inOrder, noteWritesSettled } from './note-queue.js';
 import { mergeNote, removeNote, topOf, upsertNote } from './note-selectors.js';
 import * as apiNotes from './notes-api.js';
 import { notesQuery } from './notes-api.js';
@@ -131,6 +132,9 @@ export interface DeleteItemVars {
   noteId: string;
   itemId: string;
 }
+
+/** The notes that were in the trash on the screen; none in a write an earlier version kept. */
+export type EmptyTrashVars = { ids: string[] };
 
 /**
  * Showing or hiding the checkboxes. The list is on screen, and typed into,
@@ -430,7 +434,11 @@ const appliers: Record<string, (list: FullNote[], vars: unknown) => FullNote[]> 
     return mergeNote(list, vars as string, { trashedAt: null, position: topOf(list) });
   },
   'notes/deleteForever': (list, vars) => removeNote(list, vars as string),
-  'notes/emptyTrash': (list) => list.filter((n) => n.trashedAt === null),
+  'notes/emptyTrash': (list, vars) => {
+    const seen = (vars as EmptyTrashVars | undefined)?.ids;
+    const ids = new Set(seen ?? list.map((n) => n.id));
+    return list.filter((n) => n.trashedAt === null || !ids.has(n.id));
+  },
   'notes/convert': (list, vars) => {
     const change = vars as ConvertVars;
     const note = list.find((n) => n.id === change.id);
@@ -474,11 +482,15 @@ const appliers: Record<string, (list: FullNote[], vars: unknown) => FullNote[]> 
 
 type PendingWrite = Mutation<unknown, Error, unknown, unknown>;
 
-/** The note a queued write is about (`emptyTrash` is about none in particular). */
+/** The note a queued write is about; `emptyTrash` is about several (`isAbout`). */
 function noteIdOf(m: PendingWrite): string | undefined {
   const vars = m.state.variables as string | { id?: string; noteId?: string } | undefined;
   return typeof vars === 'string' ? vars : (vars?.noteId ?? vars?.id);
 }
+
+const isAbout = (m: PendingWrite, noteId: string) =>
+  noteIdOf(m) === noteId ||
+  (m.state.variables as Partial<EmptyTrashVars> | undefined)?.ids?.includes(noteId) === true;
 
 /** The writes to a note still queued, oldest first; with `after`, those made after that one. */
 function queuedWrites(qc: QueryClient, noteId: string, after?: unknown): PendingWrite[] {
@@ -489,7 +501,7 @@ function queuedWrites(qc: QueryClient, noteId: string, after?: unknown): Pending
       (m) =>
         m.state.status === 'pending' &&
         (m.options.mutationKey?.join('/') ?? '') in appliers &&
-        noteIdOf(m) === noteId,
+        isAbout(m, noteId),
     );
   if (after === undefined) return all;
   const index = all.findIndex((m) => m.state.variables === after);
@@ -960,10 +972,22 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
   });
 
   queryClient.setMutationDefaults(noteMutationKeys.emptyTrash, {
-    mutationFn: () => apiNotes.emptyTrash(),
-    onMutate: () => apply(noteMutationKeys.emptyTrash, undefined),
-    onError: () => {
-      saveFailedToast(() => refire(queryClient, noteMutationKeys.emptyTrash, undefined));
+    mutationFn: async (vars: EmptyTrashVars | undefined) => {
+      if (!vars) return void (await apiNotes.emptyTrash());
+      const { ids } = vars;
+      // One thrown away just now is in the server's trash only once that has
+      // been sent, and one put back only then no longer is.
+      await Promise.all(ids.map(noteWritesSettled));
+      for (let i = 0; i < ids.length; i += LIMITS.emptyTrashIdsMax) {
+        await apiNotes.emptyTrash(ids.slice(i, i + LIMITS.emptyTrashIdsMax));
+      }
+    },
+    onMutate: (vars: EmptyTrashVars | undefined) => {
+      apply(noteMutationKeys.emptyTrash, vars);
+      for (const id of vars?.ids ?? []) forgetDrafts(id);
+    },
+    onError: (_e, vars) => {
+      saveFailedToast(() => refire(queryClient, noteMutationKeys.emptyTrash, vars));
     },
   });
 

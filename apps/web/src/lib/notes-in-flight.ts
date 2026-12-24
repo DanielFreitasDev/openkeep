@@ -48,7 +48,10 @@ export function awaitList(
       const id = noteIdOf(m.state.variables);
       if (id && (told.has(id) || here.has(id))) changed.add(id);
       if (m.options.mutationKey?.join('/') !== 'notes/emptyTrash') continue;
-      for (const note of list) if (note.trashedAt && !here.has(note.id)) changed.add(note.id);
+      const ids = (m.state.variables as { ids?: string[] } | undefined)?.ids;
+      for (const { id, trashedAt } of list) {
+        if (trashedAt && !here.has(id) && (!ids || ids.includes(id))) changed.add(id);
+      }
     }
     if (changed.size === 0) return { notes: list, unsure: false };
 

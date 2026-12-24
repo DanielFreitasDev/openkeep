@@ -255,6 +255,13 @@ export const zConvertNote = z.object({
 export type ConvertNote = z.infer<typeof zConvertNote>;
 
 /**
+ * "Empty trash" on the notes that were in it on the screen, so that one put
+ * back, or thrown away, at the same moment stays. Without them: on all it holds.
+ */
+export const zEmptyTrash = z.object({ ids: z.array(zId).max(LIMITS.emptyTrashIdsMax).optional() });
+export type EmptyTrash = z.infer<typeof zEmptyTrash>;
+
+/**
  * Merge: the FIRST id is the survivor (it keeps its id and per-user state);
  * the rest are folded into it and trashed.
  */

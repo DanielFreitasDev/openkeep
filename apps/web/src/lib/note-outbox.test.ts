@@ -19,6 +19,7 @@ import {
   readUnmade,
   saveNoteDraftFields,
   saveNoteDraftItems,
+  saveUnmade,
 } from './drafts.js';
 import {
   type ContentVars,
@@ -498,6 +499,42 @@ describe('note outbox', () => {
     ]);
     expect(sent[0]?.body).toMatchObject({ title: 'New, and more', color: 'teal' });
     expect(made()).toMatchObject({ archived: true, labelIds: ['L'] });
+  });
+
+  it('"Empty trash" deletes what was in it, once that is there on the server', async () => {
+    const [gone, later] = ['gone', 'later'].map((id) => note({ id }));
+    const trashedAt = '2026-12-19T02:00:00.000Z';
+    qc.setQueryData(['notes'], [gone, { ...later, trashedAt }]);
+    let land = () => {};
+    reply = (req) =>
+      req.url.endsWith('/trash')
+        ? new Promise((resolve) => {
+            land = () => resolve(json({ ...gone, trashedAt }));
+          })
+        : json({ deleted: 1 });
+    const thrown = write(noteMutationKeys.trash, 'gone');
+    const emptied = write(noteMutationKeys.emptyTrash, { ids: ['gone'] });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(sent.map((r) => r.url)).toEqual(['/api/notes/gone/trash']);
+    land();
+    await Promise.all([thrown, emptied]);
+    expect(sent[1]).toMatchObject({ url: '/api/notes/trash/empty', body: { ids: ['gone'] } });
+    expect(qc.getQueryData<FullNote[]>(['notes'])?.map((n) => n.id)).toEqual(['later']);
+  });
+
+  it('a note deleted for good leaves no draft that would make it again', async () => {
+    const draft = { labelIds: [], reminder: null, invites: [] };
+    for (const [key, vars] of [
+      [noteMutationKeys.deleteForever, ID],
+      [noteMutationKeys.emptyTrash, { ids: [ID] }],
+    ] as const) {
+      saveNoteDraftFields(ID, { title: 'mine' });
+      saveUnmade({ note: note(), ...draft });
+      onlineManager.setOnline(false);
+      void write(key, vars);
+      await vi.waitFor(() => expect(readUnmade(ID)).toBeNull());
+      expect(readNoteDraft(ID)).toBeNull();
+    }
   });
 
   it('"Retry" does not put old words over what was written since', async () => {

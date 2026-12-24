@@ -15,6 +15,8 @@ export const LIMITS = {
   itemHtmlMax: 32_000,
   /** ~1,000 checklist items per note (Keep parity). */
   itemsPerNoteMax: 1_000,
+  /** Notes named in one "Empty trash": a longer trash takes more than one. */
+  emptyTrashIdsMax: 10_000,
   /** Keep's help says 50 labels; its web app takes 100 (2026-12-22). */
   labelsPerUserMax: 100,
   /** Personal access tokens (MCP/API) per account. */

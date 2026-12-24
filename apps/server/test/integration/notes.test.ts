@@ -349,6 +349,23 @@ describe('notes core', () => {
       expect(ids).not.toContain(toss.id);
     });
 
+    it('empty trash leaves what the person had not seen in it, and what was put back', async () => {
+      const call = (method: 'GET' | 'POST', url: string, payload?: object) =>
+        t.app.inject({ method, url, headers: { cookie }, ...(payload && { payload }) });
+      const [seen, back, later] = [
+        await create({ title: 'Seen' }),
+        await create({ title: 'Put back' }),
+        await create({ title: 'Thrown away since' }),
+      ];
+      for (const { id } of [seen, back, later]) await call('POST', `/api/notes/${id}/trash`);
+      await call('POST', `/api/notes/${back.id}/restore`);
+      const res = await call('POST', '/api/notes/trash/empty', { ids: [seen.id, back.id] });
+      expect(res.json()).toEqual({ deleted: 1 });
+      const left = ((await call('GET', '/api/notes')).json() as FullNote[]).map((n) => n.title);
+      expect(left).toEqual(expect.arrayContaining(['Put back', 'Thrown away since']));
+      expect(left).not.toContain('Seen');
+    });
+
     it('purge job hard-deletes notes older than 7 days in trash', async () => {
       const n = await create({ title: 'Old trash' });
       await t.app.inject({ method: 'POST', url: `/api/notes/${n.id}/trash`, headers: { cookie } });

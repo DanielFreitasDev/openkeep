@@ -58,8 +58,12 @@ export const restoreNote = (id: string) =>
 export const deleteNoteForever = (id: string) =>
   api<undefined>(`/api/notes/${id}`, { method: 'DELETE' });
 
-export const emptyTrash = () =>
-  api<{ deleted: number }>('/api/notes/trash/empty', { method: 'POST' });
+/** Without `ids` (a write kept by an earlier version), whatever the trash holds. */
+export const emptyTrash = (ids?: string[]) =>
+  api<{ deleted: number }>('/api/notes/trash/empty', {
+    method: 'POST',
+    ...(ids ? { body: { ids } } : {}),
+  });
 
 export const copyNote = (id: string) => api<FullNote>(`/api/notes/${id}/copy`, { method: 'POST' });
 
