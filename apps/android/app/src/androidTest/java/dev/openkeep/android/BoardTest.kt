@@ -309,6 +309,21 @@ class BoardTest {
     }
 
     @Test
+    fun theBoardIsOutOfReachUnderANote() {
+        fun within(note: String?): Boolean {
+            var within = false
+            shown.scenario.onActivity {
+                stage.present(note)
+                within = checkNotNull(stage.board).reachable
+            }
+            return within
+        }
+        assertTrue(within(null))
+        assertFalse("keys and screen readers stay in the note", within(notes[0].id))
+        assertTrue(within(null))
+    }
+
+    @Test
     fun theDrawerLeadsToTheOtherScreens() {
         button(R.string.a11y_drawer_open).click()
         see(words(R.string.archive)).click()

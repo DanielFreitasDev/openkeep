@@ -589,14 +589,12 @@ internal fun PickLabels(
     LaunchedEffect(notes, book.labels) { picker.show(notes) }
     DisposableEffect(Unit) {
         val window: ViewGroup = activity.findViewById(android.R.id.content)
-        val covered = window.children.toList()
+        val covered = window.children.filterIsInstance<ViewGroup>().toList()
         if (shown) window.addView(picker.root) else window.slideIn(picker.root)
         shown = true
-        covered.forEach {
-            it.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        }
+        covered.forEach { it.reachable = false }
         onDispose {
-            covered.forEach { it.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO }
+            covered.forEach { it.reachable = true }
             window.slideOut(picker.root)
         }
     }

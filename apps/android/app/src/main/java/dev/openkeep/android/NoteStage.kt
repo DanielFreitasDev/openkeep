@@ -11,6 +11,7 @@ import android.os.Build
 import android.view.MotionEvent
 import android.view.RoundedCorner
 import android.view.View
+import android.view.ViewGroup
 import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
 import androidx.activity.BackEventCompat
@@ -58,9 +59,19 @@ internal class NoteStage(look: BoardContext) : FrameLayout(look) {
 
     /**
      * What lies under the stage. It fades out as a new note opens and back in after it, and is
-     * neither drawn nor announced while a note covers it.
+     * neither drawn nor reached while a note covers it.
      */
-    var board: View? = null
+    var board: ViewGroup? = null
+
+    /** All of the screen, with the drawer. */
+    var screen: View? = null
+
+    /** Whether another screen lies over the stage and the board. */
+    var covered = false
+        set(on) {
+            field = on
+            reach()
+        }
 
     /** The color of the note: all that remains of it once a predictive back gesture commits. */
     var fill = Color.TRANSPARENT
@@ -108,6 +119,8 @@ internal class NoteStage(look: BoardContext) : FrameLayout(look) {
     /** Puts the view of the note that is [shown] on stage. */
     fun enter(view: View) {
         addView(view)
+        // Whoever goes by keys alone would be left on a card under the note.
+        if (!isInTouchMode) view.requestFocus()
         arrival?.invoke()
         arrival = null
     }
@@ -166,16 +179,22 @@ internal class NoteStage(look: BoardContext) : FrameLayout(look) {
     private fun begin(next: Run) {
         run = next
         advance(0f)
-        importantForAccessibility =
-            if (next.entering) IMPORTANT_FOR_ACCESSIBILITY_AUTO
-            else IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        reach()
+    }
+
+    /** Has keys and screen readers find what is on top. A note that leaves no longer is. */
+    private fun reach() {
+        reachable = !covered && !closing
+        // For the moment nothing else can have the focus, so the screen as a whole gets it.
+        if (closing && (hasFocus() || !isInTouchMode)) screen?.requestFocus()
+        board?.reachable = !covered && (shown == null || closing)
     }
 
     /** Leaves the stage as it is, without any motion. */
     private fun settle() {
         run = null
         preview = null
-        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        reach()
         board?.look(if (covering) 0f else 1f)
         invalidate()
     }

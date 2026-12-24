@@ -157,7 +157,7 @@ internal class FindBar(private val screen: EditorView) {
 
     fun close() {
         Typing.stop(field)
-        field.clearFocus()
+        if (field.isInTouchMode) field.clearFocus() else screen.root.requestFocus()
         field.setText("")
         open = false
     }

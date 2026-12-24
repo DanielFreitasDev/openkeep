@@ -79,6 +79,7 @@ internal class BoardView(
         addView(content, LayoutParams(MATCH_PARENT, MATCH_PARENT))
         content.addView(panes)
         content.addView(stage)
+        stage.screen = this
         stage.board = panes
         stage.card = ::card
         addView(drawer)
@@ -266,9 +267,7 @@ internal class BoardView(
             editor = null
             content.slideOut(open.root)
         } else open?.show()
-        for (view in listOf(panes, stage)) view.importantForAccessibility =
-            if (memory == null) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
-            else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        if (stage.covered != (memory != null)) stage.covered = memory != null
     }
 
     private fun head(place: BoardPlace) {

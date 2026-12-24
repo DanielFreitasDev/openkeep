@@ -362,22 +362,6 @@ internal class DrawingScreen(
     }
 }
 
-/** A [view] that is under something else, out of reach for the keyboard and a screen reader. */
-private class Covered(private val view: ViewGroup) {
-    private val focusability = view.descendantFocusability
-    private val importance = view.importantForAccessibility
-
-    init {
-        view.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-        view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-    }
-
-    fun uncover() {
-        view.descendantFocusability = focusability
-        view.importantForAccessibility = importance
-    }
-}
-
 /** Shows the drawing that is [open] in [host], over the note that has [entry] of it so far. */
 @Composable
 internal fun ShowDrawing(
@@ -391,7 +375,8 @@ internal fun ShowDrawing(
     val screen = remember(open) { DrawingScreen(look, open, media) }
     SideEffect { open.entry = entry }
     DisposableEffect(screen) {
-        val covered = host.children.filterIsInstance<ViewGroup>().map(::Covered).toList()
+        val covered = host.children.filterIsInstance<ViewGroup>().toList()
+        covered.forEach { it.reachable = false }
         Typing.stop(host)
         host.findFocus()?.clearFocus()
         host.addView(screen.root)
@@ -401,7 +386,7 @@ internal fun ShowDrawing(
             shortcuts?.drawing = null
             screen.leave()
             host.removeView(screen.root)
-            covered.forEach(Covered::uncover)
+            covered.forEach { it.reachable = true }
         }
     }
     val ready = open.drawing != null

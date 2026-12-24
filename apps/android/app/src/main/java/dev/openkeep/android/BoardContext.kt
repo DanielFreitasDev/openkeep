@@ -11,6 +11,7 @@ import android.util.TypedValue.COMPLEX_UNIT_SP
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.TextView
 import androidx.annotation.AttrRes
 import androidx.annotation.ColorInt
@@ -78,6 +79,20 @@ internal val BoardContext.lockupColor
 
 /** [dp] in the whole pixels Views round their dimensions to. */
 internal fun Context.pixels(dp: Float) = (dp * resources.displayMetrics.density).roundToInt()
+
+/**
+ * Whether keys and screen readers get to what is in here. They do not get to what lies under an
+ * open screen, although it may still show.
+ */
+internal var ViewGroup.reachable: Boolean
+    get() = descendantFocusability != ViewGroup.FOCUS_BLOCK_DESCENDANTS
+    set(on) {
+        importantForAccessibility =
+            if (on) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+            else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        descendantFocusability =
+            if (on) ViewGroup.FOCUS_BEFORE_DESCENDANTS else ViewGroup.FOCUS_BLOCK_DESCENDANTS
+    }
 
 /**
  * What an AppCompat activity does for its layouts and this app's activity does not: it puts
