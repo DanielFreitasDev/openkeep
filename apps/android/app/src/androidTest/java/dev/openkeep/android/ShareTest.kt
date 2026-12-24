@@ -123,7 +123,7 @@ class ShareTest {
         assertNotNull(result.note)
         val kinds = notes().single().rows("attachments").map { it.optString("kind") }
         assertEquals(listOf("audio", "image", "image"), kinds.sorted())
-        account.db.save(notes().single().put("purge", true).put("discard", true))
+        account.forget(notes().single())
     }
 
     @Test
@@ -141,6 +141,6 @@ class ShareTest {
         }
         val note = account.db.notes().single { it.optString("title") == "$words more" }
         assertEquals("<p>to keep</p>", note.optString("bodyHtml"))
-        account.db.save(note.put("purge", true).put("discard", true))
+        account.forget(note)
     }
 }

@@ -43,7 +43,7 @@ class AlarmTest {
     fun forget() {
         accounts.zip(ids).forEach { (account, id) ->
             val note = account.db.notes().find { it.id == id } ?: return@forEach
-            account.db.save(note.put("purge", true).put("discard", true))
+            account.forget(note)
         }
         Alarms.check(context)
         assertTrue(told().isEmpty())

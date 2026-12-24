@@ -134,10 +134,13 @@ private fun Account.push(change: Change) {
     if (n.optBoolean("purge")) {
         if (remote != null) {
             if (remote.isNull("trashedAt")) {
-                if (!n.optBoolean("discard")) throw ApiFailure(409)
-                // An empty note the editor left behind. If another device has written in it
-                // meanwhile, it is not empty any more and stays.
-                if (!remote.isBlankNote()) {
+                // Either somebody has taken it out of the trash since, or the server has yet to
+                // hear that it went there. An empty note the editor left behind never did, and if
+                // another device has written in it meanwhile it is not empty any more.
+                val stays =
+                    if (n.optBoolean("discard")) !remote.isBlankNote()
+                    else change.base?.isNull("trashedAt") == false
+                if (stays) {
                     db.ack(change, remote)
                     return
                 }

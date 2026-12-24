@@ -35,7 +35,7 @@ class WorkspaceTest {
             device.pressBack()
             miss(context.getString(R.string.sort_by))
         }
-        login().db.save(note.put("purge", true).put("discard", true))
+        login().forget(note)
     }
 
     @Test

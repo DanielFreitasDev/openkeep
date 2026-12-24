@@ -236,6 +236,29 @@ class SyncTest {
     }
 
     @Test
+    fun whatIsDeletedForeverGoesUnlessItWasRestoredElsewhere(): Unit = runBlocking {
+        val a = login()
+        val (gone, restored) = List(2) { newNote().put("title", "Forever $it").also(a.db::save).id }
+        fun local(id: String) = a.db.notes().find { it.id == id }
+        fun trash(id: String) = local(id)!!.cloneNote().put("trashedAt", "${Instant.now()}")
+        a.sync()
+        // Without a connection a note can go to the trash and out of there before the server hears
+        // of either.
+        a.db.save(trash(gone).put("purge", true))
+        a.db.save(trash(restored))
+        a.sync()
+        val error = assertThrows(ApiFailure::class.java) { a.request("GET", "/api/notes/$gone") }
+        assertEquals(404, error.status)
+        assertNull(local(gone))
+        a.db.save(local(restored)!!.cloneNote().put("purge", true))
+        a.request("POST", "/api/notes/$restored/restore")
+        a.sync()
+        assertTrue(local(restored)!!.isNull("trashedAt"))
+        assertTrue(a.db.pending().isEmpty())
+        discard(a, restored)
+    }
+
+    @Test
     fun itemsAndMedia(): Unit = runBlocking {
         val a = login()
         val n = newNote(true).put("title", "List " + UUID.randomUUID().toString().take(6))

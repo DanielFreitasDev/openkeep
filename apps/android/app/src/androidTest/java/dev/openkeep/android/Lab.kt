@@ -3,6 +3,7 @@ package dev.openkeep.android
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.WorkManager
 import java.io.File
+import java.time.Instant
 import org.json.JSONObject
 import org.junit.Assume.assumeTrue
 
@@ -34,3 +35,7 @@ internal fun login(index: Int = 2, fresh: Boolean = false): Account {
         Thread.sleep(10_000)
     }
 }
+
+/** Deletes [note] for good here, and on the server with the next sync if it has got there. */
+internal fun Account.forget(note: JSONObject) =
+    db.save(note.put("trashedAt", "${Instant.now()}").put("purge", true))
