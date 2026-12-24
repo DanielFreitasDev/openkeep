@@ -41,12 +41,16 @@ import {
   clearAckedDraftFields,
   clearDeliveredItems,
   clearDraftItems,
+  type DraftItemRow,
   dropDraftFields,
+  dropTickedRows,
   dropUnmade,
   markRefusedRow,
   readNoteDraft,
   readUnmade,
+  refusedRows,
   removeNoteDraft,
+  rowChanges,
   rowId,
   saveUnmade,
   settleRefusedRows,
@@ -147,6 +151,8 @@ export type EmptyTrashVars = { ids: string[] };
 export interface ConvertVars extends ConvertNote {
   id: string;
   how?: { bullets: boolean; checkedLast: boolean };
+  /** Rows the server refused, for it to have before the list becomes text. */
+  owed?: DraftItemRow[];
 }
 
 /** Why the checkboxes could not be shown or hidden, in Keep's words. */
@@ -389,7 +395,7 @@ function converted(
   note: FullNote,
   vars: ConvertVars,
 ): { note: Partial<FullNote>; refused?: undefined } | { refused: ConvertRefusal } {
-  const { to, back, keepText, how } = vars;
+  const { to, back, keepText, how, owed = [] } = vars;
   if (back) {
     return {
       note: { bodyHtml: back.bodyHtml, items: to === 'list' ? firstItems(back.items) : [] },
@@ -412,11 +418,12 @@ function converted(
       },
     };
   }
+  const items = new Map(note.items.map((item) => [item.id, item]));
+  for (const { id, key, html = '', ...row } of owed) {
+    if (id === null || items.has(id)) items.set(id ?? key, { id: id ?? key, html, ...row });
+  }
   const text = itemsToText(
-    {
-      bodyHtml: note.bodyHtml,
-      items: [...note.items].sort(comparePositions),
-    },
+    { bodyHtml: note.bodyHtml, items: [...items.values()].sort(comparePositions) },
     how ?? { bullets: false, checkedLast: true },
   );
   return text.refused ? text : { note: { bodyHtml: text.bodyHtml, items: [] } };
@@ -572,7 +579,22 @@ export function noteMade(qc: QueryClient, noteId: string): Promise<void> {
   });
 }
 
-/** The lists with edits still in the outbox (the draft mirror leaves those to it). */
+/**
+ * Resolves once the server has the note (`made`: it is known to), and out of
+ * the Trash if it is on its way back from there.
+ */
+export async function noteReady(
+  qc: QueryClient,
+  noteId: string,
+  { made = false } = {},
+): Promise<void> {
+  if (!made) await noteMade(qc, noteId);
+  if (queuedWrites(qc, noteId).some((m) => sameKey(m, noteMutationKeys.restore))) {
+    await noteWritesSettled(noteId);
+  }
+}
+
+/** The lists with edits still in the outbox, or about to be text (the draft mirror leaves those to it). */
 export function notesWithQueuedItems(qc: QueryClient): Set<string> {
   const ids = qc
     .getMutationCache()
@@ -789,6 +811,21 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
     return position === undefined
       ? undefined
       : { id: itemId, text: text!, html, checked: checked!, indent: indent!, position };
+  };
+
+  /** Has the server take a row it refused: a new one, or what was changed in one. */
+  const giveRow = async (noteId: string, row: DraftItemRow) => {
+    const { id, key, ...rest } = row;
+    if (id === null) {
+      const item = await createItemApi(noteId, { ...rest, id: key });
+      // One that had got there after all reads as it did then.
+      if (Object.keys(rowChanges(row, item)).length === 0) return;
+    }
+    try {
+      await patchItemApi(noteId, rowId(row), rest);
+    } catch (err) {
+      if (!alreadyDone(err, [404])) throw err;
+    }
   };
 
   queued(noteMutationKeys.create, {
@@ -1033,8 +1070,11 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
   });
 
   queued(noteMutationKeys.convert, {
-    mutationFn: ({ id, how: _how, ...change }: ConvertVars) =>
-      inOrder(id, () => apiNotes.convertNote(id, change)),
+    mutationFn: ({ id, how: _how, owed = [], ...change }: ConvertVars) =>
+      inOrder(id, async () => {
+        for (const row of owed) await giveRow(id, row);
+        return apiNotes.convertNote(id, change);
+      }),
     onMutate: (vars: ConvertVars) => {
       const note = queryClient.getQueryData(notesQuery.queryKey)?.find((n) => n.id === vars.id);
       if (!note || note.type === vars.to) return undefined;
@@ -1043,12 +1083,14 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
         bullets: settings?.openkeepExtras ?? false,
         checkedLast: settings?.moveCheckedToBottom ?? true,
       };
+      // What was typed is in the writes before this one, and has moved; what
+      // was refused goes along with this one, and moves when it is taken.
+      if (vars.to === 'text' && !vars.back) vars.owed = refusedRows(vars.id);
       const { refused } = converted(note, vars);
       if (refused) throw new ConvertRefused(refused);
       apply(noteMutationKeys.convert, vars);
-      // What was typed is in the writes before this one, and has moved.
-      if (vars.to === 'text') clearDraftItems(vars.id);
-      else if (!vars.keepText) dropDraftFields(vars.id, ['bodyHtml']);
+      if (vars.to === 'text' && !vars.owed?.length) clearDraftItems(vars.id);
+      else if (vars.to === 'list' && !vars.keepText) dropDraftFields(vars.id, ['bodyHtml']);
       return { before: { type: note.type, bodyHtml: note.bodyHtml, items: note.items } };
     },
     onSuccess: (note: FullNote, vars: ConvertVars) => {
@@ -1060,6 +1102,7 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
           vars,
         ),
       );
+      if (vars.owed?.length) clearDraftItems(vars.id);
     },
     onError: (err, vars: ConvertVars, ctx) => {
       const before = (ctx as { before?: Partial<FullNote> } | undefined)?.before;
@@ -1167,7 +1210,12 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
   ] as const) {
     queued(key, {
       mutationFn: (noteId: string) => inOrder(noteId, () => send(noteId), 'items'),
-      onMutate: (noteId: string) => apply(key, noteId),
+      onMutate: (noteId: string) => {
+        if (key === noteMutationKeys.deleteChecked) {
+          dropTickedRows(noteId, noteNow(noteId)?.items ?? []);
+        }
+        apply(key, noteId);
+      },
       onSuccess: (result: ItemsReplacedResult, noteId: string) =>
         ackItems(noteId, noteId, result.items, () => result.items),
       onError: (_e, noteId: string) => {

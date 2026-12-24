@@ -238,6 +238,22 @@ export function settleRefusedRows(noteId: string, items: readonly NoteItem[]) {
 }
 
 /**
+ * The completed items are deleted from the note's card, where no open list
+ * keeps the mirror up to date: those completed on the card, and of the ones the
+ * server refused, which the card may not have, those completed here.
+ */
+export function dropTickedRows(noteId: string, onCard: readonly NoteItem[]) {
+  const draft = readNoteDraft(noteId);
+  if (!draft?.items) return;
+  const { rows, refused } = draft.items;
+  const ticked = new Map(onCard.map((item) => [item.id, item.checked]));
+  const kept = rows.filter((row) => !(ticked.get(rowId(row)) ?? row.checked));
+  draft.items.rows = kept;
+  if (refused) draft.items.refused = refused.filter((id) => kept.some((r) => rowId(r) === id));
+  safeSet(NOTE_PREFIX + noteId, draft);
+}
+
+/**
  * The list's writes have landed, and it now reads `items`: the mirror has
  * nothing left to give back, unless a row was refused or is being typed in.
  */

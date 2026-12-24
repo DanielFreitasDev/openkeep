@@ -759,6 +759,8 @@ describe('note outbox', () => {
         const id = req.url.split('/items/')[1];
         if (req.method === 'POST' && req.url.endsWith('/items')) {
           const made = req.body as unknown as NoteItem;
+          const there = server.find((i) => i.id === made.id);
+          if (there) return json(there, 201);
           server = [...server, made];
           return json(made, 201);
         }
@@ -957,6 +959,86 @@ describe('note outbox', () => {
       await vi.waitFor(() => expect(server.map((i) => i.text)).toEqual(['1', '2', 'milk']));
       expect(texts()).toEqual(['1', '2', 'milk']);
       expect(calls().filter((call) => call === 'POST items')).toHaveLength(3);
+    });
+
+    it('a refused one goes along when the list becomes text, or the list stays as it is', async () => {
+      const answer = reply;
+      const toText = () => write(noteMutationKeys.convert, { id: ID, to: 'text' });
+      const isListStill = () => {
+        expect(cached()?.type).toBe('list');
+        expect(mirror()?.refused).toEqual(['3', '2']);
+      };
+      reply = refused;
+      typed('1', '2, too', 'milk');
+      await write(noteMutationKeys.createItem, { noteId: ID, item: item('3', { text: 'milk' }) });
+      await patchItem('2', { text: '2, too', html: '' });
+      await toText();
+      isListStill();
+      // Now the rows get there, but the list does not become text.
+      reply = (req) => (req.url.endsWith('/convert') ? refused() : answer(req));
+      await toText();
+      isListStill();
+      typed('1', '2, too', 'milk, too');
+      reply = (req) => {
+        if (!req.url.endsWith('/convert')) return answer(req);
+        const list = note({ type: 'list', items: server });
+        const { bodyHtml = '' } = itemsToText(list, { bullets: false, checkedLast: true });
+        return json(note({ bodyHtml }));
+      };
+      await toText();
+      expect(cached()).toMatchObject({ type: 'text', items: [] });
+      expect(cached()?.bodyHtml).toMatch(/1.*2, too.*milk, too/s);
+      expect(mirror()).toBeUndefined();
+    });
+
+    it('a refused one is in the text while the list waits to become it', async () => {
+      reply = refused;
+      typed('1', '2', 'milk');
+      await write(noteMutationKeys.createItem, { noteId: ID, item: item('3', { text: 'milk' }) });
+      // The board has been fetched since, and the server knows nothing of it.
+      qc.setQueryData(['notes'], [note({ type: 'list', items: server })]);
+      onlineManager.setOnline(false);
+      void write(noteMutationKeys.convert, { id: ID, to: 'text' });
+      await vi.waitFor(() => expect(cached()?.type).toBe('text'));
+      expect(cached()?.bodyHtml).toMatch(/1.*2.*milk/s);
+      // The next start leaves the list alone: these are to be words of a text.
+      expect(notesWithQueuedItems(qc)).toEqual(new Set([ID]));
+    });
+
+    it.each([true, false])(
+      'a refused one does not come back once the completed ones are deleted (on the board: %s)',
+      async (onBoard) => {
+        const answer = reply;
+        reply = refused;
+        const milk = item('3', { text: 'milk', checked: true });
+        // Ticked on the card, or in the list the server knows nothing of.
+        saveNoteDraftItems(
+          ID,
+          [...server, { ...milk, checked: !onBoard }].map((i) => ({ ...i, key: i.id })),
+        );
+        await write(noteMutationKeys.createItem, { noteId: ID, item: milk });
+        expect(mirror()?.refused).toEqual(['3']);
+        if (!onBoard) qc.setQueryData(['notes'], [note({ type: 'list', items: server })]);
+        reply = answer;
+        await write(noteMutationKeys.deleteChecked, ID);
+        expect(texts()).toEqual(['1', '2']);
+        expect(mirror()).toBeUndefined();
+      },
+    );
+
+    it('a refused one that was unticked on the card stays', async () => {
+      const answer = reply;
+      reply = refused;
+      const milk = item('3', { text: 'milk' });
+      // Ticked where it was typed, in the open list, before that.
+      saveNoteDraftItems(
+        ID,
+        [...server, { ...milk, checked: true }].map((i) => ({ ...i, key: i.id })),
+      );
+      await write(noteMutationKeys.createItem, { noteId: ID, item: milk });
+      reply = answer;
+      await write(noteMutationKeys.deleteChecked, ID);
+      expect(mirror()?.rows.map((row) => row.text)).toContain('milk');
     });
 
     it('what is typed into a new item waits for it, even when its request got lost', async () => {
