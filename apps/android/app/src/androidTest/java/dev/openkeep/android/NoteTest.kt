@@ -95,7 +95,6 @@ class NoteTest {
         val (row, caret) =
             ask {
                 val field = checkNotNull(field)
-                val item = field.parent as ItemView
                 val text = field.layout
                 val line = item.top + field.top + field.totalPaddingTop + text.getLineBottom(0)
                 item.bottom - bottom() to line - bottom()
@@ -103,6 +102,29 @@ class NoteTest {
         assertTrue("the caret is in sight, but for $caret pixels", caret <= 0)
         assertTrue("the rest of the row is not, but for $row pixels", row > 0)
     }
+
+    @Test
+    fun theListScrollsNoFartherThanTheCaretNeeds() {
+        open(list(*Array(60) { "Item $it" }))
+        see("Item 0")
+        fun goTo(item: String) {
+            ask {
+                draft.caret = Caret(draft.field(item))
+                render()
+            }
+        }
+        // As when undoing something that was done to an item far away.
+        goTo("Item 40")
+        val below = ask { item.bottom - bottom() }
+        assertTrue("it ends $below pixels below the edge", below in 0..<ask { item.height })
+        goTo("Item 5")
+        val above = ask { list.rows.scrollY - item.top }
+        assertTrue("it starts $above pixels above the edge", above in 0..<ask { item.height })
+    }
+
+    /** The item that is being written in. */
+    private val EditorView.item
+        get() = checkNotNull(field).parent as ItemView
 
     /** Where the part of the list that shows ends. */
     private fun EditorView.bottom() = list.rows.scrollY + list.rows.height

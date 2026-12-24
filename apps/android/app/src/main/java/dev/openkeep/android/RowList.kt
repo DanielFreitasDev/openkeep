@@ -170,10 +170,10 @@ internal class RowList(context: Context, attrs: AttributeSet?) : ViewGroup(conte
     }
 
     /**
-     * The view of the row [key]. If it has none yet, the list scrolls to where it begins, or makes
-     * one out of sight without [scroll]. That one stays only if it takes the focus at once.
+     * The view of the row [key], wherever the list is. If the row has none because it is out of
+     * sight, it gets one, which stays only if it takes the focus at once.
      */
-    fun seek(key: Any, scroll: Boolean = true): View? {
+    fun seek(key: Any): View? {
         arrange()
         view(key)?.let {
             return it
@@ -181,12 +181,11 @@ internal class RowList(context: Context, attrs: AttributeSet?) : ViewGroup(conte
         val index = indexOf(key)
         if (index < 0 || room <= 0) return null
         val before = held
-        if (!scroll) held = key
+        held = key
         filling = true
         fill(scrollY, scrollY + room, laying = false, through = index)
         filling = false
         held = before
-        if (scroll) scrollTo(0, tops[index])
         return view(key)
     }
 

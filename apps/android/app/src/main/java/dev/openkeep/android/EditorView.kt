@@ -327,7 +327,7 @@ internal class EditorView(
             return null
         }
         val row = rowOf(Caret.BODY) ?: return null
-        val view = list.rows.seek(row.key, scroll = false) ?: return null
+        val view = list.rows.seek(row.key) ?: return null
         val field = (row as TextRow).text(view) as? EditorField ?: return null
         field.focusInPlace()
         field.isQuiet = true
