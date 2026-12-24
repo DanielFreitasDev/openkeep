@@ -213,6 +213,7 @@ export class FakeOpenKeepClient implements OpenKeepClient {
       isTemplate: note.isTemplate,
       color: note.color,
       background: note.background,
+      completedCollapsed: note.completedCollapsed ?? false,
       position: note.position,
       pendingShareAt: note.pendingShareAt ?? null,
     };

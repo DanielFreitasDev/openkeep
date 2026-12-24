@@ -140,6 +140,7 @@ function toFullNote(
     locked: member.locked,
     color: member.color as FullNote['color'],
     background: member.background as FullNote['background'],
+    completedCollapsed: member.completedCollapsed,
     position: member.position,
     pendingShareAt: member.pendingShareAt ? member.pendingShareAt.toISOString() : null,
     trashedAt: note.trashedAt ? note.trashedAt.toISOString() : null,
@@ -645,6 +646,7 @@ export async function createNote(db: Db, userId: string, input: CreateNote): Pro
         pinned: input.pinned,
         color: input.color,
         background: input.background,
+        completedCollapsed: input.completedCollapsed,
         position,
       })
       .returning();
@@ -770,7 +772,10 @@ export async function patchNoteState(
   // on the board, and pinning it, colouring it, archiving it or dragging it
   // somewhere else says nothing about what it holds.
   const { note } = await assertNoteAccess(db, userId, noteId, 'member', { allowLocked: true });
-  assertNotTrashed(note);
+  // Folding the completed items is a way to look at a note, not an edit of it:
+  // one in the trash folds too.
+  const { completedCollapsed: _, ...edits } = patch;
+  if (Object.keys(edits).length > 0) assertNotTrashed(note);
 
   const [updated] = await db
     .update(noteMembers)
@@ -785,6 +790,7 @@ export async function patchNoteState(
     isTemplate: m.isTemplate,
     color: m.color as NoteStateResult['color'],
     background: m.background as NoteStateResult['background'],
+    completedCollapsed: m.completedCollapsed,
     position: m.position,
     pendingShareAt: m.pendingShareAt ? m.pendingShareAt.toISOString() : null,
   };

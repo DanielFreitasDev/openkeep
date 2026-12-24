@@ -144,6 +144,20 @@ describe('notes core', () => {
     expect(res.json()).toMatchObject({ pinned: true, color: 'coral', position: 'zzz' });
   });
 
+  it('keeps the completed items folded, from the start or from then on', async () => {
+    const list = { type: 'list', items: [{ text: 'milk', checked: true }] };
+    expect((await create(list)).completedCollapsed).toBe(false);
+    const n = await create({ ...list, completedCollapsed: true });
+    expect(n.completedCollapsed).toBe(true);
+    const unfold = await t.app.inject({
+      method: 'PATCH',
+      url: `/api/notes/${n.id}/state`,
+      headers: { cookie },
+      payload: { completedCollapsed: false },
+    });
+    expect(unfold.json()).toMatchObject({ completedCollapsed: false });
+  });
+
   it('rejects invalid colors', async () => {
     const n = await create({});
     const res = await t.app.inject({
@@ -192,6 +206,16 @@ describe('notes core', () => {
         payload: { color: 'mint' },
       });
       expect(stateEdit.statusCode).toBe(409);
+
+      // Folding the completed items is a way to look at the note, not an edit.
+      const fold = await t.app.inject({
+        method: 'PATCH',
+        url: `/api/notes/${n.id}/state`,
+        headers: { cookie },
+        payload: { completedCollapsed: true },
+      });
+      expect(fold.statusCode).toBe(200);
+      expect(fold.json()).toMatchObject({ completedCollapsed: true });
 
       const restore = await t.app.inject({
         method: 'POST',
@@ -740,7 +764,7 @@ describe('notes authz matrix', () => {
       method: 'PATCH',
       url: `/api/notes/${noteId}/state`,
       headers: { cookie: collabCookie },
-      payload: { color: 'coral', pinned: true },
+      payload: { color: 'coral', pinned: true, completedCollapsed: true },
     });
     const ownerList = await t.app.inject({
       method: 'GET',
@@ -750,5 +774,6 @@ describe('notes authz matrix', () => {
     const ownerNote = (ownerList.json() as FullNote[]).find((n) => n.id === noteId);
     expect(ownerNote?.color).toBe('mint'); // owner's own color from the matrix run
     expect(ownerNote?.pinned).toBe(false);
+    expect(ownerNote?.completedCollapsed).toBe(false);
   });
 });

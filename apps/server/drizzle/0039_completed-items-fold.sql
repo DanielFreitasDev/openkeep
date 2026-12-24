@@ -1,0 +1,1 @@
+ALTER TABLE "note_members" ADD COLUMN "completed_collapsed" boolean DEFAULT false NOT NULL;

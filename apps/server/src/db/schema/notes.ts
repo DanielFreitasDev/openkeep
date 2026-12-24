@@ -109,6 +109,8 @@ export const noteMembers = pgTable(
     locked: boolean().notNull().default(false),
     color: text().notNull().default('default'),
     background: text().notNull().default('none'),
+    /** Whether the list's completed items are folded away, on the card and open. */
+    completedCollapsed: boolean().notNull().default(false),
     position: positionText().notNull(),
     /**
      * Set when the note was shared with this person and they have not yet

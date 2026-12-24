@@ -81,6 +81,11 @@ export const zFullNote = z.object({
   locked: z.boolean(),
   color: zNoteColor,
   background: zNoteBackground,
+  /**
+   * The list's completed items are folded away, on the card and in the open
+   * note alike. Optional for the copies a browser kept from before it existed.
+   */
+  completedCollapsed: z.boolean().optional(),
   position: z.string(),
   /**
    * When the note was shared with me, while I have not yet opened it through
@@ -115,6 +120,7 @@ export const zCreateNote = z.object({
   color: zNoteColor.default('default'),
   background: zNoteBackground.default('none'),
   hiddenLinks: zHiddenLinks.optional(),
+  completedCollapsed: z.boolean().optional(),
 });
 export type CreateNote = z.infer<typeof zCreateNote>;
 
@@ -186,6 +192,7 @@ export const zPatchNoteState = z
     isTemplate: z.boolean(),
     color: zNoteColor,
     background: zNoteBackground,
+    completedCollapsed: z.boolean(),
     position: z.string().max(256),
     /** Only `null`: "Open note" on a note just shared with me (accepting it). */
     pendingShareAt: z.null(),
@@ -200,6 +207,7 @@ export const zNoteStateResult = z.object({
   isTemplate: z.boolean(),
   color: zNoteColor,
   background: zNoteBackground,
+  completedCollapsed: z.boolean(),
   position: z.string(),
   pendingShareAt: z.iso.datetime().nullable(),
 });
