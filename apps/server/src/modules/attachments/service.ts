@@ -10,6 +10,7 @@ import sharp, { type FormatEnum, type Metadata } from 'sharp';
 import type { Db } from '../../db/client.js';
 import { attachments } from '../../db/schema/attachments.js';
 import { noteMembers, notes } from '../../db/schema/notes.js';
+import { type ByteRange, requestedRange } from '../../lib/byte-range.js';
 import { AppError, errors } from '../../lib/errors.js';
 import { requestIsRevealed } from '../../lib/note-protection.js';
 import type { Storage } from '../../lib/storage.js';
@@ -713,6 +714,8 @@ export interface AttachmentFile {
    * business being opened by the browser on our own origin.
    */
   download: string | null;
+  /** Which bytes these are, when only a part `of` the file was asked for. */
+  part: (ByteRange & { of: number }) | null;
 }
 
 /**
@@ -746,16 +749,20 @@ async function findForUser(db: Db, userId: string, attachmentId: string): Promis
 /**
  * The bytes of a row that the caller has already been cleared to read —
  * membership here, a public share token there. Authorization is the caller's
- * job precisely because there is more than one way to earn it.
+ * job precisely because there is more than one way to earn it. `rangeHeader` is
+ * the request's; a thumbnail always goes whole.
  */
 export async function streamAttachment(
   storage: Storage,
   att: AttachmentRow,
   variant: 'file' | 'thumb',
+  rangeHeader?: string,
 ): Promise<AttachmentFile> {
   const key = variant === 'thumb' ? att.thumbKey : att.storageKey;
+  const range = variant === 'file' ? requestedRange(rangeHeader, att.size) : null;
+  if (range === 'none') throw errors.rangeNotSatisfiable(att.size);
   const object = key
-    ? await storage.open(variant === 'thumb' ? 'thumbs' : 'attachments', key)
+    ? await storage.open(variant === 'thumb' ? 'thumbs' : 'attachments', key, range ?? undefined)
     : null;
   if (!object) throw errors.notFound();
   return {
@@ -763,6 +770,7 @@ export async function streamAttachment(
     size: object.size,
     mime: variant === 'thumb' ? 'image/webp' : att.mime,
     download: variant === 'file' && att.kind === 'file' ? (att.filename ?? 'file') : null,
+    part: range && { ...range, of: att.size },
   };
 }
 
@@ -772,8 +780,10 @@ export async function openAttachment(
   userId: string,
   attachmentId: string,
   variant: 'file' | 'thumb',
+  rangeHeader?: string,
 ): Promise<AttachmentFile> {
-  return streamAttachment(storage, await findForUser(db, userId, attachmentId), variant);
+  const att = await findForUser(db, userId, attachmentId);
+  return streamAttachment(storage, att, variant, rangeHeader);
 }
 
 export async function noteIdOfAttachment(

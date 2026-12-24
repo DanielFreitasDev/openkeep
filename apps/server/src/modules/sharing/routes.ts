@@ -18,7 +18,7 @@ import { errors } from '../../lib/errors.js';
 import type { Storage } from '../../lib/storage.js';
 import type { Realtime } from '../../realtime/registry.js';
 import { memberIds } from '../../realtime/registry.js';
-import { attachmentDisposition } from '../attachments/service.js';
+import { sendAttachment } from '../attachments/send.js';
 import type { EnqueueShareEmail } from './email.js';
 import * as svc from './service.js';
 
@@ -325,22 +325,15 @@ export function registerSharingRoutes(
       },
     },
     async (req, reply) => {
-      const { stream, size, mime, download } = await svc.openPublicAttachment(
+      const file = await svc.openPublicAttachment(
         db,
         storage,
         req.params.token,
         req.params.attachmentId,
         req.params.variant,
+        req.headers.range,
       );
-      reply
-        .header('content-type', mime)
-        .header('content-length', size)
-        .header('cache-control', 'private, max-age=31536000, immutable')
-        .header('x-content-type-options', 'nosniff')
-        .header('x-robots-tag', 'noindex, nofollow');
-      // Same rule as the private route: a file downloads, it does not render.
-      if (download) reply.header('content-disposition', attachmentDisposition(download));
-      return reply.send(stream);
+      return sendAttachment(reply.header('x-robots-tag', 'noindex, nofollow'), file);
     },
   );
 }

@@ -125,6 +125,9 @@ export const errors = {
     new AppError(413, 'storage_quota_exceeded', 'Storage quota reached', detail),
   unsupportedMediaType: (detail?: string) =>
     new AppError(415, 'unsupported_media_type', 'Unsupported Media Type', detail),
+  /** A `Range` that starts past the end of the file. */
+  rangeNotSatisfiable: (size: number) =>
+    new AppError(416, 'bad_request', 'Range Not Satisfiable', `The file has ${size} bytes.`),
   internal: (detail?: string) =>
     new AppError(500, 'internal_error', 'Internal Server Error', detail),
 };

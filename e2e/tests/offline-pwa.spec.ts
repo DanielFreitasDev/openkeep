@@ -14,6 +14,7 @@ import {
   serverNote,
   waitForLocalCopy,
 } from './local-data.js';
+import { toneWav } from './wav.js';
 
 /**
  * Runs only in the `pwa` project: the production build served by `vite
@@ -277,5 +278,46 @@ test('fragment addresses reload offline from the app shell', async ({ context, p
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page).toHaveURL(/\/u\/0\/#home$/);
+  await context.setOffline(false);
+});
+
+/**
+ * A player asks for a recording in parts, and the worker's cache keeps whole
+ * files only: what was opened online has to play offline, from any point.
+ */
+test('a recording opened online plays offline, from any point of it', async ({ context, page }) => {
+  await signUpFreshUser(context);
+  const created = await context.request.post('/api/notes', {
+    data: { title: 'Kept memo', bodyHtml: '<p>from the phone</p>' },
+  });
+  const { id } = (await created.json()) as { id: string };
+  const sent = await context.request.post(`/api/notes/${id}/audio`, {
+    multipart: { file: { name: 'm.wav', mimeType: 'audio/wav', buffer: toneWav(60) } },
+  });
+  expect(sent.status()).toBe(201);
+  await page.goto('/');
+  await page.evaluate(() =>
+    (
+      navigator as unknown as { serviceWorker: { ready: Promise<unknown> } }
+    ).serviceWorker.ready.then(() => undefined),
+  );
+  await page.reload();
+  await openNoteCard(page, 'Kept memo');
+  const line = page.getByRole('dialog').getByRole('slider', { name: 'Playback position' });
+  await expect(line).toHaveAttribute('aria-valuetext', '00:00 / 01:00');
+  await expect
+    .poll(() =>
+      page.evaluate("caches.open('attachments').then((c) => c.keys()).then((k) => k.length)"),
+    )
+    .toBe(1);
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(line).toHaveAttribute('aria-valuetext', '00:00 / 01:00', { timeout: 10_000 });
+  const box = (await line.boundingBox())!;
+  await page.mouse.click(box.x + box.width * 0.75, box.y + box.height / 2);
+  await expect(line).toHaveAttribute('aria-valuetext', '00:45 / 01:00');
+  await page.getByRole('dialog').getByRole('button', { name: 'Play', exact: true }).click();
+  await expect(line).toHaveAttribute('aria-valuetext', /^00:4[67] \/ 01:00$/);
   await context.setOffline(false);
 });

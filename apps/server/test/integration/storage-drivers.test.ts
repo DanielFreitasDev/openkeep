@@ -68,9 +68,25 @@ describe.each(drivers)('storage contract — $name', ({ make }) => {
     expect((await drain(opened!.stream)).equals(data)).toBe(true);
   });
 
+  it('opens a part of an object, reporting the size of the part', async () => {
+    const key = storage.newKey('webm');
+    const data = randomBytes(2048);
+    await storage.write('attachments', key, data);
+    for (const [start, end] of [
+      [0, 1],
+      [100, 299],
+      [2000, 2047],
+    ] as const) {
+      const opened = await storage.open('attachments', key, { start, end });
+      expect(opened?.size).toBe(end - start + 1);
+      expect((await drain(opened!.stream)).equals(data.subarray(start, end + 1))).toBe(true);
+    }
+  });
+
   it('answers null for an object that is not there, on every read', async () => {
     const key = storage.newKey('bin');
     expect(await storage.open('attachments', key)).toBeNull();
+    expect(await storage.open('attachments', key, { start: 0, end: 1 })).toBeNull();
     expect(await storage.stat('thumbs', key)).toBeNull();
     expect(await storage.exists('attachments', key)).toBe(false);
   });

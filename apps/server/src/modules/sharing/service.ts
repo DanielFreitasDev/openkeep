@@ -435,6 +435,7 @@ export async function openPublicAttachment(
   token: string,
   attachmentId: string,
   variant: 'file' | 'thumb',
+  rangeHeader?: string,
 ): Promise<AttachmentFile> {
   const noteId = await noteIdForToken(db, token, new Date());
   if (noteId === null) throw errors.notFound();
@@ -444,5 +445,5 @@ export async function openPublicAttachment(
     .where(and(eq(attachments.id, attachmentId), eq(attachments.noteId, noteId)))
     .limit(1);
   if (!att) throw errors.notFound();
-  return streamAttachment(storage, att, variant);
+  return streamAttachment(storage, att, variant, rangeHeader);
 }

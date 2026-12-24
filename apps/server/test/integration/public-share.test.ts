@@ -131,6 +131,16 @@ describe('public share links', () => {
       expect(bytes.rawPayload.length).toBeGreaterThan(0);
     }
 
+    // A player on the public page asks for a recording in parts.
+    const part = await t.app.inject({
+      method: 'GET',
+      url: `/api/public/notes/${token}/attachments/${att.id}/file`,
+      headers: { range: 'bytes=0-3' },
+    });
+    expect(part.statusCode).toBe(206);
+    expect(part.rawPayload).toHaveLength(4);
+    expect(part.headers['x-robots-tag']).toBe('noindex, nofollow');
+
     // An attachment of another note is a 404 through this token: the token
     // scopes the lookup, which is what a signed URL would have bought.
     const stranger = await createNote({ title: 'Not shared' });

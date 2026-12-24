@@ -13,6 +13,7 @@ import { contentAudience } from '../../realtime/registry.js';
 import type { MediaText } from '../media-text/service.js';
 import { markQueued } from '../media-text/service.js';
 import { assertNoteAccess } from '../notes/access.js';
+import { sendAttachment } from './send.js';
 import * as svc from './service.js';
 
 const zNoteParams = z.object({ id: zId });
@@ -281,43 +282,28 @@ export async function registerAttachmentRoutes(
   app.get(
     '/api/attachments/:id/file',
     { preHandler: [app.requireAuth], schema: { tags: ['attachments'], params: zAttachmentParams } },
-    async (req, reply) => {
-      const { stream, size, mime, download } = await svc.openAttachment(
-        db,
-        storage,
-        req.user.id,
-        req.params.id,
-        'file',
-      );
-      reply
-        .header('content-type', mime)
-        .header('content-length', size)
-        .header('cache-control', 'private, max-age=31536000, immutable')
-        .header('x-content-type-options', 'nosniff');
-      // A file is downloaded, never rendered on our origin (DECISIONS #31).
-      if (download) reply.header('content-disposition', svc.attachmentDisposition(download));
-      return reply.send(stream);
-    },
+    async (req, reply) =>
+      sendAttachment(
+        reply,
+        await svc.openAttachment(
+          db,
+          storage,
+          req.user.id,
+          req.params.id,
+          'file',
+          req.headers.range,
+        ),
+      ),
   );
 
   app.get(
     '/api/attachments/:id/thumb',
     { preHandler: [app.requireAuth], schema: { tags: ['attachments'], params: zAttachmentParams } },
-    async (req, reply) => {
-      const { stream, size, mime } = await svc.openAttachment(
-        db,
-        storage,
-        req.user.id,
-        req.params.id,
-        'thumb',
-      );
-      return reply
-        .header('content-type', mime)
-        .header('content-length', size)
-        .header('cache-control', 'private, max-age=31536000, immutable')
-        .header('x-content-type-options', 'nosniff')
-        .send(stream);
-    },
+    async (req, reply) =>
+      sendAttachment(
+        reply,
+        await svc.openAttachment(db, storage, req.user.id, req.params.id, 'thumb'),
+      ),
   );
 
   app.delete(

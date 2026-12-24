@@ -4,6 +4,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import type { ByteRange } from './byte-range.js';
 import {
   type ListedObject,
   newStorageKey,
@@ -77,7 +78,7 @@ export class DiskStorage implements Storage {
     }
   }
 
-  async open(area: StorageArea, key: string): Promise<StoredObject | null> {
+  async open(area: StorageArea, key: string, range?: ByteRange): Promise<StoredObject | null> {
     let handle: fsp.FileHandle;
     try {
       handle = await fsp.open(this.pathFor(area, key), 'r');
@@ -91,7 +92,10 @@ export class DiskStorage implements Storage {
         await handle.close();
         return null;
       }
-      return { stream: handle.createReadStream(), size: st.size };
+      return {
+        stream: handle.createReadStream(range),
+        size: range ? range.end - range.start + 1 : st.size,
+      };
     } catch (err) {
       await handle.close().catch(() => {});
       throw err;

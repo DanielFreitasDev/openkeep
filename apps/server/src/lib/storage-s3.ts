@@ -11,6 +11,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
 import type { S3Config } from '../config.js';
+import type { ByteRange } from './byte-range.js';
 import type { DiskStorage } from './storage-disk.js';
 import {
   type ListedObject,
@@ -141,11 +142,15 @@ export class S3Storage implements Storage {
     }
   }
 
-  async open(area: StorageArea, key: string): Promise<StoredObject | null> {
-    if (area === 'exports') return this.scratch.open(area, key);
+  async open(area: StorageArea, key: string, range?: ByteRange): Promise<StoredObject | null> {
+    if (area === 'exports') return this.scratch.open(area, key, range);
     try {
       const out = await this.client.send(
-        new GetObjectCommand({ Bucket: this.cfg.bucket, Key: this.objectKey(area, key) }),
+        new GetObjectCommand({
+          Bucket: this.cfg.bucket,
+          Key: this.objectKey(area, key),
+          Range: range && `bytes=${range.start}-${range.end}`,
+        }),
       );
       if (!(out.Body instanceof Readable)) throw new Error('S3 returned no readable body');
       return { stream: out.Body, size: out.ContentLength ?? 0 };

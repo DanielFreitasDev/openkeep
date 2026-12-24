@@ -7,6 +7,7 @@ import {
 } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
 import { CacheFirst, NetworkFirst } from 'workbox-strategies';
+import { partOfFile } from './lib/media-parts.js';
 import {
   SHARE_CACHE,
   SHARE_FILENAME_HEADER,
@@ -91,19 +92,33 @@ registerRoute(
 );
 
 // Attachments: immutable, cache-first for 30 days.
+const ATTACHMENTS = 'attachments';
+const attachments = new CacheFirst({
+  cacheName: ATTACHMENTS,
+  plugins: [
+    new ExpirationPlugin({ maxEntries: 300, maxAgeSeconds: 30 * 24 * 3600 }),
+    SKIP_REVEALED,
+  ],
+});
+const isAttachmentRead = (options: { url: URL; request: Request }) =>
+  options.url.pathname.startsWith('/api/attachments/') &&
+  options.request.method === 'GET' &&
+  !isApiNavigation(options);
+
+// A player asks for a recording in parts, and this cache takes whole files only.
+// Its first request brings the whole one, to play and to keep; the later ones
+// are cut out of it, or by the server while it is still on its way.
 registerRoute(
-  (options) =>
-    options.url.pathname.startsWith('/api/attachments/') &&
-    options.request.method === 'GET' &&
-    !isApiNavigation(options),
-  new CacheFirst({
-    cacheName: 'attachments',
-    plugins: [
-      new ExpirationPlugin({ maxEntries: 300, maxAgeSeconds: 30 * 24 * 3600 }),
-      SKIP_REVEALED,
-    ],
-  }),
+  (options) => isAttachmentRead(options) && options.request.headers.has('range'),
+  async ({ event, request, url }) => {
+    const range = request.headers.get('range') ?? '';
+    const kept = await caches.match(url.href, { cacheName: ATTACHMENTS });
+    if (!kept && range !== 'bytes=0-') return fetch(request);
+    const whole = await attachments.handle({ event, request: new Request(url.href) });
+    return partOfFile(whole, range);
+  },
 );
+registerRoute(isAttachmentRead, attachments);
 
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') void self.skipWaiting();

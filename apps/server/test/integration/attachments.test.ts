@@ -278,6 +278,39 @@ describe('attachments', () => {
     expect(note?.attachments.map((a) => a.id)).toContain(att.id);
   });
 
+  it('sends the part of a recording a player asks for', async () => {
+    const bytes = ebml('A_OPUS');
+    const att = (await uploadAudio(bytes)).json() as Attachment;
+    const ask = (range: string) =>
+      t.app.inject({
+        method: 'GET',
+        url: `/api/attachments/${att.id}/file`,
+        headers: { cookie, range },
+      });
+
+    const middle = await ask('bytes=4-9');
+    expect(middle.statusCode).toBe(206);
+    expect(middle.headers).toMatchObject({
+      'accept-ranges': 'bytes',
+      'content-range': `bytes 4-9/${bytes.length}`,
+      'content-length': '6',
+      'content-type': 'audio/webm',
+    });
+    expect(middle.rawPayload).toEqual(bytes.subarray(4, 10));
+
+    const whole = await ask('bytes=0-');
+    expect(whole.statusCode).toBe(206);
+    expect(whole.rawPayload).toEqual(bytes);
+
+    // Several parts at once are not taken: the whole file is the answer.
+    const several = await ask('bytes=0-1,4-9');
+    expect(several.statusCode).toBe(200);
+    expect(several.headers['accept-ranges']).toBe('bytes');
+    expect(several.rawPayload).toEqual(bytes);
+
+    expect((await ask(`bytes=${bytes.length}-`)).statusCode).toBe(416);
+  });
+
   it('rejects a webm carrying video, and non-audio bytes', async () => {
     const video = await uploadAudio(ebml('V_VP9', 'A_OPUS'));
     expect(video.statusCode).toBe(415);

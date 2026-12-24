@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Readable } from 'node:stream';
+import type { ByteRange } from './byte-range.js';
 
 /**
  * Where bytes live. `attachments` and `thumbs` are the durable objects; `exports` holds
@@ -40,8 +41,11 @@ export interface Storage {
    * passed as a stream and is never held in memory whole.
    */
   write(area: StorageArea, key: string, data: Buffer | Readable): Promise<void>;
-  /** The object as a stream with its size, or null when it does not exist. */
-  open(area: StorageArea, key: string): Promise<StoredObject | null>;
+  /**
+   * The object as a stream with its size, or null when it does not exist. With a
+   * `range`, which must lie inside the object, only that part: `size` is then the part's.
+   */
+  open(area: StorageArea, key: string, range?: ByteRange): Promise<StoredObject | null>;
   /** The size in bytes, or null when the object does not exist. */
   stat(area: StorageArea, key: string): Promise<{ size: number } | null>;
   exists(area: StorageArea, key: string): Promise<boolean>;
