@@ -42,10 +42,10 @@ import { useAi } from '../../hooks/use-ai.js';
 import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js';
 import { useBoardActions } from '../../hooks/use-board-actions.js';
 import { useCardLinks } from '../../hooks/use-card-links.js';
-import { useCollaboratorMutations } from '../../hooks/use-collaborator-mutations.js';
 import { useExtras } from '../../hooks/use-extras.js';
 import { useFileDrop } from '../../hooks/use-file-drop.js';
 import { useFormatting } from '../../hooks/use-formatting.js';
+import { useGiveRest } from '../../hooks/use-give-rest.js';
 import { useCopyToGoogleDocs, useGoogleIntegration } from '../../hooks/use-google.js';
 import { useKeyScope } from '../../hooks/use-key-scope.js';
 import { useLabelMutations } from '../../hooks/use-label-mutations.js';
@@ -54,7 +54,6 @@ import { type LimitNotices, useLimitNotices } from '../../hooks/use-limit-notice
 import { useLinkPreviews } from '../../hooks/use-link-previews.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
 import { useIsOnline, useOfflineLocked } from '../../hooks/use-online.js';
-import { useReminderMutations } from '../../hooks/use-reminder-mutations.js';
 import { useTipBand } from '../../hooks/use-tip.js';
 import { labelSuggestions } from '../../lib/ai-api.js';
 import { setBodyLinks } from '../../lib/body-links.js';
@@ -75,7 +74,7 @@ import type { HistoryItem } from '../../lib/field-history.js';
 import { labelsQuery } from '../../lib/labels-api.js';
 import { moreBelowShadow, watchMoreBelow } from '../../lib/more-below.js';
 import { noteKey } from '../../lib/note-keys.js';
-import { CONVERT_REFUSED, noteMade } from '../../lib/note-mutation-defaults.js';
+import { CONVERT_REFUSED, noteReady } from '../../lib/note-mutation-defaults.js';
 import { selectHasTemplates } from '../../lib/note-selectors.js';
 import { notesQuery } from '../../lib/notes-api.js';
 import { PAGE } from '../../lib/page.js';
@@ -187,10 +186,9 @@ export function Composer({
   const { t } = useTranslation('notes');
   const m = useNoteMutations();
   const board = useBoardActions();
-  const reminderM = useReminderMutations();
   const labelM = useLabelMutations();
   const attachmentM = useAttachmentMutations();
-  const { inviteAll } = useCollaboratorMutations();
+  const giveRest = useGiveRest();
   const { data: session } = useQuery(sessionQuery);
   const { data: settings } = useQuery(settingsQuery);
   const navigate = useNavigate();
@@ -531,9 +529,10 @@ export function Composer({
    * Makes the note of a draft; null when the server refused it, which the
    * outbox says. Its pictures (DECISIONS #63) and labels are queued behind it
    * at once, so none of it is lost to a reload or a closed browser; the rest is
-   * given to it when the server has it, at first or on a "Retry".
+   * given to it when the server has it, at first or on a "Retry", and out of
+   * the Trash.
    */
-  const makeNote = (id: string, draft: Draft) => {
+  const makeNote = (id: string, draft: Draft, trashed = false) => {
     const { hiddenLinks, completedCollapsed, labelIds, files, reminder, invites, ...content } =
       draft;
     const note = {
@@ -542,19 +541,12 @@ export function Composer({
       ...(hiddenLinks.length > 0 ? { hiddenLinks } : {}),
       ...(completedCollapsed ? { completedCollapsed } : {}),
     };
-    saveUnmade({ note, labelIds, reminder, invites });
+    saveUnmade({ note, labelIds, labelsQueued: true, reminder, invites, trashed });
     const creating = m.create.mutateAsync(note);
     for (const file of files) attachmentM.upload.mutate({ noteId: id, file });
     for (const labelId of labelIds) labelM.setNoteLabel.mutate({ noteId: id, labelId, on: true });
-    void noteMade(queryClient, id).then(() => applyRest(id, draft));
+    void noteReady(queryClient, id).then(() => giveRest(id));
     return creating.catch(() => null);
-  };
-
-  /** What only a note the server has, and not in the Trash, can be given. */
-  const applyRest = (id: string, { reminder, invites }: Draft) => {
-    dropUnmade(id);
-    if (reminder) reminderM.set.mutate({ noteId: id, body: reminder });
-    inviteAll(id, invites);
   };
 
   /**
@@ -589,14 +581,14 @@ export function Composer({
       return null;
     }
 
-    const making = makeNote(id, trash ? { ...draft, reminder: null, invites: [] } : draft);
+    const making = makeNote(id, draft, trash);
     onKept?.(id);
     if (archive || trash) {
       // The note is in the cache a microtask after it was asked for.
       await null;
       const made = queryClient.getQueryData(notesQuery.queryKey)?.filter((n) => n.id === id) ?? [];
       if (archive) board.archive(made);
-      else board.trash(made, () => applyRest(id, draft));
+      else board.trash(made, () => void giveRest(id));
     }
     const note = await making;
     if (note && !archive && !trash) suggestLabel(id, draft);

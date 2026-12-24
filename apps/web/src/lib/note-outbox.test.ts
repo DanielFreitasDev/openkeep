@@ -25,11 +25,13 @@ import {
   type ContentVars,
   type ConvertVars,
   noteMutationKeys,
+  noteReady,
   notesWithQueuedItems,
   overlayPendingWrites,
   registerNoteMutationDefaults,
 } from './note-mutation-defaults.js';
 import { inOrder, noteWritesSettled, RESEND_AFTER_MS } from './note-queue.js';
+import { PAGE } from './page.js';
 
 /**
  * The client half of the offline merge rule (DECISIONS #63, #75) and the
@@ -545,6 +547,8 @@ describe('note outbox', () => {
       const bread = row('bread', 'c', { text: '' });
       void create({ type: 'list', bodyHtml: '', items: [milk] });
       await vi.waitFor(() => expect(listUnmadeIds()).toEqual([id]));
+      // On its way from here, where another tab leaves it alone.
+      expect(readUnmade(id)?.openIn).toBe(PAGE);
       typed(milk, { ...bread, text: 'bread' });
       void write(noteMutationKeys.createItem, { noteId: id, item: bread });
       void write(noteMutationKeys.patchItem, {
@@ -557,6 +561,7 @@ describe('note outbox', () => {
       await reconnect();
       expect(readUnmade(id)?.note.items?.map((i) => i.text)).toEqual(['milk', 'bread']);
       expect(readUnmade(id)?.labelIds).toEqual(['L']);
+      expect(readUnmade(id)?.openIn).toBeUndefined();
 
       // Its editor is still open, and the list goes on there.
       typed(milk, row('bread', 'c'), row('eggs', 'd'));
@@ -579,6 +584,24 @@ describe('note outbox', () => {
       retry();
       await vi.waitFor(() => expect(sent).toHaveLength(1));
       expect(itemsSent()).toEqual(['bread']);
+    });
+
+    it('keeps what it is still to be given, made or not, through the Trash and back', async () => {
+      const { type, title, bodyHtml, items, pinned, color, background } = note();
+      const reminder = { remindAt: '2026-12-24T11:00:00.000Z', timezone: 'UTC' };
+      const record = { labelIds: [], reminder, invites: [], openIn: 'the composer' };
+      const fields = { type, title, bodyHtml, items, pinned, color, background };
+      saveUnmade({ note: { id, ...fields }, ...record });
+      void create();
+      void write(noteMutationKeys.trash, id);
+      await vi.waitFor(() => expect(readUnmade(id)?.trashed).toBe(true));
+      void write(noteMutationKeys.restore, id);
+      await vi.waitFor(() => expect(readUnmade(id)?.trashed).toBe(false));
+      accept();
+      const before = noteReady(qc, id).then(() => sent.map((r) => r.url.split('/')[4]));
+      await reconnect();
+      expect(await before).toEqual([undefined, 'trash', 'restore']);
+      expect(readUnmade(id)).toMatchObject({ made: true, reminder });
     });
 
     it('is not spoken of once it was deleted for good', async () => {

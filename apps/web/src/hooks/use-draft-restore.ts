@@ -16,14 +16,13 @@ import {
   removeNoteDraft,
   rowChanges,
   rowId,
-  type UnmadeNote,
   unmarkRefusedRow,
 } from '../lib/drafts.js';
 import {
   type CreateItemVars,
   createOf,
-  noteMade,
   noteMutationKeys,
+  noteReady,
   notesWithQueuedItems,
   type PatchItemVars,
   remakeNote,
@@ -33,15 +32,22 @@ import { mergeNote } from '../lib/note-selectors.js';
 import { notesQuery } from '../lib/notes-api.js';
 import { isPageOpen } from '../lib/page.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
-import { useCollaboratorMutations } from './use-collaborator-mutations.js';
-import { useLabelMutations } from './use-label-mutations.js';
+import { useGiveRest } from './use-give-rest.js';
 import { useNoteMutations } from './use-note-mutations.js';
 import { useIsOnline } from './use-online.js';
-import { useReminderMutations } from './use-reminder-mutations.js';
 
 // Once per page load (survives StrictMode remounts).
 let painted = false;
 let resubmitted = false;
+
+/** What was left here, as it stood when the server was asked for its notes. */
+const leftHere = (qc: QueryClient) => ({
+  queuedItems: notesWithQueuedItems(qc),
+  drafts: listNoteDraftIds(),
+  unmade: listUnmadeIds(),
+  /** Not in the server's list because it was not made then: the others were deleted. */
+  toMake: new Set(listUnmadeIds().filter((id) => !readUnmade(id)?.made)),
+});
 
 const CONTENT_FIELDS = ['title', 'bodyHtml'] as const;
 
@@ -61,9 +67,7 @@ export function useDraftRestore() {
   const { isSuccess } = useQuery(notesQuery);
   const online = useIsOnline();
   const m = useNoteMutations();
-  const labelM = useLabelMutations();
-  const reminderM = useReminderMutations();
-  const { inviteAll } = useCollaboratorMutations();
+  const giveRest = useGiveRest();
   const show = useSnackbarStore((s) => s.show);
   const { t } = useTranslation('common');
 
@@ -112,16 +116,7 @@ export function useDraftRestore() {
     }
   }, [isSuccess, queryClient]);
 
-  /** What could only wait for the server to have the note, if it still does. */
-  const giveRest = (id: string) => {
-    const unmade = readUnmade(id);
-    if (!unmade) return;
-    dropUnmade(id);
-    if (unmade.reminder) reminderM.set.mutate({ noteId: id, body: unmade.reminder });
-    inviteAll(id, unmade.invites);
-  };
-
-  const resubmit = (list: FullNote[], queuedItems: Set<string>, toMake: UnmadeNote[]) => {
+  const resubmit = (list: FullNote[], left: ReturnType<typeof leftHere>, open: Set<string>) => {
     let restoring = false;
 
     // Fields already inside a queued (outbox) content patch need no resend.
@@ -137,12 +132,12 @@ export function useDraftRestore() {
       queuedFields.set(vars.id, fields);
     }
 
-    for (const id of listNoteDraftIds()) {
+    for (const id of left.drafts) {
       const draft = readNoteDraft(id);
       if (!draft) continue;
       const note = list.find((n) => n.id === id);
       // Written in since it was refused: it is made with all of it, below.
-      if (!note && readUnmade(id)) continue;
+      if (!note && left.toMake.has(id)) continue;
       if (!note || note.trashedAt) {
         removeNoteDraft(id);
         continue;
@@ -188,7 +183,7 @@ export function useDraftRestore() {
         const owed = at > serverAt ? rows : rows.filter((row) => refused.includes(rowId(row)));
         if (owed.length === 0 || note.type !== 'list') {
           clearDraftItems(id);
-        } else if (!queuedItems.has(id)) {
+        } else if (!left.queuedItems.has(id)) {
           for (const itemId of refused) unmarkRefusedRow(id, itemId);
           if (resendRows(queryClient, note, owed)) restoring = true;
           else clearDraftItems(id);
@@ -196,25 +191,23 @@ export function useDraftRestore() {
       }
     }
 
-    for (const unmade of toMake) {
-      const { id } = unmade.note;
+    for (const id of left.unmade) {
+      const unmade = readUnmade(id);
+      // One in an open composer, here or in another tab, has more words to come.
+      if (!unmade || open.has(id)) continue;
       const note = list.find((n) => n.id === id);
-      if (note) {
-        // It had got there after all: what is left is to finish the job.
-        for (const labelId of unmade.labelIds) {
-          if (!note.labelIds.includes(labelId)) {
-            labelM.setNoteLabel.mutate({ noteId: id, labelId, on: true });
-          }
-        }
-        giveRest(id);
+      // Thrown away since, and not taken back, or deleted for good.
+      if (note ? note.trashedAt && unmade.trashed !== false : !left.toMake.has(id)) {
+        dropUnmade(id);
         continue;
       }
-      // Unless the outbox has just tried: it is on its way, or it was refused again.
-      if (!createOf(queryClient, id)) {
+      // Where it had got there after all, or the outbox has just tried (it is on
+      // its way, or it was refused again), what is left is to finish the job.
+      if (!note && !createOf(queryClient, id)) {
         remakeNote(queryClient, unmade);
         restoring = true;
       }
-      void noteMade(queryClient, id).then(() => giveRest(id));
+      void noteReady(queryClient, id, { made: note !== undefined }).then(() => giveRest(id));
     }
 
     if (restoring) show({ message: t('restoringUnsaved') });
@@ -226,15 +219,14 @@ export function useDraftRestore() {
 
   useEffect(() => {
     if (!isSuccess || !online || resubmitted) return;
-    if (listNoteDraftIds().length === 0 && listUnmadeIds().length === 0) return;
     resubmitted = true;
-    // Asked before the server is: by the time it answers they may be delivered.
-    const queuedItems = notesWithQueuedItems(queryClient);
+    const left = leftHere(queryClient);
+    if (left.drafts.length === 0 && left.unmade.length === 0) return;
     // Compared against the server itself, not the cache: the cache now boots
     // from the local copy (DECISIONS #63), which already shows these edits and
     // would make every draft look delivered.
     void fetchServerNotes()
-      .then(async (list) => resubmitRef.current(list, queuedItems, await leftBehind()))
+      .then(async (list) => resubmitRef.current(list, left, await stillOpen()))
       .catch(() => {
         // Unreachable after all: try again on the next boot.
         resubmitted = false;
@@ -274,14 +266,15 @@ function resendRows(
   return sent;
 }
 
-/**
- * The notes still to be made that nobody is writing by now: one in an open
- * composer, here or in another tab, has more words to come.
- */
-async function leftBehind(): Promise<UnmadeNote[]> {
-  const all = listUnmadeIds().flatMap((id) => readUnmade(id) ?? []);
-  const open = await Promise.all(all.map(({ openIn }) => (openIn ? isPageOpen(openIn) : false)));
-  return all.filter((_, i) => !open[i]);
+/** The notes still to be made that a page has in hand, this one or another tab. */
+async function stillOpen(): Promise<Set<string>> {
+  const open = await Promise.all(
+    listUnmadeIds().map(async (id) => {
+      const page = readUnmade(id)?.openIn;
+      return page !== undefined && (await isPageOpen(page)) ? [id] : [];
+    }),
+  );
+  return new Set(open.flat());
 }
 
 /** The corpus as the server has it, with nothing local laid over it. */

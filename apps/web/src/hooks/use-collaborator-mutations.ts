@@ -70,13 +70,14 @@ export function useCollaboratorMutations() {
     },
   });
 
-  /** The people a draft was to be shared with, once its note exists. */
-  const inviteAll = (noteId: string, invites: DraftInvite[]) => {
-    for (const role of new Set(invites.map((i) => i.role))) {
-      const emails = invites.filter((i) => i.role === role).map((i) => i.email);
-      invite.mutate({ noteId, emails, role });
-    }
-  };
+  /** The people a draft was to be shared with, once its note exists. Resolves when all are answered for. */
+  const inviteAll = (noteId: string, invites: DraftInvite[]) =>
+    Promise.all(
+      [...new Set(invites.map((i) => i.role))].map((role) => {
+        const emails = invites.filter((i) => i.role === role).map((i) => i.email);
+        return invite.mutateAsync({ noteId, emails, role });
+      }),
+    );
 
   const remove = useMutation({
     mutationFn: ({ noteId, userId }: { noteId: string; userId: string; onLeft?: () => void }) =>

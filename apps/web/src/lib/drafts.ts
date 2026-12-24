@@ -95,13 +95,17 @@ export const isInvited = (userId: string) => userId.startsWith('invited:');
 export interface UnmadeNote {
   note: CreateNote & { id: string };
   labelIds: string[];
+  /** They are writes of the outbox by now, which go by themselves. */
+  labelsQueued?: boolean;
   /** These two can only be given to a note the server has. */
   reminder: SetReminder | null;
   invites: DraftInvite[];
   /** Where it was put meanwhile. */
   archived?: boolean;
   trashed?: boolean;
-  /** The page (`PAGE`) whose composer has it, up to the moment that closes. */
+  /** The server has had it, and is only owed the rest: gone from there, it was deleted. */
+  made?: boolean;
+  /** The page (`PAGE`) that has it in hand: in its composer, or on the way to the server. */
   openIn?: string;
   savedAt: number;
 }
@@ -381,10 +385,23 @@ export function saveUnmade(unmade: Omit<UnmadeNote, 'savedAt'> & { savedAt?: num
   safeSet(UNMADE_PREFIX + unmade.note.id, { savedAt: Date.now(), ...unmade });
 }
 
-/** The server has the note, or it was thrown away. */
+/** Something about it other than its words. One that is made and was given everything is forgotten. */
+export function patchUnmade(noteId: string, patch: Partial<Omit<UnmadeNote, 'note' | 'savedAt'>>) {
+  const unmade = readUnmade(noteId);
+  if (!unmade) return;
+  const next = { ...unmade, ...patch };
+  if (next.made && !isOwedMore(next)) dropUnmade(noteId);
+  else saveUnmade(next);
+}
+
+/** The server has the note and all that goes with it, or it was thrown away. */
 export function dropUnmade(noteId: string) {
   safeRemove(UNMADE_PREFIX + noteId);
 }
+
+/** Whether there is more to give to the note once the server has it. */
+const isOwedMore = ({ labelIds, labelsQueued, reminder, invites }: UnmadeNote): boolean =>
+  reminder !== null || invites.length > 0 || (!labelsQueued && labelIds.length > 0);
 
 export function listUnmadeIds(): string[] {
   // What an earlier version left in the composer is a note like the others.

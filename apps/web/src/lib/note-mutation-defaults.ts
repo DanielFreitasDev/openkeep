@@ -46,6 +46,7 @@ import {
   dropTickedRows,
   dropUnmade,
   markRefusedRow,
+  patchUnmade,
   readNoteDraft,
   readUnmade,
   refusedRows,
@@ -71,6 +72,7 @@ import { mergeNote, removeNote, topOf, upsertNote } from './note-selectors.js';
 import * as apiNotes from './notes-api.js';
 import { notesQuery } from './notes-api.js';
 import { applyNotesOverlays, registerNotesOverlay } from './notes-overlay.js';
+import { PAGE } from './page.js';
 import { settingsQuery } from './queries.js';
 
 /**
@@ -567,7 +569,7 @@ export function createOf(qc: QueryClient, noteId: string): PendingWrite | undefi
 }
 
 /** Resolves once the server has made the note: at first, or on a "Retry". */
-export function noteMade(qc: QueryClient, noteId: string): Promise<void> {
+function noteMade(qc: QueryClient, noteId: string): Promise<void> {
   const made = () => createOf(qc, noteId)?.state.status === 'success';
   return new Promise((resolve) => {
     if (made()) return resolve();
@@ -641,7 +643,11 @@ export function remakeNote(qc: QueryClient, unmade: UnmadeNote) {
   const since = readNoteDraft(id);
   const note = { ...unmade.note, ...(since && wordsOf(since)) };
   // They are the note's own from here on: a mirror now is of what comes after.
-  saveUnmade({ ...unmade, note, openIn: undefined, savedAt: since?.savedAt ?? unmade.savedAt });
+  saveUnmade({
+    ...unmade,
+    note,
+    ...{ labelsQueued: true, savedAt: since?.savedAt ?? unmade.savedAt },
+  });
   removeNoteDraft(id);
   // On the board at once, with the pictures that are still waiting for it.
   qc.setQueryData(notesQuery.queryKey, (old) =>
@@ -850,9 +856,8 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
       // what is done to them before the server answers names the same ones.
       if (input.items) input.items = input.items.map((item) => ({ id: newId(), ...item }));
       apply(noteMutationKeys.create, input);
-      if (!readUnmade(input.id)) {
-        saveUnmade({ note: input, labelIds: [], reminder: null, invites: [] });
-      }
+      const bare = { note: input, labelIds: [], reminder: null, invites: [] };
+      saveUnmade({ ...bare, ...readUnmade(input.id), openIn: PAGE });
     },
     onSuccess: (note, input) => {
       // Media added while the create was queued is already on the cached note.
@@ -867,9 +872,8 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
         );
         return underQueue(list, note.id, input);
       });
-      // Its reminder and its people are still to be given by whoever made it.
-      const unmade = readUnmade(note.id);
-      if (!unmade?.reminder && !unmade?.invites.length) dropUnmade(note.id);
+      // Whoever made it gives it the rest, if there is any.
+      patchUnmade(note.id, { made: true });
     },
     onError: (_e, input) => {
       const { id } = input;
@@ -880,6 +884,8 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
         ...{ note: input, labelIds: [], reminder: null, invites: [], savedAt: Date.now() },
         ...readUnmade(id),
         ...(left && asLeft(left)),
+        // Those behind it in the queue have nowhere to go, and any page may try again.
+        ...{ labelsQueued: false, openIn: undefined },
       };
       saveUnmade(unmade);
       if (left) removeNoteDraft(id);
@@ -1009,7 +1015,10 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
 
   queued(noteMutationKeys.trash, {
     mutationFn: (id: string) => inOrder(id, () => apiNotes.trashNote(id)),
-    onMutate: (id: string) => apply(noteMutationKeys.trash, id),
+    onMutate: (id: string) => {
+      apply(noteMutationKeys.trash, id);
+      patchUnmade(id, { trashed: true });
+    },
     onSuccess: (note: FullNote, id: string) => {
       setNotes((old) => underQueue(upsertNote(old, note), id, id));
       removeNoteDraft(id);
@@ -1022,7 +1031,10 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
 
   queued(noteMutationKeys.restore, {
     mutationFn: (id: string) => inOrder(id, () => apiNotes.restoreNote(id)),
-    onMutate: (id: string) => apply(noteMutationKeys.restore, id),
+    onMutate: (id: string) => {
+      apply(noteMutationKeys.restore, id);
+      patchUnmade(id, { trashed: false });
+    },
     onSuccess: (note: FullNote, id: string) =>
       setNotes((old) => underQueue(upsertNote(old, note), id, id)),
     onError: (_e, id: string) => {

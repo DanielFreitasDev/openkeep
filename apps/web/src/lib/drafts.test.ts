@@ -10,6 +10,7 @@ import {
   listNoteDraftIds,
   listUnmadeIds,
   markRefusedRow,
+  patchUnmade,
   readNoteDraft,
   readUnmade,
   refusedRows,
@@ -127,6 +128,22 @@ describe('drafts', () => {
     expect(readUnmade('first')?.note.title).toBe('first');
     vi.setSystemTime(1_000_000 + 7 * 24 * 3600 * 1000 + 1);
     expect(readUnmade('first')).toBeNull();
+  });
+
+  it('forgets a note once it is made and has been given all it was owed', () => {
+    const reminder = { remindAt: '2026-12-24T11:00:00.000Z', timezone: 'UTC' };
+    saveUnmade({ ...unmade('n'), labelIds: ['L'], reminder });
+    patchUnmade('n', { made: true });
+    patchUnmade('n', { labelsQueued: true });
+    expect(readUnmade('n')).toMatchObject({ made: true, reminder });
+    patchUnmade('n', { reminder: null });
+    expect(readUnmade('n')).toBeNull();
+    // One that is not made is itself what is owed.
+    saveUnmade(unmade('n'));
+    patchUnmade('n', { archived: true });
+    expect(readUnmade('n')).toMatchObject({ archived: true });
+    patchUnmade('n', { made: true });
+    expect(readUnmade('n')).toBeNull();
   });
 
   it('remembers which rows the server would not make, until they are deleted', () => {

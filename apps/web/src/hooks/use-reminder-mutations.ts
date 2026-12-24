@@ -1,5 +1,7 @@
 import type { FullNote, SetReminder } from '@openkeep/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { patchUnmade } from '../lib/drafts.js';
+import { inOrder } from '../lib/note-queue.js';
 import { mergeNote } from '../lib/note-selectors.js';
 import { notesQuery } from '../lib/notes-api.js';
 import { completed } from '../lib/reminder-state.js';
@@ -19,10 +21,21 @@ export function useReminderMutations() {
   // A change the server did not take is not left on the screen.
   const onError = () => void queryClient.invalidateQueries({ queryKey: notesQuery.queryKey });
 
+  /**
+   * After the making of the note, and what was done to its reminder before. The
+   * queue sends a lost request again itself, hence no retry of React Query's.
+   */
+  const inTurn = <T>(noteId: string, send: () => Promise<T>) =>
+    inOrder(noteId, send, { item: 'reminder' });
+
+  // What is done by hand takes the place of what the note is still to be given
+  // since it was composed (`useGiveRest`), until the server has it.
   const set = useMutation({
-    mutationFn: ({ noteId, body }: { noteId: string; body: SetReminder }) =>
-      setReminderApi(noteId, body),
-    onMutate: ({ noteId, body }) =>
+    retry: false,
+    mutationFn: ({ noteId, body }: { noteId: string; body: SetReminder; owed?: boolean }) =>
+      inTurn(noteId, () => setReminderApi(noteId, body)),
+    onMutate: ({ noteId, body, owed = false }) => {
+      if (!owed) patchUnmade(noteId, { reminder: body });
       setNoteReminder(noteId, {
         remindAt: body.remindAt,
         allDay: body.allDay ?? false,
@@ -32,8 +45,12 @@ export function useReminderMutations() {
         rangAt: null,
         done: false,
         completedAt: null,
-      }),
-    onSuccess: (reminder, { noteId }) => setNoteReminder(noteId, reminder),
+      });
+    },
+    onSuccess: (reminder, { noteId, owed = false }) => {
+      if (!owed) patchUnmade(noteId, { reminder: null });
+      setNoteReminder(noteId, reminder);
+    },
     onError,
   });
 
@@ -50,8 +67,12 @@ export function useReminderMutations() {
   });
 
   const remove = useMutation({
-    mutationFn: (noteId: string) => deleteReminderApi(noteId),
-    onMutate: (noteId) => setNoteReminder(noteId, null),
+    retry: false,
+    mutationFn: (noteId: string) => inTurn(noteId, () => deleteReminderApi(noteId)),
+    onMutate: (noteId) => {
+      patchUnmade(noteId, { reminder: null });
+      setNoteReminder(noteId, null);
+    },
     onError,
   });
 

@@ -4,6 +4,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../lib/api.js';
+import { readUnmade, saveUnmade, type UnmadeNote } from '../lib/drafts.js';
+import { inOrder } from '../lib/note-queue.js';
 import { notesQuery } from '../lib/notes-api.js';
 import * as remindersApi from '../lib/reminders-api.js';
 import { useReminderMutations } from './use-reminder-mutations.js';
@@ -33,7 +36,9 @@ let qc: QueryClient;
 const shown = () => qc.getQueryData(notesQuery.queryKey)?.[0]?.reminder;
 
 function mutations(first: Reminder | null) {
-  qc = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  // The app's client asks again by itself, too.
+  const again = { retry: 1, retryDelay: 1 };
+  qc = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity }, mutations: again } });
   qc.setQueryData(notesQuery.queryKey, [{ id: 'n1', reminder: first } as FullNote]);
   return renderHook(() => useReminderMutations(), {
     wrapper: ({ children }: { children: ReactNode }) => (
@@ -53,6 +58,7 @@ function held<T>() {
   return { promise, answer, refuse };
 }
 const settled = () => act(async () => void (await new Promise((done) => setTimeout(done, 5))));
+const no = new ApiError({ type: 'about:blank', title: 'x', status: 500, code: 'internal_error' });
 
 beforeEach(() => vi.resetAllMocks());
 
@@ -90,13 +96,76 @@ describe('marking a reminder as complete', () => {
   });
 });
 
+describe('one set or taken off by hand, on a note still to be given one since it was composed', () => {
+  const composed = { remindAt: inHours(2), timezone: 'America/Fortaleza' };
+  const other = { ...composed, remindAt: inHours(5) };
+  const owed = (more: Partial<UnmadeNote> = {}) => {
+    const note = { id: 'n1' } as UnmadeNote['note'];
+    saveUnmade({ note, labelIds: [], reminder: composed, invites: [], ...more });
+  };
+
+  it('takes its place', async () => {
+    const m = mutations(null);
+    owed({ made: true });
+    act(() => m.set.mutate({ noteId: 'n1', body: composed, owed: true }));
+    await settled();
+    expect(readUnmade('n1')?.reminder).toEqual(composed);
+    act(() => m.set.mutate({ noteId: 'n1', body: other }));
+    await settled();
+    expect(readUnmade('n1')).toBeNull();
+    owed({ made: true });
+    act(() => m.remove.mutate('n1'));
+    await settled();
+    expect(readUnmade('n1')).toBeNull();
+  });
+
+  it.each([
+    ['set', 'made'],
+    ['set', 'refused, and may be there all the same'],
+    ['remove', 'made'],
+  ] as const)('%s waits for the note to be %s, and is kept with it', async (by, fate) => {
+    const m = mutations(null);
+    owed();
+    const server = held<unknown>();
+    const making = inOrder('n1', () => server.promise).catch(() => {});
+    act(() => {
+      if (by === 'set') m.set.mutate({ noteId: 'n1', body: other });
+      else m.remove.mutate('n1');
+    });
+    await settled();
+    const request = by === 'set' ? remindersApi.setReminderApi : remindersApi.deleteReminderApi;
+    expect(request).not.toHaveBeenCalled();
+    // Where whoever makes the note finds it, if this page is closed by then.
+    expect(readUnmade('n1')?.reminder).toEqual(by === 'set' ? other : null);
+    if (fate === 'made') server.answer({});
+    else server.refuse(no);
+    await act(() => making);
+    await settled();
+    expect(request).toHaveBeenCalledOnce();
+    expect(readUnmade('n1')?.reminder).toBeNull();
+  });
+});
+
+it('one taken off right after it was set is off in the end', async () => {
+  const server = held<Reminder>();
+  vi.mocked(remindersApi.setReminderApi).mockReturnValue(server.promise);
+  const m = mutations(null);
+  act(() => m.set.mutate({ noteId: 'n1', body: { remindAt: inHours(2), timezone: 'UTC' } }));
+  await settled();
+  act(() => m.remove.mutate('n1'));
+  await settled();
+  expect(remindersApi.deleteReminderApi).not.toHaveBeenCalled();
+  server.answer(reminder());
+  await settled();
+  expect(remindersApi.deleteReminderApi).toHaveBeenCalledOnce();
+});
+
 it.each(['set', 'complete', 'remove'] as const)(
   'asks for the notes again when the server refuses to %s a reminder',
   async (change) => {
-    const refused = new Error('no');
-    vi.mocked(remindersApi.setReminderApi).mockRejectedValue(refused);
-    vi.mocked(remindersApi.completeReminderApi).mockRejectedValue(refused);
-    vi.mocked(remindersApi.deleteReminderApi).mockRejectedValue(refused);
+    vi.mocked(remindersApi.setReminderApi).mockRejectedValue(no);
+    vi.mocked(remindersApi.completeReminderApi).mockRejectedValue(no);
+    vi.mocked(remindersApi.deleteReminderApi).mockRejectedValue(no);
     const m = mutations(reminder());
     const asked = vi.spyOn(qc, 'invalidateQueries').mockResolvedValue();
     act(() => {
@@ -105,7 +174,9 @@ it.each(['set', 'complete', 'remove'] as const)(
         m.set.mutate({ noteId: 'n1', body });
       } else m[change].mutate('n1');
     });
-    await settled();
-    expect(asked).toHaveBeenCalledWith({ queryKey: notesQuery.queryKey });
+    await vi.waitFor(() => expect(asked).toHaveBeenCalledWith({ queryKey: notesQuery.queryKey }));
+    // In the note's queue they have had their turn.
+    if (change === 'set') expect(remindersApi.setReminderApi).toHaveBeenCalledOnce();
+    if (change === 'remove') expect(remindersApi.deleteReminderApi).toHaveBeenCalledOnce();
   },
 );

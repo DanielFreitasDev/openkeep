@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { contentHash, type FullNote, type SetReminder } from '@openkeep/shared';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { hydrate, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { initI18n } from '../i18n/index.js';
@@ -10,16 +10,13 @@ import {
   listUnmadeIds,
   markRefusedRow,
   readNoteDraft,
+  readUnmade,
   saveNoteDraftFields,
   saveNoteDraftItems,
   saveUnmade,
   type UnmadeNote,
 } from '../lib/drafts.js';
-import {
-  noteMutationKeys,
-  registerNoteMutationDefaults,
-  writeNote,
-} from '../lib/note-mutation-defaults.js';
+import { noteMutationKeys, registerNoteMutationDefaults } from '../lib/note-mutation-defaults.js';
 import { notesQuery } from '../lib/notes-api.js';
 import { PAGE } from '../lib/page.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
@@ -63,6 +60,36 @@ const note = (id: string, over: object, updatedAt = '2026-12-23T10:00:00.000Z') 
     ...over,
   }) as unknown as FullNote;
 
+const making = (id: string) => ({
+  ...{ id, type: 'text' as const, title: id, bodyHtml: '', items: [], pinned: false },
+  ...LOOKS,
+});
+const unmade = (id: string, over: Partial<UnmadeNote> = {}) =>
+  saveUnmade({ note: making(id), labelIds: [], reminder: null, invites: [], ...over });
+const writes = () =>
+  asked.mock.calls.flatMap(([path, init]) =>
+    init ? [[`${init.method} ${path.replace('/api/notes', '')}`, init.body]] : [],
+  );
+const created = (id: string, title = id) => ['POST ', expect.objectContaining({ id, title })];
+
+/** The app starts, or has been running, with these notes on the board. */
+function start(notes: FullNote[], before: (qc: QueryClient) => void = () => {}) {
+  const qc = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  registerNoteMutationDefaults(qc);
+  qc.setQueryData(notesQuery.queryKey, notes);
+  before(qc);
+  const Restore = () => {
+    useDraftRestore();
+    return null;
+  };
+  render(
+    <QueryClientProvider client={qc}>
+      <Restore />
+    </QueryClientProvider>,
+  );
+  return qc;
+}
+
 beforeAll(() => initI18n('en'));
 afterEach(() => {
   cleanup();
@@ -93,11 +120,6 @@ it('sends what the server never got of the texts and lists, and forgets the rest
   markRefusedRow('refused-item', 'eggs', { unmade: true });
   // Their making was refused; one was written in after that.
   const reminder: SetReminder = { remindAt: '2026-12-24T11:00:00.000Z', timezone: 'UTC' };
-  const unmade = (id: string, over: Partial<UnmadeNote> = {}) =>
-    saveUnmade({
-      note: { id, type: 'text', title: id, bodyHtml: '', items: [], pinned: false, ...LOOKS },
-      ...{ labelIds: [], reminder: null, invites: [], ...over },
-    });
   const ana = { email: 'ana@example.com', role: 'collaborator' as const };
   unmade('made', { labelIds: ['L'], reminder, invites: [ana] });
   saveNoteDraftFields('made', { title: 'made, and more' }, { title: 'made' });
@@ -106,47 +128,62 @@ it('sends what the server never got of the texts and lists, and forgets the rest
   unmade('half', { openIn: PAGE });
   unmade('half, elsewhere', { openIn: 'another tab' });
   // This one is still in the outbox, which sends it by itself.
-  unmade('queued', { reminder });
+  unmade('queued', { reminder, openIn: 'a tab that was closed' });
+  // So does the version before this one, but for the labels.
+  const old = { note: making('old'), labelIds: ['L'], reminder: null, savedAt: NOW };
+  localStorage.setItem('openkeep:draft:composer', JSON.stringify(old));
+  // The server has made these: they are only owed what comes after that.
+  const made = { made: true, labelsQueued: true, labelIds: ['L'], reminder };
+  unmade('without the label by now', made);
+  unmade('reminder fails', { ...made, invites: [ana] });
+  unmade('reminder refused', made);
+  unmade('thrown away', { ...made, trashed: true });
+  unmade('taken back', { ...made, trashed: false });
+  unmade('deleted', made);
 
   const later = '2026-12-23T11:30:00.000Z';
   const refused = [list('refused', later), list('refused-item', later)];
   const same = [list('list'), list('older', later), ...refused];
   // Another device has changed the text: this one still has the copy it wrote on.
-  const onServer = [...same, note('text', { bodyHtml: '<p>theirs</p>' })];
+  const onServer = [
+    ...same,
+    note('text', { bodyHtml: '<p>theirs</p>' }),
+    note('without the label by now', {}),
+    note('reminder fails', {}),
+    note('reminder refused', {}),
+    note('thrown away', { trashedAt: later }),
+    // The outbox is about to restore it.
+    note('taken back', { trashedAt: later }),
+  ];
   const onDevice = [...same, note('text', { bodyHtml: '<p>before</p>' }), note('deleted', {})];
+  const problem = { type: 'about:blank', title: 'x', status: 500, code: 'internal_error' };
   let refusals = 1;
   asked.mockImplementation(async (path: string, init?: { method: string; body: object }) => {
-    // The answers come one after the other, as over a network.
-    await new Promise((resolve) => setTimeout(resolve, 10 * asked.mock.calls.length));
+    // The answers come one after the other, as over a network, and the list of
+    // notes last: without those that the outbox is making meanwhile.
+    await new Promise((resolve) => setTimeout(resolve, init ? 10 * asked.mock.calls.length : 60));
     if (!init) return onServer;
     if (!path.includes('/items')) {
       const { id = path.split('/')[3] ?? '' } = (init.body ?? {}) as { id?: string };
-      if (id === 'made' && refusals-- > 0) {
-        throw new ApiError({
-          type: 'about:blank',
-          title: 'x',
-          status: 500,
-          code: 'internal_error',
-        });
+      if (path.includes('refused/reminder')) throw new ApiError({ ...problem, status: 400 });
+      if (path.includes('fails/reminder') || (id === 'made' && refusals-- > 0)) {
+        throw new ApiError(problem);
       }
       return { ...(onServer.find((n) => n.id === id) ?? note(id, {})), ...init.body };
     }
     const saved = { ...item('milk', ''), ...init.body };
     return init.method === 'PATCH' ? { item: saved, cascaded: [] } : saved;
   });
-  const qc = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
-  registerNoteMutationDefaults(qc);
-  qc.setQueryData(notesQuery.queryKey, onDevice);
-  const Restore = () => {
-    useDraftRestore();
-    return null;
-  };
-  void writeNote(qc, noteMutationKeys.create, note('queued', { title: 'queued' }));
-  render(
-    <QueryClientProvider client={qc}>
-      <Restore />
-    </QueryClientProvider>,
-  );
+  const paused = { status: 'pending' as const, isPaused: true, submittedAt: 1 };
+  const none = { context: undefined, data: undefined, error: null, failureReason: null };
+  const mutations = ['queued', 'old'].map((id) => ({
+    mutationKey: [...noteMutationKeys.create],
+    state: { ...none, ...paused, failureCount: 0, variables: making(id) },
+  }));
+  const qc = start(onDevice, (client) => {
+    hydrate(client, { mutations, queries: [] });
+    void client.resumePausedMutations();
+  });
 
   // On the board at once, before anybody is asked.
   const painted = (id: string) => qc.getQueryData(notesQuery.queryKey)?.find((n) => n.id === id);
@@ -154,17 +191,13 @@ it('sends what the server never got of the texts and lists, and forgets the rest
   expect(painted('older')?.items[0]?.text).toBe('milk');
   expect(painted('text')?.bodyHtml).toBe('<p>mine</p>');
 
-  const writes = () =>
-    asked.mock.calls.flatMap(([path, init]) =>
-      init ? [[`${init.method} ${path.replace('/api/notes', '')}`, init.body]] : [],
-    );
-  const making = (id: string, title = id) => ['POST ', expect.objectContaining({ id, title })];
   // The one refused again says so, and comes with all that was its own.
   await waitFor(() => expect(useSnackbarStore.getState().current?.actionLabel).toBe('Retry'));
   useSnackbarStore.getState().act();
-  await waitFor(() => expect(listUnmadeIds().sort()).toEqual(['half', 'half, elsewhere']));
+  const still = ['half', 'half, elsewhere', 'reminder fails'];
+  await waitFor(() => expect(listUnmadeIds().sort()).toEqual(still));
   // The first try and its label are two more.
-  await waitFor(() => expect(writes()).toHaveLength(15));
+  await waitFor(() => expect(writes()).toHaveLength(22));
   expect(writes()).toEqual(
     expect.arrayContaining([
       ['PATCH /list/items/milk', { text: 'oat milk' }],
@@ -180,16 +213,26 @@ it('sends what the server never got of the texts and lists, and forgets the rest
       ],
       ['PATCH /refused/items/milk', { text: 'goat milk' }],
       ['POST /refused-item/items', expect.objectContaining({ id: 'eggs', text: 'eggs' })],
-      making('queued'),
+      created('queued'),
       ['PUT /queued/reminder', reminder],
-      making('left'),
+      created('old'),
+      ['PUT /old/labels/L', undefined],
+      ['PUT /without the label by now/reminder', reminder],
+      ['PUT /taken back/reminder', reminder],
+      ['PUT /reminder refused/reminder', reminder],
+      ['PUT /reminder fails/reminder', reminder],
+      ['POST /reminder fails/collaborators', ana],
+      created('left'),
       ['PATCH /left/state', { archived: true }],
-      making('made', 'made, and more'),
+      created('made', 'made, and more'),
       ['PUT /made/labels/L', undefined],
       ['PUT /made/reminder', reminder],
       ['POST /made/collaborators', ana],
     ]),
   );
+  // Whichever tab starts next asks for that one again, and invites nobody twice.
+  await waitFor(() => expect(readUnmade('reminder fails')?.openIn).toBeUndefined());
+  expect(readUnmade('reminder fails')).toMatchObject({ reminder, invites: [] });
   // The next start has nothing to send, and lets go of the copy that got old.
   await waitFor(() => expect(readNoteDraft('refused')?.items?.refused).toEqual([]));
   await waitFor(() => expect(listNoteDraftIds()).toEqual(['refused']));
