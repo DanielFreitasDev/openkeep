@@ -106,6 +106,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [E2E: states that last a second, first visits to a route, and focus](docs/learning/gotcha-e2e-short-states-and-first-visits.md) — record them in the page or hold the server's answer.
 - [happy-dom: what the web component tests must stub](docs/learning/gotcha-happy-dom-gaps.md) — `Image`, `execCommand`, `caches`, `:focus-visible`.
 - [Tailwind 4 moves things with `translate`, not `transform`](docs/learning/gotcha-tailwind-translate-is-its-own-property.md) — transition that property; variants win by stylesheet order.
+- [A "#84" in a commit message becomes "closes #84" in the release notes](docs/learning/gotcha-commit-body-hash-numbers.md) — write "decision 84"; `#` is for issues that exist.
 
 ## Architecture decisions
 
