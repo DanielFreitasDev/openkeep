@@ -1,12 +1,11 @@
 import type { FullNote } from '@openkeep/shared';
 import { flattenLabelTree, LIMITS, labelPath } from '@openkeep/shared';
-import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import checkedSvg from '../../assets/icons/check-box.svg?raw';
 import searchSvg from '../../assets/icons/search.svg?raw';
 import { useLabelMutations, useNoteLabels } from '../../hooks/use-label-mutations.js';
-import { labelsQuery } from '../../lib/labels-api.js';
+import { useOrderedLabels } from '../../hooks/use-ordered-labels.js';
 import { normalizeForSearch, selectBulkLabels } from '../../lib/note-selectors.js';
 import { Icon } from '../Icon.js';
 import { CreateLabelText } from './CreateLabelText.js';
@@ -47,7 +46,7 @@ export function LabelPicker({
   title?: string;
 }) {
   const { t } = useTranslation('labels');
-  const { data: labels } = useQuery(labelsQuery);
+  const labels = useOrderedLabels();
   const [filter, setFilter] = useState('');
 
   const nq = normalizeForSearch(filter.trim());

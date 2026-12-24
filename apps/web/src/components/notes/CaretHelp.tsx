@@ -1,5 +1,4 @@
 import { flattenLabelTree, LIMITS, parseNoteLinkHref, type TextLink } from '@openkeep/shared';
-import { useQuery } from '@tanstack/react-query';
 import type { Editor } from '@tiptap/react';
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +7,7 @@ import checkedSvg from '../../assets/icons/check-box-filled.svg?raw';
 import labelSvg from '../../assets/icons/label-filled.svg?raw';
 import openInNewSvg from '../../assets/icons/open-in-new-14.svg?raw';
 import trashSvg from '../../assets/icons/trash-nav.svg?raw';
+import { useOrderedLabels } from '../../hooks/use-ordered-labels.js';
 import { useDismissTip } from '../../hooks/use-tip.js';
 import { RELINK_MS } from '../../lib/body-links.js';
 import type { CardLinks } from '../../lib/card-html.js';
@@ -20,7 +20,6 @@ import {
   nextOption,
 } from '../../lib/caret-menu.js';
 import { type CaretSpot, caretSpot, sameSpot } from '../../lib/caret-spot.js';
-import { labelsQuery } from '../../lib/labels-api.js';
 import { Icon } from '../Icon.js';
 import { CreateLabelText } from '../labels/CreateLabelText.js';
 import type { ChecklistHandle } from './ChecklistEditor.js';
@@ -81,7 +80,7 @@ export function CaretHelp({
   announce,
 }: CaretHelpProps) {
   const { t } = useTranslation(['editor', 'labels']);
-  const { data: labels } = useQuery(labelsQuery);
+  const labels = useOrderedLabels();
   const dismissTip = useDismissTip();
   const menuId = useId();
   const anchorRef = useRef<HTMLDivElement | null>(null);

@@ -16,7 +16,7 @@ import deleteSvg from '../../assets/icons/trash-nav.svg?raw';
 import { useExtras } from '../../hooks/use-extras.js';
 import { useKeepCompact } from '../../hooks/use-layout.js';
 import { useMountTransition } from '../../hooks/use-mount-transition.js';
-import { labelsQuery } from '../../lib/labels-api.js';
+import { useOrderedLabels } from '../../hooks/use-ordered-labels.js';
 import { selectHasTemplates } from '../../lib/note-selectors.js';
 import { notesQuery } from '../../lib/notes-api.js';
 import { settingsQuery } from '../../lib/queries.js';
@@ -62,7 +62,7 @@ export function Sidebar() {
   const drawerOpen = useUiStore((s) => s.mobileDrawerOpen);
   const setDrawerOpen = useUiStore((s) => s.setMobileDrawerOpen);
   const setActiveDialog = useUiStore((s) => s.setActiveDialog);
-  const { data: labels } = useQuery(labelsQuery);
+  const labels = useOrderedLabels();
   const extras = useExtras();
   const { data: settings } = useQuery(settingsQuery);
   const { data: hasTemplates } = useQuery({ ...notesQuery, select: selectHasTemplates });
@@ -103,14 +103,8 @@ export function Sidebar() {
    * folders keep their row and drop their subtree.
    */
   const labelRows = useMemo(
-    () =>
-      flattenLabelTree(
-        // Keep lists labels A to Z; the manual order is an OpenKeep extra
-        // (equal positions leave the shared sort to the names).
-        extras ? (labels ?? []) : (labels ?? []).map((l) => ({ ...l, position: '' })),
-        (l) => !collapsed.has(l.id),
-      ),
-    [labels, collapsed, extras],
+    () => flattenLabelTree(labels ?? [], (l) => !collapsed.has(l.id)),
+    [labels, collapsed],
   );
 
   // The drawer outlives `drawerOpen` by one slide-out (Keep-app motion), so
