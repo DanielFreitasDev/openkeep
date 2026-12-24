@@ -198,12 +198,13 @@ private constructor(
             ) // Migrate the legacy single session before changing the active account.
             persist(true)
         }
+        Alarms.begin(this)
         refreshDevice()
         return this
     }
 
     private fun refreshDevice() {
-        context.getSystemService(android.app.NotificationManager::class.java).cancelAll()
+        Alarms.checkSoon(context)
         NotesWidget.refresh(context)
     }
 
@@ -217,7 +218,7 @@ private constructor(
                 check(edit.commit())
                 current
             }
-        if (wasActive) refreshDevice()
+        if (wasActive) refreshDevice() else Alarms.checkSoon(context)
         client.dispatcher.cancelAll()
         synchronized(cookies) { cookies.clear() }
     }

@@ -38,10 +38,11 @@ internal sealed interface Brought {
     class Recording(val file: File) : Brought
 }
 
-/** What a new note begins with when that is not text. */
+/** What the editor begins with when that is not the text of the note. */
 internal enum class Start {
     Drawing,
     Media,
+    Remind,
 }
 
 /** Goes to where things for a note are found. Whoever changes their mind there finds nothing. */

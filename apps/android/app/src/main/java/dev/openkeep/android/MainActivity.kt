@@ -42,6 +42,13 @@ class MainActivity : FragmentActivity() {
 
     private fun restored() = runCatching { Account.restore(applicationContext) }.getOrNull()
 
+    /** Goes to the account that whoever opened this window has in mind, if it is still here. */
+    private fun follow(account: String) {
+        val saved = Account.saved(applicationContext)
+        if (account != Account.active(this) && saved.any { it.key == account })
+            Account.select(applicationContext, account)
+    }
+
     @SuppressLint("RestrictedApi") // Only AndroidX's own activity is, which this one is based on.
     override fun dispatchKeyEvent(event: KeyEvent) =
         shortcuts.press(event) || super.dispatchKeyEvent(event)
@@ -129,6 +136,7 @@ class MainActivity : FragmentActivity() {
                                     Things.load(words.bufferedReader().use { it.readText() })
                                 }
                             }
+                            if (savedInstanceState == null) intent.data?.account?.let(::follow)
                             restored()
                         }
                     ready = true
@@ -306,8 +314,9 @@ private fun Workspace(
         }
     }
     fun save(n: JSONObject) {
+        val old = notes.find { it.id == n.id }
         account.db.save(n)
-        account.updateAlarm(n)
+        if (old?.bell() != n.bell()) Alarms.checkSoon(c)
         notes = listOf(n) + notes.filterNot { it.id == n.id }
         revision++
     }
@@ -530,7 +539,14 @@ private fun Workspace(
         markHandled()
         when (intent.action) {
             "dev.openkeep.WIDGET" -> widget = intent.getIntExtra("widget", -1)
-            Intent.ACTION_VIEW -> opened = intent.data?.lastPathSegment
+            Intent.ACTION_VIEW -> {
+                val note = intent.data?.lastPathSegment
+                opened = note
+                if (intent.data?.getQueryParameter("remind") != null) start = Start.Remind
+                // It takes a reminder to know the account.
+                if (note != null && intent.data?.account == account.key)
+                    Alarms.enqueue { Alarms.seen(account, note) }
+            }
             "dev.openkeep.NEW" -> {
                 val kind = intent.getStringExtra("kind") ?: "text"
                 make(newNote(kind == "list"), kind)

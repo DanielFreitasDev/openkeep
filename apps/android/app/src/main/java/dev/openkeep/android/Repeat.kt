@@ -4,9 +4,12 @@ import android.content.res.Resources
 import android.text.format.DateUtils
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.MonthDay
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
+import java.time.temporal.TemporalAdjusters.previousOrSame
 import java.util.Locale
 
 /** The units a [Repeat] counts in, by their names in a rule. */
@@ -62,6 +65,22 @@ internal data class Repeat(
     /** The first day from [date] on that the rule names. */
     fun first(date: LocalDate) = generateSequence(date) { it.plusDays(1) }.first(::names)
 
+    /** The day it falls on after [date], which is one as well, unless it ends there. */
+    fun next(date: LocalDate): LocalDate? {
+        val (unit, start) =
+            when (cycle) {
+                Cycle.DAILY -> ChronoUnit.DAYS to date
+                Cycle.WEEKLY -> ChronoUnit.WEEKS to date.with(previousOrSame(DayOfWeek.MONDAY))
+                Cycle.MONTHLY -> ChronoUnit.MONTHS to date.withDayOfMonth(1)
+                Cycle.YEARLY -> ChronoUnit.YEARS to date
+            }
+        return generateSequence(date.plusDays(1)) { it.plusDays(1) }
+            .take(FAR)
+            .takeWhile { until == null || it <= until }
+            .filter { cycle != Cycle.YEARLY || MonthDay.from(it) == MonthDay.from(date) }
+            .firstOrNull { names(it) && unit.between(start, it) % every == 0L }
+    }
+
     private fun names(day: LocalDate) =
         when {
             days.isNotEmpty() && day.dayOfWeek !in days -> false
@@ -110,6 +129,8 @@ internal data class Repeat(
     private fun inOrder() = days.sortedBy { it.sundayFirst }
 
     companion object {
+        /** For how many days it is worth looking: February 29 can be eight years away. */
+        private const val FAR = 3000
         private val compact = DateTimeFormatter.BASIC_ISO_DATE
         private val workdays = DayOfWeek.entries.take(5).toSet()
         private val known =

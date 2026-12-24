@@ -105,9 +105,11 @@ internal fun Board(
     val place = BoardPlace(section, label)
     val names = remember(labels) { labels.associate { it.id to it.name } }
     val problem = if (status == 0) null else stringResource(status)
+    val time = reminderTime(rested)
     val rows =
         remember(
             rested,
+            time,
             names,
             place,
             searching,

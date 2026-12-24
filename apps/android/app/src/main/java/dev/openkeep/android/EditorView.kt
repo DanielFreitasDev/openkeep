@@ -28,6 +28,7 @@ import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import com.google.android.material.R.attr.colorOnSurfaceVariant
 import com.google.android.material.R.attr.colorSurface
+import java.time.Instant
 import org.json.JSONObject
 
 /** What an open note shows beyond what its draft holds. */
@@ -45,6 +46,8 @@ internal data class EditorPage(
     val links: List<LinkCard> = emptyList(),
     /** Whether the checked items are out of sight. */
     val folded: Boolean = false,
+    /** When the reminder last came to look another way. */
+    val time: Instant = Instant.EPOCH,
 )
 
 /** What an open note asks of the app around it. */

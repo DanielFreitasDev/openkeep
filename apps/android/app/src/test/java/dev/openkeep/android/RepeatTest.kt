@@ -93,4 +93,27 @@ class RepeatTest {
         assertEquals(setOf(DayOfWeek.TUESDAY), weekly.days)
         assertFalse("no day left", weekly.copy(days = emptySet()).isWhole)
     }
+
+    @Test
+    fun findsTheNextDayTheRuleNames() {
+        fun days(rule: String, date: LocalDate = tuesday): String {
+            val repeat = Repeat.parse(rule)!!.from(date)
+            return generateSequence(repeat.next(date), repeat::next).take(3).joinToString(" ")
+        }
+        assertEquals("2026-12-25 2026-12-28 2026-12-31", days("FREQ=DAILY;INTERVAL=3"))
+        assertEquals("2026-12-29 2027-01-05 2027-01-12", days("FREQ=WEEKLY"))
+        // Two weeks on, counted from Monday to Sunday.
+        val pairs = "FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,SU"
+        assertEquals("2026-12-27 2027-01-05 2027-01-10", days(pairs))
+        assertEquals("2027-01-22 2027-02-22 2027-03-22", days("FREQ=MONTHLY"))
+        val last = LocalDate.of(2026, 12, 31)
+        assertEquals("2027-01-31 2027-03-31 2027-05-31", days("FREQ=MONTHLY", last))
+        val fridays = "FREQ=MONTHLY;INTERVAL=2;BYDAY=-1FR"
+        assertEquals("2027-02-26 2027-04-30 2027-06-25", days(fridays, LocalDate.of(2026, 12, 25)))
+        assertEquals(
+            "2028-02-29 2032-02-29 2036-02-29",
+            days("FREQ=YEARLY", LocalDate.of(2024, 2, 29)),
+        )
+        assertEquals("2026-12-23", days("FREQ=DAILY;UNTIL=20261223T235959Z"))
+    }
 }

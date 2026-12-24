@@ -197,7 +197,7 @@ internal class Sharing(app: Application) : AndroidViewModel(app) {
         } finally {
             folder.deleteRecursively()
         }
-        account.updateAlarm(note)
+        Alarms.checkSoon(account.context)
         account.announce()
         Account.prefs(context).edit { putString(USUAL, account.key) }
         if (account.key == Account.active(context)) NotesWidget.refresh(context)
@@ -341,17 +341,8 @@ class ShareActivity : AppCompatActivity() {
     }
 
     private fun open(account: Account, note: String) {
-        lifecycleScope.launch {
-            withContext(Dispatchers.IO) {
-                if (account.key != Account.active(applicationContext))
-                    Account.select(applicationContext, account.key)
-            }
-            startActivity(
-                noteIntent(this@ShareActivity, note)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            )
-            finish()
-        }
+        startActivity(noteIntent(this, note, account.key))
+        finish()
     }
 
     private companion object {

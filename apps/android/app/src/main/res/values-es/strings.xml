@@ -7,6 +7,9 @@
     <string name="archive">Archivo</string>
     <string name="trash">Papelera</string>
     <string name="reminders">Recordatorios</string>
+    <string name="reminder">Recordatorio</string>
+    <string name="mark_completed">Completada</string>
+    <string name="reschedule">Reprogramar</string>
     <string name="labels">Etiquetas</string>
     <string name="new_label">Crear etiqueta</string>
     <string name="pinned">Fijadas</string>

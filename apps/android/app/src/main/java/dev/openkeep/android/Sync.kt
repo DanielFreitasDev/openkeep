@@ -230,10 +230,20 @@ private fun Account.syncReminder(path: String, base: JSONObject?, next: JSONObje
         request("DELETE", "$path/reminder")
         return
     }
-    val complete = next.has("completedAt") && next.isComplete()
+    val same = base?.became(next) == true
+    val done = next.instant("completedAt")?.takeIf { it != base?.instant("completedAt") }
+    val snoozed = next.instant("snoozedUntil")?.takeIf { it != base?.instant("snoozedUntil") }
     // The server has one that is saved go off again, even at the time that it did.
-    if (!complete || base?.repeats(next) != true) request("PUT", "$path/reminder", next)
-    if (!complete || base?.isComplete() == true && base.repeats(next)) return
+    if (!same || done == null && snoozed == null) request("PUT", "$path/reminder", next)
+    if (done != null) complete(path, done)
+    if (snoozed != null) request("POST", "$path/reminder/snooze", obj("until" to "$snoozed"))
+}
+
+/** Tells the server that what the reminder went off for was [done] by then. */
+private fun Account.complete(path: String, done: Instant) {
+    val rang = JSONObject(request("GET", path)).reminder()?.instant("rangAt")
+    // It has gone off once more since, which this says nothing about.
+    if (rang != null && rang > done) return
     try {
         request("POST", "$path/reminder/complete")
     } catch (e: ApiFailure) {
@@ -438,6 +448,16 @@ private fun Account.pushLabels() {
     }
 }
 
+/** Tells the server that the reminder of [note] was seen, for it to leave it at that. */
+private fun Account.dismiss(note: String) {
+    try {
+        request("POST", "/api/notes/$note/reminder/dismiss")
+    } catch (e: ApiFailure) {
+        // Without the reminder there is nothing left to dismiss.
+        if (e.status == 401 || e.status == 429 || e.status >= 500) throw e
+    }
+}
+
 /** Whether the account's notes have ever reached this device. */
 internal val Account.received
     get() = memory.getBoolean("received", false)
@@ -446,6 +466,7 @@ internal val Account.received
 private fun Account.sendChanges(): ApiFailure? {
     var failure: ApiFailure? = null
     pushLabels()
+    Alarms.dismissed(this, ::dismiss)
     for (entry in db.pending()) try {
         push(entry)
     } catch (e: ApiFailure) {
@@ -477,6 +498,8 @@ suspend fun Account.sync(arrived: suspend () -> Unit = {}) =
     withContext(Dispatchers.IO) {
         syncLock.withLock {
             if (Account.active(context) != key) return@withLock
+            // What is due here goes off before the server's word that it went off elsewhere arrives.
+            Alarms.check(context)
             val failure = sendChanges()
             val notes =
                 listOf("active", "archived", "trash", "templates")
@@ -484,15 +507,13 @@ suspend fun Account.sync(arrived: suspend () -> Unit = {}) =
                     .distinctBy { it.id }
             val labels = JSONArray(request("GET", "/api/labels")).entriesList()
             db.refresh(notes, labels)
+            Alarms.check(context)
             // A server that refuses these is no reason to hold the notes back.
             try {
                 pushSettings()
                 pullSettings()
             } catch (_: ApiFailure) {}
-            if (Account.active(context) == key) {
-                notes.forEach { updateAlarm(it) }
-                NotesWidget.refresh(context)
-            }
+            if (Account.active(context) == key) NotesWidget.refresh(context)
             memory.edit { putBoolean("received", true) }
             arrived()
             var told = System.nanoTime()

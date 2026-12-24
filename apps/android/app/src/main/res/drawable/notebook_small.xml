@@ -1,0 +1,7 @@
+<!-- The mask without the room around it that launchers crop. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="36" android:viewportHeight="36">
+    <group android:translateX="-27" android:translateY="-27">
+        <path android:fillColor="#ff000000" android:pathData="M39.4,51 C35.8,48.8 33.75,45.5 33.75,41.25 A11.25,11.25 0,1 1,56.25,41.25 C56.25,45.5 54.2,48.8 50.6,51 Z M39,52.5 H51 V55.5 H39 Z M42,57 H48 A3,3 0,0 1,42,57 Z"/>
+    </group>
+</vector>

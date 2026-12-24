@@ -1,5 +1,6 @@
 package dev.openkeep.android
 
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -51,7 +52,7 @@ class ReminderTest {
         assertNull(abroad.time)
         // Snoozed to a later hour, it is no longer for the whole day.
         assertFalse(saved.put("snoozedUntil", "2026-12-22T20:00:00Z").isAllDay())
-        assertEquals("2026-12-22T20:00:00Z", saved.due())
+        assertEquals("2026-12-22T20:00:00Z", "${saved.due()}")
     }
 
     @Test
@@ -103,6 +104,54 @@ class ReminderTest {
         reminder.remove("completedAt")
         assertTrue("an older server knows no more than that", reminder.isComplete())
         assertFalse(newNote().hasFired())
+    }
+
+    @Test
+    fun whatWentOffShowsUntilItIsDone() {
+        val daily = obj("remindAt" to "2026-12-23T21:00:00Z", "rrule" to "FREQ=DAILY")
+        daily.put("rangAt", "2026-12-22T21:00:00Z").put("completedAt", JSONObject.NULL)
+        assertEquals("2026-12-22T21:00:00Z", "${daily.due()}")
+        assertTrue(newNote().put("reminder", daily).hasFired())
+        val done = daily.completed(Instant.parse("2026-12-22T22:00:00Z"))
+        assertEquals("the server has set the next time", "2026-12-23T21:00:00Z", "${done.due()}")
+        assertFalse(done.isComplete())
+    }
+
+    @Test
+    fun oneThatIsDoneGoesOnToItsNextTimeIfThereIsOne() {
+        fun done(rule: Any, vararg more: Pair<String, Any>) =
+            obj("remindAt" to "2026-12-22T21:00:00Z", "timezone" to "$zone", "rrule" to rule)
+                .apply { for ((name, value) in more) put(name, value) }
+                .completed(Instant.parse("2026-12-25T10:00:00Z"))
+        val daily = done("FREQ=DAILY", "snoozedUntil" to "2026-12-24T12:00:00Z")
+        assertEquals("2026-12-25T21:00:00Z", "${daily.due()}")
+        assertFalse(daily.isComplete())
+        assertTrue("it ends there", done("FREQ=DAILY;UNTIL=20261223T235959Z").isComplete())
+        assertTrue("the server says so", done("FREQ=DAILY", "done" to true).isComplete())
+        assertTrue(done(JSONObject.NULL).isComplete())
+    }
+
+    @Test
+    fun theServerHearsWhetherItIsStillTheSameOne() {
+        val base = obj("remindAt" to "2026-12-22T21:00:00Z", "rrule" to "FREQ=DAILY")
+        val now = Instant.parse("2026-12-22T22:00:00Z")
+        assertTrue(base.became(base.cloneNote()))
+        assertTrue(base.became(base.completed(now)))
+        assertTrue(base.became(base.snoozed(now)))
+        assertTrue(base.became(base.completed(now).snoozed(now)))
+        assertFalse(base.became(base.cloneNote().put("remindAt", "2026-12-23T21:00:00Z")))
+        assertFalse(base.became(base.completed(now).put("rrule", "FREQ=WEEKLY")))
+        assertFalse(base.became(base.cloneNote().put("allDay", true)))
+    }
+
+    @Test
+    fun putOffItIsStillToCome() {
+        val done = obj("remindAt" to "2026-12-22T21:00:00Z", "rrule" to JSONObject.NULL)
+        val later = Instant.parse("2026-12-23T12:00:00Z")
+        val snoozed = done.completed(later).snoozed(later)
+        assertEquals(later, snoozed.due())
+        assertFalse(snoozed.isComplete())
+        assertTrue(snoozed.isNull("completedAt"))
     }
 
     @Test

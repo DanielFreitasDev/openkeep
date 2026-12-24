@@ -133,10 +133,11 @@ internal data class ReminderPlan(
         }
 
         fun of(reminder: JSONObject, zone: ZoneId = ZoneId.systemDefault()): ReminderPlan {
-            val due = Instant.parse(reminder.getString("remindAt")).atZone(zone)
+            val time = Instant.parse(reminder.getString("remindAt"))
+            val due = time.atZone(zone)
             val whole = reminder.optBoolean("allDay")
             return ReminderPlan(
-                if (whole) reminder.day() else due.toLocalDate(),
+                if (whole) reminder.dayOf(time) else due.toLocalDate(),
                 if (whole) null else due.toLocalTime(),
                 rule = if (reminder.isNull("rrule")) null else reminder.getString("rrule"),
             )

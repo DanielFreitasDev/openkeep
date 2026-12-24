@@ -111,6 +111,9 @@ class Store internal constructor(private val c: Context, key: String) :
         }
     }
 
+    /** The notes that have a reminder, without their attachments. */
+    fun reminded() = read("SELECT value FROM notes WHERE value LIKE '%\"reminder\":{%'")
+
     fun labels() = read("SELECT value FROM labels")
 
     /** What has yet to happen to the attachments on the server, in that order. */
@@ -189,8 +192,14 @@ class Store internal constructor(private val c: Context, key: String) :
         )
     }
 
+    /** The note as the server has it, but for a reminder that is further along [here]. */
+    private fun JSONObject.taken(here: JSONObject?) = apply {
+        if (here != null && reminder()?.lagsBehind(here) == true) put("reminder", here)
+    }
+
     fun ack(change: Change, canonical: JSONObject?) = transaction {
         val id = change.local.id
+        canonical?.taken(change.local.reminder())
         if (canonical == null)
             delete("notes", "id=? AND rev=?", arrayOf(id, change.revision.toString()))
         else {
@@ -348,9 +357,10 @@ class Store internal constructor(private val c: Context, key: String) :
         (labels + unsent + notes.flatMap { it.rows("attachments") }).mapTo(kept) { it.id }
         for (waiting in uploads()) kept.addAll(listOf(waiting.id, waiting.optString("replace")))
         for (mine in realIds().keys - kept) delete("ids", "mine=?", arrayOf(mine))
+        val reminders = reminded().associate { it.id to it.reminder() }
         delete("notes", "dirty=0", null)
         for (n in notes) {
-            val value = n.toString()
+            val value = n.taken(reminders[n.id]).toString()
             execSQL(
                 "INSERT OR IGNORE INTO notes(id,value,base) VALUES(?,?,?)",
                 arrayOf(n.id, value, value),

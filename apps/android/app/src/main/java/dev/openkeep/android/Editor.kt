@@ -28,7 +28,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewModelScope
 import com.google.android.material.R.attr.colorSurface
 import com.google.android.material.R.attr.colorSurfaceContainerLow
-import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import org.json.JSONObject
 
@@ -44,7 +43,7 @@ internal class OpenNote : ViewModel() {
 /**
  * Has the user read and write [note] on the [stage]. Its buttons still show the note as it was
  * [before] an action until the snackbar for that is up. One that was [made] just now waits to be
- * written in, and may [start] with something else than text.
+ * written in. It may [start] with something else than text.
  */
 @Composable
 internal fun Editor(
@@ -67,7 +66,9 @@ internal fun Editor(
     val turning by rememberUpdatedState(turn)
     val mutating by rememberUpdatedState(mutate)
     val closing by rememberUpdatedState(close)
-    var asking by rememberSaveable { mutableStateOf<Asking?>(null) }
+    var asking by rememberSaveable {
+        mutableStateOf(if (start == Start.Remind) Asking.Remind else null)
+    }
 
     val memory = account.memory
     val folding = "folded-${note.id}"
@@ -110,11 +111,7 @@ internal fun Editor(
                 }
 
                 override fun finish() =
-                    draft.update(content = false) {
-                        val reminder = JSONObject(reminder().toString())
-                        reminder.put("done", true).put("completedAt", Instant.now().toString())
-                        put("reminder", reminder)
-                    }
+                    draft.update(content = false) { put("reminder", reminder()?.completed()) }
 
                 override fun createLabel(name: String) = book.create(name)
             }
@@ -137,6 +134,7 @@ internal fun Editor(
             view.media.reading,
             view.links.shown,
             folded,
+            reminderTime(remember(note) { listOf(note) }),
         )
     fun show() {
         draft.apart = account.setting("moveCheckedToBottom")

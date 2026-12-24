@@ -6,6 +6,7 @@ import androidx.annotation.ColorInt
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -154,6 +155,61 @@ class SyncTest {
         val member = read().rows("collaborators").single { it.getString("role") != "owner" }
         a.request("DELETE", "$path/collaborators/" + member.getString("userId"))
         assertEquals(1, read().rows("collaborators").size)
+    }
+
+    @Test
+    fun aReminderKeepsItsRuleWhileItIsPutOffAndDone(): Unit = runBlocking {
+        val a = login()
+        val time = Instant.now().truncatedTo(ChronoUnit.SECONDS).plusSeconds(3600)
+        val daily = obj("remindAt" to "$time", "timezone" to "UTC", "rrule" to "FREQ=DAILY")
+        val note = newNote().put("title", "Daily " + UUID.randomUUID().toString().take(8))
+        a.db.save(note.put("reminder", daily))
+        a.sync()
+        fun there() = JSONObject(a.request("GET", "/api/notes/${note.id}")).reminder()!!
+        fun change(edit: JSONObject.() -> JSONObject) {
+            val here = a.db.notes().single { it.id == note.id }
+            a.db.save(here.cloneNote().put("reminder", here.reminder()!!.edit()))
+        }
+        val later = time.plusSeconds(600)
+        change { snoozed(later) }
+        a.sync()
+        assertEquals(later, there().alarm())
+        assertTrue("only this once", daily.repeats(there().put("allDay", false)))
+        change { completed() }
+        a.sync()
+        assertEquals("FREQ=DAILY", there().getString("rrule"))
+        assertFalse(there().isComplete())
+        assertTrue(a.db.pending().isEmpty())
+        discard(a, note.id)
+    }
+
+    @Test
+    fun aCompletedReminderStaysSoUntilAnOlderServerFindsOut() {
+        val account = Account.temporary(c, "http://127.0.0.1:1")
+        val rang = Instant.now().minusSeconds(5)
+        val note = newNote()
+        fun there(vararg state: Pair<String, Any?>) =
+            note
+                .cloneNote()
+                .put("reminder", obj("remindAt" to "$rang", "timezone" to "UTC", *state))
+        fun here() = account.db.notes().single().reminder()!!
+        try {
+            account.db.refresh(listOf(there("done" to false)), emptyList())
+            assertFalse(here().isComplete())
+            account.db.save(there().put("reminder", here().completed()))
+            account.db.ack(account.db.pending().single(), there("done" to false))
+            assertTrue(here().isComplete())
+            account.db.refresh(listOf(there("done" to false)), emptyList())
+            assertTrue(here().isComplete())
+            account.db.refresh(listOf(there("done" to true)), emptyList())
+            assertTrue("the server says so by itself", here().isNull("completedAt"))
+            // One that can be told has the last word.
+            val again = there("done" to false, "completedAt" to JSONObject.NULL)
+            account.db.refresh(listOf(again), emptyList())
+            assertFalse(here().isComplete())
+        } finally {
+            account.db.delete()
+        }
     }
 
     @Test

@@ -10,7 +10,15 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.TextView
 import androidx.annotation.ColorInt
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.core.graphics.ColorUtils
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.google.android.flexbox.FlexboxLayout
 import com.google.android.material.R.attr.colorOnSecondaryContainer
 import com.google.android.material.R.attr.colorOnSurface
@@ -18,10 +26,37 @@ import com.google.android.material.R.attr.colorOnSurfaceVariant
 import com.google.android.material.R.attr.colorSecondaryContainer
 import com.google.android.material.R.attr.colorSurfaceContainerHighest
 import com.google.android.material.chip.Chip
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.delay
 import org.json.JSONObject
+
+/**
+ * The time at which the reminders of these [notes] last came to look another way: when one was due,
+ * or when what had been "Tomorrow" became "Today".
+ */
+@Composable
+internal fun reminderTime(notes: List<JSONObject>): Instant {
+    var time by remember { mutableStateOf(Instant.now()) }
+    val next =
+        remember(notes, time) {
+            val here = ZoneId.systemDefault()
+            val tomorrow = LocalDate.now().plusDays(1).atStartOfDay(here).toInstant()
+            val ahead = notes.mapNotNull { it.shownReminder()?.over() }.filter { it > time }
+            (ahead + tomorrow).min()
+        }
+    LaunchedEffect(next, time) {
+        delay(Duration.between(Instant.now(), next).toMillis() + 1)
+        time = Instant.now()
+    }
+    // That wait stands still while the device sleeps.
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+        if (Instant.now() >= next) time = Instant.now()
+    }
+    return time
+}
 
 /** A reminder as the chips of cards and notes word it: "Tomorrow, 8:00 AM", or only the day. */
 internal class Due(context: Context, reminder: JSONObject) {
@@ -29,14 +64,14 @@ internal class Due(context: Context, reminder: JSONObject) {
     private val repeats = !reminder.isNull("rrule") && reminder.optString("rrule").isNotEmpty()
     val text: String
     val spoken: String
-    private val past: Boolean
+    private val past = reminder.over() <= Instant.now()
 
     init {
-        val due = Instant.parse(reminder.due())
+        val due = reminder.due()
         val timed = !reminder.isAllDay()
         val here = ZoneId.systemDefault()
         // A whole day is the one it was in the place where the reminder was made.
-        val day = if (timed) due.atZone(here).toLocalDate() else reminder.day()
+        val day = if (timed) due.atZone(here).toLocalDate() else reminder.dayOf(due)
         val today = LocalDate.now()
         val name =
             when (day) {
@@ -54,7 +89,6 @@ internal class Due(context: Context, reminder: JSONObject) {
             if (timed)
                 context.getString(R.string.day_time, words, format(due, DateUtils.FORMAT_SHOW_TIME))
             else words
-        past = if (timed) due < Instant.now() else day < today
         val kind =
             if (done) if (repeats) R.string.recurring_done else R.string.reminder_done
             else if (repeats) R.string.card_recurring else R.string.card_reminder
@@ -100,8 +134,8 @@ internal class ChipColors(context: Context, color: String, drawing: String, dark
 }
 
 /**
- * What an open note has below its text: its reminder, its labels, who shares it, and its color when
- * the background hides that.
+ * What an open note has below its text at this [time]: its reminder, its labels, who shares it, and
+ * its color when the background hides that.
  */
 internal data class NoteDetails(
     private val reminder: String?,
@@ -110,11 +144,13 @@ internal data class NoteDetails(
     private val color: String,
     private val drawing: String,
     private val hidden: String?,
+    private val time: Instant,
 ) {
     constructor(
         note: JSONObject,
         labels: List<JSONObject>,
         user: String,
+        time: Instant,
     ) : this(
         note.shownReminder()?.toString(),
         note.ids().let { ids -> labels.filter { it.id in ids } }.map { it.name },
@@ -125,6 +161,7 @@ internal data class NoteDetails(
         note.optString("color"),
         note.optString("background"),
         note.hiddenColor(),
+        time,
     )
 
     fun isEmpty() = reminder == null && labels.isEmpty() && people.isEmpty() && hidden == null

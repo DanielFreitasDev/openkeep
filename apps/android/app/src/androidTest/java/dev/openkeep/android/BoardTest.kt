@@ -2,6 +2,7 @@ package dev.openkeep.android
 
 import android.os.SystemClock
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewGroup
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +11,8 @@ import androidx.core.view.descendants
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
+import com.google.android.material.chip.Chip
+import java.time.Instant
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
@@ -190,6 +193,30 @@ class BoardTest {
         see(By.textContains("Jan 2"))
         assertFalse(pressed())
     }
+
+    @Test
+    fun aReminderPalesTheMomentItIsDue() {
+        val due = Instant.now().plusSeconds(4)
+        val reminder =
+            obj("remindAt" to "$due", "timezone" to "UTC", "completedAt" to JSONObject.NULL)
+        notes = notes.map { it.cloneNote().put("reminder", reminder) }
+        fun ink() = chip().currentTextColor.ushr(24)
+        assertEquals(255, soon("a chip") { ink() })
+        soon("it has paled") { ink().takeIf { it < 255 } }
+        assertTrue(Instant.now() >= due)
+    }
+
+    private fun chip(): Chip {
+        var chip: Chip? = null
+        soon("a chip") {
+            shown.scenario.onActivity { chip = it.window.decorView.chips().firstOrNull() }
+            chip
+        }
+        return chip!!
+    }
+
+    private fun View.chips(): Sequence<Chip> =
+        (this as? ViewGroup)?.descendants.orEmpty().filterIsInstance<Chip>().filter { it.isShown }
 
     @Test
     fun theDrawerLeadsToTheOtherScreens() {

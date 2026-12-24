@@ -133,7 +133,9 @@ internal class EditorSheets(
                     ask(null)
                     permit()
                     draft.update(content = false) {
-                        put("reminder", ReminderPlan(at.toLocalDate(), at.toLocalTime()).reminder())
+                        val next = ReminderPlan(at.toLocalDate(), at.toLocalTime()).reminder()
+                        val old = reminder()?.takeUnless { it.isNull("rrule") }
+                        put("reminder", old?.snoozed(next.due()) ?: next)
                     }
                 }
             )

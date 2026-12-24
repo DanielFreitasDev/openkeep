@@ -8,6 +8,9 @@
     <string name="archive">Archive</string>
     <string name="trash">Trash</string>
     <string name="reminders">Reminders</string>
+    <string name="reminder">Reminder</string>
+    <string name="mark_completed">Mark completed</string>
+    <string name="reschedule">Reschedule</string>
     <string name="labels">Labels</string>
     <string name="new_label">Create new label</string>
     <string name="pinned">Pinned</string>

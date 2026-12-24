@@ -59,7 +59,7 @@ internal class EditorRows(private val screen: EditorView) : NoteList.Mover {
         }
         if (note.isList) addItems(note)
         add(SpaceRow())
-        val details = NoteDetails(note, page.labels, page.user)
+        val details = NoteDetails(note, page.labels, page.user, page.time)
         if (!details.isEmpty()) add(DetailsRow(details))
         if (page.links.isNotEmpty()) add(LinksRow(screen, page.links))
     }
