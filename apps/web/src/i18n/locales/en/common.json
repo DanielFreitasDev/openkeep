@@ -18,5 +18,7 @@
   "saveFailed": "Changes could not be saved.",
   "restoringUnsaved": "Restoring unsaved changes…",
   "updateAvailable": "A new version is available",
-  "reload": "Reload"
+  "reload": "Reload",
+  "signedOut": "You’ve been signed out.",
+  "signedOutText": "Please reload the page to sign in again and continue working."
 }

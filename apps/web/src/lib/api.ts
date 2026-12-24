@@ -1,4 +1,5 @@
 import type { ProblemDetails } from '@openkeep/shared';
+import { sessionLost } from '../stores/session-lost.js';
 import { clientId } from './client-id.js';
 
 export class ApiError extends Error {
@@ -14,6 +15,17 @@ export class ApiError extends Error {
   get status() {
     return this.problem.status;
   }
+}
+
+/** The server does not know who is asking; what was asked says nothing about it. */
+export const isSignedOut = (err: unknown): boolean =>
+  err instanceof ApiError && err.status === 401 && err.code === 'unauthorized';
+
+/** What a refused request throws. */
+export async function refusal(res: Response): Promise<ApiError> {
+  const err = new ApiError(await parseProblem(res));
+  if (isSignedOut(err)) sessionLost();
+  return err;
 }
 
 async function parseProblem(res: Response): Promise<ProblemDetails> {
@@ -47,7 +59,7 @@ export async function api<T>(
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     credentials: 'same-origin',
   });
-  if (!res.ok) throw new ApiError(await parseProblem(res));
+  if (!res.ok) throw await refusal(res);
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }

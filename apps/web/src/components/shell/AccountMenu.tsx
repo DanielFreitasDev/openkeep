@@ -10,6 +10,7 @@ import { authClient } from '../../lib/auth-client.js';
 import { emailToNoteQuery } from '../../lib/email-to-note-api.js';
 import { hasUnsyncedChanges, wipeLocalData } from '../../lib/local-account.js';
 import { patchSettings, sessionQuery, settingsQuery } from '../../lib/queries.js';
+import { sessionEnding } from '../../stores/session-lost.js';
 import { useUiStore } from '../../stores/ui.js';
 import { keepMenuItemClass, keepMenuPopupClass } from '../menu-styles.js';
 import { ConfirmDialog } from '../notes/ConfirmDialog.js';
@@ -58,6 +59,7 @@ export function AccountMenu() {
    * in-memory trace either.
    */
   const signOut = async () => {
+    sessionEnding();
     await authClient.signOut().catch(() => undefined);
     queryClient.setQueryData(sessionQuery.queryKey, null);
     await wipeLocalData();

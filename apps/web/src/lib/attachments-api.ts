@@ -1,5 +1,5 @@
 import type { Attachment, DrawingData, ImageTextResult, LinkPreview } from '@openkeep/shared';
-import { ApiError, api } from './api.js';
+import { api, refusal } from './api.js';
 import { clientId } from './client-id.js';
 import { localMediaUrl } from './media-registry.js';
 
@@ -22,17 +22,7 @@ async function postMultipart(
     headers: { 'x-client-id': clientId },
     credentials: 'same-origin',
   });
-  if (!res.ok) {
-    const problem = await res.json().catch(() => null);
-    throw new ApiError(
-      problem ?? {
-        type: 'about:blank',
-        title: res.statusText,
-        status: res.status,
-        code: 'internal_error',
-      },
-    );
-  }
+  if (!res.ok) throw await refusal(res);
   return (await res.json()) as Attachment;
 }
 

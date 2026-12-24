@@ -3,7 +3,7 @@ import { newId } from '@openkeep/shared';
 import { onlineManager, type QueryClient } from '@tanstack/react-query';
 import i18n from '../i18n/index.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
-import { ApiError } from './api.js';
+import { ApiError, isSignedOut } from './api.js';
 import { uploadAttachment, uploadAudioApi, uploadFileApi } from './attachments-api.js';
 import { formatBytes } from './bytes.js';
 import type { AccountDb } from './local-db.js';
@@ -287,6 +287,8 @@ export async function drain(): Promise<void> {
           unregisterLocalMedia(r.id);
           void current.qc.invalidateQueries({ queryKey: storageQuery.queryKey });
         } catch (err) {
+          // It waits here for the next sign-in, like every other write.
+          if (isSignedOut(err)) return;
           const transient = !(err instanceof ApiError) || err.status >= 500 || err.status === 429;
           if (transient) {
             if (memoryOnly.has(r.id)) show(i18n.t('notes:mediaNotStored'));

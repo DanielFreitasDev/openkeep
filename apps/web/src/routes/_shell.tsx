@@ -22,6 +22,7 @@ import { SelectionBar } from '../components/shell/SelectionBar.js';
 import { SettingsDialog } from '../components/shell/SettingsDialog.js';
 import { ShortcutsDialog } from '../components/shell/ShortcutsDialog.js';
 import { Sidebar } from '../components/shell/Sidebar.js';
+import { SignedOutDialog } from '../components/shell/SignedOutDialog.js';
 import { TopBar } from '../components/shell/TopBar.js';
 import { ViewHeading } from '../components/shell/ViewHeading.js';
 import { WebhooksDialog } from '../components/shell/WebhooksDialog.js';
@@ -153,6 +154,7 @@ function ShellLayout() {
       <SelectionBar />
       <DeletePrompt />
       <SnackbarHost />
+      <SignedOutDialog />
       <LiveAnnouncer />
     </div>
   );

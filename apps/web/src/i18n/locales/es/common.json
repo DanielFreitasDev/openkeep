@@ -18,5 +18,7 @@
   "saveFailed": "No se han podido guardar los cambios.",
   "restoringUnsaved": "Recuperando cambios sin guardar…",
   "updateAvailable": "Hay una versión nueva disponible",
-  "reload": "Volver a cargar"
+  "reload": "Volver a cargar",
+  "signedOut": "Has cerrado la sesión.",
+  "signedOutText": "Vuelve a cargar la página para iniciar sesión de nuevo y seguir trabajando."
 }

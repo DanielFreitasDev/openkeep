@@ -1,5 +1,5 @@
 import { onlineManager } from '@tanstack/react-query';
-import { ApiError } from './api.js';
+import { ApiError, isSignedOut } from './api.js';
 import { serverGone } from './connection.js';
 
 /**
@@ -64,13 +64,16 @@ const gotLost = (err: unknown) =>
  * Sends a request until it is answered. A refusal is an answer; a request that
  * got lost is sent again, and with no connection, or no server at the other end
  * of it, waits for both to be back. Only one that is lost over and over while
- * the server answers others fails.
+ * the server answers others fails. One that meets a session that is over was
+ * not refused either: it stays in the outbox for the next sign-in, and this
+ * page has nothing more to send.
  */
 async function delivered<T>(send: () => Promise<T>): Promise<T> {
   for (let tries = 0; ; tries++) {
     try {
       return await send();
     } catch (err) {
+      if (isSignedOut(err)) return new Promise(() => {});
       if (!gotLost(err)) throw err;
       const again = onlineManager.isOnline() ? RESEND_AFTER_MS[tries] : undefined;
       if (again !== undefined) {

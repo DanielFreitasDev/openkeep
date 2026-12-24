@@ -2,6 +2,7 @@ import type { FullNote } from '@openkeep/shared';
 import type { QueryClient } from '@tanstack/react-query';
 import { onlineManager } from '@tanstack/react-query';
 import { del as legacyDel } from 'idb-keyval';
+import { sessionFound } from '../stores/session-lost.js';
 import { OFFLINE_NOTICE_MS, serverGone } from './connection.js';
 import { clearAllDrafts } from './drafts.js';
 import { accountDb, deleteAccountDb, listAccountDbs } from './local-db.js';
@@ -139,6 +140,7 @@ async function doActivate(qc: QueryClient, userId: string): Promise<void> {
     // Never resolves: the page is going away.
     return new Promise(() => undefined);
   }
+  sessionFound();
   writeAccountPointer(userId);
   const db = accountDb(userId);
   if (!pointer) {

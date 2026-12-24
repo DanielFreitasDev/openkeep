@@ -3,7 +3,7 @@ import { LIMITS } from '@openkeep/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError, api } from '../../lib/api.js';
+import { ApiError, api, refusal } from '../../lib/api.js';
 import { clientId } from '../../lib/client-id.js';
 import { labelsQuery } from '../../lib/labels-api.js';
 import { notesQuery } from '../../lib/notes-api.js';
@@ -55,17 +55,7 @@ export function ImportExportDialog() {
         headers: { 'x-client-id': clientId },
         credentials: 'same-origin',
       });
-      if (!res.ok) {
-        const problem = await res.json().catch(() => null);
-        throw new ApiError(
-          problem ?? {
-            type: 'about:blank',
-            title: res.statusText,
-            status: res.status,
-            code: 'internal_error',
-          },
-        );
-      }
+      if (!res.ok) throw await refusal(res);
       return (await res.json()) as { jobId: string };
     },
     onSuccess: ({ jobId }) => {
@@ -91,17 +81,7 @@ export function ImportExportDialog() {
         headers: { 'x-client-id': clientId },
         credentials: 'same-origin',
       });
-      if (!res.ok) {
-        const problem = await res.json().catch(() => null);
-        throw new ApiError(
-          problem ?? {
-            type: 'about:blank',
-            title: res.statusText,
-            status: res.status,
-            code: 'internal_error',
-          },
-        );
-      }
+      if (!res.ok) throw await refusal(res);
       return (await res.json()) as { imported: number; skipped: number };
     },
     onSuccess: () => {

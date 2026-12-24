@@ -18,5 +18,7 @@
   "saveFailed": "Não foi possível salvar as alterações.",
   "restoringUnsaved": "Restaurando alterações não salvas…",
   "updateAvailable": "Uma nova versão está disponível",
-  "reload": "Recarregar"
+  "reload": "Atualizar",
+  "signedOut": "Você saiu.",
+  "signedOutText": "Atualize a página para fazer login novamente e continuar trabalhando."
 }
