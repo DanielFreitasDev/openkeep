@@ -2,6 +2,7 @@ import type {
   Attachment,
   Collaborator,
   FullNote,
+  LinkPreview,
   NoteColor,
   NoteSort,
   SearchType,
@@ -10,10 +11,14 @@ import type {
 import {
   classifyThings,
   comparePositions,
+  extractUrls,
   htmlToPlainText,
+  isBlankBody,
+  isOnlyUrls,
   NOTE_COLORS,
   noteLinkHref,
   parseSearchQuery,
+  previewUrls,
   THING_CATEGORIES,
 } from '@openkeep/shared';
 
@@ -36,6 +41,51 @@ export function selectImageStack(attachments: readonly Attachment[]): Attachment
   }
   const placed = new Set([...inkOver.values()].flat().map((a) => a.id));
   return pictures.flatMap((a) => (placed.has(a.id) ? [] : (inkOver.get(a.id) ?? [a])));
+}
+
+/** No title, no text and no items. */
+export const isWordless = (note: FullNote) =>
+  !note.title && note.items.length === 0 && isBlankBody(note.bodyHtml);
+
+/**
+ * A note that holds nothing but pictures. Keep draws its card as the pictures
+ * alone: no text row, and a toolbar that slides over their foot instead of
+ * taking a row of its own (MATRIX CARD-13). A chip of any kind, or a person it
+ * is shared with, makes it an ordinary card again.
+ */
+export function isPictureOnly(note: FullNote): boolean {
+  return (
+    note.attachments.length > 0 &&
+    note.attachments.every((a) => a.kind === 'image' || a.kind === 'drawing') &&
+    isWordless(note) &&
+    !note.reminder &&
+    note.labelIds.length === 0 &&
+    note.collaborators.length <= 1 &&
+    !note.locked
+  );
+}
+
+/** The addresses of a note that get a preview (Keep makes them for lists too). */
+export const notePreviewUrls = (note: FullNote) =>
+  previewUrls(htmlToPlainText(note.bodyHtml), note.items, note.hiddenLinks);
+
+/**
+ * A text note that says nothing but the addresses shown as previews. Keep's
+ * card leaves the words out and makes the previews taller, under the toolbar
+ * that slides over their foot (MATRIX CARD-17). Media or a label makes it an
+ * ordinary card again; a title, a reminder or a person does not.
+ */
+export function isLinksOnly(note: FullNote, previews: readonly LinkPreview[]): boolean {
+  return (
+    previews.length > 0 &&
+    note.type === 'text' &&
+    note.attachments.length === 0 &&
+    note.labelIds.length === 0 &&
+    isOnlyUrls(
+      htmlToPlainText(note.bodyHtml),
+      previews.map((preview) => preview.url),
+    )
+  );
 }
 
 export interface MainSections {
@@ -333,7 +383,7 @@ function hasType(n: FullNote, type: SearchType): boolean {
     case 'list':
       return n.type === 'list';
     case 'url':
-      return n.hasLinks;
+      return n.hasLinks || extractUrls(n.items.map((i) => i.text).join('\n')).length > 0;
     case 'reminder':
       return n.reminder !== null;
     default:

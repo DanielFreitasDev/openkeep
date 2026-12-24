@@ -1,7 +1,10 @@
-import type { Attachment, FullNote } from '@openkeep/shared';
+import type { Attachment, FullNote, LinkPreview } from '@openkeep/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  isLinksOnly,
+  isPictureOnly,
   mergeNote,
+  notePreviewUrls,
   noteThings,
   removeNote,
   selectArchived,
@@ -385,6 +388,63 @@ describe('Things', () => {
     expect(selectSearch(all, { q: '', thing: 'MUSIC' })).toEqual({ active: [], archived: [] });
     // Operators in the box still apply.
     expect(ids(selectSearch(all, { q: 'is:archived', thing: 'FOOD' }))).toEqual(['Pizza']);
+  });
+});
+
+describe('cards that are nothing but media or links', () => {
+  const media = (...kinds: Attachment['kind'][]) =>
+    kinds.map((kind, i) => ({ id: `m${i}`, kind, photoAttachmentId: null }) as Attachment);
+  const person = { userId: 'u' } as FullNote['collaborators'][number];
+
+  it('pictures alone, blank text and an owner of its own make a picture card (CARD-13)', () => {
+    const pictures = { attachments: media('image', 'drawing') };
+    expect(isPictureOnly(note({ ...pictures, bodyHtml: '<p></p>', collaborators: [person] }))).toBe(
+      true,
+    );
+    const ordinary: Partial<FullNote>[] = [
+      { attachments: [] },
+      { attachments: media('image', 'audio') },
+      { title: 'Beach' },
+      { bodyHtml: '<p>sand</p>' },
+      { labelIds: ['l1'] },
+      { reminder: {} as FullNote['reminder'] },
+      { collaborators: [person, person] },
+      { locked: true },
+    ];
+    for (const over of ordinary) {
+      expect(isPictureOnly(note({ ...pictures, ...over })), JSON.stringify(over)).toBe(false);
+    }
+  });
+
+  it('a text that is only its previews’ addresses makes a links card (CARD-17)', () => {
+    const url = (address: string) => ({ url: address }) as LinkPreview;
+    const previews = [url('https://vite.dev/'), url('https://react.dev/')];
+    const links = { bodyHtml: '<p>https://vite.dev/</p><p>https://react.dev/</p>' };
+    expect(isLinksOnly(note({ ...links, title: 'Tools' }), previews)).toBe(true);
+    expect(isLinksOnly(note(links), [])).toBe(false);
+    // One of the two has no preview: its address is words like any other.
+    expect(isLinksOnly(note(links), previews.slice(0, 1))).toBe(false);
+    for (const over of [
+      { labelIds: ['l1'] },
+      { attachments: media('file') },
+      { type: 'list' as const },
+      { bodyHtml: `${links.bodyHtml}<p>and more</p>` },
+    ]) {
+      expect(isLinksOnly(note({ ...links, ...over }), previews), JSON.stringify(over)).toBe(false);
+    }
+  });
+
+  it('previews the addresses of the text and the items but the removed ones', () => {
+    const item = (text: string) => ({ text }) as FullNote['items'][number];
+    const urls = notePreviewUrls(
+      note({
+        type: 'list',
+        bodyHtml: '<p>see https://a.example/x</p>',
+        items: [item('https://b.example/'), item('https://a.example/x'), item('no link')],
+        hiddenLinks: ['https://b.example/'],
+      }),
+    );
+    expect(urls).toEqual(['https://a.example/x']);
   });
 });
 

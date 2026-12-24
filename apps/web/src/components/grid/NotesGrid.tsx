@@ -5,10 +5,13 @@ import {
 } from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 import type { FullNote } from '@openkeep/shared';
 import { positionBetween } from '@openkeep/shared';
+import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useExtras } from '../../hooks/use-extras.js';
 import { useKeepCompact, usePhoneLayout } from '../../hooks/use-layout.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
+import { useOfflineLocked } from '../../hooks/use-online.js';
+import { labelsQuery } from '../../lib/labels-api.js';
 import { useUiStore } from '../../stores/ui.js';
 import { cardShadowClass, NoteCard } from '../notes/NoteCard.js';
 import type { DragCard, DragSnapshot, DropTarget } from './drag.js';
@@ -148,6 +151,10 @@ export function NotesGrid({ notes, viewMode, dndSection, label, lead }: NotesGri
    * — a re-render between pointerdown and dragstart swaps that closure out.
    */
   const pressedControlRef = useRef(false);
+  /** Keep moves no card while it is offline (MATRIX OFF-07); read at dragstart, like the press. */
+  const offlineLocked = useOfflineLocked();
+  const offlineLockedRef = useRef(offlineLocked);
+  offlineLockedRef.current = offlineLocked;
 
   useEffect(() => {
     const el = containerRef.current;
@@ -351,16 +358,19 @@ export function NotesGrid({ notes, viewMode, dndSection, label, lead }: NotesGri
     phone ? 'phone' : compact ? 'compact' : 'desktop',
   );
 
+  const { data: labels } = useQuery(labelsQuery);
+  const labelNames = useMemo(() => new Map(labels?.map((l) => [l.id, l.name])), [labels]);
+
   const { layout, heights } = useMemo(() => {
     void measureVersion;
     const heightOf = new Map<string, number>();
     const items = notes.map((n) => {
-      const h = heightsRef.current.get(n.id) ?? estimateNoteHeight(n, cardW);
+      const h = heightsRef.current.get(n.id) ?? estimateNoteHeight(n, cardW, labelNames, viewMode);
       heightOf.set(n.id, h);
       return { id: n.id, height: h };
     });
     return { layout: layoutMasonry(items, cols, cardW, gutter), heights: heightOf };
-  }, [notes, cols, cardW, gutter, measureVersion]);
+  }, [notes, cols, cardW, gutter, measureVersion, labelNames, viewMode]);
   geometryRef.current = { layout, heights, cols, cardW, gutter };
 
   /**
@@ -437,7 +447,7 @@ export function NotesGrid({ notes, viewMode, dndSection, label, lead }: NotesGri
           // cards dragged in from the other section.
           draggable({
             element: el,
-            canDrag: () => !pressedControlRef.current,
+            canDrag: () => !pressedControlRef.current && !offlineLockedRef.current,
             getInitialData: () => ({ gridNoteId: noteId, gridSection: dndSection }),
           }),
         );
@@ -549,7 +559,7 @@ export function NotesGrid({ notes, viewMode, dndSection, label, lead }: NotesGri
                     }
               }
             >
-              <NoteCard note={note} roving={roving} />
+              <NoteCard note={note} layout={viewMode} roving={roving} />
             </div>
           );
         })}

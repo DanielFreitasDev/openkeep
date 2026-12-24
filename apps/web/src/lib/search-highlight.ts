@@ -41,28 +41,6 @@ function rangesIn(folded: string, words: string[]): TextMatch[] {
   return out;
 }
 
-export interface HighlightSegment {
-  text: string;
-  match: boolean;
-}
-
-/** Plain text split into matched and unmatched runs (titles, checklist rows). */
-export function highlightSegments(text: string, words: string[]): HighlightSegment[] {
-  if (words.length === 0 || text === '') return [{ text, match: false }];
-  const ranges = rangesIn(foldForFind(text), words);
-  if (ranges.length === 0) return [{ text, match: false }];
-
-  const out: HighlightSegment[] = [];
-  let at = 0;
-  for (const range of ranges) {
-    if (range.start > at) out.push({ text: text.slice(at, range.start), match: false });
-    out.push({ text: text.slice(range.start, range.end), match: true });
-    at = range.end;
-  }
-  if (at < text.length) out.push({ text: text.slice(at), match: false });
-  return out;
-}
-
 // ------------------------------------------------------------------- html
 
 const ENTITY_RE = /&(?:#\d+|#[xX][0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/y;

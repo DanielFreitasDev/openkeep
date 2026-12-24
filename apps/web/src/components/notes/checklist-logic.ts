@@ -201,3 +201,32 @@ export function moveWithinGroup(
   const landed = rows.map((r) => (r.key === key ? { ...r, position } : r));
   return row.indent === 1 && !canIndent(landed, key) ? { position, indent: 0 } : { position };
 }
+
+/** A saved list's items as rows. */
+export const rowsOfItems = (items: readonly NoteItem[]): ChecklistRow[] =>
+  items.map((item) => ({ ...item, key: item.id }));
+
+/** A line of the completed group; a `ghost` is there for the row under it. */
+export interface CompletedRow {
+  row: ChecklistRow;
+  ghost: boolean;
+}
+
+/**
+ * The completed group as Keep draws it: a sub-item done before its parent has
+ * the parent over it, faded and out of reach, to say what it belongs to.
+ */
+export function completedRows(rows: readonly ChecklistRow[]): CompletedRow[] {
+  const out: CompletedRow[] = [];
+  let parent: ChecklistRow | null = null;
+  for (const row of [...rows].sort(byPosition)) {
+    if (row.indent === 0) parent = row;
+    if (!row.checked) continue;
+    if (row.indent === 1 && parent && !parent.checked) {
+      out.push({ row: parent, ghost: true });
+      parent = null;
+    }
+    out.push({ row, ghost: false });
+  }
+  return out;
+}

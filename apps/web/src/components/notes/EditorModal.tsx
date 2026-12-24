@@ -1628,7 +1628,7 @@ function EditorBody({
           <NoteFileChips note={note} editable={canEdit && !trashed} />
           <LinkPreviewChips note={note} />
           <NoteBacklinks note={note} onOpen={openNote} />
-          <NoteLabelChips note={note} removable />
+          <NoteLabelChips note={note} />
           <LabelSuggestions note={note} text={`${note.title}\n${trimmed}`} />
 
           {/* Keep's last row (REM-02, measured 2026-12-19): the reminder chip
@@ -1638,7 +1638,7 @@ function EditorBody({
           <div
             className={`flex min-h-[35px] items-center px-[10px] py-[5px] ${note.reminder ? '' : 'max-md:hidden'}`}
           >
-            <NoteReminderChip note={note} bare />
+            <NoteReminderChip note={note} />
             <div className="ml-auto flex items-start gap-2 text-right max-md:hidden">
               {extras && <BodyCounts words={words} chars={counted.length} lang={lang} />}
               <span

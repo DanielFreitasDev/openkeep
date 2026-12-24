@@ -226,17 +226,3 @@ export const wholeHtml = (html: string) =>
     lines: Number.POSITIVE_INFINITY,
     links: NO_LABELS,
   });
-
-/** The links of a card that cannot be followed yet, as `.note-link` spans. */
-export function inertLinks(html: string): string {
-  if (!/<a[\s>]/i.test(html)) return html;
-  const template = document.createElement('template');
-  template.innerHTML = html;
-  for (const link of template.content.querySelectorAll('a')) {
-    const span = document.createElement('span');
-    span.className = 'note-link';
-    span.append(...link.childNodes);
-    link.replaceWith(span);
-  }
-  return template.innerHTML;
-}

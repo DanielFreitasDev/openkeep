@@ -4,12 +4,21 @@ import { Popover } from '@base-ui/react/popover';
 import taskSvg from '@material-symbols/svg-700/outlined/check_circle-fill.svg?raw';
 import type { FullNote } from '@openkeep/shared';
 import { htmlToPlainText } from '@openkeep/shared';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import closeSvg from '../../assets/icons/close-18.svg?raw';
+import repeatSvg from '../../assets/icons/repeat.svg?raw';
+import { useOfflineLocked } from '../../hooks/use-online.js';
 import { useReminderMutations } from '../../hooks/use-reminder-mutations.js';
 import { formatReminderDay, formatReminderTime } from '../../lib/dates.js';
 import { Icon } from '../Icon.js';
+import {
+  ChipRemove,
+  chipClass,
+  chipFaceClass,
+  chipFaceRoomClass,
+  chipTextClass,
+} from './ChipRow.js';
+import { ConfirmDialog } from './ConfirmDialog.js';
 import { NoteReminderPicker } from './ReminderPicker.js';
 
 /** What the chip renders — a draft (composer) reminder has no note yet. */
@@ -22,120 +31,175 @@ export interface ReminderChipValue {
   done?: boolean;
 }
 
+/** setTimeout's longest wait; a reminder further off is not watched. */
+const LONGEST_TIMEOUT = 2 ** 31 - 1;
+
+/** Whether the moment has gone by, turning true by itself when it does. */
+function usePast(iso: string | null): boolean {
+  const at = iso === null ? null : Date.parse(iso);
+  const [, setNow] = useState(0);
+  useEffect(() => {
+    if (at === null) return;
+    const wait = at - Date.now();
+    if (wait <= 0 || wait > LONGEST_TIMEOUT) return;
+    const timer = setTimeout(() => setNow(Date.now()), wait);
+    return () => clearTimeout(timer);
+  }, [at]);
+  return at !== null && at <= Date.now();
+}
+
 /**
- * Keep's reminder chip (REM-02, measured on keep.google.com 2026-12-19): a
- * button named "Task set for <when>" showing "<when>" after a task icon, with
- * an × on hover named "Delete task for <the note's title or text>" (its
- * tooltip just "Delete task"). Clicking it opens "Pick date & time" straight
- * away, filled with the reminder's values — that is how a reminder is edited;
- * the back arrow reaches the menu.
- *
- * Keep's box, on cards, in the note and in the composer alike: a 30px pill
- * (3px around a 24px button, 12px corners, 8% black) 6px under and 6px left
- * of its row's next chip; an 18px icon at 54%, the time in Google Sans 11px
- * medium. Hovering it narrows the button by 5px (the time ellipsizes) and
- * lays a 20px × over the pill's end, 2px in.
+ * Keep's reminder chip (REM-02, measured on keep.google.com 2026-12-19 and
+ * 2026-12-22): a button named "Task set for <when>" ("Recurring task…",
+ * "Completed task…") showing "<when>" after an 18px task icon at 54%, and the
+ * repeat arrows after it when it recurs. One whose time has gone by is drawn at
+ * 54%, a completed one struck through as well. Its × ("Delete task", named with
+ * the note's title or text) asks first. Clicking the chip opens "Pick date &
+ * time" straight away, filled with the reminder's values — that is how a
+ * reminder is edited; the back arrow reaches the menu.
  */
 export function ReminderChip({
   reminder,
   picker,
   onDelete,
   noteText = '',
-  bare = false,
+  locked = false,
 }: {
   reminder: ReminderChipValue | null;
   picker: (close: () => void) => ReactNode;
   onDelete: () => void;
   /** The note's title or first words, for the ×'s name. */
   noteText?: string;
-  /** Just the pill, for a row the caller lays out (the editor's "Edited" row). */
-  bare?: boolean;
+  /** The Trash, and Keep offline: the pill stays as it is, opens nothing and has no × (MATRIX OFF-08). */
+  locked?: boolean;
 }) {
   const { t, i18n } = useTranslation('reminders');
   const [open, setOpen] = useState(false);
-  if (!reminder) return null;
-  const effective = reminder.snoozedUntil ?? reminder.remindAt;
+  const [asking, setAsking] = useState(false);
+  const effective = reminder ? (reminder.snoozedUntil ?? reminder.remindAt) : null;
+  const past = usePast(effective);
+  if (!reminder || !effective) return null;
+  const days = { yesterday: t('yesterday'), today: t('today'), tomorrow: t('tomorrow') };
   // Put off to an hour, a reminder is no longer for the whole day.
   const when =
     reminder.allDay && !reminder.snoozedUntil
-      ? formatReminderDay(effective, reminder.timezone, i18n.language, {
-          yesterday: t('yesterday'),
-          today: t('today'),
-          tomorrow: t('tomorrow'),
-        })
-      : formatReminderTime(effective, i18n.language, {
-          yesterday: t('yesterday'),
-          today: t('today'),
-          tomorrow: t('tomorrow'),
-        });
-  const deleteLabel = noteText ? t('deleteTaskFor', { title: noteText }) : t('deleteTask');
+      ? formatReminderDay(effective, reminder.timezone, i18n.language, days)
+      : formatReminderTime(effective, i18n.language, days);
+  const name = t(
+    reminder.done ? 'taskCompletedFor' : reminder.rrule ? 'taskRecurringFor' : 'taskSetFor',
+    { when },
+  );
+  const pill = `${chipClass} ${
+    reminder.done ? 'line-through opacity-54' : past ? 'opacity-54' : ''
+  }`;
 
-  const pill = (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <div
-        data-reminder-chip=""
-        className={`group/chip relative mt-[6px] mr-[6px] min-w-0 max-w-full rounded-[12px] bg-(--k-chip-bg) p-[3px] ${
-          reminder.done ? 'line-through' : ''
-        }`}
-      >
-        <Popover.Trigger
-          aria-label={t('taskSetFor', { when })}
-          onClick={(e) => e.stopPropagation()}
-          // Block-level, so it fills the pill; on hover a width of 100% − 5px
-          // shrinks it without growing the pill (a percentage counts as auto
-          // while the pill sizes itself), which is how Keep makes room.
-          className="flex h-6 cursor-pointer items-center rounded-[9px] px-[5px] py-[3px] outline-none focus-visible:ring-2 focus-visible:ring-(--primary) group-hover/chip:w-[calc(100%-5px)] group-has-[:focus-visible]/chip:w-[calc(100%-5px)] no-hover:w-[calc(100%-5px)]"
-        >
-          <Icon svg={taskSvg} size={18} className="flex-none text-(--k-chip-task) opacity-54" />
-          <span className="mx-[6px] min-w-0 truncate border border-transparent p-px font-display font-medium text-(--k-chip-text) text-[11px] leading-5 tracking-[0.25px]">
-            {when}
-          </span>
-        </Popover.Trigger>
+  const face = (
+    <>
+      <Icon svg={taskSvg} size={18} className="flex-none text-(--k-chip-task) opacity-54" />
+      <span className={`mx-[6px] ${chipTextClass}`}>{when}</span>
+      {reminder.rrule && (
+        <Icon
+          svg={repeatSvg}
+          size={18}
+          className={`flex-none text-(--k-glyph) opacity-54 ${
+            // The words give up 12px so the arrows clear the ×.
+            locked
+              ? ''
+              : 'group-hover/chip:mr-3 group-hover/chip:-ml-3 group-has-[:focus-visible]/chip:mr-3 group-has-[:focus-visible]/chip:-ml-3 no-hover:mr-3 no-hover:-ml-3'
+          }`}
+        />
+      )}
+    </>
+  );
+  if (locked) {
+    return (
+      <div data-reminder-chip="" className={pill}>
         <button
           type="button"
-          aria-label={deleteLabel}
-          data-tooltip={t('deleteTask')}
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete();
-          }}
-          className="absolute top-[5px] right-[2px] flex h-5 w-5 items-center justify-center rounded-full border border-transparent text-(--k-glyph) opacity-0 outline-none hover:bg-(--k-hover-strong) hover:opacity-87 focus-visible:ring-2 focus-visible:ring-(--primary) group-hover/chip:opacity-54 group-hover/chip:hover:opacity-87 group-has-[:focus-visible]/chip:opacity-54 no-hover:opacity-54"
+          aria-disabled="true"
+          aria-label={name}
+          onClick={(e) => e.stopPropagation()}
+          className={`pointer-events-auto ${chipFaceClass} cursor-not-allowed`}
         >
-          <Icon svg={closeSvg} size={14} />
+          {face}
         </button>
+      </div>
+    );
+  }
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <div data-reminder-chip="" className={pill}>
+        <Popover.Trigger
+          aria-label={name}
+          onClick={(e) => e.stopPropagation()}
+          className={`cursor-pointer ${chipFaceClass} ${chipFaceRoomClass}`}
+        >
+          {face}
+        </Popover.Trigger>
+        <ChipRemove
+          label={noteText ? t('deleteTaskFor', { title: noteText }) : t('deleteTask')}
+          tooltip={t('deleteTask')}
+          onRemove={() => setAsking(true)}
+        />
       </div>
       <Popover.Portal>
         <Popover.Positioner className="z-50" sideOffset={0} align="start">
-          <Popover.Popup className="outline-none">{picker(() => setOpen(false))}</Popover.Popup>
+          {/* In the composer a click in here is no click away from it. */}
+          <Popover.Popup data-composer-popover="" className="outline-none">
+            {picker(() => setOpen(false))}
+          </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        text={t('deleteTaskText')}
+        confirmLabel={t('common:delete')}
+        onConfirm={onDelete}
+      />
     </Popover.Root>
   );
-
-  if (bare) return pill;
-  // Keep's chip row: 5px 10px around the chips (the pill's own 6px margin on top).
-  return <div className="flex px-[10px] py-[5px]">{pill}</div>;
 }
 
-/** The words Keep names a note by in "Delete task for …": its title, else its text. */
-export function noteNameForTask(note: Pick<FullNote, 'title' | 'bodyHtml' | 'items'>): string {
-  const text =
-    note.title.trim() ||
-    htmlToPlainText(note.bodyHtml).trim() ||
-    note.items.find((i) => i.text.trim())?.text.trim() ||
-    '';
-  const firstLine = text.split('\n')[0] ?? '';
-  return firstLine.length > 60 ? `${firstLine.slice(0, 60)}…` : firstLine;
+/** Keep cuts a note's text to this many characters, dots included, to name it by. */
+const NAME_MAX = 25;
+
+/**
+ * The words Keep names a note by in "Delete task for …": its title, else its
+ * text on one line, cut short, else what it holds ("Photo note", "Blank note").
+ */
+export function noteNameForTask(
+  note: Pick<FullNote, 'title' | 'bodyHtml' | 'items' | 'attachments'>,
+  t: (key: string) => string,
+): string {
+  if (note.title.trim()) return note.title;
+  const text = [htmlToPlainText(note.bodyHtml), ...note.items.map((i) => i.text)]
+    .join('\n')
+    .replace(/[\r\n]+/g, ' ')
+    .trim();
+  if (text) return text.length > NAME_MAX ? `${text.slice(0, NAME_MAX - 3)}...` : text;
+  const has = (kind: string) => note.attachments.some((a) => a.kind === kind);
+  return t(
+    has('image')
+      ? 'photoNote'
+      : has('drawing')
+        ? 'drawingNote'
+        : has('audio')
+          ? 'audioNote'
+          : 'blankNote',
+  );
 }
 
 /** The chip for a persisted note. */
-export function NoteReminderChip({ note, bare = false }: { note: FullNote; bare?: boolean }) {
+export function NoteReminderChip({ note }: { note: FullNote }) {
+  const { t } = useTranslation('reminders');
   const m = useReminderMutations();
+  const offlineLocked = useOfflineLocked();
   return (
     <ReminderChip
-      bare={bare}
+      locked={offlineLocked || note.trashedAt !== null}
       reminder={note.reminder}
-      noteText={noteNameForTask(note)}
+      noteText={noteNameForTask(note, t)}
       onDelete={() => m.remove.mutate(note.id)}
       picker={(close) => <NoteReminderPicker note={note} onDone={close} initialView="pick" />}
     />

@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { queryWords } from './note-selectors.js';
-import { highlightHtml, highlightSegments } from './search-highlight.js';
+import { highlightHtml } from './search-highlight.js';
 
 /** Marked runs only, in order — what the eye actually sees on the card. */
 const marked = (text: string, q: string) =>
-  highlightSegments(text, queryWords(q))
-    .filter((s) => s.match)
-    .map((s) => s.text);
+  [...highlightHtml(text, queryWords(q)).matchAll(/<mark class="search-match">(.*?)<\/mark>/g)].map(
+    (m) => m[1],
+  );
 
-describe('highlightSegments', () => {
+describe('highlightHtml', () => {
   it('marks the query word where it prefixes a word', () => {
     expect(marked('Comprar café hoje', 'caf')).toEqual(['caf']);
   });
@@ -34,28 +34,11 @@ describe('highlightSegments', () => {
     expect(marked('cafeteira', 'ca cafe')).toEqual(['cafe']);
   });
 
-  it('marks a text that is nothing but the word searched', () => {
-    expect(highlightSegments('Café', queryWords('café'))).toEqual([{ text: 'Café', match: true }]);
-  });
-
   it('keeps the text whole when nothing matches', () => {
-    expect(highlightSegments('nada aqui', queryWords('xyz'))).toEqual([
-      { text: 'nada aqui', match: false },
-    ]);
-    expect(highlightSegments('nada aqui', [])).toEqual([{ text: 'nada aqui', match: false }]);
+    expect(highlightHtml('nada aqui', queryWords('xyz'))).toBe('nada aqui');
+    expect(highlightHtml('nada aqui', [])).toBe('nada aqui');
   });
 
-  it('rebuilds the original text from its segments', () => {
-    const text = 'café, leite; e pão';
-    expect(
-      highlightSegments(text, queryWords('cafe pao'))
-        .map((s) => s.text)
-        .join(''),
-    ).toBe(text);
-  });
-});
-
-describe('highlightHtml', () => {
   it('marks words in the text and leaves the markup alone', () => {
     expect(highlightHtml('<p>Comprar <strong>café</strong></p>', queryWords('cafe'))).toBe(
       '<p>Comprar <strong><mark class="search-match">café</mark></strong></p>',

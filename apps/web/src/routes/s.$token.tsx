@@ -2,13 +2,14 @@ import checkedSvg from '@material-symbols/svg-700/outlined/check_box.svg?raw';
 import uncheckedSvg from '@material-symbols/svg-700/outlined/check_box_outline_blank.svg?raw';
 import linkOffSvg from '@material-symbols/svg-700/outlined/link_off.svg?raw';
 import type { NoteItem, PublicNote } from '@openkeep/shared';
-import { isMixedNote, richItemOf, runsToInlineHtml } from '@openkeep/shared';
+import { escapeHtml, isMixedNote, richItemOf, runsToInlineHtml } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { EmptyView } from '../components/EmptyView.js';
 import { Icon } from '../components/Icon.js';
 import { FileChip } from '../components/notes/NoteFileChips.js';
+import { wholeHtml } from '../lib/card-html.js';
 import { formatEdited } from '../lib/dates.js';
 import { selectImageStack } from '../lib/note-selectors.js';
 import { publicAttachmentUrl, publicNoteQuery } from '../lib/share-link-api.js';
@@ -91,7 +92,11 @@ function PublicNoteCard({ note, token, lang }: { note: PublicNote; token: string
         {/* The page is the note, so its title is the page's h1; an untitled
             note still gets one, for heading navigation, unseen. */}
         {note.title ? (
-          <h1 className="pb-2 font-medium text-xl">{note.title}</h1>
+          <h1
+            className="pb-2 font-medium text-xl"
+            // biome-ignore lint/security/noDangerouslySetInnerHtml: the escaped title, its addresses wrapped in links
+            dangerouslySetInnerHTML={{ __html: wholeHtml(escapeHtml(note.title)) }}
+          />
         ) : (
           <h1 className="sr-only">{t('editor:untitled')}</h1>
         )}
@@ -99,9 +104,10 @@ function PublicNoteCard({ note, token, lang }: { note: PublicNote; token: string
         {/* A mixed note (DECISIONS #72) shows its text, then its checklist. */}
         {(note.type === 'text' || isMixedNote(note)) && note.bodyHtml && (
           <div
+            data-whole=""
             className="note-body break-words text-[0.9375rem] leading-6"
-            // biome-ignore lint/security/noDangerouslySetInnerHtml: server-sanitized allowlist html (see lib/sanitize on the server)
-            dangerouslySetInnerHTML={{ __html: note.bodyHtml }}
+            // biome-ignore lint/security/noDangerouslySetInnerHtml: server-sanitized allowlist html (see lib/sanitize on the server), its addresses wrapped in links
+            dangerouslySetInnerHTML={{ __html: wholeHtml(note.bodyHtml) }}
           />
         )}
         {note.type === 'list' && <PublicChecklist items={note.items} />}
@@ -152,20 +158,14 @@ function PublicChecklist({ items }: { items: NoteItem[] }) {
             size={18}
             className="mt-0.5 flex-none text-on-surface-variant"
           />
-          {item.html ? (
-            <span
-              data-block={richItemOf(item).block}
-              className={`list-item-text min-w-0 break-words ${item.checked ? 'text-on-surface-variant line-through' : ''}`}
-              // biome-ignore lint/security/noDangerouslySetInnerHtml: the item's canonical html, rebuilt by the server from escaped text runs
-              dangerouslySetInnerHTML={{ __html: runsToInlineHtml(richItemOf(item).runs) }}
-            />
-          ) : (
-            <span
-              className={`min-w-0 break-words ${item.checked ? 'text-on-surface-variant line-through' : ''}`}
-            >
-              {item.text}
-            </span>
-          )}
+          <span
+            data-block={richItemOf(item).block}
+            className={`list-item-text min-w-0 break-words ${item.checked ? 'text-on-surface-variant line-through' : ''}`}
+            // biome-ignore lint/security/noDangerouslySetInnerHtml: html made here from the item's escaped text runs, its addresses wrapped in links
+            dangerouslySetInnerHTML={{
+              __html: wholeHtml(runsToInlineHtml(richItemOf(item).runs)),
+            }}
+          />
         </li>
       ))}
     </ul>

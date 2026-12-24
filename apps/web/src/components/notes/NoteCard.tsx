@@ -2,8 +2,7 @@ import { Menu } from '@base-ui/react/menu';
 import { Popover } from '@base-ui/react/popover';
 import lockSvg from '@material-symbols/svg-700/outlined/lock.svg?raw';
 import lockOpenSvg from '@material-symbols/svg-700/outlined/lock_open.svg?raw';
-import type { FullNote } from '@openkeep/shared';
-import { useQuery } from '@tanstack/react-query';
+import { type FullNote, parseNoteLinkHref } from '@openkeep/shared';
 import { useNavigate } from '@tanstack/react-router';
 import { memo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,44 +16,55 @@ import imageFilledSvg from '../../assets/icons/image-filled.svg?raw';
 import moreSvg from '../../assets/icons/more-vert.svg?raw';
 import paletteFilledSvg from '../../assets/icons/palette-filled.svg?raw';
 import personAddSvg from '../../assets/icons/person-add.svg?raw';
-import pinSvg from '../../assets/icons/pin.svg?raw';
-import pinFilledSvg from '../../assets/icons/pin-filled.svg?raw';
 import restoreSvg from '../../assets/icons/restore-from-trash.svg?raw';
 import unarchiveSvg from '../../assets/icons/unarchive.svg?raw';
 import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js';
+import { useCardLinks } from '../../hooks/use-card-links.js';
 import { useNoteFromTemplate } from '../../hooks/use-create-note.js';
 import { useExtras } from '../../hooks/use-extras.js';
 import { useCopyToGoogleDocs, useGoogleIntegration } from '../../hooks/use-google.js';
 import { useHideCheckboxes } from '../../hooks/use-hide-checkboxes.js';
+import { useNoteLinkPreviews } from '../../hooks/use-link-previews.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
+import { useNotePeople } from '../../hooks/use-note-people.js';
+import { useOfflineLocked } from '../../hooks/use-online.js';
 import { usePrintNote } from '../../hooks/use-print-note.js';
 import { useProtectionMutations, useRevealed } from '../../hooks/use-protection.js';
+import { CARD_LIMITS, type CardLayout, cardTitleHtml } from '../../lib/card-html.js';
 import { formatEdited } from '../../lib/dates.js';
 import { downloadNoteMarkdown } from '../../lib/download-markdown.js';
 import { setEditorOrigin } from '../../lib/editor-origin.js';
 import { isPhoneLayout } from '../../lib/layout.js';
 import { focusNoteCard, noteCardRects } from '../../lib/note-focus.js';
 import { canEditContent } from '../../lib/note-permissions.js';
-import { sessionQuery } from '../../lib/queries.js';
+import {
+  isLinksOnly,
+  isPictureOnly,
+  isWordless,
+  selectImageStack,
+} from '../../lib/note-selectors.js';
 import { useSelectionStore } from '../../stores/selection.js';
 import { useUiStore } from '../../stores/ui.js';
 import type { Direction } from '../grid/focus.js';
 import { nextInDirection } from '../grid/focus.js';
 import { Icon } from '../Icon.js';
-import { cardButtonClass, IconButton } from '../IconButton.js';
+import { cardButtonClass, IconButton, LockedIconButton } from '../IconButton.js';
 import { NoteLabelChips } from '../labels/LabelChips.js';
 import { labelPickerPopupClass, NoteLabelPicker } from '../labels/LabelPicker.js';
 import { keepMenuItemClass, keepMenuPopupClass } from '../menu-styles.js';
+import { ChipRow } from './ChipRow.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
-import { LinkPreviewChips } from './LinkPreviewChips.js';
+import { CardLinkPreviews } from './LinkPreviews.js';
 import { NoteBackgroundArt } from './NoteBackground.js';
 import { NoteBody } from './NoteBody.js';
 import { NoteFileChips } from './NoteFileChips.js';
 import { NoteImages } from './NoteImages.js';
-import { PalettePopover } from './PalettePopover.js';
+import { LockedPaletteButton, PalettePopover } from './PalettePopover.js';
+import { PeopleDiscs } from './PeopleDiscs.js';
+import { pinGlyph } from './pin-glyph.js';
 import { NoteReminderChip } from './ReminderChip.js';
 import { NoteReminderPicker } from './ReminderPicker.js';
-import { HighlightedText } from './SearchHighlight.js';
+import { useHighlightedHtml } from './SearchHighlight.js';
 import { NoteShareDialog } from './ShareDialog.js';
 import { isPendingShare, SharedFromBand } from './SharedFromBand.js';
 import { VersionHistoryDialog } from './VersionHistoryDialog.js';
@@ -97,9 +107,12 @@ export const cardShadowClass = 'rounded-lg hover:[box-shadow:var(--elevation-2)]
  */
 export const NoteCard = memo(function NoteCard({
   note,
+  layout = 'grid',
   roving = true,
 }: {
   note: FullNote;
+  /** The list view's wide cards show more of the note than the grid's. */
+  layout?: CardLayout;
   /** False on every card but the grid's single tab stop (see NotesGrid). */
   roving?: boolean;
 }) {
@@ -131,6 +144,8 @@ export const NoteCard = memo(function NoteCard({
   const protection = useProtectionMutations();
   const isOpenInEditor = useUiStore((s) => s.openEditorNoteId === note.id);
   const extras = useExtras();
+  /** Keep's offline card: every control dimmed and inert; a click still opens the note. */
+  const offlineLocked = useOfflineLocked();
   const google = useGoogleIntegration();
   const copyToGoogleDocs = useCopyToGoogleDocs();
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -150,11 +165,7 @@ export const NoteCard = memo(function NoteCard({
    */
   const hidden = note.locked && !revealed;
   const pendingShare = isPendingShare(note);
-  const { data: session } = useQuery(sessionQuery);
-  const others =
-    note.collaborators.length > 1
-      ? note.collaborators.filter((c) => c.userId !== session?.user.id)
-      : [];
+  const others = useNotePeople(note);
   const pendingShareLabel =
     pendingShare && note.pendingShareAt
       ? t('sharing:sharedFromLabel', {
@@ -195,6 +206,13 @@ export const NoteCard = memo(function NoteCard({
   };
   const justLongPressed = () => Date.now() - longPress.current.firedAt < 700;
 
+  const openNote = (id: string) =>
+    void navigate({
+      to: '.',
+      search: (old: Record<string, unknown>) => ({ ...old, note: id }),
+      // Opening a note is not a page change: keep the grid where the user left it.
+      resetScroll: false,
+    });
   const openEditor = () => {
     if (justLongPressed()) return;
     if (selectionActive) {
@@ -216,19 +234,45 @@ export const NoteCard = memo(function NoteCard({
     // the real footprint, the card root is its only child).
     const source = rootRef.current?.closest('[data-note-id]') ?? rootRef.current;
     if (source) setEditorOrigin(note.id, source.getBoundingClientRect());
-    void navigate({
-      to: '.',
-      search: (old: Record<string, unknown>) => ({ ...old, note: note.id }),
-      // Opening a note is not a page change: keep the grid where the user left it.
-      resetScroll: false,
-    });
+    openNote(note.id);
   };
 
   const isDefaultColor = note.color === 'default';
   const hasChecked = note.items.some((i) => i.checked);
   const hideCheckboxes = useHideCheckboxes(note, () => hasChecked);
-  const isEmpty =
-    !note.title && !note.bodyHtml && note.items.length === 0 && note.attachments.length === 0;
+  const wordless = isWordless(note);
+  /** Keep's card says so unless a label is there to tell the note by. */
+  const isEmpty = wordless && note.attachments.length === 0 && note.labelIds.length === 0;
+  const pictureOnly = isPictureOnly(note);
+  const previews = useNoteLinkPreviews(note);
+  const linksOnly = isLinksOnly(note, previews);
+  /** Nothing but pictures or previews: the toolbar slides over their foot. */
+  const slidingToolbar = pictureOnly || linksOnly;
+  const hasChips = note.reminder !== null || note.labelIds.length > 0 || others.length > 0;
+  const pinSvg = pinGlyph(note.pinned, selectImageStack(note.attachments).length > 0);
+
+  const links = useCardLinks(note);
+  const titleHtml = useHighlightedHtml(cardTitleHtml(note.title, CARD_LIMITS[layout].title, links));
+  /**
+   * The words' own links (Keep's cards): an address opens its site in another
+   * tab, a `#label` leads to the label here, and another note opens here too.
+   * None of them does while notes are being picked.
+   */
+  const followLink = (e: React.MouseEvent) => {
+    const link = (e.target as Element).closest<HTMLAnchorElement>('a.card-link');
+    if (!link) return;
+    const { label } = link.dataset;
+    const noteId = parseNoteLinkHref(link.getAttribute('href') ?? '');
+    if (selectionActive || justLongPressed()) e.preventDefault();
+    else if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    else if (label !== undefined) {
+      e.preventDefault();
+      void navigate({ to: '/label/$', params: { _splat: links.labelPath(label) } });
+    } else if (noteId) {
+      e.preventDefault();
+      openNote(noteId);
+    }
+  };
 
   return (
     <div
@@ -238,7 +282,7 @@ export const NoteCard = memo(function NoteCard({
       data-note-color={note.color}
       // The hover shadow is not drawn here but by the grid's wrapper around
       // the card (NotesGrid), as Keep draws it: see `cardShadowClass`.
-      className={`group/card group relative flex flex-col rounded-lg border ${pendingShare ? 'min-h-[180px]' : 'md:min-h-[104px]'} transition-[background,border,opacity,transform] duration-[218ms] ease-[ease] max-md:select-none max-md:rounded-xl ${
+      className={`group/card group relative flex flex-col rounded-lg border ${pendingShare ? 'min-h-[180px]' : ''} transition-[background,border,opacity,transform] duration-[218ms] ease-[ease] max-md:select-none max-md:rounded-xl ${
         // Keep marks a selected card with a 2px dark edge inside its own box:
         // the border turns dark and an outline doubles it from within.
         isSelected ? 'outline-1 outline-(--on-surface) -outline-offset-2' : ''
@@ -314,15 +358,17 @@ export const NoteCard = memo(function NoteCard({
       )}
 
       {/* Lets the pointer through to the open control; its controls take it back. */}
-      {/* Keep's cards are never shorter than 104px: at least 60px of content
-          and chips together over the toolbar's row (a one-item list, a
-          one-line note: 2026-12-19). The card holds the minimum and the chip
-          block under this one takes the slack, so a chip row adds to the
-          content rather than sitting under a padded body; a shared card's
-          180px puts the toolbar at its foot. */}
+      {/* Keep's card gives its content and chips 60px at least, together, over
+          the toolbar's row (a one-item list, a one-line note: 104px in all,
+          2026-12-19). The block grows, so a shared card's 180px puts the
+          toolbar at its foot. */}
       <div
-        className={`pointer-events-none relative rounded-t-lg max-md:rounded-t-xl ${
-          note.type === 'list' ? 'max-md:min-h-[60px]' : 'max-md:min-h-[56px]'
+        className={`pointer-events-none relative flex grow flex-col rounded-t-lg max-md:rounded-t-xl ${
+          slidingToolbar
+            ? ''
+            : note.type === 'list'
+              ? 'min-h-[60px]'
+              : 'min-h-[56px] md:min-h-[60px]'
         }`}
       >
         {/* Trashed cards are selected too, as in Keep's Trash ("Selecionar nota na lixeira"). */}
@@ -336,21 +382,29 @@ export const NoteCard = memo(function NoteCard({
           // step stronger, at 71%) and the toolbar showing, without the hover
           // shadow (Keep, measured with the More menu open). Keep hides all
           // three on a touch screen too, until the card is focused.
+          // Offline (Keep) the mark cannot be clicked and shows at 25% on every
+          // card, full strength over the hovered or focused one; `x` still selects.
           <button
             type="button"
             aria-label={selectLabel}
             data-tooltip={selectLabel}
+            aria-disabled={offlineLocked || undefined}
+            tabIndex={offlineLocked ? -1 : undefined}
             style={{
               backgroundColor: isSelected
                 ? 'var(--k-select-mark-selected)'
                 : `var(--note-${note.color})`,
             }}
             className={`pointer-events-auto absolute -top-[8px] -left-[8px] z-20 flex h-5 w-5 items-center justify-center overflow-hidden rounded-full text-(--k-glyph) outline-none transition-[opacity,background-color] duration-[218ms] ease-linear max-md:hidden ${
+              offlineLocked ? 'cursor-not-allowed' : ''
+            } ${
               isSelected || selectionActive
                 ? 'opacity-100'
-                : 'opacity-0 group-focus-within/card:opacity-100 group-hover:opacity-100 group-has-[[data-popup-open]]/card:opacity-100'
+                : offlineLocked
+                  ? 'opacity-25 group-focus-within/card:opacity-100 group-hover:opacity-100'
+                  : 'opacity-0 group-focus-within/card:opacity-100 group-hover:opacity-100 group-has-[[data-popup-open]]/card:opacity-100'
             }`}
-            onClick={() => toggleSelect(note.id)}
+            onClick={offlineLocked ? undefined : () => toggleSelect(note.id)}
           >
             <Icon svg={checkCircleSvg} size={24} className="flex-none" />
           </button>
@@ -367,15 +421,23 @@ export const NoteCard = memo(function NoteCard({
                 : 'opacity-0 group-focus-within/card:opacity-54 group-hover:opacity-54 group-has-[[data-popup-open]]/card:opacity-71'
             }`}
           >
-            <IconButton
-              svg={note.pinned ? pinFilledSvg : pinSvg}
-              label={note.pinned ? t('unpinNote') : t('pinNote')}
-              size={34}
-              iconSize={24}
-              bare
-              className={cardButtonClass}
-              onClick={() => m.togglePin(note)}
-            />
+            {offlineLocked ? (
+              <LockedIconButton
+                svg={pinSvg}
+                label={note.pinned ? t('unpinNote') : t('pinNote')}
+                iconSize={24}
+              />
+            ) : (
+              <IconButton
+                svg={pinSvg}
+                label={note.pinned ? t('unpinNote') : t('pinNote')}
+                size={34}
+                iconSize={24}
+                bare
+                className={cardButtonClass}
+                onClick={() => m.togglePin(note)}
+              />
+            )}
           </div>
         )}
 
@@ -384,7 +446,9 @@ export const NoteCard = memo(function NoteCard({
           only its own controls (item boxes, the completed toggle, a player)
           take the pointer back.
         */}
-        <div className="pointer-events-none">
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: hears the clicks of the links in the words */}
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: Enter on a link is a click */}
+        <div className="pointer-events-none" onClick={followLink}>
           {hidden ? (
             // No blur, no scramble: there is nothing here to obscure. The card
             // says what it is and how to open it, which is also the honest
@@ -406,67 +470,77 @@ export const NoteCard = memo(function NoteCard({
                   <span>{t('protectedNote')}</span>
                 </div>
               )}
-              <NoteImages note={note} />
+              <NoteImages note={note} alone={pictureOnly} />
               {note.title && (
                 // The open control already says the title; reading it twice
-                // is noise.
+                // is noise, unless a link in it needs to be reached.
                 <div
-                  aria-hidden="true"
+                  aria-hidden={!titleHtml.includes('<a ') || undefined}
                   className="min-h-[38px] whitespace-pre-wrap break-words px-4 pt-4 font-display text-[20px] text-on-surface leading-[25px] tracking-[0.285714px] max-md:text-[1rem] max-md:leading-6"
-                >
-                  <HighlightedText text={note.title} />
+                  // biome-ignore lint/security/noDangerouslySetInnerHtml: the title's text, escaped by cardTitleHtml
+                  dangerouslySetInnerHTML={{ __html: titleHtml }}
+                />
+              )}
+              {isEmpty && (
+                <div className="absolute top-0 left-0 px-[15px] pt-[30px] font-display text-[22px] text-on-surface-variant leading-7">
+                  {t('emptyNote')}
                 </div>
               )}
               {/* Body text and lists sit 12px under the card's top edge, with
                   a title or without (Keep 2026-12-19: an untitled text note's
                   first line box starts 12px in; a list's first item runs at
-                  19.5px). The "Empty note" placeholder was not measured and
-                  keeps its place. */}
-              <div className={`px-4 pb-3 ${isEmpty ? 'pt-4' : 'pt-3'}`}>
-                {isEmpty ? (
-                  <div className="py-3 text-[1rem] text-on-surface-variant">{t('emptyNote')}</div>
-                ) : (
-                  <NoteBody
-                    note={note}
-                    onToggleItem={(itemId, checked) =>
-                      m.patchItem.mutate({ noteId: note.id, itemId, patch: { checked } })
-                    }
-                  />
-                )}
-              </div>
+                  19.5px). With no words the 24px stay, between a picture and
+                  its chips. */}
+              {!slidingToolbar && (
+                <div className="px-4 py-3">
+                  {!wordless && (
+                    <NoteBody
+                      note={note}
+                      layout={layout}
+                      links={links}
+                      offlineLocked={offlineLocked}
+                      onToggleItem={(itemId, checked) =>
+                        m.patchItem.mutate({ noteId: note.id, itemId, patch: { checked } })
+                      }
+                      onCollapse={(completedCollapsed) =>
+                        m.patchState.mutate({ id: note.id, patch: { completedCollapsed } })
+                      }
+                    />
+                  )}
+                </div>
+              )}
             </>
           )}
         </div>
-      </div>
 
-      {/* Over the open control; the gaps between chips let the pointer
-          through to it, the chips themselves take it back. */}
-      <div className="pointer-events-none relative flex flex-col md:grow [&_[data-tooltip]]:pointer-events-auto [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
-        <NoteFileChips note={note} />
-        <LinkPreviewChips note={note} />
-        {/* Keep's chip row (2026-12-19): the reminder, then the people the
-            note is shared with — everyone but me, each a 24px disc in a 2px
-            white rim — 6px under the row's top, 5px 10px around them. A
-            shared note still waiting under its band shows its owner there. */}
-        {(note.reminder || others.length > 0) && (
-          <div className="flex flex-wrap px-[10px] py-[5px]">
-            <NoteReminderChip note={note} bare />
-            {others.length > 0 && (
-              <ul className="flex" aria-label={t('sharing:sharedWith')}>
-                {others.slice(0, 4).map((c) => (
-                  <li
-                    key={c.userId}
-                    data-tooltip={`${c.name} <${c.email}>`}
-                    className="mt-[6px] mr-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-primary font-medium text-[0.625rem] text-on-primary shadow-[0_1px_1px_1px_rgba(0,0,0,0.1)]"
-                  >
-                    {(c.name || c.email).charAt(0).toUpperCase()}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+        {/* The gaps between chips let the pointer through to the open control;
+            the chips themselves take it back. A shared note still waiting
+            under its band shows its owner here. */}
+        <div className="[&_[data-tooltip]]:pointer-events-auto [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
+          {hasChips && (
+            <ChipRow>
+              <NoteReminderChip note={note} />
+              <NoteLabelChips note={note} onCard />
+              <PeopleDiscs
+                people={others}
+                onCard
+                onOpen={
+                  trashed || offlineLocked || pendingShare ? undefined : () => setShowShare(true)
+                }
+              />
+            </ChipRow>
+          )}
+          <NoteFileChips note={note} />
+        </div>
+        {linksOnly && (
+          <CardLinkPreviews
+            previews={previews}
+            alone
+            className={`rounded-b-[7px] max-md:rounded-b-[11px] ${
+              note.title || hasChips ? '' : 'rounded-t-[7px] max-md:rounded-t-[11px]'
+            }`}
+          />
         )}
-        <NoteLabelChips note={note} />
       </div>
 
       {/* Painted over the open control: the gaps between the buttons still
@@ -474,12 +548,21 @@ export const NoteCard = memo(function NoteCard({
       {/* Over a shared card's band, Keep raises its toolbar above the wash
           and draws its glyphs white, the palette, picture and archive ones
           filled (2026-12-19). */}
+      {/* On a card that is only pictures or previews it takes no row: it is a
+          40px strip over their foot, the same whatever the note's colour
+          (CARD-13, CARD-17). */}
       <div
-        className={`pointer-events-none relative my-1 flex min-h-[34px] flex-wrap opacity-0 [&_button]:pointer-events-auto transition-opacity duration-[218ms] ease-in group-focus-within/card:opacity-100 group-hover:opacity-100 group-has-[[data-popup-open]]/card:opacity-100 max-md:hidden ${
+        className={`pointer-events-none ${
+          slidingToolbar
+            ? 'absolute inset-x-0 bottom-0 h-10 rounded-b-[7px] [background:var(--k-picture-strip)]'
+            : 'relative my-1 min-h-[34px]'
+        } flex flex-wrap opacity-0 [&_button]:pointer-events-auto transition-opacity duration-[218ms] ease-in group-focus-within/card:opacity-100 group-hover:opacity-100 group-has-[[data-popup-open]]/card:opacity-100 max-md:hidden ${
           pendingShare ? 'z-[6] [--k-glyph:#fff]' : ''
         }`}
       >
-        {trashed ? (
+        {offlineLocked ? (
+          <OfflineCardToolbar note={note} hidden={hidden} />
+        ) : trashed ? (
           <>
             <IconButton
               svg={deleteForeverSvg}
@@ -734,6 +817,14 @@ export const NoteCard = memo(function NoteCard({
         )}
       </div>
 
+      {!linksOnly && (
+        <CardLinkPreviews
+          previews={previews}
+          alone={false}
+          className="rounded-b-[7px] max-md:rounded-b-[11px]"
+        />
+      )}
+
       {hideCheckboxes.dialog}
 
       <ConfirmDialog
@@ -774,3 +865,41 @@ export const NoteCard = memo(function NoteCard({
     </div>
   );
 });
+
+/**
+ * The card's toolbar as Keep shows it offline (MATRIX OFF-05): the same
+ * buttons in the same places, each dimmed to 25% and inert, the image button
+ * renamed "Image uploads are not available" (keep.google.com, 2026-12-19).
+ */
+function OfflineCardToolbar({ note, hidden }: { note: FullNote; hidden: boolean }) {
+  const { t } = useTranslation('notes');
+  const gap = 'mx-[3px]';
+  if (note.trashedAt !== null) {
+    return (
+      <>
+        <LockedIconButton svg={deleteForeverSvg} label={t('trash:deleteForever')} className={gap} />
+        <LockedIconButton svg={restoreSvg} label={t('trash:restore')} className={gap} />
+      </>
+    );
+  }
+  return (
+    <>
+      <LockedPaletteButton className={gap} />
+      {hidden ? (
+        <LockedIconButton svg={lockOpenSvg} label={t('unlockNote')} className={gap} />
+      ) : (
+        <>
+          <LockedIconButton svg={addAlertSvg} label={t('reminders:addReminder')} className={gap} />
+          <LockedIconButton svg={personAddSvg} label={t('sharing:collaborator')} className={gap} />
+          <LockedIconButton svg={imageSvg} label={t('imageUploadsUnavailable')} className={gap} />
+        </>
+      )}
+      <LockedIconButton
+        svg={note.archived ? unarchiveSvg : archiveSvg}
+        label={note.archived ? t('unarchiveNote') : t('archiveNote')}
+        className={gap}
+      />
+      {!hidden && <LockedIconButton svg={moreSvg} label={t('more')} />}
+    </>
+  );
+}

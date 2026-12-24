@@ -1,27 +1,48 @@
-import closeSvg from '@material-symbols/svg-700/outlined/close.svg?raw';
-import type { FullNote } from '@openkeep/shared';
-import { labelPathMap } from '@openkeep/shared';
+import type { FullNote, Label } from '@openkeep/shared';
+import { flattenLabelTree, labelPathMap } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useExtras } from '../../hooks/use-extras.js';
 import { useLabelMutations } from '../../hooks/use-label-mutations.js';
+import { useOfflineLocked } from '../../hooks/use-online.js';
 import { labelsQuery } from '../../lib/labels-api.js';
-import { Icon } from '../Icon.js';
+import {
+  ChipRemove,
+  chipClass,
+  chipFaceClass,
+  chipFaceRoomClass,
+  chipTextClass,
+  fitOnCard,
+  MoreChip,
+} from '../notes/ChipRow.js';
 import { LabelDot } from './LabelStyleMenu.js';
 
+/** The words make room for the ×: 8px less than the button they are in, from the left. */
+const labelTextRoomClass =
+  'group-hover/chip:w-[calc(100%-8px)] group-hover/chip:text-left group-has-[:focus-visible]/chip:w-[calc(100%-8px)] group-has-[:focus-visible]/chip:text-left no-hover:w-[calc(100%-8px)] no-hover:text-left';
+
+/** A note's labels in the order Keep shows them, A to Z; the drawer's own order with the extras on. */
+export function chipLabels(labels: Label[], labelIds: string[], extras: boolean): Label[] {
+  const ordered = extras ? labels : labels.map((l) => ({ ...l, position: '', parentId: null }));
+  const mine = new Set(labelIds);
+  return flattenLabelTree(ordered)
+    .map((row) => row.label)
+    .filter((l) => mine.has(l.id));
+}
+
 /**
- * Label chips. On cards: up to `max`, then a "+N" chip; click navigates to the
- * label view. Where `onRemove` is given (editor, composer) each chip gets an ✕
- * on hover and all chips are shown.
+ * A note's labels in its chip row (MATRIX CARD-16). A card shows all of up to
+ * three, else two and "+N"; the open note and the composer show every one. A
+ * chip leads to its label, and its × (`onRemove`) takes the label off at once.
  */
 export function LabelChips({
   labelIds,
-  max = 3,
+  onCard = false,
   onRemove,
 }: {
   labelIds: string[];
-  max?: number;
+  onCard?: boolean;
   onRemove?: (labelId: string) => void;
 }) {
   const { t } = useTranslation('labels');
@@ -30,91 +51,68 @@ export function LabelChips({
   const extras = useExtras();
 
   if (labelIds.length === 0 || !labels) return null;
-  const mine = labels.filter((l) => labelIds.includes(l.id));
-  // The chip shows the leaf name — a card has no room for `Work/Clients/ACME`
-  // — but the tooltip and the link both carry the full path, which is what
-  // actually identifies the label.
+  // The chip shows the leaf name: a card has no room for `Work/Clients/ACME`.
+  // Where labels have a tree (the extras) its tooltip carries the full path.
   const paths = labelPathMap(labels);
-  const shown = onRemove ? mine : mine.slice(0, max);
-  const overflow = mine.length - shown.length;
+  const { shown, more } = fitOnCard(chipLabels(labels, labelIds, extras), onCard);
 
   return (
-    <div className="flex flex-wrap gap-1.5 px-4 pb-2">
-      {shown.map((label) => (
-        <span
-          key={label.id}
-          // A coloured label tints its own chip; 'default' keeps the neutral
-          // surface, so an account that never picks colours looks unchanged.
-          className="group/chip relative inline-flex h-6 min-w-0 max-w-[min(100%,10rem)] items-center gap-1 rounded-full px-2.5 font-medium text-[0.6875rem] text-on-surface-variant"
-          // A label's colour and emoji are OpenKeep extras; Keep's chips are plain.
-          style={{
-            background:
-              !extras || label.color === 'default'
-                ? 'var(--surface-hover)'
-                : `var(--note-${label.color})`,
-          }}
-        >
-          {extras && label.emoji && <LabelDot label={label} size={14} />}
-          <button
-            type="button"
-            className="truncate"
-            data-tooltip={paths.get(label.id) ?? label.name}
-            onClick={(e) => {
-              e.stopPropagation();
-              void navigate({
-                to: '/label/$',
-                params: { _splat: paths.get(label.id) ?? label.name },
-              });
-            }}
+    <>
+      {shown.map((label) => {
+        const path = paths.get(label.id) ?? label.name;
+        return (
+          <span
+            key={label.id}
+            data-label-chip=""
+            className={chipClass}
+            // A label's colour and emoji are OpenKeep extras; Keep's chips are plain.
+            style={
+              extras && label.color !== 'default'
+                ? { background: `var(--note-${label.color})` }
+                : undefined
+            }
           >
-            {label.name}
-          </button>
-          {onRemove && (
             <button
               type="button"
-              aria-label={t('removeLabel', { name: label.name })}
-              // Shown on hover (Keep), and also while the chip holds the
-              // keyboard focus and wherever there is no hover (touch), so it
-              // is never out of reach.
-              className="ml-1 hidden rounded-full outline-(--primary) focus-visible:outline-2 group-focus-within/chip:inline-flex group-hover/chip:inline-flex no-hover:inline-flex"
+              className={`cursor-pointer ${chipFaceClass} ${onRemove ? chipFaceRoomClass : ''}`}
+              data-tooltip={path === label.name ? undefined : path}
               onClick={(e) => {
                 e.stopPropagation();
-                onRemove(label.id);
+                void navigate({ to: '/label/$', params: { _splat: path } });
               }}
             >
-              <Icon svg={closeSvg} size={12} />
+              {extras && label.emoji && (
+                <span className="mr-1 flex-none">
+                  <LabelDot label={label} size={14} />
+                </span>
+              )}
+              <span className={`${chipTextClass} ${onRemove ? labelTextRoomClass : ''}`}>
+                {label.name}
+              </span>
             </button>
-          )}
-        </span>
-      ))}
-      {overflow > 0 && (
-        <span className="inline-flex h-6 items-center rounded-full bg-(--surface-hover) px-2.5 font-medium text-[0.6875rem] text-on-surface-variant">
-          +{overflow}
-        </span>
-      )}
-    </div>
+            {onRemove && (
+              <ChipRemove label={t('removeLabel')} onRemove={() => onRemove(label.id)} />
+            )}
+          </span>
+        );
+      })}
+      {more > 0 && <MoreChip count={more} />}
+    </>
   );
 }
 
-/** Chips for a persisted note; `removable` unassigns the label. */
-export function NoteLabelChips({
-  note,
-  max,
-  removable = false,
-}: {
-  note: FullNote;
-  max?: number;
-  removable?: boolean;
-}) {
+/** The chips of a saved note. Its × is gone in the Trash and, as on Keep, while offline. */
+export function NoteLabelChips({ note, onCard = false }: { note: FullNote; onCard?: boolean }) {
   const m = useLabelMutations();
+  const offlineLocked = useOfflineLocked();
   return (
     <LabelChips
       labelIds={note.labelIds}
-      max={max}
+      onCard={onCard}
       onRemove={
-        removable
-          ? (labelId) => m.setNoteLabel.mutate({ noteId: note.id, labelId, on: false })
-          : undefined
+        offlineLocked || note.trashedAt !== null
+          ? undefined
+          : (labelId) => m.setNoteLabel.mutate({ noteId: note.id, labelId, on: false })
       }
     />
   );
