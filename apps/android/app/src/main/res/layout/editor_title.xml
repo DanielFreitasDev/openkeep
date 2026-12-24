@@ -6,13 +6,34 @@
     android:paddingTop="12dp"
     android:paddingEnd="6dp">
 
-    <dev.openkeep.android.EditorField
-        android:id="@+id/editor_title"
-        style="@style/EditorTitle"
+    <FrameLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:minHeight="48dp" />
+        android:layout_weight="1">
+
+        <dev.openkeep.android.EditorField
+            android:id="@+id/editor_title"
+            style="@style/EditorTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp" />
+
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/editor_title_clear"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="bottom|end"
+            android:layout_marginStart="2dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/editor_title_clear"
+            android:contentDescription="@string/ed_clear_title"
+            android:focusable="false"
+            android:scaleType="center"
+            android:src="@drawable/editor_title_cross"
+            android:visibility="gone"
+            app:tint="?attr/colorOnSurfaceVariant" />
+    </FrameLayout>
 
     <TextView
         android:layout_width="0dp"

@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -21,22 +20,6 @@ class LinksTest {
     private val account = Account.temporary(context, "http://127.0.0.1:1")
     private val shown = Shown()
 
-    private object Nothing : EditorEvents {
-        override fun close() = Unit
-
-        override fun turn(page: String) = Unit
-
-        override fun mutate(change: String) = Unit
-
-        override fun toggleList() = Unit
-
-        override fun fold(on: Boolean) = Unit
-
-        override fun finish() = Unit
-
-        override fun createLabel(name: String) = JSONObject()
-    }
-
     private fun open(links: Int, role: String = "owner") {
         val text = (1..links).joinToString("") { "<p>https://notes.example/$it</p>" }
         val note = newNote().put("bodyHtml", text).put("role", role)
@@ -46,7 +29,7 @@ class LinksTest {
             val scope = rememberCoroutineScope()
             val view = remember {
                 val media = EditorMedia(account, scope, note.id)
-                EditorView(look, Draft(note), media, cards, Notices(), Nothing)
+                EditorView(look, Draft(note), media, cards, Notices(), Unheard)
             }
             AndroidView({ view.root }, Modifier.fillMaxSize())
             LaunchedEffect(Unit) { cards.read(text) }

@@ -13,6 +13,7 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
+import org.json.JSONObject
 
 /**
  * An empty activity to show part of the app in. Unlike in Compose's own test rule the clock is the
@@ -33,6 +34,23 @@ internal class Shown : AutoCloseable {
     }
 
     override fun close() = scenario.close()
+}
+
+/** The app around an open note, when nothing is to come of what the note asks of it. */
+internal object Unheard : EditorEvents {
+    override fun close() = Unit
+
+    override fun turn(page: String) = Unit
+
+    override fun mutate(change: String) = Unit
+
+    override fun toggleList() = Unit
+
+    override fun fold(on: Boolean) = Unit
+
+    override fun finish() = Unit
+
+    override fun createLabel(name: String) = JSONObject()
 }
 
 private val instrumentation = InstrumentationRegistry.getInstrumentation()

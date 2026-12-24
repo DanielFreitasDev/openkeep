@@ -2,15 +2,21 @@ package dev.openkeep.android
 
 import android.text.Html
 import android.text.SpannableString
+import android.text.TextDirectionHeuristics
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.annotation.LayoutRes
 import androidx.core.view.ContentInfoCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
+import androidx.core.view.marginEnd
+import androidx.core.view.marginStart
+import androidx.core.view.updateLayoutParams
 import com.google.android.flexbox.FlexboxLayout
 import org.json.JSONObject
 
@@ -178,6 +184,11 @@ internal class EditorRows(private val screen: EditorView) : NoteList.Mover {
             view.findViewById<EditorField>(R.id.editor_title).run {
                 listener =
                     object : Writing(this, Caret.TITLE) {
+                        override fun focused(on: Boolean) {
+                            super.focused(on)
+                            offerToClear(view)
+                        }
+
                         override fun entered(from: Int, to: Int): Boolean {
                             screen.enter()
                             return true
@@ -188,9 +199,35 @@ internal class EditorRows(private val screen: EditorView) : NoteList.Mover {
                 opens()
                 show(Caret.TITLE, draft.current.optString("title"))
             }
+            offerToClear(view)
             view.findViewById<View>(R.id.editor_list_menu).run {
                 isVisible = draft.current.isList && screen.editable
                 setOnClickListener(screen::showListMenu)
+            }
+        }
+
+        /** While the title is being written, there is a button to clear it on the side it ends. */
+        private fun offerToClear(view: View) {
+            val title = view.findViewById<View>(R.id.editor_title)
+            val button = view.findViewById<View>(R.id.editor_title_clear)
+            val words = draft.current.optString("title")
+            val mirrored = title.layoutDirection == View.LAYOUT_DIRECTION_RTL
+            val usual =
+                if (mirrored) TextDirectionHeuristics.FIRSTSTRONG_RTL
+                else TextDirectionHeuristics.FIRSTSTRONG_LTR
+            val ahead = usual.isRtl(words, 0, words.length) == mirrored
+            button.isVisible = title.hasFocus() && screen.editable && words.isNotEmpty()
+            button.backgroundTintList = screen.bars.above
+            button.setOnClickListener { draft.write(Caret.TITLE, "", "", Edit.Step) }
+            val before = if (button.isVisible && !ahead) view.context.pixels(42f) else 0
+            val after = if (button.isVisible && ahead) view.context.pixels(56f) else 0
+            if (title.marginStart == before && title.marginEnd == after) return
+            title.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                marginStart = before
+                marginEnd = after
+            }
+            button.updateLayoutParams<FrameLayout.LayoutParams> {
+                gravity = Gravity.BOTTOM or if (ahead) Gravity.END else Gravity.START
             }
         }
 

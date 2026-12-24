@@ -204,17 +204,27 @@ internal class EditorBars(private val screen: EditorView) {
         link.isSelected = "a" in styles
     }
 
+    /** What the color or the background of the note has its buttons filled with. */
+    private val shade: Int?
+        get() {
+            val own =
+                buttonsOnArt[draft.current.optString("background")]
+                    ?: buttonsOnColor[draft.current.optString("color")]
+            return own?.let { (day, night) -> (if (look.dark) night else day).toInt() }
+        }
+
+    /** The fill of the buttons over the text. */
+    val above: ColorStateList
+        get() {
+            val quiet = if (look.dark) colorSurfaceContainerHigh else colorSurfaceContainer
+            return ColorStateList.valueOf(shade ?: look.themeColor(quiet))
+        }
+
     /** Puts the bars in the color of the note. */
     private fun wear() {
         val color = screen.color
         if (color != worn) {
             worn = color
-            val own =
-                buttonsOnArt[draft.current.optString("background")]
-                    ?: buttonsOnColor[draft.current.optString("color")]
-            val shade = own?.let { (day, night) -> (if (look.dark) night else day).toInt() }
-            val quiet = if (look.dark) colorSurfaceContainerHigh else colorSurfaceContainer
-            val above = ColorStateList.valueOf(shade ?: look.themeColor(quiet))
             for (item in listOf(pin, reminder, share, archive)) item.actionView!!
                 .backgroundTintList = above
             val below = ColorStateList.valueOf(shade ?: look.themeColor(colorSurfaceContainer))
