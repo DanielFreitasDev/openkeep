@@ -123,6 +123,7 @@
         <item name="android:textAppearanceMedium">@style/BoardMedium</item>
         <item name="android:textAppearanceSmall">@style/BoardSmall</item>
         <item name="android:textCursorDrawable">@drawable/board_cursor</item>
+        <item name="appBarLayoutStyle">@style/BoardAppBar</item>
         <item name="popupMenuStyle">@style/BoardPopupMenu</item>
         <item name="bottomSheetDialogTheme">@style/BoardSheet</item>
         <item name="materialTimePickerTheme">@style/BoardTimePicker</item>
@@ -215,7 +216,15 @@
     <style name="BoardFlat" parent="">
         <item name="elevationOverlayEnabled">false</item>
     </style>
+    <!--
+         Material makes the shadow of its bars transparent, which works from Android 9 on. Without an
+         outline they cast none before that either.
+    -->
+    <style name="BoardAppBar" parent="Widget.Material3Expressive.AppBarLayout">
+        <item name="android:outlineProvider">none</item>
+    </style>
     <style name="BoardSearchBar" parent="Widget.Material3Expressive.SearchBar">
+        <item name="android:outlineProvider">none</item>
         <item name="android:backgroundTint">?attr/colorSurfaceBright</item>
         <item name="backgroundTint">?attr/colorSurfaceBright</item>
         <item name="materialThemeOverlay">@style/BoardFlat</item>
