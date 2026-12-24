@@ -1,6 +1,6 @@
 {
   "name": "@openkeep/extension",
-  "version": "1.62.0",
+  "version": "1.63.0",
   "private": true,
   "description": "OpenKeep browser extension: save pages and selections to your instance",
   "license": "MIT",

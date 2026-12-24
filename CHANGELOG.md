@@ -1,3 +1,85 @@
+# [1.63.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.62.0...v1.63.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **android:** ask about checked items as Keep does ([a93ea1d](https://github.com/DanielFreitasDev/openKeep/commit/a93ea1dd6914aebd7715faa8eb9427709f928fd3))
+* **android:** cast no shadow under the bars before Android 9 ([a2f62f1](https://github.com/DanielFreitasDev/openKeep/commit/a2f62f1943054f372c824b44f2f1592a82eb9c32))
+* **android:** delete notes for good that were trashed offline ([1030167](https://github.com/DanielFreitasDev/openKeep/commit/10301679049918cddc4f477ef51ac3811cbc2481))
+* **android:** draw the cross of an item in Keep's gray ([110f28c](https://github.com/DanielFreitasDev/openKeep/commit/110f28c9ac7979d823a92790e77dfc67489841b4))
+* **android:** go on with and end typed lists the way Keep does ([f591dfa](https://github.com/DanielFreitasDev/openKeep/commit/f591dfaaa3026752d35ee6a616730f175597731b))
+* **android:** hang the suggestions below the line from the start ([514ce38](https://github.com/DanielFreitasDev/openKeep/commit/514ce38c93c9faa5a1677147174be5e1c2825f92))
+* **android:** join what changed on two devices as Keep does ([290aa18](https://github.com/DanielFreitasDev/openKeep/commit/290aa187d4fd2a566dac2272e821feff8f46a320))
+* **android:** keep keys and screen readers off what a note covers ([2a45c08](https://github.com/DanielFreitasDev/openKeep/commit/2a45c08a279b3015b7f1aaf155cb23167b720f82))
+* **android:** keep keys from the note under another screen ([f8ed8e3](https://github.com/DanielFreitasDev/openKeep/commit/f8ed8e3ddfc4ee99ca7e8b734e8530c4510b9b9b))
+* **android:** keep the drawer shut under an open note ([2925fcd](https://github.com/DanielFreitasDev/openKeep/commit/2925fcd2479bdce5a3b28b897f00e69a3133879f))
+* **android:** keep the items of a list that was text in between ([ee7105d](https://github.com/DanielFreitasDev/openKeep/commit/ee7105defcb206f2f24f00b16d549a32e3abedb5))
+* **android:** keep the sign-in form when the screen turns ([c2e0a4f](https://github.com/DanielFreitasDev/openKeep/commit/c2e0a4f6d6fa715ab078b0874e2cc4ed0ce84690))
+* **android:** know one's own words if the server's answer got lost ([4ac53f3](https://github.com/DanielFreitasDev/openKeep/commit/4ac53f3bb6917d040dfdcf9f1cf360d5b3708926))
+* **android:** lay out the board again when the insets move it ([dc1e0eb](https://github.com/DanielFreitasDev/openKeep/commit/dc1e0eb17965e5462f87b9cd4e3b3e8252144459))
+* **android:** leave a chosen card plain when its reminder moves ([f8af36b](https://github.com/DanielFreitasDev/openKeep/commit/f8af36b2dbf8ca986d63167e2abd442fa99f0dd7))
+* **android:** leave no band behind the navigation buttons ([688b616](https://github.com/DanielFreitasDev/openKeep/commit/688b6163b998666848b46121e24bef141b59dc6b))
+* **android:** leave no caret after undoing what was done without one ([50d94f5](https://github.com/DanielFreitasDev/openKeep/commit/50d94f58f28cc9bc3c11341982583d1412452dac))
+* **android:** leave no empty line for a frame when text becomes a list ([25ee10d](https://github.com/DanielFreitasDev/openKeep/commit/25ee10da270caa6da2fa21f6cc3561ef20bfe84c))
+* **android:** leave the cards alone when a sync brings no news ([3b1fbad](https://github.com/DanielFreitasDev/openKeep/commit/3b1fbadcb2e24d474e166914da34fac70a1053d1))
+* **android:** leave the system's font in its own tips ([a2dcb91](https://github.com/DanielFreitasDev/openKeep/commit/a2dcb919c8694174047b262f8deae2dda2719bf8))
+* **android:** leave the title out of what can be undone ([9280ef0](https://github.com/DanielFreitasDev/openKeep/commit/9280ef087997b63fea29aa30c2e3d7e62fa59357))
+* **android:** let go of the chosen ink when the screen turns ([989cae3](https://github.com/DanielFreitasDev/openKeep/commit/989cae31fd6557b8159f604ec3eaa0c5980965ba))
+* **android:** line up text on devices without Google Play ([e807407](https://github.com/DanielFreitasDev/openKeep/commit/e8074079418c93e9dcdc285b3bb5fa2bc37bd57b))
+* **android:** make moving the first item up a step to undo ([d580ac2](https://github.com/DanielFreitasDev/openKeep/commit/d580ac24fd115dc467a0f262ef13ea545c86b9ce))
+* **android:** name a drawing in a note the way Keep does ([5da2fcd](https://github.com/DanielFreitasDev/openKeep/commit/5da2fcd54636e82fc7bae4d7c54dbee5b8d0e8a4))
+* **android:** offer to make a label where there is none yet ([9227744](https://github.com/DanielFreitasDev/openKeep/commit/9227744aece60ce9a081a9062486a587d0d13293))
+* **android:** open a drawing an earlier version queued ([754133e](https://github.com/DanielFreitasDev/openKeep/commit/754133e702dee334c5123135a06b451914bbab9a))
+* **android:** open the drawing editor on Android 8 and 9 ([98875b7](https://github.com/DanielFreitasDev/openKeep/commit/98875b788cb0e5d5719983bdfeea3ca588a9eacb))
+* **android:** open the notes of an account only once at a time ([2d67b8a](https://github.com/DanielFreitasDev/openKeep/commit/2d67b8add919ecc759e78e632027b80d170f6fcb))
+* **android:** say why checkboxes cannot be shown or hidden ([064880b](https://github.com/DanielFreitasDev/openKeep/commit/064880bc22e57bf834a14b94348a1e85b55edec1))
+* **android:** scroll no farther than the caret for a new item ([55e097b](https://github.com/DanielFreitasDev/openKeep/commit/55e097beace86fafdcb302bcf1bc5e3058109885))
+* **android:** scroll the list no farther than the caret needs ([9a860fe](https://github.com/DanielFreitasDev/openKeep/commit/9a860fe0ad6d89fbe52dfdfe6359ef07ea086334))
+* **android:** send what changes during a sync ([21bd951](https://github.com/DanielFreitasDev/openKeep/commit/21bd951ff3c4350f70c76f4240a723f8fb6a044a))
+* **android:** send what was edited before leaving a shared note ([b7e429d](https://github.com/DanielFreitasDev/openKeep/commit/b7e429d33bc9b71a31a0aef048fcf1677fd2c3d5))
+* **android:** show recordings below the text as Keep does ([cc24299](https://github.com/DanielFreitasDev/openKeep/commit/cc24299aaaeb473dc12fccc1133619957e8e0a6a))
+* **android:** show the blank lines around a text on its card ([7f074dc](https://github.com/DanielFreitasDev/openKeep/commit/7f074dc7c954fb6d7544133738644050c7b7d0e4))
+* **android:** size text in whole pixels like Keep ([eafcb3e](https://github.com/DanielFreitasDev/openKeep/commit/eafcb3e31bc20fa08c8aeb41b5f37c05bdc30596))
+* **android:** stay open when signing out of one account ([78225d8](https://github.com/DanielFreitasDev/openKeep/commit/78225d8ab79e9046e4442c359e381b3db9c669bb))
+* **android:** take pictures up to the size Keep takes ([68856ab](https://github.com/DanielFreitasDev/openKeep/commit/68856ab84d54ddf7a01f3e428a9ef863d61f53a8))
+
+
+### Features
+
+* **android:** build the board and its screens from Keep's views ([b53f979](https://github.com/DanielFreitasDev/openKeep/commit/b53f97901b1c60544f3df432ed6f36e8b538e5ba))
+* **android:** change who shares a note without a connection ([e06e009](https://github.com/DanielFreitasDev/openKeep/commit/e06e00922282b8ed25d0fac7ec027a5a3040de35))
+* **android:** clear the title with one touch ([b707356](https://github.com/DanielFreitasDev/openKeep/commit/b707356ec5ebb0c1be0d966be34baebd681d163c))
+* **android:** keep every signed-in account in sync ([18950a5](https://github.com/DanielFreitasDev/openKeep/commit/18950a55c66888991e714ad1398abc06022c0b17))
+* **android:** keep label and setting changes made offline ([1fd7246](https://github.com/DanielFreitasDev/openKeep/commit/1fd7246dee5ea282c9ab36128cfa132f2264ade0))
+* **android:** open, close and leave notes the way Keep does ([322dafe](https://github.com/DanielFreitasDev/openKeep/commit/322dafe3f39e3f189eaaa2c5272835ac6cce0f05))
+* **android:** ring reminders to the minute for every account ([60329cd](https://github.com/DanielFreitasDev/openKeep/commit/60329cd13429b7990cb232ca0c8e9781942d1522))
+* **android:** save what other apps share from a small form ([5197970](https://github.com/DanielFreitasDev/openKeep/commit/5197970a9b687b1e694b2936782587ec2150155e))
+* **android:** say when reminders cannot be seen ([055d881](https://github.com/DanielFreitasDev/openKeep/commit/055d881c962c50173fb846fd54d1628db49c6671))
+* **android:** share notes on the screen that Keep has ([b3f26eb](https://github.com/DanielFreitasDev/openKeep/commit/b3f26ebe6c3565cabd5a33d20a364a38f2381ae8))
+* **android:** swipe link previews away ([7c5e8ac](https://github.com/DanielFreitasDev/openKeep/commit/7c5e8ace9eae3b385d5f126ddc23c07bd1b81666))
+* **android:** write, draw and view pictures the way Keep does ([752639e](https://github.com/DanielFreitasDev/openKeep/commit/752639e1b439a0a347236085e1feda373859c80a))
+
+
+### Performance Improvements
+
+* **android:** let the board rest while a note covers it ([563c2fc](https://github.com/DanielFreitasDev/openKeep/commit/563c2fc6cfbeed0585bb7336c4a756ff6e5646b3))
+
+
+### Android 1.63.0
+
+[Download the signed APK](https://github.com/DanielFreitasDev/openkeep/releases/download/v1.63.0/OpenKeep-Android.apk)
+and [verify the checksum](https://github.com/DanielFreitasDev/openkeep/releases/download/v1.63.0/OpenKeep-Android.apk.sha256).
+
+### Run it
+
+```sh
+docker pull ghcr.io/danielfreitasdev/openkeep:1.63.0
+```
+
+Or download `compose.yml` below (image pinned to `1.63.0`), set the env vars it lists,
+and `docker compose up -d`. Deployment guide:
+[docs/DEPLOYMENT.md](https://github.com/DanielFreitasDev/openkeep/blob/v1.63.0/docs/DEPLOYMENT.md).
+
 # [1.62.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.61.0...v1.62.0) (2026-12-24)
 
 
