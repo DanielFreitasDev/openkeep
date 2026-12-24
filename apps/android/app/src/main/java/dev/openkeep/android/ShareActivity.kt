@@ -214,7 +214,8 @@ internal class Sharing(app: Application) : AndroidViewModel(app) {
         isGone = true
     }
 
-    private companion object {
+    companion object {
+        /** The setting that names the account that was last shared with. */
         const val USUAL = "shared-with"
     }
 }

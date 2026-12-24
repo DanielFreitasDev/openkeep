@@ -105,6 +105,9 @@ internal fun JSONObject.shows(kept: JSONObject, before: String?): Boolean {
 /** A picture is larger than [most], in the unit that the text [reason] names. */
 internal class PictureTooLarge(@param:StringRes val reason: Int, val most: Int) : IOException()
 
+/** A million as the limits count it, there as well as on the server. */
+private const val MEGA = 1024L * 1024
+
 /** The types of pictures that every client and the server can show. */
 private val commonTypes = setOf("image/jpeg", "image/png", "image/gif", "image/webp")
 
@@ -115,7 +118,7 @@ internal fun Context.copyPicture(uri: Uri, file: File): String {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     open().use { BitmapFactory.decodeStream(it, null, bounds) }
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IOException()
-    if (bounds.outWidth.toLong() * bounds.outHeight >= 25_000_000)
+    if (bounds.outWidth.toLong() * bounds.outHeight >= 25 * MEGA)
         throw PictureTooLarge(R.string.ed_too_many_pixels, 25)
     val common = bounds.outMimeType in commonTypes
     if (common) open().use { input -> file.outputStream().use { input.copyTo(it) } }
@@ -132,7 +135,7 @@ internal fun Context.copyPicture(uri: Uri, file: File): String {
         file.outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 95, it) }
         picture.recycle()
     }
-    if (file.length() >= 10 * 1024 * 1024) throw PictureTooLarge(R.string.ed_too_large, 10)
+    if (file.length() >= 10 * MEGA) throw PictureTooLarge(R.string.ed_too_large, 10)
     return if (common) bounds.outMimeType else "image/jpeg"
 }
 

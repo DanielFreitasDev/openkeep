@@ -6,6 +6,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.text.Html
+import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -21,6 +22,7 @@ import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -103,6 +105,28 @@ class ShareTest {
         }
     }
 
+    /** A GIF that says it has so many pixels, and draws one of them. */
+    private fun gif(width: Int, height: Int): ByteArray {
+        fun Int.bytes() = byteArrayOf(toByte(), (this shr 8).toByte())
+        val colors = byteArrayOf(-128, 0, 0, 0, 0, 0, -1, -1, -1)
+        val frame = byteArrayOf(0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 0x4c, 1, 0, 0x3b)
+        return "GIF89a".toByteArray() + width.bytes() + height.bytes() + colors + frame
+    }
+
+    @Test
+    fun picturesAreTakenUpToTheSizeThatTheReferenceTakes() {
+        val copy = File.createTempFile("size", null, context.cacheDir)
+        fun take(picture: ByteArray) = context.copyPicture(file("gif", picture), copy)
+        fun refusal(picture: ByteArray) =
+            assertThrows(PictureTooLarge::class.java) { take(picture) }.reason
+        val mega = 1024 * 1024
+        assertEquals("image/gif", take(gif(5120, 5119)))
+        assertEquals(R.string.ed_too_many_pixels, refusal(gif(5120, 5120)))
+        assertEquals("image/gif", take(gif(1, 1).copyOf(10 * mega - 1)))
+        assertEquals(R.string.ed_too_large, refusal(gif(1, 1).copyOf(10 * mega)))
+        copy.delete()
+    }
+
     @Test
     fun aNoteIsMadeOfAllThatWasSharedOrNotAtAll(): Unit = runBlocking {
         val account = login()
@@ -129,6 +153,8 @@ class ShareTest {
     @Test
     fun theFormStaysWhenTheDeviceIsTurnedAndSavesWhatItShows() {
         val account = login()
+        // Somebody may have shared with another account on this device before.
+        Account.prefs(context).edit(commit = true) { remove(Sharing.USUAL) }
         val intent = written(words, "to keep").setClass(context, ShareActivity::class.java)
         ActivityScenario.launch<ShareActivity>(intent).use { app ->
             see(By.text(words).clazz("android.widget.EditText")).text = "$words more"
