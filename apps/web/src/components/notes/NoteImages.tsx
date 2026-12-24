@@ -12,21 +12,8 @@ import { isLocalMedia } from '../../lib/media-outbox.js';
 import { selectImageStack } from '../../lib/note-selectors.js';
 import { IconButton } from '../IconButton.js';
 import { AudioTranscript } from './AudioTranscript.js';
+import { Collage, type CollageImage } from './Collage.js';
 import { rememberViewerOpener } from './PhotoViewer.js';
-
-/**
- * Keep's collage rows: three across, then two when only four are left, and
- * never a lone image stranded on a row of its own.
- */
-function collageRows(images: Attachment[]): Attachment[][] {
-  const rows: Attachment[][] = [];
-  for (let i = 0; i < images.length; ) {
-    const take = images.length - i === 4 ? 2 : Math.min(3, images.length - i);
-    rows.push(images.slice(i, i + take));
-    i += take;
-  }
-  return rows;
-}
 
 /**
  * Keep's "Remove image" over a picture in the open note (measured on
@@ -39,24 +26,24 @@ export const PICTURE_ACTION =
   'inline-flex flex-none cursor-pointer items-center justify-center rounded-[2px] bg-black/80 text-white opacity-0 transition-opacity duration-[218ms] ease-linear group-hover/img:opacity-75 hover:opacity-100! focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--primary)';
 
 /**
- * Attachment stack above the title (Keep) — images and drawings. Cards use
- * thumbs; the editor uses originals, offers per-image delete, and tapping a
- * drawing reopens the drawing editor. Audio renders a player.
- *
- * One image shows whole, at its own proportions; several tile into a collage
- * of equal-height rows, because stacking them full-width turns a note with
- * three photos into a scroll of its own.
+ * Attachment stack above the title (Keep) — images and drawings, laid out as
+ * Keep's collage. Cards use thumbs and show the first six; the editor uses
+ * originals and shows them all, offers per-image delete, and tapping a drawing
+ * reopens the drawing editor. Audio renders a player.
  */
 export function NoteImages({
   note,
   editable = false,
   viewable = false,
+  alone = false,
   transcripts = null,
 }: {
   note: FullNote;
   editable?: boolean;
   /** Tapping a picture opens it full screen (the editor; cards open the note). */
   viewable?: boolean;
+  /** The pictures are the whole card, so they round its bottom corners too. */
+  alone?: boolean;
   /**
    * Show the transcript control under each recording (an extra, in the
    * editor): `engineOn` says whether this instance can transcribe. Null hides it.
@@ -110,8 +97,6 @@ export function NoteImages({
       resetScroll: false,
     });
 
-  const tiled = images.length > 1;
-
   /**
    * Keep's pictures have no text alternative at all; here each one says what
    * it is and where it sits in the stack ("Image 2 of 3"). Nothing about the
@@ -123,29 +108,25 @@ export function NoteImages({
       index: images.indexOf(att) + 1,
     });
 
-  const picture = (att: Attachment) => (
+  const picture = (att: Attachment, image: CollageImage) => (
     <img
+      {...image}
       id={`${uid}-${att.id}`}
       // updatedAt busts the immutable URL cache when a drawing is re-saved.
+      // The open note keeps the original whoever may edit it: going offline
+      // must not swap it for a thumbnail the browser may not even hold.
       src={
-        editable
+        viewable
           ? attachmentFileUrl(att.id, att.updatedAt)
           : attachmentThumbUrl(att.id, att.updatedAt)
       }
       alt={altOf(att)}
-      // The recorded size, as attributes and never as an `aspect-ratio` rule:
-      // attributes hold the space open while the picture is on its way and then
-      // stand aside for its true proportions, where the rule would outrank them
-      // and squash a photo whose stored numbers have gone stale.
-      width={att.width ?? undefined}
-      height={att.height ?? undefined}
       loading="lazy"
-      className={tiled ? 'block h-full w-full object-cover' : 'block h-auto w-full'}
     />
   );
 
-  const tile = (att: Attachment) => (
-    <div key={att.id} className={`group/img relative ${tiled ? 'min-w-0 flex-1' : ''}`}>
+  const tile = (att: Attachment, image: CollageImage) => (
+    <>
       {/* A drawing goes back to the ink that made it; a photo opens on its own. */}
       {(editable && att.kind === 'drawing') || viewable ? (
         <button
@@ -155,9 +136,7 @@ export function NoteImages({
           }
           // The action is the name; which picture it acts on is the description.
           aria-describedby={`${uid}-${att.id}`}
-          className={`block w-full outline-none focus-visible:ring-2 focus-visible:ring-(--primary) ${
-            tiled ? 'h-full' : ''
-          }`}
+          className="block h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-(--primary)"
           onClick={(e) => {
             e.stopPropagation();
             if (editable && att.kind === 'drawing') editDrawing(att);
@@ -167,10 +146,10 @@ export function NoteImages({
             }
           }}
         >
-          {picture(att)}
+          {picture(att, image)}
         </button>
       ) : (
-        picture(att)
+        picture(att, image)
       )}
       {editable && (
         <div className="absolute right-[5px] bottom-[5px] flex gap-1">
@@ -203,23 +182,31 @@ export function NoteImages({
           />
         </div>
       )}
-    </div>
+    </>
   );
 
   return (
     // `flex-none`: inside the editor's scroller this is a flex item, and a
     // shrinking one would squeeze the picture into a hidden scroll box of its
     // own instead of letting the note scroll past it.
-    <div className="flex-none overflow-hidden rounded-t-lg">
-      {tiled
-        ? collageRows(images).map((row) => (
-            // Every row is the same height whatever it holds, so the collage
-            // reads as a block rather than a ladder.
-            <div key={row[0]?.id} className="flex aspect-[12/5] gap-px mt-px first:mt-0">
-              {row.map(tile)}
-            </div>
-          ))
-        : images.map(tile)}
+    <div
+      className={`flex-none overflow-hidden ${
+        alone
+          ? 'min-h-[60px] rounded-[7px] max-md:rounded-[11px]'
+          : 'rounded-t-[7px] max-md:rounded-t-[11px]'
+      }`}
+    >
+      <Collage
+        pictures={images.map((att) => ({
+          key: att.id,
+          width: att.width,
+          height: att.height,
+          att,
+        }))}
+        onCard={!viewable}
+      >
+        {({ att }, image) => tile(att, image)}
+      </Collage>
       {audios.map((att) => (
         <div key={att.id}>
           <div className="flex items-center gap-1 px-2">
