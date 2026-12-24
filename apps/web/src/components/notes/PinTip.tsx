@@ -1,6 +1,5 @@
 import type { FullNote } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
 import { useTip } from '../../hooks/use-tip.js';
 import { notesQuery } from '../../lib/notes-api.js';
 import { TipBand } from './TipBand.js';
@@ -15,9 +14,8 @@ const hasPinnedNote = (notes: FullNote[]) =>
  * note of an account with no pinned note, and not on an account that had one.
  */
 export function PinTip({ note }: { note: FullNote }) {
-  const { t } = useTranslation('editor');
   const tip = useTip('pin-notes');
   const { data: anyPinned } = useQuery({ ...notesQuery, select: hasPinnedNote });
   if (!tip.shown || note.pinned || anyPinned !== false) return null;
-  return <TipBand edge="top" text={t('tipPin')} onDismiss={tip.dismiss} />;
+  return <TipBand tip="pin-notes" onGone={tip.dismiss} />;
 }

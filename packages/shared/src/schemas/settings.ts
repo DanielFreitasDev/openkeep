@@ -28,10 +28,9 @@ export const zNoteSort = z.enum(['manual', 'edited', 'created', 'title']);
 
 /**
  * Keep's one-time tips, each shown until it is dismissed: the dark-theme card
- * on the board, the band in a list note about indenting items, the band
- * about undo and redo that "Grab image text" brings up after inserting text,
- * and the snackbar in the drawing editor about the page growing downwards,
- * and the band atop an open text note about pinning.
+ * on the board, the snackbar in the drawing editor about the page growing
+ * downwards, and the bands in a note — about indenting items, about undo and
+ * redo, about pinning, and about typing `#` for a label.
  */
 export const TIP_IDS = [
   'dark-theme-promo',
@@ -39,6 +38,7 @@ export const TIP_IDS = [
   'undo-redo',
   'drawing-space',
   'pin-notes',
+  'quick-labels',
 ] as const;
 export const zTipId = z.enum(TIP_IDS);
 

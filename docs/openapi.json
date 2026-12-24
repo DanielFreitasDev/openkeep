@@ -384,7 +384,7 @@
                       "type": "boolean"
                     },
                     "dismissedTips": {
-                      "maxItems": 5,
+                      "maxItems": 6,
                       "type": "array",
                       "items": {
                         "type": "string",
@@ -393,7 +393,8 @@
                           "list-indent",
                           "undo-redo",
                           "drawing-space",
-                          "pin-notes"
+                          "pin-notes",
+                          "quick-labels"
                         ]
                       }
                     },
@@ -529,7 +530,7 @@
                     "type": "boolean"
                   },
                   "dismissedTips": {
-                    "maxItems": 5,
+                    "maxItems": 6,
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -538,7 +539,8 @@
                         "list-indent",
                         "undo-redo",
                         "drawing-space",
-                        "pin-notes"
+                        "pin-notes",
+                        "quick-labels"
                       ]
                     }
                   },
@@ -650,7 +652,7 @@
                       "type": "boolean"
                     },
                     "dismissedTips": {
-                      "maxItems": 5,
+                      "maxItems": 6,
                       "type": "array",
                       "items": {
                         "type": "string",
@@ -659,7 +661,8 @@
                           "list-indent",
                           "undo-redo",
                           "drawing-space",
-                          "pin-notes"
+                          "pin-notes",
+                          "quick-labels"
                         ]
                       }
                     },
