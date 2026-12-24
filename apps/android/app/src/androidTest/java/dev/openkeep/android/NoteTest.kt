@@ -144,6 +144,35 @@ class NoteTest {
     }
 
     @Test
+    fun undoingWhatWasDoneWithoutACaretLeavesNone() {
+        open(list("one", "two"))
+        see("one")
+        ask {
+            draft.here = ::caret
+            convert()
+        }
+        assertEquals("the text has the caret", "one\ntwo\n", ask { "${field?.text}" })
+        ask { draft.step(back = true) }
+        see("two").click()
+        // The text would show as an empty line for as long as the caret is there.
+        assertEquals(-1, ask { list.rows.indexOf(Caret.BODY) })
+        ask {
+            draft.check("one", true)
+            field?.clearFocus()
+            draft.check("two", true)
+        }
+        see("Title").click()
+        ask { draft.step(back = true) }
+        assertEquals("the title keeps it", Caret.TITLE, ask { caret()?.field })
+        see("one").click()
+        ask {
+            draft.step(back = false)
+            draft.step(back = true)
+        }
+        assertEquals("nobody wrote anywhere", null, ask { caret() })
+    }
+
+    @Test
     fun aLabelIsOfferedEvenIfThereIsNoneYet() {
         open(newNote().put("title", "Trip").put("bodyHtml", "<p>To </p>"))
         see("To ").click()

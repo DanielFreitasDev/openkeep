@@ -274,6 +274,11 @@ internal class EditorView(
             return
         }
         draft.caret = null
+        if (caret == Caret.NONE) {
+            // It may stay in the title. The keyboard stays in any case, as in Keep.
+            field?.takeUnless { it.id == R.id.editor_title }?.clearFocus()
+            return
+        }
         val known = rowOf(caret.field)?.let { list.rows.view(it.key) }?.isLaidOut == true
         val field = textOf(caret.field) as? EditorField ?: return
         // The list shows all of a row it had before, but of a new one no more than the caret needs.

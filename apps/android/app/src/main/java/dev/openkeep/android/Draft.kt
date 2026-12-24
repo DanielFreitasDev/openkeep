@@ -85,6 +85,9 @@ internal data class Caret(val field: String, val at: Int? = null, val end: Int? 
     companion object {
         const val TITLE = "title"
         const val BODY = "body"
+
+        /** Nowhere: the note loses the caret. */
+        val NONE = Caret("")
     }
 }
 
@@ -111,6 +114,10 @@ internal class Draft(initial: JSONObject) {
 
     /** Tells where the caret is. */
     var here: () -> Caret? = { null }
+
+    /** The same for the steps, which are not about the title. */
+    private val spot
+        get() = here()?.takeUnless { it.field == Caret.TITLE }
 
     private val past = ArrayDeque<Step>()
     private val ahead = ArrayDeque<Step>()
@@ -169,7 +176,7 @@ internal class Draft(initial: JSONObject) {
      */
     fun update(
         content: Boolean = true,
-        before: Caret? = here(),
+        before: Caret? = spot,
         always: Boolean = false,
         block: JSONObject.() -> Unit,
     ) {
@@ -178,7 +185,7 @@ internal class Draft(initial: JSONObject) {
         if (same && !always) return
         if (content) remember(before)
         if (same) changed() else become(next)
-        if (content) past.last().after = here()
+        if (content) past.last().after = spot
     }
 
     /** Keeps the note as it is to go back to. */
@@ -204,7 +211,7 @@ internal class Draft(initial: JSONObject) {
         text: String,
         html: String,
         edit: Edit,
-        before: Caret? = here(),
+        before: Caret? = spot,
         now: Long = SystemClock.uptimeMillis(),
     ) {
         if (field == Caret.TITLE) return become(current.copy().put("title", text))
@@ -225,7 +232,7 @@ internal class Draft(initial: JSONObject) {
             }
         }
         become(next)
-        past.last().after = here()
+        past.last().after = spot
     }
 
     /** Undoes the latest step, or does it once more. The caret goes back with it. */
@@ -233,7 +240,7 @@ internal class Draft(initial: JSONObject) {
         val step = (if (back) past else ahead).removeLastOrNull() ?: return
         (if (back) ahead else past).addLast(Step(current.content(), step.before, step.after))
         erasing = null
-        caret = if (back) step.before else step.after
+        caret = (if (back) step.before else step.after) ?: Caret.NONE
         become(current.copy().apply { for (key in contentKeys) put(key, step.content.opt(key)) })
     }
 
@@ -308,7 +315,7 @@ internal class Draft(initial: JSONObject) {
 
     private fun items(
         content: Boolean = true,
-        before: Caret? = here(),
+        before: Caret? = spot,
         always: Boolean = false,
         change: Checklist.() -> Unit,
     ) =
@@ -375,12 +382,7 @@ internal class Draft(initial: JSONObject) {
      * Gives an item the first line of [text], and each other line an item of its own after it. The
      * caret is at [at] in the text, and was [before] when that was pasted.
      */
-    fun spread(
-        id: String,
-        text: SpannableStringBuilder,
-        at: Int,
-        before: Caret? = here(),
-    ): Boolean {
+    fun spread(id: String, text: SpannableStringBuilder, at: Int, before: Caret? = spot): Boolean {
         val lines = text.lines()
         if (!fits(lines.size - 1) || lines.any { it.length > ITEM_MAX }) return false
         items(before = before) {
