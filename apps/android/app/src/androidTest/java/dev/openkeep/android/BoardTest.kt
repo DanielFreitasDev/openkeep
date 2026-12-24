@@ -1,8 +1,12 @@
 package dev.openkeep.android
 
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.ViewGroup
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.view.descendants
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
@@ -117,6 +121,24 @@ class BoardTest {
         miss(By.desc(words(R.string.ed_pin)))
         assertEquals("a tap only took it out of the selection", 1, opened.size)
         assertTrue(chosen.isEmpty())
+    }
+
+    @Test
+    fun aSwipeThatStopsShortIsNoTap() {
+        card("Lemon cake")
+        shown.scenario.onActivity { activity ->
+            val card =
+                (activity.window.decorView as ViewGroup).descendants.first { it is BoardCard }
+            val start = SystemClock.uptimeMillis()
+            fun touch(action: Int, after: Long, x: Float) =
+                card.dispatchTouchEvent(MotionEvent.obtain(start, start + after, action, x, 40f, 0))
+            touch(MotionEvent.ACTION_DOWN, 0, 300f)
+            touch(MotionEvent.ACTION_MOVE, 10, 200f)
+            touch(MotionEvent.ACTION_UP, 60, 200f)
+        }
+        SystemClock.sleep(300)
+        assertTrue(opened.isEmpty())
+        assertFalse(notes[1].getBoolean("archived"))
     }
 
     @Test

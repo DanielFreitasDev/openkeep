@@ -186,9 +186,6 @@ internal abstract class BoardPane(
     val selecting
         get() = page.selecting
 
-    /** Whether a touch may still turn out to be a click rather than a swipe. */
-    var clickable = true
-
     /** A swipe that began on a card must not pull the list down. */
     var pullable = true
         set(value) {
@@ -561,11 +558,11 @@ internal abstract class BoardPane(
         val card = holder.card
         card.setOnTouchListener(CardSwipe(this, holder))
         card.setOnClickListener {
-            if (!clickable || holder.settling) return@setOnClickListener
+            if (holder.settling) return@setOnClickListener
             if (selecting) toggle(holder) else events.open(holder.note.id)
         }
         card.setOnLongClickListener {
-            if (!clickable || holder.settling) return@setOnLongClickListener false
+            if (holder.settling) return@setOnLongClickListener false
             leaveField()
             val drags = draggable() && adapter.itemCount > 1
             toggle(holder)

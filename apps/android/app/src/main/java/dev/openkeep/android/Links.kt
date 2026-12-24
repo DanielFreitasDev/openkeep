@@ -1,5 +1,6 @@
 package dev.openkeep.android
 
+import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -13,6 +14,7 @@ import android.util.Patterns
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.Menu
+import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
@@ -32,6 +34,7 @@ import androidx.core.view.children
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.BitmapTransitionOptions
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -136,26 +139,45 @@ internal class LinksRow(private val screen: EditorView, private val cards: List<
 
     override fun bind(view: View) {
         val column = view.findViewById<LinearLayout>(R.id.editor_links)
-        while (column.childCount > cards.size) column.removeViewAt(column.childCount - 1)
-        while (column.childCount < cards.size) LayoutInflater.from(column.context)
-            .inflate(R.layout.editor_link, column)
-        column.children.zip(cards.asSequence()).forEach { (card, link) -> bind(card, link) }
-        show(view, screen.allLinks)
+        val before = column.children.associateBy { it.tag }
+        val inflater = LayoutInflater.from(column.context)
+        val now =
+            cards.map { before[it.url] ?: inflater.inflate(R.layout.editor_link, column, false) }
+        for (card in before.values) if (card !in now) column.removeView(card)
+        now.forEachIndexed { index, card ->
+            if (card.parent == null) column.addView(card, index)
+            bind(card, cards[index])
+        }
+        show(view, fade = before.keys.containsAll(cards.map { it.url }))
         view.findViewById<View>(R.id.editor_links_more).setOnClickListener {
+            if (column.motion?.isStarted == true) return@setOnClickListener
             screen.allLinks = !screen.allLinks
-            unfold(view, column)
+            show(view, fade = true)
         }
         view.findViewById<View>(R.id.editor_links_remove).setOnClickListener {
             remove(cards.map { it.url })
         }
     }
 
-    private fun show(view: View, all: Boolean) {
+    override fun clear(view: View) {
+        val column = view.findViewById<LinearLayout>(R.id.editor_links)
+        column.motion?.cancel()
+        column.motion = null
+        column.tag = null
+        column.removeAllViews()
+        column.updateLayoutParams { height = 0 }
+    }
+
+    /** Has the list be as long as what it shows. A card that comes or goes may [fade]. */
+    private fun show(view: View, fade: Boolean) {
         val context = view.context
         val column = view.findViewById<LinearLayout>(R.id.editor_links)
-        column.children.forEachIndexed { index, card ->
-            card.isVisible = all || index < CARDS_SHOWN
-            card.alpha = 1f
+        val all = screen.allLinks
+        val count = if (all) cards.size else minOf(cards.size, CARDS_SHOWN)
+        column.children.forEachIndexed { index, card -> card.show(index < count, fade) }
+        column.stretch((context.resources.displayMetrics.density * CARD_DP).toInt() * count) {
+            // Whoever listens to the screen goes on with the first of the cards that came.
+            if (all && context.exploredByTouch()) column.getChildAt(CARDS_SHOWN)?.requestFocus()
         }
         val more = cards.size - CARDS_SHOWN
         view.findViewById<TextView>(R.id.editor_links_more).run {
@@ -168,38 +190,47 @@ internal class LinksRow(private val screen: EditorView, private val cards: List<
         view.findViewById<View>(R.id.editor_links_remove).isVisible = more > 0 && screen.editable
     }
 
-    /** Opens or closes the list over the cards that do not show all the time. */
-    private fun unfold(view: View, column: LinearLayout) {
-        val all = screen.allLinks
-        val height = column.context.pixels(CARD_DP)
-        val from = column.height
-        val to = height * if (all) cards.size else CARDS_SHOWN
-        show(view, true)
-        val rest = column.children.drop(CARDS_SHOWN)
-        ValueAnimator.ofFloat(0f, 1f).run {
+    private fun View.show(on: Boolean, fade: Boolean) {
+        if (!fade || on == isVisible) {
+            isVisible = on
+            return
+        }
+        isVisible = true
+        ObjectAnimator.ofFloat(this, View.ALPHA, alpha, if (on) 1f else 0f).run {
             duration = 250
-            addUpdateListener {
-                val part = it.animatedFraction
-                rest.forEach { card -> card.alpha = if (all) part else 1 - part }
-                column.updateLayoutParams { this.height = from + ((to - from) * part).toInt() }
-            }
-            doOnEnd {
-                column.updateLayoutParams { this.height = ViewGroup.LayoutParams.WRAP_CONTENT }
-                show(view, all)
-            }
+            doOnEnd { isVisible = on }
             start()
         }
-        // The button says at once what it does next.
-        view.findViewById<TextView>(R.id.editor_links_more).text =
-            if (all) column.context.getString(R.string.link_less)
-            else column.context.getString(R.string.link_more, cards.size - CARDS_SHOWN)
+    }
+
+    private var View.motion
+        get() = getTag(R.id.editor_links) as? ValueAnimator
+        set(value) = setTag(R.id.editor_links, value)
+
+    /** Takes the list from the height it has to [to]. [then] runs when it is there. */
+    private fun LinearLayout.stretch(to: Int, then: () -> Unit) {
+        if (tag == to) return
+        tag = to
+        motion?.cancel()
+        val from = height
+        updateLayoutParams { height = from }
+        motion =
+            ValueAnimator.ofInt(from, to).apply {
+                duration = 300
+                interpolator = FastOutSlowInInterpolator()
+                addUpdateListener { updateLayoutParams { height = it.animatedValue as Int } }
+                doOnEnd { then() }
+                start()
+            }
     }
 
     private fun bind(card: View, link: LinkCard) {
         val context = card.context
         val title = link.title ?: link.url
+        card.tag = link.url
         card.contentDescription = "${context.getString(R.string.link_card)}: $title; ${link.url}"
         card.setOnClickListener { context.follow(link.url) }
+        card.setOnTouchListener(LinkSwipe(card, link.url))
         card.findViewById<TextView>(R.id.editor_link_title).run {
             keepType(14f, 500)
             text = title
@@ -249,6 +280,17 @@ internal class LinksRow(private val screen: EditorView, private val cards: List<
             else screen.look.getString(R.string.links_removed, urls.size)
         screen.say(text, screen.look.getString(R.string.ed_undo)) {
             screen.links.hide(urls, on = false)
+        }
+    }
+
+    private inner class LinkSwipe(private val card: View, private val url: String) :
+        Swipe(card, VelocityTracker.obtain()) {
+        override fun touched() = screen.editable
+
+        override fun left() {
+            // Out of sight until the list is without it.
+            card.isInvisible = true
+            remove(listOf(url))
         }
     }
 
