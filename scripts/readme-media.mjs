@@ -75,7 +75,14 @@ async function seed(client) {
     throw new Error('Use an empty lab account');
   }
   await api('PATCH', 'settings', {
-    dismissedTips: ['dark-theme-promo', 'list-indent', 'undo-redo', 'drawing-space', 'pin-notes'],
+    dismissedTips: [
+      'dark-theme-promo',
+      'drawing-space',
+      'list-indent',
+      'pin-notes',
+      'quick-labels',
+      'undo-redo',
+    ],
   });
   const labels = new Map();
   for (const name of ['Kitchen', 'Studio', 'Travel']) {
