@@ -24,8 +24,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.compose.ui.res.*
-import androidx.compose.ui.unit.dp
-import androidx.core.content.edit
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -411,7 +409,10 @@ private fun Workspace(
     }
     /** Goes back to where whoever opened the app for one note came from. */
     fun leave() {
-        if (revision > 0) schedule(c)
+        if (revision > 0) {
+            schedule(c)
+            Widgets.refreshSoon(c)
+        }
         (c as? android.app.Activity)?.finish()
     }
     fun create(n: JSONObject, with: Start? = null) {
@@ -582,7 +583,7 @@ private fun Workspace(
         if (revision > 0) {
             schedule(c)
             delay(950)
-            withContext(Dispatchers.IO) { NotesWidget.refresh(c) }
+            Widgets.refreshSoon(c)
             refresh()
         }
     }
@@ -617,11 +618,9 @@ private fun Workspace(
             }
         }
     }
-    var widget by rememberSaveable { mutableIntStateOf(-1) }
     LaunchedEffect(Unit) {
         markHandled()
         when (intent.action) {
-            "dev.openkeep.WIDGET" -> widget = intent.getIntExtra("widget", -1)
             Intent.ACTION_VIEW -> {
                 val note = intent.data?.lastPathSegment
                 opened = note
@@ -630,7 +629,13 @@ private fun Workspace(
                 if (note != null && intent.data?.account == account.key)
                     Alarms.enqueue { Alarms.seen(account, note) }
             }
-            CREATE -> make(newNote(intent.kind == "list"), intent.kind)
+            CREATE -> {
+                val note = newNote(intent.kind == "list")
+                val label = intent.data?.label
+                val labels = withContext(Dispatchers.IO) { account.db.labels() }
+                if (labels.any { it.id == label }) note.put("labelIds", JSONArray().put(label))
+                make(note, intent.kind)
+            }
         }
         read.await()
         if (opened != null && notes.none { it.id == opened }) {
@@ -793,36 +798,6 @@ private fun Workspace(
             ) {
                 sharing = null
             }
-    }
-    if (widget != -1) {
-        fun pick(target: String?) {
-            Account.prefs(c).edit { putString("widget-$widget", target) }
-            NotesWidget.refresh(c)
-            widget = -1
-        }
-        KeepDialog(
-            title = stringResource(R.string.notes),
-            confirm = stringResource(R.string.grid),
-            act = { pick(null) },
-            decline = null,
-            close = { widget = -1 },
-        ) {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                notes
-                    .filter { !it.optBoolean("locked") && it.isNull("trashedAt") }
-                    .forEach { note ->
-                        Text(
-                            note
-                                .optString("title")
-                                .ifBlank { note.plain().take(60) }
-                                .ifBlank { resources.getString(R.string.untitled) },
-                            Modifier.fillMaxWidth()
-                                .clickable { pick(account.key + "/" + note.id) }
-                                .padding(14.dp),
-                        )
-                    }
-            }
-        }
     }
     if (menu == "account")
         ShowAccountMenu(

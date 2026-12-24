@@ -46,12 +46,18 @@ internal class BoardContext(base: Context, val dark: Boolean, dynamic: Boolean =
         if (name == LAYOUT_INFLATER_SERVICE) inflater else super.getSystemService(name)
 }
 
+/** Whether the device shows in the dark. The launcher does then, and so do the widgets on it. */
+internal val Context.isNight: Boolean
+    get() {
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        return night == Configuration.UI_MODE_NIGHT_YES
+    }
+
 /** Whether the app shows in the dark: as its own setting says, or else like the device. */
 internal val Context.isDark: Boolean
     get() {
         val mode = Account.prefs(this).getInt("mode", 0)
-        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        return if (mode == 0) night == Configuration.UI_MODE_NIGHT_YES else mode == 2
+        return if (mode == 0) isNight else mode == 2
     }
 
 internal fun boardTheme(dark: Boolean) =

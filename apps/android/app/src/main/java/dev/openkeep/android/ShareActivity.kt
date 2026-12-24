@@ -200,7 +200,6 @@ internal class Sharing(app: Application) : AndroidViewModel(app) {
         Alarms.checkSoon(account.context)
         account.announce()
         Account.prefs(context).edit { putString(USUAL, account.key) }
-        if (account.key == Account.active(context)) NotesWidget.refresh(context)
     }
 
     private fun copyRecording(uri: Uri, file: File): File {
@@ -251,7 +250,7 @@ class ShareActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val dark = isDark
-        setTheme(if (dark) R.style.ShareTheme_Dark else R.style.ShareTheme_Light)
+        setTheme(if (dark) R.style.ClearTheme_Dark else R.style.ClearTheme_Light)
         theme.dress(dark)
         layoutInflater.factory2 = BoardFactory
         // If the system has ended the app in the meantime, the dialog is back before anything else.

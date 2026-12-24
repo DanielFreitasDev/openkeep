@@ -1,0 +1,23 @@
+<!-- Before Android 12 a widget cannot have a check box: a picture of one takes its place. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/widget_item"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingEnd="12dp"
+    android:theme="@style/WidgetTheme"
+    tools:ignore="RtlSymmetry,UseAppTint">
+
+    <ImageView
+        android:id="@+id/widget_item_box"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="12dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:padding="12dp"
+        android:src="@drawable/widget_box" />
+
+    <TextView
+        android:id="@+id/widget_item_text"
+        style="@style/WidgetNoteItem" />
+</LinearLayout>

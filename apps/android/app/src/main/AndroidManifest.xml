@@ -36,7 +36,7 @@
         </activity>
         <activity android:name=".PhotoActivity" android:exported="false" />
         <activity android:name=".ShareActivity" android:exported="true"
-            android:theme="@style/ShareTheme.Light" android:excludeFromRecents="true"
+            android:theme="@style/ClearTheme.Light" android:excludeFromRecents="true"
             android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -64,9 +64,34 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
-        <receiver android:name=".NotesWidget" android:exported="false" android:label="@string/notes">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget"/>
+        <receiver android:name=".NotesWidget" android:exported="false" android:label="@string/widget_notes_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_notes" />
         </receiver>
+        <receiver android:name=".QuickWidget" android:exported="false" android:label="@string/widget_quick_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quick" />
+        </receiver>
+        <receiver android:name=".NoteWidget" android:exported="false" android:label="@string/widget_note_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_note" />
+        </receiver>
+        <service android:name=".WidgetService" android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+        <!-- Not every launcher has the system open this one for it. -->
+        <activity android:name=".WidgetSetup" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".AddNote" android:exported="false"
+            android:theme="@style/ClearTheme.Light" android:excludeFromRecents="true"
+            android:taskAffinity="" />
     </application>
 </manifest>

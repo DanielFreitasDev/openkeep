@@ -1,0 +1,65 @@
+<resources>
+    <string name="widget_notes_name">Coleção de notas</string>
+    <string name="widget_notes_about">Acesse um conjunto de notas</string>
+    <string name="widget_quick_name">Criação rápida</string>
+    <string name="widget_quick_about">Crie rapidamente qualquer tipo de nota do OpenKeep</string>
+    <string name="widget_note_name">Nota única</string>
+    <string name="widget_note_about">Fixe uma nota ou lista específica na tela inicial</string>
+
+    <string name="widget_unset">Toque para configurar</string>
+    <string name="widget_none">As notas adicionadas aparecem aqui</string>
+    <string name="widget_more">Ver mais notas</string>
+    <string name="widget_loading">Carregando as notas…</string>
+    <plurals name="widget_more_checked">
+        <item quantity="one">Mais %1$d item marcado</item>
+        <item quantity="many">Mais %1$d itens marcados</item>
+        <item quantity="other">Mais %1$d itens marcados</item>
+    </plurals>
+
+    <string name="widget_note_unset">Selecione uma nota para exibir.</string>
+    <string name="widget_note_loading">Carregando a nota…</string>
+    <string name="widget_open">Abrir nota</string>
+    <plurals name="widget_checked">
+        <item quantity="one">%1$d item marcado</item>
+        <item quantity="many">%1$d itens marcados</item>
+        <item quantity="other">%1$d itens marcados</item>
+    </plurals>
+    <string name="widget_fold">Recolher itens selecionados</string>
+    <string name="widget_unfold">Expandir itens selecionados</string>
+
+    <string name="widget_new_text">Nova nota de texto</string>
+    <string name="widget_new_list">Nova lista</string>
+    <string name="widget_new_audio">Nova nota de áudio</string>
+    <string name="widget_new_drawing">Nova nota com desenho</string>
+    <string name="widget_new_photo">Nova nota fotográfica</string>
+
+    <string name="widget_add">Adic nota</string>
+    <string name="widget_add_text">Nota de texto</string>
+    <string name="widget_add_list">Lista</string>
+    <string name="widget_add_audio">Nota de áudio</string>
+    <string name="widget_add_drawing">Desenho</string>
+    <string name="widget_add_photo">Nota fotográfica</string>
+
+    <string name="widget_choose_account">Escolher conta</string>
+    <string name="widget_choose_notes">Escolher notas</string>
+    <string name="widget_choose_note">Escolher nota</string>
+    <string name="widget_choose_note_help">Selecione uma nota para mostrar no widget para tela inicial do OpenKeep.</string>
+    <string name="widget_all">Todas as notas</string>
+    <string name="widget_pinned">Notas fixadas</string>
+    <string name="widget_nothing">Você precisa de mais notas para usar o widget do OpenKeep de nota única.</string>
+    <string name="widget_nothing_open">Abrir o OpenKeep para criar notas</string>
+
+    <string name="widget_sample_title">Fim de semana</string>
+    <string name="widget_sample_text">Ligar para a oficina de bicicletas e almoçar no lago</string>
+    <string name="widget_sample_other_title">Clube do livro</string>
+    <string name="widget_sample_other_text">Mês que vem: algo curto, com um mapa dentro</string>
+    <string name="widget_sample_list">Piquenique</string>
+    <string name="widget_sample_item_1">Pão e queijo</string>
+    <string name="widget_sample_item_2">Cerejas</string>
+    <string name="widget_sample_item_3">Limonada</string>
+    <string name="widget_sample_item_4">Uma toalha</string>
+    <string name="widget_sample_item_5">Baralho</string>
+    <string name="widget_sample_item_6">Copos de papel</string>
+    <string name="widget_sample_item_7">Protetor solar</string>
+    <string name="widget_sample_item_8">Um saca-rolhas</string>
+</resources>

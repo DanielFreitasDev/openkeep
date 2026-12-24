@@ -194,6 +194,11 @@ class WorkspaceTest {
             }
             see(card)
         }
+        val new = newNoteIntent(context, "text", label = label.id)
+        ActivityScenario.launch<MainActivity>(new).use {
+            see(button(R.string.a11y_navigate_up)).click()
+            see(context.getString(R.string.empty_note_discarded))
+        }
         val left = account.db.notes().filter { label.id in it.ids() && !it.optBoolean("purge") }
         assertEquals(listOf(old.id), left.map { it.id })
         account.forget(old)

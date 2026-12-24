@@ -1,0 +1,10 @@
+<!--
+  A star of four points with every corner rounded alike, each by one cubic curve, the way the
+  shapes of Material are made (androidx.graphics.shapes).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="182dp" android:height="182dp"
+    android:viewportWidth="182" android:viewportHeight="182">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M177.98,116.21C194.89,155.23 155.36,194.83 116.31,177.98L109.64,175.1C97.75,169.97 84.26,169.98 72.37,175.13L65.79,177.98C26.77,194.89 -12.83,155.36 4.02,116.31L6.9,109.64C12.03,97.75 12.02,84.26 6.87,72.37L4.02,65.79C-12.89,26.77 26.64,-12.83 65.69,4.02L72.36,6.9C84.25,12.03 97.74,12.02 109.63,6.87L116.21,4.02C155.23,-12.89 194.83,26.64 177.98,65.69L175.1,72.36C169.97,84.25 169.98,97.74 175.13,109.63Z" />
+</vector>

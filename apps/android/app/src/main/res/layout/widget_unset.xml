@@ -1,0 +1,9 @@
+<!-- A widget that has yet to be told what to show, or whose label is gone. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_unset"
+    style="@style/WidgetUnset"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:text="@string/widget_unset"
+    android:theme="@style/WidgetTheme" />

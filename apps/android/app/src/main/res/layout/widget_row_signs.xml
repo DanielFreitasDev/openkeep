@@ -1,0 +1,41 @@
+<!-- A recording and other people show as signs under a dotted line. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/widget_signs"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="center_vertical"
+    android:orientation="vertical"
+    tools:ignore="UseAppTint">
+
+    <ImageView
+        android:id="@+id/widget_dots"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:layout_margin="4dp"
+        android:background="@drawable/widget_dots"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <ImageView
+            android:id="@+id/widget_audio"
+            style="@style/WidgetRowIcon"
+            android:src="@drawable/widget_play" />
+
+        <ImageView
+            android:id="@+id/widget_people"
+            style="@style/WidgetRowIcon"
+            android:src="@drawable/widget_person" />
+
+        <!-- Keep has an empty text here, which is higher than the signs. -->
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no"
+            android:paddingBottom="2dp"
+            android:textSize="12sp" />
+    </LinearLayout>
+</LinearLayout>

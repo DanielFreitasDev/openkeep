@@ -12,6 +12,7 @@ import android.widget.ListView
 import android.widget.TextView
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.appcompat.app.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -232,20 +233,26 @@ internal fun AskWhich(
     close: () -> Unit,
 ) {
     val now by rememberUpdatedState(ways)
-    val dialog = remember {
-        @SuppressLint("InflateParams")
-        val list = LayoutInflater.from(look).inflate(R.layout.dialog_list, null) as ListView
-        val builder = MaterialAlertDialogBuilder(look).setView(list)
-        if (title != null) builder.setTitle(title)
-        val dialog = builder.create()
-        list.adapter = Ways(look, ways)
-        list.setOnItemClickListener { _, _, position, _ ->
-            dialog.dismiss()
-            now[position].go()
-        }
-        dialog
+    ShowDialog(remember { look.offer(ways, title) { now[it].go() } }, close)
+}
+
+/** The dialog that offers [ways]. It has [go] take the one at the place that was touched. */
+internal fun BoardContext.offer(
+    ways: List<Way>,
+    @StringRes title: Int?,
+    go: (Int) -> Unit = { ways[it].go() },
+): AlertDialog {
+    @SuppressLint("InflateParams")
+    val list = LayoutInflater.from(this).inflate(R.layout.dialog_list, null) as ListView
+    val builder = MaterialAlertDialogBuilder(this).setView(list)
+    if (title != null) builder.setTitle(title)
+    val dialog = builder.create()
+    list.adapter = Ways(this, ways)
+    list.setOnItemClickListener { _, _, position, _ ->
+        dialog.dismiss()
+        go(position)
     }
-    ShowDialog(dialog, close)
+    return dialog
 }
 
 private class Ways(context: Context, ways: List<Way>) :

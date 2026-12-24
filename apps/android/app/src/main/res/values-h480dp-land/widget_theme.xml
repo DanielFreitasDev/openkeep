@@ -1,0 +1,5 @@
+<resources>
+    <integer name="widget_title_lines">2</integer>
+    <integer name="widget_item_lines">3</integer>
+    <integer name="widget_items">10</integer>
+</resources>

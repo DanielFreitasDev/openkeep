@@ -1,0 +1,67 @@
+<!-- What the widgets and the pages that set them up say, in the words of Google Keep. -->
+<resources>
+    <string name="widget_notes_name">Note collection</string>
+    <string name="widget_notes_about">View a set of your notes</string>
+    <string name="widget_quick_name">Quick capture</string>
+    <string name="widget_quick_about">Quickly create any type of OpenKeep note</string>
+    <string name="widget_note_name">Single note</string>
+    <string name="widget_note_about">Pin a specific note or list to your Home screen</string>
+
+    <!-- The name of the app, which goes on in a second line after "Open" where there is little room. -->
+    <string name="widget_name" translatable="false">Open\u200BKeep</string>
+    <string name="widget_unset">Tap to configure</string>
+    <string name="widget_none">Notes you add appear here</string>
+    <string name="widget_more">View more notes</string>
+    <string name="widget_loading">Loading notes…</string>
+    <plurals name="widget_more_checked">
+        <item quantity="one">+ %1$d checked item</item>
+        <item quantity="other">+ %1$d checked items</item>
+    </plurals>
+
+    <string name="widget_note_unset">Select a note to display.</string>
+    <string name="widget_note_loading">Loading note…</string>
+    <string name="widget_open">Open note</string>
+    <plurals name="widget_checked">
+        <item quantity="one">%1$d Checked item</item>
+        <item quantity="other">%1$d Checked items</item>
+    </plurals>
+    <string name="widget_fold">Collapse Checked Items</string>
+    <string name="widget_unfold">Expand Checked Items</string>
+
+    <string name="widget_new_text">New text note</string>
+    <string name="widget_new_list">New list</string>
+    <string name="widget_new_audio">New audio note</string>
+    <string name="widget_new_drawing">New drawing note</string>
+    <string name="widget_new_photo">New photo note</string>
+
+    <string name="widget_add">Add note</string>
+    <string name="widget_add_text">Text note</string>
+    <string name="widget_add_list">List</string>
+    <string name="widget_add_audio">Audio note</string>
+    <string name="widget_add_drawing">Drawing</string>
+    <string name="widget_add_photo">Photo note</string>
+
+    <string name="widget_choose_account">Choose account</string>
+    <string name="widget_choose_notes">Choose notes</string>
+    <string name="widget_choose_note">Choose note</string>
+    <string name="widget_choose_note_help">Select a note to feature in the OpenKeep home screen widget.</string>
+    <string name="widget_all">All notes</string>
+    <string name="widget_pinned">Pinned notes</string>
+    <string name="widget_nothing">You need more notes to use the single-note OpenKeep widget.</string>
+    <string name="widget_nothing_open">Open OpenKeep to create notes</string>
+
+    <!-- What the notes say that show what a widget looks like. -->
+    <string name="widget_sample_title">Weekend</string>
+    <string name="widget_sample_text">Call the bike shop, then lunch at the lake</string>
+    <string name="widget_sample_other_title">Book club</string>
+    <string name="widget_sample_other_text">Next month: something short, with a map in it</string>
+    <string name="widget_sample_list">Picnic</string>
+    <string name="widget_sample_item_1">Bread and cheese</string>
+    <string name="widget_sample_item_2">Cherries</string>
+    <string name="widget_sample_item_3">Lemonade</string>
+    <string name="widget_sample_item_4">A blanket</string>
+    <string name="widget_sample_item_5">Playing cards</string>
+    <string name="widget_sample_item_6">Paper cups</string>
+    <string name="widget_sample_item_7">Sunscreen</string>
+    <string name="widget_sample_item_8">A corkscrew</string>
+</resources>

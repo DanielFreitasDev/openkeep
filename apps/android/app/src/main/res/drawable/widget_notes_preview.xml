@@ -1,0 +1,23 @@
+<!-- Notes in a widget, for launchers that show a picture of it and not its layout. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="232dp"
+    android:viewportWidth="320" android:viewportHeight="232">
+    <path android:fillColor="@color/widget_background"
+        android:pathData="M28,0h264a28,28 0 0 1 28,28v176a28,28 0 0 1 -28,28h-264a28,28 0 0 1 -28,-28v-176a28,28 0 0 1 28,-28z" />
+    <path android:fillColor="@color/widget_card"
+        android:pathData="M28,12h264a16,16 0 0 1 16,16v70a16,16 0 0 1 -16,16h-264a16,16 0 0 1 -16,-16v-70a16,16 0 0 1 16,-16zM28,118h264a16,16 0 0 1 16,16v70a16,16 0 0 1 -16,16h-264a16,16 0 0 1 -16,-16v-70a16,16 0 0 1 16,-16z" />
+    <path android:strokeColor="@color/widget_text" android:strokeAlpha=".8"
+        android:strokeWidth="10"
+        android:strokeLineCap="round"
+        android:pathData="M33,35h106M33,141h142" />
+    <path android:strokeColor="@color/widget_text" android:strokeAlpha=".4"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:pathData="M32,60h220M32,78h176M32,166h196M32,184h124" />
+    <path android:fillColor="@color/widget_corner"
+        android:pathData="M276,164h0a24,24 0 0 1 24,24v0a24,24 0 0 1 -24,24h0a24,24 0 0 1 -24,-24v0a24,24 0 0 1 24,-24z" />
+    <group android:translateX="264" android:translateY="176">
+        <path android:fillColor="@color/widget_on_corner"
+            android:pathData="M20,13h-7v7h-2v-7H4v-2h7V4h2v7h7v2z" />
+    </group>
+</vector>

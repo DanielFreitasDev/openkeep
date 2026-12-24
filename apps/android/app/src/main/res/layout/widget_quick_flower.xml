@@ -1,0 +1,112 @@
+<!-- As high as it is wide, the widget is a flower. Widgets.kt says how large each part is. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:theme="@style/WidgetTheme"
+    tools:ignore="UseAppTint">
+
+    <FrameLayout
+        android:id="@android:id/background"
+        android:layout_width="182dp"
+        android:layout_height="182dp"
+        android:layout_gravity="center"
+        android:background="@drawable/widget_flower"
+        android:backgroundTint="@color/widget_background">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:baselineAligned="false"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <FrameLayout
+                    android:id="@+id/widget_list"
+                    style="@style/WidgetLeaf"
+                    android:contentDescription="@string/widget_new_list">
+
+                    <ImageView
+                        android:id="@+id/widget_list_icon"
+                        style="@style/WidgetLeafIcon"
+                        android:src="@drawable/board_list" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/widget_audio"
+                    style="@style/WidgetLeaf"
+                    android:contentDescription="@string/widget_new_audio">
+
+                    <ImageView
+                        android:id="@+id/widget_audio_icon"
+                        style="@style/WidgetLeafIcon"
+                        android:src="@drawable/board_voice" />
+                </FrameLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <FrameLayout
+                    android:id="@+id/widget_draw"
+                    style="@style/WidgetLeaf"
+                    android:contentDescription="@string/widget_new_drawing">
+
+                    <ImageView
+                        android:id="@+id/widget_draw_icon"
+                        style="@style/WidgetLeafIcon"
+                        android:src="@drawable/widget_stylus" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/widget_camera"
+                    style="@style/WidgetLeaf"
+                    android:contentDescription="@string/widget_new_photo">
+
+                    <ImageView
+                        android:id="@+id/widget_camera_icon"
+                        style="@style/WidgetLeafIcon"
+                        android:src="@drawable/editor_camera" />
+                </FrameLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- A finger needs more room than the smallest flower has for the button in the middle. -->
+        <FrameLayout
+            android:id="@+id/widget_text"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="center"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/widget_new_text">
+
+            <FrameLayout
+                android:id="@+id/widget_text_back"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="center"
+                android:background="@drawable/widget_card"
+                android:backgroundTint="@color/widget_primary">
+
+                <ImageView
+                    android:id="@+id/widget_text_icon"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/board_add"
+                    android:tint="@color/widget_on_primary" />
+            </FrameLayout>
+        </FrameLayout>
+    </FrameLayout>
+</FrameLayout>

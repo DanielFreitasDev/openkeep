@@ -1,23 +1,7 @@
-<!-- What another app shares shows over that app: the activity itself cannot be seen. -->
+<!-- The dialog that takes what other apps share. -->
 <resources>
     <!-- The height of an account, and of the place where the one shows that gets the note. -->
     <dimen name="share_account">48dp</dimen>
-    <style name="ShareTheme.Light" parent="BoardTheme.Light">
-        <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="android:windowNoTitle">true</item>
-        <item name="android:windowIsTranslucent">true</item>
-        <item name="android:windowContentOverlay">@null</item>
-        <item name="android:windowAnimationStyle">@android:style/Animation</item>
-        <item name="android:colorBackgroundCacheHint">@null</item>
-    </style>
-    <style name="ShareTheme.Dark" parent="BoardTheme.Dark">
-        <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="android:windowNoTitle">true</item>
-        <item name="android:windowIsTranslucent">true</item>
-        <item name="android:windowContentOverlay">@null</item>
-        <item name="android:windowAnimationStyle">@android:style/Animation</item>
-        <item name="android:colorBackgroundCacheHint">@null</item>
-    </style>
     <style name="ShareTitle" parent="Widget.Material3.TextInputEditText.OutlinedBox">
         <item name="android:textSize">18sp</item>
         <item name="android:textColor">?attr/colorOnSurface</item>

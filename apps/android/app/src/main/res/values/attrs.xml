@@ -19,4 +19,7 @@
     <attr name="editorFade" format="color" />
     <attr name="editorCross" format="color" />
     <attr name="editorTag" format="color" />
+    <!-- Of a widget: the radius of its corners, and the room between its sides and the notes. -->
+    <attr name="widgetCorners" format="dimension" />
+    <attr name="widgetSide" format="dimension" />
 </resources>

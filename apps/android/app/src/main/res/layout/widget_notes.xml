@@ -1,0 +1,13 @@
+<!-- Several notes. The launcher inflates the widgets: there can only be views of the platform. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    style="@style/WidgetBack"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layout_margin="2dp"
+    android:theme="@style/WidgetTheme"
+    tools:ignore="UseAppTint">
+
+    <include layout="@layout/widget_notes_body" />
+</FrameLayout>

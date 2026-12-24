@@ -1,0 +1,31 @@
+<!-- The line over the checked items, which shows or hides them. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/widget_checked"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingStart="12dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="12dp"
+    android:theme="@style/WidgetTheme"
+    tools:ignore="UseAppTint">
+
+    <ImageView
+        android:id="@+id/widget_fold"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:contentDescription="@string/widget_fold"
+        android:scaleType="center"
+        android:src="@drawable/editor_expand"
+        android:tint="@color/widget_muted" />
+
+    <TextView
+        android:id="@+id/widget_text"
+        style="@style/WidgetNoteText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp" />
+</LinearLayout>

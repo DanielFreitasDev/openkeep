@@ -1,0 +1,84 @@
+<!-- A list, or a note that has more than one text or list. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/widget_row"
+    style="@style/WidgetCard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="?attr/widgetSide"
+    android:layout_marginEnd="?attr/widgetSide"
+    android:minHeight="48dp"
+    android:padding="8dp"
+    android:theme="@style/WidgetRow"
+    tools:ignore="UseAppTint">
+
+    <ImageView
+        android:id="@+id/widget_card"
+        style="@style/WidgetCardBack"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_margin="-8dp"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <include layout="@layout/widget_pictures" />
+
+        <LinearLayout
+            android:id="@+id/widget_words"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="4dp">
+
+            <TextView
+                android:id="@+id/widget_title"
+                style="@style/WidgetRowTitle.List" />
+
+            <LinearLayout
+                android:id="@+id/widget_items"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/widget_ellipsis"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="-8dp"
+                android:text="…"
+                android:textColor="@color/widget_text"
+                android:textSize="16sp" />
+
+            <TextView
+                android:id="@+id/widget_checked"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:letterSpacing="0.019"
+                android:maxLines="1"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:textColor="@color/widget_ink"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/widget_text"
+            style="@style/WidgetRowText" />
+
+        <include layout="@layout/widget_row_signs" />
+    </LinearLayout>
+
+    <include layout="@layout/widget_row_pin" />
+
+    <!-- This takes the touch and speaks for all of the note. -->
+    <FrameLayout
+        android:id="@+id/widget_touch"
+        style="@style/WidgetTouch.Padded" />
+</FrameLayout>

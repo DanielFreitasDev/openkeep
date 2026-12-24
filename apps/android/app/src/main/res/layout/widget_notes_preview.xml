@@ -1,0 +1,70 @@
+<!-- What a widget with notes looks like, for the list of all that there are. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    style="@style/WidgetBack"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:theme="@style/WidgetTheme"
+    tools:ignore="UseAppTint">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginBottom="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_back"
+            android:backgroundTint="@color/widget_empty"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                style="@style/WidgetRowTitle"
+                android:layout_marginBottom="0dp"
+                android:padding="8dp"
+                android:text="@string/widget_sample_title" />
+
+            <TextView
+                style="@style/WidgetRowText"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
+                android:text="@string/widget_sample_text"
+                android:textColor="@color/widget_text" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_back"
+            android:backgroundTint="@color/widget_empty"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                style="@style/WidgetRowTitle"
+                android:layout_marginBottom="0dp"
+                android:padding="8dp"
+                android:text="@string/widget_sample_other_title" />
+
+            <TextView
+                style="@style/WidgetRowText"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
+                android:text="@string/widget_sample_other_text"
+                android:textColor="@color/widget_text" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <ImageButton
+        style="@style/WidgetButton.Corner"
+        android:layout_gravity="end|bottom"
+        android:contentDescription="@string/widget_add"
+        android:src="@drawable/board_add" />
+</FrameLayout>

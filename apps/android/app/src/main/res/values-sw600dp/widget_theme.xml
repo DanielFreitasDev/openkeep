@@ -1,0 +1,10 @@
+<resources>
+    <integer name="widget_columns">2</integer>
+    <dimen name="widget_wide">360dp</dimen>
+    <dimen name="setup_list_top">40dp</dimen>
+    <dimen name="setup_list_side">30dp</dimen>
+    <dimen name="setup_row_side">230dp</dimen>
+    <dimen name="setup_row_bottom">10dp</dimen>
+    <dimen name="setup_row_icon">60dp</dimen>
+    <integer name="setup_nothing_text">22</integer>
+</resources>

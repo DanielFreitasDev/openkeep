@@ -96,10 +96,11 @@ private suspend fun Account.removeLocal(): Boolean =
             Glide.get(context).clearDiskCache()
             val edit = Account.prefs(context).edit()
             for ((name, value) in Account.prefs(context).all) if (
-                name.startsWith("widget-") && value.toString().startsWith("$key/")
+                name.startsWith(WidgetChoice.CHOICE) && value.toString().startsWith("$key/")
             )
                 edit.remove(name)
             edit.apply()
+            Widgets.refreshSoon(context)
             true
         }
     }

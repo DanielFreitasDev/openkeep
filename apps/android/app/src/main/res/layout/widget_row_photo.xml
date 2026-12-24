@@ -1,0 +1,54 @@
+<!-- A note of text under its pictures, which reach the edges of the card. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/widget_row"
+    style="@style/WidgetCard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="?attr/widgetSide"
+    android:layout_marginEnd="?attr/widgetSide"
+    android:theme="@style/WidgetRow"
+    tools:ignore="UseAppTint">
+
+    <ImageView
+        android:id="@+id/widget_card"
+        style="@style/WidgetCardBack"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <include layout="@layout/widget_pictures" />
+
+        <LinearLayout
+            android:id="@+id/widget_words"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp">
+
+            <TextView
+                android:id="@+id/widget_title"
+                style="@style/WidgetRowTitle" />
+
+            <TextView
+                android:id="@+id/widget_text"
+                style="@style/WidgetRowText" />
+
+            <include layout="@layout/widget_row_signs" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <include layout="@layout/widget_row_pin" />
+
+    <!-- This takes the touch and speaks for all of the note. -->
+    <FrameLayout
+        android:id="@+id/widget_touch"
+        style="@style/WidgetTouch" />
+</FrameLayout>

@@ -1,0 +1,10 @@
+<!-- A note with a title and some items, drawn as plain blocks. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="180dp" android:height="120dp"
+    android:autoMirrored="true"
+    android:viewportWidth="180" android:viewportHeight="120">
+    <path android:fillColor="@color/widget_muted"
+        android:pathData="M18,4h144a14,14 0 0 1 14,14v84a14,14 0 0 1 -14,14h-144a14,14 0 0 1 -14,-14v-84a14,14 0 0 1 14,-14z" />
+    <path android:fillColor="@color/widget_lines"
+        android:pathData="M23,20h84a5,5 0 0 1 0,10h-84a5,5 0 0 1 0,-10zM18,46h8v8h-8zM40,46h96a4,4 0 0 1 0,8h-96a4,4 0 0 1 0,-8zM18,66h8v8h-8zM40,66h66a4,4 0 0 1 0,8h-66a4,4 0 0 1 0,-8zM18,86h8v8h-8zM40,86h82a4,4 0 0 1 0,8h-82a4,4 0 0 1 0,-8z" />
+</vector>

@@ -1,0 +1,10 @@
+<!-- An account, a label or a kind of notes that a widget can have. -->
+<com.google.android.material.button.MaterialButton
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.Material3.Button.IconButton.Filled"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="@dimen/setup_row_side"
+    android:layout_marginBottom="@dimen/setup_row_bottom"
+    app:iconGravity="textStart" />

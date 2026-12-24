@@ -632,6 +632,7 @@ private fun Account.exchange(): News {
     learnName(notes)
     memory.edit { putBoolean("received", true) }
     Alarms.check(context)
+    Widgets.refreshSoon(context)
     // A server that refuses these is no reason to hold the notes back.
     try {
         pushSettings()
@@ -649,10 +650,10 @@ suspend fun Account.sync(arrived: suspend () -> Unit = {}) =
         syncLock.withLock {
             if (Account.active(context) != key) return@withLock
             val news = exchange()
-            if (Account.active(context) == key) NotesWidget.refresh(context)
             arrived()
             var told = System.nanoTime()
-            for (entry in news.attachments.filterNot(::isCached)) {
+            val missing = news.attachments.filterNot(::isCached)
+            for (entry in missing) {
                 val file = file(entry.id)
                 val temp = java.io.File(file.path + ".part")
                 send("GET", "/api/attachments/${entry.id}/file", null) { body ->
@@ -666,6 +667,7 @@ suspend fun Account.sync(arrived: suspend () -> Unit = {}) =
                     told = System.nanoTime()
                 }
             }
+            if (missing.isNotEmpty()) Widgets.refreshSoon(context)
             sweep((news.attachments + db.uploads()).mapTo(HashSet()) { it.id })
             news.failure?.let { throw it }
         }

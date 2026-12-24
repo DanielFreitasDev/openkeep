@@ -1,0 +1,75 @@
+<!-- One button for each kind of note. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    style="@style/WidgetBack"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="12dp"
+    android:theme="@style/WidgetTheme"
+    tools:ignore="UseAppTint">
+
+    <ImageButton
+        android:id="@+id/widget_text"
+        style="@style/WidgetButton.Main"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:contentDescription="@string/widget_new_text"
+        android:src="@drawable/board_add" />
+
+    <FrameLayout
+        android:layout_width="8dp"
+        android:layout_height="match_parent" />
+
+    <ImageButton
+        android:id="@+id/widget_list"
+        style="@style/WidgetButton.Other"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:contentDescription="@string/widget_new_list"
+        android:src="@drawable/board_list" />
+
+    <FrameLayout
+        android:layout_width="8dp"
+        android:layout_height="match_parent" />
+
+    <ImageButton
+        android:id="@+id/widget_audio"
+        style="@style/WidgetButton.Other"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:contentDescription="@string/widget_new_audio"
+        android:src="@drawable/board_voice" />
+
+    <FrameLayout
+        android:layout_width="8dp"
+        android:layout_height="match_parent" />
+
+    <ImageButton
+        android:id="@+id/widget_draw"
+        style="@style/WidgetButton.Other"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:contentDescription="@string/widget_new_drawing"
+        android:src="@drawable/widget_stylus" />
+
+    <FrameLayout
+        android:id="@+id/widget_gap"
+        android:layout_width="8dp"
+        android:layout_height="match_parent" />
+
+    <ImageButton
+        android:id="@+id/widget_camera"
+        style="@style/WidgetButton.Other"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:contentDescription="@string/widget_new_photo"
+        android:src="@drawable/editor_camera" />
+</LinearLayout>

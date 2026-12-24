@@ -1,0 +1,16 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="PrivateResource">
+    <color name="widget_background">@android:color/system_accent2_800</color>
+    <color name="widget_card">@android:color/system_accent2_600</color>
+    <color name="widget_primary">@android:color/system_accent1_100</color>
+    <color name="widget_on_primary">@android:color/system_accent1_800</color>
+    <color name="widget_button">@android:color/system_accent2_700</color>
+    <color name="widget_on_button">@android:color/system_accent1_100</color>
+    <color name="widget_corner">@color/m3_sys_color_dynamic_dark_primary_container</color>
+    <color name="widget_on_corner">@color/m3_sys_color_dynamic_dark_on_primary_container</color>
+    <color name="widget_icon">@android:color/system_accent1_100</color>
+    <color name="widget_text">@color/m3_sys_color_dynamic_dark_on_surface</color>
+    <color name="widget_muted">@color/m3_sys_color_dynamic_dark_on_surface_variant</color>
+    <color name="widget_check">@color/m3_sys_color_dynamic_dark_primary</color>
+    <color name="widget_empty">@color/m3_sys_color_dynamic_dark_surface</color>
+    <color name="widget_lines">@color/m3_sys_color_dynamic_dark_surface_variant</color>
+</resources>

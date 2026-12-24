@@ -1,0 +1,99 @@
+<!-- What a widget with a single note looks like, for the list of all that there are. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    style="@style/WidgetBack"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:theme="@style/WidgetTheme"
+    tools:ignore="UseAppTint">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <TextView
+            style="@style/WidgetNoteTitle"
+            android:paddingBottom="6dp"
+            android:text="@string/widget_sample_list" />
+
+        <LinearLayout style="@style/WidgetSampleItem">
+
+            <ImageView style="@style/WidgetSampleBox" />
+
+            <TextView
+                style="@style/WidgetNoteItem"
+                android:text="@string/widget_sample_item_1" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/WidgetSampleItem">
+
+            <ImageView style="@style/WidgetSampleBox" />
+
+            <TextView
+                style="@style/WidgetNoteItem"
+                android:text="@string/widget_sample_item_2" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/WidgetSampleItem">
+
+            <ImageView style="@style/WidgetSampleBox" />
+
+            <TextView
+                style="@style/WidgetNoteItem"
+                android:text="@string/widget_sample_item_3" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/WidgetSampleItem">
+
+            <ImageView style="@style/WidgetSampleBox" />
+
+            <TextView
+                style="@style/WidgetNoteItem"
+                android:text="@string/widget_sample_item_4" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/WidgetSampleItem">
+
+            <ImageView style="@style/WidgetSampleBox" />
+
+            <TextView
+                style="@style/WidgetNoteItem"
+                android:text="@string/widget_sample_item_5" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/WidgetSampleItem">
+
+            <ImageView style="@style/WidgetSampleBox" />
+
+            <TextView
+                style="@style/WidgetNoteItem"
+                android:text="@string/widget_sample_item_6" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/WidgetSampleItem">
+
+            <ImageView style="@style/WidgetSampleBox" />
+
+            <TextView
+                style="@style/WidgetNoteItem"
+                android:text="@string/widget_sample_item_7" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/WidgetSampleItem">
+
+            <ImageView style="@style/WidgetSampleBox" />
+
+            <TextView
+                style="@style/WidgetNoteItem"
+                android:text="@string/widget_sample_item_8" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <ImageButton
+        style="@style/WidgetButton.Corner"
+        android:layout_gravity="end|bottom"
+        android:contentDescription="@string/widget_open"
+        android:src="@drawable/widget_open" />
+</FrameLayout>

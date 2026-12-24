@@ -1,0 +1,25 @@
+<resources>
+    <color name="widget_background">#1F1F1F</color>
+    <color name="widget_card">#444746</color>
+    <color name="widget_primary">#D3E3FD</color>
+    <color name="widget_on_primary">#062E6F</color>
+    <color name="widget_button">#004A77</color>
+    <color name="widget_on_button">#A8C7FA</color>
+    <color name="widget_corner">#0842A0</color>
+    <color name="widget_on_corner">#D3E3FD</color>
+    <color name="widget_icon">#D3E3FD</color>
+    <color name="widget_text">#E3E3E3</color>
+    <color name="widget_muted">#C4C7C5</color>
+    <color name="widget_check">#A8C7FA</color>
+    <color name="widget_empty">#131314</color>
+    <color name="widget_lines">#444746</color>
+    <color name="widget_ink">#FFFFFF</color>
+    <color name="widget_box">#B6E8EAED</color>
+    <color name="widget_blank">#3C4043</color>
+    <color name="widget_press">#33FFFFFF</color>
+    <color name="widget_more_press">#28FFFFFF</color>
+
+    <item name="widget_more_alpha" format="float" type="dimen">1</item>
+
+    <style name="WidgetBase" parent="android:Theme.Material.NoActionBar" />
+</resources>

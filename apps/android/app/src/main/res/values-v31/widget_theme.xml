@@ -1,0 +1,45 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="PrivateResource">
+    <color name="widget_background">@android:color/system_accent2_50</color>
+    <color name="widget_card">@android:color/system_accent2_100</color>
+    <color name="widget_primary">@android:color/system_accent1_600</color>
+    <color name="widget_on_primary">@android:color/system_accent1_100</color>
+    <color name="widget_button">@android:color/system_accent2_100</color>
+    <color name="widget_on_button">@android:color/system_accent1_600</color>
+    <color name="widget_corner">@color/m3_sys_color_dynamic_light_primary_container</color>
+    <color name="widget_on_corner">@color/m3_sys_color_dynamic_light_on_primary_container</color>
+    <color name="widget_icon">@android:color/system_accent1_600</color>
+    <color name="widget_text">@color/m3_sys_color_dynamic_light_on_surface</color>
+    <color name="widget_muted">@color/m3_sys_color_dynamic_light_on_surface_variant</color>
+    <color name="widget_check">@color/m3_sys_color_dynamic_light_primary</color>
+    <color name="widget_empty">@color/m3_sys_color_dynamic_light_surface</color>
+    <color name="widget_lines">@color/m3_sys_color_dynamic_light_surface_variant</color>
+
+    <dimen name="widget_corners">@android:dimen/system_app_widget_background_radius</dimen>
+    <dimen name="widget_corners_small">@android:dimen/system_app_widget_background_radius</dimen>
+
+    <style name="WidgetBack">
+        <item name="android:background">@drawable/widget_back</item>
+        <item name="android:clipToOutline">true</item>
+    </style>
+    <style name="WidgetUnset" parent="" />
+    <style name="WidgetUnset.Note">
+        <item name="android:background">@color/widget_empty</item>
+    </style>
+    <style name="WidgetCard">
+        <item name="android:background">@drawable/widget_card</item>
+        <item name="android:backgroundTint">@color/widget_card</item>
+        <item name="android:clipToOutline">true</item>
+    </style>
+    <!-- The card cuts the ripple off. -->
+    <dimen name="widget_touch_reach">0dp</dimen>
+    <style name="WidgetTouch">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+        <item name="android:focusable">true</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+    <style name="WidgetCardBack">
+        <item name="android:visibility">gone</item>
+    </style>
+</resources>

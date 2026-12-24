@@ -1,0 +1,256 @@
+<!--
+  The widgets on the home screen. The launcher draws them, so they are light or dark with the
+  device, whatever the app's own setting says. From Android 12 on they take its colors as well.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <color name="widget_background">#FFFFFF</color>
+    <color name="widget_card">#E1E3E1</color>
+    <color name="widget_primary">#0B57D0</color>
+    <color name="widget_on_primary">#D3E3FD</color>
+    <color name="widget_button">#C2E7FF</color>
+    <color name="widget_on_button">#0B57D0</color>
+    <color name="widget_corner">#D3E3FD</color>
+    <color name="widget_on_corner">#041E49</color>
+    <color name="widget_icon">#0B57D0</color>
+    <color name="widget_text">#1F1F1F</color>
+    <color name="widget_muted">#444746</color>
+    <color name="widget_check">#0B57D0</color>
+    <color name="widget_empty">#FFFFFF</color>
+    <color name="widget_lines">#E1E3E1</color>
+    <!-- Whatever the colors around it. The dark ones are also those of WidgetRows.kt. -->
+    <color name="widget_ink">#202124</color>
+    <color name="widget_box">#B6202124</color>
+    <color name="widget_blank">#E8EAED</color>
+    <color name="widget_press">#1F000000</color>
+    <color name="widget_more_press">#33999999</color>
+
+    <dimen name="widget_corners">28dp</dimen>
+    <dimen name="widget_corners_small">16dp</dimen>
+    <!-- Lines of a title, and lines and number of the items of a list that a row shows. -->
+    <integer name="widget_title_lines">2</integer>
+    <integer name="widget_item_lines">3</integer>
+    <integer name="widget_items">10</integer>
+    <item name="widget_more_alpha" format="float" type="dimen">0.71</item>
+    <!-- The cells of the home screen that a widget with notes takes at first. -->
+    <integer name="widget_columns">4</integer>
+    <!-- From this width on, notes have more room around them. -->
+    <dimen name="widget_wide">240dp</dimen>
+    <!-- The page that sets a widget up. -->
+    <dimen name="setup_list_top">24dp</dimen>
+    <dimen name="setup_list_side">16dp</dimen>
+    <dimen name="setup_row_side">25dp</dimen>
+    <dimen name="setup_row_bottom">0dp</dimen>
+    <dimen name="setup_row_icon">40dp</dimen>
+    <integer name="setup_nothing_text">18</integer>
+
+    <style name="WidgetBase" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- The rows of a list take the room around them from the theme of the list. -->
+    <style name="WidgetRow" parent="WidgetBase">
+        <item name="android:colorBackground">@color/widget_background</item>
+        <item name="android:textColorPrimary">@color/widget_text</item>
+        <item name="android:colorControlNormal">@color/widget_muted</item>
+        <item name="android:colorControlActivated">@color/widget_check</item>
+        <item name="android:colorControlHighlight">@color/widget_press</item>
+        <!-- The app's icons ask for its own color where the platform has one of the same name. -->
+        <item name="colorControlNormal">@color/widget_icon</item>
+    </style>
+    <style name="WidgetTheme" parent="WidgetRow">
+        <item name="widgetCorners">@dimen/widget_corners</item>
+        <item name="widgetSide">12dp</item>
+    </style>
+    <!-- For a widget with little room. -->
+    <style name="WidgetTheme.Small">
+        <item name="widgetCorners">@dimen/widget_corners_small</item>
+        <item name="widgetSide">8dp</item>
+    </style>
+
+    <style name="WidgetBack">
+        <item name="android:background">@drawable/widget_back</item>
+    </style>
+    <!-- One without anything to show yet. From Android 12 on it is as bare as Keep's. -->
+    <style name="WidgetUnset" parent="WidgetBack" />
+    <style name="WidgetUnset.Note" />
+    <!-- Up to Android 11 no layout can cut a picture off, nor be given a color for the night. -->
+    <style name="WidgetCard">
+        <item name="android:clipToPadding">false</item>
+    </style>
+    <style name="WidgetCardBack">
+        <item name="android:src">@drawable/widget_card</item>
+        <item name="android:tint">@color/widget_card</item>
+    </style>
+
+    <style name="WidgetButton">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">@drawable/widget_card</item>
+        <item name="android:foreground">@drawable/widget_press</item>
+        <item name="android:padding">8dp</item>
+        <item name="android:scaleType">centerInside</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+    <style name="WidgetButton.Main">
+        <item name="android:background">@drawable/widget_pill</item>
+        <item name="android:foreground">@drawable/widget_press_pill</item>
+        <item name="android:backgroundTint">@color/widget_primary</item>
+        <item name="android:tint">@color/widget_on_primary</item>
+    </style>
+    <style name="WidgetButton.Other">
+        <item name="android:backgroundTint">@color/widget_button</item>
+        <item name="android:tint">@color/widget_on_button</item>
+    </style>
+    <!-- The one in the lower corner of a widget with notes. -->
+    <style name="WidgetButton.Corner">
+        <item name="android:layout_margin">20dp</item>
+        <item name="android:background">@drawable/widget_pill</item>
+        <item name="android:foreground">@drawable/widget_press_pill</item>
+        <item name="android:backgroundTint">@color/widget_corner</item>
+        <item name="android:tint">@color/widget_on_corner</item>
+    </style>
+    <style name="WidgetFlat">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+        <item name="android:tint">@color/widget_icon</item>
+    </style>
+
+    <!-- A quarter of the flower. As wide as this, the left ones get the pixel that is left over. -->
+    <style name="WidgetLeaf">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+    </style>
+    <style name="WidgetLeafIcon">
+        <item name="android:layout_width">24dp</item>
+        <item name="android:layout_height">24dp</item>
+        <item name="android:layout_gravity">center</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:tint">@color/widget_icon</item>
+    </style>
+
+    <!-- A note among others. What takes the touch lies within the padding of most cards. -->
+    <dimen name="widget_touch_reach">-8dp</dimen>
+    <style name="WidgetTouch">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:background">@drawable/widget_press</item>
+        <item name="android:focusable">true</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+    <style name="WidgetTouch.Padded">
+        <item name="android:layout_margin">@dimen/widget_touch_reach</item>
+    </style>
+    <style name="WidgetRowTitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_gravity">center_vertical</item>
+        <item name="android:layout_marginBottom">4dp</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:maxLines">@integer/widget_title_lines</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:textColor">@color/widget_text</item>
+        <item name="android:textSize">18sp</item>
+    </style>
+    <style name="WidgetRowTitle.List">
+        <item name="android:letterSpacing">0.006</item>
+        <item name="android:textColor">@color/widget_ink</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+    <style name="WidgetRowText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:maxLines">3</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">4dp</item>
+        <item name="android:paddingBottom">6dp</item>
+        <item name="android:textColor">@color/widget_ink</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+    <style name="WidgetPicture">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:adjustViewBounds">true</item>
+        <item name="android:background">@color/widget_blank</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:scaleType">centerCrop</item>
+    </style>
+    <style name="WidgetLoading" parent="WidgetRowTitle">
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_marginBottom">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/widget_card</item>
+        <item name="android:backgroundTint">@color/widget_card</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:paddingTop">16dp</item>
+        <item name="android:text">@string/widget_loading</item>
+    </style>
+    <style name="WidgetRowIcon">
+        <item name="android:layout_width">16dp</item>
+        <item name="android:layout_height">16dp</item>
+        <item name="android:layout_marginTop">1dp</item>
+        <item name="android:layout_marginEnd">2dp</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:tint">@color/widget_icon</item>
+        <item name="android:visibility">gone</item>
+    </style>
+
+    <!-- A note by itself. Before Android 9 what is between the lines stands in for their height. -->
+    <style name="WidgetNoteTitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:lineHeight" tools:targetApi="p">24sp</item>
+        <item name="android:lineSpacingExtra">0.6sp</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:paddingTop">16dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:textColor">@color/widget_text</item>
+        <item name="android:textSize">20sp</item>
+    </style>
+    <style name="WidgetNoteText">
+        <item name="android:lineHeight" tools:targetApi="p">24sp</item>
+        <item name="android:lineSpacingExtra">5.2sp</item>
+        <item name="android:textColor">@color/widget_text</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+    <style name="WidgetNoteItem" parent="WidgetNoteText">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">3</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="android:textColor">@color/widget_ink</item>
+    </style>
+    <style name="WidgetSampleItem">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingEnd">12dp</item>
+    </style>
+    <style name="WidgetSampleBox">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:src">@drawable/widget_box</item>
+        <item name="android:tint">@color/widget_muted</item>
+    </style>
+    <style name="WidgetNoteIcon">
+        <item name="android:layout_width">16sp</item>
+        <item name="android:layout_height">16sp</item>
+        <item name="android:layout_marginStart">5dp</item>
+        <item name="android:layout_marginEnd">5dp</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:tint">@color/widget_icon</item>
+        <item name="android:visibility">gone</item>
+    </style>
+</resources>

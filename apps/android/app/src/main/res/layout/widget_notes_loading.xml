@@ -1,0 +1,29 @@
+<!-- What stands for the notes until they have been read. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    style="@style/WidgetBack"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:theme="@style/WidgetTheme"
+    tools:ignore="UseAppTint">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <TextView
+            style="@style/WidgetLoading"
+            android:layout_marginBottom="4dp" />
+
+        <TextView style="@style/WidgetLoading" />
+    </LinearLayout>
+
+    <ImageButton
+        style="@style/WidgetButton.Corner"
+        android:layout_gravity="end|bottom"
+        android:contentDescription="@string/widget_add"
+        android:src="@drawable/board_add" />
+</FrameLayout>

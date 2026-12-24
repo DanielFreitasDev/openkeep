@@ -1,0 +1,6 @@
+<!-- Little height: a widget shows less of each note. -->
+<resources>
+    <integer name="widget_title_lines">1</integer>
+    <integer name="widget_item_lines">1</integer>
+    <integer name="widget_items">3</integer>
+</resources>

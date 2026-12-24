@@ -1,0 +1,19 @@
+<!-- The first row of the pictures of a note. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_pictures"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal">
+
+    <ImageView
+        android:id="@+id/widget_picture_1"
+        style="@style/WidgetPicture" />
+
+    <ImageView
+        android:id="@+id/widget_picture_2"
+        style="@style/WidgetPicture" />
+
+    <ImageView
+        android:id="@+id/widget_picture_3"
+        style="@style/WidgetPicture" />
+</LinearLayout>

@@ -1,0 +1,23 @@
+<!-- The way to the notes that a widget does not show. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_touch"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/widget_more_press"
+    android:minHeight="36dp"
+    android:theme="@style/WidgetRow">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:alpha="@dimen/widget_more_alpha"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="1"
+        android:padding="8dp"
+        android:text="@string/widget_more"
+        android:textColor="@color/widget_ink"
+        android:textSize="14sp"
+        android:textStyle="italic" />
+</FrameLayout>

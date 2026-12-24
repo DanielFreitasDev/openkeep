@@ -217,7 +217,7 @@ private constructor(
 
     private fun refreshDevice() {
         Alarms.checkSoon(context)
-        NotesWidget.refresh(context)
+        Widgets.refreshSoon(context)
     }
 
     /** Whether somebody is still signed in with the session this one stands for. */
@@ -225,16 +225,13 @@ private constructor(
         get() = synchronized(sessions) { stored(context, key)?.sessionId == sessionId }
 
     fun logout() {
-        val wasActive =
-            synchronized(sessions) {
-                if (stored(context, key)?.sessionId != sessionId) return
-                val edit = prefs(context).edit().remove("session-$key").remove("authorization")
-                val current = active(context) == key
-                if (current) edit.remove("active").remove("session")
-                check(edit.commit())
-                current
-            }
-        if (wasActive) refreshDevice() else Alarms.checkSoon(context)
+        synchronized(sessions) {
+            if (stored(context, key)?.sessionId != sessionId) return
+            val edit = prefs(context).edit().remove("session-$key").remove("authorization")
+            if (active(context) == key) edit.remove("active").remove("session")
+            check(edit.commit())
+        }
+        refreshDevice()
         client.dispatcher.cancelAll()
         synchronized(cookies) { cookies.clear() }
     }
@@ -414,9 +411,10 @@ private constructor(
         )
     }
 
-    /** Lets the screens and the server know of changed attachments. */
+    /** Lets the screens, the widgets and the server know of what changed behind their backs. */
     fun announce() {
         mediaChanges.update { it + 1 }
+        Widgets.refreshSoon(context)
         schedule(context)
     }
 

@@ -1,0 +1,46 @@
+<!-- A note of text without a picture. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/widget_row"
+    style="@style/WidgetCard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="?attr/widgetSide"
+    android:layout_marginEnd="?attr/widgetSide"
+    android:minHeight="48dp"
+    android:padding="8dp"
+    android:theme="@style/WidgetRow"
+    tools:ignore="UseAppTint">
+
+    <ImageView
+        android:id="@+id/widget_card"
+        style="@style/WidgetCardBack"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_margin="-8dp"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/widget_title"
+            style="@style/WidgetRowTitle" />
+
+        <TextView
+            android:id="@+id/widget_text"
+            style="@style/WidgetRowText" />
+
+        <include layout="@layout/widget_row_signs" />
+    </LinearLayout>
+
+    <include layout="@layout/widget_row_pin" />
+
+    <!-- This takes the touch and speaks for all of the note. -->
+    <FrameLayout
+        android:id="@+id/widget_touch"
+        style="@style/WidgetTouch.Padded" />
+</FrameLayout>
