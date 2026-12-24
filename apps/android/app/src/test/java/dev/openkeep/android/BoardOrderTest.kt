@@ -136,4 +136,21 @@ class BoardOrderTest {
         val mixed = listOf(note("a", "color" to "mint"), note("b", "color" to "default"))
         assertNull(mixed.commonColor())
     }
+
+    @Test
+    fun aSyncWithoutNewsLeavesTheBoardAlone() {
+        val notes = listOf(note("a"), note("b"), note("c"))
+        fun stored(vararg ids: String) = ids.map { id -> note(id) }
+        assertSame(notes, notes.renewed(stored("a", "b", "c")))
+        assertSame("the store has an order of its own", notes, notes.renewed(stored("c", "b", "a")))
+
+        val edited = stored("a", "b", "c").onEach { if (it.id == "b") it.put("title", "new") }
+        val next = notes.renewed(edited)
+        assertEquals(listOf("a", "new", "c"), next.map { it.getString("title") })
+        assertSame(notes[0], next[0])
+        assertSame(notes[2], next[2])
+
+        assertEquals(listOf("a", "c"), notes.renewed(stored("a", "c")).map { it.id })
+        assertEquals(4, notes.renewed(stored("a", "b", "c", "d")).size)
+    }
 }

@@ -254,9 +254,11 @@ private fun Workspace(
     val targets = if (current != null) listOf(current) else notes.filter { it.id in selected }
     suspend fun reload() {
         val start = revision
+        val shown = notes
         val (fresh, tags) =
             withContext(Dispatchers.IO) {
-                account.db.notes().filterNot { it.optBoolean("purge") } to account.db.labels()
+                val stored = account.db.notes().filterNot { it.optBoolean("purge") }
+                shown.renewed(stored) to account.db.labels()
             }
         if (revision == start) {
             notes = fresh

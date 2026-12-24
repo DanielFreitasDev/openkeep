@@ -16,6 +16,16 @@ fun JSONObject.rows(key: String) = optJSONArray(key)?.entriesList().orEmpty()
 
 fun JSONArray.entriesList() = List(length()) { getJSONObject(it) }
 
+/**
+ * These notes the way [fresh] has them. One that still reads the same remains the same object, and
+ * so does the whole list if there is no news. What shows them then leaves them alone.
+ */
+internal fun List<JSONObject>.renewed(fresh: List<JSONObject>): List<JSONObject> {
+    val known = associateBy { it.id }
+    val next = fresh.map { note -> known[note.id]?.takeIf { "$it" == "$note" } ?: note }
+    return if (size == next.size && next.all { it === known[it.id] }) this else next
+}
+
 fun JSONObject.ids() =
     optJSONArray("labelIds")?.run { List(length()) { getString(it) }.toSet() }.orEmpty()
 
