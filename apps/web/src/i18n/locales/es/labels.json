@@ -25,6 +25,7 @@
   "limitReached": "Límite de etiquetas alcanzado. Elimina una etiqueta para añadir una nueva.",
   "labelExists": "Ya existe esta etiqueta",
   "labelAdded": "Se ha añadido la etiqueta {{name}}.",
+  "labelTakenOff": "Se ha quitado la etiqueta {{name}}.",
   "labelCreated": "Se ha creado la etiqueta {{name}} y se ha añadido a la nota.",
   "labelMade": "Se ha creado la etiqueta {{name}}.",
   "labelDeleted": "Se ha eliminado la etiqueta {{name}}.",

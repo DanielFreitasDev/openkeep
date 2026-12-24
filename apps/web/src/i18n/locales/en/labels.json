@@ -25,6 +25,7 @@
   "limitReached": "Label limit reached. Delete an existing label to add a new one.",
   "labelExists": "Label already exists",
   "labelAdded": "Label {{name}} added.",
+  "labelTakenOff": "Label {{name}} removed.",
   "labelCreated": "Label {{name}} created and added to note.",
   "labelMade": "Label {{name}} created.",
   "labelDeleted": "Label {{name}} deleted.",

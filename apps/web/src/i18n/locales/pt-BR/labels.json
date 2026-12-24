@@ -25,6 +25,7 @@
   "limitReached": "Limite de marcadores atingido. Exclua um marcador existente para adicionar outro.",
   "labelExists": "O marcador já existe",
   "labelAdded": "Marcador {{name}} adicionado.",
+  "labelTakenOff": "Marcador {{name}} removido.",
   "labelCreated": "Marcador {{name}} criado e adicionado à nota.",
   "labelMade": "O marcador {{name}} foi criado.",
   "labelDeleted": "O marcador {{name}} foi excluído.",

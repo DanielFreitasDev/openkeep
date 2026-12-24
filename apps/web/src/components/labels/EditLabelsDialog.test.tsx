@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { type Label, LIMITS } from '@openkeep/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -94,6 +94,19 @@ describe('EditLabelsDialog', () => {
     expect(createField().value).toBe('');
   });
 
+  it('keeps the row of the new label while the focus goes on to its ✓', async () => {
+    await open([label('Trips')]);
+    const make = () => screen.queryByRole('button', { name: 'Create label' });
+    act(() => createField().focus());
+    act(() => make()!.focus());
+    expect(document.activeElement).toBe(make());
+    act(() => screen.getByRole('button', { name: 'Delete label' }).focus());
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+    // What is left is the + that brings the row back.
+    fireEvent.click(make()!);
+    expect(document.activeElement).toBe(createField());
+  });
+
   it('makes a sub-label of a name with a slash instead of failing', async () => {
     await open([label('Work')]);
     type(createField(), 'Work/Ideas');
@@ -160,16 +173,68 @@ describe('EditLabelsDialog', () => {
     expect(said()).toBe('Label name changed to Travel.');
   });
 
-  it('keeps the name on Escape', async () => {
+  it('keeps the name on Escape, and goes to the pencil', async () => {
     await open([label('Trips')]);
     const field = nameField('Trips');
-    field.focus();
+    act(() => field.focus());
     type(field, 'Travel');
     press(field, 'Escape');
     expect(field.value).toBe('Trips');
-    expect(document.activeElement).not.toBe(field);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Rename label' }));
+    act(() => createField().focus());
     expect(labelsApi.patchLabelApi).not.toHaveBeenCalled();
     expect(isOpen()).toBe(true);
+  });
+
+  it('gives a name from the ✓ that Tab goes on to, and not before', async () => {
+    await open([label('Trips')]);
+    const field = nameField('Trips');
+    const check = screen.getByRole('button', { name: 'Rename label' });
+    act(() => field.focus());
+    type(field, 'Travel');
+    act(() => check.focus());
+    expect(labelsApi.patchLabelApi).not.toHaveBeenCalled();
+    fireEvent.click(check);
+    await waitFor(() =>
+      expect(labelsApi.patchLabelApi).toHaveBeenCalledWith('id-Trips', { name: 'Travel' }),
+    );
+    // Pressed again it is the pencil, which takes the whole name.
+    fireEvent.click(check);
+    expect(document.activeElement).toBe(field);
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 'Travel'.length]);
+  });
+
+  it('stays in the field after Enter, and gives the next name too', async () => {
+    await open([label('Trips')]);
+    const field = nameField('Trips');
+    act(() => field.focus());
+    for (const name of ['Travel', 'Voyages']) {
+      type(field, name);
+      press(field, 'Enter');
+      expect(document.activeElement).toBe(field);
+      await waitFor(() =>
+        expect(labelsApi.patchLabelApi).toHaveBeenLastCalledWith('id-Trips', { name }),
+      );
+    }
+    act(() => createField().focus());
+    expect(labelsApi.patchLabelApi).toHaveBeenCalledTimes(2);
+  });
+
+  it('waits with a name that is typed while it asks about deleting the label', async () => {
+    await open([label('Trips')]);
+    const field = nameField('Trips');
+    act(() => field.focus());
+    type(field, 'Travel');
+    const bin = screen.getByRole('button', { name: 'Delete label' });
+    act(() => bin.focus());
+    fireEvent.click(bin);
+    const question = await screen.findByRole('alertdialog');
+    act(() => within(question).getByRole('button', { name: 'Cancel' }).focus());
+    expect(labelsApi.patchLabelApi).not.toHaveBeenCalled();
+    fireEvent.click(within(question).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(names()).toEqual([]));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(labelsApi.patchLabelApi).not.toHaveBeenCalled();
   });
 
   it('asks before a label becomes another that has the name already', async () => {

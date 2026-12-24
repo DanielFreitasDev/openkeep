@@ -20,8 +20,15 @@ import {
   splitLabelPath,
 } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
+import {
+  type FocusEvent,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import addKeepSvg from '../../assets/icons/add.svg?raw';
 import checkKeepSvg from '../../assets/icons/check-18.svg?raw';
@@ -104,6 +111,12 @@ export function EditLabelsDialog() {
   const all = labels ?? [];
   const full = all.length >= LIMITS.labelsPerUserMax;
 
+  /** The row for a new label stays as it is while the focus goes on to its ✓. */
+  const leaveCreate = (e: FocusEvent<HTMLElement>) => {
+    const row = e.currentTarget.parentElement;
+    if (newName.trim() === '' && !row?.contains(e.relatedTarget)) setCreating(false);
+  };
+
   const createIfValid = () => {
     const name = newName.trim();
     if (name === '') return;
@@ -158,6 +171,7 @@ export function EditLabelsDialog() {
     },
     onRename: rename,
     onDeleted: (label) => {
+      if (draftRef.current?.label.id === label.id) draftRef.current = null;
       announce(t('labelDeleted', { name: label.name }));
       popupRef.current?.focus();
     },
@@ -170,7 +184,7 @@ export function EditLabelsDialog() {
         <Dialog.Popup
           ref={popupRef}
           initialFocus={full ? popupRef : createRef}
-          className={`-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 flex max-h-[70vh] flex-col rounded-[1px] bg-(--k-dialog-bg) shadow-(--k-dialog-shadow) outline-none ${
+          className={`fixed inset-0 z-50 m-auto flex h-fit max-h-[75vh] flex-col rounded-[1px] bg-(--k-dialog-bg) shadow-(--k-dialog-shadow) outline-none ${
             extras ? 'w-[min(92vw,360px)]' : 'w-[min(92vw,300px)]'
           }`}
         >
@@ -182,9 +196,10 @@ export function EditLabelsDialog() {
             <div className={full ? 'hidden' : labelRowClass} style={{ marginTop: 10 }}>
               <button
                 type="button"
-                aria-label={creating ? t('common:cancel') : t('createLabel')}
-                data-tooltip={creating ? t('common:cancel') : t('createLabel')}
+                aria-label={creating ? t('common:cancel') : t('createLabelAction')}
+                data-tooltip={creating ? t('common:cancel') : t('createLabelAction')}
                 className={labelIconButtonClass}
+                onBlur={leaveCreate}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   if (creating) {
@@ -208,9 +223,7 @@ export function EditLabelsDialog() {
                 aria-label={t('createLabel')}
                 className={`${labelInputClass} ${creating ? 'border-(--k-label-edit-rule)' : 'border-transparent'}`}
                 onFocus={() => setCreating(true)}
-                onBlur={() => {
-                  if (newName.trim() === '') setCreating(false);
-                }}
+                onBlur={leaveCreate}
                 onChange={(e) => {
                   setNewName(e.target.value);
                   sayTooLong(e.target.value, t('nameTooLong'));
@@ -231,6 +244,7 @@ export function EditLabelsDialog() {
                   aria-label={t('createLabelAction')}
                   data-tooltip={t('createLabelAction')}
                   className={labelIconButtonClass}
+                  onBlur={leaveCreate}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={createIfValid}
                 >
@@ -283,12 +297,87 @@ export function EditLabelsDialog() {
 /** A 26px row: button, 15px, a 188px field, 15px, button (Keep's widths). */
 const labelRowClass = 'flex h-[26px] items-center gap-[15px]';
 const labelIconButtonClass =
-  'flex h-[26px] w-[26px] flex-none items-center justify-center rounded-full text-(--k-glyph) opacity-54 outline-none hover:opacity-87 focus-visible:bg-(--k-hover-strong) focus-visible:opacity-87';
+  'flex h-[26px] w-[26px] flex-none items-center justify-center rounded-full border border-transparent text-(--k-glyph) opacity-54 outline-none hover:bg-(--k-hover-strong) hover:opacity-87 focus-visible:border-(--k-focus-frame-faint)';
 const labelInputClass =
-  'h-[26px] w-[188px] min-w-0 flex-1 border-b bg-transparent font-medium font-sans text-(--k-menu-text) text-sm outline-none placeholder:text-(--k-menu-text)';
+  'h-[26px] w-[188px] min-w-0 flex-1 border-b bg-transparent font-medium font-sans text-(--k-field-text) text-sm outline-none placeholder:text-(--k-field-hint)';
 
 const labelProblemClass =
   'p-[10px] font-sans text-(--k-field-problem) text-[11px] italic leading-[normal]';
+
+/**
+ * The name of a label while it is typed: Enter, the ✓ and leaving the row give
+ * it, Escape takes it back. As on Keep the ✓ still counts once Tab has gone on
+ * to it, and the cursor stays in the field after Enter. `asking`: a question
+ * about the label is up, and has the focus only for a moment.
+ */
+function useLabelName(
+  label: Label,
+  { onDraft, onRename }: Pick<RowProps, 'onDraft' | 'onRename'>,
+  asking: boolean,
+) {
+  const { t } = useTranslation('labels');
+  const [name, setName] = useState(label.name);
+  const [editing, setEditing] = useState(false);
+  const fieldRef = useRef<HTMLInputElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const follow = useEffectEvent((next: string) => {
+    if (!editing) setName(next);
+  });
+  useEffect(() => follow(label.name), [label.name]);
+
+  const commit = () => {
+    setEditing(false);
+    onDraft(null);
+    if (!onRename(label, name) || name.trim() === '') setName(label.name);
+  };
+
+  return {
+    editing,
+    leave: (e: FocusEvent<HTMLElement>) => {
+      if (editing && !asking && !e.currentTarget.contains(e.relatedTarget)) commit();
+    },
+    field: {
+      ref: fieldRef,
+      type: 'text',
+      value: name,
+      maxLength: LIMITS.labelNameTyped,
+      'aria-label': t('enterLabelName'),
+      onFocus: () => setEditing(true),
+      onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+        setEditing(true);
+        setName(e.target.value);
+        onDraft({ label, name: e.target.value });
+        sayTooLong(e.target.value, t('nameTooLong'));
+      },
+      onKeyDown: (e: React.KeyboardEvent) => {
+        if (e.key === 'Enter') commit();
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          setEditing(false);
+          onDraft(null);
+          setName(label.name);
+          toggleRef.current?.focus();
+        }
+      },
+    },
+    toggle: {
+      ref: toggleRef,
+      // The field keeps the focus until the click: Safari gives it to nobody,
+      // which would count as leaving the row.
+      onMouseDown: (e: React.MouseEvent) => e.preventDefault(),
+      onClick: () => {
+        if (editing) {
+          toggleRef.current?.focus();
+          commit();
+        } else {
+          setEditing(true);
+          fieldRef.current?.focus();
+          fieldRef.current?.select();
+        }
+      },
+    },
+  };
+}
 
 /** Keep's list: every label by name, A to Z, each a delete button, a field and a pencil. */
 function KeepLabelList({ labels, ...rows }: { labels: Label[] } & RowProps) {
@@ -306,26 +395,21 @@ function KeepLabelList({ labels, ...rows }: { labels: Label[] } & RowProps) {
   );
 }
 
-function KeepLabelRow({ label, onDraft, onRename, onDeleted }: { label: Label } & RowProps) {
+function KeepLabelRow({ label, onDeleted, ...rowProps }: { label: Label } & RowProps) {
   const { t } = useTranslation('labels');
   const m = useLabelMutations();
-  const [name, setName] = useState(label.name);
-  const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const follow = useEffectEvent((next: string) => {
-    if (!editing) setName(next);
-  });
-  useEffect(() => follow(label.name), [label.name]);
-
-  const commit = () => {
-    setEditing(false);
-    onDraft(null);
-    if (!onRename(label, name) || name.trim() === '') setName(label.name);
-  };
+  const { editing, leave, field, toggle } = useLabelName(label, rowProps, confirming);
 
   return (
-    <div className={`group/klabel ${labelRowClass}`} style={{ marginTop: 19 }}>
+    // biome-ignore lint/a11y/useSemanticElements: a fieldset would bring its own box
+    <div
+      role="group"
+      aria-label={label.name}
+      className={`group/klabel ${labelRowClass}`}
+      style={{ marginTop: 19 }}
+      onBlur={leave}
+    >
       <button
         type="button"
         aria-label={t('deleteLabel')}
@@ -342,41 +426,16 @@ function KeepLabelRow({ label, onDraft, onRename, onDeleted }: { label: Label } 
         </span>
       </button>
       <input
-        ref={inputRef}
-        type="text"
-        value={name}
-        maxLength={LIMITS.labelNameTyped}
+        {...field}
         placeholder={t('enterLabelName')}
-        aria-label={t('enterLabelName')}
         className={`${labelInputClass} ${editing ? 'border-(--k-label-edit-rule)' : 'border-transparent'}`}
-        onFocus={() => setEditing(true)}
-        onBlur={() => editing && commit()}
-        onChange={(e) => {
-          setName(e.target.value);
-          onDraft({ label, name: e.target.value });
-          sayTooLong(e.target.value, t('nameTooLong'));
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
-          if (e.key === 'Escape') {
-            e.stopPropagation();
-            // Back to the name it has, so that leaving the field changes nothing.
-            onDraft(null);
-            flushSync(() => {
-              setName(label.name);
-              setEditing(false);
-            });
-            e.currentTarget.blur();
-          }
-        }}
       />
       <button
         type="button"
-        aria-label={editing ? t('common:save') : t('renameLabel')}
-        data-tooltip={editing ? t('common:save') : t('renameLabel')}
+        {...toggle}
+        aria-label={t('renameLabel')}
+        data-tooltip={t('renameLabel')}
         className={labelIconButtonClass}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => (editing ? inputRef.current?.blur() : inputRef.current?.focus())}
       >
         <Icon svg={editing ? checkKeepSvg : pencilSvg} size={18} />
       </button>
@@ -488,9 +547,8 @@ function LabelRow({
   rows,
   dragging,
   zone,
-  onDraft,
-  onRename,
   onDeleted,
+  ...rowProps
 }: {
   row: FlatLabel<Label>;
   rows: FlatLabel<Label>[];
@@ -500,10 +558,8 @@ function LabelRow({
   const { label, depth, path } = row;
   const { t } = useTranslation('labels');
   const m = useLabelMutations();
-  const [editing, setEditing] = useState(false);
-  const [name, setName] = useState(label.name);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const { editing, leave, field, toggle } = useLabelName(label, rowProps, confirmingDelete);
 
   const siblings = rows.filter((r) => r.label.parentId === label.parentId);
   const siblingAt = siblings.findIndex((r) => r.label.id === label.id);
@@ -523,12 +579,6 @@ function LabelRow({
     },
     [label.id],
   );
-
-  const commit = () => {
-    setEditing(false);
-    onDraft(null);
-    if (!onRename(label, name) || name.trim() === '') setName(label.name);
-  };
 
   /**
    * Keyboard parity for the drag, and the only accessible path to nesting:
@@ -557,8 +607,12 @@ function LabelRow({
   };
 
   return (
+    // biome-ignore lint/a11y/useSemanticElements: a fieldset would bring its own box
     <div
       ref={rowRef}
+      role="group"
+      aria-label={path}
+      onBlur={leave}
       data-testid="label-row"
       data-label-path={path}
       data-depth={depth}
@@ -594,34 +648,10 @@ function LabelRow({
       </LabelStyleMenu>
 
       <input
-        ref={inputRef}
-        type="text"
-        value={name}
-        maxLength={LIMITS.labelNameTyped}
-        aria-label={t('enterLabelName')}
-        readOnly={!editing}
+        {...field}
         className={`w-full bg-transparent py-1.5 text-on-surface text-sm outline-none ${
           editing ? 'border-(--outline) border-b' : 'border-transparent border-b'
         }`}
-        onChange={(e) => {
-          setName(e.target.value);
-          onDraft({ label, name: e.target.value });
-          sayTooLong(e.target.value, t('nameTooLong'));
-        }}
-        onFocus={() => setEditing(true)}
-        onBlur={() => editing && commit()}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
-          if (e.key === 'Escape') {
-            e.stopPropagation();
-            onDraft(null);
-            flushSync(() => {
-              setName(label.name);
-              setEditing(false);
-            });
-            e.currentTarget.blur();
-          }
-        }}
       />
       {/* Nesting without a mouse and without arrow keys: file this label under
           the sibling above it. Absent when there is no sibling above. */}
@@ -636,20 +666,14 @@ function LabelRow({
         />
       )}
       <IconButton
+        {...toggle}
         svg={editing ? checkSvg : editSvg}
-        label={editing ? t('common:save') : t('renameLabel')}
+        label={t('renameLabel')}
         size={36}
         iconSize={16}
         className={
           editing ? '' : 'opacity-0 focus-visible:opacity-100 group-hover/label:opacity-100'
         }
-        // The field keeps the focus, or leaving it would have saved already and
-        // the click would open it again.
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => {
-          if (editing) inputRef.current?.blur();
-          else inputRef.current?.focus();
-        }}
       />
       <IconButton
         svg={deleteSvg}
