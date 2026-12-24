@@ -1,30 +1,32 @@
-import type {
-  ContentBase,
-  ContentBaseText,
-  FullNote,
-  NoteItem,
-  PatchNoteContent,
-} from '@openkeep/shared';
+import type { ContentBase, ContentBaseText, FullNote, PatchNoteContent } from '@openkeep/shared';
 import { contentHash } from '@openkeep/shared';
 import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError, api } from '../lib/api.js';
+import { api } from '../lib/api.js';
 import {
   clearAckedDraftFields,
-  clearComposerDraft,
   clearDraftItems,
   type DraftItemRow,
+  dropUnmade,
   listNoteDraftIds,
-  readComposerDraft,
+  listUnmadeIds,
   readNoteDraft,
+  readUnmade,
   removeNoteDraft,
+  rowChanges,
+  rowId,
+  type UnmadeNote,
+  unmarkRefusedRow,
 } from '../lib/drafts.js';
 import {
   type CreateItemVars,
+  createOf,
+  noteMade,
   noteMutationKeys,
   notesWithQueuedItems,
   type PatchItemVars,
+  remakeNote,
   writeNote,
 } from '../lib/note-mutation-defaults.js';
 import { mergeNote } from '../lib/note-selectors.js';
@@ -46,8 +48,8 @@ const CONTENT_FIELDS = ['title', 'bodyHtml'] as const;
  * Boot-time draft recovery, two phases:
  * 1. Paint — merge surviving drafts over the cached corpus so the user sees
  *    their text immediately (works offline over the locally persisted corpus).
- * 2. Resubmit — once online, re-send whatever the server never acked and
- *    recreate a composer note that never landed (409 = it did; finish up).
+ * 2. Resubmit — once online, re-send whatever the server never acked and make
+ *    the notes it does not have: left in the composer, or refused.
  * Acks clear the mirrors. A draft that knows the text it was written on (its
  * base) is resent with it, so the server can merge it with what another device
  * made of the note meanwhile (DECISIONS #75); older drafts keep the timestamp
@@ -109,7 +111,16 @@ export function useDraftRestore() {
     }
   }, [isSuccess, queryClient]);
 
-  const resubmit = (list: FullNote[], queuedItems: Set<string>) => {
+  /** What could only wait for the server to have the note, if it still does. */
+  const giveRest = (id: string) => {
+    const unmade = readUnmade(id);
+    if (!unmade) return;
+    dropUnmade(id);
+    if (unmade.reminder) reminderM.set.mutate({ noteId: id, body: unmade.reminder });
+    inviteAll(id, unmade.invites);
+  };
+
+  const resubmit = (list: FullNote[], queuedItems: Set<string>, toMake: UnmadeNote[]) => {
     let restoring = false;
 
     // Fields already inside a queued (outbox) content patch need no resend.
@@ -129,6 +140,8 @@ export function useDraftRestore() {
       const draft = readNoteDraft(id);
       if (!draft) continue;
       const note = list.find((n) => n.id === id);
+      // Written in since it was refused: it is made with all of it, below.
+      if (!note && readUnmade(id)) continue;
       if (!note || note.trashedAt) {
         removeNoteDraft(id);
         continue;
@@ -169,38 +182,38 @@ export function useDraftRestore() {
       }
 
       if (draft.items) {
-        if (draft.items.at <= serverAt || note.type !== 'list') {
+        const { rows, at, refused = [] } = draft.items;
+        // When the server's copy is the newer one, only what it refused is news to it.
+        const owed = at > serverAt ? rows : rows.filter((row) => refused.includes(rowId(row)));
+        if (owed.length === 0 || note.type !== 'list') {
           clearDraftItems(id);
         } else if (!queuedItems.has(id)) {
-          if (resendRows(queryClient, note, draft.items.rows)) restoring = true;
+          for (const itemId of refused) unmarkRefusedRow(id, itemId);
+          if (resendRows(queryClient, note, owed)) restoring = true;
           else clearDraftItems(id);
         }
       }
     }
 
-    const composer = readComposerDraft();
-    if (composer) {
-      const applyExtras = () => {
-        for (const labelId of composer.labelIds)
-          labelM.setNoteLabel.mutate({ noteId: composer.note.id, labelId, on: true });
-        if (composer.reminder)
-          reminderM.set.mutate({ noteId: composer.note.id, body: composer.reminder });
-        inviteAll(composer.note.id, composer.invites);
-        clearComposerDraft();
-      };
-      if (list.some((n) => n.id === composer.note.id)) {
-        applyExtras();
-      } else {
-        restoring = true;
-        m.create
-          .mutateAsync(composer.note)
-          .then(applyExtras)
-          .catch((err: unknown) => {
-            // 409: the create landed before the reload — just finish the job.
-            if (err instanceof ApiError && err.status === 409) applyExtras();
-            // Anything else keeps the draft for the next boot; onError toasted.
-          });
+    for (const unmade of toMake) {
+      const { id } = unmade.note;
+      const note = list.find((n) => n.id === id);
+      if (note) {
+        // It had got there after all: what is left is to finish the job.
+        for (const labelId of unmade.labelIds) {
+          if (!note.labelIds.includes(labelId)) {
+            labelM.setNoteLabel.mutate({ noteId: id, labelId, on: true });
+          }
+        }
+        giveRest(id);
+        continue;
       }
+      // Unless the outbox has just tried: it is on its way, or it was refused again.
+      if (!createOf(queryClient, id)) {
+        remakeNote(queryClient, unmade);
+        restoring = true;
+      }
+      void noteMade(queryClient, id).then(() => giveRest(id));
     }
 
     if (restoring) show({ message: t('restoringUnsaved') });
@@ -212,7 +225,7 @@ export function useDraftRestore() {
 
   useEffect(() => {
     if (!isSuccess || !online || resubmitted) return;
-    if (listNoteDraftIds().length === 0 && !readComposerDraft()) return;
+    if (listNoteDraftIds().length === 0 && listUnmadeIds().length === 0) return;
     resubmitted = true;
     // Asked before the server is: by the time it answers they may be delivered.
     const queuedItems = notesWithQueuedItems(queryClient);
@@ -220,7 +233,7 @@ export function useDraftRestore() {
     // from the local copy (DECISIONS #63), which already shows these edits and
     // would make every draft look delivered.
     void fetchServerNotes()
-      .then((list) => resubmitRef.current(list, queuedItems))
+      .then((list) => resubmitRef.current(list, queuedItems, leftBehind()))
       .catch(() => {
         // Unreachable after all: try again on the next boot.
         resubmitted = false;
@@ -243,25 +256,25 @@ function resendRows(
     // A refusal says so itself, and keeps the mirror for the next boot.
     writeNote(queryClient, key, vars).catch(() => undefined);
   };
-  for (const { id, key, ...row } of rows) {
-    const itemId = id ?? key;
+  for (const row of rows) {
+    const itemId = rowId(row);
     const item = note.items.find((i) => i.id === itemId);
+    const { id, key: _key, ...rest } = row;
     if (item) {
-      const patch = Object.fromEntries(
-        Object.entries(row).filter(
-          ([field, value]) => value !== undefined && value !== item[field as keyof NoteItem],
-        ),
-      );
+      const patch = rowChanges(row, item);
       if (Object.keys(patch).length > 0) {
         send(noteMutationKeys.patchItem, { noteId: note.id, itemId, patch });
       }
     } else if (id === null && row.text.trim() !== '') {
-      send(noteMutationKeys.createItem, { noteId: note.id, item: { id: itemId, ...row } });
+      send(noteMutationKeys.createItem, { noteId: note.id, item: { ...rest, id: itemId } });
     }
     // With an id and no item: deleted on another device, and gone for good.
   }
   return sent;
 }
+
+/** The notes still to be made. */
+const leftBehind = () => listUnmadeIds().flatMap((id) => readUnmade(id) ?? []);
 
 /** The corpus as the server has it, with nothing local laid over it. */
 const fetchServerNotes = () => api<FullNote[]>('/api/notes');

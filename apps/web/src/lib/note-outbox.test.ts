@@ -13,7 +13,13 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { initI18n } from '../i18n/index.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
 import { ApiError } from './api.js';
-import { readNoteDraft, saveNoteDraftFields, saveNoteDraftItems } from './drafts.js';
+import {
+  listUnmadeIds,
+  readNoteDraft,
+  readUnmade,
+  saveNoteDraftFields,
+  saveNoteDraftItems,
+} from './drafts.js';
 import {
   type ContentVars,
   type ConvertVars,
@@ -66,7 +72,7 @@ interface Sent {
 describe('note outbox', () => {
   let qc: QueryClient;
   let sent: Sent[];
-  let reply: (req: Sent) => Response;
+  let reply: (req: Sent) => Response | Promise<Response>;
   let serverUp = true;
 
   const json = (body: unknown, status = 200) =>
@@ -142,6 +148,9 @@ describe('note outbox', () => {
   const patches = () => sent.filter((r) => r.method === 'PATCH');
   const cached = () => qc.getQueryData<FullNote[]>(['notes'])?.[0];
   const message = () => useSnackbarStore.getState().current?.message ?? '';
+  const refused = () =>
+    json({ type: 'about:blank', title: 'x', status: 500, code: 'internal_error' }, 500);
+  const retry = () => useSnackbarStore.getState().act();
 
   it('an online write is plain last-writer-wins: no base', async () => {
     await patchContent({ title: 'Typed online' });
@@ -338,27 +347,174 @@ describe('note outbox', () => {
     void patchContent({ title: 'Refused once' });
     await vi.waitFor(() => expect(cached()?.title).toBe('Refused once'));
     const answer = reply;
-    reply = () =>
-      json({ type: 'about:blank', title: 'x', status: 500, code: 'internal_error' }, 500);
+    reply = refused;
     await reconnect();
     expect(message()).toContain('could not be saved');
     reply = answer;
-    useSnackbarStore.getState().current?.onAction?.();
+    retry();
     await vi.waitFor(() => expect(patches()).toHaveLength(2));
     expect(patches()[1]?.body?.title).toBe('Refused once');
   });
 
+  it('one "Retry" sends all that was refused while it was up', async () => {
+    const answer = reply;
+    reply = refused;
+    await patchContent({ title: 'Typed' });
+    await write(noteMutationKeys.patchState, { id: ID, patch: { pinned: true } });
+    sent = [];
+    reply = answer;
+    retry();
+    await vi.waitFor(() =>
+      expect(sent.map((r) => r.body)).toEqual([{ title: 'Typed' }, { pinned: true }]),
+    );
+  });
+
+  it('"Retry" sends the last words that were refused, and only those', async () => {
+    const answer = reply;
+    reply = refused;
+    saveNoteDraftFields(ID, { title: 'Hello world' });
+    await patchContent({ title: 'Hello' });
+    await patchContent({ title: 'Hello world', bodyHtml: '<p>a</p>' });
+    await patchContent({ bodyHtml: '<p>ab</p>' });
+    sent = [];
+    reply = answer;
+    retry();
+    await vi.waitFor(() => expect(readNoteDraft(ID)).toBeNull());
+    expect(sent.map((r) => r.body)).toEqual([{ title: 'Hello world' }, { bodyHtml: '<p>ab</p>' }]);
+  });
+
+  describe('a refused note', () => {
+    const id = '01920000-0000-7000-8000-0000000000dd';
+    const made = () => qc.getQueryData<FullNote[]>(['notes'])?.find((n) => n.id === id);
+    const missing = { type: 'about:blank', title: 'x', status: 404, code: 'not_found' };
+    const create = (over: Partial<FullNote> = {}) => {
+      const { type, title, bodyHtml, items, pinned, color, background } = note(over);
+      const fields = { type, title, bodyHtml, items, pinned, color, background };
+      return write(noteMutationKeys.create, { id, ...fields });
+    };
+    const row = (text: string, position: string, over: Partial<NoteItem> = {}): NoteItem => ({
+      ...{ id: text, text, html: '', checked: false, indent: 0 as const, position },
+      ...over,
+    });
+    /** What the list's editor keeps on the device as it is typed in. */
+    const typed = (...rows: NoteItem[]) =>
+      saveNoteDraftItems(
+        id,
+        rows.map((r) => ({ ...r, key: r.id })),
+      );
+    const itemsSent = () => (sent[0]?.body?.items as NoteItem[] | undefined)?.map((i) => i.text);
+
+    beforeEach(() => {
+      onlineManager.setOnline(false);
+      reply = (req) => (req.url === '/api/notes' ? refused() : json(missing, 404));
+    });
+    const accept = () => {
+      sent = [];
+      reply = (req) =>
+        req.method === 'PUT'
+          ? new Response(null, { status: 204 })
+          : json({ ...made(), ...req.body });
+    };
+
+    it('is owed until the server has it, with what was put into it by then', async () => {
+      const milk = row('milk', 'b');
+      const bread = row('bread', 'c', { text: '' });
+      void create({ type: 'list', bodyHtml: '', items: [milk] });
+      await vi.waitFor(() => expect(listUnmadeIds()).toEqual([id]));
+      typed(milk, { ...bread, text: 'bread' });
+      void write(noteMutationKeys.createItem, { noteId: id, item: bread });
+      void write(noteMutationKeys.patchItem, {
+        noteId: id,
+        itemId: 'bread',
+        patch: { text: 'br' },
+      });
+      void write(noteMutationKeys.setNoteLabel, { noteId: id, labelId: 'L', on: true });
+      await vi.waitFor(() => expect(made()?.labelIds).toEqual(['L']));
+      await reconnect();
+      expect(readUnmade(id)?.note.items?.map((i) => i.text)).toEqual(['milk', 'bread']);
+      expect(readUnmade(id)?.labelIds).toEqual(['L']);
+
+      // Its editor is still open, and the list goes on there.
+      typed(milk, row('bread', 'c'), row('eggs', 'd'));
+      await write(noteMutationKeys.patchItem, { noteId: id, itemId: 'eggs', patch: { text: 'e' } });
+      accept();
+      retry();
+      await vi.waitFor(() => expect(listUnmadeIds()).toEqual([]));
+      expect(itemsSent()).toEqual(['milk', 'bread', 'eggs']);
+      expect(readNoteDraft(id)).toBeNull();
+    });
+
+    it('comes back without what was deleted from its card', async () => {
+      const items = [row('bread', 'b'), row('milk', 'c', { checked: true })];
+      void create({ type: 'list', bodyHtml: '', items });
+      typed(...items);
+      void write(noteMutationKeys.deleteChecked, id);
+      await vi.waitFor(() => expect(made()?.items).toHaveLength(1));
+      await reconnect();
+      accept();
+      retry();
+      await vi.waitFor(() => expect(sent).toHaveLength(1));
+      expect(itemsSent()).toEqual(['bread']);
+    });
+
+    it('is not spoken of once it was deleted for good', async () => {
+      void create();
+      void write(noteMutationKeys.trash, id);
+      void write(noteMutationKeys.deleteForever, id);
+      await vi.waitFor(() => expect(made()).toBeUndefined());
+      await reconnect();
+      expect(sent).toHaveLength(3);
+      expect(message()).toBe('');
+      expect(listUnmadeIds()).toEqual([]);
+    });
+  });
+
+  it('"Retry" on a refused note makes it as it was left, with all that was put into it', async () => {
+    const id = '01920000-0000-7000-8000-0000000000dd';
+    const made = () => qc.getQueryData<FullNote[]>(['notes'])?.find((n) => n.id === id);
+    onlineManager.setOnline(false);
+    const { type, bodyHtml, items, pinned, color, background } = note({ bodyHtml: '' });
+    const fields = { type, bodyHtml, items, pinned, color, background };
+    void write(noteMutationKeys.create, { id, title: 'New', ...fields });
+    void write(noteMutationKeys.patchContent, { id, patch: { title: 'New, and more' } });
+    void write(noteMutationKeys.setNoteLabel, { noteId: id, labelId: 'L', on: true });
+    void write(noteMutationKeys.patchState, { id, patch: { color: 'teal', archived: true } });
+    await vi.waitFor(() => expect(made()?.archived).toBe(true));
+    const missing = { type: 'about:blank', title: 'x', status: 404, code: 'not_found' };
+    reply = (req) => (req.url === '/api/notes' ? refused() : json(missing, 404));
+    await reconnect();
+    expect(made()).toBeUndefined();
+
+    sent = [];
+    reply = (req) =>
+      req.method === 'PUT' ? new Response(null, { status: 204 }) : json({ ...made(), ...req.body });
+    retry();
+    await vi.waitFor(() => expect(sent).toHaveLength(3));
+    // Nothing else had been said of the writes behind it: they go in the note.
+    expect(sent.map((r) => `${r.method} ${r.url.replace(id, '')}`)).toEqual([
+      'POST /api/notes',
+      'PUT /api/notes//labels/L',
+      'PATCH /api/notes//state',
+    ]);
+    expect(sent[0]?.body).toMatchObject({ title: 'New, and more', color: 'teal' });
+    expect(made()).toMatchObject({ archived: true, labelIds: ['L'] });
+  });
+
   it('"Retry" does not put old words over what was written since', async () => {
     const answer = reply;
-    reply = () =>
-      json({ type: 'about:blank', title: 'x', status: 500, code: 'internal_error' }, 500);
+    reply = refused;
+    const pin = (pinned: boolean) =>
+      write(noteMutationKeys.patchState, { id: ID, patch: { pinned } });
+    await pin(true);
     await patchContent({ title: 'Old', bodyHtml: '<p>only here</p>' });
     const retry = useSnackbarStore.getState().current?.onAction;
     reply = answer;
     await patchContent({ title: 'New' });
+    await pin(false);
+    sent = [];
     retry?.();
-    await vi.waitFor(() => expect(patches()).toHaveLength(3));
-    expect(patches()[2]?.body).toEqual({ bodyHtml: '<p>only here</p>' });
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.body).toEqual({ bodyHtml: '<p>only here</p>' });
     expect(cached()?.bodyHtml).toBe('<p>only here</p>');
   });
 
@@ -577,26 +733,70 @@ describe('note outbox', () => {
       expect(made()?.items.map((i) => i.checked)).toEqual([false, true]);
     });
 
+    const mirror = () => readNoteDraft(ID)?.items;
+    /** What the list's editor keeps on the device as it is typed in. */
+    const typed = (...rows: string[]) =>
+      saveNoteDraftItems(
+        ID,
+        rows.map((text, i) => ({ ...item(String(i + 1), { text }), key: String(i + 1) })),
+      );
+
     it('drop the local mirror once all of them landed, and keep it when one is refused', async () => {
-      const mirror = () => readNoteDraft(ID)?.items;
-      saveNoteDraftItems(ID, []);
+      typed('one', '2');
       await patchItem('1', { text: 'one', html: '' });
       expect(mirror()).toBeUndefined();
 
-      saveNoteDraftItems(ID, []);
+      typed('uno', '2');
       const answer = reply;
-      reply = () =>
-        json({ type: 'about:blank', title: 'x', status: 500, code: 'internal_error' }, 500);
+      reply = refused;
       await patchItem('1', { text: 'uno', html: '' });
       expect(message()).toContain('could not be saved');
-      expect(mirror()).toBeDefined();
+      expect(mirror()?.refused).toEqual(['1']);
       reply = answer;
+      typed('uno', 'two');
       await patchItem('2', { text: 'two', html: '' });
-      expect(mirror()).toBeDefined();
+      expect(mirror()?.refused).toEqual(['1']);
       // "Retry" delivers it, and then nothing is left to keep.
-      useSnackbarStore.getState().current?.onAction?.();
+      retry();
       await vi.waitFor(() => expect(mirror()).toBeUndefined());
       expect(server[0]?.text).toBe('uno');
+    });
+
+    it('owe nothing any more for a refused row that a later write has brought up to date', async () => {
+      const answer = reply;
+      reply = refused;
+      typed('uno', '2');
+      await patchItem('1', { text: 'uno', html: '' });
+      reply = answer;
+      typed('uno, dos', '2');
+      await patchItem('1', { text: 'uno, dos', html: '' });
+      expect(mirror()).toBeUndefined();
+    });
+
+    it('leave the words typed since in the mirror until they are sent, too', async () => {
+      typed('one, two', '2');
+      await patchItem('1', { text: 'one', html: '' });
+      expect(mirror()).toBeDefined();
+      await patchItem('1', { text: 'one, two', html: '' });
+      expect(mirror()).toBeUndefined();
+    });
+
+    it('"Retry" on refused new items sends them as they read by now, and none deleted since', async () => {
+      const answer = reply;
+      reply = (req) => (req.method === 'POST' ? refused() : answer(req));
+      const make = (id: string) =>
+        write(noteMutationKeys.createItem, { noteId: ID, item: item(id, { text: '' }) });
+      typed('1', '2', 'milk', '4');
+      await Promise.all([make('3'), make('4'), patchItem('3', { text: 'milk', html: '' })]);
+      // To the next boot it is not one that was deleted on another device.
+      expect(mirror()?.rows.map((r) => r.id)).toEqual(['1', '2', null, null]);
+      typed('1', '2', 'milk');
+      await write(noteMutationKeys.deleteItem, { noteId: ID, itemId: '4' });
+      reply = answer;
+      retry();
+      await vi.waitFor(() => expect(server.map((i) => i.text)).toEqual(['1', '2', 'milk']));
+      expect(texts()).toEqual(['1', '2', 'milk']);
+      expect(calls().filter((call) => call === 'POST items')).toHaveLength(3);
     });
 
     it('what is typed into a new item waits for it, even when its request got lost', async () => {

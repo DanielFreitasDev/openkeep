@@ -6,6 +6,7 @@ import { initI18n } from '../i18n/index.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
 import { useUploadsStore } from '../stores/uploads.js';
 import { attachmentFileUrl, attachmentThumbUrl } from './attachments-api.js';
+import { dropUnmade, saveUnmade } from './drafts.js';
 import { memoryAccountDb } from './local-db.js';
 import {
   discardMedia,
@@ -211,6 +212,48 @@ describe('offline media queue', () => {
     expect(calls[0]).toBe('/api/notes');
     expect(calls[1]).toMatch(new RegExp(`^/api/notes/${fresh}/attachments\\?id=`));
     qc.unmount();
+  });
+
+  it('waits for a note whose making was refused, and is on it again with its "Retry"', async () => {
+    const db = memoryAccountDb('u');
+    await startMediaOutbox(qc, db);
+    const id = '01920000-0000-7000-8000-0000000000ef';
+    const { type, title, bodyHtml, items, pinned, color, background } = baseNote;
+    const input = { id, type, title, bodyHtml, items, pinned, color, background };
+    const refused = { type: 'about:blank', title: 'x', status: 500, code: 'internal_error' };
+    reply = () => json(refused, 500);
+    const made = new MutationObserver<unknown, Error, unknown>(qc, {
+      mutationKey: [...noteMutationKeys.create],
+    })
+      .mutate(input)
+      .catch(() => undefined);
+    const picture = await enqueueMedia(qc, { noteId: id, kind: 'image', file: png() });
+    await made;
+    await drain();
+    expect(calls).toEqual(['/api/notes']);
+
+    reply = (url) =>
+      url === '/api/notes'
+        ? json({ ...baseNote, id }, 201)
+        : json(serverAttachment(new URL(url, 'http://x').searchParams.get('id')!), 201);
+    useSnackbarStore.getState().act();
+    const again = qc.getQueryData<FullNote[]>(['notes'])?.find((n) => n.id === id);
+    expect(again?.attachments.map((a) => a.id)).toEqual([picture]);
+    await vi.waitFor(() => expect(hasUnsyncedMedia()).toBe(false));
+    expect(calls).toHaveLength(3);
+  });
+
+  it('waits, after a reload too, for a note that is still to be made', async () => {
+    const id = '01920000-0000-7000-8000-0000000000ef';
+    saveUnmade({ note: { ...baseNote, id }, labelIds: [], reminder: null, invites: [] });
+    const db = memoryAccountDb('u');
+    await startMediaOutbox(qc, db);
+    await enqueueMedia(qc, { noteId: id, kind: 'image', file: png() });
+    await drain();
+    expect(calls).toEqual([]);
+    dropUnmade(id);
+    await drain();
+    await vi.waitFor(() => expect(hasUnsyncedMedia()).toBe(false));
   });
 
   it('a full browser keeps it in memory, says so, and still uploads it', async () => {

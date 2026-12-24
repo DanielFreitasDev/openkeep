@@ -14,6 +14,7 @@ import {
   uploadFileApi,
 } from './attachments-api.js';
 import { formatBytes } from './bytes.js';
+import { readUnmade } from './drafts.js';
 import { keepInk } from './kept-ink.js';
 import type { AccountDb } from './local-db.js';
 import {
@@ -23,7 +24,7 @@ import {
   replaceLocalMedia,
   unregisterLocalMedia,
 } from './media-registry.js';
-import { noteMutationKeys } from './note-mutation-defaults.js';
+import { createOf, noteMutationKeys } from './note-mutation-defaults.js';
 import { inOrder } from './note-queue.js';
 import { mergeNote, placeAttachment } from './note-selectors.js';
 import { notesQuery } from './notes-api.js';
@@ -307,16 +308,11 @@ function forget(id: string) {
   uploads().clear(id);
 }
 
-const createPending = (qc: QueryClient, noteId: string) =>
-  qc
-    .getMutationCache()
-    .getAll()
-    .some(
-      (m) =>
-        m.state.status === 'pending' &&
-        m.options.mutationKey?.join('/') === noteMutationKeys.create.join('/') &&
-        (m.state.variables as { id?: string } | undefined)?.id === noteId,
-    );
+/** Its note is still to be made: on its way, or refused, until "Retry" or the next boot. */
+const noteToCome = (qc: QueryClient, noteId: string) => {
+  const create = createOf(qc, noteId);
+  return create ? create.state.status !== 'success' : readUnmade(noteId) !== null;
+};
 
 function upload(r: MediaRecord): Promise<Attachment> {
   const file = new File([r.blob], r.name || 'file', { type: r.type });
@@ -397,7 +393,7 @@ export async function drain(): Promise<void> {
       for (const r of queue) {
         if (state !== current || !onlineManager.isOnline()) return;
         if (records.get(r.id) !== r || isBeingRemoved(r.id)) continue;
-        if (createPending(current.qc, r.noteId)) continue;
+        if (noteToCome(current.qc, r.noteId)) continue;
         try {
           const attachment = await inOrder(r.noteId, () => upload(r), 'media');
           if (state !== current) return;

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { LIMITS, positionsBetween, type UserSettings } from '@openkeep/shared';
+import { LIMITS, type NoteItem, positionsBetween, type UserSettings } from '@openkeep/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { createInstance } from 'i18next';
@@ -7,6 +7,7 @@ import { createRef } from 'react';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resources } from '../../i18n/index.js';
+import { markRefusedRow, readNoteDraft, saveNoteDraftItems } from '../../lib/drafts.js';
 import type { HistoryItem } from '../../lib/field-history.js';
 import { setItemSelection } from '../../lib/item-dom.js';
 import { settingsQuery } from '../../lib/queries.js';
@@ -36,17 +37,26 @@ function itemsOf(words: readonly string[]): HistoryItem[] {
   }));
 }
 
-async function open(words: readonly string[], { extras = false } = {}) {
+/** The same as items of a note, which go by their text here. */
+const noteItems = (...words: string[]): NoteItem[] =>
+  itemsOf(words).map(({ key: _key, ...item }) => ({ id: item.text, ...item }));
+
+async function open(
+  words: readonly string[],
+  { extras = false, ...note }: { extras?: boolean; noteId?: string; items?: NoteItem[] } = {},
+) {
   const i18n = createInstance();
   await i18n.use(initReactI18next).init({ lng: 'en', resources, defaultNS: 'common' });
   const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   queryClient.setQueryData(settingsQuery.queryKey, { openkeepExtras: extras } as UserSettings);
-  return render(
+  const editor = (more: Partial<typeof note> = {}) => (
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={queryClient}>
         <ChecklistEditor
           noteId={null}
           items={itemsOf(words)}
+          {...note}
+          {...more}
           readOnly={false}
           moveCheckedToBottom
           addItemsToBottom
@@ -59,8 +69,10 @@ async function open(words: readonly string[], { extras = false } = {}) {
           labels={[]}
         />
       </QueryClientProvider>
-    </I18nextProvider>,
+    </I18nextProvider>
   );
+  const { rerender, ...rest } = render(editor());
+  return { ...rest, follow: (items: NoteItem[]) => rerender(editor({ items })) };
 }
 
 const field = (text: string) =>
@@ -99,6 +111,7 @@ const focused = () => document.activeElement?.textContent;
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  localStorage.clear();
 });
 
 describe('the list of a note being written', () => {
@@ -204,5 +217,54 @@ describe('a list that is running out of room', () => {
     unmount();
     expect(limits.items).toHaveBeenLastCalledWith(0, false);
     expect(limits.text).toHaveBeenLastCalledWith(false);
+  });
+});
+
+describe('a list the server refused something of', () => {
+  const noteId = 'n';
+  const mirror = () => readNoteDraft(noteId)?.items;
+  const left = (...items: NoteItem[]) =>
+    saveNoteDraftItems(
+      noteId,
+      items.map((item) => ({ ...item, key: item.id })),
+    );
+
+  it.each([
+    ['still has it on the board', noteItems('milk', 'bread')],
+    ['was fetched again without it', noteItems('milk')],
+  ])('keeps a new item it would not make, when the list %s', async (_, items) => {
+    left(...noteItems('milk', 'bread'));
+    markRefusedRow(noteId, 'bread', { unmade: true });
+    const { follow } = await open([], { noteId, items });
+    expect(shown()).toEqual(['milk', 'bread']);
+    fireEvent.click(screen.getAllByRole('checkbox')[0]!);
+    expect(mirror()?.rows.map((r) => [r.key, r.id, r.checked])).toEqual([
+      ['milk', 'milk', true],
+      ['bread', null, false],
+    ]);
+    expect(mirror()?.refused).toEqual(['bread']);
+    follow(noteItems('*milk', 'eggs'));
+    expect(shown().sort()).toEqual(['*milk', 'bread', 'eggs']);
+    // Deleted, it is not owed any more.
+    fireEvent.click(within(field('bread').closest('[data-indent]')!).getByLabelText('Delete'));
+    expect(mirror()?.refused).toBeUndefined();
+  });
+
+  it('keeps one refused while the list is open, too', async () => {
+    left(...noteItems('milk', 'bread'));
+    const { follow } = await open([], { noteId, items: noteItems('milk', 'bread') });
+    markRefusedRow(noteId, 'bread', { unmade: true });
+    follow(noteItems('milk'));
+    expect(shown()).toEqual(['milk', 'bread']);
+  });
+
+  it('shows the words it would not take, not the ones it still has', async () => {
+    const [milk, bread] = noteItems('milk', 'bread') as [NoteItem, NoteItem];
+    left({ ...milk, text: 'oat milk' }, bread);
+    markRefusedRow(noteId, 'milk');
+    const { follow } = await open([], { noteId, items: [milk, bread] });
+    expect(shown()).toEqual(['oat milk', 'bread']);
+    follow([milk, { ...bread, text: 'rye bread' }]);
+    expect(shown()).toEqual(['oat milk', 'rye bread']);
   });
 });

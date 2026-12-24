@@ -1,5 +1,12 @@
-import type { CreateNote, InviteRole, SetReminder } from '@openkeep/shared';
-import { contentHash } from '@openkeep/shared';
+import type {
+  CreateNote,
+  CreateNoteItem,
+  InviteRole,
+  NoteItem,
+  PatchItemInput,
+  SetReminder,
+} from '@openkeep/shared';
+import { comparePositions, contentHash } from '@openkeep/shared';
 
 /**
  * Best-effort localStorage mirror of unsaved edits. Delivery belongs to the
@@ -10,7 +17,9 @@ import { contentHash } from '@openkeep/shared';
  */
 
 const NOTE_PREFIX = 'openkeep:draft:note:';
-const COMPOSER_KEY = 'openkeep:draft:composer';
+const UNMADE_PREFIX = 'openkeep:draft:unmade:';
+/** The one place the composer's draft had up to version 1.61. */
+const OLD_COMPOSER_KEY = 'openkeep:draft:composer';
 const MAX_AGE_MS = 7 * 24 * 3600 * 1000;
 
 interface DraftField {
@@ -40,10 +49,32 @@ export interface DraftItemRow {
   position: string;
 }
 
+interface Mirror {
+  rows: DraftItemRow[];
+  at: number;
+  /** Rows the server refused: only here do they read as they were left. */
+  refused?: string[];
+}
+
 export interface NoteDraft {
   fields: Partial<Record<'title' | 'bodyHtml', DraftField>>;
-  items?: { rows: DraftItemRow[]; at: number };
+  items?: Mirror;
   savedAt: number;
+}
+
+/** What a row goes by on the server, once it is there. */
+export const rowId = ({ id, key }: Pick<DraftItemRow, 'id' | 'key'>): string => id ?? key;
+
+/** What makes the server's copy of an item read as the row does. */
+export function rowChanges(
+  { id: _id, key: _key, ...row }: DraftItemRow,
+  item: NoteItem,
+): PatchItemInput {
+  return Object.fromEntries(
+    Object.entries(row).filter(
+      ([field, value]) => value !== undefined && value !== item[field as keyof NoteItem],
+    ),
+  );
 }
 
 /** An invitation collected before the note exists. */
@@ -56,11 +87,20 @@ export interface DraftInvite {
 export const invitedId = (email: string) => `invited:${email}`;
 export const isInvited = (userId: string) => userId.startsWith('invited:');
 
-export interface ComposerDraft {
+/**
+ * A note of this device that the server is not known to have: being composed,
+ * on its way, or refused. Each stays under its own name until the server has it
+ * or it is thrown away.
+ */
+export interface UnmadeNote {
   note: CreateNote & { id: string };
   labelIds: string[];
+  /** These two can only be given to a note the server has. */
   reminder: SetReminder | null;
   invites: DraftInvite[];
+  /** Where it was put meanwhile. */
+  archived?: boolean;
+  trashed?: boolean;
   savedAt: number;
 }
 
@@ -140,9 +180,77 @@ export function saveNoteDraftFields(
 export function saveNoteDraftItems(noteId: string, rows: DraftItemRow[]) {
   const now = Date.now();
   const draft: NoteDraft = readNoteDraft(noteId) ?? { fields: {}, savedAt: now };
-  draft.items = { rows, at: now };
+  // Those the person has not deleted since.
+  const refused = refusedIn(draft.items).filter(({ key }) => rows.some((row) => row.key === key));
+  const unmade = new Set(refused.filter(({ id }) => id === null).map(({ key }) => key));
+  draft.items = {
+    // To the list a row the server never made may look like any other.
+    rows: rows.map((row) => (unmade.has(row.key) ? { ...row, id: null } : row)),
+    at: now,
+    ...(refused.length > 0 ? { refused: refused.map(rowId) } : {}),
+  };
   draft.savedAt = now;
   safeSet(NOTE_PREFIX + noteId, draft);
+}
+
+/** The server refused to make a row (`unmade`), or to change it. */
+export function markRefusedRow(noteId: string, itemId: string, { unmade = false } = {}) {
+  unmarkRefusedRow(noteId, itemId);
+  const draft = readNoteDraft(noteId);
+  if (!draft?.items) return;
+  const { rows, refused = [] } = draft.items;
+  draft.items.refused = [...refused, itemId];
+  if (unmade) {
+    draft.items.rows = rows.map((row) =>
+      rowId(row) === itemId ? { ...row, id: null, key: itemId } : row,
+    );
+  }
+  safeSet(NOTE_PREFIX + noteId, draft);
+}
+
+/** It is about to be asked again. */
+export function unmarkRefusedRow(noteId: string, itemId: string) {
+  const draft = readNoteDraft(noteId);
+  if (!draft?.items?.refused) return;
+  draft.items.refused = draft.items.refused.filter((id) => id !== itemId);
+  safeSet(NOTE_PREFIX + noteId, draft);
+}
+
+const refusedIn = ({ rows, refused = [] }: Mirror = { rows: [], at: 0 }): DraftItemRow[] =>
+  rows.filter((row) => refused.includes(rowId(row)));
+
+/** The rows the server refused, as they were left here: its copy says otherwise, or nothing. */
+export const refusedRows = (noteId: string) => refusedIn(readNoteDraft(noteId)?.items);
+
+/** Items as the server has them: a refused row that has got there since is not owed any more. */
+export function settleRefusedRows(noteId: string, items: readonly NoteItem[]) {
+  const draft = readNoteDraft(noteId);
+  if (!draft?.items?.refused?.length) return;
+  const { rows, refused } = draft.items;
+  draft.items.refused = refused.filter((id) => {
+    const item = items.find((i) => i.id === id);
+    const row = rows.find((r) => rowId(r) === id);
+    return !item || !row || Object.keys(rowChanges(row, item)).length > 0;
+  });
+  safeSet(NOTE_PREFIX + noteId, draft);
+}
+
+/**
+ * The list's writes have landed, and it now reads `items`: the mirror has
+ * nothing left to give back, unless a row was refused or is being typed in.
+ */
+export function clearDeliveredItems(
+  noteId: string,
+  items: readonly { id: string; text: string }[],
+) {
+  const mirror = readNoteDraft(noteId)?.items;
+  if (!mirror) return;
+  const texts = new Map(items.map((item) => [item.id, item.text]));
+  const waits = mirror.rows.some((row) => {
+    const id = rowId(row);
+    return mirror.refused?.includes(id) || (texts.get(id) ?? row.text) !== row.text;
+  });
+  if (!waits) clearDraftItems(noteId);
 }
 
 /**
@@ -209,12 +317,14 @@ export function removeNoteDraft(noteId: string) {
   safeRemove(NOTE_PREFIX + noteId);
 }
 
-export function listNoteDraftIds(): string[] {
+export const listNoteDraftIds = () => idsUnder(NOTE_PREFIX);
+
+function idsUnder(prefix: string): string[] {
   const ids: string[] = [];
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (key?.startsWith(NOTE_PREFIX)) ids.push(key.slice(NOTE_PREFIX.length));
+      if (key?.startsWith(prefix)) ids.push(key.slice(prefix.length));
     }
   } catch {
     // best-effort
@@ -222,32 +332,53 @@ export function listNoteDraftIds(): string[] {
   return ids;
 }
 
-// ------------------------------------------------------------- composer
+// ------------------------------------------------- notes still to be made
 
-export function readComposerDraft(): ComposerDraft | null {
-  const draft = safeRead<ComposerDraft>(COMPOSER_KEY);
-  if (!draft || typeof draft.savedAt !== 'number' || !draft.note?.id) return null;
-  if (Date.now() - draft.savedAt > MAX_AGE_MS) {
-    clearComposerDraft();
+export function readUnmade(noteId: string): UnmadeNote | null {
+  const unmade = safeRead<UnmadeNote>(UNMADE_PREFIX + noteId);
+  if (!unmade || typeof unmade.savedAt !== 'number' || !unmade.note?.id) return null;
+  if (Date.now() - unmade.savedAt > MAX_AGE_MS) {
+    dropUnmade(noteId);
     return null;
   }
-  // Mirrors written before view-only sharing stored bare emails, which meant
-  // "can edit" — a reload must not drop the invitations already collected.
-  const invites = (draft.invites ?? []).map((i) =>
-    typeof i === 'string' ? { email: i, role: 'collaborator' as const } : i,
-  );
-  return { ...draft, invites };
+  return unmade;
 }
 
-export function saveComposerDraft(draft: Omit<ComposerDraft, 'savedAt'>) {
-  safeSet(COMPOSER_KEY, { ...draft, savedAt: Date.now() });
+/** `savedAt` is given when nothing was written in the note since. */
+export function saveUnmade(unmade: Omit<UnmadeNote, 'savedAt'> & { savedAt?: number }) {
+  safeSet(UNMADE_PREFIX + unmade.note.id, { savedAt: Date.now(), ...unmade });
 }
 
-export function clearComposerDraft() {
-  safeRemove(COMPOSER_KEY);
+/** The server has the note, or it was thrown away. */
+export function dropUnmade(noteId: string) {
+  safeRemove(UNMADE_PREFIX + noteId);
 }
 
-/** Ack path: the composer draft is delivered once its note exists server-side. */
-export function clearComposerDraftIfNote(noteId: string) {
-  if (safeRead<ComposerDraft>(COMPOSER_KEY)?.note?.id === noteId) clearComposerDraft();
+export function listUnmadeIds(): string[] {
+  // What an earlier version left in the composer is a note like the others.
+  const old = safeRead<UnmadeNote>(OLD_COMPOSER_KEY);
+  if (old?.note?.id) {
+    // Before view-only sharing the invitations were bare addresses, of editors.
+    const invites = (old.invites ?? []).map((invite) =>
+      typeof invite === 'string' ? { email: invite, role: 'collaborator' as const } : invite,
+    );
+    saveUnmade({ ...old, invites });
+  }
+  safeRemove(OLD_COMPOSER_KEY);
+  return idsUnder(UNMADE_PREFIX);
 }
+
+/** A mirror's words, for a note that is still to be made. */
+export const wordsOf = ({ fields, items }: NoteDraft): Partial<CreateNote> => ({
+  ...(fields.title ? { title: fields.title.value } : {}),
+  ...(fields.bodyHtml ? { bodyHtml: fields.bodyHtml.value } : {}),
+  ...(items ? { items: asNewItems(items.rows.map((row) => ({ ...row, id: rowId(row) }))) } : {}),
+});
+
+/** A list's items as the making of a note names them: in their order, without its places. */
+export const asNewItems = (
+  items: readonly (Omit<NoteItem, 'html'> & { html?: string })[],
+): CreateNoteItem[] =>
+  [...items]
+    .sort(comparePositions)
+    .map(({ id, text, html = '', checked, indent }) => ({ id, text, html, checked, indent }));

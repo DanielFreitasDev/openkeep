@@ -2,7 +2,7 @@
 import type { FullNote } from '@openkeep/shared';
 import { MutationObserver, onlineManager, QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { saveComposerDraft, saveNoteDraftFields } from './drafts.js';
+import { listUnmadeIds, saveNoteDraftFields, saveUnmade } from './drafts.js';
 import {
   activateAccount,
   activeAccountId,
@@ -245,7 +245,9 @@ describe('local account', () => {
     const qc = new QueryClient();
     qc.setQueryData(['notes'], [note('n1', 'Alice secret')]);
     await activateAccount(qc, 'alice');
-    saveComposerDraft({
+    // The server has not got it, so signing out asks first.
+    expect(hasUnsyncedChanges(new QueryClient())).toBe(false);
+    saveUnmade({
       note: {
         id: 'c1',
         type: 'text',
@@ -260,6 +262,7 @@ describe('local account', () => {
       reminder: null,
       invites: [],
     });
+    expect(hasUnsyncedChanges(new QueryClient())).toBe(true);
     const db = accountDb('alice');
     await db.media.set('m1', { id: 'm1' });
     await wipeLocalData();
@@ -267,7 +270,7 @@ describe('local account', () => {
     expect(await db.media.values()).toEqual([]);
     expect(await db.kv.values()).toEqual([]);
     expect(readAccountPointer()).toBeNull();
-    expect(localStorage.getItem('openkeep:draft:composer')).toBeNull();
+    expect(listUnmadeIds()).toEqual([]);
   });
 
   it('knows when signing out would lose unsynced work', async () => {

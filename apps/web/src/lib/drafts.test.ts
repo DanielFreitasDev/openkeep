@@ -4,20 +4,29 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   clearAckedDraftFields,
   clearAllDrafts,
-  clearComposerDraft,
-  clearComposerDraftIfNote,
   clearDraftItems,
   dropDraftFields,
+  dropUnmade,
   listNoteDraftIds,
-  readComposerDraft,
+  listUnmadeIds,
+  markRefusedRow,
   readNoteDraft,
+  readUnmade,
+  refusedRows,
   removeNoteDraft,
-  saveComposerDraft,
   saveNoteDraftFields,
   saveNoteDraftItems,
+  saveUnmade,
 } from './drafts.js';
 
 const NOTE_ID = '01920000-0000-7000-8000-000000000001';
+const unmade = (id: string) => ({
+  note: {
+    ...{ id, type: 'text' as const, title: id, bodyHtml: '', items: [], pinned: false },
+    ...{ color: 'default' as const, background: 'none' as const },
+  },
+  ...{ labelIds: [], reminder: null, invites: [] },
+});
 
 describe('drafts', () => {
   beforeEach(() => {
@@ -104,28 +113,36 @@ describe('drafts', () => {
     expect(readNoteDraft(NOTE_ID)?.fields.title?.value).toBe('x');
   });
 
-  it('round-trips the composer draft and clears it by note id', () => {
-    saveComposerDraft({
-      note: {
-        id: NOTE_ID,
-        type: 'text',
-        title: 't',
-        bodyHtml: '<p>x</p>',
-        items: [],
-        pinned: false,
-        color: 'default',
-        background: 'none',
-      },
-      labelIds: ['l1'],
-      reminder: null,
-      invites: [],
-    });
-    expect(readComposerDraft()?.note.title).toBe('t');
+  it('keeps every note still to be made, the one an earlier version left included', () => {
+    saveUnmade(unmade('first'));
+    saveUnmade(unmade('second'));
+    const old = { ...unmade('old'), invites: ['ana@example.com'], savedAt: Date.now() };
+    localStorage.setItem('openkeep:draft:composer', JSON.stringify(old));
+    expect(listUnmadeIds().sort()).toEqual(['first', 'old', 'second']);
+    expect(readUnmade('old')?.invites).toEqual([
+      { email: 'ana@example.com', role: 'collaborator' },
+    ]);
+    dropUnmade('second');
+    expect(listUnmadeIds().sort()).toEqual(['first', 'old']);
+    expect(readUnmade('first')?.note.title).toBe('first');
+    vi.setSystemTime(1_000_000 + 7 * 24 * 3600 * 1000 + 1);
+    expect(readUnmade('first')).toBeNull();
+  });
 
-    clearComposerDraftIfNote('other-id');
-    expect(readComposerDraft()).not.toBeNull();
-    clearComposerDraftIfNote(NOTE_ID);
-    expect(readComposerDraft()).toBeNull();
+  it('remembers which rows the server would not make, until they are deleted', () => {
+    const row = (key: string, id: string | null = key) => ({
+      ...{ id, key, text: key, html: '', checked: false, indent: 0 as const, position: key },
+    });
+    const mirror = () => readNoteDraft(NOTE_ID)?.items;
+    saveNoteDraftItems(NOTE_ID, [row('a'), row('b'), row('c')]);
+    markRefusedRow(NOTE_ID, 'b', { unmade: true });
+    markRefusedRow(NOTE_ID, 'c');
+    // The list has them all by their ids, once it is opened again.
+    saveNoteDraftItems(NOTE_ID, [row('a'), row('b'), row('c')]);
+    expect(mirror()?.rows.map((r) => r.id)).toEqual(['a', null, 'c']);
+    expect(refusedRows(NOTE_ID).map((r) => r.key)).toEqual(['b', 'c']);
+    saveNoteDraftItems(NOTE_ID, [row('a'), row('c')]);
+    expect(mirror()?.refused).toEqual(['c']);
   });
 
   it('removeNoteDraft deletes everything for the note', () => {
@@ -133,10 +150,6 @@ describe('drafts', () => {
     saveNoteDraftItems(NOTE_ID, []);
     removeNoteDraft(NOTE_ID);
     expect(readNoteDraft(NOTE_ID)).toBeNull();
-  });
-
-  it('clearComposerDraft is a no-op without a draft', () => {
-    expect(() => clearComposerDraft()).not.toThrow();
   });
 
   describe('bases (DECISIONS #63)', () => {
@@ -174,25 +187,11 @@ describe('drafts', () => {
 
     it('clearAllDrafts removes every mirror and nothing else', () => {
       saveNoteDraftFields(NOTE_ID, { title: 'x' });
-      saveComposerDraft({
-        note: {
-          id: NOTE_ID,
-          type: 'text',
-          title: '',
-          bodyHtml: '',
-          items: [],
-          pinned: false,
-          color: 'default',
-          background: 'none',
-        },
-        labelIds: [],
-        reminder: null,
-        invites: [],
-      });
+      saveUnmade(unmade(NOTE_ID));
       localStorage.setItem('openkeep-theme', 'dark');
       clearAllDrafts();
       expect(listNoteDraftIds()).toEqual([]);
-      expect(readComposerDraft()).toBeNull();
+      expect(listUnmadeIds()).toEqual([]);
       expect(localStorage.getItem('openkeep-theme')).toBe('dark');
     });
   });

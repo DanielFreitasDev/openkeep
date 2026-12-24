@@ -106,6 +106,8 @@ test('a note composed while the server is unreachable is recreated after reload'
 
   await expect(page.getByText('Changes could not be saved.')).toBeVisible({ timeout: 20_000 });
   await context.unroute('**/api/notes');
+  // The next one does not take its place.
+  await composeNote(page, { title: 'Written after it' });
 
   await page.reload();
   await expect(page.getByText('Restoring unsaved changes…')).toBeVisible({ timeout: 10_000 });

@@ -4,7 +4,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 
 ## Bugs and fixes
 
-- [Writes to one note are ordered, and no-op saves are dropped](docs/learning/bug-offline-writes-ordered-per-note.md) — every write goes through the note's queue (`lib/note-queue.ts`); a lost request is resent in place, a 401 waits for the sign-in.
+- [Writes to one note are ordered, and no-op saves are dropped](docs/learning/bug-offline-writes-ordered-per-note.md) — every write goes through the note's queue (`lib/note-queue.ts`); a lost request is resent in place, a 401 waits for the sign-in, a refused one is rebuilt from the screen.
 - [Shortcuts on Enter must leave focused controls alone](docs/learning/bug-enter-swallowed-by-shortcuts.md) — the grid's bare Enter swallowed every focused link and button; keys pressed in an open menu are the menu's.
 - [Authenticate WebSockets in preValidation](docs/learning/bug-websocket-auth-before-upgrade.md) — `@fastify/websocket` upgrades inside the handler; checks there come too late.
 - [Unstable refs and draggable cards swallow clicks](docs/learning/bug-unstable-ref-and-drag-eat-clicks.md) — inline ref callbacks, or an icon's markup rebuilt on render, detach what is pressed mid-click.

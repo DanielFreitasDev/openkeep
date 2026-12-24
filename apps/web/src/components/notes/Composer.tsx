@@ -69,13 +69,13 @@ import {
   undoComposer,
 } from '../../lib/composer-history.js';
 import type { DraftInvite } from '../../lib/drafts.js';
-import { clearComposerDraft, invitedId, saveComposerDraft } from '../../lib/drafts.js';
+import { dropUnmade, invitedId, saveUnmade } from '../../lib/drafts.js';
 import { newPageAddress } from '../../lib/drawing-pages.js';
 import type { HistoryItem } from '../../lib/field-history.js';
 import { labelsQuery } from '../../lib/labels-api.js';
 import { moreBelowShadow, watchMoreBelow } from '../../lib/more-below.js';
 import { noteKey } from '../../lib/note-keys.js';
-import { CONVERT_REFUSED } from '../../lib/note-mutation-defaults.js';
+import { CONVERT_REFUSED, noteMade } from '../../lib/note-mutation-defaults.js';
 import { selectHasTemplates } from '../../lib/note-selectors.js';
 import { notesQuery } from '../../lib/notes-api.js';
 import { checkPictures, pastedPictures, refusedPicture } from '../../lib/pictures.js';
@@ -353,12 +353,11 @@ export function Composer({
     syncHistory();
   };
 
-  // Draft mirror: the note id is fixed on the first mirrored write so a
-  // create that never lands can be replayed (or deduped via 409) at next boot.
+  // Draft mirror: the note id is fixed as the composer opens, so a create that
+  // never lands can be replayed (or deduped via 409) at next boot.
   const draftIdRef = useRef<string | null>(null);
   /** The draft on screen; once it has closed, `kept` is the note it became. */
   const draftRef = useRef<{ kept?: string }>({});
-  const savingRef = useRef(false);
   const toolbarRef = useRef<HTMLDivElement | null>(null);
   const moreRef = useRef<HTMLButtonElement | null>(null);
   const [draftTick, setDraftTick] = useState(0);
@@ -398,24 +397,24 @@ export function Composer({
     if (editor) setBodyLinks(editor, links);
   }, [editor, links]);
 
-  // Mirror the in-progress draft (trailing 300 ms). Cleared on create ack,
-  // explicit discard or empty-note discard — never by reset(), which runs
-  // before the create resolves.
+  // Mirror the in-progress draft (trailing 300 ms), under the id its note will
+  // have. Emptied, it is forgotten; closed, it waits for the note to be made.
   // biome-ignore lint/correctness/useExhaustiveDependencies: draftTick re-arms the mirror when the TipTap body (non-React state) changes
   useEffect(() => {
     if (!expanded) return;
+    draftIdRef.current ??= m.newNoteId();
+    const id = draftIdRef.current;
     const timer = setTimeout(() => {
       const bodyHtml = showBody && editor && !editor.isEmpty ? editor.getHTML() : '';
       const rows = mode === 'list' ? listRows : [];
       setBodyText(htmlToPlainText(bodyHtml));
       if (title.trim() === '' && bodyHtml === '' && !hasWords(rows)) {
-        if (!savingRef.current) clearComposerDraft();
+        dropUnmade(id);
         return;
       }
-      draftIdRef.current ??= m.newNoteId();
-      saveComposerDraft({
+      saveUnmade({
         note: {
-          id: draftIdRef.current,
+          id,
           type: mode,
           title: title.trim(),
           bodyHtml,
@@ -529,24 +528,29 @@ export function Composer({
   /**
    * Makes the note of a draft; null when the server refused it, which the
    * outbox says. Its pictures (DECISIONS #63) and labels are queued behind it
-   * at once, so none of it is lost to a reload or a closed browser.
+   * at once, so none of it is lost to a reload or a closed browser; the rest is
+   * given to it when the server has it, at first or on a "Retry".
    */
   const makeNote = (id: string, draft: Draft) => {
     const { hiddenLinks, completedCollapsed, labelIds, files, reminder, invites, ...content } =
       draft;
-    const creating = m.create.mutateAsync({
+    const note = {
       id,
       ...content,
       ...(hiddenLinks.length > 0 ? { hiddenLinks } : {}),
       ...(completedCollapsed ? { completedCollapsed } : {}),
-    });
+    };
+    saveUnmade({ note, labelIds, reminder, invites });
+    const creating = m.create.mutateAsync(note);
     for (const file of files) attachmentM.upload.mutate({ noteId: id, file });
     for (const labelId of labelIds) labelM.setNoteLabel.mutate({ noteId: id, labelId, on: true });
+    void noteMade(queryClient, id).then(() => applyRest(id, draft));
     return creating.catch(() => null);
   };
 
   /** What only a note the server has, and not in the Trash, can be given. */
   const applyRest = (id: string, { reminder, invites }: Draft) => {
+    dropUnmade(id);
     if (reminder) reminderM.set.mutate({ noteId: id, body: reminder });
     inviteAll(id, invites);
   };
@@ -570,9 +574,7 @@ export function Composer({
     // Snapshot the draft: reset() runs before the create resolves.
     const draft = { ...draftNow(), invites: people };
     const kept = hasContent();
-    // Reuse the mirrored draft id so the queued create and the draft agree;
-    // savingRef keeps the mirror-clear path quiet while reset() empties state.
-    savingRef.current = true;
+    // Reuse the mirrored draft id so the queued create and the draft agree.
     const id = draftIdRef.current ?? m.newNoteId();
     draftIdRef.current = null;
     if (kept) draftRef.current.kept = id;
@@ -580,13 +582,12 @@ export function Composer({
 
     // Keep closes an empty composer without a word: no note, no snackbar.
     if (!kept) {
-      savingRef.current = false;
-      clearComposerDraft();
+      dropUnmade(id);
       onKept?.(null);
       return null;
     }
 
-    const making = makeNote(id, draft);
+    const making = makeNote(id, trash ? { ...draft, reminder: null, invites: [] } : draft);
     onKept?.(id);
     if (archive || trash) {
       // The note is in the cache a microtask after it was asked for.
@@ -596,11 +597,7 @@ export function Composer({
       else board.trash(made, () => applyRest(id, draft));
     }
     const note = await making;
-    savingRef.current = false;
-    if (!note || trash) return note;
-
-    applyRest(id, draft);
-    if (!archive) suggestLabel(id, draft);
+    if (note && !archive && !trash) suggestLabel(id, draft);
     return note;
   };
 
@@ -611,7 +608,7 @@ export function Composer({
     void makeNote(id, {
       ...draft,
       items: draft.items.map((item) => ({ ...item, id: newId() })),
-      pinned: false,
+      ...{ pinned: false, reminder: null, invites: [] },
     });
     showSnack({
       message: t('notesCreated', { count: 1 }),
@@ -800,7 +797,7 @@ export function Composer({
   /** The note is there from the start, under the drawing editor (Keep). */
   const drawOn = (draft: Draft) => {
     const id = m.newNoteId();
-    void makeNote(id, draft).then((made) => made && applyRest(id, draft));
+    void makeNote(id, draft);
     openDrawing(id, true);
   };
   // Keep's "New note with drawing".
@@ -1295,8 +1292,8 @@ export function Composer({
                   type="button"
                   className="rounded px-2 py-1 font-medium text-primary text-sm outline-none hover:bg-(--surface-hover) focus-visible:bg-(--surface-hover)"
                   onClick={() => {
+                    if (draftIdRef.current) dropUnmade(draftIdRef.current);
                     reset();
-                    clearComposerDraft();
                   }}
                 >
                   {t('ai:discard')}

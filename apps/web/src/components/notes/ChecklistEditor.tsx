@@ -28,7 +28,7 @@ import type { LimitNotices } from '../../hooks/use-limit-notices.js';
 import { useReorderFlip } from '../../hooks/use-reorder-flip.js';
 import { useRowDrag } from '../../hooks/use-row-drag.js';
 import type { CardLinks } from '../../lib/card-html.js';
-import { saveNoteDraftItems } from '../../lib/drafts.js';
+import { refusedRows, saveNoteDraftItems } from '../../lib/drafts.js';
 import type { HistoryItem } from '../../lib/field-history.js';
 import { paintFieldLinks } from '../../lib/field-links.js';
 import { itemSelection, itemTextLength, setItemSelection } from '../../lib/item-dom.js';
@@ -166,7 +166,15 @@ export function ChecklistEditor({
   const queryClient = useQueryClient();
   const extras = useExtras();
 
-  const [rows, setRows] = useState<ChecklistRow[]>(() => items.map(rowOf));
+  const [rows, setRows] = useState<ChecklistRow[]>(() => {
+    // Those the server refused are only here as they were left.
+    const owed = noteId === null ? [] : refusedRows(noteId);
+    const keys = new Set(owed.map((r) => r.key));
+    return [
+      ...items.map(rowOf).filter((r) => !keys.has(r.key)),
+      ...owed.map((r) => ({ ...r, html: r.html ?? '' })),
+    ];
+  });
   const rowsRef = useRef(rows);
   rowsRef.current = rows;
 
@@ -843,22 +851,23 @@ export function ChecklistEditor({
   // ------------------------------------------------------------ remote merge
   // Collaborator edits land in the ['notes'] cache (WS deltas); fold them into
   // the open editor's rows, field-level LWW: anything locally dirty (pending
-  // text debounce, in-flight PATCH, focused input, active drag) wins. A draft
-  // has no other side.
+  // text debounce, in-flight PATCH, focused input, active drag) wins, and so
+  // does what the server refused. A draft has no other side.
   useEffect(() => {
     if (noteId === null) return;
     const remote = items.map(rowOf);
+    const owed = new Map(refusedRows(noteId).map((r) => [r.key, r.id]));
     setRows((prev) => {
       const byId = new Map(prev.filter((r) => r.id).map((r) => [r.id, r]));
       const localKeys = new Set(prev.map((r) => r.key));
       const remoteIds = new Set(remote.map((r) => r.id));
       let changed = false;
 
-      let next = prev;
-      if (prev.some((r) => r.id && !remoteIds.has(r.id) && !pendingPatch.current.has(r.key))) {
-        next = next.filter((r) => !r.id || remoteIds.has(r.id) || pendingPatch.current.has(r.key));
-        changed = true;
-      }
+      const unmade = (r: ChecklistRow) => r.id === null || owed.get(r.key) === null;
+      let next = prev.filter(
+        (r) => unmade(r) || remoteIds.has(r.id) || pendingPatch.current.has(r.key),
+      );
+      if (next.length < prev.length) changed = true;
 
       const additions: ChecklistRow[] = [];
       for (const item of remote) {
@@ -868,6 +877,7 @@ export function ChecklistEditor({
           continue;
         }
         if (pendingPatch.current.has(row.key) || textTimers.current.has(row.key)) continue;
+        if (owed.has(row.key)) continue;
         const textLocked = document.activeElement === inputRefs.current.get(row.key);
         const text = textLocked ? row.text : item.text;
         const html = textLocked ? row.html : item.html;

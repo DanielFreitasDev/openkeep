@@ -118,7 +118,7 @@ export async function composeNote(page: Page, { title, body }: { title?: string;
         `(() => { const el = document.activeElement; return el.tagName + ':' + (el.getAttribute('aria-label') || ''); })()`,
       );
       const mirrored = await page.evaluate<string>(
-        `localStorage.getItem('openkeep:draft:composer') || 'none'`,
+        `Object.entries(localStorage).filter(([k]) => k.startsWith('openkeep:draft:unmade:')).map(([, v]) => v).join() || 'none'`,
       );
       throw new Error(
         `composeNote("${title}"): the title never came back from state — ` +
