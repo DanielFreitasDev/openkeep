@@ -12,7 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginBottom="5dp"
-        android:background="@color/ink_line" />
+        android:background="@drawable/ink_line" />
     <LinearLayout
         android:id="@+id/ink_sizes"
         android:layout_width="match_parent"

@@ -1,16 +1,52 @@
 package dev.openkeep.android
 
+import android.content.Context
 import android.os.Build
+import android.view.InflateException
 import android.view.LayoutInflater
 import android.widget.FrameLayout
+import androidx.core.content.ContextCompat
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** Only opening a layout tells whether this version of Android knows all that it names. */
 class LayoutsTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
+
+    /** Tries [open] by day and by night on every resource of the [kind] that belongs to the app. */
+    private fun check(kind: Class<*>, open: (Context, Int) -> Unit) {
+        assertTrue("there is something to open", kind.fields.isNotEmpty())
+        val failed = mutableListOf<String>()
+        instrumentation.runOnMainSync {
+            for (dark in listOf(false, true)) for (field in kind.fields) {
+                val name = field.name
+                // The launcher shows widgets, which know nothing of the app's theme.
+                val look = if (name.startsWith("widget")) context else BoardContext(context, dark)
+                try {
+                    open(look, field.getInt(null))
+                } catch (e: InflateException) {
+                    failed += "$name: ${generateSequence<Throwable>(e) { it.cause }.last()}"
+                } catch (e: android.content.res.Resources.NotFoundException) {
+                    failed += "$name: $e"
+                }
+            }
+        }
+        assertEquals(emptyList<String>(), failed)
+    }
+
+    @Test
+    fun everyLayoutOpens() =
+        check(R.layout::class.java) { look, id ->
+            LayoutInflater.from(look).inflate(id, FrameLayout(look))
+        }
+
+    @Test
+    fun everyDrawableOpens() =
+        check(R.drawable::class.java) { look, id -> ContextCompat.getDrawable(look, id) }
 
     /** With the same context the system makes the tip of a button and the bar over chosen text. */
     @Test

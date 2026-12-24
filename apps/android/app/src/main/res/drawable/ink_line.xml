@@ -1,0 +1,4 @@
+<!-- A color with states is no background by itself before Android 10. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/ink_line" />
+</shape>
