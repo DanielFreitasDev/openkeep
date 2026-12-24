@@ -30,6 +30,8 @@
   "settings": "Ajustes",
   "enableDarkTheme": "Habilitar tema oscuro",
   "disableDarkTheme": "Inhabilitar tema oscuro",
+  "darkThemeEnabled": "Tema oscuro habilitado",
+  "darkThemeDisabled": "Tema oscuro inhabilitado",
   "keyboardShortcuts": "Combinaciones de teclas",
   "sendFeedback": "Enviar comentarios",
   "account": "Cuenta de OpenKeep",

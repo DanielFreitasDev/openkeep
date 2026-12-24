@@ -130,15 +130,14 @@ export const NoteCard = memo(function NoteCard({
   const isSelected = useSelectionStore((s) => s.selected.has(note.id));
   // Keep tells a trashed, an archived and a pinned note's mark apart
   // ("Selecionar nota na lixeira", "Selecionar nota arquivada", "Select pinned note").
-  const selectLabel = isSelected
-    ? t('deselectNote')
-    : note.trashedAt !== null
-      ? t('selectTrashedNote')
+  const selectLabel =
+    note.trashedAt !== null
+      ? t(isSelected ? 'deselectTrashedNote' : 'selectTrashedNote')
       : note.archived
-        ? t('selectArchivedNote')
+        ? t(isSelected ? 'deselectArchivedNote' : 'selectArchivedNote')
         : note.pinned
-          ? t('selectPinnedNote')
-          : t('selectNote');
+          ? t(isSelected ? 'deselectPinnedNote' : 'selectPinnedNote')
+          : t(isSelected ? 'deselectNote' : 'selectNote');
   const selectionActive = useSelectionStore((s) => s.selected.size > 0);
   const setFocusedNoteId = useUiStore((s) => s.setFocusedNoteId);
   const setUnlockPrompt = useUiStore((s) => s.setUnlockPrompt);

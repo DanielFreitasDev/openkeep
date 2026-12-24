@@ -66,5 +66,6 @@
   "lockNow": "Bloquear ahora",
   "errorReports": "Informes de errores",
   "errorReportsHint": "Esta instancia envía informes de fallos al rastreador de errores del administrador. Un informe contiene el error y dónde ocurrió, nunca tus notas, tu correo ni tus contraseñas.",
-  "errorReportsToggle": "Enviar informes de errores desde este navegador"
+  "errorReportsToggle": "Enviar informes de errores desde este navegador",
+  "saved": "Ajustes guardados."
 }

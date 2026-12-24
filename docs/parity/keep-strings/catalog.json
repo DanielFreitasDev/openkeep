@@ -5053,6 +5053,282 @@
           "count": 3
         }
       }
+    },
+    {
+      "id": "search.within",
+      "surface": "Search",
+      "state": "a tile picked on the search screen",
+      "selector": "search box",
+      "channel": "placeholder",
+      "openkeep": {
+        "key": "shell:searchWithin",
+        "params": {
+          "name": "Lists"
+        }
+      }
+    },
+    {
+      "id": "views.loading",
+      "surface": "Views",
+      "state": "the notes are still on their way",
+      "selector": "view >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "notes:loadingNotes"
+      }
+    },
+    {
+      "id": "snackbar.cannotConnect",
+      "surface": "Snackbar",
+      "state": "a network, but no answer from the server",
+      "selector": "standing snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "common:cannotConnect"
+      }
+    },
+    {
+      "id": "snackbar.cannotConnect.reload",
+      "surface": "Snackbar",
+      "state": "a network, but no answer from the server",
+      "selector": "standing snackbar >> role=button",
+      "channel": "name",
+      "openkeep": {
+        "key": "common:reload"
+      }
+    },
+    {
+      "id": "signedOut.title",
+      "surface": "Session dialog",
+      "state": "the session ended with the page open",
+      "selector": "role=alertdialog >> title",
+      "channel": "text",
+      "openkeep": {
+        "key": "common:signedOut"
+      }
+    },
+    {
+      "id": "signedOut.text",
+      "surface": "Session dialog",
+      "state": "the session ended with the page open",
+      "selector": "role=alertdialog >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "common:signedOutText"
+      }
+    },
+    {
+      "id": "editLabels.exists",
+      "surface": "Edit labels",
+      "state": "a new label with a name that is taken",
+      "selector": "dialog >> under the new name",
+      "channel": "text",
+      "openkeep": {
+        "key": "labels:labelExists"
+      }
+    },
+    {
+      "id": "editLabels.limit",
+      "surface": "Edit labels",
+      "state": "as many labels as an account can have",
+      "selector": "dialog >> in place of the new name",
+      "channel": "text",
+      "openkeep": {
+        "key": "labels:limitReached"
+      }
+    },
+    {
+      "id": "editLabels.mergeQuestion",
+      "surface": "Edit labels",
+      "state": "a label renamed to the name of another",
+      "selector": "role=alertdialog >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "labels:mergeQuestion",
+        "params": {
+          "from": "Trips",
+          "into": "Travel"
+        }
+      }
+    },
+    {
+      "id": "snackbar.labelGone",
+      "surface": "Snackbar",
+      "state": "the address of a label that does not exist",
+      "selector": "snackbar >> text",
+      "channel": "text",
+      "openkeep": {
+        "key": "labels:labelGone",
+        "params": {
+          "name": "Trips"
+        }
+      }
+    },
+    {
+      "id": "live.nameTooLong",
+      "surface": "Live region",
+      "state": "a label name of fifty characters",
+      "selector": "dialog live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "labels:nameTooLong"
+      }
+    },
+    {
+      "id": "live.labelMade",
+      "surface": "Live region",
+      "state": "a label made in Edit labels",
+      "selector": "dialog live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "labels:labelMade",
+        "params": {
+          "name": "Trips"
+        }
+      }
+    },
+    {
+      "id": "live.labelRenamed",
+      "surface": "Live region",
+      "state": "a label given another name",
+      "selector": "dialog live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "labels:labelRenamed",
+        "params": {
+          "name": "Travel"
+        }
+      }
+    },
+    {
+      "id": "live.labelMerged",
+      "surface": "Live region",
+      "state": "a label merged into another",
+      "selector": "dialog live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "labels:labelMerged",
+        "params": {
+          "from": "Trips",
+          "into": "Travel"
+        }
+      }
+    },
+    {
+      "id": "live.labelDeleted",
+      "surface": "Live region",
+      "state": "a label deleted in Edit labels",
+      "selector": "dialog live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "labels:labelDeleted",
+        "params": {
+          "name": "Trips"
+        }
+      }
+    },
+    {
+      "id": "live.settingsSaved",
+      "surface": "Live region",
+      "state": "Save in Settings",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "settings:saved"
+      }
+    },
+    {
+      "id": "live.darkThemeEnabled",
+      "surface": "Live region",
+      "state": "Enable dark theme in the gear menu",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "shell:darkThemeEnabled"
+      }
+    },
+    {
+      "id": "live.darkThemeDisabled",
+      "surface": "Live region",
+      "state": "Disable dark theme in the gear menu",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "shell:darkThemeDisabled"
+      }
+    },
+    {
+      "id": "live.reorderingNote",
+      "surface": "Live region",
+      "state": "a card picked up to be moved",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "notes:reorderingNote"
+      }
+    },
+    {
+      "id": "live.movedToPosition",
+      "surface": "Live region",
+      "state": "a card dropped in another place",
+      "selector": "live region >> text",
+      "channel": "announcement",
+      "openkeep": {
+        "key": "notes:movedToPosition",
+        "params": {
+          "position": 3
+        }
+      }
+    },
+    {
+      "id": "card.deselectTrashed",
+      "surface": "Card",
+      "state": "a selected note in the Trash",
+      "selector": "card >> check",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:deselectTrashedNote"
+      }
+    },
+    {
+      "id": "card.deselectArchived",
+      "surface": "Card",
+      "state": "a selected note in the Archive",
+      "selector": "card >> check",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:deselectArchivedNote"
+      }
+    },
+    {
+      "id": "card.deselectPinned",
+      "surface": "Card",
+      "state": "a selected note that is pinned",
+      "selector": "card >> check",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:deselectPinnedNote"
+      }
+    },
+    {
+      "id": "card.deselect",
+      "surface": "Card",
+      "state": "a selected note",
+      "selector": "card >> check",
+      "channel": "name",
+      "openkeep": {
+        "key": "notes:deselectNote"
+      }
+    },
+    {
+      "id": "search.type.audio",
+      "surface": "Search",
+      "state": "notes with recordings",
+      "selector": "role=option (Keep) / role=button (OpenKeep)",
+      "channel": "name",
+      "openkeep": {
+        "key": "search:type_audio"
+      }
     }
   ],
   "dynamic": [

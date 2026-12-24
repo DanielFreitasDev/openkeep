@@ -30,6 +30,8 @@
   "settings": "Settings",
   "enableDarkTheme": "Enable dark theme",
   "disableDarkTheme": "Disable dark theme",
+  "darkThemeEnabled": "Dark theme enabled",
+  "darkThemeDisabled": "Dark theme disabled",
   "keyboardShortcuts": "Keyboard shortcuts",
   "sendFeedback": "Send feedback",
   "account": "OpenKeep account",

@@ -8,6 +8,7 @@ import uncheckedSvg from '../../assets/icons/check-box-blank.svg?raw';
 import { useExtras } from '../../hooks/use-extras.js';
 import { useKeyScope } from '../../hooks/use-key-scope.js';
 import { patchSettings, settingsQuery } from '../../lib/queries.js';
+import { announce } from '../../stores/announcer.js';
 import { isDarkEffective, useUiStore } from '../../stores/ui.js';
 import { Icon } from '../Icon.js';
 import { Select } from '../Select.js';
@@ -93,6 +94,7 @@ export function SettingsDialog() {
     // With extras the theme has its own picker, which applies at once.
     if (!extras && dark !== isDarkEffective(theme)) setTheme(dark ? 'dark' : 'light');
     close();
+    announce(t('saved'));
   };
   const flip = (key: keyof Draft) => () => setDraft((d) => (d ? { ...d, [key]: !d[key] } : d));
 

@@ -2,6 +2,7 @@ import { Menu } from '@base-ui/react/menu';
 import { useTranslation } from 'react-i18next';
 import settingsSvg from '../../assets/icons/settings.svg?raw';
 import { APP_DOWNLOADS_URL, FEEDBACK_URL, HELP_URL } from '../../lib/links.js';
+import { announce } from '../../stores/announcer.js';
 import { isDarkEffective, useUiStore } from '../../stores/ui.js';
 import { Icon } from '../Icon.js';
 import { headerButtonClass } from '../IconButton.js';
@@ -44,7 +45,13 @@ export function SettingsMenu() {
             <Menu.Item className={keepMenuItemClass} onClick={() => setActiveDialog('settings')}>
               {t('settings')}
             </Menu.Item>
-            <Menu.Item className={keepMenuItemClass} onClick={toggleDarkTheme}>
+            <Menu.Item
+              className={keepMenuItemClass}
+              onClick={() => {
+                toggleDarkTheme();
+                announce(t(dark ? 'darkThemeDisabled' : 'darkThemeEnabled'));
+              }}
+            >
               {dark ? t('disableDarkTheme') : t('enableDarkTheme')}
             </Menu.Item>
             <Menu.Item

@@ -6,12 +6,22 @@ import {
 import type { FullNote } from '@openkeep/shared';
 import { positionBetween } from '@openkeep/shared';
 import { useQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
+import { useTranslation } from 'react-i18next';
 import { useExtras } from '../../hooks/use-extras.js';
 import { useKeepCompact, usePhoneLayout } from '../../hooks/use-layout.js';
 import { useNoteMutations } from '../../hooks/use-note-mutations.js';
 import { useOfflineLocked } from '../../hooks/use-online.js';
 import { labelsQuery } from '../../lib/labels-api.js';
+import { announce } from '../../stores/announcer.js';
 import { useUiStore } from '../../stores/ui.js';
 import { cardShadowClass, NoteCard } from '../notes/NoteCard.js';
 import type { DragCard, DragSnapshot, DropTarget } from './drag.js';
@@ -90,6 +100,7 @@ interface NotesGridProps {
  * sized by `estimateNoteHeight`.
  */
 export function NotesGrid({ notes, viewMode, dndSection, label, lead }: NotesGridProps) {
+  const { t } = useTranslation('notes');
   const m = useNoteMutations();
   const focusedNoteId = useUiStore((s) => s.focusedNoteId);
   const notesRef = useRef(notes);
@@ -122,6 +133,11 @@ export function NotesGrid({ notes, viewMode, dndSection, label, lead }: NotesGri
    */
   const patchStateRef = useRef(m.patchState);
   patchStateRef.current = m.patchState;
+
+  /** Keep says where a card went, counting from zero; people count from one. */
+  const say = useEffectEvent((key: string, options?: { position: number }) =>
+    announce(t(key, options)),
+  );
 
   /**
    * The measurements the drag monitor freezes at dragstart (assigned below,
@@ -262,6 +278,7 @@ export function NotesGrid({ notes, viewMode, dndSection, label, lead }: NotesGri
       onDragStart: ({ source }) => {
         const geometry = geometryRef.current;
         const dragId = source.data.gridNoteId as string;
+        if (source.data.gridSection === dndSection) say('reorderingNote');
         if (geometry) {
           const cards: DragCard[] = [];
           let homeIndex = -1;
@@ -335,6 +352,7 @@ export function NotesGrid({ notes, viewMode, dndSection, label, lead }: NotesGri
         const patch: { position: string; pinned?: boolean } = { position };
         if (!sameSection) patch.pinned = dndSection === 'pinned';
         patchStateRef.current.mutate({ id: dragId, patch });
+        say('movedToPosition', { position: insertAt + 1 });
       },
     });
     return () => {
