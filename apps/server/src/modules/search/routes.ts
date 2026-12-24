@@ -153,7 +153,7 @@ export function registerSearchRoutes(app: App, db: Db, ai?: AiService): void {
       /**
        * `label:Work/Clients` is a path now, and it matches the subtree — a
        * folder answers for what is filed under it. Resolution happens in JS
-       * against the account's 50-label ceiling rather than in SQL, so the
+       * against the account's few labels (they are capped) rather than in SQL, so the
        * server and the browser agree on what a path means down to the
        * unique-bare-name fallback. A path nobody has resolves to no ids, which
        * `inArray` renders as "matches nothing" — the honest answer for a typo.

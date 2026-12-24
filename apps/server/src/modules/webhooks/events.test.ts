@@ -140,6 +140,10 @@ const CLASSIFIED: Record<WsEventType, { event: WsEvent; out: string | null }> = 
   },
   'label.created': { event: { type: 'label.created', payload: {} as never }, out: null },
   'label.renamed': { event: { type: 'label.renamed', payload: {} as never }, out: null },
+  'label.merged': {
+    event: { type: 'label.merged', payload: { merged: [], labels: [] } },
+    out: null,
+  },
   'label.deleted': {
     event: { type: 'label.deleted', payload: { labelId: 'l', labelIds: [] } },
     out: null,

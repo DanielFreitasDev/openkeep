@@ -1,4 +1,5 @@
-import type { FullNote, Label } from '@openkeep/shared';
+import type { FullNote, Label, LabelsMerged } from '@openkeep/shared';
+import { LIMITS } from '@openkeep/shared';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { labels } from '../../src/db/schema/labels.js';
@@ -81,7 +82,7 @@ describe('labels', () => {
       expect(new Set(positions).size).toBe(positions.length);
 
       // Fill up to two below the cap, then race five creates for the last two slots.
-      const room = 50 - 12 - 2;
+      const room = LIMITS.labelsPerUserMax - 12 - 2;
       for (let i = 0; i < room; i++) await create(`fill ${String(i).padStart(2, '0')}`);
       const last = await Promise.all(
         Array.from({ length: 5 }, (_, i) => create(`last ${String(i).padStart(2, '0')}`)),
@@ -92,7 +93,7 @@ describe('labels', () => {
         url: '/api/labels',
         headers: { cookie: c },
       });
-      expect(list.json() as Label[]).toHaveLength(50);
+      expect(list.json() as Label[]).toHaveLength(LIMITS.labelsPerUserMax);
     } finally {
       await fresh.close();
     }
@@ -355,6 +356,89 @@ describe('labels', () => {
     }
   });
 
+  it('merges a label into another, with what is filed under it', async () => {
+    const fresh = await createTestApp();
+    try {
+      const c = await fresh.signUp('merge-labels@example.com', 'Merge');
+      const call = (method: 'GET' | 'POST' | 'PUT', url: string, payload?: object) =>
+        fresh.app.inject({ method, url, headers: { cookie: c }, ...(payload && { payload }) });
+      const mk = async (name: string, parentId: string | null = null) =>
+        (await call('POST', '/api/labels', { name, parentId })).json() as Label;
+      const note = async (title: string, ...labelIds: string[]) => {
+        const { id } = (await call('POST', '/api/notes', { title })).json() as FullNote;
+        for (const labelId of labelIds) await call('PUT', `/api/notes/${id}/labels/${labelId}`);
+        return id;
+      };
+      const labelsOf = async (id: string) =>
+        ((await call('GET', `/api/notes/${id}`)).json() as FullNote).labelIds.sort();
+
+      const from = await mk('Jobs');
+      const into = await mk('Work');
+      const fromIdeas = await mk('ideas', from.id);
+      const intoIdeas = await mk('Ideas', into.id);
+      const moved = await mk('Clients', from.id);
+      const one = await note('Only the first', from.id);
+      const both = await note('Both', from.id, into.id);
+      const under = await note('Under it', fromIdeas.id, moved.id);
+
+      const res = await call('POST', `/api/labels/${from.id}/merge`, { into: into.id });
+      expect(res.statusCode).toBe(200);
+      const { merged, labels: left } = res.json() as LabelsMerged;
+      expect(merged).toEqual([
+        { from: fromIdeas.id, into: intoIdeas.id },
+        { from: from.id, into: into.id },
+      ]);
+      expect(left.map((l) => [l.name, l.parentId])).toEqual([
+        ['Work', null],
+        ['Ideas', into.id],
+        ['Clients', into.id],
+      ]);
+      expect(await labelsOf(one)).toEqual([into.id]);
+      expect(await labelsOf(both)).toEqual([into.id]);
+      expect(await labelsOf(under)).toEqual([intoIdeas.id, moved.id].sort());
+
+      // Area/Plans/Old/Plans/Old/Deepest: what goes is the first Old, not the one below it.
+      const area = await mk('Area');
+      const plans = await mk('Plans', area.id);
+      const going = await mk('Old', plans.id);
+      const plansBelow = await mk('Plans', going.id);
+      const oldBelow = await mk('Old', plansBelow.id);
+      const deepest = await mk('Deepest', oldBelow.id);
+      const deep = await note('Deep down', deepest.id);
+      const all = await call('POST', `/api/labels/${going.id}/merge`, { into: area.id });
+      expect((all.json() as LabelsMerged).labels.map((l) => [l.name, l.parentId])).toEqual(
+        expect.arrayContaining([
+          ['Plans', area.id],
+          ['Old', plans.id],
+          ['Deepest', oldBelow.id],
+        ]),
+      );
+      expect(await labelsOf(deep)).toEqual([deepest.id]);
+
+      // A sub-label may be called what the label it moves up from was.
+      const twice = await mk('Clients', moved.id);
+      const up = await call('POST', `/api/labels/${moved.id}/merge`, { into: into.id });
+      expect((up.json() as LabelsMerged).labels.map((l) => l.id)).toContain(twice.id);
+
+      expect(
+        (await call('POST', `/api/labels/${into.id}/merge`, { into: intoIdeas.id })).json().code,
+      ).toBe('label_cycle');
+      expect(
+        (await call('POST', `/api/labels/${into.id}/merge`, { into: into.id })).statusCode,
+      ).toBe(400);
+      const other = await fresh.signUp('merge-other@example.com', 'Other');
+      const theirs = await fresh.app.inject({
+        method: 'POST',
+        url: `/api/labels/${into.id}/merge`,
+        headers: { cookie: other },
+        payload: { into: intoIdeas.id },
+      });
+      expect(theirs.statusCode).toBe(404);
+    } finally {
+      await fresh.close();
+    }
+  });
+
   it('rejects a "/" in a name, because that is what a path is made of', async () => {
     const res = await t.app.inject({
       method: 'POST',
@@ -365,11 +449,11 @@ describe('labels', () => {
     expect(res.statusCode).toBe(400);
   });
 
-  it('enforces the 50-label cap', async () => {
+  it('enforces the cap on labels', async () => {
     const fresh = await createTestApp();
     try {
       const c = await fresh.signUp('cap@example.com', 'Cap');
-      for (let i = 0; i < 50; i++) {
+      for (let i = 0; i < LIMITS.labelsPerUserMax; i++) {
         const res = await fresh.app.inject({
           method: 'POST',
           url: '/api/labels',

@@ -1,4 +1,11 @@
-import { zCreateLabel, zId, zLabel, zPatchLabel } from '@openkeep/shared';
+import {
+  zCreateLabel,
+  zId,
+  zLabel,
+  zLabelsMerged,
+  zMergeLabel,
+  zPatchLabel,
+} from '@openkeep/shared';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { App } from '../../app.js';
@@ -69,6 +76,25 @@ export function registerLabelRoutes(app: App, db: Db, realtime: Realtime): void 
         originOf(req),
       );
       return label;
+    },
+  );
+
+  app.post(
+    '/api/labels/:id/merge',
+    {
+      ...auth,
+      schema: {
+        tags: ['labels'],
+        summary: 'Merge a label into another one; the first is deleted',
+        params: zLabelParams,
+        body: zMergeLabel,
+        response: { 200: zLabelsMerged },
+      },
+    },
+    async (req) => {
+      const payload = await svc.mergeLabels(db, req.user.id, req.params.id, req.body.into);
+      realtime.publishToUsers([req.user.id], { type: 'label.merged', payload }, originOf(req));
+      return payload;
     },
   );
 

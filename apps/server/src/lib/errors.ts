@@ -97,7 +97,7 @@ export const errors = {
       400,
       'label_limit_reached',
       'Label limit reached',
-      'You can create up to 50 labels.',
+      `You can create up to ${LIMITS.labelsPerUserMax} labels.`,
     ),
   /** Reparenting a label under itself or under one of its own descendants. */
   labelCycle: () =>

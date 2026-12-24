@@ -1,4 +1,4 @@
-import type { Label, PatchLabel } from '@openkeep/shared';
+import type { Label, LabelsMerged, PatchLabel } from '@openkeep/shared';
 import {
   findLabelByPath,
   flattenLabelTree,
@@ -189,6 +189,70 @@ export async function deleteLabel(db: Db, userId: string, labelId: string): Prom
     const ids = labelSubtreeIds(mine, labelId);
     await tx.delete(labels).where(and(eq(labels.id, labelId), eq(labels.userId, userId)));
     return ids;
+  });
+}
+
+/**
+ * Merges a label into another one: every note with the first gets the second,
+ * and the first is gone. What was filed under it moves under the other, and
+ * merges in its turn where a label of the same name is already there.
+ */
+export async function mergeLabels(
+  db: Db,
+  userId: string,
+  fromId: string,
+  intoId: string,
+): Promise<LabelsMerged> {
+  if (fromId === intoId) throw errors.badRequest('A label cannot be merged into itself');
+  return db.transaction(async (tx) => {
+    // The same queue as a move: what is under each label is read before it is written.
+    await lockAccountLabels(tx, userId);
+    const mine = await allLabels(tx, userId);
+    for (const id of [fromId, intoId]) {
+      if (!mine.some((l) => l.id === id)) throw errors.notFound();
+    }
+    if (isLabelDescendant(mine, intoId, fromId)) throw errors.labelCycle();
+
+    const merged: LabelsMerged['merged'] = [];
+    // Asked each time, because the merge moves labels and renames them as it goes.
+    const under = (id: string) =>
+      tx
+        .select({ id: labels.id, name: labels.name })
+        .from(labels)
+        .where(and(eq(labels.userId, userId), eq(labels.parentId, id)))
+        .orderBy(labels.position);
+    const merge = async (from: string, into: string): Promise<void> => {
+      const mineNamed = and(eq(labels.id, from), eq(labels.userId, userId));
+      // Out of the way of what moves up beside it, which may be called the same.
+      await tx.update(labels).set({ name: from }).where(mineNamed);
+      const taken = await under(into);
+      for (const child of await under(from)) {
+        const twin = taken.find((l) => l.name.toLowerCase() === child.name.toLowerCase());
+        if (twin) {
+          await merge(child.id, twin.id);
+          continue;
+        }
+        const position = await nextSiblingPosition(tx, userId, into);
+        await tx
+          .update(labels)
+          .set({ parentId: into, position })
+          .where(and(eq(labels.id, child.id), eq(labels.userId, userId)));
+      }
+      const wearing = tx
+        .select({
+          noteId: noteLabels.noteId,
+          userId: noteLabels.userId,
+          labelId: sql<string>`${into}::uuid`.as('label_id'),
+          createdAt: noteLabels.createdAt,
+        })
+        .from(noteLabels)
+        .where(and(eq(noteLabels.userId, userId), eq(noteLabels.labelId, from)));
+      await tx.insert(noteLabels).select(wearing).onConflictDoNothing();
+      await tx.delete(labels).where(mineNamed);
+      merged.push({ from, into });
+    };
+    await merge(fromId, intoId);
+    return { merged, labels: flattenLabelTree(await allLabels(tx, userId)).map((f) => f.label) };
   });
 }
 

@@ -30,7 +30,7 @@ const positionText = customType<{ data: string }>({
 const NO_PARENT = sql`'00000000-0000-0000-0000-000000000000'::uuid`;
 
 /**
- * Max 50 per account (enforced in the service transaction). Names are unique
+ * Capped per account (`LIMITS.labelsPerUserMax`, enforced in the service transaction). Names are unique
  * *among siblings*, case-insensitively — `Work/Ideas` and `Personal/Ideas` are
  * two different labels, and the path is what identifies one account-wide.
  */

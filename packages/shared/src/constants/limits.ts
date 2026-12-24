@@ -15,8 +15,8 @@ export const LIMITS = {
   itemHtmlMax: 32_000,
   /** ~1,000 checklist items per note (Keep parity). */
   itemsPerNoteMax: 1_000,
-  /** 50 labels per account (Keep parity). */
-  labelsPerUserMax: 50,
+  /** Keep's help says 50 labels; its web app takes 100 (2026-12-22). */
+  labelsPerUserMax: 100,
   /** Personal access tokens (MCP/API) per account. */
   apiTokensPerUserMax: 10,
   /**
@@ -36,7 +36,7 @@ export const LIMITS = {
   labelNameMax: 255,
   /**
    * A label *path* (`Work/Clients/ACME`). Depth is free, so this is only a
-   * backstop: 50 labels per account already bounds how deep a chain can go.
+   * backstop: the cap on labels already bounds how deep a chain can go.
    */
   labelPathMax: 1_024,
   attachmentsPerNoteMax: 25,

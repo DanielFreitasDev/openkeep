@@ -1,7 +1,14 @@
-import type { FullNote, Label, UserSettings, WsEnvelope, WsEvent } from '@openkeep/shared';
+import type {
+  FullNote,
+  Label,
+  LabelsMerged,
+  UserSettings,
+  WsEnvelope,
+  WsEvent,
+} from '@openkeep/shared';
 import { flattenLabelTree } from '@openkeep/shared';
 import type { QueryClient } from '@tanstack/react-query';
-import { labelsQuery } from './labels-api.js';
+import { labelIdsAfterMerge, labelsQuery, mergedLabels } from './labels-api.js';
 import { mergeNote, removeNote, upsertNote } from './note-selectors.js';
 import { notesQuery } from './notes-api.js';
 import { refreshProtectedViews } from './protection-api.js';
@@ -24,6 +31,18 @@ function mergeIfKnown(
 
 /** The order `GET /api/labels` returns: depth-first through the tree. */
 const treeOrder = (labels: Label[]): Label[] => flattenLabelTree(labels).map((f) => f.label);
+
+/** Labels that have become others: on every note, in the list, and in the view of one. */
+export function applyLabelMerge(qc: QueryClient, { merged, labels }: LabelsMerged) {
+  for (const { from, into } of merged) mergedLabels.set(from, into);
+  qc.setQueryData(notesQuery.queryKey, (old) =>
+    old?.map((n) => {
+      const labelIds = labelIdsAfterMerge(n.labelIds, merged);
+      return labelIds === n.labelIds ? n : { ...n, labelIds };
+    }),
+  );
+  qc.setQueryData(labelsQuery.queryKey, treeOrder(labels));
+}
 
 /**
  * Patch-always cache application in server commit order. Returns false when
@@ -114,6 +133,10 @@ const HANDLERS: { [T in WsEvent as T['type']]: (qc: QueryClient, p: T['payload']
     qc.setQueryData(labelsQuery.queryKey, (old) =>
       old ? treeOrder(old.map((l) => (l.id === p.label.id ? p.label : l))) : old,
     );
+    return true;
+  },
+  'label.merged': (qc, p) => {
+    applyLabelMerge(qc, p);
     return true;
   },
   'label.deleted': (qc, p) => {

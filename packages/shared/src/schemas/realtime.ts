@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Attachment } from './attachments.js';
 import { type NoteRole, zNoteRole } from './common.js';
-import type { Label } from './labels.js';
+import type { Label, LabelsMerged } from './labels.js';
 import type { FullNote, NoteContentResult, NoteItem, NoteStateResult } from './notes.js';
 import type { Reminder } from './reminders.js';
 import type { UserSettings } from './settings.js';
@@ -51,6 +51,7 @@ export type WsEvent =
    * has already dropped the parent cannot work out what hung under it.
    */
   | { type: 'label.deleted'; payload: { labelId: string; labelIds: string[] } }
+  | { type: 'label.merged'; payload: LabelsMerged }
   | { type: 'reminder.set'; payload: { noteId: string; reminder: Reminder } }
   | { type: 'reminder.deleted'; payload: { noteId: string } }
   | { type: 'reminder.fired'; payload: { noteId: string; title: string; remindAt: string } }

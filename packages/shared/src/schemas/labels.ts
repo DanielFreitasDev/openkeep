@@ -60,3 +60,12 @@ export const zPatchLabel = z
   })
   .partial();
 export type PatchLabel = z.infer<typeof zPatchLabel>;
+
+export const zMergeLabel = z.object({ into: zId });
+/** A merge, as it went: a sub-label merges too when the other label has one of the same name. */
+export const zLabelsMerged = z.object({
+  merged: z.array(z.object({ from: zId, into: zId })),
+  /** Every label that is left. */
+  labels: z.array(zLabel),
+});
+export type LabelsMerged = z.infer<typeof zLabelsMerged>;
