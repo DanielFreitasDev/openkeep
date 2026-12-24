@@ -22,6 +22,7 @@ class BoardTest {
     private val account = Account.temporary(context, "http://127.0.0.1:1")
     private val shown = Shown()
     private var chosen by mutableStateOf(emptySet<String>())
+    private var covered by mutableStateOf(false)
     private val created = mutableListOf<JSONObject>()
     private val opened = mutableListOf<String>()
     private var notes by
@@ -53,6 +54,7 @@ class BoardTest {
                 status = 0,
                 sync = {},
                 mutate = ::change,
+                covered = covered,
             )
         }
         card("Blue hour")
@@ -139,6 +141,22 @@ class BoardTest {
         SystemClock.sleep(300)
         assertTrue(opened.isEmpty())
         assertFalse(notes[1].getBoolean("archived"))
+    }
+
+    @Test
+    fun anOpenNoteClosesIntoACardWithItsLatestText() {
+        fun write(title: String) {
+            notes =
+                notes.map { if (it.id == notes[0].id) it.cloneNote().put("title", title) else it }
+        }
+        covered = true
+        write("Blue hours")
+        card("Blue hours")
+        write("Blue hours, all of them")
+        covered = false
+        SystemClock.sleep(200)
+        val texts = By.descContains("all of them. ")
+        assertTrue("without a wait", device.hasObject(texts))
     }
 
     @Test

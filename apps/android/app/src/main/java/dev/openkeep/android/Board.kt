@@ -29,13 +29,15 @@ import androidx.core.view.doOnLayout
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import java.text.Collator
+import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
 
 /**
  * The board: decides which notes are on screen and in what order, and hands them to [BoardView],
  * which draws them with the View classes Keep itself is made of. The open [note] lies over it, but
- * under its drawer and "Edit labels". It is handed what opens those labels and other pages.
+ * under its drawer and "Edit labels". It is handed what opens those labels and other pages. While
+ * it has the board [covered], the cards follow the notes at their leisure.
  */
 @Composable
 internal fun Board(
@@ -57,8 +59,11 @@ internal fun Board(
     notices: Notices = remember { Notices() },
     look: BoardContext = boardContext(),
     stage: NoteStage = remember { NoteStage(look) },
+    covered: Boolean = false,
     note: @Composable (turn: (String) -> Unit) -> Unit = {},
 ) {
+    // To lay the cards out anew for every letter that is typed over them would slow the typing.
+    val rested = rested(notes, wait = covered)
     val context = LocalContext.current
     val resources = LocalResources.current
     val prefs = remember { Account.prefs(context) }
@@ -102,7 +107,7 @@ internal fun Board(
     val problem = if (status == 0) null else stringResource(status)
     val rows =
         remember(
-            notes,
+            rested,
             names,
             place,
             searching,
@@ -115,8 +120,8 @@ internal fun Board(
             resources,
         ) {
             val sections =
-                if (searching) notes.found(place, query, filter, names)
-                else notes.listed(place, order, ascending)
+                if (searching) rested.found(place, query, filter, names)
+                else rested.listed(place, order, ascending)
             buildList {
                 if (problem != null) add(BoardRow.Problem(problem))
                 if (place.trash && banner && sections.isNotEmpty()) {
@@ -235,7 +240,7 @@ internal fun Board(
             place = place,
             title = names[label] ?: stringResource(section),
             rows = rows,
-            notes = notes,
+            notes = rested,
             book = book,
             labelling = labelling,
             chosen = chosen,
@@ -302,6 +307,19 @@ internal fun Board(
             }
         }
 }
+
+/** [value] as it is, or if that may [wait], as it was when it last stayed the same for a while. */
+@Composable
+private fun <T> rested(value: T, wait: Boolean): T {
+    var last by remember { mutableStateOf(value) }
+    LaunchedEffect(value, wait) {
+        if (wait) delay(REST_MS)
+        last = value
+    }
+    return if (wait) last else value
+}
+
+private const val REST_MS = 1000L
 
 /** Notes that share a heading, or that have none. */
 internal class BoardSection(@param:StringRes val title: Int?, val notes: List<JSONObject>) {
