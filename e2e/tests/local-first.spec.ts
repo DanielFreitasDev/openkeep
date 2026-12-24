@@ -429,6 +429,42 @@ test('two devices rewrite the same text, one offline: both texts are kept, the l
   await phone.close();
 });
 
+/** Opens a note and goes on with its text, until the write is queued. */
+const writeOn = async (page: Page, title: string, words: string) => {
+  await openNoteCard(page, title);
+  await page.getByRole('dialog').locator('.note-editor [contenteditable="true"]').click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.type(words);
+  await page.waitForTimeout(700);
+};
+
+/** What the browser still has to send. */
+const leftToSend = async (page: Page) =>
+  (await dumpLocalData(page)).match(/outbox:\d|openkeep:draft/g);
+
+test('words typed while the first save after a reconnection is on its way are kept once', async ({
+  context,
+  page,
+}) => {
+  await composeNote(page, { title: 'Slow line', body: 'zero' });
+  await waitForLocalCopy(page, 'zero');
+  await goOffline(context, page);
+  await writeOn(page, 'Slow line', ' one');
+
+  let saves = 0;
+  await page.route(/\/api\/notes\/[^/]+$/, async (route) => {
+    if (route.request().method() === 'PATCH' && ++saves === 1) await page.waitForTimeout(2000);
+    await route.continue();
+  });
+  await goOnline(context, page);
+  await page.keyboard.type(' two');
+  await expect
+    .poll(async () => (await serverNote(context, 'Slow line'))?.bodyHtml, { timeout: 20_000 })
+    .toContain('two');
+  await expect.poll(() => leftToSend(page)).toBeNull();
+  expect((await serverNote(context, 'Slow line'))?.bodyHtml).toBe('<p>zero one two</p>');
+});
+
 test('signing out leaves nothing of the account in the browser; the next account sees none of it', async ({
   context,
   page,

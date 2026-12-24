@@ -108,6 +108,8 @@ export interface ContentVars {
    * inherited together with `base`.
    */
   baseText?: ContentBaseText;
+  /** The text each field was typed over, by its hash: a write made on another one holds its words. */
+  on?: ContentBase;
 }
 
 export interface NoteLabelVars {
@@ -194,54 +196,80 @@ function laterWrites<V>(
 }
 
 /**
- * The base of an offline content write: for each field, the server version
- * the device was looking at. An earlier offline write to the same field
- * already knows it (everything typed since was typed on top of it); otherwise
- * it is the value the cache holds right now, before this write is applied —
- * the server's, or the value of an online write still in flight that will be
- * the server's by the time this one leaves (the chain keeps them in order).
+ * The text writes made in this page, and whether each has left it. Of any
+ * other, made in a page that is gone, the server may have the text, whether or
+ * not it got to say so.
  */
-export function captureBase(
-  qc: QueryClient,
-  vars: ContentVars,
-  { inheritOnly = false }: { inheritOnly?: boolean } = {},
-): ContentBase {
-  return captureBaseWithText(qc, vars, { inheritOnly }).base;
-}
+const typedHere = new WeakMap<ContentVars, 'waits' | 'sent'>();
 
-/** `captureBase`, plus the text each hash was taken from (DECISIONS #75). */
-export function captureBaseWithText(
+/**
+ * What a content write was made on: for each field the text it was typed over
+ * (`on`), and the version of the server's that the device was looking at, with
+ * its text (DECISIONS #75). An earlier write from here that has yet to be sent
+ * knows that one: everything since was typed on top of it. One that has left is
+ * itself that version, since the queue keeps them in order: told of the one
+ * before, the server would take its words for another device's and keep them
+ * twice. An online write with none of these before it has no base.
+ */
+function madeOn(
   qc: QueryClient,
   vars: ContentVars,
-  { inheritOnly = false }: { inheritOnly?: boolean } = {},
-): { base: ContentBase; baseText: ContentBaseText } {
-  const note = qc.getQueryData(notesQuery.queryKey)?.find((n) => n.id === vars.id);
-  const queued = queuedWrites(qc, vars.id);
-  const has = (key: readonly string[]) => queued.some((m) => sameKey(m, key));
-  // A note nobody else has seen yet cannot conflict.
-  if (!note || has(noteMutationKeys.create)) return { base: {}, baseText: {} };
-  // Nor can the text a list has just been turned into, here.
-  const converted = has(noteMutationKeys.convert);
-  const earlier = queued
-    .filter((m) => sameKey(m, noteMutationKeys.patchContent))
-    .map((m) => m.state.variables as ContentVars)
-    .filter((v) => v.base !== undefined);
+  { inheritOnly }: { inheritOnly: boolean },
+): Required<Pick<ContentVars, 'on' | 'base' | 'baseText'>> {
+  const on: ContentBase = {};
   const base: ContentBase = {};
   const baseText: ContentBaseText = {};
+  const made = { on, base, baseText };
+  const note = qc.getQueryData(notesQuery.queryKey)?.find((n) => n.id === vars.id);
+  const queued = queuedWrites(qc, vars.id);
+  const at = queued.findIndex((m) => m.state.variables === vars);
+  const before = at === -1 ? queued : queued.slice(0, at);
+  const has = (key: readonly string[]) => before.some((m) => sameKey(m, key));
+  if (!note) return made;
   for (const field of CONTENT_FIELDS) {
-    if (vars.patch[field] === undefined || (converted && field === 'bodyHtml')) continue;
-    const from = earlier.find((v) => v.base?.[field] !== undefined);
-    const inherited = from?.base?.[field];
-    if (inherited !== undefined) {
-      base[field] = inherited;
-      const text = from?.baseText?.[field];
-      if (text !== undefined) baseText[field] = text;
-    } else if (!inheritOnly) {
-      base[field] = contentHash(note[field]);
-      baseText[field] = note[field];
+    // The text a list has just been turned into, here, is nobody else's.
+    const converted = field === 'bodyHtml' && has(noteMutationKeys.convert);
+    if (vars.patch[field] === undefined || converted) continue;
+    const earlier = before
+      .filter((m) => sameKey(m, noteMutationKeys.patchContent))
+      .map((m) => m.state.variables as ContentVars)
+      .filter((v) => v.patch[field] !== undefined);
+    // The words of a tab that was closed may be on the board by now, but the
+    // editor that is open here still has its own.
+    const own = earlier.findLast((v) => typedHere.has(v));
+    const text = own?.patch[field] ?? note[field];
+    on[field] = contentHash(text);
+    const known = (own ?? earlier.at(-1))?.base?.[field];
+    // A note nobody else has seen yet cannot conflict.
+    if (has(noteMutationKeys.create) || (known === undefined && inheritOnly)) continue;
+    if (own && known !== undefined && typedHere.get(own) === 'waits') {
+      base[field] = known;
+      const was = own.baseText?.[field];
+      if (was !== undefined) baseText[field] = was;
+    } else {
+      base[field] = on[field];
+      baseText[field] = text;
     }
   }
-  return { base, baseText };
+  return made;
+}
+
+/**
+ * A write that had been sent was refused: those typed over it meanwhile were
+ * not made on a text the server has, but on what this one was made on.
+ */
+function handBack(qc: QueryClient, vars: ContentVars) {
+  const later = laterWrites(qc, noteMutationKeys.patchContent, vars.id, vars, {
+    pastConversions: true,
+  });
+  for (const field of CONTENT_FIELDS) {
+    const value = vars.patch[field];
+    if (value === undefined) continue;
+    for (const v of later.filter((v) => v.base?.[field] === contentHash(value))) {
+      v.base = { ...v.base, [field]: vars.base?.[field] };
+      v.baseText = { ...v.baseText, [field]: vars.baseText?.[field] };
+    }
+  }
 }
 
 /**
@@ -250,7 +278,9 @@ export function captureBaseWithText(
  * one conflict into one version per autosave. A superseded field is dropped
  * here and its base handed to the write that supersedes it, so the check is
  * made once, on the final text — even when that write was made after the
- * connection came back. An online write goes out as it is.
+ * connection came back. An online write goes out as it is. So does one that the
+ * later ones know nothing of, since two tabs may have written in the same note;
+ * and one that they have for their base, since it had been sent by then.
  */
 function coalesce(qc: QueryClient, vars: ContentVars): PatchNoteContent {
   if (vars.base === undefined) return vars.patch;
@@ -261,18 +291,21 @@ function coalesce(qc: QueryClient, vars: ContentVars): PatchNoteContent {
   for (const field of CONTENT_FIELDS) {
     const value = vars.patch[field];
     if (value === undefined) continue;
+    const text = contentHash(value);
+    const base = vars.base[field];
     const next = (field === 'bodyHtml' ? beforeConversion : later).find(
-      (v) => v.patch[field] !== undefined,
+      (v) =>
+        v.patch[field] !== undefined &&
+        (v.on?.[field] ?? text) === text &&
+        (v.base?.[field] ?? base) === base,
     );
     if (!next) {
       send[field] = value;
       continue;
     }
-    const base = vars.base[field];
     if (base !== undefined && next.base?.[field] === undefined) {
       next.base = { ...next.base, [field]: base };
-      const text = vars.baseText?.[field];
-      if (text !== undefined) next.baseText = { ...next.baseText, [field]: text };
+      next.baseText = { ...next.baseText, [field]: vars.baseText?.[field] };
     }
   }
   // What was waved away goes as a whole list, so the last one says it all.
@@ -544,7 +577,8 @@ export function notesWithQueuedItems(qc: QueryClient): Set<string> {
   const ids = qc
     .getMutationCache()
     .getAll()
-    .filter((m) => m.state.status === 'pending' && m.options.mutationKey?.[0] === 'items')
+    .filter((m) => m.state.status === 'pending')
+    .filter((m) => m.options.mutationKey?.[0] === 'items' || sameKey(m, noteMutationKeys.convert))
     .map(noteIdOf);
   return new Set(ids.filter((id) => id !== undefined));
 }
@@ -845,14 +879,20 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
             .filter((f) => vars.baseText?.[f] !== undefined)
             .map((f) => [f, vars.baseText?.[f]]),
         );
+        typedHere.set(vars, 'sent');
         return apiNotes.patchNoteContent(
           vars.id,
           fields.length > 0
             ? { ...send, base, ...(Object.keys(baseText).length > 0 ? { baseText } : {}) }
             : send,
         );
+      }).catch((err: unknown) => {
+        // Before the next in the queue leaves.
+        handBack(queryClient, vars);
+        throw err;
       }),
     onMutate: (vars: ContentVars) => {
+      typedHere.set(vars, 'waits');
       // Made offline: remember which server version it was made on. Written
       // onto the variables themselves because they are what the outbox
       // persists and what the mutation function receives after a reload.
@@ -860,9 +900,10 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
       // after reconnecting): it inherits their base, so the check is made on
       // the final text whichever of them reaches the server first.
       if (!vars.base) {
-        const { base, baseText } = captureBaseWithText(queryClient, vars, {
+        const { on, base, baseText } = madeOn(queryClient, vars, {
           inheritOnly: onlineManager.isOnline(),
         });
+        vars.on = on;
         if (Object.keys(base).length > 0) vars.base = base;
         if (Object.keys(baseText).length > 0) vars.baseText = baseText;
       }

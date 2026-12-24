@@ -272,7 +272,10 @@ export function clearAckedDraftFields(
     const entry = draft.fields[field];
     if (!entry || !(field in patch)) continue;
     if (entry.value === patch[field] || entry.at <= sentAt) delete draft.fields[field];
-    else if (typeof acked?.[field] === 'string') entry.base = contentHash(acked[field]);
+    else if (typeof acked?.[field] === 'string') {
+      entry.base = contentHash(acked[field]);
+      entry.baseText = acked[field];
+    }
   }
   persistOrDrop(noteId, draft);
 }

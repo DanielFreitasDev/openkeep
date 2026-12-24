@@ -170,6 +170,7 @@ describe('drafts', () => {
       expect(readNoteDraft(NOTE_ID)?.fields.title).toMatchObject({
         value: 'ab',
         base: contentHash('a'),
+        baseText: 'a',
       });
     });
 

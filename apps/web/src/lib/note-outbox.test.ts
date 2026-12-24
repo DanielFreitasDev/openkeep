@@ -8,7 +8,7 @@ import {
   positionsBetween,
   textToItems,
 } from '@openkeep/shared';
-import { MutationObserver, onlineManager, QueryClient } from '@tanstack/react-query';
+import { hydrate, MutationObserver, onlineManager, QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initI18n } from '../i18n/index.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
@@ -147,6 +147,9 @@ describe('note outbox', () => {
     );
   };
   const patches = () => sent.filter((r) => r.method === 'PATCH');
+  /** The titles sent, each with the one it was typed on. */
+  const asked = () =>
+    patches().map(({ body }) => [body?.title, (body?.baseText as { title?: string })?.title]);
   const cached = () => qc.getQueryData<FullNote[]>(['notes'])?.[0];
   const message = () => useSnackbarStore.getState().current?.message ?? '';
   const refused = () =>
@@ -209,6 +212,126 @@ describe('note outbox', () => {
       baseText: { bodyHtml: '<p>server body</p>' },
     });
   });
+
+  /** Titles left by tabs that were closed, in the order they were typed in. */
+  const leftByTabs = (...titles: { over: string; base: string; title: string }[]) => {
+    const failure = { data: undefined, error: null, failureCount: 0, failureReason: null };
+    const state = { ...failure, context: undefined, status: 'pending' as const, isPaused: true };
+    const mutations = titles.map(({ over, base, title }, i) => ({
+      mutationKey: [...noteMutationKeys.patchContent],
+      state: {
+        ...{ ...state, submittedAt: i + 1 },
+        variables: {
+          ...{ id: ID, patch: { title }, baseText: { title: base } },
+          ...{ base: { title: contentHash(base) }, on: { title: contentHash(over) } },
+        },
+      },
+    }));
+    hydrate(qc, { mutations, queries: [] });
+  };
+
+  it('stands in only for what it was written over, when two tabs wrote in the note', async () => {
+    onlineManager.setOnline(false);
+    const was = 'Server title';
+    // The second tab was opened on what the first one had typed, and may have sent.
+    leftByTabs(
+      { over: was, base: was, title: 'one' },
+      { over: 'one', base: 'one', title: 'one two' },
+    );
+    await reconnect();
+    expect(asked()).toEqual([
+      ['one', was],
+      ['one two', 'one'],
+    ]);
+
+    // Both had the note open, and neither saw what the other typed.
+    sent = [];
+    onlineManager.setOnline(false);
+    leftByTabs(
+      { over: was, base: was, title: 'one' },
+      { over: was, base: was, title: 'other' },
+      { over: 'one', base: was, title: 'one, and more' },
+    );
+    qc.setQueryData(['notes'], [note({ title: 'one, and more' })]);
+    void patchContent({ title: 'one, and more yet' });
+    await vi.waitFor(() => expect(cached()?.title).toBe('one, and more yet'));
+    await reconnect();
+    expect(asked()).toEqual([
+      ['other', was],
+      ['one, and more', was],
+      ['one, and more yet', 'one, and more'],
+    ]);
+  });
+
+  it.each(['waits', 'is on its way'])(
+    'is typed over the last words from here, not over those of a closed tab (while the last one %s)',
+    async (state) => {
+      const was = 'Server title';
+      const answer = reply;
+      let arrive = () => {};
+      onlineManager.setOnline(false);
+      void patchContent({ title: 'mine' });
+      await vi.waitFor(() => expect(cached()?.title).toBe('mine'));
+      if (state === 'is on its way') {
+        reply = async (req) => {
+          if (sent.length > 1) return answer(req);
+          await new Promise<void>((resolve) => {
+            arrive = resolve;
+          });
+          return answer(req);
+        };
+        onlineManager.setOnline(true);
+        await vi.waitFor(() => expect(sent).toHaveLength(1));
+      }
+      // The board shows them, the editor open here still has its own.
+      leftByTabs({ over: was, base: was, title: 'theirs' });
+      qc.setQueryData(['notes'], [note({ title: 'theirs' })]);
+      void qc.getMutationCache().resumePausedMutations();
+      void patchContent({ title: 'mine, and more' });
+      await vi.waitFor(() => expect(cached()?.title).toBe('mine, and more'));
+      arrive();
+      await reconnect();
+      expect(asked()).toEqual([
+        ...(state === 'waits' ? [] : [['mine', was]]),
+        ['theirs', was],
+        ['mine, and more', state === 'waits' ? was : 'mine'],
+      ]);
+    },
+  );
+
+  it.each(['arrives', 'gets lost', 'is refused'])(
+    'what is typed while a write is on its way was typed on that one, unless it %s',
+    async (fate) => {
+      const answer = reply;
+      let arrive = () => {};
+      reply = async (req) => {
+        if (sent.length > 1) return answer(req);
+        await new Promise<void>((resolve) => {
+          arrive = resolve;
+        });
+        if (fate === 'gets lost') throw new TypeError('Failed to fetch');
+        return fate === 'is refused' ? refused() : answer(req);
+      };
+      onlineManager.setOnline(false);
+      const first = patchContent({ title: 'one' });
+      await vi.waitFor(() => expect(cached()?.title).toBe('one'));
+      onlineManager.setOnline(true);
+      await vi.waitFor(() => expect(sent).toHaveLength(1));
+      const second = patchContent({ title: 'one two' });
+      await vi.waitFor(() => expect(cached()?.title).toBe('one two'));
+      arrive();
+      await Promise.all([first, second]);
+      // Named the older text, the server would keep both, and "one" twice.
+      const was = 'Server title';
+      expect(asked()).toEqual([
+        ['one', was],
+        // Nobody knows whether it was the request that got lost, or the answer.
+        ...(fate === 'gets lost' ? [['one', was]] : []),
+        ['one two', fate === 'is refused' ? was : 'one'],
+      ]);
+      expect(cached()?.title).toBe('one two');
+    },
+  );
 
   it('on a merge: takes the merged text, forgets the draft, and says nothing (Keep)', async () => {
     saveNoteDraftFields(ID, { bodyHtml: '<p>mine</p>' }, { bodyHtml: '<p>server body</p>' });
