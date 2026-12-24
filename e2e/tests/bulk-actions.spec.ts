@@ -271,7 +271,7 @@ test('bulk collaborator shares only the notes I own, and hides when I own none',
 
   // Only somebody else's note selected: nothing of mine to share.
   if (await page.getByText('2 selected').isVisible()) await page.keyboard.press('Escape');
-  await expect(page.getByText(/selected$/)).toHaveCount(0);
+  await expect(bar(page)).toHaveCount(0);
   await select(page, 'Their note');
   await bar(page).getByRole('button', { name: 'More', exact: true }).click();
   await expect(page.getByRole('menuitem', { name: 'Make a copy' })).toBeVisible();

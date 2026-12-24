@@ -23,6 +23,9 @@ async function seed(page: import('@playwright/test').Page, notes = NOTES) {
   for (const note of notes) await composeNote(page, note);
 }
 
+const searchBox = (page: import('@playwright/test').Page) =>
+  page.getByRole('textbox', { name: 'Search' });
+
 /** The tiles a card shows, by caption, leaving out its More/Less control. */
 async function tiles(card: import('@playwright/test').Locator) {
   const names = await card.getByRole('button').allInnerTexts();
@@ -109,9 +112,9 @@ test('Things: a tile filters the board, and combines with text and the other fil
   await expect(cardByTitle(page, 'Movie night')).toBeVisible();
   await expect(cardByTitle(page, 'Pizza night')).toHaveCount(0);
   await expect(cardByTitle(page, 'Trip plan')).toHaveCount(0);
-  // The tiles give way to the results, with the category as a chip.
+  // The tiles give way to the results, and the box says what it searches in.
   await expect(page.getByRole('region', { name: 'Things' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '× Movies' })).toBeVisible();
+  await expect(searchBox(page)).toHaveAttribute('placeholder', 'Search within "Movies"');
 
   // Text narrows it further, accent-insensitively and by prefix.
   await page.getByRole('textbox', { name: 'Search' }).fill('cinem');
@@ -119,11 +122,11 @@ test('Things: a tile filters the board, and combines with text and the other fil
   await page.getByRole('textbox', { name: 'Search' }).fill('flour');
   await expect(page.getByText('No matching results.')).toBeVisible();
 
-  // Dropping the text keeps the category; dropping the chip returns to the cards.
+  // Dropping the text keeps the category; the × of the box drops both.
   await page.getByRole('textbox', { name: 'Search' }).fill('night');
   await expect(cardByTitle(page, 'Movie night')).toBeVisible();
   await expect(cardByTitle(page, 'Pizza night')).toHaveCount(0);
-  await page.getByRole('button', { name: '× Movies' }).click();
+  await page.getByRole('button', { name: 'Clear search' }).click();
   await expect(cardByTitle(page, 'Movie night')).toBeVisible();
   await expect(cardByTitle(page, 'Pizza night')).toBeVisible();
   await expect(page).not.toHaveURL(/categories/);
@@ -233,14 +236,14 @@ test('search tiles write Keep’s addresses, and those addresses open the same f
 
   // And the other way: Keep's addresses, typed or followed, open the filters.
   await page.goto('/#search/text%253Da%252Cb%2526color%253Dgreen');
-  await expect(page.getByRole('button', { name: '× Mint' })).toBeVisible();
+  await expect(searchBox(page)).toHaveAttribute('placeholder', 'Search within "Mint"');
   await expect(page.getByRole('textbox', { name: 'Search' })).toHaveValue('a b');
   await expect(cardByTitle(page, 'Mint note')).toBeVisible();
   await expect(cardByTitle(page, 'Plain note')).toHaveCount(0);
   // A fresh load of an address as Keep writes it.
   await page.goto('/#search/tags%253DWork');
   await page.reload();
-  await expect(page.getByRole('button', { name: '× Work' })).toBeVisible();
+  await expect(searchBox(page)).toHaveAttribute('placeholder', 'Search within "Work"');
   await expect(cardByTitle(page, 'Plain note')).toBeVisible();
   await expect(cardByTitle(page, 'Mint note')).toHaveCount(0);
 });

@@ -21,6 +21,8 @@ test('label lifecycle: create in Edit labels, appears in sidebar, assign via pic
   await page.getByRole('button', { name: 'Edit labels' }).click();
   await page.getByRole('textbox', { name: 'Create new label' }).fill('Projects');
   await page.getByRole('textbox', { name: 'Create new label' }).press('Enter');
+  // The new row pushes "Done" down: it has to be there before the click.
+  await expect(page.getByRole('textbox', { name: 'Enter label name' })).toHaveValue('Projects');
   await page.getByRole('button', { name: 'Done' }).click();
 
   await expect(page.getByRole('link', { name: 'Projects' })).toBeVisible();

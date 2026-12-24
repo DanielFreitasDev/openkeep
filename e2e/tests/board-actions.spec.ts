@@ -304,7 +304,10 @@ test('a note taken from under its reader closes and says so', async ({ browser }
 
   await cardRootByTitle(owner, 'Team plan').hover();
   await cardRootByTitle(owner, 'Team plan').getByRole('button', { name: 'Collaborator' }).click();
-  await owner.getByRole('dialog').getByRole('button', { name: 'Remove', exact: true }).click();
+  await owner
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Delete / })
+    .click();
   await owner.getByRole('button', { name: 'Save', exact: true }).click();
 
   await expect(snackbar(friend, 'Note was unshared.')).toBeVisible();

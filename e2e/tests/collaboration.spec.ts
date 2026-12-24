@@ -38,7 +38,7 @@ test('sharing: live content sync between two users; per-user color isolation', a
   await cardRootByTitle(owner, 'Team plan').getByRole('button', { name: 'Collaborator' }).click();
   await owner.getByLabel('Person or email to share with').fill(collabEmail);
   await owner.getByLabel('Person or email to share with').press('Enter');
-  await expect(owner.getByText(collabEmail)).toBeVisible();
+  await expect(owner.getByText(collabEmail, { exact: true })).toBeVisible();
   await owner.getByRole('button', { name: 'Save', exact: true }).click();
 
   // Collaborator receives the note over WS without reloading.
@@ -111,7 +111,7 @@ test('Collaborators: Cancel drops the people lined up and returns to the note', 
   const field = page.getByLabel('Person or email to share with');
   await field.fill('nobody-yet@example.com');
   await field.press('Enter');
-  await expect(page.getByText('nobody-yet@example.com')).toBeVisible();
+  await expect(page.getByText('nobody-yet@example.com', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 
   // Back on the note, shared with no one.
@@ -123,7 +123,146 @@ test('Collaborators: Cancel drops the people lined up and returns to the note', 
   const note = notes.find((n) => n.title === 'Quiet plan');
   expect(note?.collaborators.map((c) => c.email)).not.toContain('nobody-yet@example.com');
   await editor.getByRole('button', { name: 'Collaborator' }).click();
-  await expect(page.getByText('nobody-yet@example.com')).toHaveCount(0);
+  await expect(page.getByText('nobody-yet@example.com', { exact: true })).toHaveCount(0);
+});
+
+/** Nothing leaves the dialog wrong or unasked (MATRIX SHARE-07). */
+test('Collaborators: what is wrong with an address, and the question before changes are dropped', async ({
+  context,
+  page,
+}) => {
+  const me = await signUpFreshUser(context, 'Owner');
+  await page.goto('/');
+  await composeNote(page, { title: 'Quiet plan', body: 'just me' });
+  await cardByTitle(page, 'Quiet plan').click();
+  const editor = page.getByRole('dialog', { name: 'Quiet plan' });
+  await editor.getByRole('button', { name: 'Collaborator' }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'Collaborators' });
+  const field = dialog.getByRole('textbox', { name: 'Person or email to share with' });
+  const check = dialog.getByRole('button', { name: 'Add collaborator' });
+  await expect(field).toBeFocused();
+  await expect(check).toHaveCount(0);
+  await page.keyboard.type(`${me},`);
+  await expect(dialog.getByRole('listitem').getByText('This email already exists')).toBeVisible();
+  // The address stays, picked out: typing goes over it.
+  await page.keyboard.type('nobody');
+  await check.click();
+  await expect(dialog.getByRole('listitem').getByText('This email isn’t valid')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  const wrong = page.getByRole('alertdialog', { name: 'This email isn’t valid' });
+  await expect(wrong.getByRole('button')).toHaveText(['OK']);
+  await wrong.getByRole('button', { name: 'OK' }).click();
+  await expect(wrong).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+
+  await field.fill('nobody-yet@example.com');
+  await check.click();
+  await expect(field).toBeFocused();
+  await expect(dialog.getByTestId('dialog-announcer')).toHaveText('Added nobody-yet@example.com');
+  await page.keyboard.press('Escape');
+  const question = page.getByRole('alertdialog', { name: /^Discard changes\?/ });
+  await question.getByRole('button', { name: 'Cancel' }).click();
+  await expect(question).toHaveCount(0);
+  await expect(dialog.getByText('nobody-yet@example.com', { exact: true })).toBeVisible();
+  // A click beside the dialog asks the same.
+  await page.mouse.click(5, 400);
+  await question.getByRole('button', { name: 'Discard' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(editor.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
+
+  // Someone without an account here cannot be added: the note says who.
+  await editor.getByRole('button', { name: 'Collaborator' }).click();
+  await field.fill('nobody-yet@example.com');
+  await page.keyboard.press('Control+Enter');
+  await expect(page.locator('[data-snackbars]')).toContainText(
+    'No account on this instance: nobody-yet@example.com',
+  );
+});
+
+/** As on Keep, whoever can edit a note can share it on (MATRIX SHARE-07). */
+test('a collaborator invites and removes people, but not the owner', async ({ browser }) => {
+  const contexts = await Promise.all(
+    ['Olga', 'Ana', 'Bia'].map(async (name) => {
+      const context = await browser.newContext({ locale: 'en-US' });
+      return { context, email: await signUpFreshUser(context, name) };
+    }),
+  );
+  const [olga, ana, bia] = contexts as [
+    (typeof contexts)[number],
+    (typeof contexts)[number],
+    (typeof contexts)[number],
+  ];
+  const created = await olga.context.request.post('/api/notes', {
+    data: { title: 'Trip of three', bodyHtml: '<p>x</p>' },
+  });
+  const { id } = (await created.json()) as { id: string };
+  const invited = await olga.context.request.post(`/api/notes/${id}/collaborators`, {
+    data: { email: ana.email },
+  });
+  expect(invited.ok()).toBe(true);
+
+  const page = await ana.context.newPage();
+  const friend = await bia.context.newPage();
+  await friend.goto('/');
+  await page.goto('/');
+  await openSharedNote(page, 'Trip of three');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const dialog = page.getByRole('dialog', { name: 'Collaborators' });
+  const open = async () => {
+    await cardRootByTitle(page, 'Trip of three').hover();
+    await cardRootByTitle(page, 'Trip of three')
+      .getByRole('button', { name: 'Collaborator' })
+      .click();
+    await expect(dialog.getByRole('button', { name: `Delete ${ana.email}` })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: `Delete ${olga.email}` })).toHaveCount(0);
+  };
+  await open();
+  await page.keyboard.type(bia.email);
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(cardByTitle(friend, 'Trip of three')).toBeVisible();
+
+  await open();
+  await dialog.getByRole('button', { name: `Delete ${bia.email}` }).click();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(cardByTitle(friend, 'Trip of three')).toHaveCount(0);
+
+  // Taking oneself off is asked first.
+  await open();
+  await dialog.getByRole('button', { name: `Delete ${ana.email}` }).click();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await page
+    .getByRole('alertdialog', { name: 'This note will no longer be shared with you.' })
+    .getByRole('button', { name: 'OK' })
+    .click();
+  await expect(cardByTitle(page, 'Trip of three')).toHaveCount(0);
+  for (const { context } of contexts) await context.close();
+});
+
+test('sharing turned off in Settings: the button says so and can turn it on', async ({
+  context,
+  page,
+}) => {
+  await signUpFreshUser(context, 'Owner');
+  await context.request.patch('/api/settings', { data: { sharingEnabled: false } });
+  await page.goto('/');
+  await composeNote(page, { title: 'Mine alone', body: 'x' });
+  const card = cardRootByTitle(page, 'Mine alone');
+  await card.hover();
+  const button = card.getByRole('button', { name: 'Collaborator' });
+  await expect(button).toHaveCSS('opacity', '0.25');
+  await button.click({ force: true });
+  const notice = page.locator('[data-snackbars]');
+  await expect(notice).toContainText("Can't share because sharing is turned off.");
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await notice.getByRole('button', { name: 'Turn on sharing' }).click();
+  await card.hover();
+  await expect(button).toBeEnabled();
+  await button.click();
+  await expect(page.getByRole('dialog', { name: 'Collaborators' })).toBeVisible();
 });
 
 /**
