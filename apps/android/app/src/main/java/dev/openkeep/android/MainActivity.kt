@@ -149,7 +149,7 @@ class MainActivity : FragmentActivity() {
                     account = restoring.await()
                     ready = true
                     withContext(Dispatchers.IO) {
-                        runCatching { shortcuts(applicationContext) }
+                        runCatching { dropOldShortcuts(applicationContext) }
                         runCatching { account?.pullTrashDays() }
                     }
                 }

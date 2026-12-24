@@ -33,6 +33,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="openkeep" android:host="note" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
         <activity android:name=".PhotoActivity" android:exported="false" />
         <activity android:name=".ShareActivity" android:exported="true"

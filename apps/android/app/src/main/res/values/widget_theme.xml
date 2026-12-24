@@ -23,6 +23,7 @@
     <color name="widget_blank">#E8EAED</color>
     <color name="widget_press">#1F000000</color>
     <color name="widget_more_press">#33999999</color>
+    <color name="shortcut_background">#F5F5F5</color>
 
     <dimen name="widget_corners">28dp</dimen>
     <dimen name="widget_corners_small">16dp</dimen>

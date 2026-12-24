@@ -2,9 +2,7 @@ package dev.openkeep.android
 
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
-import android.graphics.drawable.Icon
 import android.net.Uri
 import androidx.core.net.toUri
 
@@ -80,22 +78,6 @@ internal fun addNoteIntent(c: Context, account: String, label: String? = null) =
         )
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
 
-fun shortcuts(c: Context) {
-    val manager = c.getSystemService(ShortcutManager::class.java)
-    if (manager.isRateLimitingActive) return
-    val types =
-        mapOf(
-            "text" to R.string.text,
-            "list" to R.string.checklist,
-            "audio" to R.string.audio,
-            "camera" to R.string.image,
-        )
-    manager.dynamicShortcuts =
-        types.entries.take(manager.maxShortcutCountPerActivity).map { (kind, label) ->
-            ShortcutInfo.Builder(c, kind)
-                .setShortLabel(c.getString(label))
-                .setIcon(Icon.createWithResource(c, R.drawable.notebook))
-                .setIntent(newNoteIntent(c, kind))
-                .build()
-        }
-}
+/** Takes back the shortcuts that the app made in code before it declared its own. */
+internal fun dropOldShortcuts(c: Context) =
+    c.getSystemService(ShortcutManager::class.java).removeAllDynamicShortcuts()

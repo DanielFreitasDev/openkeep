@@ -12,18 +12,22 @@ android {
         targetSdk = 36
         versionCode = providers.gradleProperty("releaseCode").map(String::toInt).orElse(1).get()
         versionName = providers.gradleProperty("releaseVersion").orElse("0.0.0").get()
+        // For resources that have to name the app.
+        resValue("string", "package_name", "dev.openkeep.android")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
         release { buildConfigField("boolean", "MEASURABLE", "false") }
         debug {
             applicationIdSuffix = ".debug"
+            resValue("string", "package_name", "dev.openkeep.android.debug")
             buildConfigField("boolean", "MEASURABLE", "true")
         }
         // The code users run, installable over the debug app, with motion that can be slowed down.
         create("benchmark") {
             initWith(getByName("release"))
             applicationIdSuffix = ".debug"
+            resValue("string", "package_name", "dev.openkeep.android.debug")
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
             buildConfigField("boolean", "MEASURABLE", "true")
@@ -32,6 +36,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        resValues = true
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

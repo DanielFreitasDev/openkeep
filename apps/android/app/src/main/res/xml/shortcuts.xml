@@ -1,0 +1,46 @@
+<!--
+  What a long press on the app's icon offers. Up to 1.63 the app made these in code, under the names
+  "text", "list", "audio" and "camera". The system takes no other shortcut with such a name.
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:icon="@drawable/shortcut_text"
+        android:shortcutId="new_text"
+        android:shortcutShortLabel="@string/widget_new_text">
+        <intent
+            android:action="dev.openkeep.NEW"
+            android:data="openkeep://new/text"
+            android:targetClass="dev.openkeep.android.MainActivity"
+            android:targetPackage="@string/package_name" />
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/shortcut_list"
+        android:shortcutId="new_list"
+        android:shortcutShortLabel="@string/widget_new_list">
+        <intent
+            android:action="dev.openkeep.NEW"
+            android:data="openkeep://new/list"
+            android:targetClass="dev.openkeep.android.MainActivity"
+            android:targetPackage="@string/package_name" />
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/shortcut_photo"
+        android:shortcutId="new_camera"
+        android:shortcutShortLabel="@string/widget_new_photo">
+        <intent
+            android:action="dev.openkeep.NEW"
+            android:data="openkeep://new/camera"
+            android:targetClass="dev.openkeep.android.MainActivity"
+            android:targetPackage="@string/package_name" />
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/shortcut_audio"
+        android:shortcutId="new_audio"
+        android:shortcutShortLabel="@string/widget_new_audio">
+        <intent
+            android:action="dev.openkeep.NEW"
+            android:data="openkeep://new/audio"
+            android:targetClass="dev.openkeep.android.MainActivity"
+            android:targetPackage="@string/package_name" />
+    </shortcut>
+</shortcuts>
