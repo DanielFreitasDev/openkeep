@@ -455,7 +455,6 @@ async function importOneNote(
           checked: i.checked,
           indent: 0,
         })),
-        userId,
       );
     }
 
@@ -591,7 +590,7 @@ export async function importMarkdownNote(
 
     await attachLabels(tx, userId, note!.id, meta.labels ?? []);
     await saveKeepSharees(tx, note!.id, ownerEmail, keepSharees);
-    await snapshotVersion(tx, note!, items, userId);
+    await snapshotVersion(tx, note!, items);
   });
 
   return 'imported';

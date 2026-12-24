@@ -73,6 +73,7 @@ describe('protected notes', () => {
   it('hides the words but keeps the card', async () => {
     const note = await create({ title: 'Bank', bodyHtml: '<p>4111 1111 1111 1111</p>' });
     await req('PATCH', `/api/notes/${note.id}/state`, { color: 'mint', pinned: true });
+    const shown = await find(note.id);
 
     expect((await lock(note.id)).json()).toEqual({ id: note.id, locked: true });
 
@@ -89,7 +90,7 @@ describe('protected notes', () => {
       color: 'mint',
       pinned: true,
     });
-    expect(hidden?.position).toBe(note.position);
+    expect(hidden?.position).toBe(shown?.position);
 
     // The single read answers with the same redacted card rather than 423:
     // a `?note=` deep link has to know to ask for the password.

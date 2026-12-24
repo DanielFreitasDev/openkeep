@@ -1,6 +1,7 @@
-import { type FullNote, LIMITS, newId } from '@openkeep/shared';
+import { type FullNote, LIMITS, type NoteVersionMeta, newId } from '@openkeep/shared';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { user } from '../../src/db/schema/auth.js';
 import { noteMembers, notes, noteVersions } from '../../src/db/schema/notes.js';
 import { purgeExpiredTrash } from '../../src/modules/notes/service.js';
 import type { TestApp } from './harness.js';
@@ -677,6 +678,82 @@ describe('notes core', () => {
         await patch({ bodyHtml: '<p>next session</p>' });
       }
       expect(await versions()).toHaveLength(3);
+    });
+
+    it('files a version under who wrote it and when, not under who edited next', async () => {
+      const history = async (id: string, query = '') => {
+        const res = await t.app.inject({
+          method: 'GET',
+          url: `/api/notes/${id}/versions${query}`,
+          headers: { cookie },
+        });
+        expect(res.statusCode).toBe(200);
+        return res.json() as NoteVersionMeta[];
+      };
+      const written = (v: NoteVersionMeta) => [v.createdByName, v.createdAt];
+
+      const ana = await t.signUp('ana@example.com', 'Ana');
+      const mine = await create({ title: 'Trip', bodyHtml: '<p>mine</p>' });
+      const shared = await t.app.inject({
+        method: 'POST',
+        url: `/api/notes/${mine.id}/collaborators`,
+        headers: { cookie },
+        payload: { email: 'ana@example.com' },
+      });
+      expect(shared.statusCode).toBeLessThan(300);
+      const edit = async (as: string, text: string) => {
+        const res = await t.app.inject({
+          method: 'PATCH',
+          url: `/api/notes/${mine.id}`,
+          headers: { cookie: as },
+          payload: { bodyHtml: `<p>${text}</p>` },
+        });
+        expect(res.statusCode).toBe(200);
+        return res.json() as FullNote;
+      };
+
+      // Untouched so far: only the note as it is now.
+      const [now, ...before] = await history(mine.id, '?current=true');
+      expect(now).toMatchObject({ id: mine.id, current: true });
+      expect(written(now!)).toEqual(['Owner', mine.updatedAt]);
+      expect(before).toEqual([]);
+
+      const hers = await edit(ana, 'hers');
+      const again = await edit(cookie, 'mine again');
+      expect((await history(mine.id)).map(written)).toEqual([
+        ['Ana', hers.updatedAt],
+        ['Owner', mine.updatedAt],
+      ]);
+      expect((await history(mine.id, '?current=true')).map(written)).toEqual([
+        ['Owner', again.updatedAt],
+        ['Ana', hers.updatedAt],
+        ['Owner', mine.updatedAt],
+      ]);
+
+      // What someone wrote outlives their account, without their name.
+      await t.db.delete(user).where(eq(user.email, 'ana@example.com'));
+      expect((await history(mine.id))[0]).toMatchObject({
+        createdBy: null,
+        createdByName: null,
+        createdAt: hers.updatedAt,
+      });
+    });
+
+    it('lists a version equal to the note as it is now only once', async () => {
+      const n = await create({ title: 'Imported', bodyHtml: '<p>as it came</p>' });
+      const [row] = await t.db.select().from(notes).where(eq(notes.id, n.id));
+      await t.db.insert(noteVersions).values({
+        noteId: n.id,
+        title: row!.title,
+        bodyText: 'as it came',
+        createdBy: row!.ownerId,
+      });
+      const res = await t.app.inject({
+        method: 'GET',
+        url: `/api/notes/${n.id}/versions?current=true`,
+        headers: { cookie },
+      });
+      expect(res.json()).toMatchObject([{ id: n.id, current: true }]);
     });
 
     it('captures list edits made through the items API', async () => {

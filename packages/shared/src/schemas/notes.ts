@@ -263,9 +263,18 @@ export type MergeNotes = z.infer<typeof zMergeNotes>;
 export const zNoteVersionMeta = z.object({
   id: zId,
   createdAt: z.iso.datetime(),
+  /** Who wrote it, maybe no longer on the note. Null once their account is gone. */
   createdBy: z.string().nullable(),
+  createdByName: z.string().nullable(),
+  /** The note as it is now, whose id the entry carries: only with `current=true`. */
+  current: z.literal(true).optional(),
 });
 export type NoteVersionMeta = z.infer<typeof zNoteVersionMeta>;
+
+export const zListVersionsQuery = z.object({
+  /** Start with the note as it is now, and leave out a version equal to it. */
+  current: z.literal('true').optional(),
+});
 
 export const zListNotesQuery = z.object({
   view: z.enum(['active', 'archived', 'trash', 'templates']).optional(),

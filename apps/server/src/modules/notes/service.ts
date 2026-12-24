@@ -465,25 +465,31 @@ function versionItems(
   }));
 }
 
+/** As they were filed: an imported note's first version may be years old. */
+const newestVersionFirst = desc(noteVersions.id);
+
+/** What a version keeps of a note. */
+const versionContent = (
+  note: NoteRow,
+  items: (Pick<ItemRow, 'text' | 'checked' | 'indent'> & { html?: string })[],
+) => ({ title: note.title, bodyText: versionBody(note), items: versionItems(note, items) });
+
+/** Files a state of the note, under who wrote it and when unless told otherwise. */
 export async function snapshotVersion(
   tx: Tx,
   note: NoteRow,
   items: (Pick<ItemRow, 'text' | 'checked' | 'indent'> & { html?: string })[],
-  byUserId: string,
+  written = { createdBy: note.lastEditedBy, createdAt: note.updatedAt },
 ): Promise<void> {
-  await tx.insert(noteVersions).values({
-    noteId: note.id,
-    title: note.title,
-    bodyText: versionBody(note),
-    items: versionItems(note, items),
-    createdBy: byUserId,
-  });
+  await tx
+    .insert(noteVersions)
+    .values({ noteId: note.id, ...versionContent(note, items), ...written });
   // Prune beyond the cap (oldest first).
   const excess = await tx
     .select({ id: noteVersions.id })
     .from(noteVersions)
     .where(eq(noteVersions.noteId, note.id))
-    .orderBy(desc(noteVersions.createdAt), desc(noteVersions.id))
+    .orderBy(newestVersionFirst)
     .offset(LIMITS.versionsPerNoteMax);
   if (excess.length > 0) {
     await tx.delete(noteVersions).where(
@@ -535,11 +541,7 @@ export async function maybeSnapshot(
   opts: { force?: boolean } = {},
 ): Promise<void> {
   const items = (await loadItems(tx, [note.id])).get(note.id) ?? [];
-  const candidate = {
-    title: note.title,
-    bodyText: versionBody(note),
-    items: versionItems(note, items),
-  };
+  const candidate = versionContent(note, items);
   const isEmpty =
     candidate.title === '' &&
     candidate.bodyText === '' &&
@@ -551,11 +553,10 @@ export async function maybeSnapshot(
       title: noteVersions.title,
       bodyText: noteVersions.bodyText,
       items: noteVersions.items,
-      createdAt: noteVersions.createdAt,
     })
     .from(noteVersions)
     .where(eq(noteVersions.noteId, note.id))
-    .orderBy(desc(noteVersions.createdAt), desc(noteVersions.id))
+    .orderBy(newestVersionFirst)
     .limit(1);
 
   if (newest && sameContent(newest, candidate)) return;
@@ -564,7 +565,7 @@ export async function maybeSnapshot(
   const editorChanged = note.lastEditedBy !== null && note.lastEditedBy !== byUserId;
   if (!opts.force && newest && !stale && !editorChanged) return;
 
-  await snapshotVersion(tx, note, items, byUserId);
+  await snapshotVersion(tx, note, items);
 }
 
 const newItem = (item: CreateNote['items'][number]) => ({
@@ -726,7 +727,7 @@ export async function patchNoteContent(
             : note.bodyHtml,
         },
         items,
-        userId,
+        { createdBy: userId, createdAt: new Date() },
       );
       if (merged.includes('bodyHtml') && incoming.bodyHtml !== undefined) {
         try {
@@ -1296,18 +1297,41 @@ export async function listVersions(
   db: Db,
   userId: string,
   noteId: string,
+  opts: { current?: boolean } = {},
 ): Promise<NoteVersionMeta[]> {
-  await assertNoteAccess(db, userId, noteId);
+  const { note } = await assertNoteAccess(db, userId, noteId);
   const rows = await db
-    .select()
+    .select({ version: noteVersions, author: userTable.name })
     .from(noteVersions)
+    .leftJoin(userTable, eq(userTable.id, noteVersions.createdBy))
     .where(eq(noteVersions.noteId, noteId))
-    .orderBy(desc(noteVersions.createdAt), desc(noteVersions.id));
-  return rows.map((v) => ({
-    id: v.id,
-    createdAt: v.createdAt.toISOString(),
-    createdBy: v.createdBy,
+    .orderBy(newestVersionFirst);
+  const versions = rows.map(({ version, author }) => ({
+    id: version.id,
+    createdAt: version.createdAt.toISOString(),
+    createdBy: version.createdBy,
+    createdByName: author,
   }));
+  if (!opts.current) return versions;
+
+  const [editor] = await db
+    .select({ name: userTable.name })
+    .from(userTable)
+    .where(eq(userTable.id, note.lastEditedBy ?? ''));
+  const items = (await loadItems(db, [noteId])).get(noteId) ?? [];
+  const newest = rows[0]?.version;
+  // An import files what arrived, so a note nobody has touched since is there twice.
+  if (newest && sameContent(newest, versionContent(note, items))) versions.shift();
+  return [
+    {
+      id: noteId,
+      createdAt: note.updatedAt.toISOString(),
+      createdBy: note.lastEditedBy,
+      createdByName: editor?.name ?? null,
+      current: true,
+    },
+    ...versions,
+  ];
 }
 
 export async function versionAsMarkdown(

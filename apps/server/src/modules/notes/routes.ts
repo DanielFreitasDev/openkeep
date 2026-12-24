@@ -5,6 +5,7 @@ import {
   zFullNote,
   zId,
   zListNotesQuery,
+  zListVersionsQuery,
   zMergeNotes,
   zNoteContentResult,
   zNoteLockResult,
@@ -364,10 +365,12 @@ export function registerNotesRoutes(
       schema: {
         tags: ['versions'],
         params: zNoteParams,
+        querystring: zListVersionsQuery,
         response: { 200: z.array(zNoteVersionMeta) },
       },
     },
-    async (req) => svc.listVersions(db, req.user.id, req.params.id),
+    async (req) =>
+      svc.listVersions(db, req.user.id, req.params.id, { current: req.query.current === 'true' }),
   );
 
   app.get(
