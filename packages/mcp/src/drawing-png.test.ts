@@ -3,6 +3,8 @@ import type { DrawingData } from '@openkeep/shared';
 import { describe, expect, it } from 'vitest';
 import { renderDrawingPng } from './drawing-png.js';
 
+/** #fafafa, Keep's drawing paper. */
+const PAPER = [250, 250, 250];
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 interface Decoded {
@@ -72,12 +74,12 @@ function drawing(partial: Partial<DrawingData> = {}): DrawingData {
 }
 
 describe('renderDrawingPng', () => {
-  it('writes a decodable PNG of the declared size, on white paper', () => {
+  it('writes a decodable PNG of the declared size, on Keep’s grey paper', () => {
     const png = decodePng(renderDrawingPng(drawing({ width: 64, height: 48 })));
     expect(png.width).toBe(64);
     expect(png.height).toBe(48);
-    expect(png.pixel(0, 0)).toEqual([255, 255, 255]);
-    expect(png.pixel(63, 47)).toEqual([255, 255, 255]);
+    expect(png.pixel(0, 0)).toEqual(PAPER);
+    expect(png.pixel(63, 47)).toEqual(PAPER);
   });
 
   it('paints an opaque stroke along its path and nowhere else', () => {
@@ -90,8 +92,8 @@ describe('renderDrawingPng', () => {
     );
     expect(png.pixel(60, 40)).toEqual([0, 0, 0]);
     // Well clear of the 8px band, and past the round cap at the near end.
-    expect(png.pixel(60, 10)).toEqual([255, 255, 255]);
-    expect(png.pixel(2, 40)).toEqual([255, 255, 255]);
+    expect(png.pixel(60, 10)).toEqual(PAPER);
+    expect(png.pixel(2, 40)).toEqual(PAPER);
   });
 
   it('keeps a stroke’s own colour', () => {
@@ -112,7 +114,7 @@ describe('renderDrawingPng', () => {
       ),
     );
     expect(png.pixel(60, 40)).toEqual([0, 0, 0]);
-    expect(png.pixel(60, 20)).toEqual([255, 255, 255]);
+    expect(png.pixel(60, 20)).toEqual(PAPER);
   });
 
   it('lets the pen swell along the stroke', () => {
@@ -133,12 +135,12 @@ describe('renderDrawingPng', () => {
     );
     // Halfway along the line is halfway between the two widths.
     expect(png.pixel(60, 45)).toEqual([0, 0, 0]);
-    expect(png.pixel(60, 47)).toEqual([255, 255, 255]);
+    expect(png.pixel(60, 47)).toEqual(PAPER);
     // Thin at the start, round and full at the end.
-    expect(png.pixel(24, 43)).toEqual([255, 255, 255]);
+    expect(png.pixel(24, 43)).toEqual(PAPER);
     expect(png.pixel(100, 48)).toEqual([0, 0, 0]);
     expect(png.pixel(108, 40)).toEqual([0, 0, 0]);
-    expect(png.pixel(111, 40)).toEqual([255, 255, 255]);
+    expect(png.pixel(111, 40)).toEqual(PAPER);
   });
 
   it('draws the highlighter with a flat tip, one even coat at 20%', () => {
@@ -157,10 +159,10 @@ describe('renderDrawingPng', () => {
       ),
     );
     // Every pixel along it, joints included, is the same shade.
-    for (let x = 12; x < 108; x++) expect(png.pixel(x, 40)).toEqual([204, 204, 204]);
+    for (let x = 12; x < 108; x++) expect(png.pixel(x, 40)).toEqual([200, 200, 200]);
     // Square ends, half the width past the path: the corner is inked too.
-    expect(png.pixel(11, 31)).toEqual([204, 204, 204]);
-    expect(png.pixel(8, 40)).toEqual([255, 255, 255]);
+    expect(png.pixel(11, 31)).toEqual([200, 200, 200]);
+    expect(png.pixel(8, 40)).toEqual(PAPER);
   });
 
   it('darkens the highlighter only where it goes over itself', () => {
@@ -178,11 +180,11 @@ describe('renderDrawingPng', () => {
         }),
       ),
     );
-    expect(png.pixel(30, 20)).toEqual([204, 204, 204]);
-    expect(png.pixel(50, 40)).toEqual([204, 204, 204]);
-    expect(png.pixel(50, 20)).toEqual([163, 163, 163]);
+    expect(png.pixel(30, 20)).toEqual([200, 200, 200]);
+    expect(png.pixel(50, 40)).toEqual([200, 200, 200]);
+    expect(png.pixel(50, 20)).toEqual([160, 160, 160]);
     // A corner is not a crossing.
-    expect(png.pixel(97, 23)).toEqual([204, 204, 204]);
+    expect(png.pixel(97, 23)).toEqual([200, 200, 200]);
   });
 
   it('lays later strokes over earlier ones', () => {
@@ -199,13 +201,9 @@ describe('renderDrawingPng', () => {
     expect(png.pixel(60, 40)).toEqual([255, 255, 255]);
   });
 
-  it('rules the paper when a pattern is asked for', () => {
-    const plain = decodePng(renderDrawingPng(drawing({ background: 'none' })));
-    const ruled = decodePng(renderDrawingPng(drawing({ background: 'rules' })));
-    expect(plain.pixel(60, 32)).toEqual([255, 255, 255]);
-    // Ruled paper steps by 32px, so the first line lands on row 32.
-    expect(ruled.pixel(60, 32)[0]).toBeLessThan(255);
-    expect(ruled.pixel(60, 20)).toEqual([255, 255, 255]);
+  it('leaves the ruling out, as the picture made by the editor does', () => {
+    const ruled = renderDrawingPng(drawing({ background: 'rules' }));
+    expect(ruled.equals(renderDrawingPng(drawing({ background: 'none' })))).toBe(true);
   });
 
   it('refuses work it should not be doing, pointing at the alternative', () => {

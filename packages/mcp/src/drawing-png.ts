@@ -1,6 +1,6 @@
 import { deflateSync } from 'node:zlib';
 import type { DrawingData, DrawingStroke } from '@openkeep/shared';
-import { DRAWING_GRID, flatStroke, type InkPolygon, TOOL_ALPHA } from '@openkeep/shared';
+import { flatStroke, type InkPolygon, TOOL_ALPHA } from '@openkeep/shared';
 
 /**
  * A PNG render of a drawing's vectors, without a canvas.
@@ -9,11 +9,14 @@ import { DRAWING_GRID, flatStroke, type InkPolygon, TOOL_ALPHA } from '@openkeep
  * composing strokes through MCP has no canvas, and the API stores the render
  * beside the vectors rather than deriving one. So the strokes are rasterized
  * here — the same geometry the editor paints (the pen's changing width, the
- * highlighter's flat tip, per-tool alpha, Keep's paper patterns), just resolved
- * per pixel instead of by a 2D context. Deliberately plain: no curve smoothing,
- * because the smoothing the editor applies is a live-input concern and an
- * authored stroke is already the shape it meant.
+ * highlighter's flat tip, per-tool alpha), just resolved per pixel instead of
+ * by a 2D context. Deliberately plain: no curve smoothing, because the
+ * smoothing the editor applies is a live-input concern and an authored stroke
+ * is already the shape it meant.
  */
+
+/** Keep's drawing paper, #fafafa. Its ruling is the editor's: a note's picture has none. */
+const PAPER = 250;
 
 /** Two round tips and the straight edges between them. */
 interface Capsule {
@@ -55,7 +58,7 @@ interface Canvas {
 
 function paper(width: number, height: number): Canvas {
   const rgb = new Uint8ClampedArray(width * height * 3);
-  rgb.fill(255);
+  rgb.fill(PAPER);
   return { width, height, rgb };
 }
 
@@ -73,45 +76,9 @@ function blend(canvas: Canvas, index: number, rgb: [number, number, number], alp
   if (alpha <= 0) return;
   const base = index * 3;
   for (let channel = 0; channel < 3; channel++) {
-    const existing = canvas.rgb[base + channel] ?? 255;
+    const existing = canvas.rgb[base + channel] ?? PAPER;
     const ink = rgb[channel] ?? 0;
     canvas.rgb[base + channel] = existing + (ink - existing) * alpha;
-  }
-}
-
-function drawGrid(canvas: Canvas, background: DrawingData['background']): void {
-  if (background === 'none') return;
-  const { width, height } = canvas;
-  const step = background === 'rules' ? DRAWING_GRID.stepRules : DRAWING_GRID.step;
-  const ink: [number, number, number] = [0, 0, 0];
-
-  if (background === 'dots') {
-    const radius = DRAWING_GRID.dotRadius;
-    const reach = Math.ceil(radius + 1);
-    for (let cy = step; cy < height; cy += step) {
-      for (let cx = step; cx < width; cx += step) {
-        for (let y = Math.max(0, cy - reach); y <= Math.min(height - 1, cy + reach); y++) {
-          for (let x = Math.max(0, cx - reach); x <= Math.min(width - 1, cx + reach); x++) {
-            const coverage = Math.min(
-              1,
-              Math.max(0, radius + 0.5 - Math.hypot(x + 0.5 - cx, y + 0.5 - cy)),
-            );
-            blend(canvas, y * width + x, ink, coverage * 0.18);
-          }
-        }
-      }
-    }
-    return;
-  }
-
-  // A hairline sits on the pixel the browser's `+ 0.5` offset lands it on.
-  for (let y = step; y < height; y += step) {
-    for (let x = 0; x < width; x++) blend(canvas, y * width + x, ink, 0.12);
-  }
-  if (background === 'squares') {
-    for (let x = step; x < width; x += step) {
-      for (let y = 0; y < height; y++) blend(canvas, y * width + x, ink, 0.12);
-    }
   }
 }
 
@@ -336,7 +303,6 @@ export function renderDrawingPng(drawing: DrawingData): Buffer {
     );
   }
   const canvas = paper(drawing.width, drawing.height);
-  drawGrid(canvas, drawing.background);
   const mask = new Uint16Array(drawing.width * drawing.height);
   for (const stroke of drawing.strokes) drawStroke(canvas, mask, stroke);
   return encodePng(canvas);
