@@ -390,6 +390,10 @@ test('A11Y-05: two quick Ctrl+Shift+8 presses end where they started, each flip 
     await new Promise((resolve) => setTimeout(resolve, 700));
     await route.continue();
   });
+  let answered = 0;
+  page.on('response', (r) => {
+    if (new URL(r.url()).pathname.endsWith('/convert')) answered += 1;
+  });
   await page.goto(`/?note=${note.id}`);
   const dialog = page.getByRole('dialog');
   await expect(dialog.locator('.tiptap')).toBeFocused();
@@ -406,6 +410,7 @@ test('A11Y-05: two quick Ctrl+Shift+8 presses end where they started, each flip 
   ]);
   await expect(dialog.locator('.tiptap')).toHaveText('milk');
   await expect(dialog.getByRole('button', { name: 'Add list item' })).toHaveCount(0);
+  await expect.poll(() => answered).toBe(2);
   const saved = await (await context.request.get(`/api/notes/${note.id}`)).json();
   expect(saved.type).toBe('text');
 });

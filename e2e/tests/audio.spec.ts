@@ -260,9 +260,17 @@ test('a take stopped on the way up says so instead of failing an upload', async 
   await composeNote(page, { title: 'Tapped twice' });
   await openNoteCard(page, 'Tapped twice');
 
+  // Pressed by the page itself the moment it can be: from here the click may
+  // take longer to arrive than the shortest recording does.
+  await page.evaluate(`new MutationObserver((_, watch) => {
+    const buttons = [...document.querySelectorAll('[role=dialog] button')];
+    const stop = buttons.find((b) => b.textContent.trim() === 'Stop');
+    if (!stop || stop.disabled) return;
+    watch.disconnect();
+    stop.click();
+  }).observe(document.body, { subtree: true, childList: true, attributes: true })`);
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Record audio' }).click();
-  await dialog.getByRole('button', { name: 'Stop' }).click();
 
   await expect(page.getByText('That recording was too short')).toBeVisible();
   await expect(playButton(page)).toHaveCount(0);

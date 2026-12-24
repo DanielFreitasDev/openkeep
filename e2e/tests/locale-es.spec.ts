@@ -113,10 +113,10 @@ test('the whole UI reads Spanish, with no missing key and no raw key', async ({
 
   // Archive and trash.
   await page.getByRole('link', { name: 'Archivadas' }).click();
-  await expect(page.getByText('Tus notas archivadas aparecen aquí')).toBeVisible();
+  await expect(page.getByText('Tus notas archivadas se mostrarán aquí')).toBeVisible();
   await expectNoRawKeys(page, 'the archive');
   await page.getByRole('link', { name: 'Papelera' }).click();
-  await expect(page.getByText('No hay notas en la papelera.')).toBeVisible();
+  await expect(page.getByText('No hay notas en la papelera')).toBeVisible();
   await expectNoRawKeys(page, 'the trash');
 
   expect(warnings, 'i18n missing-key warnings').toEqual([]);

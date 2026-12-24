@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { attachmentId, button, CANVAS, drawStroke, savedDrawing } from './drawing-helpers.js';
 import {
   cardByTitle,
   cardRootByTitle,
@@ -320,4 +321,64 @@ test('a recording opened online plays offline, from any point of it', async ({ c
   await page.getByRole('dialog').getByRole('button', { name: 'Play', exact: true }).click();
   await expect(line).toHaveAttribute('aria-valuetext', /^00:4[67] \/ 01:00$/);
   await context.setOffline(false);
+});
+
+/**
+ * The worker keeps what an attachment's address answers for a month. The ink
+ * of a drawing changes with every visit, so its address has to change too: an
+ * old copy opened again would be saved over the newer ink.
+ */
+test('a drawing opened again has the ink it was last left with, offline too', async ({
+  context,
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await installOfflineSwitch(context);
+  await signUpFreshUser(context);
+  await page.goto('/');
+  await page.evaluate(() =>
+    (
+      navigator as unknown as { serviceWorker: { ready: Promise<unknown> } }
+    ).serviceWorker.ready.then(() => undefined),
+  );
+  await page.reload();
+  await button(page, 'New note with drawing').click();
+  await expect(page.locator(CANVAS)).toBeVisible();
+  await drawStroke(page, 0, -60);
+  await button(page, 'Back').click();
+  const dialog = page.getByRole('dialog');
+  const picture = dialog.locator('img[src*="/api/attachments/"]');
+  const id = await attachmentId(picture);
+  const strokes = async () => (await savedDrawing(context, id)).strokes.length;
+  await expect.poll(strokes).toBe(1);
+
+  for (const visit of [2, 3]) {
+    // Without what this page remembers of the drawing.
+    await page.reload();
+    await dialog.getByRole('button', { name: 'Edit drawing' }).click();
+    await expect(page.locator(CANVAS)).toBeVisible();
+    await expect(page.getByLabel('Loading…')).toHaveCount(0);
+    await drawStroke(page, 0, visit * 40 - 60);
+    await button(page, 'Back').click();
+    await expect(dialog).toBeVisible();
+    await expect.poll(strokes).toBe(visit);
+  }
+
+  // Sent from here, its ink was kept here: it opens without a connection,
+  // with the rest of the note locked (Keep).
+  await context.setOffline(true);
+  await page.evaluate("sessionStorage.setItem('__e2e_offline', '1')");
+  await page.reload();
+  await expect(dialog.getByRole('button', { name: 'Remind me' })).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Edit drawing' }).click();
+  await expect(page.locator(CANVAS)).toBeVisible();
+  await drawStroke(page, 0, 120);
+  await button(page, 'Back').click();
+  await expect(dialog.getByRole('button', { name: 'Edit drawing' })).toBeVisible();
+  await context.setOffline(false);
+  expect(await strokes()).toBe(3);
+  await page.evaluate(
+    "sessionStorage.removeItem('__e2e_offline'); window.dispatchEvent(new Event('online'))",
+  );
+  await expect.poll(strokes).toBe(4);
 });

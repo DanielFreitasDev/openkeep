@@ -114,7 +114,12 @@ test('turn the address on, copy it, receive a note live, rotate it, turn it off'
 
   // Rotating retires the address immediately.
   const again = await openEmailToNote(page);
+  // The address is masked as the dialog opens: wait for the server's word.
+  const rotated = page.waitForResponse(
+    (r) => r.url().endsWith('/api/email-to-note') && r.request().method() === 'POST',
+  );
   await again.getByRole('button', { name: 'Generate a new address' }).click();
+  expect((await rotated).ok()).toBe(true);
   await expect(again.getByLabel('Note address')).not.toHaveValue(address);
   expect(
     (

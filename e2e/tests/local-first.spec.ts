@@ -84,6 +84,8 @@ test('offline: create, edit, archive, trash, restore and delete survive a reload
   context,
   page,
 }) => {
+  // Two loads of the page and a long way in between.
+  test.setTimeout(60_000);
   for (const title of ['Edit me', 'Archive me', 'Trash me', 'Restore me', 'Gone forever']) {
     await composeNote(page, { title, body: `${title} body` });
   }
@@ -94,6 +96,8 @@ test('offline: create, edit, archive, trash, restore and delete survive a reload
     .toBeTruthy();
   await waitForLocalCopy(page, 'Gone forever body');
 
+  // The word on the connection waits its turn behind any other snackbar.
+  await page.getByRole('button', { name: 'Dismiss' }).click();
   await goOffline(context, page);
   await expect(offlineSnackbar(page)).toBeVisible();
 
@@ -195,6 +199,8 @@ test('offline: a list’s items are edited, ticked, added and deleted, and all o
   context,
   page,
 }) => {
+  // Two loads of the page and a long way in between.
+  test.setTimeout(60_000);
   await context.request.post('/api/notes', {
     data: {
       type: 'list',

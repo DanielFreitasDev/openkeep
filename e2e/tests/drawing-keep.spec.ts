@@ -86,7 +86,7 @@ test('DRAW-01: the toolbar has Keep’s names, order and boxes; the page is pape
   const canvas = await page.locator(CANVAS).boundingBox();
   expect(px(canvas?.y)).toBe(56);
   expect(px(canvas?.height)).toBe(844);
-  await expect(page.locator(CANVAS).locator('xpath=..')).toHaveCSS(
+  await expect(page.locator(CANVAS).locator('xpath=../..')).toHaveCSS(
     'background-color',
     'rgb(250, 250, 250)',
   );
@@ -500,12 +500,14 @@ test('DRAW-02: More Options offers New drawing, Export as image and Delete curre
     expect(drawing.strokes).toHaveLength(1);
   }
 
-  // Delete current drawing: the one being edited goes, the other stays.
+  // Delete current drawing: the one being edited goes and the other opens.
   await dialog.getByRole('button', { name: 'Edit drawing' }).first().click();
-  await expect(page.locator(CANVAS)).toBeVisible();
+  await expect(page.getByTestId('drawing-pager')).toContainText('Drawing 1/2');
   await button(page, 'More Options').click();
   await page.getByRole('menuitem', { name: 'Delete current drawing' }).click();
-  await expect(page.locator(CANVAS)).toHaveCount(0);
+  await expect(page.getByTestId('drawing-pager')).toHaveCount(0);
+  await expect(page.locator(CANVAS)).toBeVisible();
+  await button(page, 'Back').click();
   await expect(dialog.locator('img[src*="/api/attachments/"]')).toHaveCount(1);
 });
 
@@ -554,12 +556,14 @@ test('DRAW-02: the long-notes tip is a dark snackbar, once per account, and stay
   await page.reload();
   await openDrawing(page);
 
-  // Keep's words, announced politely; the snackbar around them is the box.
-  const words = page.getByRole('status').filter({ hasText: 'Taking long notes?' });
-  await expect(words).toHaveText(
+  // Keep's words, announced politely, in the box every snackbar has.
+  const tip = page.getByRole('status').filter({ hasText: 'Taking long notes?' });
+  await expect(tip).toHaveAttribute('aria-live', 'polite');
+  const words = tip.getByText(
     'Taking long notes? We’ll automatically add more space as you get to the bottom.',
+    { exact: true },
   );
-  const tip = words.locator('..');
+  await expect(words).toBeVisible();
   // Boxes in final fonts only: Google Sans can still be on its way.
   await page.evaluate('document.fonts.ready');
   // Measured on keep.google.com at 1440×900: the box, its two lines of
@@ -623,7 +627,8 @@ test('DRAW-02: Back saves, the note editor shows the drawing, and clicking it re
   const picture = dialog.locator('img[src*="/api/attachments/"]');
   await expect(picture).toBeVisible();
   const id = await attachmentId(picture);
-  expect((await savedDrawing(context, id)).strokes).toHaveLength(1);
+  const strokes = async () => (await savedDrawing(context, id)).strokes.length;
+  expect(await strokes()).toBe(1);
 
   await dialog.getByRole('button', { name: 'Edit drawing' }).click();
   await expect(page.locator(CANVAS)).toBeVisible();
@@ -632,7 +637,7 @@ test('DRAW-02: Back saves, the note editor shows the drawing, and clicking it re
   await drawStroke(page, 0, 70);
   await button(page, 'Back').click();
   await expect(picture).toBeVisible();
-  expect((await savedDrawing(context, id)).strokes).toHaveLength(2);
+  await expect.poll(strokes).toBe(2);
 });
 
 test('DRAW-01: on a phone the toolbar scrolls instead of pushing undo and ⋮ off screen', async ({

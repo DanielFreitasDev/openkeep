@@ -158,6 +158,8 @@ test('FAB → Drawing opens the canvas; an untouched drawing is discarded', asyn
   await page.getByRole('button', { name: 'Drawing', exact: true }).click();
   await expect(page.locator('canvas[aria-label="Drawing"]')).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();
-  await expect(page.getByText('Empty drawing discarded')).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('Empty drawing discarded')).toBeAttached();
+  // The note it was for is as empty: closing it leaves nothing behind.
+  await page.getByRole('dialog').getByRole('button', { name: 'Back', exact: true }).click();
   await expect(page.locator('[data-note-id]')).toHaveCount(0);
 });

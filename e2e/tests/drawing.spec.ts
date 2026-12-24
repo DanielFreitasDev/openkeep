@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { attachmentId, savedDrawing } from './drawing-helpers.js';
 import { enableExtras, signUpFreshUser } from './helpers.js';
 import { solidPng } from './png.js';
 
@@ -62,7 +63,17 @@ test('leaving an empty drawing discards it, Keep-style', async ({ page }) => {
   await page.getByRole('button', { name: 'New note with drawing' }).click();
   await expect(page.locator('canvas[aria-label="Drawing"]')).toBeVisible();
   await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await expect(page.getByText('Empty drawing discarded')).toBeVisible();
+
+  // Keep says both; what stays on the screen is about the drawing.
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Empty drawing discarded')).toBeAttached();
+  await expect(
+    page.locator('[data-snackbars] output').filter({ hasText: 'Drawing deleted' }),
+  ).toBeVisible();
+  // The note was made for the drawing: left as empty as it is, it goes too.
+  await expect(dialog.locator('img[src*="/api/attachments/"]')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByText('Empty note discarded')).toBeVisible();
   await expect(page.locator('[data-note-id]')).toHaveCount(0);
 });
 
@@ -94,7 +105,10 @@ test('eraser removes a whole stroke; Clear page + undo restore it', async ({ pag
   ).toBeVisible();
 });
 
-test('the selection tool picks up a stroke, moves it, and Delete removes it', async ({ page }) => {
+test('the selection tool picks up a stroke, moves it, and Delete removes it', async ({
+  context,
+  page,
+}) => {
   await page.getByRole('button', { name: 'New note with drawing' }).click();
   const canvas = page.locator('canvas[aria-label="Drawing"]');
   await expect(canvas).toBeVisible();
@@ -130,10 +144,11 @@ test('the selection tool picks up a stroke, moves it, and Delete removes it', as
   await page.mouse.up();
   await expect(undoButton).toBeEnabled();
 
-  // Delete empties the page: leaving it now discards the note, Keep-style.
+  // Delete empties the page. It has been drawn on, so Keep keeps it, blank.
   await page.keyboard.press('Delete');
   await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await expect(page.getByText('Empty drawing discarded')).toBeVisible();
+  const picture = page.getByRole('dialog').locator('img[src*="/api/attachments/"]');
+  expect((await savedDrawing(context, await attachmentId(picture))).strokes).toEqual([]);
 });
 
 test('with extras, a selection also offers a Delete selection button', async ({
@@ -163,8 +178,10 @@ test('with extras, a selection also offers a Delete selection button', async ({
   }
   await page.mouse.up();
   await page.getByRole('button', { name: 'Delete selection' }).click();
+  await expect(page.getByRole('button', { name: 'Delete selection' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await expect(page.getByText('Empty drawing discarded')).toBeVisible();
+  const picture = page.getByRole('dialog').locator('img[src*="/api/attachments/"]');
+  expect((await savedDrawing(context, await attachmentId(picture))).strokes).toEqual([]);
 });
 
 test('with extras, zoom buttons scale the page and Fit to screen puts it back', async ({
@@ -177,7 +194,7 @@ test('with extras, zoom buttons scale the page and Fit to screen puts it back', 
   await expect(page.locator('canvas[aria-label="Drawing"]')).toBeVisible();
 
   // A fresh page is created viewport-sized, so it opens fitted at 100%.
-  const readout = page.locator('canvas[aria-label="Drawing"]').locator('..').getByText('%');
+  const readout = page.getByRole('region', { name: 'Drawing' }).getByText('%');
   await expect(readout).toHaveText('100%');
 
   await page.getByRole('button', { name: 'Zoom in' }).click();
@@ -210,7 +227,7 @@ test('drawing against the bottom edge grows the page', async ({ context, page })
   if (!box) throw new Error('canvas not laid out');
 
   // A fresh page is exactly the viewport, so it starts fitted at 100%.
-  const readout = canvas.locator('..').getByText('%');
+  const readout = page.getByRole('region', { name: 'Drawing' }).getByText('%');
   await expect(readout).toHaveText('100%');
 
   // Drag ink into the bottom edge: the paper is a roll, so it lengthens.
