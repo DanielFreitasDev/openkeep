@@ -1,5 +1,5 @@
 import type { Attachment, FullNote } from '@openkeep/shared';
-import { LIMITS } from '@openkeep/shared';
+import { LIMITS, newId } from '@openkeep/shared';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { attachments } from '../../src/db/schema/attachments.js';
@@ -166,6 +166,40 @@ describe('attachments', () => {
       headers: { cookie },
     });
     expect(gone.statusCode).toBe(404);
+  });
+
+  it('takes a queued upload whose note went to the trash meanwhile, and no other', async () => {
+    const created = await t.app.inject({
+      method: 'POST',
+      url: '/api/notes',
+      headers: { cookie },
+      payload: { title: 'Trashed before the picture got here' },
+    });
+    const { id } = created.json() as FullNote;
+    const send = async (query: string) => {
+      const { payload, headers } = multipartBody(await makePng(), 'x.png', 'image/png');
+      return t.app.inject({
+        method: 'POST',
+        url: `/api/notes/${id}/attachments${query}`,
+        headers: { ...headers, cookie },
+        payload,
+      });
+    };
+    await t.app.inject({ method: 'POST', url: `/api/notes/${id}/trash`, headers: { cookie } });
+
+    const edit = await send('');
+    expect(edit.statusCode).toBe(409);
+    expect(edit.json().code).toBe('note_trashed');
+
+    const attachmentId = newId();
+    expect((await send(`?id=${attachmentId}`)).statusCode).toBe(201);
+    expect((await send(`?id=${attachmentId}`)).statusCode).toBe(200);
+    const restored = await t.app.inject({
+      method: 'POST',
+      url: `/api/notes/${id}/restore`,
+      headers: { cookie },
+    });
+    expect((restored.json() as FullNote).attachments.map((a) => a.id)).toEqual([attachmentId]);
   });
 
   it('copying a note duplicates attachment files', async () => {

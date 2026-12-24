@@ -52,6 +52,15 @@ export interface QuotaOpts {
  */
 export type UploadOpts = QuotaOpts & { id?: string };
 
+/**
+ * An upload that names its own attachment comes from a device's queue, and may
+ * only arrive once the note it was added to is in the trash. It still belongs
+ * to that note, and comes back with it.
+ */
+function assertTakesUpload(note: Parameters<typeof assertNotTrashed>[0], { id }: UploadOpts) {
+  if (id === undefined) assertNotTrashed(note);
+}
+
 /** Drizzle wraps pg errors; the SQLSTATE lives on the cause chain. */
 function isUniqueViolation(err: unknown): boolean {
   let cur: unknown = err;
@@ -298,7 +307,7 @@ export async function uploadFile(
   quota: UploadOpts,
 ): Promise<Attachment> {
   const { note } = await assertNoteAccess(db, userId, noteId, 'editor');
-  assertNotTrashed(note);
+  assertTakesUpload(note, quota);
 
   if (data.length > LIMITS.fileMaxBytes) {
     throw errors.payloadTooLarge(`Files can be at most ${LIMITS.fileMaxBytes / 1024 / 1024} MB`);
@@ -362,7 +371,7 @@ export async function uploadImage(
   opts: UploadOpts & { allowTrashed?: boolean; touchNote?: boolean },
 ): Promise<Attachment> {
   const { note } = await assertNoteAccess(db, userId, noteId, 'editor');
-  if (!opts.allowTrashed) assertNotTrashed(note);
+  if (!opts.allowTrashed) assertTakesUpload(note, opts);
 
   if (data.length > LIMITS.imageMaxBytes) {
     throw errors.payloadTooLarge(`Images can be at most ${LIMITS.imageMaxBytes / 1024 / 1024} MB`);
@@ -644,7 +653,7 @@ async function ingestAudio(
 
 /**
  * Browser recording upload (`MediaRecorder` → this route). Same access rules
- * as an image: an editor of a note that is not in the trash.
+ * as an image: an editor, and a note that takes it.
  */
 export async function uploadAudio(
   db: Db,
@@ -655,7 +664,7 @@ export async function uploadAudio(
   quota: UploadOpts,
 ): Promise<Attachment> {
   const { note } = await assertNoteAccess(db, userId, noteId, 'editor');
-  assertNotTrashed(note);
+  assertTakesUpload(note, quota);
   return ingestAudio(db, storage, userId, noteId, data, { ...quota, ownerId: note.ownerId });
 }
 

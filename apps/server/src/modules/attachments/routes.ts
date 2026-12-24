@@ -12,7 +12,7 @@ import type { Realtime } from '../../realtime/registry.js';
 import { contentAudience } from '../../realtime/registry.js';
 import type { MediaText } from '../media-text/service.js';
 import { markQueued } from '../media-text/service.js';
-import { assertNoteAccess, assertNotTrashed } from '../notes/access.js';
+import { assertNoteAccess } from '../notes/access.js';
 import * as svc from './service.js';
 
 const zNoteParams = z.object({ id: zId });
@@ -84,8 +84,7 @@ export async function registerAttachmentRoutes(
    */
   const replay = async (userId: string, noteId: string, id: string | undefined) => {
     if (!id) return null;
-    const { note } = await assertNoteAccess(db, userId, noteId, 'editor');
-    assertNotTrashed(note);
+    await assertNoteAccess(db, userId, noteId, 'editor');
     return svc.findReplayedUpload(db, noteId, id);
   };
   await app.register(multipart, {
