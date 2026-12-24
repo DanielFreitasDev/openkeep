@@ -151,6 +151,8 @@ internal class BoardPage(
     val expanded: Boolean,
     /** The note whose card the editor stands in for. */
     val hidden: String?,
+    /** Whether a note or another screen lies over the board. No finger pulls the drawer then. */
+    val locked: Boolean,
     val notices: Notices,
     val events: BoardEvents,
 ) {

@@ -86,10 +86,18 @@ internal class BoardView(
         panes.addView(pane.root)
         showEditor(slides = false)
         fillDrawer()
+        lock()
         addDrawerListener(
             object : SimpleDrawerListener() {
+                // Once the drawer moves, nothing is chosen any more.
+                override fun onDrawerStateChanged(state: Int) {
+                    if (page.selecting) page.events.choose(emptySet())
+                }
+
                 override fun onDrawerOpened(view: View) {
                     drawerOpen = true
+                    Typing.stop(view)
+                    view.findViewById<View>(R.id.board_drawer_rows).requestFocus()
                 }
 
                 override fun onDrawerClosed(view: View) {
@@ -101,6 +109,9 @@ internal class BoardView(
             }
         )
     }
+
+    private fun lock() =
+        setDrawerLockMode(if (page.locked) LOCK_MODE_LOCKED_CLOSED else LOCK_MODE_UNLOCKED)
 
     private fun fillDrawer() {
         // Raised as it is, the sheet is a shade darker than its list. That shows beside the camera.
@@ -215,6 +226,7 @@ internal class BoardView(
         val last = page
         page = new
         if (new.tags != last.tags || new.place != last.place) rows.show(new.tags, next ?: new.place)
+        if (new.locked != last.locked) lock()
         showEditor(slides = true)
         if (new.place == last.place) return pane.show(new)
         val old = pane.root

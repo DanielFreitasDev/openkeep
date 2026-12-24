@@ -36,8 +36,9 @@ import org.json.JSONObject
 /**
  * The board: decides which notes are on screen and in what order, and hands them to [BoardView],
  * which draws them with the View classes Keep itself is made of. The open [note] lies over it, but
- * under its drawer and "Edit labels". It is handed what opens those labels and other pages. While
- * it has the board [covered], the cards follow the notes at their leisure.
+ * under its drawer and "Edit labels". It is handed what opens those labels and other pages, and is
+ * asked to [leave] when somebody goes to another section. While it has the board [covered], the
+ * cards follow the notes at their leisure.
  */
 @Composable
 internal fun Board(
@@ -60,6 +61,7 @@ internal fun Board(
     look: BoardContext = boardContext(),
     stage: NoteStage = remember { NoteStage(look) },
     covered: Boolean = false,
+    leave: () -> Unit = {},
     note: @Composable (turn: (String) -> Unit) -> Unit = {},
 ) {
     // To lay the cards out anew for every letter that is typed over them would slow the typing.
@@ -175,7 +177,10 @@ internal fun Board(
                 return true
             }
 
-            override fun go(place: BoardPlace) = go(place)
+            override fun go(place: BoardPlace) {
+                leave()
+                go(place)
+            }
 
             override fun search(on: Boolean) {
                 if (on) searching = true else leaveSearch()
@@ -264,6 +269,7 @@ internal fun Board(
             loading = loading,
             expanded = expanded,
             hidden = stage.hidden,
+            locked = labelling != null || stage.shown != null,
             notices = notices,
             events = events,
         )
@@ -281,9 +287,10 @@ internal fun Board(
         Snapshot.withoutReadObservation { view.show(page) }
     }
     note(events::menu)
-    // Of those that would answer, the last one here does.
-    BackHandler(labelling != null) { labelling = null }
-    BackHandler(view.drawerOpen) { view.shut() }
+    // The last one to come here answers. These two can also come over an open note, by way of the
+    // key that opens the drawer.
+    if (labelling != null) BackHandler { labelling = null }
+    if (view.drawerOpen) BackHandler { view.shut() }
     DisposableEffect(view) {
         val shortcuts = (activity as? MainActivity)?.shortcuts
         shortcuts?.board = view::press

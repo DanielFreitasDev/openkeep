@@ -7,12 +7,15 @@ import android.view.View.MeasureSpec
 import android.view.ViewGroup
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.graphics.Insets
+import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.descendants
+import androidx.drawerlayout.widget.DrawerLayout
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
@@ -32,6 +35,7 @@ class BoardTest {
     private val shown = Shown()
     private var chosen by mutableStateOf(emptySet<String>())
     private var covered by mutableStateOf(false)
+    private lateinit var stage: NoteStage
     private val created = mutableListOf<JSONObject>()
     private val opened = mutableListOf<String>()
     private var notes by
@@ -47,6 +51,8 @@ class BoardTest {
     fun board() {
         val book = LabelBook(account) {}
         shown.content {
+            val look = boardContext()
+            stage = remember { NoteStage(look) }
             Board(
                 account,
                 notes,
@@ -63,6 +69,8 @@ class BoardTest {
                 status = 0,
                 sync = {},
                 mutate = ::change,
+                look = look,
+                stage = stage,
                 covered = covered,
             )
         }
@@ -267,6 +275,37 @@ class BoardTest {
                 }
             assertEquals(emptyList<View>(), waiting.toList())
         }
+    }
+
+    @Test
+    fun theDrawerEndsASelectionAndStaysShutUnderANote() {
+        // A finger that rests on the edge pulls the drawer out a little.
+        fun peeks(): Boolean {
+            var peeks = false
+            val start = SystemClock.uptimeMillis()
+            fun touch(action: Int) {
+                val event =
+                    MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, 2f, 600f, 0)
+                shown.scenario.onActivity { activity ->
+                    val board = activity.findViewById<DrawerLayout>(R.id.board)
+                    peeks = board.isDrawerVisible(GravityCompat.START)
+                    board.dispatchTouchEvent(event)
+                }
+                event.recycle()
+            }
+            touch(MotionEvent.ACTION_DOWN)
+            SystemClock.sleep(600)
+            touch(MotionEvent.ACTION_CANCEL)
+            return peeks
+        }
+        card("Blue hour").longClick()
+        button(R.string.ed_pin)
+        assertTrue(peeks())
+        miss(By.desc(words(R.string.ed_pin)))
+        assertEquals(emptySet<String>(), chosen)
+        shown.scenario.onActivity { stage.present(notes[0].id) }
+        noCard("Blue hour")
+        assertFalse(peeks())
     }
 
     @Test

@@ -618,6 +618,7 @@ private fun Workspace(
         look,
         stage,
         covered = target != null && stage.covering,
+        ::close,
     ) { turn ->
         val shown = notes.find { it.id == stage.shown }
         if (shown != null)
