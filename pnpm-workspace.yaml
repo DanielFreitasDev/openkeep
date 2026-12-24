@@ -46,5 +46,12 @@ overrides:
   # constrained collections. The MCP SDK resolves a copy of its own; keep it
   # on the patched line with ours.
   zod@4: '>=4.6.6 <5'
+  # GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr (high): domutils before 4.0.3 can
+  # be made to spin in removeSubsets() and getFeed(). htmlparser2 brings it in
+  # and only re-exports both; neither sanitize-html nor mailparser calls them.
+  # Line 3, which mailparser's htmlparser2 10 asks for, has no fixed release:
+  # drop that pin once mailparser moves to htmlparser2 11 or later.
+  domutils@4: '>=4.0.3 <5'
+  domutils@3: '>=4.0.3 <5'
 patchedDependencies:
   drizzle-orm@0.45.2: patches/drizzle-orm@0.45.2.patch
