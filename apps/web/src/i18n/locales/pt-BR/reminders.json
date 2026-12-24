@@ -7,6 +7,7 @@
   "taskCompletedFor": "Conjunto de tarefas de {{when}} concluído",
   "sentAt": "Enviada em {{when}}",
   "markComplete": "Marcar tarefa como concluída",
+  "markDone": "Marcar como concluído",
   "deleteTask": "Excluir tarefa",
   "deleteTaskFor": "Excluir tarefa de {{title}}",
   "deleteTaskTitle": "Excluir a tarefa?",

@@ -7,6 +7,7 @@
   "taskCompletedFor": "Completed task set for {{when}}",
   "sentAt": "Sent {{when}}",
   "markComplete": "Mark task as complete.",
+  "markDone": "Mark as done",
   "deleteTask": "Delete task",
   "deleteTaskFor": "Delete task for {{title}}",
   "deleteTaskTitle": "Delete task?",

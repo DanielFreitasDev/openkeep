@@ -88,6 +88,8 @@ interface NotesGridProps {
    * (one where only one fits): the dark-theme card. 24px above the caption.
    */
   lead?: React.ReactNode;
+  /** The Reminders page: its cards have a toolbar of their own (NoteCard). */
+  onRemindersPage?: boolean;
 }
 
 /**
@@ -99,7 +101,14 @@ interface NotesGridProps {
  * see the virtualization notes above. A rect a card has not measured yet is
  * sized by `estimateNoteHeight`.
  */
-export function NotesGrid({ notes, viewMode, dndSection, label, lead }: NotesGridProps) {
+export function NotesGrid({
+  notes,
+  viewMode,
+  dndSection,
+  label,
+  lead,
+  onRemindersPage,
+}: NotesGridProps) {
   const { t } = useTranslation('notes');
   const m = useNoteMutations();
   const focusedNoteId = useUiStore((s) => s.focusedNoteId);
@@ -512,7 +521,12 @@ export function NotesGrid({ notes, viewMode, dndSection, label, lead }: NotesGri
     : layout.containerHeight;
 
   return (
-    <div ref={containerRef} className="w-full">
+    // Below 600px the cards stand 8px off either side of the page, 344px wide at
+    // least (Keep).
+    <div
+      ref={containerRef}
+      className={compact ? 'min-w-[calc(var(--note-min-w)+16px)] px-2' : 'w-full'}
+    >
       {lead && (
         <div className="mx-auto mb-6" style={{ width: innerW || '100%' }}>
           <div style={{ width: cols >= 2 ? gridWidth(2, cardW, gutter) : cardW || '100%' }}>
@@ -577,7 +591,12 @@ export function NotesGrid({ notes, viewMode, dndSection, label, lead }: NotesGri
                     }
               }
             >
-              <NoteCard note={note} layout={viewMode} roving={roving} />
+              <NoteCard
+                note={note}
+                layout={viewMode}
+                roving={roving}
+                onRemindersPage={onRemindersPage}
+              />
             </div>
           );
         })}

@@ -53,10 +53,11 @@ import { useUiStore } from '../../stores/ui.js';
 import type { Direction } from '../grid/focus.js';
 import { nextInDirection } from '../grid/focus.js';
 import { Icon } from '../Icon.js';
-import { cardButtonClass, IconButton, LockedIconButton } from '../IconButton.js';
+import { cardButtonClass, IconButton, LockedIconButton, toolbarGapClass } from '../IconButton.js';
 import { NoteLabelChips } from '../labels/LabelChips.js';
 import { labelPickerPopupClass, NoteLabelPicker } from '../labels/LabelPicker.js';
 import { keepMenuItemClass, keepMenuLastItemClass, keepMenuPopupClass } from '../menu-styles.js';
+import { MenuUnderButton, PanelUnderButton } from '../UnderButton.js';
 import { ChipRow } from './ChipRow.js';
 import { CollaboratorButton } from './CollaboratorButton.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
@@ -71,8 +72,8 @@ import { PeopleDiscs } from './PeopleDiscs.js';
 import { PictureInput } from './PictureInput.js';
 import { pinGlyph } from './pin-glyph.js';
 import { RecordingMark, recordingsOf } from './Recordings.js';
+import { CardReminderButton } from './ReminderButton.js';
 import { NoteReminderChip } from './ReminderChip.js';
-import { NoteReminderPicker } from './ReminderPicker.js';
 import { useHighlightedHtml } from './SearchHighlight.js';
 import { NoteShareDialog } from './ShareDialog.js';
 import { isPendingShare, SharedFromBand } from './SharedFromBand.js';
@@ -85,17 +86,6 @@ const ARROWS: Record<string, Direction | undefined> = {
   ArrowLeft: 'left',
   ArrowRight: 'right',
 };
-
-/** The reminder picker inside an uncontrolled popover: closes via a hidden Close. */
-function ReminderPickerPop({ note }: { note: FullNote }) {
-  const closeRef = useRef<HTMLButtonElement | null>(null);
-  return (
-    <>
-      <Popover.Close ref={closeRef} className="hidden" />
-      <NoteReminderPicker note={note} onDone={() => closeRef.current?.click()} />
-    </>
-  );
-}
 
 /**
  * Keep's hover shadow, for the transparent box the grid wraps around each
@@ -118,10 +108,13 @@ export const NoteCard = memo(function NoteCard({
   note,
   layout = 'grid',
   roving = true,
+  onRemindersPage = false,
 }: {
   note: FullNote;
   /** The list view's wide cards show more of the note than the grid's. */
   layout?: CardLayout;
+  /** There a reminder that has gone by can be marked as done from the toolbar. */
+  onRemindersPage?: boolean;
   /** False on every card but the grid's single tab stop (see NotesGrid). */
   roving?: boolean;
 }) {
@@ -244,12 +237,18 @@ export const NoteCard = memo(function NoteCard({
     showInEditor();
   };
 
-  const showInEditor = () => {
+  const showInEditor = ({ people = false } = {}) => {
     // The editor morphs open from this card's rect (the masonry wrapper owns
     // the real footprint, the card root is its only child).
     const source = rootRef.current?.closest('[data-note-id]') ?? rootRef.current;
-    if (source) setEditorOrigin(note.id, source.getBoundingClientRect());
+    if (source) setEditorOrigin(note.id, source.getBoundingClientRect(), people);
     openNote(note.id);
+  };
+  /** Keep opens the note on its people; the extras' dialog comes up over the board. */
+  const openShare = () => {
+    if (extras) setShowShare(true);
+    else if (pendingShare) setPendingSharePrompt(note.id, true);
+    else showInEditor({ people: true });
   };
 
   // Pictures let go of over a card go into its note, which opens (Keep).
@@ -277,8 +276,6 @@ export const NoteCard = memo(function NoteCard({
     else m.convert.mutate({ id: note.id, to: 'list' });
   };
   const wordless = isWordless(note);
-  /** Keep's card says so unless a label is there to tell the note by. */
-  const isEmpty = wordless && note.attachments.length === 0 && note.labelIds.length === 0;
   const pictureOnly = isPictureOnly(note);
   const previews = useNoteLinkPreviews(note);
   const linksOnly = isLinksOnly(note, previews);
@@ -288,6 +285,8 @@ export const NoteCard = memo(function NoteCard({
   const pinSvg = pinGlyph(note.pinned, selectImageStack(note.attachments).length > 0);
 
   const links = useCardLinks(note);
+  // 50px from one button to the next in the list view, 40px in the grid (Keep).
+  const gap = layout === 'list' ? toolbarGapClass : 'mx-[3px]';
   const titleHtml = useHighlightedHtml(cardTitleHtml(note.title, CARD_LIMITS[layout].title, links));
   /**
    * The words' own links (Keep's cards): an address opens its site in another
@@ -462,7 +461,7 @@ export const NoteCard = memo(function NoteCard({
           // The pin sits 6px down and 8px in, inside Keep's top toolbar, which
           // fades to 54% on hover (so the glyph reads at 38%).
           <div
-            className={`pointer-events-auto absolute top-[5px] right-[7px] z-10 transition-opacity duration-[218ms] ease-in focus-within:opacity-100 max-md:hidden ${
+            className={`pointer-events-auto absolute top-[5px] ${layout === 'list' ? 'right-3 compact:right-[7px]' : 'right-[7px]'} z-10 transition-opacity duration-[218ms] ease-in focus-within:opacity-100 max-md:hidden ${
               // A selected card keeps its pin in view, a shade stronger than on hover.
               isSelected
                 ? 'opacity-71'
@@ -529,11 +528,6 @@ export const NoteCard = memo(function NoteCard({
                   dangerouslySetInnerHTML={{ __html: titleHtml }}
                 />
               )}
-              {isEmpty && (
-                <div className="absolute top-0 left-0 px-[15px] pt-[30px] font-display text-[22px] text-on-surface-variant leading-7">
-                  {t('emptyNote')}
-                </div>
-              )}
               {/* Body text and lists sit 12px under the card's top edge, with
                   a title or without (Keep 2026-12-19: an untitled text note's
                   first line box starts 12px in; a list's first item runs at
@@ -572,9 +566,7 @@ export const NoteCard = memo(function NoteCard({
               <PeopleDiscs
                 people={others}
                 onCard
-                onOpen={
-                  trashed || offlineLocked || pendingShare ? undefined : () => setShowShare(true)
-                }
+                onOpen={trashed || offlineLocked || pendingShare ? undefined : openShare}
               />
             </ChipRow>
           )}
@@ -602,6 +594,7 @@ export const NoteCard = memo(function NoteCard({
           (CARD-13, CARD-17). */}
       <div
         ref={toolbarRef}
+        data-note-toolbar=""
         className={`pointer-events-none ${
           slidingToolbar
             ? 'absolute inset-x-0 bottom-0 h-10 rounded-b-[7px] [background:var(--k-picture-strip)]'
@@ -611,7 +604,7 @@ export const NoteCard = memo(function NoteCard({
         }`}
       >
         {offlineLocked ? (
-          <OfflineCardToolbar note={note} hidden={hidden} />
+          <OfflineCardToolbar note={note} hidden={hidden} gap={gap} />
         ) : trashed ? (
           <>
             <IconButton
@@ -620,7 +613,7 @@ export const NoteCard = memo(function NoteCard({
               size={34}
               iconSize={18}
               bare
-              className={`${cardButtonClass} mx-[3px]`}
+              className={`${cardButtonClass} ${gap}`}
               onClick={() => setConfirmDelete(true)}
             />
             <IconButton
@@ -629,7 +622,7 @@ export const NoteCard = memo(function NoteCard({
               size={34}
               iconSize={18}
               bare
-              className={`${cardButtonClass} mx-[3px]`}
+              className={`${cardButtonClass} ${gap}`}
               onClick={() => board.restore([note])}
             />
           </>
@@ -644,7 +637,7 @@ export const NoteCard = memo(function NoteCard({
               onBackground={(background) =>
                 m.patchState.mutate({ id: note.id, patch: { background } })
               }
-              triggerClassName={`${cardButtonClass} mx-[3px]`}
+              triggerClassName={`${cardButtonClass} ${gap}`}
               triggerStyle={{ width: 34, height: 34 }}
             />
 
@@ -657,30 +650,18 @@ export const NoteCard = memo(function NoteCard({
                 size={34}
                 iconSize={18}
                 bare
-                className={`${cardButtonClass} mx-[3px]`}
+                className={`${cardButtonClass} ${gap}`}
                 onClick={() => setUnlockPrompt(note.id)}
               />
             ) : (
               <>
-                <Popover.Root>
-                  <Popover.Trigger
-                    aria-label={t('reminders:addReminder')}
-                    data-tooltip={t('reminders:addReminder')}
-                    className={`${cardButtonClass} mx-[3px]`}
-                    style={{ width: 34, height: 34 }}
-                  >
-                    <Icon svg={addAlertSvg} size={18} />
-                  </Popover.Trigger>
-                  <Popover.Portal>
-                    <Popover.Positioner className="z-50" sideOffset={0} align="start">
-                      <Popover.Popup className="outline-none">
-                        <ReminderPickerPop note={note} />
-                      </Popover.Popup>
-                    </Popover.Positioner>
-                  </Popover.Portal>
-                </Popover.Root>
+                <CardReminderButton
+                  note={note}
+                  onRemindersPage={onRemindersPage}
+                  className={`${cardButtonClass} ${gap}`}
+                />
 
-                <CollaboratorButton gap="mx-[3px]" onOpen={() => setShowShare(true)} />
+                <CollaboratorButton gap={gap} onOpen={openShare} />
 
                 <IconButton
                   svg={pendingShare ? imageFilledSvg : imageSvg}
@@ -688,7 +669,7 @@ export const NoteCard = memo(function NoteCard({
                   size={34}
                   iconSize={18}
                   bare
-                  className={`${cardButtonClass} mx-[3px]`}
+                  className={`${cardButtonClass} ${gap}`}
                   disabled={!canEdit}
                   onClick={() => fileInputRef.current?.click()}
                 />
@@ -705,7 +686,7 @@ export const NoteCard = memo(function NoteCard({
               size={34}
               iconSize={18}
               bare
-              className={`${cardButtonClass} mx-[3px]`}
+              className={`${cardButtonClass} ${gap}`}
               onClick={() => (note.archived ? board.unarchive([note]) : board.archive([note]))}
             />
 
@@ -715,13 +696,14 @@ export const NoteCard = memo(function NoteCard({
                   ref={moreRef}
                   aria-label={t('more')}
                   data-tooltip={t('more')}
-                  className={cardButtonClass}
+                  // In a 240px card there is no room for the last one's margins.
+                  className={`${cardButtonClass} ${layout === 'list' ? gap : 'compact:mx-[3px]'}`}
                   style={{ width: 34, height: 34 }}
                 >
                   <Icon svg={moreSvg} size={18} />
                 </Menu.Trigger>
                 <Menu.Portal>
-                  <Menu.Positioner className="z-50" sideOffset={0} align="start">
+                  <MenuUnderButton button={moreRef}>
                     <Menu.Popup className={keepMenuPopupClass}>
                       <Menu.Item
                         className={keepMenuItemClass}
@@ -843,7 +825,7 @@ export const NoteCard = memo(function NoteCard({
                         {note.role === 'owner' ? t('deleteNote') : t('removeMyself')}
                       </Menu.Item>
                     </Menu.Popup>
-                  </Menu.Positioner>
+                  </MenuUnderButton>
                 </Menu.Portal>
               </Menu.Root>
             )}
@@ -888,11 +870,11 @@ export const NoteCard = memo(function NoteCard({
             tabIndex={-1}
           />
           <Popover.Portal>
-            <Popover.Positioner className="z-50" anchor={moreRef} sideOffset={0} align="start">
-              <Popover.Popup className={labelPickerPopupClass}>
+            <PanelUnderButton button={moreRef} kind="menu">
+              <Popover.Popup aria-label={t('labels:labelNote')} className={labelPickerPopupClass}>
                 <NoteLabelPicker note={note} />
               </Popover.Popup>
-            </Popover.Positioner>
+            </PanelUnderButton>
           </Popover.Portal>
         </Popover.Root>
       )}
@@ -905,9 +887,16 @@ export const NoteCard = memo(function NoteCard({
  * buttons in the same places, each dimmed to 25% and inert, the image button
  * renamed "Image uploads are not available" (keep.google.com, 2026-12-19).
  */
-function OfflineCardToolbar({ note, hidden }: { note: FullNote; hidden: boolean }) {
+function OfflineCardToolbar({
+  note,
+  hidden,
+  gap,
+}: {
+  note: FullNote;
+  hidden: boolean;
+  gap: string;
+}) {
   const { t } = useTranslation('notes');
-  const gap = 'mx-[3px]';
   if (note.trashedAt !== null) {
     return (
       <>
@@ -933,7 +922,13 @@ function OfflineCardToolbar({ note, hidden }: { note: FullNote; hidden: boolean 
         label={note.archived ? t('unarchiveNote') : t('archiveNote')}
         className={gap}
       />
-      {!hidden && <LockedIconButton svg={moreSvg} label={t('more')} />}
+      {!hidden && (
+        <LockedIconButton
+          svg={moreSvg}
+          label={t('more')}
+          className={gap === toolbarGapClass ? gap : 'compact:mx-[3px]'}
+        />
+      )}
     </>
   );
 }

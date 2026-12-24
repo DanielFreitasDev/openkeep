@@ -152,7 +152,7 @@ function ChecklistPreview({
                 type="button"
                 aria-expanded={!collapsed}
                 onClick={() => onCollapse(!collapsed)}
-                className={`pointer-events-auto relative flex rounded-sm focus-visible:outline-2 focus-visible:outline-(--primary) ${completedClass}`}
+                className={`pointer-events-auto relative flex ${completedClass}`}
               >
                 <Icon
                   svg={chevronSvg}
@@ -219,12 +219,15 @@ function boxShade({ row, ghost, readOnly, offlineLocked }: Omit<PreviewRowProps,
   if (ghost) return 'cursor-not-allowed opacity-[calc(var(--note-fade)*0.15)]';
   if (offlineLocked) return 'cursor-not-allowed opacity-15';
   // A ticked row fades to --note-fade (Keep's 71%, a little less on the colors
-  // where 71% would fall under 4.5:1) and its box to 71% of that; hover firms
-  // either up one step.
-  const [shade, hover] = row.checked
-    ? ['opacity-[calc(var(--note-fade)*0.71)]', 'hover:opacity-(--note-fade)']
-    : ['opacity-71', 'hover:opacity-100'];
-  return readOnly ? shade : `${shade} ${hover} focus-visible:opacity-100`;
+  // where 71% would fall under 4.5:1) and its box to 71% of that; the pointer
+  // or the focus firms either box up to 87%.
+  const [shade, firmer] = row.checked
+    ? [
+        'opacity-[calc(var(--note-fade)*0.71)]',
+        'hover:opacity-[calc(var(--note-fade)*0.87)] focus:opacity-[calc(var(--note-fade)*0.87)]',
+      ]
+    : ['opacity-71', 'hover:opacity-87 focus:opacity-87'];
+  return readOnly ? shade : `${shade} ${firmer}`;
 }
 
 function PreviewRow(props: PreviewRowProps) {
@@ -237,7 +240,7 @@ function PreviewRow(props: PreviewRowProps) {
   // translucent row would be a layer of its own over the open control.
   return (
     <div
-      className={`flex min-h-[31px] items-center border-transparent border-y ${row.indent === 1 ? 'pl-[25px]' : ''}`}
+      className={`flex min-h-[31px] items-center border-transparent border-y focus-within:border-(--k-list-row-focus) has-[[role=checkbox]:focus-visible]:border-(--k-focus-frame) ${row.indent === 1 ? 'pl-[25px]' : ''}`}
     >
       <div className="flex min-w-0">
         {/* The box keeps to the middle of the item's first line; a blank item's
@@ -268,7 +271,7 @@ function PreviewRow(props: PreviewRowProps) {
               // A 24×24 target (WCAG 2.5.8): 3px of padding round the 18px box,
               // taken back by a -3px margin so the box, the cell and the row
               // height stay where Keep has them.
-              className={`${boxShade(props)} pointer-events-auto relative -m-[3px] flex h-6 w-6 flex-none rounded-xs p-[3px] text-(--k-glyph) focus-visible:outline-2 focus-visible:outline-(--primary)`}
+              className={`${boxShade(props)} pointer-events-auto -outline-offset-1 relative -m-[3px] flex h-6 w-6 flex-none rounded-[5px] p-[3px] text-(--k-glyph) outline-(--k-focus-frame) focus-visible:outline-2`}
               onClick={locked ? undefined : () => onCheck(row, !row.checked)}
             >
               <Icon svg={svg} size={18} />

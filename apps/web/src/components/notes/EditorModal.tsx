@@ -68,6 +68,7 @@ import { useNoteFromTemplate } from '../../hooks/use-create-note.js';
 import { useExtras } from '../../hooks/use-extras.js';
 import { useFieldHistory } from '../../hooks/use-field-history.js';
 import { useFileDrop } from '../../hooks/use-file-drop.js';
+import { useFormatting } from '../../hooks/use-formatting.js';
 import { useCopyToGoogleDocs, useGoogleIntegration } from '../../hooks/use-google.js';
 import { useHideCheckboxes } from '../../hooks/use-hide-checkboxes.js';
 import { useKeyScope } from '../../hooks/use-key-scope.js';
@@ -92,9 +93,9 @@ import { bodyReads, focusBody, mergeBody, newBody, putBody } from '../../lib/bod
 import { formatCreatedTooltip, formatEdited } from '../../lib/dates.js';
 import { downloadNoteMarkdown } from '../../lib/download-markdown.js';
 import { newPageAddress, showsDrawing } from '../../lib/drawing-pages.js';
-import { takeEditorOrigin } from '../../lib/editor-origin.js';
+import { opensOnPeople, takeEditorOrigin } from '../../lib/editor-origin.js';
 import { converts, type FieldSnapshot, type HistoryItem } from '../../lib/field-history.js';
-import { applyFind, findInText, findMatchCount } from '../../lib/find-in-note.js';
+import { applyFind, currentMatch, findInText, findMatchCount } from '../../lib/find-in-note.js';
 import { currentNoteId } from '../../lib/keep-history.js';
 import { isKeepCompact, isPhoneLayout } from '../../lib/layout.js';
 import { moreBelowShadow, watchMoreBelow } from '../../lib/more-below.js';
@@ -108,11 +109,17 @@ import {
 } from '../../lib/note-mutation-defaults.js';
 import { canEditContent, isViewer } from '../../lib/note-permissions.js';
 import { noteWritesSettled } from '../../lib/note-queue.js';
-import { isLinksOnly, isPictureOnly, selectImageStack } from '../../lib/note-selectors.js';
+import {
+  isEmptyNote,
+  isLinksOnly,
+  isPictureOnly,
+  selectImageStack,
+} from '../../lib/note-selectors.js';
 import { notesQuery } from '../../lib/notes-api.js';
 import { pastedPictures } from '../../lib/pictures.js';
 import { metaQuery, settingsQuery } from '../../lib/queries.js';
 import { scrollbarGutter } from '../../lib/scrollbar.js';
+import { switchView } from '../../lib/switch-view.js';
 import {
   chainFromCaret,
   NOTE_INPUT_RULES,
@@ -125,12 +132,13 @@ import { useSnackbarStore } from '../../stores/snackbar.js';
 import { useUiStore } from '../../stores/ui.js';
 import { BottomSheet, SheetItem } from '../BottomSheet.js';
 import { Icon } from '../Icon.js';
-import { cardButtonClass, IconButton, LockedIconButton } from '../IconButton.js';
+import { cardButtonClass, IconButton, LockedIconButton, toolbarGapClass } from '../IconButton.js';
 import { NoteLabelChips } from '../labels/LabelChips.js';
 import { labelPickerPopupClass, NoteLabelPicker } from '../labels/LabelPicker.js';
 import { LabelSuggestions } from '../labels/LabelSuggestions.js';
 import { keepMenuItemClass, keepMenuLastItemClass, keepMenuPopupClass } from '../menu-styles.js';
 import { textButtonClass } from '../text-button.js';
+import { MenuUnderButton, PanelUnderButton } from '../UnderButton.js';
 import { AiReviewDialog } from './AiReviewDialog.js';
 import { AudioRecorderBar } from './AudioRecorderBar.js';
 import { CaretHelp } from './CaretHelp.js';
@@ -144,7 +152,8 @@ import { byPosition, displayGroups, indentTipDue } from './checklist-logic.js';
 import { DeleteNotesDialog } from './DeleteNotesDialog.js';
 import { DropCover } from './DropCover.js';
 import { FindBar } from './FindBar.js';
-import { FormatBar, ItemFormatBar } from './FormatBar.js';
+import { FormatBar, FormatOptionsButton, ItemFormatBar } from './FormatBar.js';
+import { NoteShareBox, type ShareBoxHandle } from './KeepShareBox.js';
 import { OpenLinkPreviews } from './LinkPreviews.js';
 import { NoteBackgroundArt } from './NoteBackground.js';
 import { NoteBacklinks } from './NoteBacklinks.js';
@@ -156,6 +165,7 @@ import { PeopleDiscs } from './PeopleDiscs.js';
 import { PictureInput } from './PictureInput.js';
 import { pinGlyph } from './pin-glyph.js';
 import { Recordings } from './Recordings.js';
+import { ReminderButton } from './ReminderButton.js';
 import { NoteReminderChip } from './ReminderChip.js';
 import { NoteReminderPicker } from './ReminderPicker.js';
 import { SentBand } from './SentBand.js';
@@ -202,7 +212,22 @@ function placeEditorDialog(node: HTMLElement) {
   const frame = isKeepCompact() ? 0 : 16;
   const free = window.innerHeight - node.offsetHeight - 2 * frame;
   const full = free - 2 * frame <= EDITOR_MARGIN;
-  node.style.top = `${(full ? 30 : free * 0.275) + frame}px`;
+  setSheetTop(node, (full ? 30 : free * 0.275) + frame);
+}
+
+/**
+ * Never so low that the sheet's foot would leave a window it fits in.
+ * `--sheet-top` tells the Collaborators box how much room there is under it.
+ */
+function setSheetTop(node: HTMLElement, wanted: number) {
+  const top = Math.min(wanted, Math.max(0, window.innerHeight - node.offsetHeight));
+  node.style.top = `${top}px`;
+  node.style.setProperty('--sheet-top', `${top}px`);
+}
+
+/** A note opened on its people starts 27.5% of the way down the whole window (Keep). */
+function placeOnPeople(node: HTMLElement) {
+  setSheetTop(node, window.innerHeight * 0.275 + (isKeepCompact() ? 0 : 16));
 }
 
 /**
@@ -269,16 +294,6 @@ function BodyCounts({ words, chars, lang }: { words: number; chars: number; lang
         ? t('charCountLimit', { used: chars.toLocaleString(lang), max: max.toLocaleString(lang) })
         : t('charCount', { count: chars })}
     </span>
-  );
-}
-
-function EditorReminderPop({ note }: { note: FullNote }) {
-  const closeRef = useRef<HTMLButtonElement | null>(null);
-  return (
-    <>
-      <Popover.Close ref={closeRef} className="hidden" />
-      <NoteReminderPicker note={note} onDone={() => closeRef.current?.click()} />
-    </>
   );
 }
 
@@ -490,9 +505,8 @@ function EditorBody({
   const thing = useSearchedThing();
   const ai = useAi();
   const compact = useKeepCompact();
-  // Below 600px Keep packs the bottom bar (40px apart instead of 50) and
-  // draws the pin 5px nearer the edge, so "Close" still fits.
-  const barGap = compact ? 'mx-[3px]' : 'mx-2';
+  // The buttons the extras add leave "Close" no room at Keep's 50px a button.
+  const barGap = extras ? 'mx-[3px]' : toolbarGapClass;
   const isList = note.type === 'list';
   /**
    * A list can carry text above its checklist — a mixed note (R13, an OpenKeep
@@ -513,15 +527,6 @@ function EditorBody({
   const listBody = isList && listBodyOpen;
   /** Whether the TipTap body is part of the note on screen. */
   const showBody = !isList || listBody;
-  /**
-   * What the "A" bar formats: the body or the checklist items (Keep formats
-   * list items too). A mixed note follows the half that last had the caret;
-   * from the title, or a checkbox, there is nothing to format.
-   */
-  const [formatTarget, setFormatTarget] = useState<'body' | 'items' | null>(
-    isList ? 'items' : 'body',
-  );
-  const formatItems = isList && (formatTarget !== 'body' || !listBody);
   const [itemFormat, setItemFormat] = useState<ItemFormatState | null>(null);
   const navigate = useNavigate();
   const noteFromTemplate = useNoteFromTemplate();
@@ -603,7 +608,6 @@ function EditorBody({
   const show = useSnackbarStore((s) => s.show);
   /** What the note's own words link to: an address, or a label of it typed as `#label`. */
   const links = useCardLinks(note);
-  const [showFormatBar, setShowFormatBar] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [askDelete, setAskDelete] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
@@ -614,12 +618,20 @@ function EditorBody({
   const tips = useTipBand();
   const tipAboutHash = () => tips.raise('quick-labels');
   const [notePicker, setNotePicker] = useState(false);
-  const [showShare, setShowShare] = useState(false);
+  /** From the card's Collaborator button, Keep opens the note on its people. */
+  const [showShare, setShowShare] = useState(() => opensOnPeople(note.id));
   const sharing = useSharingOff();
   const toolbarRef = useRef<HTMLDivElement | null>(null);
-  // Keep swaps the editor for its Collaborators dialog, at the editor's top;
-  // the extras dialog opens over the editor instead.
-  const keepShareOver = showShare && !extras && !isPhoneLayout();
+  const moreRef = useRef<HTMLButtonElement | null>(null);
+  // Keep shows a note's people on the note's own sheet; the extras, in a
+  // dialog over it.
+  const onPeople = showShare && !extras;
+  const popupRef = useRef<HTMLDivElement | null>(null);
+  const formatting = useFormatting(popupRef, isList ? 'items' : 'body', canEdit && !onPeople);
+  /** Keep formats list items too; in a mixed note, whichever half has the caret. */
+  const formatItems = isList && (formatting.target !== 'body' || !listBody);
+  const shareBoxRef = useRef<ShareBoxHandle | null>(null);
+  const shareButtonRef = useRef<HTMLButtonElement | null>(null);
   const [sheet, setSheet] = useState<MobileSheet>(null);
   const titleRef = useRef<TitleHandle | null>(null);
   /** Which of the two histories the toolbar buttons should reach for first. */
@@ -627,7 +639,6 @@ function EditorBody({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const docInputRef = useRef<HTMLInputElement | null>(null);
-  const popupRef = useRef<HTMLDivElement | null>(null);
   const backdropRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const closingRef = useRef(false);
@@ -706,10 +717,12 @@ function EditorBody({
    * picture means opening half-way down it. Undo those first scrolls: the note
    * opens at the top of its first image, and the reader takes it from there.
    * Like the morph below, this runs from the ref callback, because Base UI
-   * mounts the popup after the effects of the tree that renders it.
+   * mounts the popup after the effects of the tree that renders it. The callback
+   * has to stay the same one: React attaches a new one again, which would take
+   * the reader back to the top at every render.
    */
   const [moreBelow, setMoreBelow] = useState(false);
-  const attachScroll = (node: HTMLDivElement) => {
+  const attachScroll = useCallback((node: HTMLDivElement) => {
     scrollRef.current = node;
     const toTop = () => {
       node.scrollTop = 0;
@@ -722,7 +735,7 @@ function EditorBody({
       unwatch();
       scrollRef.current = null;
     };
-  };
+  }, []);
 
   // Morph open from the clicked card's rect (desktop; deep links skip this).
   // Base UI mounts the popup a beat after the dialog tree, so the morph runs
@@ -749,6 +762,8 @@ function EditorBody({
   // typed). Wired from the ref callback: Base UI mounts the popup after this
   // component's effects have run, so an effect would find no node to watch.
   const placementRef = useRef<{ ro: ResizeObserver; onResize: () => void } | null>(null);
+  /** The people take the place the note has, or had: only the window moves them. */
+  const placeHeldRef = useRef(onPeople);
   useEffect(
     () => () => {
       const placement = placementRef.current;
@@ -761,7 +776,9 @@ function EditorBody({
   const watchPlacement = (node: HTMLElement) => {
     if (placementRef.current || typeof ResizeObserver === 'undefined') return;
     const onResize = () => placeEditorDialog(node);
-    const ro = new ResizeObserver(onResize);
+    const ro = new ResizeObserver(() => {
+      if (!placeHeldRef.current) placeEditorDialog(node);
+    });
     ro.observe(node);
     window.addEventListener('resize', onResize);
     placementRef.current = { ro, onResize };
@@ -771,7 +788,8 @@ function EditorBody({
     popupRef.current = node;
     if (!node || morphedInRef.current) return;
     morphedInRef.current = true;
-    placeEditorDialog(node);
+    if (onPeople) placeOnPeople(node);
+    else placeEditorDialog(node);
     watchPlacement(node);
     const from = takeEditorOrigin(note.id);
     const kind = morphKind();
@@ -783,7 +801,8 @@ function EditorBody({
     if (kind === 'mobile') node.classList.add('editor-morph-in');
     // Keep grows a blank sheet out of the card and fades the note in on it
     // (218ms, ease-in, from the first frame), rather than scaling the text.
-    else fadeContent(node, 'in');
+    // Its people grow along with the sheet.
+    else if (!onPeople) fadeContent(node, 'in');
     node.animate(
       [
         {
@@ -803,7 +822,8 @@ function EditorBody({
   /** Morph back onto the card, then run the actual close. */
   const animateClose = (after: () => void) => {
     const popup = popupRef.current;
-    const from = document.querySelector(`[data-note-id="${note.id}"]`)?.getBoundingClientRect();
+    const card = document.querySelector(`[data-note-id="${note.id}"]`);
+    const from = card?.getBoundingClientRect();
     const kind = morphKind();
     if (!popup || !from || !kind) {
       after();
@@ -816,6 +836,17 @@ function EditorBody({
       easing: 'ease-in',
       fill: 'forwards',
     });
+    // Keep takes the people away at once, sheet and all, and fades the card in
+    // as the veil goes.
+    if (onPeople) {
+      const step = { duration: 218, easing: 'ease-in', fill: 'forwards' } as const;
+      card
+        ?.querySelector('[data-editor-open]')
+        ?.animate({ opacity: [0, 1], visibility: ['visible', 'visible'] }, step);
+      const gone = popup.animate({ opacity: [0, 0] }, step);
+      gone.finished.catch(() => undefined).finally(after);
+      return;
+    }
     // Mirror of the open morph: the content fades first, so the full-screen
     // surface shrinks back onto the card without squashing its text.
     if (kind === 'mobile') popup.classList.add('editor-morph-out');
@@ -901,7 +932,6 @@ function EditorBody({
       // Leaving a field commits it: the debounce is there to batch keystrokes,
       // not to keep an edit the user has visibly walked away from in limbo.
       onBlur: () => autosave.flush(),
-      onFocus: () => setFormatTarget('body'),
     },
     [extras],
   );
@@ -1079,7 +1109,7 @@ function EditorBody({
     element: popupRef,
     layer: 'note',
     main: true,
-    enabled: canEdit,
+    enabled: canEdit && !onPeople,
     onFiles: (files) => void addPictures(files),
   });
   const sendToGoogleDocs = () => {
@@ -1337,7 +1367,13 @@ function EditorBody({
     [itemHits, currentItemId],
   );
 
+  /** What had the focus in the note as the bar opened. */
+  const beforeFindRef = useRef<Element | null>(null);
   const openFind = () => {
+    if (!find.open) {
+      const from = document.activeElement;
+      beforeFindRef.current = popupRef.current?.contains(from) ? from : null;
+    }
     setFind((f) => ({ open: true, query: f.query, step: 0 }));
     // Already open (a second Ctrl+F): the bar is mounted, so its own focus
     // effect will not run again.
@@ -1346,6 +1382,20 @@ function EditorBody({
     input?.select();
   };
   openFindRef.current = openFind;
+
+  /** The bar goes, and the cursor is back in the note: on the match it was at, or where it was. */
+  const closeFind = () => {
+    setFind((f) => ({ ...f, open: false }));
+    const match = editor?.isEditable && bodyIndex >= 0 ? currentMatch(editor) : null;
+    if (editor && match) {
+      editor.commands.setTextSelection(match);
+      editor.view.focus();
+      return;
+    }
+    const before = beforeFindRef.current;
+    const back = before instanceof HTMLElement && before.isConnected ? before : popupRef.current;
+    back?.focus({ preventScroll: true });
+  };
 
   useEffect(() => {
     if (editor) applyFind(editor, showBody ? findQuery : '', bodyIndex);
@@ -1454,6 +1504,38 @@ function EditorBody({
     animateClose(onClose);
   };
 
+  /** Over to the people the note is shared with, and back (Keep). */
+  const openShare = () => {
+    if (extras) return setShowShare(true);
+    const popup = popupRef.current;
+    // What was typed goes first: whoever takes themselves off cannot save after.
+    autosave.flush();
+    placeHeldRef.current = true;
+    switchView(popup, {
+      show: () => {
+        if (closingRef.current) return;
+        setShowShare(true);
+        formatting.restart(null);
+      },
+      shown: () => {
+        shareBoxRef.current?.focusTarget()?.focus({ preventScroll: true });
+        if (popup) setSheetTop(popup, Number.parseFloat(popup.style.top));
+      },
+      grows: false,
+    });
+  };
+  const closeShare = () => {
+    const popup = popupRef.current;
+    switchView(popup, {
+      show: () => setShowShare(false),
+      settled: () => {
+        placeHeldRef.current = false;
+        if (popup) placeEditorDialog(popup);
+        shareButtonRef.current?.focus();
+      },
+    });
+  };
+
   /** What takes the note out of the view underneath closes it as well (Keep). */
   const saveAndClose = () => {
     autosave.flush();
@@ -1476,7 +1558,7 @@ function EditorBody({
     saveAndClose();
     board.trash([note]);
   };
-  const actOnNote = !trashed && !offlineLocked;
+  const actOnNote = !trashed && !offlineLocked && !onPeople;
   noteKeysRef.current = {
     // Keep's `e` only ever archives; the extras' goes both ways.
     archive: () => actOnNote && (extras || !note.archived) && toggleArchive(),
@@ -1498,7 +1580,6 @@ function EditorBody({
     if (editor) newBody(editor, note.bodyHtml);
     bodyEmptyRef.current = true;
     setListBodyOpen(true);
-    setFormatTarget('body');
     focusBodyRef.current = true;
   };
   /** The text takes the caret once it is on screen. */
@@ -1566,6 +1647,7 @@ function EditorBody({
    * tapping a note on a phone never summons the keyboard.
    */
   const initialFocus = (openType: string) => {
+    if (onPeople) return shareBoxRef.current?.focusTarget() ?? popupRef.current;
     if (openType === 'touch') return popupRef.current;
     if (!canEdit) return titleRef.current?.element ?? null;
     if (isList) {
@@ -1596,10 +1678,14 @@ function EditorBody({
       // own, and restores it on close (the board then cannot scroll). Under
       // the viewer the trap lets go, or it would pull the focus back in.
       modal={covered ? false : 'trap-focus'}
-      onOpenChange={(open) => {
+      onOpenChange={(open, details) => {
         // A press on the viewer is outside this popup, but it is not a way out
         // of the note.
-        if (!open && !covered) flushAndClose();
+        if (open || covered) return;
+        // Escape and a press beside the people close the note as well (Keep),
+        // once it is said what becomes of the changes.
+        if (onPeople && shareBoxRef.current?.ask()) details.cancel();
+        else flushAndClose();
       }}
     >
       <Dialog.Portal>
@@ -1619,27 +1705,28 @@ function EditorBody({
           // so no tool takes the note for a second dialog under the viewer.
           aria-hidden={covered || undefined}
           initialFocus={initialFocus}
-          aria-label={note.title || t('notePlaceholder')}
+          aria-label={onPeople ? t('sharing:title') : note.title || t('notePlaceholder')}
           data-note-color={note.color}
           // 600px wide with 16px of page either side at least; below 600px
           // Keep runs it edge to edge.
-          className={`group/editor fixed inset-0 z-40 flex flex-col pt-[env(safe-area-inset-top)] outline-none md:inset-auto md:rounded-lg md:border md:pt-0 md:shadow-(--elevation-3) md:transition-[top] md:duration-[130ms] md:max-h-[calc(100vh-90px)] ${
+          className={`group/editor fixed inset-0 z-40 flex flex-col pt-[env(safe-area-inset-top)] outline-none md:inset-auto md:rounded-lg md:border md:pt-0 md:shadow-(--elevation-3) md:transition-[top] md:duration-[130ms] ${
             compact
               ? 'md:left-0 md:w-full'
               : 'md:left-[max(16px,calc(50%-300px))] md:w-[min(600px,calc(100%-32px))]'
+          } ${
+            // The note stays as it is under its people, out of sight.
+            onPeople ? '[&>:not([data-people])]:hidden' : 'md:max-h-[calc(100vh-90px)]'
           }`}
           style={{
             background: `var(--note-${note.color})`,
             borderColor: isDefaultColor ? 'var(--outline)' : 'transparent',
-            // Keep's Collaborators dialog takes the editor's place.
-            visibility: keepShareOver ? 'hidden' : undefined,
           }}
           // Before the text's own editor, which takes these two keys even when
           // its history has nothing to give.
           onKeyDownCapture={(e) => {
             const key = noteKey(e);
             // Nothing to undo into a note that takes no input (offline, view-only).
-            if ((key !== 'undo' && key !== 'redo') || !canEdit) return;
+            if ((key !== 'undo' && key !== 'redo') || !canEdit || onPeople) return;
             const target = e.target as HTMLElement;
             // A field of a menu or a dialog over the note has an undo of its own.
             if (!e.currentTarget.contains(target)) return;
@@ -1653,12 +1740,19 @@ function EditorBody({
             runHistory(key, inBody ? 'body' : inField ? 'fields' : lastSurfaceRef.current);
           }}
           onPasteCapture={(e) => {
-            const pictures = canEdit ? pastedPictures(e) : [];
+            const pictures = canEdit && !onPeople ? pastedPictures(e) : [];
             if (pictures.length > 0) void addPictures(pictures);
           }}
           onKeyDown={(e) => {
             const key = noteKey(e);
-            if (key === 'close') {
+            if (onPeople) {
+              // Ctrl+Enter ends it with a Save; a question over it has keys of its own.
+              if (e.key === 'Escape' || (key !== 'close' && key !== 'save')) return;
+              if (!e.currentTarget.contains(e.target as Node)) return;
+              e.preventDefault();
+              e.stopPropagation();
+              shareBoxRef.current?.save();
+            } else if (key === 'close') {
               e.preventDefault();
               e.stopPropagation();
               flushAndClose();
@@ -1727,7 +1821,7 @@ function EditorBody({
               index={findIndex}
               onNext={() => setFind((f) => ({ ...f, step: f.step + 1 }))}
               onPrev={() => setFind((f) => ({ ...f, step: f.step - 1 }))}
-              onClose={() => setFind((f) => ({ ...f, open: false }))}
+              onClose={closeFind}
             />
           )}
 
@@ -1744,18 +1838,47 @@ function EditorBody({
               included, so the note grows to show a picture and reads on below
               it (Keep) instead of peering at it through a fixed window. */}
           <div ref={attachScroll} className="min-h-0 flex-1 overflow-y-auto">
-            <div className={`flex min-h-full flex-col ${hasPictures ? 'relative' : ''}`}>
-              <NoteImages note={note} editable={canEdit} viewable />
-
+            <div className="relative flex min-h-full flex-col">
               {/* The pin hangs from the note's top-right corner and scrolls with
-                it: over the first picture where there is one (Keep), in the
-                title row otherwise. */}
-              <div className={`flex flex-none items-start ${hasPictures ? '' : 'relative'}`}>
+                it: over the first picture where there is one, over the title
+                otherwise. The keyboard comes to it before both (Keep). */}
+              {!trashed && (
+                // Keep dims the pin a step further while the pointer is over the note.
+                <div
+                  className={`absolute top-3 z-10 opacity-71 transition-opacity duration-[218ms] ease-in group-hover/editor:opacity-54 max-md:hidden ${compact ? 'right-[15px]' : 'right-5'}`}
+                >
+                  {offlineLocked ? (
+                    <LockedIconButton
+                      svg={pinGlyph(note.pinned, hasPictures)}
+                      label={note.pinned ? t('notes:unpinNote') : t('notes:pinNote')}
+                      iconSize={24}
+                    />
+                  ) : (
+                    <IconButton
+                      svg={pinGlyph(note.pinned, hasPictures)}
+                      label={note.pinned ? t('notes:unpinNote') : t('notes:pinNote')}
+                      size={34}
+                      iconSize={24}
+                      bare
+                      className={cardButtonClass}
+                      onClick={togglePin}
+                    />
+                  )}
+                </div>
+              )}
+              {/* Keep says it here alone: a card with nothing in it stays blank. */}
+              {trashed && isEmptyNote(note) && (
+                <p className="absolute top-0 left-0 cursor-default px-[15px] pt-[30px] font-display text-[22px] text-on-surface-variant leading-7">
+                  {t('notes:emptyNote')}
+                </p>
+              )}
+              <NoteImages note={note} editable={canEdit} viewable />
+              <div className="flex flex-none items-start">
                 <TitleField
                   handleRef={titleRef}
                   defaultValue={note.title}
-                  // Offline Keep takes the hint away along with the typing.
-                  placeholder={offlineLocked ? '' : t('titlePlaceholder')}
+                  // In the Trash and offline Keep takes the hint away along with the typing.
+                  placeholder={canEdit ? t('titlePlaceholder') : ''}
                   label={t('titlePlaceholder')}
                   readOnly={!canEdit}
                   links={links}
@@ -1771,38 +1894,16 @@ function EditorBody({
                     else if (editor) focusBody(editor, 'start');
                   }}
                   onFocus={() => {
-                    setFormatTarget(null);
-                    setShowFormatBar(false);
                     limits.text(false);
+                    if (canEdit) limits.titleCaret(titleRef.current?.value.length ?? 0);
                   }}
-                  onBlur={() => autosave.flush()}
+                  onBlur={() => {
+                    autosave.flush();
+                    limits.titleCaret(null);
+                  }}
                   found={titleHits > 0 ? (titleIsCurrent ? 'current' : 'hit') : undefined}
                   className="px-4 pt-4 font-display text-[20px] text-on-surface leading-6 tracking-[0.125px] placeholder:font-medium placeholder:text-(--k-composer-hint) max-md:pb-2"
                 />
-                {!trashed && (
-                  // Keep dims the pin a step further while the pointer is over the note.
-                  <div
-                    className={`absolute top-3 z-10 opacity-71 transition-opacity duration-[218ms] ease-in group-hover/editor:opacity-54 max-md:hidden ${compact ? 'right-[15px]' : 'right-5'}`}
-                  >
-                    {offlineLocked ? (
-                      <LockedIconButton
-                        svg={pinGlyph(note.pinned, hasPictures)}
-                        label={note.pinned ? t('notes:unpinNote') : t('notes:pinNote')}
-                        iconSize={24}
-                      />
-                    ) : (
-                      <IconButton
-                        svg={pinGlyph(note.pinned, hasPictures)}
-                        label={note.pinned ? t('notes:unpinNote') : t('notes:pinNote')}
-                        size={34}
-                        iconSize={24}
-                        bare
-                        className={cardButtonClass}
-                        onClick={togglePin}
-                      />
-                    )}
-                  </div>
-                )}
               </div>
 
               {/* biome-ignore lint/a11y/noStaticElementInteractions: tapping the empty area below the text focuses the body (mobile) */}
@@ -1842,7 +1943,6 @@ function EditorBody({
                         );
                       }}
                       onFormatState={setItemFormat}
-                      onItemFocus={(inside) => setFormatTarget(inside ? 'items' : null)}
                       announce={announce}
                       limits={limits}
                       labels={links.labels}
@@ -1860,7 +1960,7 @@ function EditorBody({
                 <NoteLabelChips note={note} />
                 <PeopleDiscs
                   people={others}
-                  onOpen={trashed || offlineLocked ? undefined : () => setShowShare(true)}
+                  onOpen={trashed || offlineLocked ? undefined : openShare}
                 />
                 <div
                   className={`ml-auto flex items-start gap-2 text-right ${trashed ? '' : 'max-md:hidden'}`}
@@ -1893,7 +1993,7 @@ function EditorBody({
           </div>
 
           {/* The phone layer's bar runs inline above its bottom bar. */}
-          {showFormatBar && canEdit && editor && (
+          {formatting.open && canEdit && editor && (
             <div className="md:hidden">
               {formatItems ? (
                 <ItemFormatBar
@@ -1908,11 +2008,20 @@ function EditorBody({
           )}
 
           <div
-            ref={toolbarRef}
-            className={`relative flex flex-none items-center ${tightToolbar ? '' : 'my-1'} ${moreBelowShadow(moreBelow)} ${trashed ? '' : 'max-md:hidden'}`}
+            data-note-toolbar=""
+            // "Close" follows the text for the keyboard, and stands last (Keep);
+            // where it does not fit beside the buttons, on a row under them.
+            className={`relative flex flex-none flex-row-reverse flex-wrap-reverse items-center ${tightToolbar ? '' : 'my-1'} ${moreBelowShadow(moreBelow)} ${trashed ? '' : 'max-md:hidden'}`}
           >
+            <button
+              type="button"
+              onClick={flushAndClose}
+              className={`${textButtonClass} mr-[15px]`}
+            >
+              {t('common:close')}
+            </button>
             {/* Keep floats its bar over the note, lined up with its button. */}
-            {showFormatBar &&
+            {formatting.open &&
               canEdit &&
               editor &&
               !trashed &&
@@ -1920,364 +2029,341 @@ function EditorBody({
                 <ItemFormatBar
                   state={itemFormat}
                   onFormat={(command) => checklistRef.current?.format(command)}
-                  className={compact ? 'left-[3px]' : 'left-2'}
+                  className="left-2"
                 />
               ) : (
-                <FormatBar editor={editor} className={compact ? 'left-[3px]' : 'left-2'} />
+                <FormatBar editor={editor} className="left-2" />
               ))}
-            {trashed ? (
-              offlineLocked ? (
+            <div ref={toolbarRef} className="flex flex-auto flex-wrap items-center">
+              {trashed ? (
+                offlineLocked ? (
+                  <>
+                    <LockedIconButton
+                      svg={deleteForeverSvg}
+                      label={t('trash:deleteForever')}
+                      className={barGap}
+                    />
+                    <LockedIconButton
+                      svg={restoreSvg}
+                      label={t('trash:restore')}
+                      className={barGap}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <IconButton
+                      svg={deleteForeverSvg}
+                      label={t('trash:deleteForever')}
+                      size={34}
+                      iconSize={18}
+                      bare
+                      className={`${cardButtonClass} ${barGap}`}
+                      onClick={() => setConfirmDelete(true)}
+                    />
+                    <IconButton
+                      svg={restoreSvg}
+                      label={t('trash:restore')}
+                      size={34}
+                      iconSize={18}
+                      bare
+                      className={`${cardButtonClass} ${barGap}`}
+                      onClick={() => board.restore([note])}
+                    />
+                  </>
+                )
+              ) : offlineLocked ? (
                 <>
+                  {viewOnly && (
+                    <span className="pr-1 pl-2 text-on-surface-variant text-sm">
+                      {t('sharing:viewOnly')}
+                    </span>
+                  )}
+                  {/* Keep's offline bar: the same buttons, dimmed and inert, the
+                    image one renamed; no formatting, undo or redo. */}
+                  <LockedPaletteButton className={barGap} />
                   <LockedIconButton
-                    svg={deleteForeverSvg}
-                    label={t('trash:deleteForever')}
+                    svg={addAlertSvg}
+                    label={t('reminders:addReminder')}
                     className={barGap}
                   />
                   <LockedIconButton
-                    svg={restoreSvg}
-                    label={t('trash:restore')}
+                    svg={personAddSvg}
+                    label={t('sharing:collaborator')}
                     className={barGap}
                   />
+                  {canEditOnline && (
+                    <LockedIconButton
+                      svg={imageSvg}
+                      label={t('notes:imageUploadsUnavailable')}
+                      className={barGap}
+                    />
+                  )}
+                  <LockedIconButton
+                    svg={archiveSvg}
+                    label={note.archived ? t('notes:unarchiveNote') : t('notes:archiveNote')}
+                    className={barGap}
+                  />
+                  <LockedIconButton svg={moreSvg} label={t('notes:more')} className={barGap} />
                 </>
               ) : (
                 <>
+                  {viewOnly && (
+                    <span className="pr-1 pl-2 text-on-surface-variant text-sm">
+                      {t('sharing:viewOnly')}
+                    </span>
+                  )}
+                  {/* Keep offers the bar on lists too: it formats the items. */}
+                  {canEdit && <FormatOptionsButton formatting={formatting} gap={barGap} />}
+                  <PalettePopover
+                    color={note.color}
+                    background={note.background}
+                    onColor={(color) => m.patchState.mutate({ id: note.id, patch: { color } })}
+                    onBackground={(background) =>
+                      m.patchState.mutate({ id: note.id, patch: { background } })
+                    }
+                    triggerClassName={`${cardButtonClass} ${barGap}`}
+                    triggerStyle={{ width: 34, height: 34 }}
+                  />
+                  <ReminderButton
+                    className={`${cardButtonClass} ${barGap}`}
+                    picker={(close) => <NoteReminderPicker note={note} onDone={close} />}
+                  />
+                  <CollaboratorButton ref={shareButtonRef} gap={barGap} onOpen={openShare} />
+                  {canEdit && (
+                    <IconButton
+                      svg={imageSvg}
+                      label={t('notes:addImage')}
+                      size={34}
+                      iconSize={18}
+                      bare
+                      className={`${cardButtonClass} ${barGap}`}
+                      onClick={() => fileInputRef.current?.click()}
+                    />
+                  )}
+                  {extras && canEdit && (
+                    <IconButton
+                      svg={attachFileSvg}
+                      label={t('attachFile')}
+                      size={34}
+                      iconSize={18}
+                      bare
+                      className={`${cardButtonClass} ${barGap}`}
+                      onClick={() => docInputRef.current?.click()}
+                    />
+                  )}
+                  {extras && canRecord && (
+                    <IconButton
+                      svg={micSvg}
+                      label={t('recordAudio')}
+                      size={34}
+                      iconSize={18}
+                      bare
+                      className={`${cardButtonClass} ${barGap}`}
+                      // The bar owns the recording once it is running: two stops
+                      // in two places is one more than there is to stop.
+                      disabled={recorder.status !== 'idle'}
+                      onClick={() => void recorder.start()}
+                    />
+                  )}
                   <IconButton
-                    svg={deleteForeverSvg}
-                    label={t('trash:deleteForever')}
+                    svg={archiveSvg}
+                    label={note.archived ? t('notes:unarchiveNote') : t('notes:archiveNote')}
                     size={34}
                     iconSize={18}
                     bare
                     className={`${cardButtonClass} ${barGap}`}
-                    onClick={() => setConfirmDelete(true)}
+                    onClick={toggleArchive}
                   />
-                  <IconButton
-                    svg={restoreSvg}
-                    label={t('trash:restore')}
-                    size={34}
-                    iconSize={18}
-                    bare
-                    className={`${cardButtonClass} ${barGap}`}
-                    onClick={() => board.restore([note])}
-                  />
-                </>
-              )
-            ) : offlineLocked ? (
-              <>
-                {viewOnly && (
-                  <span className="pr-1 pl-2 text-on-surface-variant text-sm">
-                    {t('sharing:viewOnly')}
-                  </span>
-                )}
-                {/* Keep's offline bar: the same buttons, dimmed and inert, the
-                    image one renamed; no formatting, undo or redo. */}
-                <LockedPaletteButton className={barGap} />
-                <LockedIconButton
-                  svg={addAlertSvg}
-                  label={t('reminders:addReminder')}
-                  className={barGap}
-                />
-                <LockedIconButton
-                  svg={personAddSvg}
-                  label={t('sharing:collaborator')}
-                  className={barGap}
-                />
-                {canEditOnline && (
-                  <LockedIconButton
-                    svg={imageSvg}
-                    label={t('notes:imageUploadsUnavailable')}
-                    className={barGap}
-                  />
-                )}
-                <LockedIconButton
-                  svg={archiveSvg}
-                  label={note.archived ? t('notes:unarchiveNote') : t('notes:archiveNote')}
-                  className={barGap}
-                />
-                <LockedIconButton svg={moreSvg} label={t('notes:more')} className={barGap} />
-              </>
-            ) : (
-              <>
-                {viewOnly && (
-                  <span className="pr-1 pl-2 text-on-surface-variant text-sm">
-                    {t('sharing:viewOnly')}
-                  </span>
-                )}
-                {/* Keep offers the bar on lists too: it formats the items. */}
-                {canEdit && (
-                  <IconButton
-                    svg={formatSvg}
-                    label={t('formattingOptions')}
-                    size={34}
-                    iconSize={18}
-                    bare
-                    className={`${cardButtonClass} ${barGap} ${showFormatBar ? 'bg-(--k-hover-strong) opacity-87' : ''}`}
-                    disabled={formatTarget === null && !showFormatBar}
-                    onClick={() => setShowFormatBar((v) => !v)}
-                  />
-                )}
-                <PalettePopover
-                  color={note.color}
-                  background={note.background}
-                  onColor={(color) => m.patchState.mutate({ id: note.id, patch: { color } })}
-                  onBackground={(background) =>
-                    m.patchState.mutate({ id: note.id, patch: { background } })
-                  }
-                  triggerClassName={`${cardButtonClass} ${barGap}`}
-                  triggerStyle={{ width: 34, height: 34 }}
-                />
-                <Popover.Root>
-                  <Popover.Trigger
-                    aria-label={t('reminders:addReminder')}
-                    data-tooltip={t('reminders:addReminder')}
-                    className={`${cardButtonClass} ${barGap}`}
-                    style={{ width: 34, height: 34 }}
-                  >
-                    <Icon svg={addAlertSvg} size={18} />
-                  </Popover.Trigger>
-                  <Popover.Portal>
-                    <Popover.Positioner className="z-50" sideOffset={0} align="start">
-                      <Popover.Popup className="outline-none">
-                        <EditorReminderPop note={note} />
-                      </Popover.Popup>
-                    </Popover.Positioner>
-                  </Popover.Portal>
-                </Popover.Root>
-                <CollaboratorButton gap={barGap} onOpen={() => setShowShare(true)} />
-                {canEdit && (
-                  <IconButton
-                    svg={imageSvg}
-                    label={t('notes:addImage')}
-                    size={34}
-                    iconSize={18}
-                    bare
-                    className={`${cardButtonClass} ${barGap}`}
-                    onClick={() => fileInputRef.current?.click()}
-                  />
-                )}
-                {extras && canEdit && (
-                  <IconButton
-                    svg={attachFileSvg}
-                    label={t('attachFile')}
-                    size={34}
-                    iconSize={18}
-                    bare
-                    className={`${cardButtonClass} ${barGap}`}
-                    onClick={() => docInputRef.current?.click()}
-                  />
-                )}
-                {extras && canRecord && (
-                  <IconButton
-                    svg={micSvg}
-                    label={t('recordAudio')}
-                    size={34}
-                    iconSize={18}
-                    bare
-                    className={`${cardButtonClass} ${barGap}`}
-                    // The bar owns the recording once it is running: two stops
-                    // in two places is one more than there is to stop.
-                    disabled={recorder.status !== 'idle'}
-                    onClick={() => void recorder.start()}
-                  />
-                )}
-                <IconButton
-                  svg={archiveSvg}
-                  label={note.archived ? t('notes:unarchiveNote') : t('notes:archiveNote')}
-                  size={34}
-                  iconSize={18}
-                  bare
-                  className={`${cardButtonClass} ${barGap}`}
-                  onClick={toggleArchive}
-                />
-                <Menu.Root modal={false}>
-                  <Menu.Trigger
-                    aria-label={t('notes:more')}
-                    data-tooltip={t('notes:more')}
-                    className={`${cardButtonClass} ${barGap}`}
-                    style={{ width: 34, height: 34 }}
-                  >
-                    <Icon svg={moreSvg} size={18} />
-                  </Menu.Trigger>
-                  <Menu.Portal>
-                    {/* Keep's editor "More" is the card's: Keep's items in Keep's
+                  <Menu.Root modal={false}>
+                    <Menu.Trigger
+                      ref={moreRef}
+                      aria-label={t('notes:more')}
+                      data-tooltip={t('notes:more')}
+                      className={`${cardButtonClass} ${barGap}`}
+                      style={{ width: 34, height: 34 }}
+                    >
+                      <Icon svg={moreSvg} size={18} />
+                    </Menu.Trigger>
+                    <Menu.Portal>
+                      {/* Keep's editor "More" is the card's: Keep's items in Keep's
                         order, then OpenKeep's extras, and "Delete note" last,
                         under a rule. */}
-                    <Menu.Positioner className="z-50" sideOffset={0} align="start">
-                      <Menu.Popup className={keepMenuPopupClass}>
-                        <Menu.Item
-                          className={keepMenuItemClass}
-                          onClick={() => setLabelPicker(true)}
-                        >
-                          {note.labelIds.length > 0
-                            ? t('labels:changeLabels')
-                            : t('labels:addLabel')}
-                        </Menu.Item>
-                        {canEdit && (
-                          <Menu.Item className={keepMenuItemClass} onClick={addDrawing}>
-                            {t('addDrawing')}
+                      <MenuUnderButton button={moreRef}>
+                        <Menu.Popup className={keepMenuPopupClass}>
+                          <Menu.Item
+                            className={keepMenuItemClass}
+                            onClick={() => setLabelPicker(true)}
+                          >
+                            {note.labelIds.length > 0
+                              ? t('labels:changeLabels')
+                              : t('labels:addLabel')}
                           </Menu.Item>
-                        )}
-                        <Menu.Item
-                          className={keepMenuItemClass}
-                          onClick={() => {
-                            autosave.flush();
-                            if (note.isTemplate) noteFromTemplate(note.id);
-                            else void board.copy([note]);
-                          }}
-                        >
-                          {note.isTemplate ? t('notes:useTemplate') : t('notes:makeACopy')}
-                        </Menu.Item>
-                        {canEdit && isList && note.items.some((i) => i.checked) && (
-                          <>
-                            <Menu.Item
-                              className={keepMenuItemClass}
-                              onClick={() => checklistRef.current?.uncheckAll()}
-                            >
-                              {t('uncheckAllItems')}
+                          {canEdit && (
+                            <Menu.Item className={keepMenuItemClass} onClick={addDrawing}>
+                              {t('addDrawing')}
                             </Menu.Item>
-                            <Menu.Item
-                              className={keepMenuItemClass}
-                              onClick={() => checklistRef.current?.deleteChecked()}
-                            >
-                              {t('deleteCheckedItems')}
-                            </Menu.Item>
-                          </>
-                        )}
-                        {canEdit && (
+                          )}
                           <Menu.Item
                             className={keepMenuItemClass}
                             onClick={() => {
-                              if (isList) hideCheckboxes.request();
-                              else convert({ to: 'list' });
+                              autosave.flush();
+                              if (note.isTemplate) noteFromTemplate(note.id);
+                              else void board.copy([note]);
                             }}
                           >
-                            {isList ? t('hideCheckboxes') : t('showCheckboxes')}
+                            {note.isTemplate ? t('notes:useTemplate') : t('notes:makeACopy')}
                           </Menu.Item>
-                        )}
-                        {canGrabImageText && (
+                          {canEdit && isList && note.items.some((i) => i.checked) && (
+                            <>
+                              <Menu.Item
+                                className={keepMenuItemClass}
+                                onClick={() => checklistRef.current?.uncheckAll()}
+                              >
+                                {t('uncheckAllItems')}
+                              </Menu.Item>
+                              <Menu.Item
+                                className={keepMenuItemClass}
+                                onClick={() => checklistRef.current?.deleteChecked()}
+                              >
+                                {t('deleteCheckedItems')}
+                              </Menu.Item>
+                            </>
+                          )}
+                          {canEdit && (
+                            <Menu.Item
+                              className={keepMenuItemClass}
+                              onClick={() => {
+                                if (isList) hideCheckboxes.request();
+                                else convert({ to: 'list' });
+                              }}
+                            >
+                              {isList ? t('hideCheckboxes') : t('showCheckboxes')}
+                            </Menu.Item>
+                          )}
+                          {canGrabImageText && (
+                            <Menu.Item
+                              className={keepMenuItemClass}
+                              onClick={() => void grabImageText()}
+                            >
+                              {t('grabImageText')}
+                            </Menu.Item>
+                          )}
+                          {google.available && (
+                            <Menu.Item className={keepMenuItemClass} onClick={sendToGoogleDocs}>
+                              {t('copyToGoogleDocs')}
+                            </Menu.Item>
+                          )}
+                          {thing && canEdit && (
+                            <Menu.Item
+                              className={keepMenuItemClass}
+                              onClick={() => board.takeOutOf(thing, [note])}
+                            >
+                              {t('search:removeFromResults')}
+                            </Menu.Item>
+                          )}
                           <Menu.Item
                             className={keepMenuItemClass}
-                            onClick={() => void grabImageText()}
+                            onClick={() => setShowVersions(true)}
                           >
-                            {t('grabImageText')}
+                            {t('versionHistory')}
                           </Menu.Item>
-                        )}
-                        {google.available && (
-                          <Menu.Item className={keepMenuItemClass} onClick={sendToGoogleDocs}>
-                            {t('copyToGoogleDocs')}
-                          </Menu.Item>
-                        )}
-                        {thing && canEdit && (
-                          <Menu.Item
-                            className={keepMenuItemClass}
-                            onClick={() => board.takeOutOf(thing, [note])}
-                          >
-                            {t('search:removeFromResults')}
-                          </Menu.Item>
-                        )}
-                        <Menu.Item
-                          className={keepMenuItemClass}
-                          onClick={() => setShowVersions(true)}
-                        >
-                          {t('versionHistory')}
-                        </Menu.Item>
-                        {aiOffered && longEnough && !isList && (
-                          <Menu.Item
-                            className={keepMenuItemClass}
-                            onClick={() => openAi('summarize')}
-                          >
-                            {t('ai:summarize')}
-                          </Menu.Item>
-                        )}
-                        {aiOffered && longEnough && (
-                          <Menu.Item className={keepMenuItemClass} onClick={() => openAi('title')}>
-                            {t('ai:suggestTitle')}
-                          </Menu.Item>
-                        )}
-                        {/* Text and a checklist in one note: an OpenKeep extra (R13),
+                          {aiOffered && longEnough && !isList && (
+                            <Menu.Item
+                              className={keepMenuItemClass}
+                              onClick={() => openAi('summarize')}
+                            >
+                              {t('ai:summarize')}
+                            </Menu.Item>
+                          )}
+                          {aiOffered && longEnough && (
+                            <Menu.Item
+                              className={keepMenuItemClass}
+                              onClick={() => openAi('title')}
+                            >
+                              {t('ai:suggestTitle')}
+                            </Menu.Item>
+                          )}
+                          {/* Text and a checklist in one note: an OpenKeep extra (R13),
                             first among the extras, nearest Keep's checkbox item. */}
-                        {extras && canEdit && !isList && (
-                          <Menu.Item className={keepMenuItemClass} onClick={addCheckboxes}>
-                            {t('addCheckboxes')}
+                          {extras && canEdit && !isList && (
+                            <Menu.Item className={keepMenuItemClass} onClick={addCheckboxes}>
+                              {t('addCheckboxes')}
+                            </Menu.Item>
+                          )}
+                          {extras && canEdit && isList && !listBody && (
+                            <Menu.Item className={keepMenuItemClass} onClick={addText}>
+                              {t('addText')}
+                            </Menu.Item>
+                          )}
+                          {extras && (
+                            <>
+                              <Menu.Item className={keepMenuItemClass} onClick={toggleTemplate}>
+                                {note.isTemplate
+                                  ? t('notes:removeFromTemplates')
+                                  : t('notes:saveAsTemplate')}
+                              </Menu.Item>
+                              <Menu.Item className={keepMenuItemClass} onClick={openFind}>
+                                {t('findInNote')}
+                              </Menu.Item>
+                              <Menu.Item className={keepMenuItemClass} onClick={toggleProtection}>
+                                {note.locked ? t('notes:removeProtection') : t('notes:protectNote')}
+                              </Menu.Item>
+                              <Menu.Item
+                                className={keepMenuItemClass}
+                                onClick={() => {
+                                  autosave.flush();
+                                  downloadNoteMarkdown(currentNote());
+                                }}
+                              >
+                                {t('downloadMarkdown')}
+                              </Menu.Item>
+                              <Menu.Item
+                                className={keepMenuItemClass}
+                                onClick={() => {
+                                  autosave.flush();
+                                  printNote(currentNote());
+                                }}
+                              >
+                                {t('print')}
+                              </Menu.Item>
+                            </>
+                          )}
+                          <Menu.Item className={keepMenuLastItemClass} onClick={deleteNote}>
+                            {isMine ? t('notes:deleteNote') : t('notes:removeMyself')}
                           </Menu.Item>
-                        )}
-                        {extras && canEdit && isList && !listBody && (
-                          <Menu.Item className={keepMenuItemClass} onClick={addText}>
-                            {t('addText')}
-                          </Menu.Item>
-                        )}
-                        {extras && (
-                          <>
-                            <Menu.Item className={keepMenuItemClass} onClick={toggleTemplate}>
-                              {note.isTemplate
-                                ? t('notes:removeFromTemplates')
-                                : t('notes:saveAsTemplate')}
-                            </Menu.Item>
-                            <Menu.Item className={keepMenuItemClass} onClick={openFind}>
-                              {t('findInNote')}
-                            </Menu.Item>
-                            <Menu.Item className={keepMenuItemClass} onClick={toggleProtection}>
-                              {note.locked ? t('notes:removeProtection') : t('notes:protectNote')}
-                            </Menu.Item>
-                            <Menu.Item
-                              className={keepMenuItemClass}
-                              onClick={() => {
-                                autosave.flush();
-                                downloadNoteMarkdown(currentNote());
-                              }}
-                            >
-                              {t('downloadMarkdown')}
-                            </Menu.Item>
-                            <Menu.Item
-                              className={keepMenuItemClass}
-                              onClick={() => {
-                                autosave.flush();
-                                printNote(currentNote());
-                              }}
-                            >
-                              {t('print')}
-                            </Menu.Item>
-                          </>
-                        )}
-                        <Menu.Item className={keepMenuLastItemClass} onClick={deleteNote}>
-                          {isMine ? t('notes:deleteNote') : t('notes:removeMyself')}
-                        </Menu.Item>
-                      </Menu.Popup>
-                    </Menu.Positioner>
-                  </Menu.Portal>
-                </Menu.Root>
-                {canEdit && (
-                  <>
-                    <IconButton
-                      svg={undoSvg}
-                      label={t('undo')}
-                      size={34}
-                      iconSize={18}
-                      bare
-                      className={`${cardButtonClass} ${barGap}`}
-                      disabled={!canUndo}
-                      onClick={() => runHistory('undo', lastSurfaceRef.current)}
-                    />
-                    <IconButton
-                      svg={redoSvg}
-                      label={t('redo')}
-                      size={34}
-                      iconSize={18}
-                      bare
-                      className={`${cardButtonClass} ${barGap}`}
-                      disabled={!canRedo}
-                      onClick={() => runHistory('redo', lastSurfaceRef.current)}
-                    />
-                  </>
-                )}
-              </>
-            )}
-            <button
-              type="button"
-              onClick={flushAndClose}
-              className={`${textButtonClass} mr-[15px] ml-auto`}
-            >
-              {t('common:close')}
-            </button>
+                        </Menu.Popup>
+                      </MenuUnderButton>
+                    </Menu.Portal>
+                  </Menu.Root>
+                  {canEdit && (
+                    <>
+                      <IconButton
+                        svg={undoSvg}
+                        label={t('undo')}
+                        size={34}
+                        iconSize={18}
+                        bare
+                        className={`${cardButtonClass} ${barGap}`}
+                        disabled={!canUndo}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => runHistory('undo', lastSurfaceRef.current)}
+                      />
+                      <IconButton
+                        svg={redoSvg}
+                        label={t('redo')}
+                        size={34}
+                        iconSize={18}
+                        bare
+                        className={`${cardButtonClass} ${barGap}`}
+                        disabled={!canRedo}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => runHistory('redo', lastSurfaceRef.current)}
+                      />
+                    </>
+                  )}
+                </>
+              )}
+            </div>
           </div>
 
           {tips.tip && tips.tip !== 'pin-notes' && (
@@ -2311,8 +2397,8 @@ function EditorBody({
                   round
                   svg={formatSvg}
                   label={t('formattingOptions')}
-                  active={showFormatBar}
-                  onClick={() => setShowFormatBar((v) => !v)}
+                  active={formatting.open}
+                  onClick={() => formatting.setOpen(!formatting.open)}
                 />
               )}
               <div className="ml-auto">
@@ -2660,13 +2746,17 @@ function EditorBody({
               canRestore={canEdit}
             />
           )}
-          {showShare && (
-            <NoteShareDialog
+          {onPeople ? (
+            <NoteShareBox
+              ref={shareBoxRef}
               note={note}
-              open={showShare}
-              onOpenChange={setShowShare}
-              onLeft={onClose}
+              onDone={closeShare}
+              onLeave={flushAndClose}
             />
+          ) : (
+            showShare && (
+              <NoteShareDialog note={note} open onOpenChange={setShowShare} onLeft={onClose} />
+            )
           )}
           {notePicker && (
             <Popover.Root
@@ -2683,8 +2773,11 @@ function EditorBody({
                 tabIndex={-1}
               />
               <Popover.Portal>
-                <Popover.Positioner className="z-50" sideOffset={2}>
-                  <Popover.Popup className="rounded-lg border border-(--outline-variant) bg-surface shadow-(--elevation-3)">
+                <PanelUnderButton button={moreRef} kind="menu">
+                  <Popover.Popup
+                    aria-label={t('linkNote')}
+                    className="rounded-lg border border-(--outline-variant) bg-surface shadow-(--elevation-3)"
+                  >
                     <NotePicker
                       excludeId={note.id}
                       onPick={(target) => {
@@ -2693,7 +2786,7 @@ function EditorBody({
                       }}
                     />
                   </Popover.Popup>
-                </Popover.Positioner>
+                </PanelUnderButton>
               </Popover.Portal>
             </Popover.Root>
           )}
@@ -2724,11 +2817,14 @@ function EditorBody({
                 tabIndex={-1}
               />
               <Popover.Portal>
-                <Popover.Positioner className="z-50" sideOffset={2}>
-                  <Popover.Popup className={labelPickerPopupClass}>
+                <PanelUnderButton button={moreRef} kind="menu">
+                  <Popover.Popup
+                    aria-label={t('labels:labelNote')}
+                    className={labelPickerPopupClass}
+                  >
                     <NoteLabelPicker note={note} onAdded={tipAboutHash} say={announce} />
                   </Popover.Popup>
-                </Popover.Positioner>
+                </PanelUnderButton>
               </Popover.Portal>
             </Popover.Root>
           )}

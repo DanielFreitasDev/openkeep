@@ -60,6 +60,24 @@ describe('useLimitNotices', () => {
     expect(notices()).toEqual([]);
   });
 
+  it('keeps the title\u2019s notice only while the title has the caret, and says it again on return', () => {
+    const { result } = open();
+    const { show } = useSnackbarStore.getState();
+    const caret = (length: number | null) => act(() => result.current.titleCaret(length));
+    caret(20);
+    expect(notices()).toEqual([]);
+    act(() => show({ message: 'Note archived' }));
+    caret(LIMITS.noteTitleMax - 3);
+    expect(notices()).toEqual(['3 characters left [Copy to Google Docs]']);
+    // Only typing takes an ordinary message down.
+    expect(useSnackbarStore.getState().current?.message).toBe('Note archived');
+    caret(null);
+    expect(notices()).toEqual([]);
+    caret(LIMITS.noteTitleMax);
+    expect(notices()).toEqual(['0 characters left [Copy to Google Docs]']);
+    expect(announce.mock.calls).toEqual([['3 characters left'], ['0 characters left']]);
+  });
+
   it('offers the copy once, and only where there is a Google integration', () => {
     const { result, unmount } = open();
     act(() => result.current.text(true));

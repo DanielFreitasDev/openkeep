@@ -166,6 +166,12 @@ export function applyFind(editor: Editor, query: string, current: number): void 
   );
 }
 
+/** Where the match the bar is at stands in the body; null when it is elsewhere. */
+export function currentMatch(editor: Editor): DocMatch | null {
+  const state = findPluginKey.getState(editor.state);
+  return state?.matches[state.current] ?? null;
+}
+
 /** How many matches the body holds for the query it was last given. */
 export function findMatchCount(editor: Editor): number {
   return findPluginKey.getState(editor.state)?.matches.length ?? 0;

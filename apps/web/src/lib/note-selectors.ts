@@ -55,6 +55,15 @@ export const isWordless = (note: FullNote) =>
 export const isUntouched = (note: FullNote) =>
   isWordless(note) && note.attachments.length === 0 && !note.reminder;
 
+/** Keep's "Empty note": nothing to read or see, and no label. Blank rows are nothing. */
+export const isEmptyNote = (note: FullNote) =>
+  note.labelIds.length === 0 &&
+  isUntouched({
+    ...note,
+    title: note.title.trim(),
+    items: note.items.filter((i) => i.text.trim() !== ''),
+  });
+
 /**
  * A note that holds nothing but pictures. Keep draws its card as the pictures
  * alone: no text row, and a toolbar that slides over their foot instead of

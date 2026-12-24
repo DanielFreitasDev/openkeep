@@ -1,10 +1,10 @@
 import calendarMonthSvg from '@material-symbols/svg-700/outlined/calendar_month.svg?raw';
-import notificationsSvg from '@material-symbols/svg-700/outlined/notifications.svg?raw';
 import viewListSvg from '@material-symbols/svg-700/outlined/view_list.svg?raw';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import notificationsSvg from '../../assets/icons/bell.svg?raw';
 import { EmptyView } from '../../components/EmptyView.js';
 import { NotesGrid } from '../../components/grid/NotesGrid.js';
 import { Icon } from '../../components/Icon.js';
@@ -116,8 +116,12 @@ function RemindersList() {
           afterComposer
         />
       ) : (
-        <div className="pt-4">
-          <NotesGrid notes={withReminders ?? []} viewMode={settings?.viewMode ?? 'grid'} />
+        <div className="pt-4 compact:pt-3">
+          <NotesGrid
+            notes={withReminders ?? []}
+            viewMode={settings?.viewMode ?? 'grid'}
+            onRemindersPage
+          />
         </div>
       )}
     </div>

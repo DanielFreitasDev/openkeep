@@ -168,9 +168,9 @@ export function clearAckedDraftFields(
 }
 
 /**
- * Forget mirrored fields outright: the server kept another device's text and
- * filed this one in version history (DECISIONS #63), so resending it would
- * only file it again.
+ * Forget mirrored fields outright, whatever they hold: the server has merged
+ * them with another device's text (DECISIONS #75), or a conversion has moved
+ * them to where they are now.
  */
 export function dropDraftFields(noteId: string, fields: readonly ('title' | 'bodyHtml')[]) {
   const draft = readNoteDraft(noteId);

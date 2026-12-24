@@ -130,8 +130,6 @@ interface ChecklistEditorProps {
   onStep?: (items: HistoryItem[], groupKey: string | null) => void;
   /** The active item's formatting moved (caret, selection or a format command). */
   onFormatState?: (state: ItemFormatState | null) => void;
-  /** A row took the caret: the format bar now acts on the items. */
-  onItemFocus?: (inside: boolean) => void;
   /** Says what a list command did, as Keep does, in the live region at hand. */
   announce: (text: string) => void;
   /** Hears when an item, or the list, takes nothing more. */
@@ -160,7 +158,6 @@ export function ChecklistEditor({
   find,
   onStep,
   onFormatState,
-  onItemFocus,
   announce,
   limits,
   labels,
@@ -657,12 +654,11 @@ export function ChecklistEditor({
       const selection = el ? itemSelection(el) : null;
       if (selection) activeRef.current = { key, ...selection };
       else if (activeRef.current?.key !== key) activeRef.current = { key, start: 0, end: 0 };
-      onItemFocus?.(true);
       const row = rowsRef.current.find((r) => r.key === key);
       limits.text((row?.text.length ?? 0) >= LIMITS.itemTextMax);
       reportFormat();
     },
-    [reportFormat, onItemFocus, limits],
+    [reportFormat, limits],
   );
 
   /**
@@ -955,10 +951,7 @@ export function ChecklistEditor({
       formatActive(command);
     },
     onActivate: trackSelection,
-    onCheck: (key, checked) => {
-      change([{ key, checked }], t('itemToggled'));
-      onItemFocus?.(false);
-    },
+    onCheck: (key, checked) => change([{ key, checked }], t('itemToggled')),
     onIndent: indentRow,
     onRemove: removeRow,
     onBreak: breakRow,
@@ -1042,7 +1035,7 @@ export function ChecklistEditor({
           <div className="h-6">
             <button
               type="button"
-              className="-outline-offset-2 group/done ml-[15px] flex h-[18px] items-center rounded-[4px] font-display text-(--k-list-done-text) text-[15px] outline-(--k-focus-frame) hover:text-on-surface focus-visible:outline-2"
+              className="-outline-offset-2 group/done ml-[15px] flex h-[18px] items-center rounded-[4px] font-display text-(--k-list-done-text) text-[15px] leading-[normal] outline-(--k-focus-frame) hover:text-on-surface focus-visible:outline-2"
               aria-expanded={!collapsed}
               onClick={() => onCollapse(!collapsed)}
             >

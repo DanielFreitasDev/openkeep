@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { Editor } from '@tiptap/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { applyFind, findMatchCount } from './find-in-note.js';
+import { applyFind, currentMatch, findMatchCount } from './find-in-note.js';
 import { noteExtensions } from './tiptap.js';
 
 /**
@@ -42,6 +42,18 @@ describe('applyFind', () => {
     expect(findMatchCount(ed)).toBe(0);
 
     expect(onUpdate).not.toHaveBeenCalled();
+  });
+
+  it('says where the match it is at stands, if it is in the text', () => {
+    const ed = makeEditor('<p>one two one</p>');
+    expect(currentMatch(ed)).toBeNull();
+    applyFind(ed, 'one', 1);
+    const at = currentMatch(ed);
+    expect(at && ed.state.doc.textBetween(at.from, at.to)).toBe('one');
+    expect(at?.from).toBe(9);
+    // The title has the current one.
+    applyFind(ed, 'one', -1);
+    expect(currentMatch(ed)).toBeNull();
   });
 
   it('adds nothing to the undo history', () => {

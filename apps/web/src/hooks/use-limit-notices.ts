@@ -12,6 +12,8 @@ type Notice = (typeof NOTICES)[number];
 export interface LimitNotices {
   /** The title has been typed in, and is this long now. */
   title: (length: number) => void;
+  /** The caret has come into the title, which is this long, or has left it. */
+  titleCaret: (length: number | null) => void;
   /** Whether the text, or the item, that has the caret takes nothing more. */
   text: (full: boolean) => void;
   /** The list has this many items, and whether any is ticked. */
@@ -22,7 +24,8 @@ export interface LimitNotices {
 /**
  * Keep's notices for a note that is running out of room: "99 characters left"
  * and "0 list items left", up for as long as it is so, with the way out next to
- * them (its script, checked on screen 2026-12-22; MATRIX LIM-01).
+ * them. The title's is there only while the title has the caret (its script,
+ * checked on screen 2026-12-22; MATRIX LIM-01).
  */
 export function useLimitNotices({
   copyToGoogleDocs,
@@ -85,12 +88,16 @@ export function useLimitNotices({
           : undefined,
       );
     };
+    const titleCaret = (length: number | null) => {
+      const left = length === null ? null : LIMITS.noteTitleMax - length;
+      charactersLeft('title', left !== null && left <= TITLE_COUNTDOWN ? Math.max(0, left) : null);
+    };
     return {
       title: (length) => {
         clearPassing();
-        const left = LIMITS.noteTitleMax - length;
-        charactersLeft('title', left <= TITLE_COUNTDOWN ? Math.max(0, left) : null);
+        titleCaret(length);
       },
+      titleCaret,
       text: (full) => charactersLeft('text', full ? 0 : null),
       items: (count, ticked) => {
         const left = LIMITS.itemsPerNoteMax - count;

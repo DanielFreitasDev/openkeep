@@ -4,13 +4,15 @@ import { Popover } from '@base-ui/react/popover';
 import taskSvg from '@material-symbols/svg-700/outlined/check_circle-fill.svg?raw';
 import type { FullNote } from '@openkeep/shared';
 import { htmlToPlainText } from '@openkeep/shared';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import repeatSvg from '../../assets/icons/repeat.svg?raw';
 import { useOfflineLocked } from '../../hooks/use-online.js';
+import { usePast } from '../../hooks/use-past.js';
 import { useReminderMutations } from '../../hooks/use-reminder-mutations.js';
 import { passesAt, type ReminderDraft, reminderWhen } from '../../lib/reminder-state.js';
 import { Icon } from '../Icon.js';
+import { PanelUnderButton } from '../UnderButton.js';
 import {
   ChipRemove,
   chipClass,
@@ -20,22 +22,6 @@ import {
 } from './ChipRow.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
 import { NoteReminderPicker } from './ReminderPicker.js';
-
-/** setTimeout's longest wait; a reminder further off is not watched. */
-const LONGEST_TIMEOUT = 2 ** 31 - 1;
-
-/** Whether the moment has gone by, turning true by itself when it does. */
-function usePast(at: number | null): boolean {
-  const [, setNow] = useState(0);
-  useEffect(() => {
-    if (at === null) return;
-    const wait = at - Date.now();
-    if (wait <= 0 || wait > LONGEST_TIMEOUT) return;
-    const timer = setTimeout(() => setNow(Date.now()), wait);
-    return () => clearTimeout(timer);
-  }, [at]);
-  return at !== null && at <= Date.now();
-}
 
 /**
  * Keep's reminder chip (REM-02, measured on keep.google.com 2026-12-19 and
@@ -65,6 +51,7 @@ export function ReminderChip({
   const { t, i18n } = useTranslation('reminders');
   const [open, setOpen] = useState(false);
   const [asking, setAsking] = useState(false);
+  const chipRef = useRef<HTMLButtonElement>(null);
   const past = usePast(reminder && passesAt(reminder));
   if (!reminder) return null;
   const when = reminderWhen(reminder, t, i18n.language);
@@ -113,6 +100,7 @@ export function ReminderChip({
     <Popover.Root open={open} onOpenChange={setOpen}>
       <div data-reminder-chip="" className={pill}>
         <Popover.Trigger
+          ref={chipRef}
           aria-label={name}
           onClick={(e) => e.stopPropagation()}
           className={`cursor-pointer ${chipFaceClass} ${chipFaceRoomClass}`}
@@ -126,12 +114,16 @@ export function ReminderChip({
         />
       </div>
       <Popover.Portal>
-        <Popover.Positioner className="z-50" sideOffset={0} align="start">
+        <PanelUnderButton button={chipRef} kind="reminder">
           {/* In the composer a click in here is no click away from it. */}
-          <Popover.Popup data-composer-popover="" className="outline-none">
+          <Popover.Popup
+            data-composer-popover=""
+            aria-label={t('remindLater')}
+            className="outline-none"
+          >
             {picker(() => setOpen(false))}
           </Popover.Popup>
-        </Popover.Positioner>
+        </PanelUnderButton>
       </Popover.Portal>
       <ConfirmDialog
         open={asking}

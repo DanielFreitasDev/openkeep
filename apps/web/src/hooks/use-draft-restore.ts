@@ -48,11 +48,10 @@ const CONTENT_FIELDS = ['title', 'bodyHtml'] as const;
  *    their text immediately (works offline over the locally persisted corpus).
  * 2. Resubmit — once online, re-send whatever the server never acked and
  *    recreate a composer note that never landed (409 = it did; finish up).
- * Acks clear the mirrors. A draft that knows the server version it was made on
- * (its base) is resent with it, so a note another device changed meanwhile
- * keeps that text and files this one in version history (DECISIONS #63);
- * older drafts keep the timestamp rule — one older than the server copy is
- * dropped.
+ * Acks clear the mirrors. A draft that knows the text it was written on (its
+ * base) is resent with it, so the server can merge it with what another device
+ * made of the note meanwhile (DECISIONS #75); older drafts keep the timestamp
+ * rule — one older than the server copy is dropped.
  */
 export function useDraftRestore() {
   const queryClient = useQueryClient();

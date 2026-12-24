@@ -22,10 +22,11 @@ export function ChipRow({ className = '', children }: { className?: string; chil
 /**
  * The pill Keep draws a reminder and a label in: 30px (3px around a 24px
  * button), 12px corners, 8% black in the light theme and an outline in the
- * dark one, the same on every note colour, never wider than its row.
+ * dark one, the same on every note colour. It gets as wide as its row, the 6px
+ * after it left out of the count.
  */
 export const chipClass =
-  'group/chip relative mt-[6px] mr-[6px] min-w-0 max-w-full rounded-[12px] bg-(--k-chip-bg) p-[3px] shadow-[inset_0_0_0_1px_var(--k-chip-outline)]';
+  'group/chip relative mt-[6px] mr-[6px] max-w-full flex-none rounded-[12px] bg-(--k-chip-bg) p-[3px] shadow-[inset_0_0_0_1px_var(--k-chip-outline)]';
 
 /** The button inside the pill, never narrower than 45px with its 5px sides. */
 export const chipFaceClass =

@@ -6,6 +6,7 @@ import type {
   Collaborator,
   ConvertRefusal,
   FullNote,
+  InviteRole,
   NoteBackground,
   NoteColor,
   SetReminder,
@@ -36,7 +37,6 @@ import imageSvg from '../../assets/icons/image.svg?raw';
 import moreSvg from '../../assets/icons/more-vert.svg?raw';
 import personAddSvg from '../../assets/icons/person-add.svg?raw';
 import redoSvg from '../../assets/icons/redo.svg?raw';
-import formatSvg from '../../assets/icons/text-format.svg?raw';
 import undoSvg from '../../assets/icons/undo.svg?raw';
 import { useAi } from '../../hooks/use-ai.js';
 import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js';
@@ -45,6 +45,7 @@ import { useCardLinks } from '../../hooks/use-card-links.js';
 import { useCollaboratorMutations } from '../../hooks/use-collaborator-mutations.js';
 import { useExtras } from '../../hooks/use-extras.js';
 import { useFileDrop } from '../../hooks/use-file-drop.js';
+import { useFormatting } from '../../hooks/use-formatting.js';
 import { useCopyToGoogleDocs, useGoogleIntegration } from '../../hooks/use-google.js';
 import { useKeyScope } from '../../hooks/use-key-scope.js';
 import { useLabelMutations } from '../../hooks/use-label-mutations.js';
@@ -79,6 +80,7 @@ import { selectHasTemplates } from '../../lib/note-selectors.js';
 import { notesQuery } from '../../lib/notes-api.js';
 import { checkPictures, pastedPictures, refusedPicture } from '../../lib/pictures.js';
 import { sessionQuery, settingsQuery } from '../../lib/queries.js';
+import { switchView } from '../../lib/switch-view.js';
 import {
   chainFromCaret,
   NOTE_INPUT_RULES,
@@ -89,12 +91,19 @@ import { announce } from '../../stores/announcer.js';
 import { clearBoardHistory } from '../../stores/board-history.js';
 import { useSnackbarStore } from '../../stores/snackbar.js';
 import { Icon } from '../Icon.js';
-import { cardButtonClass, headerButtonClass, IconButton, LockedIconButton } from '../IconButton.js';
+import {
+  cardButtonClass,
+  headerButtonClass,
+  IconButton,
+  LockedIconButton,
+  toolbarGapClass,
+} from '../IconButton.js';
 import { LabelChips } from '../labels/LabelChips.js';
 import { LabelPicker, labelPickerPopupClass } from '../labels/LabelPicker.js';
 import { SUGGEST_MIN_CHARS } from '../labels/LabelSuggestions.js';
 import { keepMenuDisabledClass, keepMenuItemClass, keepMenuPopupClass } from '../menu-styles.js';
 import { textButtonClass } from '../text-button.js';
+import { MenuUnderButton, PanelUnderButton } from '../UnderButton.js';
 import { AiListForm } from './AiListForm.js';
 import { CaretHelp } from './CaretHelp.js';
 import type { ChecklistHandle, ItemFormatState } from './ChecklistEditor.js';
@@ -104,7 +113,8 @@ import { CollaboratorButton } from './CollaboratorButton.js';
 import { Collage } from './Collage.js';
 import { byPosition, indentTipDue } from './checklist-logic.js';
 import { DropCover } from './DropCover.js';
-import { FormatBar, ItemFormatBar } from './FormatBar.js';
+import { FormatBar, FormatOptionsButton, ItemFormatBar } from './FormatBar.js';
+import { KeepShareBox, type PeopleChanges, type ShareBoxHandle } from './KeepShareBox.js';
 import { OpenLinkPreviews } from './LinkPreviews.js';
 import { PICTURE_ACTION } from './NoteImages.js';
 import { NotePicker, pickNoteLink } from './NotePicker.js';
@@ -112,6 +122,7 @@ import { LockedPaletteButton, PalettePopover } from './PalettePopover.js';
 import { PeopleDiscs } from './PeopleDiscs.js';
 import { PictureInput } from './PictureInput.js';
 import { pinGlyph } from './pin-glyph.js';
+import { ReminderButton } from './ReminderButton.js';
 import { ReminderChip } from './ReminderChip.js';
 import { ReminderPicker } from './ReminderPicker.js';
 import { ShareDialog } from './ShareDialog.js';
@@ -238,12 +249,16 @@ export function Composer({
     (node: HTMLDivElement) => watchMoreBelow(node, setMoreBelow),
     [],
   );
-  const [showFormatBar, setShowFormatBar] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [labelPicker, setLabelPicker] = useState(false);
   const [notePicker, setNotePicker] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
   const extras = useExtras();
+  // Keep shows the draft's people in the composer's own place; the extras, in
+  // a dialog over the page.
+  const onPeople = showShare && !extras;
+  const shareBoxRef = useRef<ShareBoxHandle | null>(null);
+  const shareButtonRef = useRef<HTMLButtonElement | null>(null);
   /**
    * Keep's offline composer (MATRIX OFF-03, OFF-04): closed, it opens for
    * nothing; open with something in it, it stays there, read-only, until the
@@ -280,10 +295,10 @@ export function Composer({
   useKeyScope('editor', EMPTY_BINDINGS, expanded);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const formatting = useFormatting(rootRef, 'body', expanded && !offlineLocked && !onPeople);
   const collapsedRef = useRef<HTMLInputElement | null>(null);
-  // Set when the keyboard closes the composer, so focus lands back on the
-  // collapsed field instead of falling to <body>.
-  const refocusCollapsedRef = useRef(false);
+  /** Whether the closed composer's field takes the focus, or only the next Tab goes on from it. */
+  const refocusCollapsedRef = useRef<false | 'field' | 'past'>(false);
   const newNoteImageRef = useRef<HTMLInputElement | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -305,11 +320,6 @@ export function Composer({
     setListRows(rows);
   };
   const [itemFormat, setItemFormat] = useState<ItemFormatState | null>(null);
-  /**
-   * In a mixed draft, the half that had the caret last is what the bar formats;
-   * from the title, or a checkbox, there is nothing to format.
-   */
-  const [formatTarget, setFormatTarget] = useState<'body' | 'items' | null>('body');
 
   // ------------------------------------------------------------- undo/redo
   /**
@@ -350,6 +360,7 @@ export function Composer({
   const draftRef = useRef<{ kept?: string }>({});
   const savingRef = useRef(false);
   const toolbarRef = useRef<HTMLDivElement | null>(null);
+  const moreRef = useRef<HTMLButtonElement | null>(null);
   const [draftTick, setDraftTick] = useState(0);
 
   const limitsRef = useRef<LimitNotices | null>(null);
@@ -379,7 +390,6 @@ export function Composer({
         historyRef.current = dropComposerFuture(historyRef.current);
         syncHistory();
       },
-      onFocus: () => setFormatTarget('body'),
     },
     [extras],
   );
@@ -454,7 +464,7 @@ export function Composer({
     historyRef.current = createComposerHistory();
     syncHistory();
     setItemFormat(null);
-    setFormatTarget('body');
+    formatting.restart('body');
     setPinned(false);
     setColor('default');
     setBackground('none');
@@ -467,7 +477,6 @@ export function Composer({
       for (const img of prev) URL.revokeObjectURL(img.url);
       return [];
     });
-    setShowFormatBar(false);
     setShowShare(false);
     setLabelPicker(false);
     draftRef.current = {};
@@ -550,14 +559,16 @@ export function Composer({
   const save = async ({
     archive = false,
     trash = false,
+    people = invites,
     onKept,
   }: {
     archive?: boolean;
     trash?: boolean;
+    people?: DraftInvite[];
     onKept?: (id: string | null) => void;
   } = {}): Promise<FullNote | null> => {
     // Snapshot the draft: reset() runs before the create resolves.
-    const draft = draftNow();
+    const draft = { ...draftNow(), invites: people };
     const kept = hasContent();
     // Reuse the mirrored draft id so the queued create and the draft agree;
     // savingRef keeps the mirror-clear path quiet while reset() empties state.
@@ -919,7 +930,7 @@ export function Composer({
   // biome-ignore lint/correctness/useExhaustiveDependencies: only the drop closes it
   useEffect(() => {
     if (!offlineLocked || !expanded || hasContent()) return;
-    refocusCollapsedRef.current = rootRef.current?.contains(document.activeElement) === true;
+    if (rootRef.current?.contains(document.activeElement)) refocusCollapsedRef.current = 'field';
     void save();
   }, [offlineLocked]);
 
@@ -948,8 +959,9 @@ export function Composer({
 
   useEffect(() => {
     if (expanded || !refocusCollapsedRef.current) return;
-    refocusCollapsedRef.current = false;
     collapsedRef.current?.focus({ preventScroll: true });
+    if (refocusCollapsedRef.current === 'past') collapsedRef.current?.blur();
+    refocusCollapsedRef.current = false;
   }, [expanded]);
 
   // Keyboard shortcuts: c → compose note, l → compose list.
@@ -990,6 +1002,12 @@ export function Composer({
     },
     [],
   );
+
+  /** Closed with "Close" or Ctrl+Enter, or with its people discarded: the focus stays on it (Keep). */
+  const leaveComposer = (people = invites) => {
+    refocusCollapsedRef.current = 'field';
+    void save({ people });
+  };
 
   const isDefaultColor = color === 'default';
   // Keep offers what is done to a note while the draft holds one, and takes it
@@ -1032,11 +1050,46 @@ export function Composer({
     })),
   ];
 
+  /** The draft's invitations once people were added and taken off. */
+  const withPeople = (
+    { added, removed }: PeopleChanges,
+    role: InviteRole = 'collaborator',
+  ): DraftInvite[] => {
+    const left = invites.filter((i) => !removed.includes(invitedId(i.email)));
+    const joining = added.filter((email) => left.every((i) => i.email !== email));
+    return [...left, ...joining.map((email) => ({ email, role }))];
+  };
+  const openShare = () => {
+    if (extras) return setShowShare(true);
+    const root = rootRef.current;
+    const draft = draftRef.current;
+    root?.style.setProperty('--sheet-top', `${root.getBoundingClientRect().top}px`);
+    switchView(root, {
+      // The draft may have closed meanwhile.
+      show: () => {
+        if (draft !== draftRef.current) return;
+        setShowShare(true);
+        formatting.restart(null);
+      },
+      shown: () => shareBoxRef.current?.focusTarget()?.focus({ preventScroll: true }),
+    });
+  };
+  const closeShare = () =>
+    switchView(rootRef.current, {
+      show: () => setShowShare(false),
+      settled: () => shareButtonRef.current?.focus(),
+    });
+
   return (
     // Keep's composer keeps 16px off the page's edges until it reaches 600px,
-    // and sits 32px under the header (16px, and edge to edge, below 600px).
+    // and sits 32px under the header. Below 600px it is 16px and 8px, and never
+    // narrower than a card: where that does not fit it starts at the rail.
     <div
-      className={`mx-auto mb-4 max-w-[600px] ${compact ? 'mt-4 w-full' : 'mt-8 w-[calc(100%-32px)]'}`}
+      className={`mx-auto max-w-[600px] ${
+        compact
+          ? 'mt-4 mb-2 w-[calc(100%-16px)] min-w-(--note-min-w)'
+          : 'mt-8 mb-4 w-[calc(100%-32px)]'
+      }`}
     >
       {/* biome-ignore lint/a11y/noStaticElementInteractions: shortcuts bubble up from the inner inputs */}
       <div
@@ -1048,7 +1101,8 @@ export function Composer({
           expanded && !offlineLocked
             ? 'shadow-(--k-composer-open-shadow)'
             : 'shadow-(--k-composer-shadow)'
-        }`}
+          // The draft stays as it is under its people, out of sight.
+        } ${onPeople ? '[&>:not([data-people])]:hidden' : ''}`}
         style={{
           background: `var(--note-${color})`,
           borderColor: isDefaultColor ? 'var(--outline)' : 'transparent',
@@ -1056,7 +1110,7 @@ export function Composer({
         // Before the text's own editor, which takes these two keys even when its
         // history has nothing to give.
         onKeyDownCapture={(e) => {
-          const key = expanded && !offlineLocked ? noteKey(e) : null;
+          const key = expanded && !offlineLocked && !onPeople ? noteKey(e) : null;
           if (key !== 'undo' && key !== 'redo') return;
           const target = e.target as HTMLElement;
           // The title keeps its own native undo, as does a field of a menu.
@@ -1071,16 +1125,33 @@ export function Composer({
           runHistory(key);
         }}
         onPasteCapture={(e) => {
-          const pictures = expanded && !offlineLocked ? pastedPictures(e) : [];
+          const pictures = expanded && !offlineLocked && !onPeople ? pastedPictures(e) : [];
           if (pictures.length > 0) void addImages(pictures);
         }}
         onKeyDown={(e) => {
           if (offlineLocked) return;
           const key = expanded ? noteKey(e) : null;
-          if (key === 'close') {
+          if (onPeople) {
+            // A question over the people has keys of its own.
+            if (!e.currentTarget.contains(e.target as Node)) return;
+            if (key !== 'close' && key !== 'save') return;
             e.preventDefault();
-            refocusCollapsedRef.current = true;
-            void save();
+            // Or the question this Escape brings up would take it for its own.
+            e.stopPropagation();
+            if (e.key === 'Escape') {
+              // Keep only leaves the field when there is nothing to lose.
+              if (!shareBoxRef.current?.ask()) (e.target as HTMLElement).blur();
+            } else if (key === 'save') {
+              shareBoxRef.current?.save();
+            } else {
+              // Ctrl+Enter ends the draft as well, the people just lined up in it.
+              shareBoxRef.current?.save((changes) => leaveComposer(withPeople(changes)));
+            }
+          } else if (key === 'close') {
+            e.preventDefault();
+            leaveComposer();
+            // Escape gives the focus back to the page (Keep).
+            if (e.key === 'Escape') refocusCollapsedRef.current = 'past';
           } else if (key === 'list') {
             e.preventDefault();
             toggleCheckboxes({ byKey: true });
@@ -1235,7 +1306,30 @@ export function Composer({
             {/* Keep scrolls the draft as one, chips and previews included, past
                 600px of it; the toolbar stays under it. */}
             <div ref={attachScroll} className="max-h-[600px] overflow-y-auto">
-              <div className={images.length > 0 ? 'relative' : ''}>
+              <div className="relative">
+                {/* Keep's expanded composer hangs the pin 5px down and 12px in
+                    from its corner, over the full-width title or over the
+                    pictures above it, and gives it the keyboard before them. */}
+                {/* It dims a step further while the pointer is over the note. */}
+                <div className="absolute top-[5px] right-3 z-10 compact:right-[7px] opacity-71 transition-opacity duration-[218ms] ease-in group-hover/composer:opacity-54">
+                  {offlineLocked ? (
+                    <LockedIconButton
+                      svg={pinGlyph(pinned, images.length > 0)}
+                      label={pinned ? t('unpinNote') : t('pinNote')}
+                      iconSize={24}
+                    />
+                  ) : (
+                    <IconButton
+                      svg={pinGlyph(pinned, images.length > 0)}
+                      label={pinned ? t('unpinNote') : t('pinNote')}
+                      size={34}
+                      iconSize={24}
+                      bare
+                      className={cardButtonClass}
+                      onClick={() => setPinned((p) => !p)}
+                    />
+                  )}
+                </div>
                 {images.length > 0 && (
                   <div className="overflow-hidden rounded-t-[7px]">
                     <Collage pictures={images}>
@@ -1268,10 +1362,7 @@ export function Composer({
                     </Collage>
                   </div>
                 )}
-                {/* Keep's expanded composer: a 41px Google Sans title with the pin
-                hung 5px down and 12px in from the composer's corner, over the
-                full-width field or over the pictures above it. */}
-                <div className={`flex items-start ${images.length > 0 ? '' : 'relative'}`}>
+                <div className="flex items-start">
                   <TitleField
                     handleRef={titleRef}
                     defaultValue={title}
@@ -1285,9 +1376,9 @@ export function Composer({
                     readOnly={offlineLocked}
                     links={links}
                     onFocus={() => {
-                      setFormatTarget(null);
-                      setShowFormatBar(false);
+                      if (!offlineLocked) limits.titleCaret(title.length);
                     }}
+                    onBlur={() => limits.titleCaret(null)}
                     onLeave={() => {
                       if (mode === 'list' && !mixed) checklistRef.current?.enter();
                       else if (editor) focusBody(editor, 'start');
@@ -1298,26 +1389,6 @@ export function Composer({
                     hintClassName="pt-4 pb-px leading-6 tracking-[0.125px]"
                     wordsClassName="pt-4 leading-[25px] tracking-[0.285714px]"
                   />
-                  {/* Keep dims the pin a step further while the pointer is over the note. */}
-                  <div className="absolute top-[5px] right-3 z-10 opacity-71 transition-opacity duration-[218ms] ease-in group-hover/composer:opacity-54">
-                    {offlineLocked ? (
-                      <LockedIconButton
-                        svg={pinGlyph(pinned, images.length > 0)}
-                        label={pinned ? t('unpinNote') : t('pinNote')}
-                        iconSize={24}
-                      />
-                    ) : (
-                      <IconButton
-                        svg={pinGlyph(pinned, images.length > 0)}
-                        label={pinned ? t('unpinNote') : t('pinNote')}
-                        size={34}
-                        iconSize={24}
-                        bare
-                        className={cardButtonClass}
-                        onClick={() => setPinned((p) => !p)}
-                      />
-                    )}
-                  </div>
                 </div>
                 {showBody && (
                   <div className={`min-h-[42px] px-4 pt-3 ${mixed ? 'pb-2' : 'pb-1'}`}>
@@ -1338,7 +1409,6 @@ export function Composer({
                       handleRef={checklistRef}
                       onStep={recordRows}
                       onFormatState={setItemFormat}
-                      onItemFocus={(inside) => setFormatTarget(inside ? 'items' : null)}
                       announce={announce}
                       limits={limits}
                       labels={links.labels}
@@ -1346,7 +1416,11 @@ export function Composer({
                   </div>
                 )}
 
-                {(reminder || labelIds.length > 0 || invites.length > 0) && (
+                {/* Empty, it still makes room for the formatting bar (Keep). */}
+                {(reminder ||
+                  labelIds.length > 0 ||
+                  invites.length > 0 ||
+                  (formatting.open && !offlineLocked)) && (
                   <ChipRow>
                     <ReminderChip
                       reminder={reminder}
@@ -1363,7 +1437,7 @@ export function Composer({
                     />
                     <PeopleDiscs
                       people={draftCollaborators.slice(session ? 1 : 0)}
-                      onOpen={offlineLocked ? undefined : () => setShowShare(true)}
+                      onOpen={offlineLocked ? undefined : openShare}
                     />
                   </ChipRow>
                 )}
@@ -1378,8 +1452,9 @@ export function Composer({
 
             {/* Keep's composer toolbar: 34px buttons on a 50px pitch in the
                 editor's order (format, palette, remind, collaborator, image,
-                more, undo, redo), "Fechar" 15px off the right edge. Its
-                formatting bar floats above it, lined up with its button. */}
+                more, undo, redo), "Fechar" 15px off the right edge, on a row of
+                its own where the two do not fit one. Its formatting bar floats
+                above it, lined up with its button. */}
             {offlineLocked ? (
               <OfflineComposerToolbar
                 archive={offersArchive}
@@ -1387,12 +1462,20 @@ export function Composer({
               />
             ) : (
               <div
-                ref={toolbarRef}
-                className={`relative flex items-center ${tightToolbar ? '' : 'my-1'} ${moreBelowShadow(moreBelow)}`}
+                data-note-toolbar=""
+                // "Close" follows the text for the keyboard, and stands last (Keep).
+                className={`relative flex flex-row-reverse flex-wrap-reverse items-center ${tightToolbar ? '' : 'my-1'} ${moreBelowShadow(moreBelow)}`}
               >
-                {showFormatBar &&
+                <button
+                  type="button"
+                  onClick={() => leaveComposer()}
+                  className={`${textButtonClass} mr-[15px]`}
+                >
+                  {t('common:close')}
+                </button>
+                {formatting.open &&
                   editor &&
-                  (mode === 'list' && (formatTarget !== 'body' || !mixed) ? (
+                  (mode === 'list' && (formatting.target !== 'body' || !mixed) ? (
                     <ItemFormatBar
                       state={itemFormat}
                       onFormat={(command) => checklistRef.current?.format(command)}
@@ -1401,187 +1484,164 @@ export function Composer({
                   ) : (
                     <FormatBar editor={editor} className="left-2" />
                   ))}
-                <IconButton
-                  svg={formatSvg}
-                  label={t('editor:formattingOptions')}
-                  size={34}
-                  iconSize={18}
-                  bare
-                  // Keep formats list items too (COMP-02/03): the bar is live in
-                  // both modes.
-                  className={`${cardButtonClass} mx-2 ${showFormatBar ? 'bg-(--k-hover-strong) opacity-87' : ''}`}
-                  disabled={formatTarget === null && !showFormatBar}
-                  onClick={() => setShowFormatBar((v) => !v)}
-                />
-                <PalettePopover
-                  color={color}
-                  background={background}
-                  onColor={setColor}
-                  onBackground={setBackground}
-                  triggerClassName={`${cardButtonClass} mx-2`}
-                  triggerStyle={{ width: 34, height: 34 }}
-                  inComposer
-                />
-                <Popover.Root>
-                  <Popover.Trigger
-                    aria-label={t('reminders:addReminder')}
-                    data-tooltip={t('reminders:addReminder')}
-                    className={`${cardButtonClass} mx-2`}
-                    style={{ width: 34, height: 34 }}
-                  >
-                    <Icon svg={addAlertSvg} size={18} />
-                  </Popover.Trigger>
-                  <Popover.Portal>
-                    <Popover.Positioner className="z-50" sideOffset={0} align="start">
-                      <Popover.Popup data-composer-popover className="outline-none">
-                        <ComposerReminderPop reminder={reminder} onApply={setReminder} />
-                      </Popover.Popup>
-                    </Popover.Positioner>
-                  </Popover.Portal>
-                </Popover.Root>
-                <CollaboratorButton gap="mx-2" onOpen={() => setShowShare(true)} />
-                <IconButton
-                  svg={imageSvg}
-                  label={t('addImage')}
-                  size={34}
-                  iconSize={18}
-                  bare
-                  className={`${cardButtonClass} mx-2`}
-                  onClick={() => imageInputRef.current?.click()}
-                />
-                <PictureInput inputRef={imageInputRef} onPick={addImages} />
-                {offersArchive && (
+                <div ref={toolbarRef} className="flex flex-auto flex-wrap items-center">
+                  {/* Keep formats list items too (COMP-02/03). */}
+                  <FormatOptionsButton formatting={formatting} gap={toolbarGapClass} />
+                  <PalettePopover
+                    color={color}
+                    background={background}
+                    onColor={setColor}
+                    onBackground={setBackground}
+                    triggerClassName={`${cardButtonClass} ${toolbarGapClass}`}
+                    triggerStyle={{ width: 34, height: 34 }}
+                    inComposer
+                  />
+                  <ReminderButton
+                    className={`${cardButtonClass} ${toolbarGapClass}`}
+                    picker={(close) => (
+                      <ReminderPicker reminder={reminder} onApply={setReminder} onDone={close} />
+                    )}
+                  />
+                  <CollaboratorButton
+                    ref={shareButtonRef}
+                    gap={toolbarGapClass}
+                    onOpen={openShare}
+                  />
                   <IconButton
-                    svg={archiveSvg}
-                    label={t('notes:archiveNote')}
+                    svg={imageSvg}
+                    label={t('addImage')}
                     size={34}
                     iconSize={18}
                     bare
-                    className={`${cardButtonClass} mx-2`}
-                    onClick={() => void save({ archive: true })}
+                    className={`${cardButtonClass} ${toolbarGapClass}`}
+                    onClick={() => imageInputRef.current?.click()}
                   />
-                )}
-                <Menu.Root modal={false}>
-                  <Menu.Trigger
-                    aria-label={t('more')}
-                    data-tooltip={t('more')}
-                    className={`${cardButtonClass} mx-2`}
-                    style={{ width: 34, height: 34 }}
-                  >
-                    <Icon svg={moreSvg} size={18} />
-                  </Menu.Trigger>
-                  <Menu.Portal>
-                    <Menu.Positioner className="z-50" sideOffset={0} align="start">
-                      <Menu.Popup data-composer-popover className={keepMenuPopupClass}>
-                        <Menu.Item
-                          className={keepMenuItemClass}
-                          onClick={() => setLabelPicker(true)}
-                        >
-                          {labelIds.length > 0 ? t('labels:changeLabels') : t('labels:addLabel')}
-                        </Menu.Item>
-                        <Menu.Item className={keepMenuItemClass} onClick={addDrawing}>
-                          {t('editor:addDrawing')}
-                        </Menu.Item>
-                        {holdsNote && (
-                          <Menu.Item className={keepMenuItemClass} onClick={copyDraft}>
-                            {t('makeACopy')}
-                          </Menu.Item>
-                        )}
-                        <Menu.Item className={keepMenuItemClass} onClick={() => toggleCheckboxes()}>
-                          {mode === 'list'
-                            ? t('editor:hideCheckboxes')
-                            : t('editor:showCheckboxes')}
-                        </Menu.Item>
-                        {holdsNote && google.available && (
-                          <Menu.Item className={keepMenuItemClass} onClick={sendToGoogleDocs}>
-                            {t('editor:copyToGoogleDocs')}
-                          </Menu.Item>
-                        )}
-                        <Menu.Item
-                          disabled={!holdsNote || !online}
-                          className={`${keepMenuItemClass} ${keepMenuDisabledClass}`}
-                          onClick={() => void showDraftHistory()}
-                        >
-                          {t('editor:versionHistory')}
-                        </Menu.Item>
-                        {/* Text and a checklist in one note: an OpenKeep extra (R13),
-                            after Keep's items. */}
-                        {extras && mode === 'text' && (
-                          <Menu.Item className={keepMenuItemClass} onClick={addChecklistToDraft}>
-                            {t('editor:addCheckboxes')}
-                          </Menu.Item>
-                        )}
-                        {extras && mode === 'list' && !mixed && (
-                          <Menu.Item className={keepMenuItemClass} onClick={addTextToDraft}>
-                            {t('editor:addText')}
-                          </Menu.Item>
-                        )}
-                        {holdsNote && (
+                  <PictureInput inputRef={imageInputRef} onPick={addImages} />
+                  {offersArchive && (
+                    <IconButton
+                      svg={archiveSvg}
+                      label={t('notes:archiveNote')}
+                      size={34}
+                      iconSize={18}
+                      bare
+                      className={`${cardButtonClass} ${toolbarGapClass}`}
+                      onClick={() => void save({ archive: true })}
+                    />
+                  )}
+                  <Menu.Root modal={false}>
+                    <Menu.Trigger
+                      ref={moreRef}
+                      aria-label={t('more')}
+                      data-tooltip={t('more')}
+                      className={`${cardButtonClass} ${toolbarGapClass}`}
+                      style={{ width: 34, height: 34 }}
+                    >
+                      <Icon svg={moreSvg} size={18} />
+                    </Menu.Trigger>
+                    <Menu.Portal>
+                      <MenuUnderButton button={moreRef}>
+                        <Menu.Popup data-composer-popover className={keepMenuPopupClass}>
                           <Menu.Item
-                            className={`${keepMenuItemClass} relative mt-1 before:absolute before:-top-0.5 before:right-3 before:left-3 before:h-px before:bg-(--outline-variant)`}
-                            onClick={() => void save({ trash: true })}
+                            className={keepMenuItemClass}
+                            onClick={() => setLabelPicker(true)}
                           >
-                            {t('deleteNote')}
+                            {labelIds.length > 0 ? t('labels:changeLabels') : t('labels:addLabel')}
                           </Menu.Item>
-                        )}
-                      </Menu.Popup>
-                    </Menu.Positioner>
-                  </Menu.Portal>
-                </Menu.Root>
-                <IconButton
-                  svg={undoSvg}
-                  label={t('editor:undo')}
-                  size={34}
-                  iconSize={18}
-                  bare
-                  className={`${cardButtonClass} mx-2`}
-                  disabled={!canUndo}
-                  onClick={() => runHistory('undo')}
-                />
-                <IconButton
-                  svg={redoSvg}
-                  label={t('editor:redo')}
-                  size={34}
-                  iconSize={18}
-                  bare
-                  className={`${cardButtonClass} mx-2`}
-                  disabled={!canRedo}
-                  onClick={() => runHistory('redo')}
-                />
-                <button
-                  type="button"
-                  onClick={() => void save()}
-                  className={`${textButtonClass} mr-[15px] ml-auto`}
-                >
-                  {t('common:close')}
-                </button>
+                          <Menu.Item className={keepMenuItemClass} onClick={addDrawing}>
+                            {t('editor:addDrawing')}
+                          </Menu.Item>
+                          {holdsNote && (
+                            <Menu.Item className={keepMenuItemClass} onClick={copyDraft}>
+                              {t('makeACopy')}
+                            </Menu.Item>
+                          )}
+                          <Menu.Item
+                            className={keepMenuItemClass}
+                            onClick={() => toggleCheckboxes()}
+                          >
+                            {mode === 'list'
+                              ? t('editor:hideCheckboxes')
+                              : t('editor:showCheckboxes')}
+                          </Menu.Item>
+                          {holdsNote && google.available && (
+                            <Menu.Item className={keepMenuItemClass} onClick={sendToGoogleDocs}>
+                              {t('editor:copyToGoogleDocs')}
+                            </Menu.Item>
+                          )}
+                          <Menu.Item
+                            disabled={!holdsNote || !online}
+                            className={`${keepMenuItemClass} ${keepMenuDisabledClass}`}
+                            onClick={() => void showDraftHistory()}
+                          >
+                            {t('editor:versionHistory')}
+                          </Menu.Item>
+                          {/* Text and a checklist in one note: an OpenKeep extra (R13),
+                            after Keep's items. */}
+                          {extras && mode === 'text' && (
+                            <Menu.Item className={keepMenuItemClass} onClick={addChecklistToDraft}>
+                              {t('editor:addCheckboxes')}
+                            </Menu.Item>
+                          )}
+                          {extras && mode === 'list' && !mixed && (
+                            <Menu.Item className={keepMenuItemClass} onClick={addTextToDraft}>
+                              {t('editor:addText')}
+                            </Menu.Item>
+                          )}
+                          {holdsNote && (
+                            <Menu.Item
+                              className={`${keepMenuItemClass} relative mt-1 before:absolute before:-top-0.5 before:right-3 before:left-3 before:h-px before:bg-(--outline-variant)`}
+                              onClick={() => void save({ trash: true })}
+                            >
+                              {t('deleteNote')}
+                            </Menu.Item>
+                          )}
+                        </Menu.Popup>
+                      </MenuUnderButton>
+                    </Menu.Portal>
+                  </Menu.Root>
+                  <IconButton
+                    svg={undoSvg}
+                    label={t('editor:undo')}
+                    size={34}
+                    iconSize={18}
+                    bare
+                    className={`${cardButtonClass} ${toolbarGapClass}`}
+                    disabled={!canUndo}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => runHistory('undo')}
+                  />
+                  <IconButton
+                    svg={redoSvg}
+                    label={t('editor:redo')}
+                    size={34}
+                    iconSize={18}
+                    bare
+                    className={`${cardButtonClass} ${toolbarGapClass}`}
+                    disabled={!canRedo}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => runHistory('redo')}
+                  />
+                </div>
               </div>
             )}
             {tips.tip && <TipBand key={tips.tip} tip={tips.tip} onGone={tips.lower} />}
 
-            <ShareDialog
-              open={showShare}
-              onOpenChange={setShowShare}
-              collaborators={draftCollaborators}
-              isOwner
-              mayShare
-              onInvite={(emails, role) =>
-                setInvites((prev) => [
-                  ...prev,
-                  ...emails
-                    .filter((email) => prev.every((i) => i.email !== email))
-                    .map((email) => ({ email, role })),
-                ])
-              }
-              onRole={(userId, role) =>
-                setInvites((prev) =>
-                  prev.map((i) => (invitedId(i.email) === userId ? { ...i, role } : i)),
-                )
-              }
-              onRemove={(userId) =>
-                setInvites((prev) => prev.filter((i) => invitedId(i.email) !== userId))
-              }
-            />
+            {extras && (
+              <ShareDialog
+                open={showShare}
+                onOpenChange={setShowShare}
+                collaborators={draftCollaborators}
+                isOwner
+                mayShare
+                onInvite={(added, role) => setInvites(withPeople({ added, removed: [] }, role))}
+                onRole={(userId, role) =>
+                  setInvites((prev) =>
+                    prev.map((i) => (invitedId(i.email) === userId ? { ...i, role } : i)),
+                  )
+                }
+                onRemove={(userId) => setInvites(withPeople({ added: [], removed: [userId] }))}
+              />
+            )}
             {notePicker && (
               <Popover.Root
                 open
@@ -1597,9 +1657,10 @@ export function Composer({
                   tabIndex={-1}
                 />
                 <Popover.Portal>
-                  <Popover.Positioner className="z-50" sideOffset={2}>
+                  <PanelUnderButton button={moreRef} kind="menu">
                     <Popover.Popup
                       data-composer-popover
+                      aria-label={t('editor:linkNote')}
                       className="rounded-lg border border-(--outline-variant) bg-surface shadow-(--elevation-3)"
                     >
                       <NotePicker
@@ -1610,7 +1671,7 @@ export function Composer({
                         }}
                       />
                     </Popover.Popup>
-                  </Popover.Positioner>
+                  </PanelUnderButton>
                 </Popover.Portal>
               </Popover.Root>
             )}
@@ -1640,8 +1701,12 @@ export function Composer({
                   tabIndex={-1}
                 />
                 <Popover.Portal>
-                  <Popover.Positioner className="z-50" sideOffset={2}>
-                    <Popover.Popup data-composer-popover className={labelPickerPopupClass}>
+                  <PanelUnderButton button={moreRef} kind="menu">
+                    <Popover.Popup
+                      data-composer-popover
+                      aria-label={t('labels:labelNote')}
+                      className={labelPickerPopupClass}
+                    >
                       <LabelPicker
                         selectedIds={labelIds}
                         onToggle={putLabel}
@@ -1649,11 +1714,24 @@ export function Composer({
                         onAdded={() => tips.raise('quick-labels')}
                       />
                     </Popover.Popup>
-                  </Popover.Positioner>
+                  </PanelUnderButton>
                 </Popover.Portal>
               </Popover.Root>
             )}
           </div>
+        )}
+        {onPeople && (
+          <KeepShareBox
+            ref={shareBoxRef}
+            collaborators={draftCollaborators}
+            mayShare
+            onSave={(changes) => {
+              setInvites(withPeople(changes));
+              closeShare();
+            }}
+            onCancel={closeShare}
+            onLeave={() => leaveComposer()}
+          />
         )}
       </div>
       <TemplatePickerDialog open={showTemplates} onOpenChange={setShowTemplates} />
@@ -1680,34 +1758,29 @@ export function Composer({
 function OfflineComposerToolbar({ archive, className }: { archive: boolean; className: string }) {
   const { t } = useTranslation('notes');
   return (
-    <div className={`my-1 flex items-center ${className}`}>
-      <LockedPaletteButton className="mx-2" />
-      <LockedIconButton svg={addAlertSvg} label={t('reminders:addReminder')} className="mx-2" />
-      <LockedIconButton svg={personAddSvg} label={t('sharing:collaborator')} className="mx-2" />
-      <LockedIconButton svg={imageSvg} label={t('imageUploadsUnavailable')} className="mx-2" />
-      {archive && <LockedIconButton svg={archiveSvg} label={t('archiveNote')} className="mx-2" />}
-      <LockedIconButton svg={moreSvg} label={t('more')} className="mx-2" />
+    <div className={`my-1 flex flex-wrap items-center ${className}`}>
+      <LockedPaletteButton className={toolbarGapClass} />
+      <LockedIconButton
+        svg={addAlertSvg}
+        label={t('reminders:addReminder')}
+        className={toolbarGapClass}
+      />
+      <LockedIconButton
+        svg={personAddSvg}
+        label={t('sharing:collaborator')}
+        className={toolbarGapClass}
+      />
+      <LockedIconButton
+        svg={imageSvg}
+        label={t('imageUploadsUnavailable')}
+        className={toolbarGapClass}
+      />
+      {archive && (
+        <LockedIconButton svg={archiveSvg} label={t('archiveNote')} className={toolbarGapClass} />
+      )}
+      <LockedIconButton svg={moreSvg} label={t('more')} className={toolbarGapClass} />
     </div>
   );
 }
 
 /** The draft reminder picker inside an uncontrolled popover. */
-function ComposerReminderPop({
-  reminder,
-  onApply,
-}: {
-  reminder: SetReminder | null;
-  onApply: (r: SetReminder) => void;
-}) {
-  const closeRef = useRef<HTMLButtonElement | null>(null);
-  return (
-    <>
-      <Popover.Close ref={closeRef} className="hidden" />
-      <ReminderPicker
-        reminder={reminder}
-        onApply={onApply}
-        onDone={() => closeRef.current?.click()}
-      />
-    </>
-  );
-}
