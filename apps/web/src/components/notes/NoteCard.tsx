@@ -68,6 +68,7 @@ import { LockedPaletteButton, PalettePopover } from './PalettePopover.js';
 import { PeopleDiscs } from './PeopleDiscs.js';
 import { PictureInput } from './PictureInput.js';
 import { pinGlyph } from './pin-glyph.js';
+import { RecordingMark, recordingsOf } from './Recordings.js';
 import { NoteReminderChip } from './ReminderChip.js';
 import { NoteReminderPicker } from './ReminderPicker.js';
 import { useHighlightedHtml } from './SearchHighlight.js';
@@ -487,7 +488,7 @@ export const NoteCard = memo(function NoteCard({
 
         {/*
           The content lets the pointer through to the open control under it;
-          only its own controls (item boxes, the completed toggle, a player)
+          only its own controls (item boxes, the completed toggle)
           take the pointer back.
         */}
         {/* biome-ignore lint/a11y/noStaticElementInteractions: hears the clicks of the links in the words */}
@@ -574,6 +575,7 @@ export const NoteCard = memo(function NoteCard({
               />
             </ChipRow>
           )}
+          {!hidden && recordingsOf(note).length > 0 && <RecordingMark layout={layout} />}
           <NoteFileChips note={note} />
         </div>
         {linksOnly && (

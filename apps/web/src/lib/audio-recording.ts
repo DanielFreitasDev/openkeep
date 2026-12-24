@@ -47,6 +47,11 @@ export function recordingFileName(mime: string): string {
   return `recording.${ext}`;
 }
 
+/** The times of Keep's player: always two digits of minutes, "00:07". */
+export function formatPlayTime(seconds: number): string {
+  return formatElapsed(seconds).padStart(5, '0');
+}
+
 /** Elapsed time as m:ss — a recording is minutes long, never hours. */
 export function formatElapsed(seconds: number): string {
   const m = Math.floor(seconds / 60);

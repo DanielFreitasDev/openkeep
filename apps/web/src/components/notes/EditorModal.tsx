@@ -157,6 +157,7 @@ import { LockedPaletteButton, PalettePopover } from './PalettePopover.js';
 import { PeopleDiscs } from './PeopleDiscs.js';
 import { PictureInput } from './PictureInput.js';
 import { pinGlyph } from './pin-glyph.js';
+import { Recordings } from './Recordings.js';
 import { NoteReminderChip } from './ReminderChip.js';
 import { NoteReminderPicker } from './ReminderPicker.js';
 import { NoteShareDialog } from './ShareDialog.js';
@@ -1771,16 +1772,11 @@ function EditorBody({
               it (Keep) instead of peering at it through a fixed window. */}
           <div ref={attachScroll} className="min-h-0 flex-1 overflow-y-auto">
             <div className={`flex min-h-full flex-col ${hasPictures ? 'relative' : ''}`}>
-              <NoteImages
-                note={note}
-                editable={canEdit}
-                viewable
-                transcripts={extras ? { engineOn: meta?.media.transcription === true } : null}
-              />
+              <NoteImages note={note} editable={canEdit} viewable />
 
               {/* The pin hangs from the note's top-right corner and scrolls with
                 it: over the first picture where there is one (Keep), in the
-                title row otherwise, clear of a recording's player. */}
+                title row otherwise. */}
               <div className={`flex flex-none items-start ${hasPictures ? '' : 'relative'}`}>
                 <TitleField
                   handleRef={titleRef}
@@ -1907,6 +1903,11 @@ function EditorBody({
                   </span>
                 </div>
               </ChipRow>
+              <Recordings
+                note={note}
+                editable={canEdit}
+                transcripts={extras ? { engineOn: meta?.media.transcription === true } : null}
+              />
               <NoteFileChips note={note} editable={canEdit && !trashed} />
               <OpenLinkPreviews
                 previews={previews}

@@ -1,4 +1,3 @@
-import closeSvg from '@material-symbols/svg-700/outlined/close.svg?raw';
 import drawSvg from '@material-symbols/svg-700/outlined/draw.svg?raw';
 import type { Attachment, FullNote } from '@openkeep/shared';
 import { useNavigate } from '@tanstack/react-router';
@@ -9,11 +8,10 @@ import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js'
 import { useExtras } from '../../hooks/use-extras.js';
 import { useIsOnline } from '../../hooks/use-online.js';
 import { attachmentFileUrl, attachmentThumbUrl } from '../../lib/attachments-api.js';
-import { isLocalMedia, retryUploads } from '../../lib/media-outbox.js';
+import { retryUploads } from '../../lib/media-outbox.js';
 import { selectImageStack } from '../../lib/note-selectors.js';
 import { useUploadsStore } from '../../stores/uploads.js';
 import { IconButton } from '../IconButton.js';
-import { AudioTranscript } from './AudioTranscript.js';
 import { Collage, type CollageImage } from './Collage.js';
 import { rememberViewerOpener } from './PhotoViewer.js';
 
@@ -50,14 +48,13 @@ function UploadBar() {
  * Attachment stack above the title (Keep) — images and drawings, laid out as
  * Keep's collage. Cards use thumbs and show the first six; the editor uses
  * originals and shows them all, offers per-image delete, and tapping a drawing
- * reopens the drawing editor. Audio renders a player.
+ * reopens the drawing editor.
  */
 export function NoteImages({
   note,
   editable = false,
   viewable = false,
   alone = false,
-  transcripts = null,
 }: {
   note: FullNote;
   editable?: boolean;
@@ -65,11 +62,6 @@ export function NoteImages({
   viewable?: boolean;
   /** The pictures are the whole card, so they round its bottom corners too. */
   alone?: boolean;
-  /**
-   * Show the transcript control under each recording (an extra, in the
-   * editor): `engineOn` says whether this instance can transcribe. Null hides it.
-   */
-  transcripts?: { engineOn: boolean } | null;
 }) {
   const { t } = useTranslation('notes');
   const navigate = useNavigate();
@@ -80,8 +72,7 @@ export function NoteImages({
   const uploads = useUploadsStore((s) => s.byId);
   const online = useIsOnline();
   const images = selectImageStack(note.attachments);
-  const audios = note.attachments.filter((a) => a.kind === 'audio');
-  if (images.length === 0 && audios.length === 0) return null;
+  if (images.length === 0) return null;
 
   const editDrawing = (att: Attachment) =>
     void navigate({
@@ -256,46 +247,6 @@ export function NoteImages({
           </button>
         </div>
       )}
-      {audios.map((att) => (
-        <div key={att.id}>
-          <div className="flex items-center gap-1 px-2">
-            {/* biome-ignore lint/a11y/useMediaCaption: user-recorded audio notes have no caption track */}
-            <audio
-              controls
-              preload="none"
-              src={attachmentFileUrl(att.id)}
-              // On a card the content lets the pointer through to the open
-              // control; the player takes it back.
-              className="pointer-events-auto relative my-1 min-w-0 flex-1"
-              onClick={(e) => e.stopPropagation()}
-            />
-            {editable && (
-              // Always visible, unlike the one over an image: a native player
-              // fills its row, so there is no quiet corner to reveal it in.
-              <IconButton
-                svg={closeSvg}
-                label={t('removeAudio')}
-                size={32}
-                iconSize={16}
-                className="flex-none text-on-surface-variant"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  m.remove.mutate({ noteId: note.id, attachmentId: att.id });
-                }}
-              />
-            )}
-          </div>
-          {/* A recording still waiting in this browser has nothing to transcribe yet. */}
-          {transcripts && !isLocalMedia(att.id) && (transcripts.engineOn || att.text !== null) && (
-            <AudioTranscript
-              noteId={note.id}
-              attachment={att}
-              editable={editable}
-              engineOn={transcripts.engineOn}
-            />
-          )}
-        </div>
-      ))}
     </div>
   );
 }

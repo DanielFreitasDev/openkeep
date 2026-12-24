@@ -72,6 +72,16 @@ describe('offline media queue', () => {
   });
 
   beforeEach(() => {
+    // Nothing here is about the size of a picture, and no page loads one.
+    vi.stubGlobal(
+      'Image',
+      class {
+        onerror = () => {};
+        set src(_: string) {
+          queueMicrotask(() => this.onerror());
+        }
+      },
+    );
     calls = [];
     reply = (url) => json(serverAttachment(new URL(url, 'http://x').searchParams.get('id')!), 201);
     vi.stubGlobal(

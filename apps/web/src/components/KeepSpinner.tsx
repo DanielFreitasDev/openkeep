@@ -4,9 +4,13 @@
  * turns (a 1568ms rotation, 1333ms arcs, a 5332ms fill cycle). Pure CSS, in
  * the current colour; the keyframes live in styles/app.css.
  */
-export function KeepSpinner({ className = '' }: { className?: string }) {
+export function KeepSpinner({ className = '', size = 18 }: { className?: string; size?: number }) {
   return (
-    <span aria-hidden="true" className={`keep-spinner ${className}`}>
+    <span
+      aria-hidden="true"
+      style={{ width: size, height: size }}
+      className={`keep-spinner ${className}`}
+    >
       <span className="keep-spinner-layer">
         <span className="keep-spinner-clipper keep-spinner-left">
           <span className="keep-spinner-circle" />
