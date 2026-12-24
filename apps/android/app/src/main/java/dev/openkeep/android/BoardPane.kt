@@ -181,6 +181,7 @@ internal class BoardPage(
     val selected = chosen.mapTo(HashSet()) { it.id }
     val selecting = chosen.isNotEmpty()
     val compact = layout == BoardLayout.Compact
+    val look = CardLook(account, dark, labels, compact, if (searching) query.trim() else "")
     val creates = !searching && !place.trash && place.section != R.string.archive
     /** Whether the search still waits for a word or a tile. */
     val tiles = searching && query.isBlank() && filter.isEmpty()

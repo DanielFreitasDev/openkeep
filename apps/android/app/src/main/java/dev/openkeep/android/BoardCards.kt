@@ -25,6 +25,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
+import androidx.annotation.LayoutRes
 import androidx.appcompat.R.attr.colorPrimary
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
@@ -81,6 +82,17 @@ internal class BoardCard(context: Context, attrs: AttributeSet?) :
     fun paint(canvas: Canvas) = super.draw(canvas)
 }
 
+/** What a card depends on besides its note. */
+internal class CardLook(
+    val account: Account,
+    val dark: Boolean,
+    /** The names of the labels by their ids. */
+    val labels: Map<String, String>,
+    val compact: Boolean = false,
+    /** What was searched for. The card marks it. */
+    val query: String = "",
+)
+
 /** Fills a card. The measurements, colors and wording are Keep's, unless a comment says so. */
 internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
     lateinit var note: JSONObject
@@ -127,42 +139,30 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
         return LOOKS.all { note.opt(it)?.toString() == next.opt(it)?.toString() }
     }
 
-    fun bind(note: JSONObject, page: BoardPage) {
+    fun bind(note: JSONObject, look: CardLook) {
         this.note = note
-        card.setCardBackgroundColor(noteTint(note, page.dark) ?: context.themeColor(colorSurface))
+        card.setCardBackgroundColor(noteTint(note, look.dark) ?: context.themeColor(colorSurface))
         edge =
-            noteTint(note.optString("color"), page.dark) ?: context.themeColor(colorOutlineVariant)
+            noteTint(note.optString("color"), look.dark) ?: context.themeColor(colorOutlineVariant)
         card.cardElevation = 0f
-        val query = if (page.searching) page.query.trim() else ""
-        val attachments = note.rows("attachments")
-        val pictures = if (page.compact) emptyList() else pictures(note, page.account)
-        images.show(pictures, blankPicture(page.dark))
+        val pictures = if (look.compact) emptyList() else pictures(note, look.account)
+        images.show(pictures, blankPicture(look.dark))
         if (images.isVisible) images.contentDescription = context.getString(R.string.image)
 
         val name = note.optString("title")
         title.isVisible = name.isNotEmpty()
-        title.text = name.marked(query)
-        title.maxLines = if (page.compact) 1 else Int.MAX_VALUE
-        title.ellipsize = if (page.compact) TextUtils.TruncateAt.END else null
+        title.text = name.marked(look.query)
+        title.maxLines = if (look.compact) 1 else Int.MAX_VALUE
+        title.ellipsize = if (look.compact) TextUtils.TruncateAt.END else null
 
         val rows = note.rows("items").filterNot { it.optBoolean("checked") }
         val done = note.rows("items").size - rows.size
-        // Pictures are not told apart from other files, so a card with only a file names it.
-        val file = attachments.firstOrNull { it.optString("kind") == "file" }
-        val written =
-            when {
-                note.optBoolean("locked") -> context.getString(R.string.locked)
-                else -> context.cardText(note.optString("bodyHtml"))
-            }
-        val words =
-            if (written.isEmpty() && name.isEmpty() && note.rows("items").isEmpty())
-                file?.optString("filename").orEmpty()
-            else written
+        val words = context.cardWords(note)
         val hasBody = words.isNotEmpty() || rows.isNotEmpty() || done > 0
         body.isVisible = hasBody
-        if (hasBody) bindBody(words, rows, done, page, query)
+        if (hasBody) bindBody(words, rows, done, look)
 
-        bindDetails(note, page)
+        bindDetails(note, look)
         val hasDetails = details.isNotEmpty()
         val filled = title.isVisible || hasBody || hasDetails
         interior.isVisible = filled || pictures.isEmpty()
@@ -192,27 +192,21 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
                 else null
             interior.minimumHeight = if (interior.background == null) 0 else context.pixels(64f)
         }
-        card.contentDescription = spoken(note, page, words, attachments)
+        card.contentDescription = context.spoken(note, look.account, look.labels)
         outline()
     }
 
-    private fun bindBody(
-        words: CharSequence,
-        rows: List<JSONObject>,
-        done: Int,
-        page: BoardPage,
-        query: String,
-    ) {
+    private fun bindBody(words: CharSequence, rows: List<JSONObject>, done: Int, look: CardLook) {
         // Keep leaves room for a pin at the end of a pinned note's first row.
         val pin = if (note.optBoolean("pinned")) context.pixels(24f) else 0
-        val ink = if (page.dark) 1f else .71f
+        val ink = if (look.dark) 1f else .71f
         text.isVisible = words.isNotEmpty()
         text.alpha = ink
         text.maxLines =
-            if (page.compact) 1 else maxOf(1, context.pixels(BODY_DP) / maxOf(1, text.lineHeight))
+            if (look.compact) 1 else maxOf(1, context.pixels(BODY_DP) / maxOf(1, text.lineHeight))
         text.updatePaddingRelative(end = pin)
-        text.text = words.marked(query)
-        val shown = rows.take(if (page.compact) 1 else 10)
+        text.text = words.marked(look.query)
+        val shown = rows.take(if (look.compact) 1 else 10)
         while (items.childCount < shown.size) LayoutInflater.from(context)
             .inflate(R.layout.board_card_item, items)
             .also {
@@ -232,25 +226,25 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
             }
             row.findViewById<TextView>(R.id.card_item_text).apply {
                 alpha = ink
-                maxLines = if (page.compact) 1 else 3
+                maxLines = if (look.compact) 1 else 3
                 val html = item.optString("html")
                 val written =
                     if (html.isEmpty()) context.bodySized(item.optString("text"))
                     else context.cardText(html)
-                text = written.marked(query)
+                text = written.marked(look.query)
             }
         }
-        more.isVisible = !page.compact && rows.size > shown.size
-        checked.isVisible = !page.compact && done > 0
+        more.isVisible = !look.compact && rows.size > shown.size
+        checked.isVisible = !look.compact && done > 0
         if (done > 0)
             checked.text =
                 context.resources.getQuantityString(R.plurals.board_checked_count, done, done)
     }
 
-    private fun bindDetails(note: JSONObject, page: BoardPage) {
+    private fun bindDetails(note: JSONObject, look: CardLook) {
         details.removeAllViews()
-        if (page.compact) return
-        val colors = ChipColors(context, note, page.dark)
+        if (look.compact) return
+        val colors = ChipColors(context, note, look.dark)
         if (note.rows("attachments").any { it.optString("kind") == "audio" })
             details.addView(
                 ImageView(context).apply {
@@ -264,11 +258,11 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
             Due(context, reminder).show(reminderChip, colors.reminderFill, colors.reminderInk)
             details.addView(reminderChip)
         }
-        val tags = note.ids().mapNotNull { page.labels[it] }
+        val tags = note.ids().mapNotNull { look.labels[it] }
         for (name in tags.fold()) details.addView(chip(name, colors.fill, colors.ink))
         if (note.has(REFUSED))
             details.addView(refusedSign(context), context.pixels(24f), context.pixels(24f))
-        val people = note.people(page.account)
+        val people = note.people(look.account)
         val faces = if (people.size > 3) 2 else people.size
         for (email in people.take(faces)) details.addView(
             disc(
@@ -284,7 +278,7 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
                 disc(
                     "+$others",
                     if (others > 9) 9f else 10f,
-                    if (page.dark) Color.WHITE else 0x80000000.toInt(),
+                    if (look.dark) Color.WHITE else 0x80000000.toInt(),
                     context.themeColor(colorSurface),
                 )
             )
@@ -342,54 +336,9 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
         card.setContentPadding(width, width, width, width)
     }
 
-    /** The card in words, as Keep has them read aloud. */
-    private fun spoken(
-        note: JSONObject,
-        page: BoardPage,
-        words: CharSequence,
-        attachments: List<JSONObject>,
-    ) = buildString {
-        fun say(part: String) {
-            append(part).append(". ")
-        }
-        val items = note.rows("items")
-        val people = note.people(page.account)
-        val name = note.optString("title")
-        if (note.optBoolean("pinned")) say(context.getString(R.string.card_pinned))
-        val list = note.optString("type") == "list"
-        say(context.getString(if (list) R.string.card_list else R.string.card_text))
-        if (attachments.any { it.optString("kind") == "audio" })
-            say(context.getString(R.string.card_audio))
-        if (attachments.any { it.isPicture }) say(context.getString(R.string.card_photo))
-        if (name.isNotEmpty()) say(name)
-        if (words.isNotEmpty()) say(words.toString())
-        for (item in items) {
-            val state =
-                if (item.optBoolean("checked")) R.string.card_checked else R.string.card_unchecked
-            say(item.optString("text") + ", " + context.getString(state))
-        }
-        if (name.isEmpty() && words.isEmpty() && items.isEmpty())
-            say(context.getString(R.string.untitled))
-        note.shownReminder()?.let { say(Due(context, it).spoken) }
-        if (people.isNotEmpty()) say(context.getString(R.string.card_shared, people.joinToString()))
-        for (id in note.ids()) page.labels[id]?.let {
-            say(context.getString(R.string.card_label, it))
-        }
-        val color = colors.indexOf(note.optString("color"))
-        if (color > 0) {
-            val names = context.resources.getStringArray(R.array.color_names)
-            say(context.getString(R.string.card_color, names[color]))
-        }
-        val drawing = art.indexOf(note.optString("background"))
-        if (drawing > 0) say(context.resources.getStringArray(R.array.background_names)[drawing])
-    }
-
     private companion object {
         /** A card shows as many lines of a text as fit in this height. */
         const val BODY_DP = 184f
-
-        fun JSONObject.people(account: Account) =
-            rows("collaborators").map { it.optString("email") }.filter { it != account.email }
 
         fun pictures(note: JSONObject, account: Account): List<Picture> =
             note
@@ -403,11 +352,73 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
     }
 }
 
-private val decoded = LruCache<String, CharSequence>(200)
+/** The card of [note] in words, as Keep has them read aloud. [labels] are their names by id. */
+internal fun Context.spoken(note: JSONObject, account: Account, labels: Map<String, String>) =
+    buildString {
+        fun say(part: String) {
+            append(part).append(". ")
+        }
+        val items = note.rows("items")
+        val people = note.people(account)
+        val name = note.optString("title")
+        val words = cardWords(note)
+        val attachments = note.rows("attachments")
+        if (note.optBoolean("pinned")) say(getString(R.string.card_pinned))
+        say(getString(if (note.isList) R.string.card_list else R.string.card_text))
+        if (attachments.any { it.optString("kind") == "audio" }) say(getString(R.string.card_audio))
+        if (attachments.any { it.isPicture }) say(getString(R.string.card_photo))
+        if (name.isNotEmpty()) say(name)
+        if (words.isNotEmpty()) say(words.toString())
+        for (item in items) {
+            val state =
+                if (item.optBoolean("checked")) R.string.card_checked else R.string.card_unchecked
+            say(item.optString("text") + ", " + getString(state))
+        }
+        if (name.isEmpty() && words.isEmpty() && items.isEmpty())
+            say(getString(R.string.untitled))
+        note.shownReminder()?.let { say(Due(this@spoken, it).spoken) }
+        if (people.isNotEmpty()) say(getString(R.string.card_shared, people.joinToString()))
+        for (id in note.ids()) labels[id]?.let { say(getString(R.string.card_label, it)) }
+        val color = colors.indexOf(note.optString("color"))
+        if (color > 0)
+            say(
+                getString(R.string.card_color, resources.getStringArray(R.array.color_names)[color])
+            )
+        val drawing = art.indexOf(note.optString("background"))
+        if (drawing > 0)
+            say(resources.getStringArray(R.array.background_names)[drawing])
+    }
 
-/** A body as cards show it: marks as they are, headings a little larger than the text. */
-private fun Context.cardText(html: String): CharSequence {
-    decoded[html]?.let {
+/** The addresses of all who have the note besides whoever is signed in. */
+private fun JSONObject.people(account: Account) =
+    rows("collaborators").map { it.optString("email") }.filter { it != account.email }
+
+/** What a card shows of the text of [note]. */
+internal fun Context.cardWords(note: JSONObject): CharSequence {
+    if (note.optBoolean("locked")) return getString(R.string.locked)
+    val words = cardText(note.optString("bodyHtml"))
+    val says = note.optString("title").isNotEmpty() || note.rows("items").isNotEmpty()
+    if (says || words.isNotEmpty()) return words
+    // Pictures are not told apart from other files, so a card with only a file names it.
+    val file = note.rows("attachments").firstOrNull { it.optString("kind") == "file" }
+    return file?.optString("filename").orEmpty()
+}
+
+/** How large a text is, in sp, and the titles within it. */
+internal enum class TextSizes(val text: Float, val title: Float, val main: Float) {
+    /** Among other notes. */
+    CARD(14f, 16f, 18f),
+    /** By itself, as in the editor. */
+    NOTE(16f, 20f, 24f),
+}
+
+private val decoded = LruCache<Triple<String, TextSizes, Int>, CharSequence>(200)
+
+/** A body with its marks, for views that only show it. */
+internal fun Context.cardText(html: String, sizes: TextSizes = TextSizes.CARD): CharSequence {
+    // The device may show all text larger from one moment to the next.
+    val key = Triple(html, sizes, cardSize(sizes.text))
+    decoded[key]?.let {
         return it
     }
     val text =
@@ -418,29 +429,28 @@ private fun Context.cardText(html: String): CharSequence {
                 "u" -> UnderlineSpan()
                 "s" -> StrikethroughSpan()
                 "code" -> TypefaceSpan("monospace")
-                "h1" -> AbsoluteSizeSpan(cardSize(18f))
-                "h2",
-                "h3",
-                "h4",
-                "h5",
-                "h6" -> AbsoluteSizeSpan(cardSize(16f))
+                "h1" -> AbsoluteSizeSpan(cardSize(sizes.main))
+                in headings -> AbsoluteSizeSpan(cardSize(sizes.title))
                 else -> null
             }
         }
     // Blank lines count as text only around some.
-    return (if (text.isBlank()) "" else bodySized(text)).also { decoded.put(html, it) }
+    return (if (text.isBlank()) "" else bodySized(text, sizes)).also { decoded.put(key, it) }
 }
 
 /**
  * Keep's cards get the size of their text from the note, cut down to whole pixels, while the view
  * around it rounds. An empty line keeps the view's size.
  */
-private fun Context.bodySized(text: CharSequence): CharSequence {
+internal fun Context.bodySized(
+    text: CharSequence,
+    sizes: TextSizes = TextSizes.CARD,
+): CharSequence {
     if (text.isEmpty()) return text
     // The priority puts this size under those of the headings.
     val flags = SPAN_INCLUSIVE_INCLUSIVE or (1 shl SPAN_PRIORITY_SHIFT)
     return SpannableString(text).apply {
-        setSpan(AbsoluteSizeSpan(cardSize(14f)), 0, length, flags)
+        setSpan(AbsoluteSizeSpan(cardSize(sizes.text)), 0, length, flags)
     }
 }
 
@@ -468,6 +478,31 @@ private val LOOKS =
         REFUSED,
         "locked",
     )
+
+/** A row of a list with notes: a card, or something else that goes all the way across. */
+internal fun boardRow(
+    @LayoutRes layout: Int,
+    parent: ViewGroup,
+    context: Context = parent.context,
+): RecyclerView.ViewHolder {
+    val view = LayoutInflater.from(context).inflate(layout, parent, false)
+    if (view is BoardCard) return NoteHolder(view)
+    view.updateLayoutParams<StaggeredGridLayoutManager.LayoutParams> { isFullSpan = true }
+    return object : RecyclerView.ViewHolder(view) {}
+}
+
+internal fun TextView.show(heading: BoardRow.Heading, first: Boolean) {
+    keepType(12f, 500, tracking = CAPTION_TRACKING)
+    setTextColor(context.themeColor(colorOnSurface))
+    text = heading.text
+    contentDescription = heading.spoken
+    // Keep cuts these down to whole pixels instead of rounding them.
+    val top = (if (first) 4 else 12) * resources.displayMetrics.density
+    updatePadding(top = top.toInt())
+    setOnClickListener(null)
+    isClickable = false
+    ViewCompat.setAccessibilityHeading(this, true)
+}
 
 /** The board's list: notes under their headings, after whatever notice the screen starts with. */
 internal class BoardAdapter(private val pane: BoardPane) :
@@ -499,12 +534,8 @@ internal class BoardAdapter(private val pane: BoardPane) :
             is BoardRow.Problem -> R.layout.board_heading
         }
 
-    override fun onCreateViewHolder(parent: ViewGroup, type: Int): RecyclerView.ViewHolder {
-        val view = LayoutInflater.from(parent.context).inflate(type, parent, false)
-        if (view is BoardCard) return NoteHolder(view).also(pane::listen)
-        view.updateLayoutParams<StaggeredGridLayoutManager.LayoutParams> { isFullSpan = true }
-        return object : RecyclerView.ViewHolder(view) {}
-    }
+    override fun onCreateViewHolder(parent: ViewGroup, type: Int) =
+        boardRow(type, parent).also { if (it is NoteHolder) pane.listen(it) }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         val view = holder.itemView
@@ -512,25 +543,13 @@ internal class BoardAdapter(private val pane: BoardPane) :
             is BoardRow.Note -> {
                 holder as NoteHolder
                 val retimed = holder.card.isSelected && holder.isRetimed(row.note)
-                holder.bind(row.note, pane.page)
+                holder.bind(row.note, pane.page.look)
                 pane.settle(holder)
                 // As in the reference, a chosen card looks pressed from when its note changes until
                 // it is touched. A new time for the reminder is no such change.
                 if (!retimed) holder.card.isPressed = holder.card.isSelected
             }
-            is BoardRow.Heading -> {
-                view as TextView
-                view.keepType(12f, 500, tracking = CAPTION_TRACKING)
-                view.setTextColor(view.context.themeColor(colorOnSurface))
-                view.text = row.text
-                view.contentDescription = row.spoken
-                // Keep cuts these down to whole pixels instead of rounding them.
-                val top = (if (position == 0) 4 else 12) * view.resources.displayMetrics.density
-                view.updatePadding(top = top.toInt())
-                view.setOnClickListener(null)
-                view.isClickable = false
-                ViewCompat.setAccessibilityHeading(view, true)
-            }
+            is BoardRow.Heading -> (view as TextView).show(row, first = position == 0)
             is BoardRow.Problem -> {
                 view as TextView
                 view.keepType(14f)
