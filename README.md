@@ -32,7 +32,7 @@ Use one OpenKeep account in your browser and the native Android app. Make a shop
 
 ## 📱 Android app
 
-A native Kotlin app for the same account, built to match Google Keep for Android screen by screen: layout, colors, icons, type and motion are measured against Keep 5.26 on the same emulator. It keeps every note on the phone, works offline and syncs both ways with your server.
+A native Kotlin app for the same account, built to match Google Keep for Android screen by screen. It is made of the same building blocks as Keep 5.26, and its layout, colors, icons, type and motion are measured against it on the same emulator. It keeps every note on the phone, works offline and syncs both ways with your server.
 
 <p align="center">
   <img src="docs/images/android-grid.webp" width="23%" alt="Android notes board with pinned colored notes">
@@ -43,7 +43,8 @@ A native Kotlin app for the same account, built to match Google Keep for Android
 
 - **Keep's notes and tools:** text, checklists, images, drawings and recordings; colors, backgrounds, labels, pins, reminders, archive, trash and collaborators.
 - **Search like Keep's:** types, labels, colors, people and *Things*.
-- **Offline first:** edits queue in order and sync when you reconnect, with live updates while the app is open.
+- **Offline first:** write, draw, add pictures and share without a connection. Everything syncs when you reconnect, and changes made on two devices are joined.
+- **Reminders that ring:** to the minute, for every account on the phone, also while the app is closed.
 - **Your sign-in:** email and password, identity providers, passkeys, two-step verification and several accounts per device.
 - **Home screen:** a note widget and launcher shortcuts.
 

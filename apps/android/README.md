@@ -10,7 +10,7 @@
 [![Latest release](https://img.shields.io/github/v/release/DanielFreitasDev/openkeep?sort=semver&label=release)](https://github.com/DanielFreitasDev/openkeep/releases/latest)
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](#install)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
+[![Material Components](https://img.shields.io/badge/Material%20Components-1.14-4285F4?logo=materialdesign&logoColor=white)](https://github.com/material-components/material-components-android)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](../../LICENSE)
 
 **English** · [Português (Brasil)](README.pt-BR.md)
@@ -26,7 +26,7 @@
   <img src="../../docs/images/android-dark.webp" width="24%" alt="Notes board in the dark theme">
 </p>
 
-OpenKeep for Android is the mobile client of [OpenKeep](../../README.md), the self-hosted notes app. It signs in to the same account as the web app, keeps a full copy of your notes on the phone and syncs every change both ways. The interface follows Google Keep 5.26 for Android screen by screen: its layout, colors, icons, type and motion are measured against the original, frame by frame.
+OpenKeep for Android is the mobile client of [OpenKeep](../../README.md), the self-hosted notes app. It signs in to the same account as the web app, keeps a full copy of your notes on the phone and syncs every change both ways. The interface follows Google Keep 5.26 for Android screen by screen. It is made of the same building blocks as the original, and its layout, colors, icons, type and motion are measured against it.
 
 > [!NOTE]
 > OpenKeep is an independent open-source project. Google does not sponsor, endorse or operate it. Google Keep is a trademark of Google LLC.
@@ -35,13 +35,15 @@ OpenKeep for Android is the mobile client of [OpenKeep](../../README.md), the se
 
 | | |
 |---|---|
-| **Notes as in Keep** | Text notes with rich formatting, checklists with drag to reorder, images, drawings and audio recordings. Pin, color, background art, labels, archive and trash. |
+| **Notes as in Keep** | Text notes with rich formatting, checklists with drag to reorder, images and audio recordings. Pin, color, background art, labels, archive and trash. |
+| **Drawings** | Pen, marker and highlighter with Keep's stroke widths and colors, an eraser, selecting and moving strokes, grids and zoom. Draw on a photo, too. |
 | **Search that knows your notes** | Filter by type, label, color and the people you share with. The *Things* section groups notes about books, food, movies, places and more, as Keep does. |
-| **Reminders** | Quick times such as *Later today* and *Tomorrow morning*, a date and time picker and repeating reminders, delivered even when the app is closed. |
-| **Works offline** | Every note lives on the phone. Edit without a connection; changes queue in order and sync when the network returns, with live updates while the app is open. |
-| **Sharing** | Add collaborators by email when the server allows sharing, with an OpenKeep view-only option. |
+| **Reminders** | Quick times such as *Later today* and *Tomorrow morning*, a date and time picker and repeating reminders. They ring to the minute for every account on the phone, also while the app is closed, and offer *Mark completed* and *Reschedule*. |
+| **Works offline** | Every note lives on the phone. Write, draw, add pictures, label and share without a connection; everything syncs when the network returns. If a note changed on two devices, both changes are joined by Keep's rules. |
+| **Sharing** | Add collaborators by email, with an OpenKeep option for people who may only read. Save text, links, pictures and recordings from other apps, into any of your accounts. |
 | **Your server, your accounts** | Sign in with email and password, an identity provider or a passkey in the browser, with two-step verification. Keep several accounts and servers on one device. |
 | **On the home screen** | A resizable widget shows a collection or a single note. Launcher shortcuts start a text note, a list, a recording or a photo. |
+| **Hardware keyboard** | Keep's shortcuts for writing, moving between notes and searching. |
 | **Light and dark** | Follows the system theme and wallpaper colors, or set it per app. |
 
 <p align="center">
@@ -52,14 +54,14 @@ OpenKeep for Android is the mobile client of [OpenKeep](../../README.md), the se
 
 ### Faithful to Keep, by measurement
 
-Every screen is compared with Keep on the same emulator, with the same notes, pixel by pixel. Motion is recorded at a tenth of its speed and matched curve by curve. Where OpenKeep must differ, the difference is deliberate and recorded:
+Keep is made of Android views, Material Components and Glide, so OpenKeep's screens are too: text wraps, lists settle and sheets move the way they do there because the same code does it. Whole screens are then compared with Keep on the same emulator, with the same notes, pixel by pixel. Where OpenKeep must differ, the difference is deliberate and recorded:
 
 - **Sign-in** asks for your server address, because OpenKeep runs on your own instance.
 - **Brand** marks are OpenKeep's own: name, logo and background art.
 - **Type** uses Google Sans Text and Google Sans, served by Google Play's font provider the same way Keep gets them. Without Google Play, the app falls back to the open-source Google Sans. Product Sans, which Keep uses only for section titles, is not available to other apps.
-- **Google services** such as Gemini are replaced by what your server offers, such as AI summaries from the provider its owner configures. These extras sit after Keep's own options.
+- **Google services** such as Gemini are replaced by what your server offers, such as AI summaries from the provider its owner configures. These extras have sections of their own, named *OpenKeep extras*, and stay out of Keep's menus.
 
-The [parity report](docs/parity/V3-REPORT.md) lists each screen with its measured difference, and the [parity matrix](docs/parity/MATRIX.md) tracks every feature.
+The [parity guide](docs/PARITY.md) lists every deliberate difference and what is still missing. The [parity report](docs/parity/V3-REPORT.md) has the measured difference of each screen, and the [parity matrix](docs/parity/MATRIX.md) tracks every feature.
 
 ## Install
 
@@ -93,7 +95,7 @@ The certificate's SHA-256 fingerprint must match [`release-cert.sha256`](scripts
 
 ## Build from source
 
-Requirements: **JDK 21**, **Android SDK Platform 37.1** and **Build Tools 37.0.0**. The Gradle wrapper pins Gradle 9.9.4 by SHA-256. The build uses the Android Gradle Plugin 9.5 with its built-in Kotlin, Jetpack Compose from BOM 2026.12 and Material 3 1.5. It targets Android 16 (API 36) and runs on Android 8.0 (API 26) or later.
+Requirements: **JDK 21**, **Android SDK Platform 37.1** and **Build Tools 37.0.0**. The Gradle wrapper pins Gradle 9.9.4 by SHA-256. The build uses the Android Gradle Plugin 9.5 with its built-in Kotlin, Material Components 1.14 for the screens Keep has, and Jetpack Compose from BOM 2026.12 for state and for what only OpenKeep has. It targets Android 16 (API 36) and runs on Android 8.0 (API 26) or later.
 
 ```sh
 cd apps/android
@@ -115,7 +117,7 @@ Signed release builds, the AAB and recovery steps are covered in [release operat
 |---|---|
 | How the app is built | [Architecture](docs/ARCHITECTURE.md) · [API contract](docs/API.md) |
 | Offline storage and recovery | [Offline guide](docs/OFFLINE.md) |
-| Fidelity to Keep | [Parity report](docs/parity/V3-REPORT.md) · [Matrix](docs/parity/MATRIX.md) · [Icons](docs/parity/ICONS.md) · [Fonts](docs/parity/FONTS.md) |
+| Fidelity to Keep | [Parity guide](docs/PARITY.md) · [Parity report](docs/parity/V3-REPORT.md) · [Matrix](docs/parity/MATRIX.md) · [Icons](docs/parity/ICONS.md) · [Fonts](docs/parity/FONTS.md) |
 | Tests and releases | [Testing](docs/TESTING.md) · [Release operations](docs/RELEASE.md) |
 | What comes next | [Roadmap](docs/ROADMAP.md) · [Progress log](docs/PROGRESS.md) |
 

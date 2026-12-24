@@ -32,7 +32,7 @@ Entre com a mesma conta do OpenKeep nos dois dispositivos. Faça a lista de comp
 
 ## 📱 App Android
 
-Um app nativo em Kotlin para a mesma conta, feito para ser igual ao Google Keep para Android tela por tela: layout, cores, ícones, tipografia e movimento são medidos contra o Keep 5.26 no mesmo emulador. Ele guarda todas as notas no celular, funciona offline e sincroniza nos dois sentidos com o seu servidor.
+Um app nativo em Kotlin para a mesma conta, feito para ser igual ao Google Keep para Android tela por tela. Ele é feito das mesmas peças do Keep 5.26, e o layout, as cores, os ícones, a tipografia e o movimento são medidos contra ele no mesmo emulador. Guarda todas as notas no celular, funciona offline e sincroniza nos dois sentidos com o seu servidor.
 
 <p align="center">
   <img src="docs/images/android-grid.webp" width="23%" alt="Quadro de notas no Android com notas coloridas fixadas">
@@ -43,7 +43,8 @@ Um app nativo em Kotlin para a mesma conta, feito para ser igual ao Google Keep 
 
 - **As notas e ferramentas do Keep:** texto, listas, imagens, desenhos e gravações; cores, fundos, marcadores, fixar, lembretes, arquivo, lixeira e colaboradores.
 - **Busca como a do Keep:** tipos, marcadores, cores, pessoas e *Coisas*.
-- **Offline em primeiro lugar:** as edições entram numa fila ordenada e sincronizam quando a conexão volta, com atualizações ao vivo enquanto o app está aberto.
+- **Offline em primeiro lugar:** escreva, desenhe, adicione imagens e compartilhe sem conexão. Tudo sincroniza quando ela volta, e o que mudou em dois aparelhos é juntado.
+- **Lembretes que tocam:** no minuto certo, para todas as contas do celular, mesmo com o app fechado.
 - **Seu login:** e-mail e senha, provedores de identidade, chaves de acesso, verificação em duas etapas e várias contas no mesmo aparelho.
 - **Tela inicial:** widget de notas e atalhos no ícone do app.
 
