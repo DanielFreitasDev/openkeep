@@ -120,7 +120,10 @@ internal class Suggestions(private val screen: EditorView) : EditorField.Helper 
         val (rootLeft, rootTop) = IntArray(2).also(screen.root::getLocationInWindow)
         anchor.x = (left - rootLeft).toFloat()
         anchor.y = (top - rootTop + field.totalPaddingTop + layout.getLineTop(line)).toFloat()
-        anchor.updateLayoutParams { height = layout.getLineBottom(line) - layout.getLineTop(line) }
+        val tall = layout.getLineBottom(line) - layout.getLineTop(line)
+        anchor.updateLayoutParams { height = tall }
+        // The list is placed at once, but Compose lays the line it is to hang from out later.
+        anchor.layout(anchor.left, anchor.top, anchor.right, anchor.top + tall)
         popup.horizontalOffset =
             minOf(
                 layout.getPrimaryHorizontal(at).toInt() + field.paddingStart,

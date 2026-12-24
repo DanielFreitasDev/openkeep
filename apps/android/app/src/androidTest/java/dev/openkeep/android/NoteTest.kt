@@ -1,5 +1,6 @@
 package dev.openkeep.android
 
+import android.view.View
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
@@ -114,5 +115,18 @@ class NoteTest {
         assertFalse("there is nothing to offer yet", ask { suggestions.open })
         ask { field?.append("v") }
         see(context.getString(R.string.ed_suggest_label, "v"))
+    }
+
+    @Test
+    fun suggestionsHangFromTheLineRatherThanOverIt() {
+        open(list("Milk", "Apples!"))
+        see("Milk").click()
+        val line = ask {
+            field?.setText("ap")
+            // They are placed right then, and nobody tells them if this grows only later.
+            root.findViewById<View>(R.id.editor_anchor).height
+        }
+        see(By.desc(context.getString(R.string.ed_suggest_item, "Apples!")))
+        assertTrue("the line they hang from is $line pixels tall", line > 0)
     }
 }
