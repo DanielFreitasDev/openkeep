@@ -74,6 +74,9 @@ export async function serverNote(context: BrowserContext, title: string) {
   return notes.find((n) => n.title === title);
 }
 
+/** Keep's offline snackbar, up about three seconds after the connection goes (MATRIX OFF-01). */
+export const offlineSnackbar = (page: Page) => page.getByTestId('offline-snackbar');
+
 /**
  * "Offline" for the dev server, which has no service worker to boot from: the
  * page believes it is offline (`navigator.onLine` false, an `offline` event)

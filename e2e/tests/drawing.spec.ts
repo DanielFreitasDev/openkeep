@@ -61,7 +61,7 @@ test('leaving an empty drawing discards it, Keep-style', async ({ page }) => {
   await page.getByRole('button', { name: 'New note with drawing' }).click();
   await expect(page.locator('canvas[aria-label="Drawing"]')).toBeVisible();
   await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await expect(page.getByText('Empty note discarded')).toBeVisible();
+  await expect(page.getByText('Empty drawing discarded')).toBeVisible();
   await expect(page.locator('[data-note-id]')).toHaveCount(0);
 });
 
@@ -132,7 +132,7 @@ test('the selection tool picks up a stroke, moves it, and Delete removes it', as
   // Delete empties the page: leaving it now discards the note, Keep-style.
   await page.keyboard.press('Delete');
   await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await expect(page.getByText('Empty note discarded')).toBeVisible();
+  await expect(page.getByText('Empty drawing discarded')).toBeVisible();
 });
 
 test('with extras, a selection also offers a Delete selection button', async ({
@@ -163,7 +163,7 @@ test('with extras, a selection also offers a Delete selection button', async ({
   await page.mouse.up();
   await page.getByRole('button', { name: 'Delete selection' }).click();
   await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await expect(page.getByText('Empty note discarded')).toBeVisible();
+  await expect(page.getByText('Empty drawing discarded')).toBeVisible();
 });
 
 test('with extras, zoom buttons scale the page and Fit to screen puts it back', async ({

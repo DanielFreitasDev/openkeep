@@ -327,6 +327,11 @@ test.describe('with the OpenKeep extras on', () => {
     await moved.click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: /^Delete task for / }).click();
+    await page
+      .getByRole('alertdialog', { name: 'Delete task?' })
+      .getByRole('button', { name: 'Delete', exact: true })
+      .click();
+    await expect(dialog.getByRole('button', { name: /^Delete task for / })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Moved/ })).toHaveCount(0);

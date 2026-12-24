@@ -396,9 +396,14 @@ test('A11Y-05: two quick Ctrl+Shift+8 presses end where they started, each flip 
   await page.keyboard.press('Control+Shift+8');
   await page.keyboard.press('Control+Shift+8');
 
-  // Shown, then hidden — each said once, by the flip itself.
+  // Shown, then hidden: Keep says each flip, and what became of the note, once.
   const live = dialog.locator('[aria-live="polite"].sr-only p');
-  await expect(live).toHaveText(['Checkboxes shown', 'Checkboxes hidden']);
+  await expect(live).toHaveText([
+    'Checkboxes shown',
+    'Text note converted to list note',
+    'Checkboxes hidden',
+    'List note converted to text note',
+  ]);
   await expect(dialog.locator('.tiptap')).toHaveText('milk');
   await expect(dialog.getByRole('button', { name: 'Add list item' })).toHaveCount(0);
   const saved = await (await context.request.get(`/api/notes/${note.id}`)).json();

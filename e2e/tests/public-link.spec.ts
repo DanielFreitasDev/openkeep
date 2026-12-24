@@ -23,7 +23,7 @@ test('public link: a stranger reads the note, revoking closes the door', async (
   await enableExtras(ownerCtx);
   await owner.goto('/');
   await expect(owner.getByLabel('Take a note…')).toBeVisible();
-  await composeNote(owner, { title: 'Trip packing', body: 'sunscreen and a hat' });
+  await composeNote(owner, { title: 'Trip packing', body: 'sunscreen and a hat, see example.com' });
 
   // A file attachment is shared content, so it has to reach the reader too.
   await cardByTitle(owner, 'Trip packing').click();
@@ -53,6 +53,11 @@ test('public link: a stranger reads the note, revoking closes the door', async (
   await reader.goto(new URL(url).pathname);
   await expect(reader.getByRole('heading', { name: 'Trip packing' })).toBeVisible();
   await expect(reader.getByText('sunscreen and a hat')).toBeVisible();
+  // An address in the text is a link for the reader too.
+  await expect(reader.getByRole('link', { name: 'example.com' })).toHaveAttribute(
+    'href',
+    'http://example.com',
+  );
   await expect(reader.getByText('View only')).toBeVisible();
   // The document downloads through the same token, with no session anywhere.
   const chip = reader.getByRole('link', { name: /itinerary\.pdf/ });

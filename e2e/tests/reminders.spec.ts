@@ -189,12 +189,11 @@ test('custom date & time with recurrence shows recurring chip in editor', async 
   await page.getByRole('menuitem', { name: 'Weekly' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
 
-  await expect(dialog.getByRole('button', { name: /^Task set for / })).toBeVisible();
+  const chip = { name: /^Recurring task set for / };
+  await expect(dialog.getByRole('button', chip)).toBeVisible();
   await page.keyboard.press('Escape');
 
-  await expect(
-    cardRootByTitle(page, 'Water plants').getByRole('button', { name: /^Task set for / }),
-  ).toBeVisible();
+  await expect(cardRootByTitle(page, 'Water plants').getByRole('button', chip)).toBeVisible();
 });
 
 test("a reminder for the whole day: Keep's slot, the chip's date alone, and the way back", async ({
@@ -296,11 +295,26 @@ test('the Reminders page composer starts every note with a reminder, as Keep doe
   ).toBeVisible();
 });
 
-test('on the board, the composer offers Archive only once a reminder is set', async ({ page }) => {
+test('on the board, the composer offers Archive while it holds something', async ({ page }) => {
   await page.getByLabel('Take a note…').click();
   const composer = page.locator('[data-no-marquee]').first();
-  await expect(composer.getByRole('button', { name: 'Archive', exact: true })).toHaveCount(0);
+  const archive = composer.getByRole('button', { name: 'Archive', exact: true });
+  await expect(archive).toHaveCount(0);
   await composer.getByRole('button', { name: 'Remind me' }).click();
   await page.getByRole('menuitem', { name: 'Tomorrow' }).click();
-  await expect(composer.getByRole('button', { name: 'Archive', exact: true })).toBeVisible();
+  await expect(archive).toBeVisible();
+  await composer.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(composer.getByLabel('Title', { exact: true })).toHaveCount(0);
+
+  // Words do it too, and the button goes with them (Keep, 2026-12-22).
+  await page.getByLabel('Take a note…').click();
+  await expect(archive).toHaveCount(0);
+  const title = composer.getByLabel('Title', { exact: true });
+  await title.fill('For later');
+  await expect(archive).toBeVisible();
+  await title.fill('');
+  await expect(archive).toHaveCount(0);
+  await composer.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByLabel('Take a note…').click();
+  await expect(archive).toHaveCount(0);
 });

@@ -107,7 +107,8 @@ test('trash lifecycle: banner, restore, delete forever, empty trash', async ({ p
     await cardRootByTitle(page, title).hover();
     await cardRootByTitle(page, title).getByRole('button', { name: 'More', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Delete note' }).click();
-    await expect(page.getByText('Note trashed')).toBeVisible();
+    await expect(cardByTitle(page, title)).toHaveCount(0);
+    await expect(page.getByText('Note trashed').last()).toBeVisible();
   }
 
   await page.getByRole('link', { name: 'Trash' }).click();
@@ -124,8 +125,10 @@ test('trash lifecycle: banner, restore, delete forever, empty trash', async ({ p
   // Delete the other forever (confirm dialog).
   await cardRootByTitle(page, 'Trash two').hover();
   await cardRootByTitle(page, 'Trash two').getByRole('button', { name: 'Delete forever' }).click();
-  await page.getByRole('button', { name: 'Delete', exact: true }).click();
-  await expect(page.getByText('No notes in Trash.')).toBeVisible();
+  const question = page.getByRole('alertdialog', { name: 'Delete note forever?' });
+  await question.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByText('Note deleted')).toBeVisible();
+  await expect(page.getByText('No notes in Trash', { exact: true })).toBeVisible();
 
   // Empty trash with a fresh throwaway.
   await page.getByRole('link', { name: 'Notes', exact: true }).click();
@@ -137,8 +140,8 @@ test('trash lifecycle: banner, restore, delete forever, empty trash', async ({ p
   await page.getByRole('menuitem', { name: 'Delete note' }).click();
   await page.getByRole('link', { name: 'Trash' }).click();
   await page.getByRole('button', { name: 'Empty Trash' }).first().click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Empty Trash' }).click();
-  await expect(page.getByText('No notes in Trash.')).toBeVisible();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Empty Trash' }).click();
+  await expect(page.getByText('No notes in Trash', { exact: true })).toBeVisible();
 });
 
 test('editor autosave survives reload', async ({ page }) => {
@@ -326,7 +329,7 @@ test('trashed note opens read-only with restore bar', async ({ page }) => {
   await expect(dialog.locator('.tiptap[contenteditable="false"]')).toBeVisible();
   await dialog.getByRole('button', { name: 'Restore', exact: true }).click();
   await page.keyboard.press('Escape');
-  await expect(page.getByText('No notes in Trash.')).toBeVisible();
+  await expect(page.getByText('No notes in Trash', { exact: true })).toBeVisible();
 });
 
 // App shortcuts (long-press the installed icon) are plain deep links: the
@@ -550,7 +553,9 @@ test("menus are Keep's: the page still scrolls under one, and a click on another
   await openMenu();
   await cardByTitle(page, 'Menu 1').click();
   await expect(versionHistory).toHaveCount(0);
-  await expect(page.getByRole('dialog').getByText('Menu 1', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('dialog').getByRole('textbox', { name: 'Title', exact: true }),
+  ).toHaveValue('Menu 1');
 });
 
 test("the composer's More menu is Keep's: label, drawing, checkboxes, a greyed-out history", async ({

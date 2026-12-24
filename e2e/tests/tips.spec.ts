@@ -1,5 +1,15 @@
-import { expect, test } from '@playwright/test';
+import type { TipId } from '@openkeep/shared';
+import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { cardByTitle, cardRootByTitle, composeNote, signUpFreshUser } from './helpers.js';
+
+/** The tips this account has already put away. */
+async function putAway(context: BrowserContext, page: Page, ...dismissedTips: TipId[]) {
+  const res = await context.request.patch('/api/settings', { data: { dismissedTips } });
+  expect(res.ok()).toBeTruthy();
+  await page.reload();
+}
+
+const band = (page: Page) => page.locator('[data-tip-band]');
 
 test.beforeEach(async ({ context, page }) => {
   await signUpFreshUser(context, 'Tips User', { tips: true });
@@ -81,12 +91,11 @@ test('the indent tip waits for a second row, in the composer and in the note', a
   await expect(dialog.getByText(INDENT_TIP)).toHaveCount(0);
 });
 
-// Seen on keep.google.com in English (2026-12-19): a one-time band atop an
-// open text note. The trigger is inferred: an unpinned text note on an account
-// with no pinned note (the Portuguese account, which has one, never showed it).
+// Keep's band atop an open note: one that is not pinned, on an account that has
+// never pinned any (its script, 2026-12-22).
 const PIN_TIP = 'Pin your important notes to the top.';
 
-test("a text note shows Keep's pin tip until it is dismissed", async ({ page }) => {
+test("an open note shows Keep's pin tip until it is dismissed", async ({ page }) => {
   await composeNote(page, { title: 'Plain', body: 'text' });
   await cardByTitle(page, 'Plain').click();
   const dialog = page.getByRole('dialog', { name: 'Plain' });
@@ -135,14 +144,98 @@ test('the pin tip stays away from an account that already pins a note', async ({
   await expect(page.getByText(PIN_TIP)).toHaveCount(0);
 });
 
-test('a list note never shows the pin tip', async ({ page }) => {
+test('a list of one item has nothing to indent, and shows the pin tip', async ({ page }) => {
   await page.getByRole('button', { name: 'New list' }).click();
   await page.getByLabel('Title', { exact: true }).fill('A list');
   await page.getByRole('textbox', { name: 'List item' }).last().fill('one');
   await page.locator('main').getByRole('button', { name: 'Close' }).click();
   await cardByTitle(page, 'A list').click();
   await expect(page.getByRole('dialog').getByText('one')).toBeVisible();
-  await expect(page.getByText(PIN_TIP)).toHaveCount(0);
+  await expect(page.getByText(PIN_TIP, { exact: true })).toBeVisible();
+
+  // Pinning the note leaves the band up (Keep), and retires it for the next one.
+  await page.getByRole('dialog').getByRole('button', { name: 'Pin', exact: true }).click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Unpin' })).toBeVisible();
+  await expect(page.getByText(PIN_TIP, { exact: true })).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await composeNote(page, { title: 'Next one', body: 'b' });
+  await cardByTitle(page, 'Next one').click();
+  await expect(page.getByRole('dialog').getByText('b', { exact: true })).toBeVisible();
+  await expect(band(page)).toHaveCount(0);
+});
+
+const HASH_TIP = "You can also add labels by typing '#'.";
+
+test('the “#” tip comes with a labelled note, and with a label put on in the note', async ({
+  context,
+  page,
+}) => {
+  await context.request.post('/api/labels', { data: { name: 'Trips' } });
+  await putAway(context, page, 'dark-theme-promo', 'pin-notes');
+  await composeNote(page, { title: 'Bags', body: 'pack' });
+  await cardByTitle(page, 'Bags').click();
+  const dialog = page.getByRole('dialog', { name: 'Bags' });
+  await expect(dialog.getByText('pack')).toBeVisible();
+  await expect(band(page)).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Add label' }).click();
+  await page.getByRole('checkbox', { name: 'Trips' }).check();
+  await expect(band(page)).toHaveText(`${HASH_TIP}Got it`);
+  await page.keyboard.press('Escape');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // It comes back with the note, under the bar, until it is put away.
+  await cardByTitle(page, 'Bags').click();
+  await expect(band(page)).toHaveText(`${HASH_TIP}Got it`);
+  await expect
+    .poll(async () => {
+      const [b, bar] = [
+        await band(page).boundingBox(),
+        await dialog.getByRole('button', { name: 'Close' }).boundingBox(),
+      ];
+      return b && bar ? b.height === 50 && b.y >= bar.y + bar.height : null;
+    })
+    .toBe(true);
+  await band(page).getByRole('button', { name: 'Got it' }).click();
+  await expect(band(page)).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.reload();
+  await cardByTitle(page, 'Bags').click();
+  await expect(dialog.getByText('pack')).toBeVisible();
+  await expect(band(page)).toHaveCount(0);
+});
+
+const UNDO_TIP = 'You can undo and redo changes with Ctrl+Z and Ctrl+Y.';
+
+test('the undo tip comes with the first change, and a different tip an hour after it', async ({
+  context,
+  page,
+}) => {
+  await page.clock.install();
+  await putAway(context, page, 'dark-theme-promo', 'pin-notes');
+  await composeNote(page, { title: 'Draft', body: 'first' });
+  await cardByTitle(page, 'Draft').click();
+  const dialog = page.getByRole('dialog', { name: 'Draft' });
+  await expect(dialog.locator('.tiptap')).toBeFocused();
+  await expect(band(page)).toHaveCount(0);
+  await page.keyboard.type(' words');
+  await expect(band(page)).toContainText(UNDO_TIP);
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // Two items would bring the indent tip up, but not on the heels of another.
+  await page.getByRole('button', { name: 'New list' }).click();
+  await page.keyboard.type('Milk');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Eggs');
+  await expect(page.getByRole('textbox', { name: 'List item' })).toHaveText(['Milk', 'Eggs']);
+  await expect(band(page)).toHaveCount(0);
+  await page.clock.fastForward('01:00:01');
+  await page.keyboard.press('Enter');
+  await expect(band(page)).toContainText(INDENT_TIP);
 });
 
 test('with the pin tip up, Escape closes a menu and leaves the note open', async ({ page }) => {

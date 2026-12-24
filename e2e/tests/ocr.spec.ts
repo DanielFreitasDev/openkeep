@@ -2,7 +2,13 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { drawStroke } from './drawing-helpers.js';
-import { cardByTitle, composeNote, openNoteCard, signUpFreshUser } from './helpers.js';
+import {
+  cardByTitle,
+  composeNote,
+  enableExtras,
+  openNoteCard,
+  signUpFreshUser,
+} from './helpers.js';
 
 /**
  * Keep's "Grab image text" and search inside pictures, against the real
@@ -51,7 +57,8 @@ test.beforeEach(async ({ context, page }) => {
   await expect(page.getByLabel('Take a note…')).toBeVisible();
   // The board's own one-time card stays out of the way of this file's band.
   await context.request.patch('/api/settings', {
-    data: { dismissedTips: ['dark-theme-promo', 'list-indent'] },
+    // One tip at a time (Keep): the others would take the undo tip's turn.
+    data: { dismissedTips: ['dark-theme-promo', 'list-indent', 'pin-notes', 'quick-labels'] },
   });
 });
 
@@ -190,6 +197,10 @@ test('offline, the words already read come from the device, as on Keep', async (
   context,
   page,
 }) => {
+  // Keep grabs them too, in the seconds before it notices; with the extras on the
+  // menu stays live for as long as the connection is gone.
+  await enableExtras(context);
+  await page.reload();
   await composeNote(page, { title: 'Read already', body: 'Shelf' });
   await openNoteCard(page, 'Read already');
   await attachImage(page, 'ocr-search.png');

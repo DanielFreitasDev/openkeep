@@ -4,6 +4,7 @@ import {
   cardByTitle,
   cardRootByTitle,
   composeNote,
+  enableExtras,
   openNoteCard,
   signUpFreshUser,
 } from './helpers.js';
@@ -13,6 +14,7 @@ import {
   goOffline,
   goOnline,
   installOfflineSwitch,
+  offlineSnackbar,
   serverNote,
   waitForLocalCopy,
 } from './local-data.js';
@@ -21,13 +23,15 @@ import {
  * Local-first editing against the dev server (DECISIONS #63, #75): the corpus and
  * the outbox live in the account's IndexedDB database, so the board boots,
  * searches and takes edits with the server out of reach, and replays them in
- * order when it is back. The service-worker side (a real offline cold start)
- * is in offline-pwa.spec.ts.
+ * order when it is back. Writing offline is an OpenKeep extra, so they are on.
+ * The service-worker side (a real offline cold start) is in offline-pwa.spec.ts,
+ * Keep's own offline mode in offline-keep.spec.ts.
  */
 
 test.beforeEach(async ({ context, page }) => {
   await installOfflineSwitch(context);
   await signUpFreshUser(context);
+  await enableExtras(context);
   await page.goto('/');
   await expect(page.getByLabel('Take a note…')).toBeVisible();
 });
@@ -91,7 +95,7 @@ test('offline: create, edit, archive, trash, restore and delete survive a reload
   await waitForLocalCopy(page, 'Gone forever body');
 
   await goOffline(context, page);
-  await expect(page.getByText("You are offline. Changes can't be saved right now.")).toBeVisible();
+  await expect(offlineSnackbar(page)).toBeVisible();
 
   // Edit a title.
   await openNoteCard(page, 'Edit me');
@@ -167,6 +171,137 @@ test('offline: create, edit, archive, trash, restore and delete survive a reload
       restored: true,
       gone: true,
     });
+});
+
+/**
+ * Lists (DECISIONS #80): each change to an item is a write of its own, and all
+ * of them wait in the same outbox as the rest of the note.
+ */
+const listOnServer = async (context: BrowserContext, title: string) => {
+  const res = await context.request.get('/api/notes');
+  const notes = (await res.json()) as {
+    title: string;
+    items: { text: string; checked: boolean; indent: number }[];
+  }[];
+  return notes
+    .find((n) => n.title === title)
+    ?.items.map((i) => `${'  '.repeat(i.indent)}${i.checked ? '[x]' : '[ ]'} ${i.text}`);
+};
+const itemsIn = (page: Page) =>
+  page.getByRole('dialog').getByRole('textbox', { name: 'List item' });
+const failedSave = (page: Page) => page.getByText('Changes could not be saved.');
+
+test('offline: a list’s items are edited, ticked, added and deleted, and all of it survives a reload', async ({
+  context,
+  page,
+}) => {
+  await context.request.post('/api/notes', {
+    data: {
+      type: 'list',
+      title: 'Groceries',
+      items: ['milk', 'bread', 'coffee', 'rice'].map((text) => ({ text })),
+    },
+  });
+  await page.reload();
+  await waitForLocalCopy(page, 'coffee');
+  await goOffline(context, page);
+  await expect(offlineSnackbar(page)).toBeVisible();
+
+  await openNoteCard(page, 'Groceries');
+  const dialog = page.getByRole('dialog');
+  await itemsIn(page).first().fill('oat milk');
+  await dialog.getByRole('checkbox', { name: 'coffee' }).click();
+  await itemsIn(page).nth(1).hover();
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).nth(1).click();
+  await dialog.getByRole('button', { name: 'Add list item' }).click();
+  await page.keyboard.type('tea');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('sugar');
+  await dialog.getByLabel('Title', { exact: true }).fill('Groceries, offline');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // The board shows the list as it was left, and nothing complains.
+  const expectOnBoard = async () => {
+    const card = cardRootByTitle(page, 'Groceries, offline');
+    for (const text of ['oat milk', 'rice', 'tea', 'sugar', 'coffee']) {
+      await expect(card.getByText(text, { exact: true })).toBeVisible();
+    }
+    await expect(card.getByText('bread', { exact: true })).toHaveCount(0);
+    await expect(card.getByRole('checkbox', { name: 'coffee' })).toBeChecked();
+  };
+  await expectOnBoard();
+  await expect(failedSave(page)).toHaveCount(0);
+
+  // Ticked from the card, too.
+  await cardRootByTitle(page, 'Groceries, offline').getByRole('checkbox', { name: 'rice' }).click();
+
+  await page.reload();
+  await expectOnBoard();
+  expect(await listOnServer(context, 'Groceries')).toEqual([
+    '[ ] milk',
+    '[ ] bread',
+    '[ ] coffee',
+    '[ ] rice',
+  ]);
+
+  await goOnline(context, page);
+  const left = ['[ ] oat milk', '[x] coffee', '[x] rice', '[ ] tea', '[ ] sugar'];
+  await expect
+    .poll(() => listOnServer(context, 'Groceries, offline'), { timeout: 20_000 })
+    .toEqual(left);
+  await expect(failedSave(page)).toHaveCount(0);
+
+  // A second outage in the same visit is no different from the first.
+  await goOffline(context, page);
+  await openNoteCard(page, 'Groceries, offline');
+  await itemsIn(page).first().fill('soy milk');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toHaveCount(0);
+  await goOnline(context, page);
+  await expect
+    .poll(async () => (await listOnServer(context, 'Groceries, offline'))?.[0], { timeout: 20_000 })
+    .toBe('[ ] soy milk');
+  await page.reload();
+  await expect(cardRootByTitle(page, 'Groceries, offline').getByText('soy milk')).toBeVisible();
+  expect(await listOnServer(context, 'Groceries, offline')).toEqual([
+    '[ ] soy milk',
+    ...left.slice(1),
+  ]);
+});
+
+test('offline: a new list is on the board with its items, and takes more of them', async ({
+  context,
+  page,
+}) => {
+  await goOffline(context, page);
+  await expect(offlineSnackbar(page)).toBeVisible();
+  await page.getByRole('button', { name: 'New list' }).click();
+  await page.getByLabel('Title', { exact: true }).fill('Packing');
+  await page.getByRole('textbox', { name: 'List item' }).last().click();
+  await page.keyboard.type('passport');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('charger');
+  await page.getByRole('button', { name: 'Close' }).click();
+
+  const card = cardRootByTitle(page, 'Packing');
+  await expect(card.getByText('passport')).toBeVisible();
+  await expect(card.getByText('charger')).toBeVisible();
+  await card.getByRole('checkbox', { name: 'passport' }).click();
+  await openNoteCard(page, 'Packing');
+  await page.getByRole('dialog').getByRole('button', { name: 'Add list item' }).click();
+  await page.keyboard.type('socks');
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await expect(card.getByText('socks')).toBeVisible();
+
+  await page.reload();
+  await expect(card.getByText('socks')).toBeVisible();
+  await goOnline(context, page);
+  await expect
+    .poll(() => listOnServer(context, 'Packing'), { timeout: 20_000 })
+    .toEqual(['[x] passport', '[ ] charger', '[ ] socks']);
+  await expect(failedSave(page)).toHaveCount(0);
+  await expect(card).toHaveCount(1);
 });
 
 /**

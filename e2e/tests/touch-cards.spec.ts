@@ -167,12 +167,12 @@ test.describe('label chips in the open note', () => {
 
   test('the keyboard reaches a chip’s remove button without a hover', async ({ context, page }) => {
     const dialog = await labelledNote(context, page);
-    const remove = dialog.getByRole('button', { name: 'Remove label Travel' });
-    await expect(remove).toBeHidden();
+    const remove = dialog.getByRole('button', { name: 'Remove label', exact: true });
+    await expect(remove).toHaveCSS('opacity', '0');
     await dialog.getByRole('button', { name: 'Travel', exact: true }).focus();
-    await expect(remove).toBeVisible();
     await page.keyboard.press('Tab');
     await expect(remove).toBeFocused();
+    await expect(remove).toHaveCSS('opacity', '0.54');
     await page.keyboard.press('Enter');
     await expect(dialog.getByRole('button', { name: 'Travel', exact: true })).toHaveCount(0);
   });
@@ -185,8 +185,8 @@ test.describe('label chips in the open note', () => {
       page,
     }) => {
       const dialog = await labelledNote(context, page);
-      const remove = dialog.getByRole('button', { name: 'Remove label Travel' });
-      await expect(remove).toBeVisible();
+      const remove = dialog.getByRole('button', { name: 'Remove label', exact: true });
+      await expect(remove).toHaveCSS('opacity', '0.54');
       await remove.tap();
       await expect(dialog.getByRole('button', { name: 'Travel', exact: true })).toHaveCount(0);
     });

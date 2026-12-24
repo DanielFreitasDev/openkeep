@@ -3,10 +3,17 @@ import {
   cardByTitle,
   cardRootByTitle,
   composeNote,
+  enableExtras,
   openNoteCard,
   signUpFreshUser,
 } from './helpers.js';
-import { dumpLocalData, installOfflineSwitch, serverNote, waitForLocalCopy } from './local-data.js';
+import {
+  dumpLocalData,
+  installOfflineSwitch,
+  offlineSnackbar,
+  serverNote,
+  waitForLocalCopy,
+} from './local-data.js';
 
 /**
  * Runs only in the `pwa` project: the production build served by `vite
@@ -15,7 +22,7 @@ import { dumpLocalData, installOfflineSwitch, serverNote, waitForLocalCopy } fro
  * exact "wrote offline, reloaded, lost it" report.
  *
  * CDP quirk: after a reload of an SW-controlled page, emulated offline no
- * longer reflects in navigator.onLine (real OS offline does). The banner is
+ * longer reflects in navigator.onLine (real OS offline does). The snackbar is
  * therefore asserted only before the reload, and reconnect goes through a
  * fresh reload — which is precisely the reported user flow.
  */
@@ -25,6 +32,7 @@ test('an edit made offline survives an offline reload and syncs after reconnect'
   page,
 }) => {
   await signUpFreshUser(context);
+  await enableExtras(context); // writing offline is an OpenKeep extra
   await page.goto('/');
   await expect(page.getByLabel('Take a note…')).toBeVisible();
   // The e2e tsconfig is Node-flavored; Node's Navigator type has no serviceWorker.
@@ -41,7 +49,7 @@ test('an edit made offline survives an offline reload and syncs after reconnect'
   await expect(cardByTitle(page, 'PWA offline')).toBeVisible();
 
   await context.setOffline(true);
-  await expect(page.getByText("You are offline. Changes can't be saved right now.")).toBeVisible();
+  await expect(offlineSnackbar(page)).toBeVisible();
 
   await openNoteCard(page, 'PWA offline');
   const dialog = page.getByRole('dialog');
@@ -134,6 +142,7 @@ test('offline: reload and a fresh tab boot from the local copy, search, write, a
   test.setTimeout(90_000);
   await installOfflineSwitch(context);
   await signUpFreshUser(context);
+  await enableExtras(context);
   await page.goto('/');
   await expect(page.getByLabel('Take a note…')).toBeVisible();
   await page.evaluate(() =>

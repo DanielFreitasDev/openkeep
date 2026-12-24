@@ -68,31 +68,33 @@ test('typing markdown formats the note body', async ({ page }) => {
   await page.keyboard.press('Escape');
 });
 
-test('`#` still opens the label picker, at a line start too', async ({ page }) => {
+test('`#` offers labels under the word, at a line start too, and a heading still works', async ({
+  page,
+}) => {
   await page.getByLabel('Take a note…').click();
   await body(page).click();
 
-  // Mid-text: the picker opens on the keystroke itself.
-  await page.keyboard.type('groceries #');
-  await expect(page.getByLabel('Enter label name')).toBeVisible();
-
-  // Escape backs out of it and hands the caret back to the body, so the line
-  // carries on where it was — nobody has to click into it again.
-  await page.keyboard.press('Escape');
-  await page.keyboard.type('list');
-  await expect(body(page)).toContainText('groceries list');
-
-  // At the start of an empty line `#` types through so a heading is possible —
-  // the next character is what proves it was a label, and it seeds the filter.
-  await page.keyboard.press('End');
-  await page.keyboard.press('Enter');
-  await page.keyboard.type('#w');
-  const filter = page.getByLabel('Enter label name');
-  await expect(filter).toBeVisible();
-  await expect(filter).toHaveValue('w');
-  // The picker takes the focus, so typing simply carries on into the filter.
+  // The menu goes with the word; the caret and the typing stay in the text.
+  await page.keyboard.type('groceries #w');
+  const create = page.getByRole('option', { name: /Create label/ });
+  await expect(create).toHaveText('Create label: w');
   await page.keyboard.type('o');
-  await expect(filter).toHaveValue('wo');
+  await expect(create).toHaveText('Create label: wo');
+
+  // Escape puts it away and nothing else: the word is a word.
+  await page.keyboard.press('Escape');
+  await expect(create).toHaveCount(0);
+  await page.keyboard.type('rk list');
+  await expect(body(page)).toHaveText('groceries #work list');
+
+  // At the start of a line a space makes it a heading; anything else, a label.
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('#h');
+  await expect(create).toHaveText('Create label: h');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type(' Later');
+  await expect(create).toHaveCount(0);
+  await expect(body(page).locator('h1')).toHaveText('Later');
 });
 
 test('pasting markdown converts it to rich text', async ({ page }) => {

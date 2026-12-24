@@ -227,3 +227,18 @@ export async function openSharedNote(page: Page, title: string) {
   }
   await expect(editor).toBeVisible();
 }
+
+/** The editor morphs open from its card; pixel math has to wait for it to land. */
+export async function settledEditor(page: Page) {
+  const dialog = page.getByRole('dialog');
+  let previous = -1;
+  await expect
+    .poll(async () => {
+      const width = (await dialog.boundingBox())?.width ?? -1;
+      const settled = width > 0 && width === previous;
+      previous = width;
+      return settled;
+    })
+    .toBe(true);
+  return dialog;
+}

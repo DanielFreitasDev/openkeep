@@ -396,6 +396,7 @@ test('item formatting made offline survives a reload and replays when the server
 }) => {
   await installOfflineSwitch(context);
   await signUpFreshUser(context);
+  await enableExtras(context); // writing offline is an OpenKeep extra
   const note = await seedNote(context, {
     title: 'Offline rich',
     items: [{ text: 'bold me' }, { text: 'heading me' }],
@@ -410,10 +411,11 @@ test('item formatting made offline survives a reload and replays when the server
   await itemsOf(page).nth(1).click();
   await page.keyboard.press('Control+Alt+1');
   await expect(itemsOf(page).nth(1)).toHaveAttribute('data-block', 'h1');
-  await page.waitForTimeout(700); // the item sync debounce: the write fails, the draft keeps it
-  await closeEditor(page);
+  // With the extras on, Escape in an item steps out of its field first.
+  await dialogOf(page).getByRole('button', { name: 'Close' }).click();
+  await expect(dialogOf(page)).toHaveCount(0);
 
-  // Still offline, a reload paints the edits from the local draft.
+  // Still offline, a reload shows the edits, which wait in the outbox.
   await page.reload();
   await expect(cardRootByTitle(page, 'Offline rich').locator('strong')).toHaveText('bold me');
   expect((await serverNote(context, note.id)).items.map((i) => i.html)).toEqual(['', '']);

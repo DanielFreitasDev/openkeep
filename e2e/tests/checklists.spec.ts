@@ -5,43 +5,34 @@ import {
   cardRootByTitle,
   enableExtras,
   openNoteCard,
+  settledEditor,
   signUpFreshUser,
 } from './helpers.js';
 
-/** The editor morphs open from its card; pixel math has to wait for it to land. */
-async function settledEditor(page: Page) {
-  const dialog = page.getByRole('dialog');
-  let previous = -1;
-  await expect
-    .poll(async () => {
-      const width = (await dialog.boundingBox())?.width ?? -1;
-      const settled = width > 0 && width === previous;
-      previous = width;
-      return settled;
-    })
-    .toBe(true);
-  return dialog;
+/** Press on a row's handle and leave the pointer down, at the handle's middle. */
+async function grab(page: Page, handle: Locator) {
+  await handle.hover();
+  const box = await handle.boundingBox();
+  if (!box) throw new Error('drag handle has no box');
+  await page.mouse.down();
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/** Drag a checklist row's handle `dx` px sideways, which moves its indentation. */
+async function dragRowHandle(page: Page, handle: Locator, dx: number) {
+  const { x, y } = await grab(page, handle);
+  await page.mouse.move(x + dx, y, { steps: 10 });
+  await page.mouse.up();
 }
 
 /**
- * Drag a checklist row's handle `dx` px horizontally. `dragTo` rather than raw
- * mouse moves: only the former starts a native HTML5 drag under Chromium. It
- * releases the pointer *on an element* and refuses one that something else
- * covers, so the target is whichever surface is really on top at the drop point
- * — a drop past the editor's edge lands on the scrim.
+ * Drag a row by its handle until the pointer is at `y`. The first few pixels
+ * say which way a drag goes (Keep), so it cannot arrive in one jump.
  */
-async function dragRowHandle(page: Page, handle: Locator, dx: number) {
-  const box = await handle.boundingBox();
-  if (!box) throw new Error('drag handle has no box');
-  const x = box.x + box.width / 2 + dx;
-  const y = box.y + box.height / 2;
-  const dialog = page.getByRole('dialog');
-  const dialogBox = await dialog.boundingBox();
-  const overEditor = !!dialogBox && x >= dialogBox.x && x <= dialogBox.x + dialogBox.width;
-  const target = overEditor ? dialog : page.locator('.editor-scrim');
-  const targetBox = await target.boundingBox();
-  if (!targetBox) throw new Error('drop target has no box');
-  await handle.dragTo(target, { targetPosition: { x: x - targetBox.x, y: y - targetBox.y } });
+async function dragRowTo(page: Page, handle: Locator, y: number) {
+  const from = await grab(page, handle);
+  await page.mouse.move(from.x, y, { steps: 10 });
+  await page.mouse.up();
 }
 
 test.beforeEach(async ({ context, page }) => {
@@ -101,7 +92,7 @@ test('checklist lifecycle: compose list, split, check to completed, uncheck all,
   await expect(page.getByText('ead')).toBeVisible();
 });
 
-test('indent rules: first item cannot indent; Tab indents; parent check cascades', async ({
+test('indent rules: Ctrl+] indents, never the first item; a parent’s tick takes its children', async ({
   page,
 }) => {
   await page.getByRole('button', { name: 'New list' }).click();
@@ -116,13 +107,20 @@ test('indent rules: first item cannot indent; Tab indents; parent check cascades
   const dialog = page.getByRole('dialog');
   const items = dialog.getByRole('textbox', { name: 'List item' });
 
-  // First item: Tab is a no-op.
+  const rows = dialog.locator('[data-indent]');
+
+  // The first item has nothing to go under.
   await items.nth(0).click();
-  await items.nth(0).press('Tab');
-  // Second item: Tab indents.
+  await items.nth(0).press('Control+]');
+  await expect(rows.nth(0)).toHaveAttribute('data-indent', '0');
+  // Tab is the way out of the item, as anywhere else (Keep); Ctrl+] indents it.
   await items.nth(1).click();
   await items.nth(1).press('Tab');
-  await page.waitForTimeout(400);
+  await expect(items.nth(1)).not.toBeFocused();
+  await expect(rows.nth(1)).toHaveAttribute('data-indent', '0');
+  await items.nth(1).click();
+  await items.nth(1).press('Control+]');
+  await expect(rows.nth(1)).toHaveAttribute('data-indent', '1');
 
   // Parent check cascades to the indented child.
   await dialog.getByRole('checkbox', { name: 'Parent' }).check();
@@ -189,17 +187,15 @@ test('dragging an item down lands it in the slot the list opened for it', async 
   const handles = dialog.getByRole('button', { name: 'Drag item' });
   await expect(rows).toHaveCount(3);
 
-  // The bottom half of "Two" reads as "after Two" — one slot down, not two.
-  // The row is lifted out of the list first, so the slot it lands in is the one
-  // the list is already holding open on screen.
-  const box = await rows.nth(1).boundingBox();
-  if (!box) throw new Error('row has no box');
+  // Past the middle of "Two" is "after Two": one slot down, not two. The row is
+  // lifted out of the list first, so the slot it lands in is the one the list is
+  // already holding open on screen.
+  const box = await handles.nth(1).boundingBox();
+  if (!box) throw new Error('handle has no box');
   const moved = page.waitForResponse(
     (r) => r.request().method() === 'PATCH' && r.url().includes('/items/'),
   );
-  await handles.nth(0).dragTo(rows.nth(1), {
-    targetPosition: { x: box.width / 2, y: box.height - 2 },
-  });
+  await dragRowTo(page, handles.nth(0), box.y + box.height / 2);
   await expect(rows.nth(0).getByRole('textbox')).toHaveText('Two');
   await expect(rows.nth(1).getByRole('textbox')).toHaveText('One');
   await expect(rows.nth(2).getByRole('textbox')).toHaveText('Three');
@@ -254,7 +250,8 @@ test('a list card follows Keep’s tab order, and the keyboard ticks items witho
   for (const text of ['Beans', 'Eggs', 'Rice']) {
     const row = page.getByRole('textbox', { name: 'List item' }).last();
     await row.fill(text);
-    await row.press('Enter');
+    // An empty last row would stay in the list (Keep keeps it), box and all.
+    if (text !== 'Rice') await row.press('Enter');
   }
   await page.locator('main').getByRole('button', { name: 'Close' }).click();
   const card = cardRootByTitle(page, 'Groceries');
@@ -474,7 +471,9 @@ test('composer list: the add row appends an item and the handle reorders rows', 
 
   // Drag Bravo's handle onto Alpha's top half: it lands above.
   const handles = page.getByRole('button', { name: 'Drag item' });
-  await handles.nth(1).dragTo(rows.first(), { targetPosition: { x: 10, y: 2 } });
+  const alpha = await rows.first().boundingBox();
+  if (!alpha) throw new Error('row has no box');
+  await dragRowTo(page, handles.nth(1), alpha.y + 2);
   await expect(rows.first()).toHaveText('Bravo');
   await expect(rows.nth(1)).toHaveText('Alpha');
 
@@ -495,7 +494,7 @@ test('hiding checkboxes on a list with ticked items asks first (Keep), and Keep 
   for (const text of ['one', 'two', 'three']) {
     const row = page.getByRole('textbox', { name: 'List item' }).last();
     await row.fill(text);
-    await row.press('Enter');
+    if (text !== 'three') await row.press('Enter');
   }
   await page.locator('main').getByRole('button', { name: 'Close' }).click();
   await cardRootByTitle(page, 'Ask first').getByRole('checkbox', { name: 'one' }).click();

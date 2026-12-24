@@ -80,14 +80,14 @@ test('Delete forever asks first, then removes every selected note', async ({ con
   await expect(bar).toContainText('2 selected');
 
   await bar.getByRole('button', { name: 'Delete forever' }).click();
-  const confirm = page.getByRole('dialog');
-  await expect(confirm).toContainText("Delete 2 notes forever? This can't be undone.");
+  const confirm = page.getByRole('alertdialog', { name: 'Delete notes forever?' });
+  await expect(confirm).toBeVisible();
   await confirm.getByRole('button', { name: 'Cancel' }).click();
   await expect(cardRootByTitle(page, 'Forever alpha')).toBeVisible();
   expect(await serverNote(context, a)).not.toBeNull();
 
   await bar.getByRole('button', { name: 'Delete forever' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete forever' }).click();
+  await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(bar).toHaveCount(0);
   await expect(cardRootByTitle(page, 'Forever alpha')).toHaveCount(0);
   await expect(cardRootByTitle(page, 'Forever beta')).toHaveCount(0);

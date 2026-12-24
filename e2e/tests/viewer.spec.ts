@@ -360,9 +360,8 @@ test('MEDIA-09: "Image deleted" offers Undo, which puts the picture back in its 
   // Keep's snackbar: 452×64, 30px in from the bottom-left, Undo and Dismiss.
   const snack = page.locator('output').filter({ hasText: 'Image deleted' });
   await expect(snack).toBeVisible();
-  const b = await box(snack);
-  expect(b).toMatchObject({ x: 30, width: 452, height: 64 });
-  near(b.y + b.height, 870);
+  // Polled: it rises into its place.
+  await expect.poll(() => box(snack)).toEqual({ x: 30, y: 806, width: 452, height: 64 });
   await expect(snack.getByRole('button', { name: 'Dismiss' })).toBeVisible();
   await snack.getByRole('button', { name: 'Undo' }).click();
 

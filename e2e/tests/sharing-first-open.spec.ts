@@ -237,10 +237,10 @@ test('SHARE-02: the band and the question have Keep’s boxes', async ({ browser
   await expect(parts.nth(3)).toHaveCSS('font-size', '11px');
   const time = (await parts.nth(3).boundingBox())!;
   expect(c.y + c.height - 1 - (time.y + time.height)).toBeCloseTo(45, 0);
-  // The owner's disc in the card's chip row; not mine.
-  const people = card.getByRole('list', { name: 'Shared with' }).getByRole('listitem');
+  // The owner's disc in the card's chip row; not mine. It opens nothing yet.
+  const people = card.getByRole('img', { name: /^Shared with / });
   await expect(people).toHaveCount(1);
-  await expect(people.first()).toHaveAttribute('data-tooltip', new RegExp(`<${ownerEmail}>`));
+  await expect(people).toHaveAttribute('data-tooltip', new RegExp(`\\(${ownerEmail}\\)$`));
 
   await cardByTitle(friend, 'Band box').click();
   const question = friend.getByRole('alertdialog', { name: 'This note has been shared with you' });

@@ -4,6 +4,7 @@ import {
   cardRootByTitle,
   composeNote,
   enableExtras,
+  settledEditor,
   signUpFreshUser,
 } from './helpers.js';
 
@@ -62,7 +63,7 @@ test('rename and delete labels update sidebar and chips', async ({ page }) => {
   await page.getByRole('button', { name: 'Delete label' }).click();
   await expect(
     page.getByText(
-      'We’ll delete this label and remove it from all of your notes. Your notes won’t be deleted.',
+      'We’ll delete this label and remove it from all of your OpenKeep notes. Your notes won’t be deleted.',
     ),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
@@ -198,7 +199,9 @@ test('search operators filter the corpus and become removable chips', async ({ c
   await expect(cardByTitle(page, 'Alpha plain')).toBeVisible();
 });
 
-test('# in the note body opens the label picker and assigns', async ({ page }) => {
+test('# in the note body lists the labels under the word, and picking one puts it on the note', async ({
+  page,
+}) => {
   await page.getByRole('button', { name: 'Edit labels' }).click();
   await page.getByRole('textbox', { name: 'Create new label' }).fill('Hash');
   await page.getByRole('textbox', { name: 'Create new label' }).press('Enter');
@@ -206,13 +209,21 @@ test('# in the note body opens the label picker and assigns', async ({ page }) =
 
   await composeNote(page, { title: 'Hashtag note', body: 'text' });
   await cardByTitle(page, 'Hashtag note').click();
-  const dialog = page.getByRole('dialog');
+  const dialog = await settledEditor(page);
   await dialog.locator('.tiptap').click();
-  await page.keyboard.type('#');
-  await page.getByRole('checkbox', { name: 'Hash' }).check();
-  await page.keyboard.press('Escape'); // close picker
-  await expect(page.getByRole('checkbox', { name: 'Hash' })).toHaveCount(0);
-  await page.keyboard.press('Escape'); // close editor
+  await page.keyboard.press('End');
+  await page.keyboard.type(' #h');
+  // Nothing is chosen at first (Enter would still be a new line): ArrowDown is.
+  const option = page.getByRole('option', { name: 'Label, Hash', exact: true });
+  await expect(option).toBeVisible();
+  await expect(option).toHaveAttribute('aria-selected', 'false');
+  await page.keyboard.press('ArrowDown');
+  await expect(option).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Enter');
+  await expect(dialog.locator('.tiptap')).toHaveText('text #Hash');
+  await expect(option).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Hash', exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(
     cardRootByTitle(page, 'Hashtag note').getByRole('button', { name: 'Hash', exact: true }),

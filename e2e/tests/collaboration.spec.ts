@@ -62,6 +62,8 @@ test('sharing: live content sync between two users; per-user color isolation', a
   // The collaborator's OPEN editor shows both merged fields…
   await expect(collabEditor.getByLabel('Title')).toHaveValue('Team plan v2', { timeout: 5000 });
   await expect(collabEditor.getByText('plus live edits')).toBeVisible({ timeout: 5000 });
+  // …and what someone else wrote is not the reader's to undo.
+  await expect(collabEditor.getByRole('button', { name: 'Undo' })).toBeDisabled();
   await collab.keyboard.press('Escape');
   // The editor morphs back onto its card — wait it out before reading the card.
   await expect(collabEditor).toHaveCount(0);

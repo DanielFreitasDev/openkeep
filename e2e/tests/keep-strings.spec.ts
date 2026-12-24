@@ -479,12 +479,13 @@ for (const [lang, browserLocale] of [
       await expect(snackbar).toContainText(say('snackbar.archived'));
       const undo = snackbar.getByRole('button', { name: say('snackbar.undo'), exact: true });
       await expect(undo).toBeVisible();
-      expect(await box()).toEqual({ left: 30, bottomGap: 30, width: 452, height: 64 });
+      // Polled: it rises into its place.
+      await expect.poll(box).toEqual({ left: 30, bottomGap: 30, width: 452, height: 64 });
       await expect(snackbar).toHaveCSS('background-color', 'rgb(50, 50, 50)');
 
       await undo.click();
       await expect(snackbar).toHaveText(say('snackbar.undone'));
-      expect((await box()).height).toBe(54);
+      await expect.poll(async () => (await box()).height).toBe(54);
       await expect(cardRootByTitle(page, 'KS snack')).toBeVisible();
 
       await page.keyboard.press('Escape');

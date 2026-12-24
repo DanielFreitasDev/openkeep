@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { cardByTitle, composeNote, enableExtras, signUpFreshUser } from './helpers.js';
+import {
+  cardByTitle,
+  cardRootByTitle,
+  composeNote,
+  enableExtras,
+  openNoteCard,
+  settledEditor,
+  signUpFreshUser,
+} from './helpers.js';
 
 /**
  * Linking one note to another: `[[` in the body, and the backlink panel that
@@ -21,7 +29,10 @@ test.beforeEach(async ({ context, page }) => {
   await expect(page.getByLabel('Take a note…')).toBeVisible();
 });
 
-test('[[ links a note, the link navigates, and the target lists the backlink', async ({ page }) => {
+test('[[ links a note, the link navigates, and the target lists the backlink', async ({
+  context,
+  page,
+}) => {
   await composeNote(page, { title: 'Bathroom remodel', body: 'tiles and grout' });
   await composeNote(page, { title: 'Shopping list' });
 
@@ -67,17 +78,30 @@ test('[[ links a note, the link navigates, and the target lists the backlink', a
   // Reload before following it: the href now comes from the server sanitizer,
   // which drops every other relative href it is handed.
   await page.reload();
-  await cardByTitle(page, 'Shopping list').click();
-  await dialog.locator('.note-editor a').click();
-
-  // Same tab, and the editor is now the other note.
+  const title = dialog.getByLabel('Title', { exact: true });
+  await cardRootByTitle(page, 'Shopping list')
+    .getByRole('link', { name: 'Bathroom remodel' })
+    .click();
+  // Same tab, from the card…
   await expect(page).toHaveURL(/#NOTE\//);
-  await expect(dialog.getByLabel('Title', { exact: true })).toHaveValue('Bathroom remodel');
+  await expect(title).toHaveValue('Bathroom remodel');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // …and from the open note, where a click only takes the caret to the link:
+  // the words around it take the click (hence the force).
+  await openNoteCard(page, 'Shopping list');
+  await settledEditor(page);
+  await dialog.locator('.note-editor a').click({ force: true });
+  await expect(title).toHaveValue('Shopping list');
+  await dialog.getByRole('link', { name: 'Open link' }).click();
+  await expect(title).toHaveValue('Bathroom remodel');
+  expect(context.pages()).toHaveLength(1);
 
   // The other end of the link, which nobody typed.
   await expect(dialog.getByText('Mentioned in 1 note')).toBeVisible();
   await dialog.getByRole('button', { name: 'Shopping list' }).click();
-  await expect(dialog.getByLabel('Title', { exact: true })).toHaveValue('Shopping list');
+  await expect(title).toHaveValue('Shopping list');
 });
 
 test('cancelling the picker gives the caret back, and never takes it', async ({ page }) => {

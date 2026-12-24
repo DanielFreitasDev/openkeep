@@ -52,7 +52,7 @@ test.describe('across a browser restart', () => {
     // --- first run: compose online, then add media offline.
     let ctx: BrowserContext = await launch();
     await signUpFreshUser(ctx);
-    await enableExtras(ctx); // recording is an OpenKeep extra
+    await enableExtras(ctx); // recording, and writing offline at all, are OpenKeep extras
     let page = ctx.pages()[0] ?? (await ctx.newPage());
     await page.goto('/');
     await composeNote(page, { title: 'Trip media', body: 'photos and a voice memo' });
@@ -122,6 +122,7 @@ test.describe('storage limits', () => {
   test.beforeEach(async ({ context, page }) => {
     await installOfflineSwitch(context);
     await signUpFreshUser(context);
+    await enableExtras(context); // adding a picture offline is an OpenKeep extra
     await page.goto('/');
     await expect(page.getByLabel('Take a note…')).toBeVisible();
   });

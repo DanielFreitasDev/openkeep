@@ -1,10 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { cardByTitle, composeNote, signUpFreshUser } from './helpers.js';
+import { cardByTitle, composeNote, enableExtras, signUpFreshUser } from './helpers.js';
+import { offlineSnackbar } from './local-data.js';
 
 /**
  * Offline/flaky-network editing against the dev server (no service worker):
  * the outbox pauses writes while offline and replays on reconnect; the
- * localStorage draft mirror restores what an errored save left behind.
+ * localStorage draft mirror restores what an errored save left behind. Writing
+ * offline is an OpenKeep extra; without it the page is Keep's, read-mostly
+ * (offline-keep.spec.ts).
  */
 
 test.beforeEach(async ({ context, page }) => {
@@ -13,11 +16,16 @@ test.beforeEach(async ({ context, page }) => {
   await expect(page.getByLabel('Take a note…')).toBeVisible();
 });
 
-test('offline edit shows the banner, queues and syncs on reconnect', async ({ context, page }) => {
+test('with the extras on, an offline edit queues and syncs on reconnect', async ({
+  context,
+  page,
+}) => {
+  await enableExtras(context);
+  await page.reload();
   await composeNote(page, { title: 'Offline sync', body: 'first' });
 
   await context.setOffline(true);
-  await expect(page.getByText("You are offline. Changes can't be saved right now.")).toBeVisible();
+  await expect(offlineSnackbar(page)).toBeVisible();
   // Keep's polite announcement, with its typographic apostrophe (U+2019).
   await expect(page.getByTestId('live-announcer')).toHaveText(
     'You\u2019re offline. Some functionality may be unavailable.',
@@ -32,7 +40,7 @@ test('offline edit shows the banner, queues and syncs on reconnect', async ({ co
   await dialog.getByRole('button', { name: 'Close' }).click();
 
   await context.setOffline(false);
-  await expect(page.getByText("You are offline. Changes can't be saved right now.")).toHaveCount(0);
+  await expect(offlineSnackbar(page)).toHaveCount(0);
 
   await expect
     .poll(
