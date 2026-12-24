@@ -108,6 +108,20 @@ class NoteTest {
     private fun EditorView.bottom() = list.rows.scrollY + list.rows.height
 
     @Test
+    fun aTextLeavesNoEmptyLineOverTheItemsItBecame() {
+        open(newNote().put("bodyHtml", "one\ntwo".plainBody()))
+        see(By.textStartsWith("one")).click()
+        ask { write() }
+        val place = ask {
+            convert()
+            list.rows.indexOf(Caret.BODY)
+        }
+        // For a single frame would be enough to have the list scroll for it.
+        assertEquals("the text is still there", -1, place)
+        assertEquals("two", ask { "${field?.text}" })
+    }
+
+    @Test
     fun aLabelIsOfferedEvenIfThereIsNoneYet() {
         open(newNote().put("title", "Trip").put("bodyHtml", "<p>To </p>"))
         see("To ").click()

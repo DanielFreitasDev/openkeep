@@ -388,8 +388,11 @@ internal class EditorView(
         return true
     }
 
-    /** Whether the field of this name has the caret. */
-    fun writes(name: String) = field?.let { list.rows.rowOf(it)?.key == name } == true
+    /** Whether the field of this name has the caret, or is about to get it. */
+    fun writes(name: String): Boolean {
+        val next = draft.caret?.field ?: field?.let { list.rows.rowOf(it)?.key }
+        return next == name
+    }
 
     fun focused(field: EditorField, on: Boolean) {
         rests = false
