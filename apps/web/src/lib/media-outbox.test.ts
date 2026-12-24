@@ -4,6 +4,7 @@ import { MutationObserver, onlineManager, QueryClient } from '@tanstack/react-qu
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initI18n } from '../i18n/index.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
+import { useUploadsStore } from '../stores/uploads.js';
 import { attachmentFileUrl, attachmentThumbUrl } from './attachments-api.js';
 import { memoryAccountDb } from './local-db.js';
 import {
@@ -13,6 +14,7 @@ import {
   hasMemoryOnlyMedia,
   hasUnsyncedMedia,
   type MediaRecord,
+  retryUploads,
   startMediaOutbox,
   stopMediaOutbox,
 } from './media-outbox.js';
@@ -225,6 +227,8 @@ describe('offline media queue', () => {
     expect(attachments().map((a) => a.id)).toEqual([id]);
     expect((await db.media.get<MediaRecord>(id))?.status).toBe('failed');
 
+    expect(useUploadsStore.getState().byId).toEqual({ [id]: 'failed' });
+
     // Nothing is retried in a loop…
     await drain();
     expect(calls).toHaveLength(1);
@@ -235,7 +239,28 @@ describe('offline media queue', () => {
     expect(calls).toHaveLength(2);
   });
 
-  it('a refused file leaves the note with the reason', async () => {
+  it('“Retry” sends what did not fit again, at once', async () => {
+    const db = memoryAccountDb('u');
+    reply = () =>
+      json(
+        { type: 'about:blank', title: 'Full', status: 413, code: 'storage_quota_exceeded' },
+        413,
+      );
+    await startMediaOutbox(qc, db);
+    const id = await enqueueMedia(qc, { noteId: NOTE, kind: 'image', file: png() });
+    await vi.waitFor(() => expect(useUploadsStore.getState().byId[id]).toBe('failed'));
+
+    reply = (url) => json(serverAttachment(new URL(url, 'http://x').searchParams.get('id')!), 201);
+    retryUploads('another note');
+    expect(useUploadsStore.getState().byId[id]).toBe('failed');
+    retryUploads(NOTE);
+    expect(useUploadsStore.getState().byId[id]).toBe('sending');
+    await vi.waitFor(() => expect(hasUnsyncedMedia()).toBe(false));
+    expect(useUploadsStore.getState().byId).toEqual({});
+    expect(calls).toHaveLength(2);
+  });
+
+  it('a refused file leaves the note with the reason, in the language of the page', async () => {
     const db = memoryAccountDb('u');
     reply = () =>
       json(
@@ -250,9 +275,12 @@ describe('offline media queue', () => {
       );
     await startMediaOutbox(qc, db);
     await enqueueMedia(qc, { noteId: NOTE, kind: 'file', file: png() });
-    await vi.waitFor(() => expect(message()).toBe('Unsupported file type'));
+    await vi.waitFor(() => expect(message()).toMatch(/^Can’t upload this file\. We accept PDF, /));
+    await enqueueMedia(qc, { noteId: NOTE, kind: 'image', file: png() });
+    await vi.waitFor(() => expect(message()).toMatch(/^Can’t upload this file\. We accept GIF, /));
     expect(attachments()).toEqual([]);
     expect(await db.media.values()).toEqual([]);
+    expect(useUploadsStore.getState().byId).toEqual({});
   });
 
   it('a transient server error keeps the item and retries', async () => {
@@ -270,8 +298,28 @@ describe('offline media queue', () => {
     await enqueueMedia(qc, { noteId: NOTE, kind: 'image', file: png() });
     await vi.waitFor(() => expect(attempts).toBe(1));
     expect(hasUnsyncedMedia()).toBe(true);
+    // One hiccup is not worth a word.
+    expect(Object.values(useUploadsStore.getState().byId)).toEqual(['sending']);
     await vi.advanceTimersByTimeAsync(1500);
     await vi.waitFor(() => expect(hasUnsyncedMedia()).toBe(false));
+  });
+
+  it('says that an upload failed after three tries, and goes on trying', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const db = memoryAccountDb('u');
+    let attempts = 0;
+    reply = (url) =>
+      ++attempts <= 3
+        ? json({ type: 'about:blank', title: 'Bad', status: 502, code: 'internal_error' }, 502)
+        : json(serverAttachment(new URL(url, 'http://x').searchParams.get('id')!), 201);
+    await startMediaOutbox(qc, db);
+    const id = await enqueueMedia(qc, { noteId: NOTE, kind: 'image', file: png() });
+    await vi.advanceTimersByTimeAsync(3500);
+    await vi.waitFor(() => expect(attempts).toBe(3));
+    await vi.waitFor(() => expect(useUploadsStore.getState().byId).toEqual({ [id]: 'failed' }));
+    await vi.advanceTimersByTimeAsync(4500);
+    await vi.waitFor(() => expect(hasUnsyncedMedia()).toBe(false));
+    expect(useUploadsStore.getState().byId).toEqual({});
   });
 
   it('removing an item that never uploaded is local only', async () => {

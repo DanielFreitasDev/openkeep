@@ -16,9 +16,12 @@ import { useCreateAndOpenNote } from '../../hooks/use-create-note.js';
 import { useMountTransition } from '../../hooks/use-mount-transition.js';
 import { selectHasTemplates } from '../../lib/note-selectors.js';
 import { notesQuery } from '../../lib/notes-api.js';
+import { checkPictures, refusedPicture } from '../../lib/pictures.js';
+import { useSnackbarStore } from '../../stores/snackbar.js';
 import { BottomSheet } from '../BottomSheet.js';
 import { Icon } from '../Icon.js';
 import { AiListForm } from '../notes/AiListForm.js';
+import { PictureInput } from '../notes/PictureInput.js';
 import { TemplatePickerDialog } from '../notes/TemplatePickerDialog.js';
 
 /** Longest collapse: the last action's stagger delay plus its own exit. */
@@ -50,9 +53,22 @@ export function MobileFab({ labelId }: { labelId?: string }) {
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
-  const createAndOpen = (type: 'text' | 'list', file?: File) => {
+  const createAndOpen = (type: 'text' | 'list', files: File[] = []) => {
     setOpen(false);
-    createNote(type, { labelId, files: file ? [file] : [] });
+    createNote(type, { labelId, files });
+  };
+
+  /** A note is made only for pictures it can hold. */
+  const createWithPictures = async (files: FileList) => {
+    const { pictures, refused } = await checkPictures(files);
+    if (refused) useSnackbarStore.getState().show({ message: refusedPicture() });
+    if (pictures.length > 0) {
+      createAndOpen(
+        'text',
+        pictures.map((picture) => picture.file),
+      );
+    }
+    return pictures.length;
   };
 
   // The actions play out of (and back into) the FAB, so they stay mounted for
@@ -179,17 +195,7 @@ export function MobileFab({ labelId }: { labelId?: string }) {
           />
         )}
       </BottomSheet>
-      <input
-        ref={imageInputRef}
-        type="file"
-        accept="image/jpeg,image/png,image/gif,image/webp"
-        className="hidden"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = '';
-          if (file) createAndOpen('text', file);
-        }}
-      />
+      <PictureInput inputRef={imageInputRef} onPick={createWithPictures} />
     </div>
   );
 }

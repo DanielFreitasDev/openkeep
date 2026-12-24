@@ -23,6 +23,7 @@ import { useBoardActions } from '../../hooks/use-board-actions.js';
 import { useCardLinks } from '../../hooks/use-card-links.js';
 import { useNoteFromTemplate } from '../../hooks/use-create-note.js';
 import { useExtras } from '../../hooks/use-extras.js';
+import { useFileDrop } from '../../hooks/use-file-drop.js';
 import { useCopyToGoogleDocs, useGoogleIntegration } from '../../hooks/use-google.js';
 import { useHideCheckboxes } from '../../hooks/use-hide-checkboxes.js';
 import { useNoteLinkPreviews } from '../../hooks/use-link-previews.js';
@@ -57,6 +58,7 @@ import { keepMenuItemClass, keepMenuLastItemClass, keepMenuPopupClass } from '..
 import { ChipRow } from './ChipRow.js';
 import { CollaboratorButton } from './CollaboratorButton.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
+import { DropCover } from './DropCover.js';
 import { CardLinkPreviews } from './LinkPreviews.js';
 import { NoteBackgroundArt } from './NoteBackground.js';
 import { NoteBody } from './NoteBody.js';
@@ -64,6 +66,7 @@ import { NoteFileChips } from './NoteFileChips.js';
 import { NoteImages } from './NoteImages.js';
 import { LockedPaletteButton, PalettePopover } from './PalettePopover.js';
 import { PeopleDiscs } from './PeopleDiscs.js';
+import { PictureInput } from './PictureInput.js';
 import { pinGlyph } from './pin-glyph.js';
 import { NoteReminderChip } from './ReminderChip.js';
 import { NoteReminderPicker } from './ReminderPicker.js';
@@ -234,12 +237,27 @@ export const NoteCard = memo(function NoteCard({
       setPendingSharePrompt(note.id);
       return;
     }
+    showInEditor();
+  };
+
+  const showInEditor = () => {
     // The editor morphs open from this card's rect (the masonry wrapper owns
     // the real footprint, the card root is its only child).
     const source = rootRef.current?.closest('[data-note-id]') ?? rootRef.current;
     if (source) setEditorOrigin(note.id, source.getBoundingClientRect());
     openNote(note.id);
   };
+
+  // Pictures let go of over a card go into its note, which opens (Keep).
+  const takesFiles = useFileDrop({
+    element: rootRef,
+    layer: 'board',
+    enabled: canEdit && !trashed && !pendingShare && !offlineLocked,
+    onFiles: (files) => {
+      void attachmentM.addPictures(note.id, files);
+      showInEditor();
+    },
+  });
 
   const isDefaultColor = note.color === 'default';
   const hasChecked = note.items.some((i) => i.checked);
@@ -374,6 +392,7 @@ export const NoteCard = memo(function NoteCard({
         className="absolute -inset-px cursor-default rounded-[inherit] outline-none max-md:focus-visible:ring-2 max-md:focus-visible:ring-(--primary)"
       />
 
+      <DropCover shown={takesFiles} color={note.color} />
       <NoteBackgroundArt background={note.background} />
       <SharedFromBand note={note} />
       {pendingShareLabel && (
@@ -668,16 +687,9 @@ export const NoteCard = memo(function NoteCard({
                   disabled={!canEdit}
                   onClick={() => fileInputRef.current?.click()}
                 />
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/gif,image/webp"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) attachmentM.upload.mutate({ noteId: note.id, file });
-                    e.target.value = '';
-                  }}
+                <PictureInput
+                  inputRef={fileInputRef}
+                  onPick={(files) => attachmentM.addPictures(note.id, files)}
                 />
               </>
             )}

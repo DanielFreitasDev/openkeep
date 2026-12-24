@@ -175,6 +175,11 @@
   /* Edit labels' field rule: the same 20% black, but #5f6368 in the dark theme. */
   --k-label-edit-rule: rgba(0, 0, 0, 0.2);
   --k-field-problem: #d93025;
+  /* Files dragged over a note, and a picture that did not get through (Keep). */
+  --k-drop: rgba(32, 33, 36, 0.4);
+  --k-upload-failed: rgba(245, 245, 245, 0.87);
+  /* Keep's #1a73e8 reads at 4.2:1 on that strip; a step darker reads at 5:1. */
+  --k-upload-retry: #1967d2;
   --k-select-bar-icon: #1a73e8;
   --k-snackbar-bg: #323232;
   --k-snackbar-text: #fff;
@@ -435,6 +440,9 @@
   --k-label-field-rule: rgba(255, 255, 255, 0.2);
   --k-label-edit-rule: #5f6368;
   --k-field-problem: #f6aea9;
+  --k-drop: rgba(232, 234, 237, 0.4);
+  --k-upload-failed: #202124;
+  --k-upload-retry: #8ab4f8;
   --k-select-bar-icon: #8ab4f8;
   --k-snackbar-bg: #313235;
   --k-snackbar-text: #fff;
@@ -1551,5 +1559,23 @@ body::-webkit-scrollbar-thumb:vertical:active {
   .keep-spinner-layer,
   .keep-spinner-circle {
     animation-duration: 0s;
+  }
+}
+
+/* The bar over a picture that is uploading (Keep): 20px stripes that walk left. */
+.upload-stripes {
+  background: #6188f5
+    linear-gradient(315deg, transparent 33%, rgba(0, 0, 0, 0.12) 33% 66%, transparent 66%) 0 0 /
+    20px 10px repeat-x;
+  animation: upload-stripes 0.8s linear infinite;
+}
+@keyframes upload-stripes {
+  to {
+    background-position: -20px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .upload-stripes {
+    animation: none;
   }
 }

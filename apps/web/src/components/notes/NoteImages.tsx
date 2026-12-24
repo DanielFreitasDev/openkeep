@@ -7,9 +7,11 @@ import { useTranslation } from 'react-i18next';
 import deleteKeepSvg from '../../assets/icons/delete-48.svg?raw';
 import { useAttachmentMutations } from '../../hooks/use-attachment-mutations.js';
 import { useExtras } from '../../hooks/use-extras.js';
+import { useIsOnline } from '../../hooks/use-online.js';
 import { attachmentFileUrl, attachmentThumbUrl } from '../../lib/attachments-api.js';
-import { isLocalMedia } from '../../lib/media-outbox.js';
+import { isLocalMedia, retryUploads } from '../../lib/media-outbox.js';
 import { selectImageStack } from '../../lib/note-selectors.js';
+import { useUploadsStore } from '../../stores/uploads.js';
 import { IconButton } from '../IconButton.js';
 import { AudioTranscript } from './AudioTranscript.js';
 import { Collage, type CollageImage } from './Collage.js';
@@ -24,6 +26,25 @@ import { rememberViewerOpener } from './PhotoViewer.js';
  */
 export const PICTURE_ACTION =
   'inline-flex flex-none cursor-pointer items-center justify-center rounded-[2px] bg-black/80 text-white opacity-0 transition-opacity duration-[218ms] ease-linear group-hover/img:opacity-75 hover:opacity-100! focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--primary)';
+
+/**
+ * Keep's bar at the foot of a picture on its way to the server: whole from the
+ * start, only its stripes move. A picture narrower than it cuts it.
+ */
+function UploadBar() {
+  const { t } = useTranslation('notes');
+  return (
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 overflow-hidden">
+      <div
+        role="status"
+        aria-label={t('uploadingImage')}
+        className="w-[324px] border border-[#999] p-px"
+      >
+        <div className="upload-stripes h-2" />
+      </div>
+    </div>
+  );
+}
 
 /**
  * Attachment stack above the title (Keep) — images and drawings, laid out as
@@ -56,6 +77,8 @@ export function NoteImages({
   const extras = useExtras();
   // The same note can be on the board and open in the editor at once.
   const uid = useId();
+  const uploads = useUploadsStore((s) => s.byId);
+  const online = useIsOnline();
   const images = selectImageStack(note.attachments);
   const audios = note.attachments.filter((a) => a.kind === 'audio');
   if (images.length === 0 && audios.length === 0) return null;
@@ -108,9 +131,15 @@ export function NoteImages({
       index: images.indexOf(att) + 1,
     });
 
+  // Keep greys a picture out until the server has it. One waiting for the
+  // connection is simply there: the page says that it is offline (an extra).
+  const isSending = (att: Attachment) => online && uploads[att.id] === 'sending';
+  const isStuck = (att: Attachment) => uploads[att.id] === 'failed';
+
   const picture = (att: Attachment, image: CollageImage) => (
     <img
       {...image}
+      className={`${image.className} ${isSending(att) || isStuck(att) ? 'opacity-30' : ''}`}
       id={`${uid}-${att.id}`}
       // updatedAt busts the immutable URL cache when a drawing is re-saved.
       // The open note keeps the original whoever may edit it: going offline
@@ -151,6 +180,7 @@ export function NoteImages({
       ) : (
         picture(att, image)
       )}
+      {isSending(att) && <UploadBar />}
       {editable && (
         <div className="absolute right-[5px] bottom-[5px] flex gap-1">
           {/* Keep draws on a photo from the viewer's pen; this shortcut is ours. */}
@@ -207,6 +237,25 @@ export function NoteImages({
       >
         {({ att }, image) => tile(att, image)}
       </Collage>
+      {images.some(isStuck) && (
+        <div
+          role="status"
+          className="flex items-center justify-center bg-(--k-upload-failed) pt-[11px] pb-3 text-[13px] text-on-surface leading-[18px]"
+        >
+          {t('uploadFailedNotice')}
+          <button
+            type="button"
+            // On a card the content lets the pointer through; the button takes it back.
+            className="pointer-events-auto relative h-[18px] rounded-[4px] px-[5px] font-display text-(--k-upload-retry) leading-5 tracking-[0.0178571em] hover:underline focus-visible:outline-2 focus-visible:outline-(--primary)"
+            onClick={(e) => {
+              e.stopPropagation();
+              retryUploads(note.id);
+            }}
+          >
+            {t('retryUpload')}
+          </button>
+        </div>
+      )}
       {audios.map((att) => (
         <div key={att.id}>
           <div className="flex items-center gap-1 px-2">

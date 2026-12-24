@@ -67,6 +67,7 @@ import { useCardLinks } from '../../hooks/use-card-links.js';
 import { useNoteFromTemplate } from '../../hooks/use-create-note.js';
 import { useExtras } from '../../hooks/use-extras.js';
 import { useFieldHistory } from '../../hooks/use-field-history.js';
+import { useFileDrop } from '../../hooks/use-file-drop.js';
 import { useCopyToGoogleDocs, useGoogleIntegration } from '../../hooks/use-google.js';
 import { useHideCheckboxes } from '../../hooks/use-hide-checkboxes.js';
 import { useKeyScope } from '../../hooks/use-key-scope.js';
@@ -113,6 +114,7 @@ import {
   selectImageStack,
 } from '../../lib/note-selectors.js';
 import { deleteNoteForever, notesQuery, trashNote } from '../../lib/notes-api.js';
+import { pastedPictures } from '../../lib/pictures.js';
 import { metaQuery, settingsQuery } from '../../lib/queries.js';
 import { scrollbarGutter } from '../../lib/scrollbar.js';
 import {
@@ -142,6 +144,7 @@ import { ColorPicker } from './ColorPicker.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
 import { byPosition, displayGroups, indentTipDue } from './checklist-logic.js';
 import { DeleteNotesDialog } from './DeleteNotesDialog.js';
+import { DropCover } from './DropCover.js';
 import { FindBar } from './FindBar.js';
 import { FormatBar, ItemFormatBar } from './FormatBar.js';
 import { OpenLinkPreviews } from './LinkPreviews.js';
@@ -152,6 +155,7 @@ import { NoteImages } from './NoteImages.js';
 import { NotePicker, pickNoteLink } from './NotePicker.js';
 import { LockedPaletteButton, PalettePopover } from './PalettePopover.js';
 import { PeopleDiscs } from './PeopleDiscs.js';
+import { PictureInput } from './PictureInput.js';
 import { pinGlyph } from './pin-glyph.js';
 import { NoteReminderChip } from './ReminderChip.js';
 import { NoteReminderPicker } from './ReminderPicker.js';
@@ -1075,6 +1079,14 @@ function EditorBody({
     setAnnouncements((list) => [...list, { id, text }]);
     setTimeout(() => setAnnouncements((list) => list.filter((a) => a.id !== id)), 7000);
   };
+  const addPictures = (files: Iterable<File>) => attachmentM.addPictures(note.id, files);
+  const takesFiles = useFileDrop({
+    element: popupRef,
+    layer: 'note',
+    main: true,
+    enabled: canEdit,
+    onFiles: (files) => void addPictures(files),
+  });
   const sendToGoogleDocs = () => {
     autosave.flush();
     void copyToGoogleDocs([note.id]);
@@ -1667,6 +1679,10 @@ function EditorBody({
             const inField = target.isContentEditable || target.tagName === 'TEXTAREA';
             runHistory(key, inBody ? 'body' : inField ? 'fields' : lastSurfaceRef.current);
           }}
+          onPasteCapture={(e) => {
+            const pictures = canEdit ? pastedPictures(e) : [];
+            if (pictures.length > 0) void addPictures(pictures);
+          }}
           onKeyDown={(e) => {
             const key = noteKey(e);
             if (key === 'close') {
@@ -1689,6 +1705,7 @@ function EditorBody({
           }}
         >
           <NoteBackgroundArt background={note.background} />
+          <DropCover shown={takesFiles} color={note.color} />
           {tips.tip === 'pin-notes' && <TipBand tip={tips.tip} onGone={tips.lower} />}
 
           {/* Mobile top bar: back + pin / reminder / archive (Keep-app chrome). */}
@@ -2331,17 +2348,7 @@ function EditorBody({
             </div>
           )}
 
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/gif,image/webp"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) attachmentM.upload.mutate({ noteId: note.id, file });
-              e.target.value = '';
-            }}
-          />
+          <PictureInput inputRef={fileInputRef} onPick={addPictures} say={announce} />
           <input
             ref={docInputRef}
             type="file"
@@ -2361,8 +2368,7 @@ function EditorBody({
             capture="environment"
             className="hidden"
             onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) attachmentM.upload.mutate({ noteId: note.id, file });
+              if (e.target.files) void addPictures(e.target.files);
               e.target.value = '';
             }}
           />

@@ -44,6 +44,7 @@ import { useBoardActions } from '../../hooks/use-board-actions.js';
 import { useCardLinks } from '../../hooks/use-card-links.js';
 import { useCollaboratorMutations } from '../../hooks/use-collaborator-mutations.js';
 import { useExtras } from '../../hooks/use-extras.js';
+import { useFileDrop } from '../../hooks/use-file-drop.js';
 import { useCopyToGoogleDocs, useGoogleIntegration } from '../../hooks/use-google.js';
 import { useKeyScope } from '../../hooks/use-key-scope.js';
 import { useLabelMutations } from '../../hooks/use-label-mutations.js';
@@ -75,6 +76,7 @@ import { noteKey } from '../../lib/note-keys.js';
 import { CONVERT_REFUSED } from '../../lib/note-mutation-defaults.js';
 import { selectHasTemplates } from '../../lib/note-selectors.js';
 import { notesQuery } from '../../lib/notes-api.js';
+import { checkPictures, pastedPictures, refusedPicture } from '../../lib/pictures.js';
 import { sessionQuery, settingsQuery } from '../../lib/queries.js';
 import {
   chainFromCaret,
@@ -99,12 +101,14 @@ import { ChipRow } from './ChipRow.js';
 import { CollaboratorButton } from './CollaboratorButton.js';
 import { Collage } from './Collage.js';
 import { byPosition, indentTipDue } from './checklist-logic.js';
+import { DropCover } from './DropCover.js';
 import { FormatBar, ItemFormatBar } from './FormatBar.js';
 import { OpenLinkPreviews } from './LinkPreviews.js';
 import { PICTURE_ACTION } from './NoteImages.js';
 import { NotePicker, pickNoteLink } from './NotePicker.js';
 import { LockedPaletteButton, PalettePopover } from './PalettePopover.js';
 import { PeopleDiscs } from './PeopleDiscs.js';
+import { PictureInput } from './PictureInput.js';
 import { pinGlyph } from './pin-glyph.js';
 import { ReminderChip } from './ReminderChip.js';
 import { ReminderPicker } from './ReminderPicker.js';
@@ -143,6 +147,8 @@ interface PendingImage {
   key: string;
   file: File;
   url: string;
+  width?: number;
+  height?: number;
 }
 
 /**
@@ -846,19 +852,32 @@ export function Composer({
     focusBodyRef.current = true;
   };
 
-  const addImages = (files: FileList | null) => {
-    if (!files || files.length === 0) return;
-    // Read the FileList here, not inside the state updater: the caller resets
-    // the input right after (`value = ''`), which empties the live FileList
-    // before React would run a lazy updater — the picked files would vanish.
-    const picked = Array.from(files).map((file) => ({
+  /** Pictures picked, dropped or pasted (MATRIX PIC-01); answers how many went in. */
+  const addImages = async (files: Iterable<File>): Promise<number> => {
+    const { pictures, refused } = await checkPictures(files);
+    if (refused) showSnack({ message: refusedPicture() });
+    if (pictures.length === 0) return 0;
+    const added = pictures.map(({ file, size }) => ({
       key: crypto.randomUUID(),
       file,
       url: URL.createObjectURL(file),
+      ...size,
     }));
-    setImages((prev) => [...prev, ...picked]);
+    setImages((prev) => [...prev, ...added]);
     setExpanded(true);
+    return added.length;
   };
+
+  const takesFiles = useFileDrop({
+    element: rootRef,
+    layer: 'board',
+    main: true,
+    enabled: !offlineLocked,
+    onFiles: (files) => {
+      setExpanded(true);
+      void addImages(files);
+    },
+  });
 
   const removeImage = (key: string) =>
     setImages((prev) => {
@@ -1016,7 +1035,7 @@ export function Composer({
         ref={rootRef}
         data-no-marquee
         data-note-color={color}
-        className={`group/composer rounded-lg border ${
+        className={`group/composer relative rounded-lg border ${
           // Offline the open composer drops back to the closed one's shadow (Keep).
           expanded && !offlineLocked
             ? 'shadow-(--k-composer-open-shadow)'
@@ -1043,6 +1062,10 @@ export function Composer({
           e.stopPropagation();
           runHistory(key);
         }}
+        onPasteCapture={(e) => {
+          const pictures = expanded && !offlineLocked ? pastedPictures(e) : [];
+          if (pictures.length > 0) void addImages(pictures);
+        }}
         onKeyDown={(e) => {
           if (offlineLocked) return;
           const key = expanded ? noteKey(e) : null;
@@ -1065,6 +1088,7 @@ export function Composer({
           }
         }}
       >
+        <DropCover shown={takesFiles} color={color} small={!expanded} />
         {!expanded ? (
           // Keep's collapsed bar: a 44px field whose hint sits 16px in and 12px
           // down, and three 48px actions hung from the top edge, 6px apart and
@@ -1176,16 +1200,7 @@ export function Composer({
                 </>
               )}
             </div>
-            <input
-              ref={newNoteImageRef}
-              type="file"
-              accept="image/jpeg,image/png,image/gif,image/webp"
-              className="hidden"
-              onChange={(e) => {
-                addImages(e.target.files);
-                e.target.value = '';
-              }}
-            />
+            <PictureInput inputRef={newNoteImageRef} onPick={addImages} />
           </div>
         ) : aiList === 'asking' ? (
           <AiListForm onDrafted={applyAiList} onCancel={() => reset()} />
@@ -1432,17 +1447,7 @@ export function Composer({
                   className={`${cardButtonClass} mx-2`}
                   onClick={() => imageInputRef.current?.click()}
                 />
-                <input
-                  ref={imageInputRef}
-                  type="file"
-                  multiple
-                  accept="image/jpeg,image/png,image/gif,image/webp"
-                  className="hidden"
-                  onChange={(e) => {
-                    addImages(e.target.files);
-                    e.target.value = '';
-                  }}
-                />
+                <PictureInput inputRef={imageInputRef} onPick={addImages} />
                 {offersArchive && (
                   <IconButton
                     svg={archiveSvg}

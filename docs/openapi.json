@@ -11009,7 +11009,7 @@
                 "properties": {
                   "emails": {
                     "minItems": 1,
-                    "maxItems": 20,
+                    "maxItems": 49,
                     "type": "array",
                     "items": {
                       "type": "string",

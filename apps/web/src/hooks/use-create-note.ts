@@ -91,7 +91,7 @@ export function useCreateAndOpenNote() {
       // The media queue holds each file (persisted, shown from the local
       // copy) until the create has landed — offline that is a paused outbox
       // entry — and only then uploads it to the note.
-      for (const file of files) attachmentM.upload.mutate({ noteId: id, file });
+      if (files.length > 0) void attachmentM.addPictures(id, files);
       // A note born with content is intentional — never mark it `new` (which
       // discards it on close), or the empty-note check could race a
       // still-uploading attachment or throw away what was shared in.

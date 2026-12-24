@@ -54,9 +54,9 @@ export const LIMITS = {
   attachmentTextMax: 20_000,
   /** Besides the owner: Keep shares a note among 50 people in all (its script, 2026-12-22). */
   collaboratorsPerNoteMax: 49,
-  /** Upload caps: ~10 MB and 25 megapixels per image. */
+  /** Upload caps: 10 MB and 25 megapixels per image, a mega being 1024 × 1024 as in Keep. */
   imageMaxBytes: 10 * 1024 * 1024,
-  imageMaxPixels: 25_000_000,
+  imageMaxPixels: 25 * 1024 * 1024,
   /** Audio attachments (Takeout imports and browser recordings). */
   audioMaxBytes: 20 * 1024 * 1024,
   /**

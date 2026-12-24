@@ -1,8 +1,9 @@
 import type { Attachment, FullNote } from '@openkeep/shared';
-import { newId } from '@openkeep/shared';
+import { FILE_EXTENSIONS_LABEL, LIMITS, newId } from '@openkeep/shared';
 import { onlineManager, type QueryClient } from '@tanstack/react-query';
 import i18n from '../i18n/index.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
+import { useUploadsStore } from '../stores/uploads.js';
 import { ApiError, isSignedOut } from './api.js';
 import { uploadAttachment, uploadAudioApi, uploadFileApi } from './attachments-api.js';
 import { formatBytes } from './bytes.js';
@@ -18,6 +19,7 @@ import { inOrder } from './note-queue.js';
 import { mergeNote } from './note-selectors.js';
 import { notesQuery } from './notes-api.js';
 import { registerNotesOverlay } from './notes-overlay.js';
+import { type PictureSize, pictureSize, refusedPicture } from './pictures.js';
 import { storageQuery } from './queries.js';
 
 /**
@@ -33,11 +35,13 @@ import { storageQuery } from './queries.js';
  *   uploads through the note's write chain, so it never reaches a note the
  *   server does not have yet.
  * - **Nothing lost silently.** A transport failure (or a 5xx) keeps the item
- *   and retries with backoff; a full account keeps it visible on the note in
- *   this browser, says so, and tries again at the next start; a refusal of the
- *   file itself (type, size) says why and takes it off the note, as an online
- *   upload always did; a browser too full to store the item keeps it in
- *   memory, says so, and the unload guard holds the page while it is there.
+ *   and retries with backoff, the picture saying "Upload failed." with Keep's
+ *   "Retry" once a few tries have gone by; a full account keeps it visible on
+ *   the note in this browser, says so, and tries again on "Retry" or at the
+ *   next start; a refusal of the file itself (type, size) says why and takes it
+ *   off the note, as an online upload always did; a browser too full to store
+ *   the item keeps it in memory, says so, and the unload guard holds the page
+ *   while it is there.
  */
 
 export type MediaKind = 'image' | 'audio' | 'file';
@@ -72,6 +76,12 @@ let again = false;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 let backoffMs = 1000;
 const MAX_BACKOFF_MS = 60_000;
+/** Tries in a row that came to nothing, by item. */
+const lostTries = new Map<string, number>();
+/** A hiccup is nobody's business; from this many on, the picture says so. */
+const TRIES_BEFORE_SAYING = 3;
+
+const uploads = () => useUploadsStore.getState();
 
 const show = (message: string) => useSnackbarStore.getState().show({ message });
 
@@ -132,20 +142,6 @@ function setNote(qc: QueryClient, noteId: string, fn: (n: FullNote) => Partial<F
   });
 }
 
-async function imageSize(blob: Blob): Promise<{ width: number; height: number } | null> {
-  if (typeof createImageBitmap !== 'function') return null;
-  try {
-    // `from-image` is the default: the size a browser shows an EXIF-rotated
-    // photo at, which is the one the server will record (it re-encodes upright).
-    const bitmap = await createImageBitmap(blob);
-    const size = { width: bitmap.width, height: bitmap.height };
-    bitmap.close();
-    return size;
-  } catch {
-    return null;
-  }
-}
-
 export function isLocalMedia(id: string): boolean {
   return records.has(id);
 }
@@ -167,10 +163,10 @@ export function hasMemoryOnlyMedia(): boolean {
  */
 export async function enqueueMedia(
   qc: QueryClient,
-  input: { noteId: string; kind: MediaKind; file: File },
+  input: { noteId: string; kind: MediaKind; file: File; size?: PictureSize | null },
 ): Promise<string> {
   const { noteId, kind, file } = input;
-  const size = kind === 'image' ? await imageSize(file) : null;
+  const size = input.size ?? (kind === 'image' ? await pictureSize(file) : null);
   const record: MediaRecord = {
     id: newId(),
     noteId,
@@ -185,6 +181,7 @@ export async function enqueueMedia(
   };
   records.set(record.id, record);
   registerLocalMedia(record.id, file);
+  uploads().mark(record.id, 'sending');
   const showOnNote = () =>
     qc.setQueryData(notesQuery.queryKey, (old) => (old ? overlayLocalMedia(old) : old));
   showOnNote();
@@ -209,11 +206,18 @@ export async function enqueueMedia(
 
 /** Remove an item that never reached the server (the note's own "remove" button). */
 export async function discardMedia(qc: QueryClient, noteId: string, id: string): Promise<void> {
-  records.delete(id);
-  memoryOnly.delete(id);
+  forget(id);
   unregisterLocalMedia(id, 0);
   setNote(qc, noteId, (n) => ({ attachments: n.attachments.filter((a) => a.id !== id) }));
   await state?.db?.media.del(id).catch(() => undefined);
+}
+
+/** The queue is done with an item, whichever way. */
+function forget(id: string) {
+  records.delete(id);
+  memoryOnly.delete(id);
+  lostTries.delete(id);
+  uploads().clear(id);
 }
 
 const createPending = (qc: QueryClient, noteId: string) =>
@@ -234,7 +238,12 @@ function upload(r: MediaRecord): Promise<Attachment> {
   return uploadAttachment(r.noteId, file, r.id);
 }
 
-function refusalMessage(qc: QueryClient, err: ApiError, kind: MediaKind): string {
+/** Why the server would not take something, in the page's language (its own words are English). */
+export function refusalMessage(
+  qc: QueryClient,
+  err: ApiError,
+  kind: MediaKind | 'drawing',
+): string {
   if (err.code === 'storage_quota_exceeded') {
     const quota = qc.getQueryData(storageQuery.queryKey)?.quotaBytes ?? null;
     void qc.invalidateQueries({ queryKey: storageQuery.queryKey });
@@ -242,8 +251,21 @@ function refusalMessage(qc: QueryClient, err: ApiError, kind: MediaKind): string
       ? i18n.t('notes:storageFull')
       : i18n.t('notes:storageFullOf', { quota: formatBytes(quota, i18n.language) });
   }
-  if (err.problem.detail) return err.problem.detail;
-  return i18n.t(kind === 'image' ? 'notes:uploadFailed' : 'notes:mediaUploadFailed');
+  if (err.code === 'attachment_limit_reached') {
+    return i18n.t('notes:tooManyAttachments', { max: LIMITS.attachmentsPerNoteMax });
+  }
+  if (err.code === 'unsupported_media_type' || err.code === 'payload_too_large') {
+    if (kind === 'image') return refusedPicture();
+    if (kind === 'file') {
+      return i18n.t('notes:cannotUploadFile', {
+        types: FILE_EXTENSIONS_LABEL,
+        size: LIMITS.fileMaxBytes / 1024 / 1024,
+      });
+    }
+  }
+  return i18n.t(
+    kind === 'image' || kind === 'drawing' ? 'notes:uploadFailed' : 'notes:mediaUploadFailed',
+  );
 }
 
 function scheduleRetry() {
@@ -253,6 +275,20 @@ function scheduleRetry() {
     void drain();
   }, backoffMs);
   backoffMs = Math.min(backoffMs * 2, MAX_BACKOFF_MS);
+}
+
+/** Keep's "Retry" under a note's pictures: each one that did not get through goes again, now. */
+export function retryUploads(noteId: string) {
+  for (const r of records.values()) {
+    if (r.noteId !== noteId || uploads().byId[r.id] !== 'failed') continue;
+    r.status = 'queued';
+    lostTries.delete(r.id);
+    uploads().mark(r.id, 'sending');
+  }
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = null;
+  backoffMs = 1000;
+  void drain();
 }
 
 /** Upload what can go now, oldest first. Safe to call any time; runs one at a time. */
@@ -276,8 +312,7 @@ export async function drain(): Promise<void> {
         try {
           const attachment = await inOrder(r.noteId, () => upload(r), 'media');
           backoffMs = 1000;
-          records.delete(r.id);
-          memoryOnly.delete(r.id);
+          forget(r.id);
           await current.db?.media.del(r.id).catch(() => undefined);
           setNote(current.qc, r.noteId, (n) => ({
             attachments: n.attachments.some((a) => a.id === attachment.id)
@@ -292,6 +327,9 @@ export async function drain(): Promise<void> {
           const transient = !(err instanceof ApiError) || err.status >= 500 || err.status === 429;
           if (transient) {
             if (memoryOnly.has(r.id)) show(i18n.t('notes:mediaNotStored'));
+            const tries = (lostTries.get(r.id) ?? 0) + 1;
+            lostTries.set(r.id, tries);
+            if (tries >= TRIES_BEFORE_SAYING) uploads().mark(r.id, 'failed');
             scheduleRetry();
             return;
           }
@@ -312,8 +350,10 @@ export async function drain(): Promise<void> {
             continue;
           }
           // The account is full: keep it, on the note in this browser, and
-          // try again at the next start — space may have been freed by then.
+          // try again when asked to or at the next start — space may have been
+          // freed by then.
           r.status = 'failed';
+          uploads().mark(r.id, 'failed');
           r.failure = err.code;
           await current.db?.media.set(r.id, r).catch(() => undefined);
         }
@@ -350,6 +390,7 @@ export async function startMediaOutbox(qc: QueryClient, db: AccountDb): Promise<
     // A refusal is retried once per start: the account may have room now.
     records.set(r.id, { ...r, status: 'queued' });
     registerLocalMedia(r.id, r.blob);
+    uploads().mark(r.id, 'sending');
   }
   if (stored.length > 0) {
     qc.setQueryData(notesQuery.queryKey, (old) => (old ? overlayLocalMedia(old) : old));
@@ -391,6 +432,8 @@ export function stopMediaOutbox() {
   backoffMs = 1000;
   records.clear();
   memoryOnly.clear();
+  lostTries.clear();
+  uploads().reset();
   clearLocalMedia();
 }
 

@@ -29,6 +29,7 @@ import { WebhooksDialog } from '../components/shell/WebhooksDialog.js';
 import { useAppKeys } from '../hooks/use-app-keys.jsx';
 import { useComposeShortcut } from '../hooks/use-compose-shortcut.js';
 import { useDraftRestore } from '../hooks/use-draft-restore.js';
+import { useFileDrops } from '../hooks/use-file-drop.js';
 import { useGoogleReturn } from '../hooks/use-google.js';
 import { useGridAutoScroll } from '../hooks/use-grid-auto-scroll.js';
 import { useLanguageMirror } from '../hooks/use-language-mirror.js';
@@ -104,6 +105,7 @@ function ShellLayout() {
   const mainRef = useRef<HTMLElement | null>(null);
   const marquee = useMarqueeSelection(mainRef);
   useGridAutoScroll();
+  useFileDrops();
   useRealtime();
   const darkTheme = useUiStore((s) => isDarkEffective(s.theme));
   useRetireDarkPromo(darkTheme);

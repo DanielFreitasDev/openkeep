@@ -9,11 +9,17 @@ import {
   updateDrawingApi,
   uploadDrawingApi,
 } from '../lib/attachments-api.js';
-import { formatBytes } from '../lib/bytes.js';
 import { clientId } from '../lib/client-id.js';
-import { discardMedia, enqueueMedia, isLocalMedia, type MediaKind } from '../lib/media-outbox.js';
+import {
+  discardMedia,
+  enqueueMedia,
+  isLocalMedia,
+  type MediaKind,
+  refusalMessage,
+} from '../lib/media-outbox.js';
 import { mergeNote } from '../lib/note-selectors.js';
 import { notesQuery } from '../lib/notes-api.js';
+import { checkPictures, type PictureSize, refusedPicture } from '../lib/pictures.js';
 import { storageQuery } from '../lib/queries.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
 
@@ -41,7 +47,7 @@ if (typeof window !== 'undefined') {
 
 export function useAttachmentMutations() {
   const queryClient = useQueryClient();
-  const { t, i18n } = useTranslation('notes');
+  const { t } = useTranslation('notes');
   const show = useSnackbarStore((s) => s.show);
 
   // Every upload moves the account's disk usage, and Settings shows it.
@@ -55,29 +61,11 @@ export function useAttachmentMutations() {
       return mergeNote(old, noteId, fn(note));
     });
 
-  /**
-   * A refused upload says why in the snackbar. The server's own detail is
-   * English (it has no locale), so the one refusal a person can actually act on
-   * — the account being full — is re-said here in their language, with the
-   * ceiling read from the storage query rather than parsed back out of prose.
-   */
-  const uploadFailedToast = (err: unknown) => {
-    if (err instanceof ApiError && err.code === 'storage_quota_exceeded') {
-      const quota = queryClient.getQueryData(storageQuery.queryKey)?.quotaBytes ?? null;
-      void invalidateStorage();
-      show({
-        message:
-          quota === null
-            ? t('storageFull')
-            : t('storageFullOf', { quota: formatBytes(quota, i18n.language) }),
-      });
-      return;
-    }
+  const drawingFailed = (err: unknown) =>
     show({
       message:
-        err instanceof ApiError && err.problem.detail ? err.problem.detail : t('uploadFailed'),
+        err instanceof ApiError ? refusalMessage(queryClient, err, 'drawing') : t('uploadFailed'),
     });
-  };
 
   /**
    * Pictures, recordings and files all go through the offline media queue
@@ -88,12 +76,24 @@ export function useAttachmentMutations() {
    * unsupported file) are reported by the queue itself.
    */
   const enqueue = (kind: MediaKind) => ({
-    mutate: ({ noteId, file }: { noteId: string; file: File }) =>
-      void enqueueMedia(queryClient, { noteId, kind, file }),
+    mutate: (vars: { noteId: string; file: File; size?: PictureSize | null }) =>
+      void enqueueMedia(queryClient, { ...vars, kind }),
   });
   const upload = enqueue('image');
   const uploadAudio = enqueue('audio');
   const uploadFile = enqueue('file');
+
+  /**
+   * Pictures picked, dropped or pasted for a note (MATRIX PIC-01). As in Keep,
+   * the good ones go in and one message covers the files that are not. Answers
+   * how many went in.
+   */
+  const addPictures = async (noteId: string, files: Iterable<File>): Promise<number> => {
+    const { pictures, refused } = await checkPictures(files);
+    for (const picture of pictures) upload.mutate({ noteId, ...picture });
+    if (refused) show({ message: refusedPicture() });
+    return pictures.length;
+  };
 
   const remove = useMutation({
     mutationFn: async ({ noteId, attachmentId }: { noteId: string; attachmentId: string }) => {
@@ -113,7 +113,7 @@ export function useAttachmentMutations() {
       setNote(noteId, (n) => ({ attachments: [...n.attachments, attachment] }));
       void invalidateStorage();
     },
-    onError: uploadFailedToast,
+    onError: drawingFailed,
   });
 
   const updateDrawing = useMutation({
@@ -133,7 +133,7 @@ export function useAttachmentMutations() {
       }));
       void invalidateStorage();
     },
-    onError: uploadFailedToast,
+    onError: drawingFailed,
   });
 
   /** A transcript action answers with the row as it now stands; it replaces the cached one. */
@@ -200,6 +200,7 @@ export function useAttachmentMutations() {
   };
 
   return {
+    addPictures,
     upload,
     uploadAudio,
     uploadFile,
