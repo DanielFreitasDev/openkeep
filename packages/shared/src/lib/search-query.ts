@@ -194,8 +194,11 @@ function canonicalValue(key: SearchOperator, value: string): string | null {
   }
 }
 
-/** Parses a raw query string into free text plus filters. Never throws. */
-export function parseSearchQuery(q: string): SearchQuery {
+/**
+ * Parses a raw query string into free text plus filters. Never throws. With
+ * `operators` off every token is a word to look for, as in Keep's own box.
+ */
+export function parseSearchQuery(q: string, { operators = true } = {}): SearchQuery {
   const parsed: SearchQuery = {
     terms: [],
     text: [],
@@ -209,8 +212,10 @@ export function parseSearchQuery(q: string): SearchQuery {
     isEmpty: true,
   };
 
-  for (const raw of q.match(TOKEN_RE) ?? []) {
-    const term = parseTerm(raw);
+  for (const raw of q.match(operators ? TOKEN_RE : /\S+/g) ?? []) {
+    const term = operators
+      ? parseTerm(raw)
+      : ({ kind: 'text', value: raw, negated: false, raw } as const);
     if (!term) continue;
     parsed.terms.push({ ...term, index: parsed.terms.length });
     switch (term.kind) {

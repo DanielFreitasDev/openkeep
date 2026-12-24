@@ -16,6 +16,7 @@ import { useExtras } from '../../hooks/use-extras.js';
 import { useKeepCompact } from '../../hooks/use-layout.js';
 import { useOutage } from '../../hooks/use-online.js';
 import { headerEdgeClass, useScrolled } from '../../hooks/use-scrolled.js';
+import { useSearchFilterName } from '../../hooks/use-search-filter-name.js';
 import { useHeaderCovered } from '../../hooks/use-selection.js';
 import { useToggleView } from '../../hooks/use-toggle-view.js';
 import { settingsQuery } from '../../lib/queries.js';
@@ -68,6 +69,9 @@ export function TopBar() {
     onSearchRoute ||
     pathname.startsWith('/label/');
   const searchValue = useSearchDraft(onSearchRoute ? (urlSearch.q ?? '') : '');
+  // The box is the only place where Keep says which tile is filtering.
+  const within = useSearchFilterName(onSearchRoute ? urlSearch : {});
+  const placeholder = within ? t('searchWithin', { name: within }) : t('searchPlaceholder');
   /** Archive, Reminders, Trash, a label: Keep names the page where its logo was. */
   const titled = headerViewTitle(pathname);
   const viewTitle = titled === null ? null : 'label' in titled ? titled.label : t(titled.key);
@@ -215,7 +219,7 @@ export function TopBar() {
                 <input
                   type="text"
                   value={searchValue.value}
-                  placeholder={t('searchPlaceholder')}
+                  placeholder={placeholder}
                   aria-label={t('searchLabel')}
                   enterKeyHint="search"
                   spellCheck={false}
@@ -247,6 +251,7 @@ export function TopBar() {
             {fieldOpen ? (
               <NarrowSearchField
                 value={searchValue.value}
+                placeholder={placeholder}
                 onChange={goSearch}
                 onKeyDown={leaveSearch}
                 onBack={() => setFieldOpen(false)}
@@ -311,7 +316,7 @@ export function TopBar() {
               <input
                 type="text"
                 value={searchValue.value}
-                placeholder={t('searchYourNotes')}
+                placeholder={within ? placeholder : t('searchYourNotes')}
                 aria-label={t('searchYourNotes')}
                 enterKeyHint="search"
                 spellCheck={false}
@@ -366,12 +371,14 @@ export function TopBar() {
  */
 function NarrowSearchField({
   value,
+  placeholder,
   onChange,
   onKeyDown,
   onBack,
   onClear,
 }: {
   value: string;
+  placeholder: string;
   onChange: (q: string) => void;
   onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => void;
   onBack: () => void;
@@ -394,7 +401,7 @@ function NarrowSearchField({
       <input
         type="text"
         value={value}
-        placeholder={t('searchPlaceholder')}
+        placeholder={placeholder}
         aria-label={t('searchLabel')}
         enterKeyHint="search"
         spellCheck={false}
@@ -456,13 +463,13 @@ function SyncButton({ failing }: { failing: boolean }) {
         label={t('refresh')}
         bare
         className={`${headerButtonClass} transition-opacity! duration-[218ms]! ease-linear! ${
-          phase === 'idle' ? '' : 'pointer-events-none opacity-0!'
+          shown === 'idle' ? '' : 'pointer-events-none invisible opacity-0!'
         }`}
         onClick={refresh}
       />
       <span
         aria-hidden="true"
-        className={`${layer} text-(--k-sync-spinner) ${phase === 'syncing' ? 'opacity-100' : 'opacity-0'}`}
+        className={`${layer} text-(--k-sync-spinner) ${shown === 'syncing' ? 'opacity-100' : 'opacity-0'}`}
       >
         {/* Mounted on the click, so its turn starts there, as Keep's does. */}
         {phase !== 'idle' && <KeepSpinner />}
@@ -470,7 +477,7 @@ function SyncButton({ failing }: { failing: boolean }) {
       <span
         aria-hidden="true"
         data-sync-cloud
-        className={`${layer} text-(--k-header-icon) ${phase === 'done' ? 'opacity-54' : 'opacity-0'}`}
+        className={`${layer} text-(--k-header-icon) ${shown === 'done' ? 'opacity-54' : 'opacity-0'}`}
       >
         <Icon svg={cloudDoneSvg} size={24} />
       </span>

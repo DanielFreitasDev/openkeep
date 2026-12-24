@@ -7,6 +7,7 @@
   "navTrash": "Lixeira",
   "editLabels": "Editar marcadores",
   "searchPlaceholder": "Pesquisar",
+  "searchWithin": "Pesquisar em \"{{name}}\"",
   "searchYourNotes": "Pesquisar suas notas",
   "clearSearch": "Limpar pesquisa",
   "newNote": "Nova nota",

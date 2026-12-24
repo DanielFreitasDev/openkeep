@@ -245,6 +245,8 @@ export function selectBulkLabels(notes: FullNote[]): { checked: string[]; mixed:
 export interface SearchFilters {
   /** The box as typed: free text and operators together (see parseSearchQuery). */
   q: string;
+  /** Whether `label:`, `is:`, `-word`… filter; with the extras off they are words. */
+  operators?: boolean | undefined;
   type?: SearchType | undefined;
   /** The label tile's subtree — the note matches if it carries any of them. */
   labelIds?: string[] | undefined;
@@ -505,7 +507,7 @@ export function selectSearch(
   sort?: NoteSort,
   revealed = false,
 ): SearchResults {
-  const query = parseSearchQuery(f.q);
+  const query = parseSearchQuery(f.q, { operators: f.operators });
   const hasAny =
     !query.isEmpty ||
     f.type ||

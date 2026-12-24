@@ -87,4 +87,12 @@ describe('parseSearchQuery', () => {
     const withoutLabel = q.terms.filter((t) => t.kind !== 'label');
     expect(formatSearchTerms(withoutLabel)).toBe('café -is:pinned');
   });
+
+  it('without the operators, takes every token for a word to look for', () => {
+    const q = parseSearchQuery('is:pinned -café label:"to do"', { operators: false });
+    expect(q.text).toEqual(['is:pinned', '-café', 'label:"to', 'do"']);
+    expect(q).toMatchObject({ exclude: [], labels: [], isEmpty: false });
+    expect(q.pinned).toBeUndefined();
+    expect(parseSearchQuery('  ', { operators: false }).isEmpty).toBe(true);
+  });
 });

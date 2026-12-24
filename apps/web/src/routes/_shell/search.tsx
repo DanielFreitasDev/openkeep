@@ -84,7 +84,11 @@ function SearchView() {
   const { data: session } = useQuery(sessionQuery);
   const myId = session?.user.id;
 
-  const query = useMemo(() => parseSearchQuery(params.q), [params.q]);
+  // The query language is an OpenKeep extra: Keep's box only takes words.
+  const query = useMemo(
+    () => parseSearchQuery(params.q, { operators: extras }),
+    [params.q, extras],
+  );
 
   /**
    * The corpus holds label ids, so `label:` paths are resolved here, where the
@@ -134,6 +138,7 @@ function SearchView() {
     (notes: FullNote[]) => {
       const filters: SearchFilters = {
         q: params.q,
+        operators: extras,
         type: params.type,
         thing: params.thing,
         labelIds,
@@ -146,6 +151,7 @@ function SearchView() {
     },
     [
       params.q,
+      extras,
       params.type,
       params.thing,
       labelIds,
@@ -279,62 +285,56 @@ function SearchView() {
 
   return (
     <div className="px-3 pt-4 pb-6 md:px-0">
-      {/* Active filter chips, and the shortcut this whole screen can become.
-          Plain words need no chip: Keep shows them only in the box. */}
-      {hasAny &&
-        (params.collaborator ||
-          params.type ||
-          params.thing ||
-          params.label ||
-          params.color ||
-          operatorTerms.length > 0 ||
-          extras) && (
-          <div className="mx-auto mb-6 flex max-w-[960px] flex-wrap items-center gap-2">
-            {params.collaborator && (
-              <FilterChip
-                // A person can leave the last shared note while their filter is
-                // still on: fall back to the raw id rather than an empty chip.
-                label={activePerson ? activePerson.name || activePerson.email : params.collaborator}
-                avatar={activePerson ? activePerson.name || activePerson.email : '?'}
-                onClear={() => setParam({ collaborator: undefined })}
-              />
-            )}
-            {params.type && (
-              <FilterChip
-                label={t(`type_${params.type}`)}
-                onClear={() => setParam({ type: undefined })}
-              />
-            )}
-            {params.thing && (
-              <FilterChip
-                label={t(`thing_${params.thing}`)}
-                onClear={() => setParam({ thing: undefined })}
-              />
-            )}
-            {params.label && (
-              <FilterChip label={params.label} onClear={() => setParam({ label: undefined })} />
-            )}
-            {params.color && (
-              <FilterChip
-                label={t(`notes:color_${params.color}`)}
-                swatch={params.color}
-                onClear={() => setParam({ color: undefined })}
-              />
-            )}
-            {operatorTerms.map((term) => (
-              <FilterChip
-                // Two identical tokens are two chips, so position is the identity.
-                key={term.index}
-                label={operatorChipLabel(term)}
-                swatch={term.kind === 'color' && !term.negated ? term.value : undefined}
-                onClear={() => dropTerm(term)}
-              />
-            ))}
-            {/* Saving a search as a drawer shortcut is an OpenKeep extra. */}
-            {/* A saved search is a query string, and a Things tile has none. */}
-            {extras && !params.thing && <SaveSearchButton params={params} />}
-          </div>
-        )}
+      {/* Active filter chips, and the shortcut this whole screen can become:
+          both are OpenKeep's own. Keep says what is filtering in the box alone
+          (useSearchFilterName), and plain words need no chip in either. */}
+      {hasAny && extras && (
+        <div className="mx-auto mb-6 flex max-w-[960px] flex-wrap items-center gap-2">
+          {params.collaborator && (
+            <FilterChip
+              // A person can leave the last shared note while their filter is
+              // still on: fall back to the raw id rather than an empty chip.
+              label={activePerson ? activePerson.name || activePerson.email : params.collaborator}
+              avatar={activePerson ? activePerson.name || activePerson.email : '?'}
+              onClear={() => setParam({ collaborator: undefined })}
+            />
+          )}
+          {params.type && (
+            <FilterChip
+              label={t(`type_${params.type}`)}
+              onClear={() => setParam({ type: undefined })}
+            />
+          )}
+          {params.thing && (
+            <FilterChip
+              label={t(`thing_${params.thing}`)}
+              onClear={() => setParam({ thing: undefined })}
+            />
+          )}
+          {params.label && (
+            <FilterChip label={params.label} onClear={() => setParam({ label: undefined })} />
+          )}
+          {params.color && (
+            <FilterChip
+              label={t(`notes:color_${params.color}`)}
+              swatch={params.color}
+              onClear={() => setParam({ color: undefined })}
+            />
+          )}
+          {operatorTerms.map((term) => (
+            <FilterChip
+              // Two identical tokens are two chips, so position is the identity.
+              key={term.index}
+              label={operatorChipLabel(term)}
+              swatch={term.kind === 'color' && !term.negated ? term.value : undefined}
+              onClear={() => dropTerm(term)}
+            />
+          ))}
+          {/* Saving a search as a drawer shortcut is an OpenKeep extra. */}
+          {/* A saved search is a query string, and a Things tile has none. */}
+          {!params.thing && <SaveSearchButton params={params} />}
+        </div>
+      )}
 
       {!hasAny ? (
         // Keep's search screen: one card per kind of filter, each offering
@@ -395,7 +395,8 @@ function SearchView() {
                 <SearchTile
                   key={p.userId}
                   tone="plain"
-                  label={p.name || p.email}
+                  // Keep's tile has only the first name; the tooltip has the rest.
+                  label={p.name.split(' ')[0] || p.email}
                   tooltip={`${p.name || p.email} <${p.email}>`}
                   avatar={p.name || p.email}
                   onClick={() => setParam({ collaborator: p.userId })}

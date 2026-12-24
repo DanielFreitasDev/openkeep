@@ -260,6 +260,13 @@ describe('selectSearch', () => {
       expect(titles('hello -pinned is:unpinned')).toEqual(['Tagged', 'Old edit']);
     });
 
+    it('looks for the words of an operator when operators are off (Keep has none)', () => {
+      const plain = { operators: false };
+      expect(titles('is:pinned', plain)).toEqual([]);
+      expect(titles('hello -tagged', plain)).toEqual(['Tagged']);
+      expect(titles('color:coral', plain)).toEqual([]);
+    });
+
     it('treats an unparseable operator as text', () => {
       expect(titles('color:banana')).toEqual([]);
       expect(titles('is:pinned has:image')).toEqual([]);

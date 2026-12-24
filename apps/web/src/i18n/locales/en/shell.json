@@ -7,6 +7,7 @@
   "navTrash": "Trash",
   "editLabels": "Edit labels",
   "searchPlaceholder": "Search",
+  "searchWithin": "Search within \"{{name}}\"",
   "searchYourNotes": "Search your notes",
   "clearSearch": "Clear search",
   "newNote": "New note",
