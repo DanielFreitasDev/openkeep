@@ -11,6 +11,7 @@ import {
   dropUnmade,
   listNoteDraftIds,
   listUnmadeIds,
+  pagesOf,
   readNoteDraft,
   readUnmade,
   removeNoteDraft,
@@ -18,6 +19,7 @@ import {
   rowId,
   unmarkRefusedRow,
 } from '../lib/drafts.js';
+import { useTakeovers } from '../lib/local-persist.js';
 import {
   type CreateItemVars,
   createOf,
@@ -30,15 +32,19 @@ import {
 } from '../lib/note-mutation-defaults.js';
 import { mergeNote } from '../lib/note-selectors.js';
 import { notesQuery } from '../lib/notes-api.js';
-import { isPageOpen } from '../lib/page.js';
+import { PAGE, speaksFor, takeOver } from '../lib/page.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
 import { useGiveRest } from './use-give-rest.js';
 import { useNoteMutations } from './use-note-mutations.js';
 import { useIsOnline } from './use-online.js';
 
-// Once per page load (survives StrictMode remounts).
+// Once per page load (survives StrictMode remounts), and what was left is sent
+// again each time this page has taken over from another (`useTakeovers`).
 let painted = false;
-let resubmitted = false;
+let resubmitted = -1;
+
+/** Written in a page that is gone, for this one to send: what is typed here goes by itself. */
+const isLeft = (page: string | undefined) => page !== PAGE && speaksFor(page);
 
 /** What was left here, as it stood when the server was asked for its notes. */
 const leftHere = (qc: QueryClient) => ({
@@ -116,7 +122,7 @@ export function useDraftRestore() {
     }
   }, [isSuccess, queryClient]);
 
-  const resubmit = (list: FullNote[], left: ReturnType<typeof leftHere>, open: Set<string>) => {
+  const resubmit = (list: FullNote[], left: ReturnType<typeof leftHere>) => {
     let restoring = false;
 
     // Fields already inside a queued (outbox) content patch need no resend.
@@ -139,7 +145,7 @@ export function useDraftRestore() {
       // Written in since it was refused: it is made with all of it, below.
       if (!note && left.toMake.has(id)) continue;
       if (!note || note.trashedAt) {
-        removeNoteDraft(id);
+        if (pagesOf(draft).every(isLeft)) removeNoteDraft(id);
         continue;
       }
       const serverAt = Date.parse(note.updatedAt);
@@ -149,7 +155,7 @@ export function useDraftRestore() {
       const baseText: ContentBaseText = {};
       for (const field of CONTENT_FIELDS) {
         const entry = draft.fields[field];
-        if (!entry) continue;
+        if (!entry || !isLeft(entry.page)) continue;
         if (entry.value === note[field]) {
           // Acked meanwhile.
           clearAckedDraftFields(id, { [field]: entry.value }, entry.at);
@@ -177,7 +183,7 @@ export function useDraftRestore() {
         restoring = true;
       }
 
-      if (draft.items) {
+      if (draft.items && isLeft(draft.items.page)) {
         const { rows, at, refused = [] } = draft.items;
         // When the server's copy is the newer one, only what it refused is news to it.
         const owed = at > serverAt ? rows : rows.filter((row) => refused.includes(rowId(row)));
@@ -194,7 +200,7 @@ export function useDraftRestore() {
     for (const id of left.unmade) {
       const unmade = readUnmade(id);
       // One in an open composer, here or in another tab, has more words to come.
-      if (!unmade || open.has(id)) continue;
+      if (!unmade || !isLeft(unmade.openIn)) continue;
       const note = list.find((n) => n.id === id);
       // Thrown away since, and not taken back, or deleted for good.
       if (note ? note.trashedAt && unmade.trashed !== false : !left.toMake.has(id)) {
@@ -217,21 +223,25 @@ export function useDraftRestore() {
   const resubmitRef = useRef(resubmit);
   resubmitRef.current = resubmit;
 
+  const takeovers = useTakeovers((s) => s.count);
   useEffect(() => {
-    if (!isSuccess || !online || resubmitted) return;
-    resubmitted = true;
+    if (!isSuccess || !online || resubmitted >= takeovers) return;
+    resubmitted = takeovers;
     const left = leftHere(queryClient);
     if (left.drafts.length === 0 && left.unmade.length === 0) return;
     // Compared against the server itself, not the cache: the cache now boots
     // from the local copy (DECISIONS #63), which already shows these edits and
     // would make every draft look delivered.
     void fetchServerNotes()
-      .then(async (list) => resubmitRef.current(list, left, await stillOpen()))
+      .then(async (list) => {
+        await takeOverLeft();
+        resubmitRef.current(list, left);
+      })
       .catch(() => {
         // Unreachable after all: try again on the next boot.
-        resubmitted = false;
+        resubmitted = -1;
       });
-  }, [isSuccess, online, queryClient]);
+  }, [isSuccess, online, takeovers, queryClient]);
 }
 
 /**
@@ -266,15 +276,13 @@ function resendRows(
   return sent;
 }
 
-/** The notes still to be made that a page has in hand, this one or another tab. */
-async function stillOpen(): Promise<Set<string>> {
-  const open = await Promise.all(
-    listUnmadeIds().map(async (id) => {
-      const page = readUnmade(id)?.openIn;
-      return page !== undefined && (await isPageOpen(page)) ? [id] : [];
-    }),
-  );
-  return new Set(open.flat());
+/** Has this page speak for those that wrote what was left here, but for the ones still open. */
+async function takeOverLeft(): Promise<void> {
+  const pages = new Set([
+    ...listNoteDraftIds().flatMap((id) => pagesOf(readNoteDraft(id))),
+    ...listUnmadeIds().map((id) => readUnmade(id)?.openIn),
+  ]);
+  await Promise.all([...pages].map((page) => page && takeOver(page)));
 }
 
 /** The corpus as the server has it, with nothing local laid over it. */

@@ -1077,6 +1077,21 @@ describe('note outbox', () => {
       expect(texts()).toEqual(['1', '2', 'milk']);
     });
 
+    it('waits for an item that another tab has yet to make', async () => {
+      const milk = { ...server[0]!, id: '9', text: 'milk' };
+      qc.setQueryData(['notes'], [note({ type: 'list', items: [milk] })]);
+      const answer = reply;
+      reply = async (req) => {
+        const answered = await answer(req);
+        if (!server.some((i) => i.id === '9')) server = [...server, milk];
+        return answered;
+      };
+      await patchItem('9', { text: 'milk, two litres', html: '' });
+      expect(patches()).toHaveLength(2);
+      expect(server.find((i) => i.id === '9')?.text).toBe('milk, two litres');
+      expect(cached()?.items.map((i) => i.text)).toEqual(['milk, two litres']);
+    });
+
     it('an item deleted on another device meanwhile is not a failure', async () => {
       onlineManager.setOnline(false);
       void patchItem('2', { text: 'two', html: '' });

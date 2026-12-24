@@ -19,6 +19,7 @@ import {
   saveNoteDraftItems,
   saveUnmade,
 } from './drafts.js';
+import { PAGE } from './page.js';
 
 const NOTE_ID = '01920000-0000-7000-8000-000000000001';
 const unmade = (id: string) => ({
@@ -39,14 +40,14 @@ describe('drafts', () => {
     vi.useRealTimers();
   });
 
-  it('mirrors fields with per-field timestamps and merges patches', () => {
+  it('mirrors fields, each with its time and its page, and merges patches', () => {
     saveNoteDraftFields(NOTE_ID, { title: 'a' });
     vi.setSystemTime(1_000_500);
     saveNoteDraftFields(NOTE_ID, { bodyHtml: '<p>b</p>' });
 
     const draft = readNoteDraft(NOTE_ID);
-    expect(draft?.fields.title).toEqual({ value: 'a', at: 1_000_000 });
-    expect(draft?.fields.bodyHtml).toEqual({ value: '<p>b</p>', at: 1_000_500 });
+    expect(draft?.fields.title).toEqual({ value: 'a', at: 1_000_000, page: PAGE });
+    expect(draft?.fields.bodyHtml).toEqual({ value: '<p>b</p>', at: 1_000_500, page: PAGE });
   });
 
   it('ignores non-content fields', () => {
@@ -90,7 +91,7 @@ describe('drafts', () => {
     ];
     saveNoteDraftFields(NOTE_ID, { title: 'list' });
     saveNoteDraftItems(NOTE_ID, rows);
-    expect(readNoteDraft(NOTE_ID)?.items?.rows).toEqual(rows);
+    expect(readNoteDraft(NOTE_ID)?.items).toMatchObject({ rows, page: PAGE });
 
     clearDraftItems(NOTE_ID);
     const draft = readNoteDraft(NOTE_ID);

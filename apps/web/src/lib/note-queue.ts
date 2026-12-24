@@ -45,7 +45,7 @@ const noteWriteQueues = new Map<string, NoteQueue>();
 /** How long to wait, each time, before a lost request goes again. */
 export const RESEND_AFTER_MS = [1000, 2000, 4000];
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const backOnline = () =>
   new Promise<void>((resolve) => {

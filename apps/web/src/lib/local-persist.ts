@@ -7,8 +7,10 @@ import {
   type QueryKey,
 } from '@tanstack/react-query';
 import { del as legacyDel, get as legacyGet } from 'idb-keyval';
+import { create } from 'zustand';
 import type { AccountDb } from './local-db.js';
-import { PAGE } from './page.js';
+import { applyNotesOverlays } from './notes-overlay.js';
+import { PAGE, takeOver } from './page.js';
 
 /**
  * Local-first persistence of one account (DECISIONS #63). Three things are
@@ -21,7 +23,8 @@ import { PAGE } from './page.js';
  *   keystroke;
  * - the small queries the shell boots from (session, settings, labels, meta);
  * - the outbox: every keyed note write still pending, paused or in flight, one
- *   record per write, so that a tab does not store its own over another's.
+ *   record per write, so that a tab does not store its own over another's, with
+ *   the name of the page that is to send it.
  *
  * What never reaches the disk: the session token (the cookie is the
  * credential; the client only needs to know who it is), and the content of a
@@ -126,6 +129,9 @@ function recordOf(m: Write): string {
   return at;
 }
 
+/** The page that made a write. */
+const pageOf = ({ at }: StoredWrite) => at.slice(at.lastIndexOf(':') + 1);
+
 /** Persisted shape of a mutation: as dehydrate() writes it, always resumable. */
 const toStoredWrite = (m: Write): StoredWrite => ({
   at: recordOf(m),
@@ -165,7 +171,14 @@ async function takeLegacyOutbox(): Promise<DehydratedState['mutations']> {
   }
 }
 
-/** Put the account's pending writes back in the mutation cache. */
+/** Goes up each time this page takes over from one that was still open when it started. */
+export const useTakeovers = create(() => ({ count: 0 }));
+
+/**
+ * Put the account's pending writes back in the mutation cache: those of the
+ * pages that are gone. A page still open in another tab sends its own, and what
+ * it leaves is taken over when it goes.
+ */
 export async function restoreOutbox(qc: QueryClient, db: AccountDb): Promise<number> {
   const earlier = [
     ...(await takeLegacyOutbox()),
@@ -174,13 +187,43 @@ export async function restoreOutbox(qc: QueryClient, db: AccountDb): Promise<num
   await db.kv.setMany(earlier.map((m) => [m.at, m]));
   await db.kv.del(OUTBOX_LIST);
 
-  const stored = await db.kv.values<StoredWrite>(OUTBOX);
-  const cache = qc.getMutationCache();
-  const before = new Set(cache.getAll());
-  hydrate(qc, { mutations: stored.map(({ at: _at, ...m }) => m), queries: [] });
-  const restored = cache.getAll().filter((m) => !before.has(m));
-  restored.forEach((m, i) => void storedAt.set(m, stored[i]!.at));
-  return stored.length;
+  const take = async (pages: ReadonlySet<string>) => {
+    // Read once they are this page's: until then another may still send them.
+    const stored = (await db.kv.values<StoredWrite>(OUTBOX)).filter((m) => pages.has(pageOf(m)));
+    const cache = qc.getMutationCache();
+    const own = pendingWrites(qc);
+    const before = new Set(cache.getAll());
+    hydrate(qc, { mutations: stored.map(({ at: _at, ...m }) => m), queries: [] });
+    const restored = cache.getAll().filter((m) => !before.has(m));
+    restored.forEach((m, i) => void storedAt.set(m, stored[i]!.at));
+    // The queue is in the order of the cache: those of the other page go in
+    // among this one's by the time they were made at.
+    if (own.length > 0) {
+      const madeAt = (m: Write) => m.state.submittedAt;
+      for (const m of [...restored, ...own].sort((a, b) => madeAt(a) - madeAt(b))) {
+        cache.remove(m);
+        cache.add(m);
+      }
+    }
+    return stored.length;
+  };
+  const gone = new Set<string>();
+  await Promise.all(
+    [...new Set((await db.kv.values<StoredWrite>(OUTBOX)).map(pageOf))].map(async (page) => {
+      if (await takeOver(page)) return gone.add(page);
+      void takeOver(page, { wait: true })
+        .then(() => take(new Set([page])))
+        .then(() => {
+          qc.setQueryData<FullNote[]>(NOTES_KEY, (old) => old && applyNotesOverlays(old, qc));
+          useTakeovers.setState(({ count }) => ({ count: count + 1 }));
+          // Offline too, unlike the client's own: that is what gives them their
+          // place in the queue, ahead of what is written here from now on.
+          return qc.getMutationCache().resumePausedMutations();
+        })
+        .catch((err: unknown) => console.warn('writes of a closed page left for later', err));
+    }),
+  );
+  return take(gone);
 }
 
 export interface Persistence {

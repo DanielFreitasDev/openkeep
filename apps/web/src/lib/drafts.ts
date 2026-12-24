@@ -7,6 +7,7 @@ import type {
   SetReminder,
 } from '@openkeep/shared';
 import { comparePositions, contentHash } from '@openkeep/shared';
+import { PAGE } from './page.js';
 
 /**
  * Best-effort localStorage mirror of unsaved edits. Delivery belongs to the
@@ -26,6 +27,8 @@ interface DraftField {
   value: string;
   /** Client clock at the last keystroke — compared against the ack/send time. */
   at: number;
+  /** The page (`PAGE`) it was typed in, which delivers it (`takeOver`). */
+  page?: string;
   /**
    * `contentHash` of the server's value this edit was made on (DECISIONS #63).
    * A resend carries it so the server can tell a newer edit from another
@@ -52,6 +55,7 @@ export interface DraftItemRow {
 interface Mirror {
   rows: DraftItemRow[];
   at: number;
+  page?: string;
   /** Rows the server refused: only here do they read as they were left. */
   refused?: string[];
 }
@@ -61,6 +65,12 @@ export interface NoteDraft {
   items?: Mirror;
   savedAt: number;
 }
+
+/** The pages a mirror's words were typed in; earlier versions did not say. */
+export const pagesOf = (draft: NoteDraft | null) =>
+  [draft?.fields.title, draft?.fields.bodyHtml, draft?.items].flatMap((part) =>
+    part ? [part.page] : [],
+  );
 
 /** What a row goes by on the server, once it is there. */
 export const rowId = ({ id, key }: Pick<DraftItemRow, 'id' | 'key'>): string => id ?? key;
@@ -173,8 +183,7 @@ export function saveNoteDraftFields(
         ? baseValue
         : undefined;
     draft.fields[field] = {
-      value,
-      at: now,
+      ...{ value, at: now, page: PAGE },
       ...(base ? { base } : {}),
       ...(base && baseText !== undefined ? { baseText } : {}),
     };
@@ -192,7 +201,7 @@ export function saveNoteDraftItems(noteId: string, rows: DraftItemRow[]) {
   draft.items = {
     // To the list a row the server never made may look like any other.
     rows: rows.map((row) => (unmade.has(row.key) ? { ...row, id: null } : row)),
-    at: now,
+    ...{ at: now, page: PAGE },
     ...(refused.length > 0 ? { refused: refused.map(rowId) } : {}),
   };
   draft.savedAt = now;

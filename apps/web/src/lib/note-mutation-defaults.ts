@@ -67,7 +67,7 @@ import {
   uncheckAllApi,
 } from './items-api.js';
 import { addLabelToNoteApi, removeLabelFromNoteApi } from './labels-api.js';
-import { inOrder, noteWritesSettled } from './note-queue.js';
+import { inOrder, noteWritesSettled, RESEND_AFTER_MS, wait } from './note-queue.js';
 import { mergeNote, removeNote, topOf, upsertNote } from './note-selectors.js';
 import * as apiNotes from './notes-api.js';
 import { notesQuery } from './notes-api.js';
@@ -1171,13 +1171,14 @@ export function registerNoteMutationDefaults(queryClient: QueryClient) {
         async (): Promise<ItemPatchResult | null> => {
           const send = coalesceItem(queryClient, vars);
           if (Object.keys(send).length === 0) return null;
-          try {
-            return await patchItemApi(noteId, itemId, send);
-          } catch (err) {
-            // Deleted meanwhile on another device: nothing is left to change.
-            if (alreadyDone(err, [404])) return null;
-            throw err;
-          }
+          const change = () =>
+            patchItemApi(noteId, itemId, send).catch((err: unknown) => {
+              if (alreadyDone(err, [404])) return null;
+              throw err;
+            });
+          // Not there: another tab is about to make it, or it was deleted
+          // meanwhile on another device, and nothing is left to change.
+          return (await change()) ?? (await wait(RESEND_AFTER_MS[1]!).then(change));
         },
         own ? { item: itemId } : 'items',
       );

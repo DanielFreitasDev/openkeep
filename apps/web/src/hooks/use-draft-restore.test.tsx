@@ -16,17 +16,19 @@ import {
   saveUnmade,
   type UnmadeNote,
 } from '../lib/drafts.js';
+import { useTakeovers } from '../lib/local-persist.js';
 import { noteMutationKeys, registerNoteMutationDefaults } from '../lib/note-mutation-defaults.js';
 import { notesQuery } from '../lib/notes-api.js';
-import { PAGE } from '../lib/page.js';
+import { PAGE, takeOver } from '../lib/page.js';
 import { useSnackbarStore } from '../stores/snackbar.js';
 import { useDraftRestore } from './use-draft-restore.js';
 
-const { asked } = vi.hoisted(() => {
-  const held = [{ name: 'openkeep:page:another tab' }];
-  const locks = { request: async () => undefined, query: async () => ({ held }) };
-  Object.defineProperty(navigator, 'locks', { value: locks });
-  return { asked: vi.fn() };
+const { asked, open } = vi.hoisted(() => {
+  const open = new Set(['another tab']);
+  const request = async (name: string, _: LockOptions, granted: (lock: object | null) => unknown) =>
+    void granted(open.has(name.replace('openkeep:page:', '')) ? null : { name });
+  Object.defineProperty(navigator, 'locks', { value: { request } });
+  return { asked: vi.fn(), open };
 });
 vi.mock('../lib/api.js', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -60,6 +62,13 @@ const note = (id: string, over: object, updatedAt = '2026-12-23T10:00:00.000Z') 
     ...over,
   }) as unknown as FullNote;
 
+/** What this one has just put on the disk was written in another tab. */
+const writtenIn = (tab: string) => {
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i)!;
+    localStorage.setItem(key, localStorage.getItem(key)!.replaceAll(PAGE, tab));
+  }
+};
 const making = (id: string) => ({
   ...{ id, type: 'text' as const, title: id, bodyHtml: '', items: [], pinned: false },
   ...LOOKS,
@@ -118,6 +127,12 @@ it('sends what the server never got of the texts and lists, and forgets the rest
   // So is a new item, whatever the list called it when it was opened again.
   saveNoteDraftItems('refused-item', [row('milk', 'milk', 'milk'), row('eggs', 'eggs', 'eggs')]);
   markRefusedRow('refused-item', 'eggs', { unmade: true });
+  writtenIn('a tab that was closed');
+  // Another tab still has these two open, and sends them by itself.
+  for (const id of ['open elsewhere', 'made elsewhere']) {
+    saveNoteDraftFields(id, { title: 'mine' }, { title: '' });
+  }
+  writtenIn('another tab');
   // Their making was refused; one was written in after that.
   const reminder: SetReminder = { remindAt: '2026-12-24T11:00:00.000Z', timezone: 'UTC' };
   const ana = { email: 'ana@example.com', role: 'collaborator' as const };
@@ -148,6 +163,7 @@ it('sends what the server never got of the texts and lists, and forgets the rest
   const onServer = [
     ...same,
     note('text', { bodyHtml: '<p>theirs</p>' }),
+    note('open elsewhere', {}),
     note('without the label by now', {}),
     note('reminder fails', {}),
     note('reminder refused', {}),
@@ -235,5 +251,48 @@ it('sends what the server never got of the texts and lists, and forgets the rest
   expect(readUnmade('reminder fails')).toMatchObject({ reminder, invites: [] });
   // The next start has nothing to send, and lets go of the copy that got old.
   await waitFor(() => expect(readNoteDraft('refused')?.items?.refused).toEqual([]));
-  await waitFor(() => expect(listNoteDraftIds()).toEqual(['refused']));
+  const elsewhere = ['made elsewhere', 'open elsewhere'];
+  await waitFor(() => expect(listNoteDraftIds().sort()).toEqual([...elsewhere, 'refused']));
+});
+
+it('sends what another tab left once it takes over from it, and nothing of what is typed here', async () => {
+  saveNoteDraftFields('both', { title: 'theirs' }, { title: '' });
+  saveNoteDraftItems('list', [row(null, 'bread', 'bread')]);
+  unmade('left', { openIn: 'another tab' });
+  writtenIn('another tab');
+  saveNoteDraftFields('both', { bodyHtml: '<p>mine</p>' }, { bodyHtml: '' });
+  saveNoteDraftItems('typed in', [row(null, 'eggs', 'eggs')]);
+  saveNoteDraftFields('just made', { title: 'mine' }, { title: '' });
+  unmade('half', { openIn: PAGE });
+  const old = '2026-12-01T10:00:00.000Z';
+  const onServer = [
+    note('both', {}, old),
+    note('list', { type: 'list' }, old),
+    note('typed in', { type: 'list' }, old),
+  ];
+  asked.mockReset();
+  asked.mockImplementation(async (_: string, init?: { body: object }) =>
+    init ? { ...note('any', {}), ...init.body } : onServer,
+  );
+  start(onServer);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(writes()).toEqual([]);
+
+  open.clear();
+  await takeOver('another tab', { wait: true });
+  useTakeovers.setState({ count: 1 });
+  await waitFor(() => expect(writes()).toHaveLength(3));
+  expect(writes()).toEqual(
+    expect.arrayContaining([
+      ['PATCH /both', expect.objectContaining({ title: 'theirs' })],
+      ['POST /list/items', expect.objectContaining({ id: 'bread' })],
+      created('left'),
+    ]),
+  );
+  expect(writes()).not.toContainEqual([
+    'PATCH /both',
+    expect.objectContaining({ bodyHtml: '<p>mine</p>' }),
+  ]);
+  expect(listUnmadeIds()).toEqual(['half']);
+  expect(readNoteDraft('just made')).not.toBeNull();
 });

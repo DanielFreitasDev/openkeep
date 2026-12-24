@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import type { FullNote } from '@openkeep/shared';
-import { MutationObserver, QueryClient } from '@tanstack/react-query';
+import { MutationObserver, onlineManager, QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type AccountDb, memoryAccountDb } from './local-db.js';
 import {
@@ -9,7 +9,15 @@ import {
   restoreOutbox,
   startPersistence,
   toStoredNote,
+  useTakeovers,
 } from './local-persist.js';
+import { registerNotesOverlay } from './notes-overlay.js';
+import { takeOver } from './page.js';
+
+vi.mock('./page.js', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  takeOver: vi.fn(async () => true),
+}));
 
 const note = (id: string, over: Partial<FullNote> = {}): FullNote => ({
   id,
@@ -47,6 +55,7 @@ describe('local persistence', () => {
   afterEach(() => {
     qc.clear();
     vi.restoreAllMocks();
+    vi.mocked(takeOver).mockReset();
   });
 
   it('writes the corpus one note per record and only what changed', async () => {
@@ -243,6 +252,85 @@ describe('local persistence', () => {
     // Each is off the disk once it is delivered, whoever had made it.
     await vi.waitFor(async () => expect(await outbox(db)).toEqual([]));
     await p.stop();
+  });
+
+  it('leaves those of a tab that is open to it, and takes over what it left when it closes', async () => {
+    const db = memoryAccountDb('u1');
+    const state = { status: 'pending', isPaused: true, submittedAt: 1 };
+    const store = (at: string, id: string) => {
+      const write = { at, mutationKey: ['notes', 'trash'], state: { ...state, variables: id } };
+      return db.kv.set(at, write);
+    };
+    await store('outbox:1:000000001:closed', 'a');
+    await store('outbox:2:000000001:open', 'b');
+    await store('outbox:3:000000002:open', 'c');
+    let close = () => {};
+    vi.mocked(takeOver).mockImplementation((page, { wait = false } = {}) =>
+      wait
+        ? new Promise((resolve) => {
+            close = () => resolve(true);
+          })
+        : Promise.resolve(page !== 'open'),
+    );
+    const sent: unknown[] = [];
+    qc.setMutationDefaults(['notes', 'trash'], { mutationFn: async (id) => void sent.push(id) });
+    qc.setQueryData(['notes'], [note('c')]);
+    registerNotesOverlay((list) =>
+      pendingWrites(qc).some((m) => m.state.variables === 'c') ? [] : list,
+    );
+
+    expect(await restoreOutbox(qc, db)).toBe(1);
+    const p = startPersistence(qc, db, { throttleMs: 0 });
+    await qc.resumePausedMutations();
+    expect(sent).toEqual(['a']);
+    await db.kv.del('outbox:2:000000001:open');
+    close();
+    await vi.waitFor(() => expect(sent).toEqual(['a', 'c']));
+    // On this board, too.
+    expect(qc.getQueryData(['notes'])).toEqual([]);
+    await vi.waitFor(async () => expect(await outbox(db)).toEqual([]));
+    await p.stop();
+  });
+
+  it('puts what a tab left when it was closed among what was done here, by its time', async () => {
+    const db = memoryAccountDb('u1');
+    const mutationKey = ['notes', 'patchState'];
+    const sent: unknown[] = [];
+    qc.setMutationDefaults(mutationKey, { mutationFn: async (vars) => sent.push(vars) });
+    let close = () => {};
+    vi.mocked(takeOver).mockImplementation(
+      (_, { wait = false } = {}) =>
+        new Promise((resolve) => {
+          if (wait) close = () => resolve(true);
+          else resolve(false);
+        }),
+    );
+    onlineManager.setOnline(false);
+    try {
+      const mine = [1, 3].map((n) =>
+        new MutationObserver<unknown, Error, unknown>(qc, { mutationKey }).mutate(`mine ${n}`),
+      );
+      await vi.waitFor(() => expect(pendingWrites(qc)).toHaveLength(2));
+      pendingWrites(qc).forEach(
+        (m, i) => void Object.assign(m.state, { submittedAt: [10, 30][i] }),
+      );
+      const at = 'outbox:20:000000001:another tab';
+      const state = { status: 'pending', isPaused: true, submittedAt: 20, variables: 'theirs 2' };
+      await db.kv.set(at, { at, mutationKey, state });
+      await restoreOutbox(qc, db);
+      expect(pendingWrites(qc)).toHaveLength(2);
+      const before = useTakeovers.getState().count;
+      close();
+      await vi.waitFor(() => expect(useTakeovers.getState().count).toBe(before + 1));
+      const all = ['mine 1', 'theirs 2', 'mine 3'];
+      expect(pendingWrites(qc).map((m) => m.state.variables)).toEqual(all);
+      onlineManager.setOnline(true);
+      await qc.resumePausedMutations();
+      await Promise.all(mine);
+      expect(sent).toEqual(all);
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 
   it('takes over the one list earlier versions kept them in', async () => {

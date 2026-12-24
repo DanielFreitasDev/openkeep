@@ -465,6 +465,33 @@ test('words typed while the first save after a reconnection is on its way are ke
   expect((await serverNote(context, 'Slow line'))?.bodyHtml).toBe('<p>zero one two</p>');
 });
 
+for (const fate of ['closed', 'open'] as const) {
+  test(`what two tabs wrote in turn is kept once, with the first one ${fate}`, async ({
+    context,
+    page,
+  }) => {
+    test.slow();
+    await composeNote(page, { title: 'In turn', body: 'zero' });
+    await waitForLocalCopy(page, 'zero');
+    await goOffline(context, page);
+    await writeOn(page, 'In turn', ' one');
+
+    const other = await context.newPage();
+    await other.goto('/');
+    await goOffline(context, other);
+    await expect(cardRootByTitle(other, 'In turn')).toContainText('zero one', { timeout: 20_000 });
+    await writeOn(other, 'In turn', ' two');
+    if (fate === 'closed') await page.close();
+
+    // Whichever of them gets there first.
+    await goOnline(context, other);
+    if (fate === 'open') await goOnline(context, page);
+    await expect.poll(() => leftToSend(other), { timeout: 30_000 }).toBeNull();
+    expect((await serverNote(context, 'In turn'))?.bodyHtml).toBe('<p>zero one two</p>');
+    await expect(other.getByRole('dialog').locator('.note-editor')).toHaveText('zero one two');
+  });
+}
+
 test('a tab in the background sends what was written in it once the connection is back', async ({
   context,
   page,
@@ -481,6 +508,39 @@ test('a tab in the background sends what was written in it once the connection i
   await expect
     .poll(async () => (await serverNote(context, 'Behind'))?.bodyHtml, { timeout: 20_000 })
     .toBe('<p>zero one</p>');
+});
+
+test('words typed offline are sent by their own tab, though another was opened meanwhile', async ({
+  context,
+  page,
+}) => {
+  test.slow();
+  await composeNote(page, { title: 'Two tabs', body: 'zero' });
+  await waitForLocalCopy(page, 'zero');
+  await goOffline(context, page);
+  await writeOn(page, 'Two tabs', ' one');
+
+  const other = await context.newPage();
+  const sentByOther: string[] = [];
+  other.on('request', (r) => {
+    if (r.method() !== 'GET' && r.url().includes('/api/notes')) sentByOther.push(r.url());
+  });
+  await other.goto('/');
+  await goOffline(context, other);
+  await expect(cardRootByTitle(other, 'Two tabs')).toContainText('zero one', { timeout: 20_000 });
+  await page.keyboard.type(' two');
+  await page.waitForTimeout(700);
+
+  await goOnline(context, other);
+  await goOnline(context, page);
+  await page.keyboard.type(' three');
+  // Nothing is left to be sent, in either.
+  await expect.poll(() => leftToSend(page), { timeout: 20_000 }).toBeNull();
+  await expect
+    .poll(async () => (await serverNote(context, 'Two tabs'))?.bodyHtml)
+    .toBe('<p>zero one two three</p>');
+  await expect(cardRootByTitle(other, 'Two tabs')).toContainText('zero one two three');
+  expect(sentByOther).toEqual([]);
 });
 
 test('signing out leaves nothing of the account in the browser; the next account sees none of it', async ({
