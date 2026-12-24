@@ -1,64 +1,145 @@
-# Reference study and Android coverage
+# Parity with Google Keep for Android
 
-**V3 (2026-12-22):** the client was rebuilt against the running reference on one emulator
-with mirrored notes. Results per screen, method, motion and the remaining differences are
-in the [V3 validation report](parity/V3-REPORT.md), with the [icon](parity/ICONS.md) and
-[font](parity/FONTS.md) inventories. The paragraphs below describe the V2 study.
+The app is meant to look, move and behave like Google Keep for Android 5.26.501.02.90. This page
+lists every place where it does not, and why. Whatever is not listed here is a bug: check this
+page before you report or "fix" a difference.
 
-[V2 coverage](parity/MATRIX.md) describes functionality and evidence. [Machine-readable inventory](parity/inventory.json) includes scope, source, observations, validation and remaining work for each tracked item. The 226 entries include 85 implemented, 109 partial and 32 not started. Validation is tracked independently. An implemented entry identifies code in the client. Full validation requires the matching behavior to be exercised. Manifest declarations can include gated or device-specific features. They need runtime confirmation before they can be characterized.
+How each screen compares today is in the [validation report](parity/V3-REPORT.md). The
+[matrix](parity/MATRIX.md) tracks every feature of the original.
 
-The native client uses its own notebook artwork, green palette, title bar, cards and editor toolbar. Record visual differences to document the identity of this client and find usability regressions across display configurations. The launcher foreground, system splash, monochrome mask and notification icon have separate roles. The OpenKeep Web product keeps its existing assets.
+## Differences on purpose
 
-## Inputs and tools
+### OpenKeep is not Keep
 
-The original export of Google Keep 5.26.501.02.90 (220688024) includes the base and configuration APKs for ARM64, Portuguese and xxhdpi. All four passed the exporter SHA-256 checks after the study. The base declares minimum SDK 32 and target 37. English uses base resources. The separate Spanish split is absent. The reference Android locale can be set to es-ES, but this export can fall back to English. OpenKeep ships its own en-US, pt-BR and Spanish strings.
+- **Name, logo and artwork.** The app carries its own name and notebook. The background
+  pictures of notes are its own as well.
+- **Signing in** asks for the address of a server. Password reset, two-step codes, passkeys and
+  other sign-in providers belong to it.
+- **Typeface.** Google Sans and Google Sans Text come from Google Play's font provider, which
+  serves them to any app. The product name in the header uses Google Sans, because Keep's own
+  typeface for it is not served. See [the fonts](parity/FONTS.md).
+- **Google's services.** Deletion warnings, Settings and the like name OpenKeep. There is no
+  Gemini, no "Report abuse" and no suggestion of grocery items while typing a list.
+- **What only OpenKeep has** stays out of Keep's own menus. It has a section named "OpenKeep
+  extras" in the drawer, in Settings and at the end of a note's menu, which makes that menu
+  one row taller.
 
-|Tool|Evidence and scope|
-|---|---|
-|REA MCP|Called the binary and package tools. Package decoding reported the absent JADX path. The byte entropy tool read and verified every split.|
-|REA CLI 7.2 with JADX MCP 0.8|Decoded manifests, explored package and class structure and identified browse widget behavior. Evidence IDs are in the matrix.|
-|Apktool 2.12.1 and AAPT2|Decoded split resources and resource tables, styles, themes, sizes, text and menu actions.|
-|APK Analyzer|Read the defined DEX package list and compiled application manifest. The four original MCP evidence records are saved as rea-mcp-bundle.json in the lab.|
-|ADB, UI Automator and emulator|Installed the unmodified splits together. Examined startup, account gate, resolutions, theme changes and locale options. Exercised the native client's own flows.|
-|ImageMagick 7|Calculated absolute RGB differences for whole frames, including the status bar and navigation bar.|
+### Decided by the server
 
-The base has four DEX files, 21,559 classes, 483 default layout XML files, nine menu resources, 41 animations, 34 animators and two transition files. The density split contains 183 PNGs, including 30 nine-patches, plus one WebP. The ARM64 split carries four shared libraries. Portuguese includes general and Portugal-specific strings. The reference includes a Product Sans asset and provider resources for Google Sans, Text and Display. The per-component font assignment is unresolved. OpenKeep uses Android system typefaces. Representative static dimensions include an 8 dp card margin, 16 dp card padding, 1 dp normal and 3 dp selected outlines, 8 dp drag elevation and 24 sp editor title. These values describe the analyzed reference resources. Runtime overrides remain possible.
+- Labels can be nested and are unique among their siblings, so a name cannot contain "/".
+- A note holds 25 attachments; Keep takes 50.
+- The trash is emptied after the time that the server sets, and the texts say so.
+- People show by the first letter of their address. The server has no pictures of them.
+- Pictures it does not take, such as HEIC, are converted to JPEG at 95 % quality.
+- A share that is longer than a note may be is cut to fit, and the app says so.
 
-## Captures
+### Reminders
 
-Raw artifacts live in `~/.local/share/openkeep-android-lab`. Preserve the captures, paired difference images, recorded device configuration and all counts in that directory. No original assets belong in the source tree or product gallery.
+- **They ring by themselves.** Keep hands its reminders to Google Calendar, which shows the
+  notification. OpenKeep follows Calendar's look, rules and wording without needing it.
+- Tapping the notification opens the note. "Reschedule" opens Keep's own "Remind me later" over
+  the note; Calendar has a slightly different list of times there.
+- On a server that does not record completed reminders yet, a reminder that rang shows struck
+  through after the next sync. A repeating one goes on to its next time. That server's own Web
+  app does the same.
+- If notifications are off, the system's question comes before Keep's dialogs, for as long as the
+  system allows asking.
+- The calendar of the date picker opens on the day the dialog shows. Keep's opens on the day in
+  UTC, which can be another one in the evening.
+- After canceling a picker, the field shows what will be saved. Keep's stays at "Custom…".
+- "The date has passed" goes away as soon as the date is corrected.
+- A rule reads "Every weekday (Mon–Fri)" only if it repeats every week.
 
-- `burst/` contains seven frames of each startup along with app locale and device configuration. `comparison.jpg` summarizes frame 1 of each startup. This is a superseded build from early visual exploration. All comparisons are full-frame with no masks. Differences include the Google Workspace mark, slight per-frame scale changes and system bars. A 120-pixel result in `splash-v3/` compared almost empty transition frames and is unsuitable as evidence of similarity.
-- `controlled/` contains 18 exploratory combinations, including a 1440 × 3120 profile at 560 dpi and 1.15 font scale, and a 720 × 1600 profile at 320 dpi and 1.3 font scale. The larger profile approximates S24 Ultra geometry without Samsung One UI. Some cases caught the launcher or account activity. Read the screenshots and configuration together before interpreting counts. One rotated run was rejected for unequal dimensions.
-- The reference moves to a Google account check before showing notes. The original app was installed in a disposable API 35 emulator. An authenticated original board and editor still need a Google test account.
+### Deleting
 
-Use the same resolution and density, both app locales, theme and font scale to compare comparable screens. Capture at the same point in the transition. For complete-screen evidence use `scripts/compare-screens.sh ORIGINAL CANDIDATE LAB_DIRECTORY`. It rejects unequal frame dimensions and compares every pixel without tolerance. Report intentional differences separately from timing, bars and account-dependent content.
+- "Delete both" removes the reminder and moves the note to the trash. "Delete note only" keeps
+  the reminder on the note, where it is silent until the note is restored.
+- Deleting a note that somebody else shared leaves it, after the time that the snackbar offers
+  to undo it.
 
-### Signed 1.58.0 startup
+### Notes and pictures
 
-The screenshots were captured before the quick-entry checklist fix. That fix changed shortcut intent handling only. Each pair uses frame 1 from both launches, inspected to confirm that both show their splash artwork. The exact pixel count includes system bars and transition borders. The intentional colors dominate the metric. Light backgrounds are #FFFFFF and #F0F1E8. Dark backgrounds are #131314 and #182220. The brighter note card colors in later frames are synthetic lab attachments. Those later board frames have no original counterpart.
+- A change made without a connection is not lost when somebody else shows or hides the checkboxes
+  meanwhile. Keep loses it. See [both sides](OFFLINE.md#when-a-note-changed-on-both-sides).
+- A picture, also one that is dragged, is announced as "Image", not by its file name.
+- "Couldn't load image" is legible in both themes; Keep's text is dark on dark.
+- A picture cannot be dragged while a double tap still zooms it.
+- Text that is dragged and let go where it came from stays there.
+- Pictures dragged from a file manager can be let go on the board as well.
+- Styled text that other apps share keeps its words together.
+- A recording that another app shared plays at the speed it was made at. Keep converts it and then
+  plays it at half speed.
+- A second share takes the place of a form that is still open.
+- If the device turns while a share says where it was saved, the message stays and the form
+  still closes.
+- A selected card looks pressed only after a change to its own note. In Keep other changes can
+  cause that, too.
 
-|Profile|Locale|Theme|Different pixels|Total pixels|Percent|
-|---|---|---|---:|---:|---:|
-|1080 × 2400|pt-BR|Light|2592000|2592000|100.000000%|
-|1080 × 2400|pt-BR|Dark|2589907|2592000|99.919252%|
-|1080 × 2400|en-US|Light|2592000|2592000|100.000000%|
-|1080 × 2400|en-US|Dark|2590024|2592000|99.923765%|
-|1080 × 2400|es-ES|Light|2592000|2592000|100.000000%|
-|1080 × 2400|es-ES|Dark|2589907|2592000|99.919252%|
-|1440 × 3120|pt-BR|Light|4492800|4492800|100.000000%|
-|1440 × 3120|pt-BR|Dark|4487216|4492800|99.875712%|
-|1440 × 3120|en-US|Light|4492800|4492800|100.000000%|
-|1440 × 3120|en-US|Dark|4487216|4492800|99.875712%|
-|1440 × 3120|es-ES|Light|4492800|4492800|100.000000%|
-|1440 × 3120|es-ES|Dark|4487216|4492800|99.875712%|
+### Collaborators
 
-The `signed-native/` subdirectories hold the source frames, differences and device configuration. `signed-comparisons.jpg` contains reduced previews. The signed editor also rendered in pt-BR at 1600 × 720 landscape, 320 dpi and 1.3 font scale (`native-landscape.png`). That capture verifies the layout of one editor state.
+- A note is shared with people who have an account on the same server. Whoever cannot be added is
+  listed on the screen like the people Keep could not share with, and the reason stands under the
+  address.
+- Suggestions are the people on the account's other notes. Keep has those as well, but looks into
+  the phone's contacts too; OpenKeep does not ask for them.
+- "Share as view only", among a note's extras, adds people who can read the note but not change it.
+  They have "Can view only" under their name. Only the owner can take them off again.
+- Turning the device keeps the address that is being typed. Keep loses it.
+- Leaving the field with the Tab key keeps the letters as they were typed. Keep turns them into the
+  beginning of a list, brackets included.
 
-## Gaps
+### Drawings
 
-- The original has separate providers for a collection, a single note and quick actions. OpenKeep provides one configurable widget. The collection, single checklist and quick creation actions worked on the API 35 emulator. Verify resizing, scheduling and launcher behavior on a physical device.
-- Google-only integrations and restricted lock-screen entry points require applicability review. OpenKeep email and password login is available. An official browser-based OAuth hand-off for OAuth-only OpenKeep accounts needs a mobile session contract.
-- The editor preserves basic HTML, checklists and vector drawings. Complex rich text round trips, selection gestures, full-scale drawing, audio permissions and accessibility need more device coverage. Preview hiding is local to the device.
-- Concurrent checklist edits can be reviewed and preserved in separate notes. Other 409 cases retain the draft and need individual recovery workflows. See [offline recovery](OFFLINE.md).
-- The reminders UI supports one-shot and common recurring schedules. Device notifications use inexact background work. Delivery when the server advances a recurrence or an account is inactive needs broader coverage.
+- The ink is OpenKeep's own. The width of the strokes, the eraser, selecting and zooming were
+  measured against Keep; the edges of a stroke differ by single pixels.
+- A drawing's picture is sharper than Keep's.
+- The names of the pens and "Clear canvas" are translated.
+- A hardware keyboard works: Escape leaves the drawing, Ctrl+Z and Ctrl+Y undo and redo.
+- The chosen colors survive turning the device.
+- The tools do not flash before the paper shows, and Back leads to the note even after the
+  device was turned during a new drawing.
+- There is no recognition of handwriting.
+
+### Not taken over from Keep
+
+- The dark layer that stays over the "+" button after creating a note with a hardware
+  keyboard. It is a flaw of the original.
+- A note that is opened from its card with Enter takes the focus right away. In Keep the focus
+  stays on the card underneath, and Tab does nothing.
+- Going to another section by the drawer over an open note does not show the notes for a moment
+  in between.
+- The shortcuts that move between Keep's two panes (Ctrl+Shift+T, comma and period).
+
+### Older versions of Android
+
+Keep 5.26.501 needs Android 12L, so there is nothing to compare with below that. OpenKeep runs from
+Android 8 on and looks the same there, as far as the system allows:
+
+- Dynamic colors begin with Android 12. Before that the app has the colors Keep has without them.
+- Up to Android 12 the system draws its three buttons in white over every sheet, so a sheet has
+  a dark bar behind them there.
+
+## Still missing
+
+|What|Keep|OpenKeep|
+|---|---|---|
+|Widgets|Three: quick capture, a collection of notes, a single note|One that shows a collection or a note|
+|Account menu|Switches accounts from the picture in the header|"Manage accounts" lists them|
+|Tablets|Two panes, and menus in place of sheets|The layout of phones|
+|Background pictures|Nine full scenes|Simple line art; the scenes are still to be drawn|
+|Lock-screen notes|On devices that offer them|None|
+
+## Comparing the two apps
+
+1. Use two emulators with the same image, size, density, font scale, language, contrast and
+   wallpaper. Give both accounts the same notes. Never use personal ones.
+2. Compare whole screens without masks before looking at a single part. Name what differs on
+   its own, such as the clock, and do not hide it.
+3. A picture is only as good as its moment. For motion, slow the animations down, or read the
+   views' positions from the device at every frame.
+4. Views tell more than pixels: `dumpsys activity PACKAGE/ACTIVITY` lists every view with its
+   position and state, in Keep as well.
+5. Leave Keep's code, pictures and fonts out of this repository.
+
+The [component notes](parity/COMPONENTS.md), [icons](parity/ICONS.md) and
+[static inventory](parity/STATIC.md) describe what was found in the original.

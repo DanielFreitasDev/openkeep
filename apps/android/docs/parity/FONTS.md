@@ -78,34 +78,37 @@ font["head"].yMax, font["head"].yMin = 1105, -381
 font.save(path)
 ```
 
-## Runtime findings (V3)
+## Runtime findings
 
-The provider delivered `Google_Sans_Text-400/500/700` and `Google_Sans-400` to the reference
-(its process maps them from Play services' font cache) and serves the same families to
-OpenKeep when each Play services certificate is passed as its own set. OpenKeep requests
-them at launch (`Fonts.kt`, at most 1.5 s, off the main thread) and reads the descriptors for
-that run only; the OFL Google Sans is the fallback.
+The provider hands Keep `Google_Sans_Text-400/500/700` and `Google_Sans-400`: its process maps them
+from the font cache of Play services. OpenKeep gets the same files when it passes each certificate
+of Play services as a set of its own. It asks for them at launch (`Fonts.kt`), waits at most 1.5 s
+off the main thread, and reads the descriptors for that run only. Without them it draws with the
+bundled fallback.
 
-Measured on screen at 1.0 font scale (glyph widths compared with renders of the provider
-files):
+These sizes make the same screens equal to the pixel on both apps, at font scale 1.0. A size in sp
+is rounded to whole pixels, as Keep's text views do.
 
-|Element|Family|Weight|Size|Line metrics|
-|---|---|---:|---:|---|
-|Card title|Google Sans Text|500|16 sp|Font padding, natural pitch (65 px box at 2.625)|
-|Card body and list rows|Google Sans Text|400|14 sp|First baseline 1.105 em, pitch 0.966 + 0.286 em, 0.381 em under the last line, each truncated to whole pixels (54 px single line)|
-|Board section heading|Google Sans Text|500|12 sp|Tracking 0.00833 em|
-|Card label chip|Google Sans Text|400|12 sp|Tracking 0.0333 em|
-|Search hint|Google Sans Text|400|16 sp||
-|Drawer rows and Labels heading|Google Sans Text|400|14 sp|Not the LabelLarge 500 the static chain suggests|
-|Drawer Edit|Google Sans Text|400|12 sp||
-|Drawer Create new label|Google Sans Text|500|12 sp||
-|Section view title|Product Sans (bundled in the reference)|400|18 sp|OpenKeep: Google Sans 17.5 sp, same width|
-|Editor title|Google Sans|400|24 sp||
-|Editor body and checklist|Google Sans Text|400|16 sp||
-|Sheet rows|Google Sans Text|400|16 sp|"Edited …" heading 500|
-|Search headings and tiles|Google Sans Text|500|14 sp, 12 sp||
-|Settings headings|Google Sans|500|24 sp||
-|Settings rows|System sans-serif|400|16 sp|Hint 14 sp italic|
+|Element|Family|Weight|Size|Tracking|
+|---|---|---:|---:|---:|
+|Card title|Google Sans Text|500|16 sp|0|
+|Card text and list rows|Google Sans Text|400|14 sp|0|
+|"+ 2 checked items" on a card|Google Sans Text|400|12 sp|0.00833 em|
+|Labels, reminders and people on a card|Google Sans Text|400|12 sp|0.00833 em|
+|Heading of a section ("Pinned", "Others")|Google Sans Text|500|12 sp|0.00833 em|
+|Search field|Google Sans Text|400|16 sp|0|
+|Search headings|Google Sans Text|500|14 sp|0|
+|Search tiles|Google Sans Text|500|12 sp|0.00833 em|
+|Title of a screen ("Archive", "Settings")|Google Sans|400|18 sp|0|
+|Number of chosen notes|Google Sans|400|22 sp|0|
+|Drawer rows|Google Sans Text|500|14 sp|0|
+|Note title|Google Sans|400|24 sp|0|
+|Note text and list items|Google Sans Text|400|16 sp|0|
+|Sheet rows|Google Sans Text|400|16 sp|0|
+|Title of a dialog|Google Sans|400|24 sp|0|
+|Buttons of a dialog|Google Sans Text|500|14 sp|0|
+|Settings headings|Google Sans|500|24 sp|0|
 
-Residual: Product Sans is not served by the provider and is not redistributable, so section
-titles use Google Sans; it matches the width but not every glyph shape.
+Two texts cannot be the same. Keep writes its own name with Product Sans, which it bundles and
+nobody else may distribute. "OpenKeep" is set in Google Sans. The rows of Keep's settings and the
+messages of a few platform dialogs use the font of the system, and so do ours.

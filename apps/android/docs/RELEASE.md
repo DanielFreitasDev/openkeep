@@ -14,7 +14,7 @@ The stable version name is the shared version without the tag's leading `v`. The
 
 ## Signing and owner recovery
 
-Use Linux, Bash, GNU coreutils, JDK 21 and Android SDK platform 36 with Build Tools 35.0.0 and 36.0.0. Set `ANDROID_HOME` to the SDK directory. The distribution key is a PKCS12 file with alias `openkeep`. Its expected public certificate fingerprint is [release-cert.sha256](../scripts/release-cert.sha256). Losing the private key prevents in-place updates. No release command generates a key or falls back to the debug keystore.
+Use Linux, Bash, GNU coreutils, JDK 21 and Android SDK Platform 37.1 with Build Tools 37.0.0. Set `ANDROID_HOME` to the SDK directory. The distribution key is a PKCS12 file with alias `openkeep`. Its expected public certificate fingerprint is [release-cert.sha256](../scripts/release-cert.sha256). Losing the private key prevents in-place updates. No release command generates a key or falls back to the debug keystore.
 
 Keep the encrypted keystore and its password recoverable independently. Maintain an offline copy on a second device. Use an owner-only directory outside the checkout for local signing. Its two files, `release.p12` and `password`, must be readable only by the owner. The default directory is `~/.config/openkeep-android`. To restore the **same** credentials in CI, restrict the `android-release` GitHub environment to the `main` branch, verify the certificate against an independently trusted copy, and run the following from the repository root without shell tracing.
 

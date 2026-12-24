@@ -1,94 +1,67 @@
 # Android progress
 
+Where the work on the Android app stands, for whoever goes on with it. What the app does is in
+[PARITY.md](PARITY.md), how it is built in [ARCHITECTURE.md](ARCHITECTURE.md), and what is left in
+[ROADMAP.md](ROADMAP.md).
+
 ## RESUME HERE
 
-V3 (visual, functional and behavioral parity with the Google Keep Android app
-5.26.501.02.90) is in progress on branch `android/v3` in the worktree
-`/home/daniel/desenvolvimento/projetos/kotlin/openkeep-android`. The maintainer
-pre-authorized pushing to `main`, the release and the deploy once every check passes
-with no known regression (2026-12-21). V6 Web progress files are out of scope.
+The goal is an app that nobody can tell from Google Keep for Android 5.26.501.02.90, except where
+[PARITY.md](PARITY.md) says so. The maintainer asked for this on 2026-12-21, and a day later for
+every motion to be the same, with the same tools and libraries. Publishing is pre-authorized as long
+as every check passes and no regression is known.
 
-Lab (all outside Git, `~/.local/share/openkeep-android-lab/v3`, source `env.sh`):
+The app was therefore rebuilt from the classes that Keep is made of: Android views, Material
+Components and Glide. Compose holds the state and draws what only OpenKeep has. The decision and its
+reasons are in
+[the learning notes](../../../docs/learning/decision-android-built-from-keeps-views.md).
 
-- Emulator `KeepRef` (API 35 Google APIs x86_64, 1080×2400, 420 dpi, font scale 1.0,
-  en-US, gesture navigation, light, default wallpaper palette) on port 5580. Snapshot
-  `keep-signed-in` holds the reference app signed in with the disposable test account
-  bacurasdev2. Start it with
-  `emulator -avd KeepRef -port 5580 -no-snapshot-save -no-audio -no-boot-anim -gpu swiftshader_indirect -no-window`.
-- The reference app is installed from the four split APKs with `adb install-multiple`.
-  Its account holds V6 "OKP" notes (leave them) and V3 "OKA" notes plus the labels
-  Kitchen, Studio and Travel. Remove the OKA notes and labels when V3 ends.
-- Lab server: `~/.local/share/openkeep-android-lab/server/start.sh` (port 18760,
-  `adb reverse tcp:18760 tcp:18760`). `bin/seed.py` creates an account that mirrors the
-  reference board; `mirror1.json` holds its synthetic credentials; `bin/oklogin` signs the
-  debug app in from a clean state.
-- Tools in `bin/`: `kui` (UI Automator find/tap/dump), `ktype`, `kcap DIR NAME`
-  (screenshot + UI XML + view dump), `pair.py` (side by side, overlay, heat map and
-  divergent pixel count), `iconmatch.py` (screen icon vs Material Symbols variants or every
-  APK vector), `symbol.py` (Apache-2.0 Material Symbols paths at any weight, fill, grade
-  and optical size), `apkicons.py`. Captures: `ref/` (reference), `before/` (OpenKeep
-  before V3 fixes), `after/`.
+Next, in this order:
 
-Findings that drive the work (details in [the parity docs](parity/)):
+1. The three widgets of Keep with their setup screens, and the menu that switches accounts.
+2. Nine background scenes of our own.
+3. The checks named in [the validation report](parity/V3-REPORT.md#not-compared-yet).
+4. Tablets.
 
-- Typography: the reference uses Google Sans Text and Google Sans from the Play services
-  font provider with TextView font padding. The provider also serves those families to
-  OpenKeep when each Play services certificate is a separate set
-  (`PaletteDump#probeFontProvider`). OpenKeep keeps the OFL Google Sans as fallback; the
-  proprietary files are never bundled.
-- Colors: background `surfaceContainer`, cards and search pill `surface`, create button
-  and active drawer row `primaryContainer`, card outline `outlineVariant`, icons
-  `onSurfaceVariant`, card body text `onSurface` at 71 %.
-- Icons: most board icons equal Material Symbols Outlined (score ≤ 0.04); the sort icon is
-  drawn in code by the reference and is closest to `swap_vert` weight 500 (0.15).
-- Artwork stays original (DECISIONS #5): backgrounds reuse the Web line art, never the
-  reference illustrations, logo or fonts.
+The Web app's own progress files are out of scope here.
 
-V3 visual and behavioral rebuild is complete in commits `946c7e5..HEAD`; the measured
-results, method and remaining differences are in [the V3 report](parity/V3-REPORT.md),
-with the [icon](parity/ICONS.md) and [font](parity/FONTS.md) inventories. Checks run:
-Android lint, unit and lab instrumented tests, `pnpm check`, `pnpm test`. README gallery
-regenerated with the new interface.
+## The lab
 
-Released as **v1.58.0** on 2026-12-22 (CI, release and VPS deploy green). The published
-APK was downloaded, verified (signer `af14…b656`, version code 1058001) and installed over
-the previous build on the lab emulator with the session and an offline-created note intact.
-The reference test account was cleaned (OKA notes and V3 labels removed).
+All of it is outside Git, in `~/.local/share/openkeep-android-lab/v3`. Source `env.sh` first.
 
-After v1.58.0 the maintainer asked for every motion to match Keep exactly, starting with
-the create button (2026-12-22). Keep's `LongPressToggleFloatingActionButton` wraps
-Material 3's expressive FAB menu, so the toolchain moved to Compose BOM 2026.12 /
-material3 1.5 (AGP 9.5.3, Gradle 9.9.4, compile SDK 37.1, build tools 37) and the app
-adopted `MotionScheme.expressive()`. The create menu now matches frame by frame (see the
-V3 report). A signed 1.59.0 candidate installed over the published 1.58.0 with the
-session and an offline-created note intact.
+|What|Where|
+|---|---|
+|Keep|Emulator `KeepRef`, port 5580, signed in with a disposable Google account|
+|OpenKeep|Emulator `OKRef`, port 5582, signed in to a mirror of the same notes|
+|Server|`../server/start.sh`, port 18760, with a database container of its own|
+|Tools|`bin/`: start the emulators, build and install, tap and read the screen, touch with several fingers, read the views' properties, sample them during a motion, compare two pictures|
 
-Motion capture method (lab `bin/recafter`, `bin/motioncmp.py`): start the debug app with
-`--ef motionScale 10`; slow Keep with the system animator scales and a fresh process;
-record with `adb emu screenrecord` (the device's `screenrecord` drops frames); compare
-per-region progress curves. Re-record when a curve jumps to 0.8+ in its first 10 ms: that
-run was not slowed.
+Both emulators run API 35 at 1080 × 2400 px, 420 dpi, font scale 1.0, en-US, with gesture
+navigation, the standard contrast and the same wallpaper. Both have to stay that way: the contrast
+alone changes every color.
 
-v1.59.0 shipped the create menu (CI, release, deploy green; published APK verified and
-installed over the previous build). After it, sheets became Material Components
-BottomSheetDialogs (`KeepSheet`) and every alert a measured MaterialAlertDialog
-(`KeepAlertDialog`, `DialogButton`), both found by reading the reference's window
-animation ids with `dumpsys window` and resolving them with `aapt2 dump resources`.
+The reference account holds notes that begin with "OKP". They belong to the comparison of the Web
+app. Put them back if a measurement changes them, and use notes of your own for everything else.
 
-v1.60.0 shipped sheets and dialogs. Then: spoken labels on the board, editor and search
-match the reference; checking a list item moves it like Keep (see the V3 report). Lab note:
-`bin/resetlist.py mirror2.json "OKP off list"` restores the mirror list through the API
-between recordings; never leave the reference's V6 "OKP" notes changed (restore them by
-hand in Keep, as done on 2026-12-22).
+## Releases
 
-Next: re-measure unchecking, swipe to archive, drag, overscroll, predictive back, drawer,
-search and selection on the expressive scheme; audit the remaining screens' spoken labels;
-then
-the open items in [ROADMAP.md](ROADMAP.md), including physical-device validation on the
-S24 Ultra (font provider, real wallpaper colors, One UI font in settings).
+|Version|Date|What it brought|
+|---|---|---|
+|1.58.0|2026-12-22|Look, layout and behavior measured against Keep|
+|1.59.0|2026-12-22|The create menu, with Material 3's expressive motion|
+|1.60.0|2026-12-22|Sheets and dialogs made of Material Components|
+|1.61.0|2026-12-22|Spoken labels and the motion of a checked item|
+|1.62.0|2026-12-24|Work on the Web app; nothing changed for Android|
+|1.63.0|2026-12-24|Every screen rebuilt from the classes Keep is made of, and everything but signing in works offline|
+
+The published installers up to 1.61.0 were downloaded, verified and installed over the one before,
+with the session and a note written offline still there.
+
+**A mistake in 1.61.0:** a checked item took 640 ms to move, after a pause of 35 ms. Keep takes
+250 ms and does not wait. The time had been read from slowed recordings, and Keep's code says
+otherwise. Later versions have the right time.
 
 ## Earlier milestones
 
-V1 and V2 built the native client (Kotlin + Compose, SQLite outbox, WorkManager, widgets,
-signed release flow). See [TESTING.md](TESTING.md) and [RELEASE.md](RELEASE.md). No public
-Android release has been published yet; `main` and the latest release are v1.57.2.
+V1 and V2 built the native client: the database on the device, sending changes in the background, a
+widget and signed releases.

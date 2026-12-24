@@ -1,22 +1,30 @@
-# OpenKeep API contracts
+# The server API, as the Android app uses it
 
-Source of truth is the repository's [OpenAPI](../../../docs/openapi.json), the server route handlers and [shared schemas](../../../packages/shared/src/schemas). All paths below are under `/api`. Access requires the account's session cookie and matching Origin. WS uses the same origin and session. IDs are UUIDs except Better Auth user IDs.
+The app talks to the same API as the Web app. The [OpenAPI document](../../../docs/openapi.json),
+the route handlers and the [shared schemas](../../../packages/shared/src/schemas) define it. This
+page only tells which parts the app relies on. All paths are under `/api` and need the
+account's session cookie and an `Origin` that is the server itself.
 
-|Endpoint|Android use|
+|Endpoint|Used for|
 |---|---|
-|POST auth/sign-in/email, GET auth/get-session|Establish and confirm email login. Persist cookies by account.|
-|GET notes?view=active, archived, trash, templates|Read the four arrays of FullNote. Per-user state and collaborators arrive with each note.|
-|POST notes, GET/PATCH/DELETE notes/{id}|Client UUID, canonical HTML, text merge and permanent removal after trash.|
-|PATCH notes/{id}/state|Private pin, archive, position, color, background and sharing acceptance.|
-|POST notes/{id}/trash, restore, convert, copy|Use the corresponding subresource. A conversion returns FullNote.|
-|POST notes/{id}/items, PATCH or DELETE items/{itemId} under a note|Server-generated item IDs. The next fetch incorporates cascade changes.|
-|GET/POST labels, PATCH/DELETE labels/{id}, PUT/DELETE notes/{id}/labels/{labelId}|Per-user label tree and membership.|
-|PUT/DELETE notes/{id}/reminder|UTC instant, IANA zone, optional recurrence. The picker sets one-shot, daily, weekly, monthly and yearly rules. POST notes/{id}/reminder/snooze updates the occurrence.|
-|POST notes/{id}/attachments, audio, files, drawings|Multipart file, drawing JSON first for drawings. GET attachments/{id}/file for originals. PUT attachments/{id}/drawing replaces vectors.|
-|POST notes/{id}/image-text, POST attachments/{id}/transcript|Existing server OCR and speech engines. Results depend on instance configuration.|
-|POST notes/{id}/collaborators, DELETE collaborators/{userId} under a note|Invite an existing email with viewer or collaborator role, remove a member.|
-|GET notes/{id}/versions and POST versions/{versionId}/restore under a note|Review timestamps and restore a server version.|
-|GET link-previews, POST notes/{id}/ai, POST notes/{id}/google-docs|Preview metadata, optional title/summary, Drive export via an existing Web grant.|
-|WS ws|Authenticated invalidation, followed by an API reconciliation.|
+|`POST auth/sign-in/email`, `GET auth/get-session`, `POST auth/sign-out`|Signing in with email and password, and out. Other ways to sign in go through the browser.|
+|`GET meta`|What the server offers, and how long it keeps the trash|
+|`GET notes?view=active\|archived\|trash\|templates`|All notes, with their labels, reminder, attachments and people|
+|`POST notes`, `GET\|PATCH\|DELETE notes/{id}`|Notes are created with an id from the device. Text goes with a fingerprint of its base, for the server to merge.|
+|`PATCH notes/{id}/state`|What each person has for themselves: pin, archive, position, color, background|
+|`POST notes/{id}/trash`, `restore`, `convert`, `copy`, `POST notes/trash/empty`|The actions of the same names|
+|`POST notes/{id}/items`, `PATCH\|DELETE notes/{id}/items/{itemId}`|Checklist items. The answer to a check also tells which others changed with it.|
+|`GET\|POST labels`, `PATCH\|DELETE labels/{id}`, `PUT\|DELETE notes/{id}/labels/{labelId}`|Labels, and which notes carry them|
+|`PUT\|DELETE notes/{id}/reminder`|A time in UTC, a time zone, an optional rule, and whether it is for the whole day|
+|`POST notes/{id}/reminder/snooze`, `dismiss`, `complete`|What became of a reminder that rang. Servers without `complete` get a `dismiss` instead.|
+|`POST notes/{id}/attachments`, `audio`, `files`, `drawings`|New attachments, with an id from the device in `?id=`. The strokes of a drawing go before its picture.|
+|`GET attachments/{id}/file`, `GET\|PUT attachments/{id}/drawing`, `DELETE attachments/{id}`|Their contents, and removing them|
+|`POST notes/{id}/image-text`, `POST attachments/{id}/transcript`, `POST notes/{id}/ai`, `POST notes/{id}/google-docs`|Extras, for servers that have them configured|
+|`POST notes/{id}/collaborators`, `PATCH\|DELETE notes/{id}/collaborators/{userId}`|Adding and removing people, changing their role, and leaving a note|
+|`GET notes/{id}/versions`, `POST notes/{id}/versions/{versionId}/restore`|Older versions of a note|
+|`GET link-previews?url=`|Title and picture of a linked page|
+|`GET\|PATCH settings`|The settings that belong to the account|
+|`GET ws`|Says that something changed; the app then asks what|
 
-401 requires a new login. A trapped 409 keeps the draft pending. Owner-only routes and viewer restrictions are enforced server-side. No calls use Keep's private services.
+A 401 leads back to signing in. A 409 keeps the change on the device. 429 and errors of the
+server are tried again later. The app never calls Google Keep.

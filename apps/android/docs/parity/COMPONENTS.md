@@ -1,11 +1,13 @@
 # Reference components, states and motion
 
-The table links decoded layouts and methods to measurements declared in
-the S24 Ultra APK export. All distances are dp unless marked sp, px, a
-percentage or a time. Example pixel values use a 480 dpi display at 1.0 font
-scale (3 px per dp). They are conversions for planning. Actual device bounds
-and insets belong in the capture logs. The [static inventory](STATIC.md) covers
-every packaged layout, including variants outside these principal flows.
+Keep's components as its APK declares them: layouts, styles and the methods that size them. It is
+the plan the screens were built from. [Architecture](../ARCHITECTURE.md) says what OpenKeep makes
+them of, and the [validation report](V3-REPORT.md) how the two compare on a device. The
+[static audit](STATIC.md) covers every packaged layout, also the ones outside these flows.
+
+All distances are dp unless marked sp, px, a percentage or a time. Example pixel values use a
+480 dpi display at font scale 1.0 (3 px per dp). A packaged component can be dormant, reserved for
+tablets or part of an experiment.
 
 ## Board and navigation
 
@@ -92,25 +94,18 @@ palettes via `ikd`.
 |Clay|#E9E3D4|#4B443A|#DFDACC|#6E5D40|
 |Chalk|#EFEFF1|#232427|#D7DADF|#3E4758|
 
-## Motion and open checks
+## Motion
 
-The base has 41 animation IDs with two additional RTL files, 34 animator IDs,
-25 interpolators, 2 transitions and 4 raw JSON animation files. `jrt.N`
-conditionally sets a fragment slide pair. Entry translates 8% of height to
-zero over 350 ms, with a 200 ms opacity ramp, both quintic deceleration.
-Exit translates to 8% over 250 ms with quintic acceleration and fades linearly
-for 150 ms after 100 ms. The editor call passes the slide flag as false.
-`jln.dm` has another conditional path for a fade and start-edge slide, both
-using the platform short animation duration. An editor replacing another
-editor skips the fade in that branch. These durations cannot be assigned to
-every card transition.
+The base has 41 animation IDs with two additional RTL files, 34 animator IDs, 25 interpolators,
+2 transitions and 4 raw JSON animation files.
 
-The Material checkbox animated selectors contain 150 ms scale and 50 ms fill
-alpha animators. The reference enables back callbacks in its manifest. Full
-gesture timelines, haptic patterns, predictive-back progress, scroll decay,
-overscroll, animated check marks, live announcement order, IME insets, frame
-timing, notification delivery and launcher resizing need paired runtime
-tests. The screen list also includes gated setup, secure note, account,
-retail, survey, AI, link resolution, extra-window and sharing flows. Runtime
-availability for these entries is unresolved. OpenKeep server selection,
-sign-in and account isolation have separate acceptance checks.
+|Where|Declaration|
+|---|---|
+|Settings and label screens (`jrt.N`)|Enter: from 8 % of the height to zero in 350 ms with a 200 ms opacity ramp, both quintic deceleration. Leave: to 8 % in 250 ms with quintic acceleration, fading linearly for 150 ms after 100 ms.|
+|Opening a note|The editor call passes the slide flag as false: the card's container transform moves instead.|
+|One note replacing another (`jln.dm`)|Fade and slide from the start edge, both with the platform's short duration. The fade is skipped in this branch.|
+|Check boxes|Animated selectors of Material Components, with a scale of 150 ms and a change of the fill's alpha of 50 ms.|
+|Items of a checklist|The row fades for 250 ms where it is, and the others move with a decelerating curve and no pause.|
+|Snackbars|500 ms in and 250 ms out, on the screen for 8 s.|
+
+What was measured on the device is in the [report's table of motion](V3-REPORT.md#motion).

@@ -1,9 +1,81 @@
-# Native client architecture
+# Architecture of the Android app
 
-The single activity hosts Compose navigation, the staggered board, the drawer and sheet actions. Android EditText with typed spans provides native selection, keyboard and rich editing. EditorField maps spans to balanced HTML. EditorMedia handles camera, content URIs, recorder and playback. EditorDrawing keeps editable vector strokes and exports a raster preview. Coil reads authenticated media from private files. The client uses its own notebook artwork and green palette.
+The app is a client of the OpenKeep server and keeps a full copy of an account's notes on the
+device. It has two halves: the screens, built to be told apart from Keep's by nothing but
+their name, and the notes underneath, which work the same with and without a connection.
 
-Account validates an origin before attaching session cookies. OkHttp has redirects and transparent retries disabled. Only an AES-GCM envelope for the session goes to private preferences, with a device key in Android Keystore. A missing key requires signing in again. User content in SQLite and media files uses the Android application sandbox. It does not have a separate application encryption key. Account changes isolate local data by server and stable user ID. Do not place a server secret in the app or log request bodies.
+## Screens
 
-The API remains the Fastify server with Better Auth and Drizzle/PostgreSQL. Authentication and access control stay there. There are no server migrations for Android. See [API](API.md) and [offline recovery](OFFLINE.md). Foreground socket events invalidate local projections. A timed refresh handles dropped events. WorkManager handles network recovery and reminder delivery. The launcher uses dynamic shortcuts and RemoteViews.
+Keep's Android app is made of Android views, not of Compose, so the screens that exist in Keep
+are made of the same classes: `RecyclerView`, `DrawerLayout`, `CoordinatorLayout`,
+`FlexboxLayout` and Material Components. Text is measured, shadows are cast and lists settle
+the way they do there, because the same code does it. Compose holds the app together: it keeps
+the state of the open screen and draws what Keep does not have, such as signing in.
 
-The CI workflow compiles and tests without distribution credentials. The custom semantic-release prepare step builds the versioned checkout after generating the Web version commit. Distribution credentials are materialized outside the checkout only by the trusted release job. See [release operations](RELEASE.md).
+|Part|Where|Notes|
+|---|---|---|
+|Activity and state|`MainActivity.kt`|One activity for the board and the open note. It is made anew when the device turns or shares its screen, so everything a user has begun lives in saved state or a `ViewModel`.|
+|Board|`Board.kt`, `BoardView.kt`, `BoardPane.kt`, `BoardCards.kt`, `BoardGestures.kt`, `Swipe.kt`|`Board` decides which notes show and in what order; `BoardView` draws them. While a note covers the board, the cards wait until the note has been left alone for a second.|
+|Drawer, search, sorting, labels, settings|`BoardDrawer.kt`, `BoardSearch.kt`, `Sorting.kt`, `Labels.kt`, `Settings.kt`|What only OpenKeep has sits in groups named "OpenKeep extras", after everything of Keep's.|
+|Collaborators|`Collaborators.kt`|A screen over everything else. It changes nothing before "Save", and then only the note on the device; `Sync.kt` tells the server.|
+|Open note|`Editor.kt`, `EditorView.kt`, `EditorRows.kt`, `RowList.kt`, `EditorField.kt`, `Draft.kt`|A second screen inside the drawer's layout. `Draft` holds the text, the steps to undo and the checklist rules and knows no views.|
+|Moving between the two|`NoteStage.kt`, `Motion.kt`|The card grows into the note and back.|
+|Sheets and dialogs|`NoteSheet.kt`, `EditorSheets.kt`, `Dialogs.kt`, `ReminderDialog.kt`, `RepeatDialog.kt`, `Options.kt`|Material Components' own bottom sheets, alert dialogs and pickers.|
+|Pictures|`Pictures.kt`, `PhotoActivity.kt`, `PhotoView.kt`, `Attachments.kt`|Glide loads them, as in Keep. The viewer is an activity of its own.|
+|Drawings|`DrawingScreen.kt`, `DrawingCanvas.kt`, `Drawing.kt`, `DrawingPage.kt`, `Ink.kt`, `InkShapes.kt`, `InkPainter.kt`|The shapes of the strokes come from a port of the Web app's ink model. Keep's own engine is native code of Google's and is not used.|
+|Sharing to the app|`ShareActivity.kt`, `ShareDialog.kt`|A small form over the other app. It can save into any signed-in account.|
+|Themes and type|`Theme.kt`, `BoardContext.kt`, `Fonts.kt`, `res/values/*_theme.xml`|Dynamic colors where the device has them. Google Sans comes from Google Play's font provider; without it the bundled open-source version stands in.|
+
+Two Kotlin helpers carry the views' part of the theme: `boardContext()` dresses a context with
+Keep's theme, and `BoardFactory` has layouts inflate the classes that Keep's do.
+
+## Accounts and the session
+
+`Account` stands for one user on one server. It checks the address before it attaches cookies
+to a request, and OkHttp follows no redirects. The session is stored under a key that stays in
+the Android Keystore; passwords are not stored at all. A lost key means signing in again.
+Several accounts can be signed in at a time. Each has a database, a folder and preferences of
+its own, named after the server and the user.
+
+Notes and files rely on the app's sandbox and have no encryption of their own. Do not put
+server secrets in the app or write request bodies to the log.
+
+## Notes on the device
+
+`Store` is the database of one account. All of the app shares one connection to it through
+`Store.of`: when every part opened the file for itself, two of them could set it up at once
+and the app closed. The write-ahead log lets a reminder be read while a sync writes.
+
+Every change goes to the database first, together with the state the server had before it. The
+screen shows the database, never an answer of the server. `Sync.kt` sends what changed and
+takes in the rest; [Offline behavior](OFFLINE.md) has the rules. A `WorkManager` job does this
+in the background for every account, and a socket brings news while the app is open.
+
+Attachments wait in a queue of their own (`Attachments.kt`), with their files next to the ones
+that came from the server. Drawing on a drawing that has yet to be sent changes the entry that
+waits instead of adding another. Labels and drawings keep the id they were made with on the
+device; the table `ids` says which one the server gave them.
+
+## Reminders
+
+Keep leaves its reminders to Google Calendar. `Alarms.kt` does the same work here, by the same
+rules. An exact alarm wakes the app for the earliest reminder of all accounts, also while the
+device sleeps. The notification names the account and offers "Mark completed" and
+"Reschedule". It comes back every day until somebody has seen it, for up to 14 days. Restarts
+and updates of the app show it again without a sound.
+
+`Reminders.kt` holds the rules about when a reminder is due, done or put off, and `Repeat.kt`
+those about recurrence. Neither needs Android, so unit tests cover them.
+
+From Android 13 on, `USE_EXACT_ALARM` is reserved for apps that remind of dates. OpenKeep is
+one and is not distributed through Google Play, whose policy asks for a review of that
+permission. Android 12 uses `SCHEDULE_EXACT_ALARM`, which the user can take back; reminders
+are then up to some minutes late.
+
+## Server and releases
+
+The API is the one the Web app uses; see [API](API.md). Access control stays on the server.
+
+CI compiles and tests without any credentials. The release job builds the version that
+semantic-release has just set, with the signing key outside the checkout. See
+[release operations](RELEASE.md).
