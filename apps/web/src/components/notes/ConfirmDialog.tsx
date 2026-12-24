@@ -22,7 +22,9 @@ export const alertAnswersClass = '-mb-4 flex h-10 items-start justify-end';
 // Keep frames the answer with the focus however it got there, a click included.
 const answerClass =
   'rounded-[4px] px-6 py-2 font-display font-medium text-sm leading-5 tracking-[0.25px] outline-offset-2 outline-(--k-focus-frame) focus:outline-2';
-export const alertCancelClass = `${answerClass} mr-4 text-(--k-close-text) hover:bg-(--k-alert-button-hover) focus:bg-(--k-alert-button-focus)`;
+/** Keep's plain text button, "Cancel" here and the footer's in the Collaborators dialog. */
+export const textButtonClass = `${answerClass} text-(--k-close-text) hover:bg-(--k-alert-button-hover) focus:bg-(--k-alert-button-focus)`;
+export const alertCancelClass = `${textButtonClass} mr-4`;
 export const alertConfirmClass = `${answerClass} text-primary hover:bg-(--k-alert-primary-hover) focus:bg-(--k-alert-primary-focus)`;
 
 interface ConfirmDialogProps {
@@ -32,8 +34,8 @@ interface ConfirmDialogProps {
   title?: string;
   text: string;
   confirmLabel: string;
-  /** "Cancel" unless the question has another way to say no. */
-  cancelLabel?: string;
+  /** "Cancel" unless the question has another way to say no; null when it only informs. */
+  cancelLabel?: string | null;
   onConfirm: () => void;
   onCancel?: () => void;
 }
@@ -59,7 +61,9 @@ export function ConfirmDialog({
   return (
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialog.Portal>
+        {/* Base UI leaves it out over another dialog, and an open note is one. */}
         <AlertDialog.Backdrop
+          forceRender
           data-composer-popover=""
           className="fixed inset-0 z-50 bg-(--k-dialog-scrim)"
         />
@@ -84,9 +88,11 @@ export function ConfirmDialog({
             </AlertDialog.Title>
           )}
           <div className={alertAnswersClass}>
-            <AlertDialog.Close className={alertCancelClass} onClick={onCancel}>
-              {cancelLabel ?? t('cancel')}
-            </AlertDialog.Close>
+            {cancelLabel !== null && (
+              <AlertDialog.Close className={alertCancelClass} onClick={onCancel}>
+                {cancelLabel ?? t('cancel')}
+              </AlertDialog.Close>
+            )}
             <button
               ref={confirmRef}
               type="button"

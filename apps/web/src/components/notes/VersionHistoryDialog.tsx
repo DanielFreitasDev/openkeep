@@ -95,7 +95,7 @@ export function VersionHistoryDialog({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-(--k-dialog-scrim)" />
+        <Dialog.Backdrop forceRender className="fixed inset-0 z-50 bg-(--k-dialog-scrim)" />
         <Dialog.Popup
           ref={snapToHalfPixel}
           className="fixed inset-x-0 top-[max(16px,calc((100%-438px)/2+2px))] z-50 mx-auto flex h-[min(438px,calc(100%-32px))] w-max max-w-[calc(100%-32px)] flex-col overflow-hidden rounded-xl bg-(--k-history-bg) shadow-(--elevation-3) outline-none"

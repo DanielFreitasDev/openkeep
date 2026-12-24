@@ -89,7 +89,7 @@ export function AiReviewDialog({
   return (
     <Dialog.Root open onOpenChange={(open) => !open && close()}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-(--scrim)" />
+        <Dialog.Backdrop forceRender className="fixed inset-0 z-50 bg-(--scrim)" />
         <Dialog.Popup
           data-testid="ai-review"
           className="-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-50 max-h-[85vh] w-[min(92vw,480px)] overflow-y-auto rounded-lg bg-surface p-6 shadow-(--elevation-3)"

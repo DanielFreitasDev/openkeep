@@ -69,7 +69,7 @@ export function DeleteAllNotesSection() {
 
       <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-60 bg-(--scrim)" />
+          <Dialog.Backdrop forceRender className="fixed inset-0 z-60 bg-(--scrim)" />
           <Dialog.Popup className="-translate-x-1/2 -translate-y-1/2 fixed top-1/2 left-1/2 z-60 w-[min(92vw,420px)] rounded-lg bg-surface p-6 shadow-(--elevation-3)">
             <Dialog.Title className="font-medium text-lg text-on-surface">
               {t('deleteAllTitle')}
