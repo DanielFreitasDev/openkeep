@@ -13,6 +13,7 @@ import {
   createLabel,
   deleteLabel,
   listLabels,
+  mergeLabels,
   removeLabelFromNote,
   renameLabel,
 } from './labels.js';
@@ -297,6 +298,35 @@ describe('label resolution', () => {
     ).labels.map((l) => l.path);
     expect(paths).toContain('Arquivo/Antigos/ACME');
     expect(paths).not.toContain('Trabalho/Clientes');
+  });
+
+  it('merge_labels hands the notes and the sub-labels over, and the first label goes', async () => {
+    const client = new FakeOpenKeepClient();
+    for (const name of ['Trips/Japan', 'Trips/Packing', 'Travel/Packing']) {
+      await createLabel.handler(client, { name }, caps);
+    }
+    const note = client.seedNote({});
+    await addLabelToNote.handler(client, { note_id: note.id, label: 'Trips' }, caps);
+    await addLabelToNote.handler(client, { note_id: note.id, label: 'Trips/Packing' }, caps);
+
+    const result = await mergeLabels.handler(client, { name: 'Trips', into: 'Travel' }, caps);
+    expect(result).toEqual({
+      merged: 'Trips',
+      into: 'Travel',
+      merged_sub_labels: ['Trips/Packing'],
+    });
+    const { labels } = (await listLabels.handler(client, {}, caps)) as {
+      labels: { id: string; path: string }[];
+    };
+    expect(labels.map((l) => l.path).sort()).toEqual(['Travel', 'Travel/Japan', 'Travel/Packing']);
+    const worn = client.notes.get(note.id)?.labelIds;
+    expect(labels.filter((l) => worn?.includes(l.id)).map((l) => l.path)).toEqual([
+      'Travel',
+      'Travel/Packing',
+    ]);
+    await expect(
+      mergeLabels.handler(client, { name: 'Trips', into: 'Travel' }, caps),
+    ).rejects.toThrow('No label at "Trips"');
   });
 
   it('delete_label takes the subtree and says which sub-labels went', async () => {

@@ -8,6 +8,7 @@ import type {
   ItemPatchResult,
   ItemsReplacedResult,
   Label,
+  LabelsMerged,
   LinkPreview,
   NoteContentResult,
   NoteItem,
@@ -109,6 +110,8 @@ export interface OpenKeepClient {
   createLabel(name: string, parentId?: string | null): Promise<Label>;
   /** Rename and/or re-home: both ride the one PATCH the API exposes. */
   renameLabel(id: string, name?: string, parentId?: string | null): Promise<Label>;
+  /** The first label goes away: its notes and sub-labels are the second one's from then on. */
+  mergeLabels(id: string, into: string): Promise<LabelsMerged>;
   deleteLabel(id: string): Promise<void>;
   addLabelToNote(noteId: string, labelId: string): Promise<void>;
   removeLabelFromNote(noteId: string, labelId: string): Promise<void>;

@@ -9,6 +9,7 @@ import type {
   ItemPatchResult,
   ItemsReplacedResult,
   Label,
+  LabelsMerged,
   LinkPreview,
   NoteContentResult,
   NoteItem,
@@ -435,6 +436,27 @@ export class FakeOpenKeepClient implements OpenKeepClient {
     }
     if (name !== undefined) label.name = name;
     return label;
+  }
+
+  async mergeLabels(id: string, into: string): Promise<LabelsMerged> {
+    const from = this.labels.get(id);
+    if (!from || !this.labels.has(into)) throw apiError(404, 'not_found');
+    const under = (parentId: string) =>
+      [...this.labels.values()].filter((l) => l.parentId === parentId && l.id !== id);
+    const merged: LabelsMerged['merged'] = [];
+    for (const child of under(id)) {
+      const twin = under(into).find((l) => l.name.toLowerCase() === child.name.toLowerCase());
+      if (twin) merged.push(...(await this.mergeLabels(child.id, twin.id)).merged);
+      else child.parentId = into;
+    }
+    for (const note of this.notes.values()) {
+      if (note.labelIds.includes(id)) {
+        note.labelIds = [...new Set(note.labelIds.map((l) => (l === id ? into : l)))];
+      }
+    }
+    this.labels.delete(id);
+    merged.push({ from: id, into });
+    return { merged, labels: [...this.labels.values()] };
   }
 
   /** The self-FK cascades server-side; the fake drops the subtree by hand. */

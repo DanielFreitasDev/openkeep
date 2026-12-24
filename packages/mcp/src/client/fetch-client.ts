@@ -9,6 +9,7 @@ import type {
   ItemPatchResult,
   ItemsReplacedResult,
   Label,
+  LabelsMerged,
   LinkPreview,
   NoteContentResult,
   NoteItem,
@@ -275,6 +276,10 @@ export class FetchClient implements OpenKeepClient {
     if (name !== undefined) body.name = name;
     if (parentId !== undefined) body.parentId = parentId;
     return this.json(`/api/labels/${id}`, { method: 'PATCH', body });
+  }
+
+  mergeLabels(id: string, into: string): Promise<LabelsMerged> {
+    return this.json(`/api/labels/${id}/merge`, { method: 'POST', body: { into } });
   }
 
   deleteLabel(id: string): Promise<void> {

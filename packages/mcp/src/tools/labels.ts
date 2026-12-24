@@ -55,8 +55,7 @@ export const listLabels = defineTool({
 
 export const createLabel = defineTool({
   name: 'create_label',
-  description:
-    'Create a label (max 50 per account). A path nests it — "Work/Clients" creates Clients under Work, creating Work first if needed. Names are unique among siblings, case-insensitively.',
+  description: `Create a label (max ${LIMITS.labelsPerUserMax} per account). A path nests it — "Work/Clients" creates Clients under Work, creating Work first if needed. Names are unique among siblings, case-insensitively.`,
   inputSchema: z.object({ name: zLabelPath.describe('Label path to create, e.g. "Work/Clients"') }),
   handler: async (client, args) => {
     if (splitLabelPath(args.name).length === 0) throw new Error('A label path cannot be empty.');
@@ -94,6 +93,30 @@ export const renameLabel = defineTool({
 
     const renamed = await client.renameLabel(label.id, leaf, parentId);
     return { id: renamed.id, name: renamed.name, path: await pathOf(client, renamed) };
+  },
+});
+
+export const mergeLabels = defineTool({
+  name: 'merge_labels',
+  description:
+    'Merge a label into another one: every note that has the first gets the second, and the first is deleted. Its sub-labels move under the second, or merge with one of the same name there.',
+  inputSchema: z.object({
+    name: zLabelPath.describe('Path of the label that goes away'),
+    into: zLabelPath.describe('Path of the label that stays'),
+  }),
+  annotations: { destructiveHint: true },
+  handler: async (client, args) => {
+    const label = await requireLabel(client, args.name);
+    const target = await requireLabel(client, args.into);
+    const paths = labelPathMap(await client.listLabels());
+    const { merged } = await client.mergeLabels(label.id, target.id);
+    const pathOfId = (id: string) => paths.get(id) ?? id;
+    const nested = merged.filter(({ from }) => from !== label.id).map(({ from }) => pathOfId(from));
+    return {
+      merged: pathOfId(label.id),
+      into: pathOfId(target.id),
+      ...(nested.length > 0 ? { merged_sub_labels: nested } : {}),
+    };
   },
 });
 

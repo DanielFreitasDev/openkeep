@@ -40,6 +40,7 @@ export const allTools: ToolDef[] = [
   labels.listLabels,
   labels.createLabel,
   labels.renameLabel,
+  labels.mergeLabels,
   labels.deleteLabel,
   labels.addLabelToNote,
   labels.removeLabelFromNote,
