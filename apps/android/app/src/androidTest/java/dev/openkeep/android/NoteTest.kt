@@ -12,11 +12,13 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.children
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import com.google.android.material.shape.MaterialShapeDrawable
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -217,6 +219,23 @@ class NoteTest {
         assertFalse("there is nothing to offer yet", ask { suggestions.open })
         ask { field?.append("v") }
         see(context.getString(R.string.ed_suggest_label, "v"))
+    }
+
+    @Test
+    fun theBarsLookLikeTheNoteOnceItHasBeenLeft() {
+        open(list(*Array(60) { "Item $it" }))
+        see("Item 0")
+        val note = ask { color }
+        fun below() = ask {
+            val bar = root.findViewById<View>(R.id.editor_tools).background as MaterialShapeDrawable
+            bar.fillColor?.defaultColor
+        }
+        assertNotEquals("the text goes on under it", note, below())
+        ask { bars.settle() }
+        assertEquals(note, below())
+        // As in Keep that lasts until an end of the text goes out of sight or comes back.
+        ask { list.rows.scrollBy(0, 1) }
+        assertNotEquals(note, below())
     }
 
     @Test

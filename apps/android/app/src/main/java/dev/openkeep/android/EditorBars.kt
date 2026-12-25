@@ -103,6 +103,11 @@ internal class EditorBars(private val screen: EditorView) {
     /** The color the bars were last made for. */
     private var worn: Int? = null
 
+    /**
+     * Whether text went on under the bar at the top and the one at the bottom when that was set.
+     */
+    private var under: Pair<Boolean, Boolean>? = null
+
     /** Whether the marks are at the bottom in place of the other controls. */
     private var open by mutableStateOf(false)
 
@@ -232,6 +237,7 @@ internal class EditorBars(private val screen: EditorView) {
                 .backgroundTintList = below
             top.isLifted = false
             top.setBackgroundColor(if (screen.drawn) Color.TRANSPARENT else color)
+            under = null
         }
         top.isLiftOnScroll = screen.plain
         scrolled()
@@ -240,16 +246,28 @@ internal class EditorBars(private val screen: EditorView) {
     /** Sets the bars of a note without a color off from the text that goes on under them. */
     fun scrolled() {
         val rows = screen.list.rows
-        val lifted = screen.plain && rows.canScrollVertically(-1)
+        val now = rows.canScrollVertically(-1) to rows.canScrollVertically(1)
+        if (now == under) return
+        under = now
+        val lifted = screen.plain && now.first
         if (top.isLifted != lifted) top.isLifted = lifted
         val color =
             when {
                 screen.drawn -> Color.TRANSPARENT
-                screen.plain && rows.canScrollVertically(1) ->
-                    look.themeColor(colorSurfaceContainerHighest)
+                screen.plain && now.second -> look.themeColor(colorSurfaceContainerHighest)
                 else -> screen.color
             }
-        if (fill.fillColor?.defaultColor != color) fill.fillColor = ColorStateList.valueOf(color)
+        fill.fillColor = ColorStateList.valueOf(color)
+    }
+
+    /**
+     * Has the bars look like the note while the user is elsewhere. In Keep they still do
+     * afterwards, for as long as neither end of the text comes into sight or goes out of it.
+     */
+    fun settle() {
+        if (!screen.plain) return
+        top.setBackgroundColor(screen.color)
+        fill.fillColor = ColorStateList.valueOf(screen.color)
     }
 }
 

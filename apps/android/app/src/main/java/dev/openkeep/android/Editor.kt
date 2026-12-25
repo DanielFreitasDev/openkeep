@@ -190,6 +190,7 @@ internal fun Editor(
         open.caret = view.caret()
         open.place = view.list.rows.place()
         open.search = view.find.save()
+        view.bars.settle()
     }
     val html = draft.current.optString("bodyHtml")
     if (account.setting("richLinkPreviews")) LaunchedEffect(html) { view.links.read(html) }
