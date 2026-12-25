@@ -160,7 +160,10 @@ internal class BoardPage(
     val labelling: Bundle?,
     val chosen: List<JSONObject>,
     val searching: Boolean,
+    /** What the search field says. */
     val query: String,
+    /** What of that has been looked for. */
+    val asked: String,
     val filter: String,
     val hint: String,
     val layout: BoardLayout,
@@ -182,10 +185,11 @@ internal class BoardPage(
     val selected = chosen.mapTo(HashSet()) { it.id }
     val selecting = chosen.isNotEmpty()
     val compact = layout == BoardLayout.Compact
-    val look = CardLook(account, dark, labels, compact, if (searching) query.trim() else "")
+    val look = CardLook(account, dark, labels, compact, if (searching) asked.trim() else "")
     val creates = !searching && !place.trash && place.section != R.string.archive
     /** Whether the search still waits for a word or a tile. */
-    val tiles = searching && query.isBlank() && filter.isEmpty()
+    val tiles = searching && asked.isEmpty() && filter.isEmpty()
+    val finds = searching && !tiles
     val empty = rows.none { it is BoardRow.Note }
 }
 
@@ -249,6 +253,9 @@ internal abstract class BoardPane(
 
     /** Whether the list waits to show the page's rows. */
     private var stale = false
+
+    /** Whether there was no note to show the last time that notes were asked for. */
+    private var bare = false
 
     /** The row that gets the focus once the list has scrolled to it. */
     private var awaited = RecyclerView.NO_POSITION
@@ -332,6 +339,7 @@ internal abstract class BoardPane(
         if (page.searching) {
             field.setText(page.query)
             switchSearch()
+            unfold()
         }
         if (page.selecting) {
             showCount()
@@ -343,6 +351,7 @@ internal abstract class BoardPane(
         val last = page
         page = next
         if (next.searching != last.searching) switchSearch()
+        if (next.searching != last.searching || next.tiles != last.tiles) unfold()
         if (field.text.toString() != next.query) field.setText(next.query)
         if (next.selecting) showCount()
         if (next.selecting != last.selecting) showSelection(next.selecting)
@@ -352,6 +361,9 @@ internal abstract class BoardPane(
             if (next.searching && !next.empty) sayCount()
         }
         if (before == null) showRows()
+        // As in Keep the first card has the focus after a search, not the one that had it before.
+        if (last.searching && !next.searching && !list.isInTouchMode)
+            list.doOnNextLayout { list.requestFocus() }
         cards().forEach(::settle)
         if (next.order != last.order || next.ascending != last.ascending) list.scrollToPosition(0)
         if (pulled && last.busy && !next.busy) {
@@ -360,8 +372,9 @@ internal abstract class BoardPane(
         }
         arrange()
         showMenu()
-        // The cards of the new layout all fade in, as if the list had just met them.
-        if (next.layout != last.layout) list.adapter = adapter
+        // In Keep each layout is a list of its own, and so is what a search finds: it begins at its
+        // top, and all its cards fade in.
+        if (next.layout != last.layout || next.finds != last.finds) list.adapter = adapter
     }
 
     fun card(id: String): BoardCard? = cards().firstOrNull { it.note.id == id }?.card
@@ -389,14 +402,19 @@ internal abstract class BoardPane(
                 context.resources.getInteger(R.integer.board_columns)
             else 1
         if (grid.spanCount != columns) grid.spanCount = columns
+        // The search tiles do not count: under them that is as it was before they came up.
+        if (!page.tiles) bare = page.empty
         steer()
         offers.show(page)
         tiles.isVisible = page.tiles
+        list.isVisible = !page.tiles
         spinner.waiting = page.loading
         empty.isVisible = page.empty && !page.tiles && !page.loading
         if (empty.isVisible) showEmpty()
         field.hint = page.hint
-        clear.isVisible = page.query.isNotEmpty()
+        // Once it has been there, its place stays free.
+        if (page.query.isNotEmpty()) clear.isVisible = true
+        else if (clear.isVisible) clear.isInvisible = true
         updatePull()
     }
 
@@ -406,7 +424,7 @@ internal abstract class BoardPane(
      * may scroll, and would leave it out of sight.
      */
     private fun steer() {
-        val still = page.selecting || page.empty || context.exploredByTouch()
+        val still = page.selecting || bare || context.exploredByTouch()
         if (still && !atTop) {
             bar.setExpanded(true, false)
             return bar.doOnNextLayout { bar.post(::steer) }
@@ -481,27 +499,38 @@ internal abstract class BoardPane(
     }
 
     private fun switchSearch() {
-        if (page.searching) offers.fold()
+        if (page.searching) offers.fold() else leaveField()
         search.whenShown = if (page.searching) ::writeQuery else null
         showSearch(page.searching)
-        if (!page.searching) leaveField()
     }
 
     /** Swaps the header for the search field or back. */
     protected abstract fun showSearch(on: Boolean)
 
-    fun writeQuery() {
-        if (page.filter.isNotEmpty()) return
-        root.post {
-            field.requestFocus()
-            keyboard().showSoftInput(field, InputMethodManager.SHOW_IMPLICIT)
-        }
-        field.setSelection(field.length())
+    /** Brings the header back into sight, as Keep does when a search begins, finds or ends. */
+    private fun unfold() {
+        bar.setExpanded(true, true)
+        if (page.tiles || !page.searching) steady(page.tiles)
     }
 
-    private fun leaveField() {
+    /** Keeps the header from changing its color when notes scroll under it, or lets it again. */
+    protected abstract fun steady(on: Boolean)
+
+    fun writeQuery() {
+        field.setSelection(field.length())
+        if (field.hasWindowFocus()) return Typing.start(field)
+        // The keyboard only comes to a window with the focus, which after a turn takes a moment.
+        field.requestFocus()
+        field.onWindowFocus { if (page.searching) Typing.start(field) }
+    }
+
+    /**
+     * Puts the keyboard away. Whoever types on a real one goes on with the first card, as in Keep,
+     * where the same Enter opens it: that card hears the key come up.
+     */
+    fun leaveField() {
         hideKeyboard()
-        field.clearFocus()
+        if (field.hasFocus() && (field.isInTouchMode || !list.requestFocus())) field.clearFocus()
     }
 
     /** The field stays focused: its caret goes on blinking, as Keep's does over the tiles. */
@@ -594,7 +623,9 @@ internal abstract class BoardPane(
         card.setOnTouchListener(CardSwipe(this, holder))
         card.setOnClickListener {
             if (holder.settling) return@setOnClickListener
-            if (selecting) toggle(holder) else events.open(holder.note.id)
+            if (selecting) return@setOnClickListener toggle(holder)
+            leaveField()
+            events.open(holder.note.id)
         }
         card.setOnLongClickListener {
             if (holder.settling) return@setOnLongClickListener false

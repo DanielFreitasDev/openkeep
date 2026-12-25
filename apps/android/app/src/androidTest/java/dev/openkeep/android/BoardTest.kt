@@ -2,10 +2,12 @@ package dev.openkeep.android
 
 import android.graphics.Rect
 import android.os.SystemClock
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.View.MeasureSpec
 import android.view.ViewGroup
+import android.widget.EditText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +24,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
+import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.chip.Chip
 import java.time.Instant
 import java.util.regex.Pattern
@@ -146,9 +149,32 @@ class BoardTest {
         noCard("Lemon cake")
     }
 
+    @Test
+    fun withoutAWordASearchIsBackAtItsTiles() {
+        val field = By.clazz("android.widget.EditText")
+        see(words(R.string.search)).click()
+        see(By.desc(words(R.string.search_lists))).click()
+        write(field, "lemon")
+        card("Lemon cake")
+        button(R.string.search_clear).click()
+        see(By.desc(words(R.string.search_lists)))
+        noCard("Lemon cake")
+        write(field, " ")
+        see(words(R.string.no_matching_notes))
+        write(field, "hour")
+        card("Blue hour")
+    }
+
     /** How far the bar at the top has gone out of sight. */
     private val away
         get() = shown.scenario.ask { -it.findViewById<View>(R.id.board_bar).top }
+
+    private val atTop
+        get() =
+            shown.scenario.ask { !it.findViewById<View>(R.id.board_list).canScrollVertically(-1) }
+
+    private fun raised() =
+        shown.scenario.ask { it.findViewById<AppBarLayout>(R.id.board_bar).isLifted }
 
     private fun manyNotes(archived: Boolean = false) {
         notes =
@@ -175,6 +201,27 @@ class BoardTest {
     }
 
     @Test
+    fun aSearchBeginsAndEndsAtTheTopOfItsNotes() {
+        manyNotes()
+        card("Note 0")
+        drag(down = false, "the bar goes away") { away > 0 && !atTop }
+        drag(down = true, "it is back over notes") { away == 0 && !atTop && raised() }
+        see(words(R.string.search)).click()
+        shown.scenario.keyboard(on = true)
+        device.pressBack()
+        shown.scenario.keyboard(on = false)
+        drag(down = false, "it goes away with the tiles") { away > 0 }
+        shown.scenario.onActivity { it.findViewById<EditText>(R.id.board_query).setText("note") }
+        card("Note 0")
+        soon("the bar is back over what was found") { true.takeIf { away == 0 } }
+        assertTrue(atTop)
+        drag(down = false, "it goes away with the notes") { away > 0 && !atTop }
+        device.pressBack()
+        soon("the board is at its top, under its bar") { true.takeIf { away == 0 && atTop } }
+        assertFalse(raised())
+    }
+
+    @Test
     fun whoeverChoosesANoteHasTheButtonsForItInSight() {
         manyNotes(archived = true)
         button(R.string.a11y_drawer_open).click()
@@ -191,6 +238,33 @@ class BoardTest {
             assertTrue(bar.getGlobalVisibleRect(seen))
             assertEquals("all of it", bar.height, seen.height())
         }
+    }
+
+    @Test
+    fun whoeverOpensWhatASearchHasFoundIsDoneTyping() {
+        val field = By.clazz("android.widget.EditText")
+        see(words(R.string.search)).click()
+        shown.scenario.keyboard(on = true)
+        write(field, "lemon")
+        noCard("Blue hour")
+        card("Lemon cake").click()
+        assertEquals(notes[1].id, soon("a note was opened") { opened.singleOrNull() })
+        shown.scenario.keyboard(on = false)
+        assertFalse(see(field).isFocused)
+    }
+
+    /** On a real keyboard, that is. */
+    @Test
+    fun enterOpensTheFirstNoteThatASearchHasFound() {
+        see(words(R.string.search)).click()
+        soon("the field has the focus") {
+            true.takeIf { see(By.clazz("android.widget.EditText")).isFocused }
+        }
+        device.pressKeyCode(KeyEvent.KEYCODE_L)
+        noCard("Blue hour")
+        card("Lemon cake")
+        device.pressEnter()
+        assertEquals(notes[1].id, soon("a note was opened") { opened.singleOrNull() })
     }
 
     @Test

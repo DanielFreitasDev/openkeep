@@ -113,7 +113,7 @@ class WordsTest {
     }
 
     @Test
-    fun aSearchReachesTheArchiveAndTheTrash() {
+    fun wordsAreFoundInTheArchiveAndOnlyATileReachesTheTrash() {
         fun note(id: String, body: String, day: Int) =
             newNote()
                 .put("id", id)
@@ -128,20 +128,53 @@ class WordsTest {
                 note("template", "pão", 5).put("isTemplate", true),
                 note("other", "Suco", 6),
             )
-        fun found(query: String, section: Int = R.string.notes) =
-            notes.found(BoardPlace(section), query, "", emptyMap()).map { part ->
+        fun found(query: String, section: Int = R.string.notes, tile: String = "") =
+            notes.found(BoardPlace(section), query, tile, emptyMap()).map { part ->
                 part.title to part.notes.map { it.id }
             }
+        val live = listOf(null to listOf("new", "old"), R.string.archive to listOf("archived"))
+        assertEquals(live, found("pã"))
+        assertEquals(live, found("pã", tile = "color:default"))
         assertEquals(
             listOf(
-                null to listOf("new", "old"),
+                null to listOf("other", "new", "old"),
                 R.string.archive to listOf("archived"),
                 R.string.trash to listOf("trashed"),
             ),
-            found("pã"),
+            found("", tile = "color:default"),
         )
         assertEquals(listOf(null to listOf("old")), found("queijo \"pão de\""))
         assertEquals(listOf(null to listOf("template")), found("pão", R.string.templates))
         assertEquals(emptyList<Any>(), found("  "))
+    }
+
+    @Test
+    fun aSearchReadsItsWordsTheWayKeepDoes() {
+        val link = obj("url" to "https://bakery.example/", "title" to "Tins")
+        val note =
+            newNote()
+                .put("title", "Cake for Ann")
+                .put("bodyHtml", "<p>three lemons.</p><p>two eggs</p>")
+                .put("labelIds", JSONArray(listOf("l")))
+                .put("linkPreviews", JSONArray(listOf(link)))
+        fun finds(query: String) = note.matchesQuery(query, mapOf("l" to "Weekend"))
+        for (query in
+            listOf("", "lem", "LEMONS", "lemons ", "lem*", "lemons.", "eggs cake", "week") +
+                listOf("\"two eg\"", "\"lemons two\"", "bakery tins")) assertTrue(
+            query,
+            finds(query),
+        )
+        for (query in
+            listOf(" ", "-", "\"\"", "\" \"", "cake -", "lem.", "lem_", "emons", "has:nothing") +
+                listOf("\"ann three\"", "\"eggs weekend\"")) assertFalse(query, finds(query))
+    }
+
+    @Test
+    fun aSearchKnowsWhatANoteIsAbout() {
+        Things.load(context.assets.open("things-lexicon.json").bufferedReader().readText())
+        val note = newNote().put("bodyHtml", "<p>flight booked, hotel reserved</p>")
+        fun finds(query: String) = note.matchesQuery(query, emptyMap())
+        for (query in listOf("travel", "tra", "hotel travel")) assertTrue(query, finds(query))
+        for (query in listOf("books", "travels", "ravel")) assertFalse(query, finds(query))
     }
 }

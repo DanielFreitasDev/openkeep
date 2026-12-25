@@ -5,6 +5,7 @@ import android.os.Looper
 import android.text.InputFilter
 import android.text.Spanned
 import android.view.View
+import android.view.ViewTreeObserver
 import android.view.inputmethod.InputMethodManager
 
 /** Brings the keyboard in and out for the app's own fields, at the moments Keep does. */
@@ -28,6 +29,17 @@ internal object Typing {
     private val View.keyboard
         get() = context.getSystemService(InputMethodManager::class.java)
 }
+
+/** Runs [work] once, as soon as the window of this view gets the focus or loses it. */
+internal fun View.onWindowFocus(work: () -> Unit) =
+    viewTreeObserver.addOnWindowFocusChangeListener(
+        object : ViewTreeObserver.OnWindowFocusChangeListener {
+            override fun onWindowFocusChanged(focused: Boolean) {
+                viewTreeObserver.removeOnWindowFocusChangeListener(this)
+                work()
+            }
+        }
+    )
 
 /** Stops at the longest name a label may have, and tells [full] when that begins and ends. */
 internal class NameLimit(private val full: (Boolean) -> Unit) :

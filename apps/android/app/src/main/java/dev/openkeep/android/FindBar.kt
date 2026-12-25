@@ -9,7 +9,6 @@ import android.text.style.CharacterStyle
 import android.text.style.UpdateAppearance
 import android.view.KeyEvent
 import android.view.View
-import android.view.ViewTreeObserver
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import androidx.annotation.ColorInt
@@ -145,14 +144,7 @@ internal class FindBar(private val screen: EditorView) {
     private fun type() {
         field.requestFocus()
         // The keyboard only comes to a window with the focus, which after a sheet takes a moment.
-        field.viewTreeObserver.addOnWindowFocusChangeListener(
-            object : ViewTreeObserver.OnWindowFocusChangeListener {
-                override fun onWindowFocusChanged(focused: Boolean) {
-                    field.viewTreeObserver.removeOnWindowFocusChangeListener(this)
-                    if (open) Typing.start(field)
-                }
-            }
-        )
+        field.onWindowFocus { if (open) Typing.start(field) }
     }
 
     fun close() {

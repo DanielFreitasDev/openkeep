@@ -53,20 +53,34 @@ internal fun JSONObject.hasFilter(filter: String): Boolean {
     }
 }
 
-/** Every word of [query] has to begin a word of the note. Quotes hold a phrase together. */
+/**
+ * Every word of [query] has to begin a word of the note, and quotes hold a phrase together. As in
+ * Keep a word that ends in a sign has to be there in full, and signs alone are nowhere.
+ */
 internal fun JSONObject.matchesQuery(query: String, labels: Map<String, String>): Boolean {
-    val phrases = quoted.findAll(query).map { it.groupValues[1] }.toList()
+    if (query.isEmpty()) return true
+    val phrases = quoted.findAll(query).map { it.groupValues[1].trim() }.toList()
     val words = query.replace(quoted, " ").replace('"', ' ').split(' ').filter { it.isNotEmpty() }
     val (operators, terms) = words.partition { it in noteTypes || operator.containsMatchIn(it) }
     if (!operators.all(::hasFilter)) return false
-    if (terms.isEmpty() && phrases.isEmpty()) return true
-    val tags = ids().joinToString(" ") { labels[it].orEmpty() }
-    val text = searchText.getOrPut(this) { ownWords().folded() } + tags.folded()
-    return (terms + phrases).all { term -> term.folded().let { it.isEmpty() || it in text } }
+    if (terms.isEmpty() && phrases.isEmpty()) return operators.isNotEmpty()
+    val tags = ids().map { labels[it].orEmpty() }
+    val text = searchText.getOrPut(this) { ownWords().searchable() } + tags.searchable()
+    // As in Keep a note's Things count by their names in English. They take long to find out.
+    return (terms + phrases).all {
+        it.isIn(text) || it.isIn(thingNames) && it.isIn(things().searchable())
+    }
+}
+
+private fun String.isIn(text: String): Boolean {
+    val words = folded()
+    return words.isNotEmpty() && (if (wordEnd.containsMatchIn(this)) words else "$words ") in text
 }
 
 private val quoted = Regex("\"(.*?)\"")
 private val operator = Regex("^(color|has|thing):.")
+private val wordEnd = Regex("[\\p{L}\\p{N}\\p{Mn}]\\**$")
+private val thingNames by lazy { Things.categories.searchable() }
 
 /**
  * What each note says, ready to be searched. Notes are never changed in place, so the text stays
@@ -80,11 +94,14 @@ private val thingsOf = Collections.synchronizedMap(WeakHashMap<JSONObject, Set<S
 internal fun JSONObject.things() = thingsOf.getOrPut(this) { Things.classify(this) }
 
 private fun JSONObject.ownWords() =
-    (listOf(optString("title"), plain()) +
-            rows("items").map { it.optString("text") } +
-            rows("attachments").map { if (it.isNull("text")) "" else it.optString("text") } +
-            rows("collaborators").flatMap { listOf(it.optString("name"), it.optString("email")) })
-        .joinToString(" ")
+    listOf(optString("title"), plain()) +
+        rows("items").map { it.optString("text") } +
+        rows("attachments").map { if (it.isNull("text")) "" else it.optString("text") } +
+        rows("linkPreviews").map { it.optString("url") + " " + it.optString("title", "") } +
+        rows("collaborators").flatMap { listOf(it.optString("name"), it.optString("email")) }
+
+/** The words of these texts for a phrase to be found in, which never goes on in the next text. */
+private fun Collection<String>.searchable() = joinToString("") { it.folded() + " \n" }
 
 /** The words of a text without accents or capitals, each after a space. */
 internal fun String.folded() =

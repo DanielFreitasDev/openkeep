@@ -98,6 +98,7 @@ internal fun Board(
     var label by rememberSaveable { mutableStateOf(first.label) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
+    var asked by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf("") }
     var expanded by remember { mutableStateOf(false) }
     var sorting by rememberSaveable { mutableStateOf(false) }
@@ -107,6 +108,15 @@ internal fun Board(
         if (activity?.isChangingConfigurations != true) sorting = false
     }
     var banner by remember { mutableStateOf(!prefs.getBoolean("trash_banner_closed", false)) }
+
+    // As in Keep a text is looked for once nobody has typed for a moment. Without a text the tiles
+    // are back, even if it was one of them that led to where it was typed.
+    LaunchedEffect(query) {
+        if (query == asked) return@LaunchedEffect
+        delay(TYPING_MS)
+        asked = query
+        if (query.isEmpty()) filter = ""
+    }
 
     val place = BoardPlace(section, label)
     val names = remember(labels) { labels.associate { it.id to it.name } }
@@ -119,7 +129,7 @@ internal fun Board(
             names,
             place,
             searching,
-            query,
+            asked,
             filter,
             order,
             ascending,
@@ -128,7 +138,7 @@ internal fun Board(
             resources,
         ) {
             val sections =
-                if (searching) rested.found(place, query, filter, names)
+                if (searching) rested.found(place, asked, filter, names)
                 else rested.listed(place, order, ascending)
             buildList {
                 if (problem != null) add(BoardRow.Problem(problem))
@@ -151,6 +161,7 @@ internal fun Board(
     fun leaveSearch() {
         searching = false
         query = ""
+        asked = ""
         filter = ""
     }
     fun go(place: BoardPlace) {
@@ -254,6 +265,7 @@ internal fun Board(
             chosen = chosen,
             searching = searching,
             query = query,
+            asked = asked,
             filter = filter,
             hint =
                 if (filter.isEmpty()) stringResource(R.string.search)
@@ -329,6 +341,7 @@ private fun <T> rested(value: T, wait: Boolean): T {
 }
 
 private const val REST_MS = 1000L
+private const val TYPING_MS = 200L
 
 /** Notes that share a heading, or that have none. */
 internal class BoardSection(@param:StringRes val title: Int?, val notes: List<JSONObject>) {
@@ -420,7 +433,8 @@ private val byDue = compareBy<JSONObject> { it.reminder()?.due() }.then(byPositi
 
 /**
  * The search results: as in Keep they come from everywhere, whichever screen the search began on,
- * with the notes edited last at the top. Templates are only found among templates.
+ * with the notes edited last at the top. Words are not looked for in the trash, only a tile alone
+ * finds what is there. Templates are only found among templates.
  */
 internal fun List<JSONObject>.found(
     place: BoardPlace,
@@ -428,11 +442,12 @@ internal fun List<JSONObject>.found(
     filter: String,
     labels: Map<String, String>,
 ): List<BoardSection> {
-    if (query.isBlank() && filter.isEmpty()) return emptyList()
+    if (query.isEmpty() && filter.isEmpty()) return emptyList()
     val templates = place.section == R.string.templates
     val found =
         filter {
                 it.template() == templates &&
+                    (query.isEmpty() || !it.trashed()) &&
                     (filter.isEmpty() || it.hasFilter(filter)) &&
                     it.matchesQuery(query, labels)
             }

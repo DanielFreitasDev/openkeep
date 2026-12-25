@@ -343,9 +343,8 @@ internal class HomePane(
         bar.backgroundTintList = ColorStateList.valueOf(context.themeColor(color))
     }
 
-    /** The library raises a bar it has nothing to lift for, and so covers the veil on top. */
-    private fun raise() {
-        bar.isLiftOnScroll = !page.searching && !page.selecting
+    override fun steady(on: Boolean) {
+        bar.isLiftOnScroll = !on
         bar.requestLayout()
     }
 
@@ -373,14 +372,11 @@ internal class HomePane(
             )
             isVisible = offered
         }
-        searchBar.contentDescription =
-            if (selecting) selection.title else context.getString(R.string.notes)
         account.contentDescription =
             context.signedInAs(page.account) + "\n" + context.getString(R.string.a11y_account)
     }
 
     override fun showSearch(on: Boolean) {
-        raise()
         scrim.isVisible = on
         for (view in listOf(menu, account)) view.importantForAccessibility =
             if (on) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
@@ -390,7 +386,7 @@ internal class HomePane(
     }
 
     override fun showSelection(on: Boolean) {
-        raise()
+        steady(on)
         tint(if (on) colorSurfaceBright else colorSurfaceContainer)
         when {
             page.searching -> {
@@ -403,6 +399,8 @@ internal class HomePane(
             on -> searchBar.expand(selection, bar, !root.isLaidOut)
             else -> searchBar.collapse(selection, bar)
         }
+        // As in Keep it says what it searches in only from then on.
+        if (!on) searchBar.contentDescription = context.getString(R.string.notes)
     }
 }
 
@@ -455,17 +453,16 @@ internal class SectionPane(
     override fun showSearch(on: Boolean) {
         search.isVisible = on
         toolbar.isVisible = !on
-        lift(on)
     }
 
     override fun showSelection(on: Boolean) {
         (if (page.searching) search else toolbar).isInvisible = on
         selection.isInvisible = !on
-        lift(on)
+        if (!on) toolbar.contentDescription = context.getString(page.place.section)
+        steady(on)
     }
 
-    /** Keeps the bar's raised color while it serves as a search field or selection bar. */
-    private fun lift(on: Boolean) {
+    override fun steady(on: Boolean) {
         bar.setLiftableOverrideEnabled(on)
         if (on) bar.isLifted = true
     }

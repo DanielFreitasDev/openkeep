@@ -114,6 +114,15 @@
                 android:layout_height="wrap_content"
                 android:visibility="gone" />
         </FrameLayout>
+
+        <!-- Keep has chips here for kinds of notes, which it does not show. The library takes them
+             for the part of the bar at its very top. That is why a bar which has come back over
+             the tiles, or over what a search has found, stays as dark as over notes. -->
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            app:layout_scrollFlags="scroll|enterAlways|snap" />
     </com.google.android.material.appbar.AppBarLayout>
 
     <View
