@@ -2,6 +2,7 @@ package dev.openkeep.android
 
 import android.os.SystemClock
 import android.text.Editable
+import android.view.Gravity
 import android.view.View
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.SideEffect
@@ -236,6 +237,36 @@ class NoteTest {
         // As in Keep that lasts until an end of the text goes out of sight or comes back.
         ask { list.rows.scrollBy(0, 1) }
         assertNotEquals(note, below())
+    }
+
+    @Test
+    fun aPopupStillKnowsHowFarItsColorsWereScrolled() {
+        lateinit var popup: NotePopup
+        lateinit var anchor: View
+        shown.view { look ->
+            popup = NotePopup(look)
+            View(look).also { anchor = it }
+        }
+        fun colors(): View? {
+            var strip: View? = null
+            shown.scenario.onActivity { strip = popup.contentView.findViewById(R.id.sheet_colors) }
+            return strip?.takeIf { it.isShown && it.width > 0 }
+        }
+        fun open() {
+            shown.scenario.onActivity {
+                popup.show(listOf(SheetRow.Colors("default") {}), color = null)
+                popup.open(Corner(anchor, Gravity.BOTTOM or Gravity.LEFT, 0, 0), wide = true)
+            }
+        }
+        open()
+        val strip = soon("the colors are there", ::colors)
+        shown.scenario.onActivity {
+            strip.scrollTo(30, 0)
+            popup.dismiss()
+        }
+        open()
+        assertEquals(30, soon("the colors are back", ::colors).scrollX)
+        shown.scenario.onActivity { popup.dismiss() }
     }
 
     @Test

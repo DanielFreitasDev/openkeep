@@ -1,14 +1,18 @@
 <!-- The drawings a note can have in the background. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical">
+    android:layout_height="wrap_content">
 
     <TextView
+        android:id="@+id/sheet_heading"
         style="@style/SheetHeading"
         android:paddingStart="24dp"
         android:paddingEnd="0dp"
-        android:text="@string/ed_background_heading" />
+        android:text="@string/ed_background_heading"
+        app:layout_constraintBottom_toTopOf="@id/sheet_backgrounds"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <dev.openkeep.android.ArtStrip
         android:id="@+id/sheet_backgrounds"
@@ -18,5 +22,7 @@
         android:layout_marginBottom="32dp"
         android:clipToPadding="false"
         android:paddingStart="24dp"
-        android:paddingEnd="8dp" />
-</LinearLayout>
+        android:paddingEnd="8dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/sheet_heading" />
+</androidx.constraintlayout.widget.ConstraintLayout>

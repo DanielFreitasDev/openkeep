@@ -1,4 +1,5 @@
 <resources>
     <bool name="board_sort_menu">true</bool>
+    <bool name="editor_popups">true</bool>
     <integer name="board_columns">2</integer>
 </resources>

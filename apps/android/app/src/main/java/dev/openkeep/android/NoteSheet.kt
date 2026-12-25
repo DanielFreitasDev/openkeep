@@ -15,17 +15,20 @@ import android.view.ViewGroup
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.PopupWindow
 import android.widget.TextView
 import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
 import androidx.annotation.LayoutRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.graphics.drawable.toDrawable
@@ -75,7 +78,11 @@ internal sealed class SheetRow(@param:LayoutRes val layout: Int) {
 
     /** What heads the times to be reminded at. */
     class RemindMe : SheetRow(R.layout.sheet_remind) {
-        override fun show(view: View) = Unit
+        override fun show(view: View) {
+            // As in Keep, a popup has the room for the line but not the line.
+            val inPopup = view.resources.getBoolean(R.bool.editor_popups)
+            view.findViewById<View>(R.id.sheet_line).isInvisible = inPopup
+        }
     }
 
     /** A [time] to be reminded at, and what that is called. */
@@ -105,12 +112,40 @@ internal sealed class SheetRow(@param:LayoutRes val layout: Int) {
     }
 }
 
+private class SheetHolder(view: View) : RecyclerView.ViewHolder(view)
+
+private class SheetRows : RecyclerView.Adapter<SheetHolder>() {
+    private var rows = emptyList<SheetRow>()
+
+    init {
+        setHasStableIds(true)
+    }
+
+    @SuppressLint("NotifyDataSetChanged")
+    fun show(next: List<SheetRow>) {
+        rows = next
+        notifyDataSetChanged()
+    }
+
+    override fun getItemCount() = rows.size
+
+    override fun getItemId(position: Int) = position.toLong()
+
+    override fun getItemViewType(position: Int) = rows[position].layout
+
+    override fun onCreateViewHolder(parent: ViewGroup, layout: Int) =
+        SheetHolder(LayoutInflater.from(parent.context).inflate(layout, parent, false))
+
+    override fun onBindViewHolder(holder: SheetHolder, position: Int) =
+        rows[position].show(holder.itemView)
+}
+
 /**
  * One of Keep's sheets for an open note, which takes on the color of the note. It keeps [clear] of
  * the bars and the camera at the edges of the window.
  */
 internal class NoteSheet(look: BoardContext, clear: Boolean) : BottomSheetDialog(look) {
-    private val adapter = Rows()
+    private val adapter = SheetRows()
 
     init {
         @SuppressLint("InflateParams")
@@ -139,33 +174,44 @@ internal class NoteSheet(look: BoardContext, clear: Boolean) : BottomSheetDialog
             (it.background as? MaterialShapeDrawable)?.fillColor = fill
         }
     }
+}
 
-    private class Holder(view: View) : RecyclerView.ViewHolder(view)
+/** A corner of the window that [view] is in, and how far from it something goes. */
+internal class Corner(val view: View, val gravity: Int, val x: Int, val y: Int)
 
-    private class Rows : RecyclerView.Adapter<Holder>() {
-        private var rows = emptyList<SheetRow>()
+/**
+ * The same in a popup, which is what Keep has on large screens. There is one for as long as the
+ * note is open: it still knows how far its colors were scrolled when it comes up again.
+ */
+internal class NotePopup(private val look: BoardContext) :
+    PopupWindow(
+        LayoutInflater.from(look).inflate(R.layout.note_popup, null),
+        ViewGroup.LayoutParams.WRAP_CONTENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT,
+        true,
+    ) {
+    private val adapter = SheetRows()
+    private val back = contentView.background.mutate() as GradientDrawable
 
-        init {
-            setHasStableIds(true)
-        }
+    init {
+        val list: RecyclerView = contentView.findViewById(R.id.popup_rows)
+        list.layoutManager = LinearLayoutManager(look)
+        list.adapter = adapter
+        inputMethodMode = INPUT_METHOD_NOT_NEEDED
+        animationStyle = android.R.style.Animation_Dialog
+    }
 
-        @SuppressLint("NotifyDataSetChanged")
-        fun show(next: List<SheetRow>) {
-            rows = next
-            notifyDataSetChanged()
-        }
+    /** Has the popup show these [rows], on this [color] if the note has one. */
+    fun show(rows: List<SheetRow>, @ColorInt color: Int?) {
+        adapter.show(rows)
+        contentView.backgroundTintList = color?.let(ColorStateList::valueOf)
+    }
 
-        override fun getItemCount() = rows.size
-
-        override fun getItemId(position: Int) = position.toLong()
-
-        override fun getItemViewType(position: Int) = rows[position].layout
-
-        override fun onCreateViewHolder(parent: ViewGroup, layout: Int) =
-            Holder(LayoutInflater.from(parent.context).inflate(layout, parent, false))
-
-        override fun onBindViewHolder(holder: Holder, position: Int) =
-            rows[position].show(holder.itemView)
+    /** Opens it at this corner. A [wide] one has rows of colors rather than a menu. */
+    fun open(at: Corner, wide: Boolean) {
+        back.cornerRadius = look.pixels(if (wide) 28f else 4f).toFloat()
+        elevation = look.pixels(if (wide) 1f else 3f).toFloat()
+        showAtLocation(at.view, at.gravity, at.x, at.y)
     }
 }
 
@@ -186,6 +232,29 @@ internal fun ShowSheet(
     SideEffect { sheet.show(rows, color) }
 }
 
+/** Shows these [rows] in a [popup] of this [color], if any, until it is closed. */
+@Composable
+internal fun ShowPopup(
+    popup: NotePopup,
+    rows: List<SheetRow>,
+    @ColorInt color: Int?,
+    /** Whether these are rows of colors rather than a menu. */
+    wide: Boolean,
+    place: () -> Corner,
+    close: () -> Unit,
+) {
+    val closing by rememberUpdatedState(close)
+    SideEffect { popup.show(rows, color) }
+    DisposableEffect(popup) {
+        popup.setOnDismissListener { closing() }
+        popup.open(place(), wide)
+        onDispose {
+            popup.setOnDismissListener(null)
+            popup.dismiss()
+        }
+    }
+}
+
 /**
  * The room on either side of a color in a row of them: as much as has the last one in sight cut in
  * half, which shows that there are more. In a wide row they all fit.
@@ -202,6 +271,7 @@ internal class ColorStrip(context: Context, attrs: AttributeSet?) :
     private val swatches = colors.map { ColorSwatch(context as BoardContext, it) }
     private val size = context.pixels(48f)
     private val side = context.pixels(12f)
+    private val inPopup = resources.getBoolean(R.bool.editor_popups)
     private var margin = -1
     private var chosen: String? = null
 
@@ -219,7 +289,9 @@ internal class ColorStrip(context: Context, attrs: AttributeSet?) :
     }
 
     private fun space(width: Int) {
-        val next = colorMargin(width, size, context.pixels(8f), side, swatches.size)
+        val next =
+            if (inPopup) context.pixels(4f)
+            else colorMargin(width, size, context.pixels(8f), side, swatches.size)
         if (next == margin || width == 0) return
         margin = next
         val high = context.pixels(4f)

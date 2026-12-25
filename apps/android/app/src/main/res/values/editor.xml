@@ -1,4 +1,6 @@
 <resources>
+    <!-- Whether what a note offers comes in popups by its buttons rather than in sheets. -->
+    <bool name="editor_popups">false</bool>
     <string name="ed_back">Back</string>
     <string name="ed_pending">Waiting to sync</string>
     <string name="ed_pin">Pin</string>

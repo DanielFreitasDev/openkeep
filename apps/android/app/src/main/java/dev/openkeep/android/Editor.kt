@@ -15,6 +15,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
@@ -69,9 +70,17 @@ internal fun Editor(
     val mutating by rememberUpdatedState(mutate)
     val closing by rememberUpdatedState(close)
     val rising by rememberUpdatedState(up)
-    var asking by rememberSaveable {
-        mutableStateOf(if (start == Start.Remind) Asking.Remind else null)
-    }
+    val popups = look.resources.getBoolean(R.bool.editor_popups)
+    // As in Keep a dialog or a sheet comes back after a turn of the device, and a popup does not.
+    val asked =
+        Saver<Asking?, String>(
+            { now -> now.takeUnless { popups && it?.inSheet == true }?.name.orEmpty() },
+            { name -> Asking.entries.find { it.name == name } },
+        )
+    var asking by
+        rememberSaveable(stateSaver = asked) {
+            mutableStateOf(if (start == Start.Remind) Asking.Remind else null)
+        }
 
     val memory = account.memory
     val folding = "folded-${note.id}"
@@ -224,6 +233,7 @@ internal fun Editor(
     )
     val permitting by rememberUpdatedState(permit)
     val sheets = remember { EditorSheets(view, account, { asking = it }) { permitting() } }
+    val popup = remember { lazy { NotePopup(look) } }
     val done = { asking = null }
     when (val now = asking) {
         null -> Unit
@@ -243,8 +253,18 @@ internal fun Editor(
             key(now) {
                 // Keep has those of a new note in the color of the note, not in that of a sheet.
                 val usual = if (new) colorSurface else colorSurfaceContainerLow
-                val fill = noteTint(draft.current, look.dark) ?: look.themeColor(usual)
-                ShowSheet(look, sheets.rows(now), fill, done)
+                val fill = noteTint(draft.current, look.dark)
+                val rows = sheets.rows(now)
+                if (popups)
+                    ShowPopup(
+                        popup.value,
+                        rows,
+                        fill,
+                        wide = now == Asking.Colors,
+                        { view.bars.corner(now) },
+                        done,
+                    )
+                else ShowSheet(look, rows, fill ?: look.themeColor(usual), done)
             }
     }
 }

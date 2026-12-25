@@ -1,0 +1,15 @@
+<!-- The rows of a NoteSheet in a popup, which is where large screens have them. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="?attr/popupMenuBackground">
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/popup_rows"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:minWidth="240dp"
+        android:scrollbarStyle="insideOverlay"
+        android:scrollbars="vertical" />
+</FrameLayout>

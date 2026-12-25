@@ -1,15 +1,19 @@
-<!-- The colors a note can have. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- The colors a note can have. In a popup the row makes that as wide as it may be. -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
     android:paddingBottom="4dp">
 
     <TextView
+        android:id="@+id/sheet_heading"
         style="@style/SheetHeading"
         android:layout_marginStart="24dp"
         android:layout_marginTop="12dp"
-        android:text="@string/ed_color_heading" />
+        android:text="@string/ed_color_heading"
+        app:layout_constraintBottom_toTopOf="@id/sheet_colors"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <dev.openkeep.android.ColorStrip
         android:id="@+id/sheet_colors"
@@ -20,5 +24,7 @@
         android:paddingTop="8dp"
         android:paddingEnd="0dp"
         android:paddingBottom="16dp"
-        android:scrollbars="none" />
-</LinearLayout>
+        android:scrollbars="none"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/sheet_heading" />
+</androidx.constraintlayout.widget.ConstraintLayout>

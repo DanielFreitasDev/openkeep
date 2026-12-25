@@ -6,6 +6,7 @@ import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
 import android.util.AttributeSet
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.MotionEvent
@@ -17,6 +18,8 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import com.google.android.material.R.attr.colorSurfaceContainer
 import com.google.android.material.R.attr.colorSurfaceContainerHigh
@@ -185,6 +188,25 @@ internal class EditorBars(private val screen: EditorView) {
         }
         showMarks()
         wear()
+    }
+
+    /** Where a popup with what the note offers for this goes. */
+    fun corner(asking: Asking): Corner {
+        val edges = ViewCompat.getRootWindowInsets(bottom)?.edges ?: Insets.NONE
+        val margin = look.pixels(14f)
+        val button =
+            when (asking) {
+                Asking.Add -> add
+                Asking.Colors -> color
+                // The system has it begin below its own bar.
+                Asking.Remind -> return Corner(top, Gravity.TOP or Gravity.END, margin, margin)
+                else -> null
+            }
+        val low = edges.bottom + margin
+        if (button == null) return Corner(bottom, Gravity.BOTTOM or Gravity.END, margin, low)
+        val place = IntArray(2)
+        button.getLocationInWindow(place)
+        return Corner(button, Gravity.BOTTOM or Gravity.LEFT, place[0] + margin, low)
     }
 
     private fun toggle(mark: String) {

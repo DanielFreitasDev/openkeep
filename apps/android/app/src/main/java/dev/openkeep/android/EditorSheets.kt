@@ -25,12 +25,15 @@ import java.time.temporal.ChronoUnit
 import org.json.JSONObject
 
 /** What an open note asks of the user. */
-internal enum class Asking {
-    Add,
-    Colors,
-    More,
-    Remind,
-    Extras,
+internal enum class Asking(
+    /** Whether that is what a sheet is for, or a popup where the screen is large. */
+    val inSheet: Boolean = false
+) {
+    Add(true),
+    Colors(true),
+    More(true),
+    Remind(true),
+    Extras(true),
     Send,
     Link,
     Convert,
