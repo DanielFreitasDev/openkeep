@@ -225,8 +225,9 @@ internal class ColorStrip(context: Context, attrs: AttributeSet?) :
         val high = context.pixels(4f)
         swatches.forEachIndexed { index, swatch ->
             val place = swatch.layoutParams as LinearLayout.LayoutParams
-            place.marginStart = if (index == 0) 0 else margin
-            place.marginEnd = if (index == swatches.lastIndex) 0 else margin
+            // Keep does not mirror these.
+            place.leftMargin = if (index == 0) 0 else margin
+            place.rightMargin = if (index == swatches.lastIndex) 0 else margin
             place.topMargin = high
             place.bottomMargin = high
             swatch.layoutParams = place
@@ -240,18 +241,21 @@ internal class ColorStrip(context: Context, attrs: AttributeSet?) :
         }
         if (color == chosen) return
         chosen = color
-        post { reveal(maxOf(0, colors.indexOf(color))) }
+        val from = scrollX
+        post { reveal(maxOf(0, colors.indexOf(color)), from) }
     }
 
     /** Scrolls to a color that is out of sight, and all the way when it is at an end. */
-    private fun reveal(index: Int) {
-        val swatch = swatches[index]
-        val left = paddingLeft + swatch.left - scrollX
-        val beyond = left + size + side - width
-        val last = if (left < 0) swatch.left == 0 else index == swatches.lastIndex
+    private fun reveal(index: Int, from: Int) {
+        val mirrored = layoutDirection == LAYOUT_DIRECTION_RTL
+        val place = if (mirrored) swatches.lastIndex - index else index
+        val left = (if (mirrored) side else paddingStart) + place * (size + 2 * margin) - from
+        val beyond = left + size + (if (mirrored) paddingStart else side) - width
         when {
-            left < 0 -> if (last) fullScroll(FOCUS_LEFT) else smoothScrollBy(left, 0)
-            beyond > 0 -> if (last) fullScroll(FOCUS_RIGHT) else smoothScrollBy(beyond, 0)
+            left < 0 -> if (place == 0) fullScroll(FOCUS_LEFT) else smoothScrollBy(left, 0)
+            beyond > 0 ->
+                if (place == swatches.lastIndex) fullScroll(FOCUS_RIGHT)
+                else smoothScrollBy(beyond, 0)
         }
     }
 }

@@ -64,7 +64,8 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="start"
-                        android:paddingStart="4dp">
+                        android:paddingLeft="4dp"
+                        android:paddingRight="0dp">
 
                         <TextView
                             android:id="@+id/repeat_every_before"
@@ -190,8 +191,8 @@
                             android:gravity="center|bottom"
                             android:letterSpacing="0"
                             android:minWidth="80dp"
-                            android:paddingStart="12dp"
-                            android:paddingEnd="16dp"
+                            android:paddingLeft="12dp"
+                            android:paddingRight="16dp"
                             android:paddingBottom="8dp"
                             android:singleLine="true" />
                     </LinearLayout>

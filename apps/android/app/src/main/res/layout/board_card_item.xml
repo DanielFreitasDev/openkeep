@@ -28,5 +28,6 @@
         android:breakStrategy="simple"
         android:ellipsize="end"
         android:maxLines="3"
+        android:textAlignment="viewStart"
         android:textColor="?attr/colorOnSurface" />
 </LinearLayout>

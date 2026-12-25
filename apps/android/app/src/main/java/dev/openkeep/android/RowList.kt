@@ -210,6 +210,8 @@ internal class RowList(context: Context, attrs: AttributeSet?) : ViewGroup(conte
         val view = spare[row.kind]?.removeLastOrNull() ?: row.create(this)
         if (laying) addViewInLayout(view, childCount, Slot(row), true)
         else addView(view, childCount, Slot(row))
+        // Out of the list it forgot which way one reads here, and only a new measure tells it.
+        view.forceLayout()
         row.bind(view)
         return view
     }

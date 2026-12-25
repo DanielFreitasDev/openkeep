@@ -1,0 +1,5 @@
+<translate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="150"
+    android:fromXDelta="0"
+    android:interpolator="@interpolator/account_menu_leave"
+    android:toXDelta="-100%" />

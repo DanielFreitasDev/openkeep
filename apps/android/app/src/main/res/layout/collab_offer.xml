@@ -8,7 +8,7 @@
     <TextView
         android:id="@+id/collab_letter"
         style="@style/CollabLetter"
-        android:layout_marginEnd="16dp" />
+        android:layout_marginRight="16dp" />
 
     <LinearLayout
         android:layout_width="wrap_content"
