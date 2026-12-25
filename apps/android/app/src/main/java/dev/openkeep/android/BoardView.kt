@@ -133,6 +133,8 @@ internal class BoardView(
     override fun onRestoreInstanceState(state: Parcelable?) {
         super.onRestoreInstanceState(state)
         if (beside != null) shut()
+        // The library tells nobody of a drawer that is open from the start, but Back has to know.
+        drawerOpen = isDrawerOpen(drawer)
     }
 
     private fun fillDrawer() {

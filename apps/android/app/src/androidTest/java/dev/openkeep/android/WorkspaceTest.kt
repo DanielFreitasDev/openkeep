@@ -445,6 +445,9 @@ class WorkspaceTest {
             val said = context.resources.getQuantityString(R.plurals.notes_archived, 1)
             see(said)
             see(button(R.string.a11y_drawer_open)).click()
+            // The labels above it may fill the screen.
+            val rows = By.res(context.packageName, "board_drawer_rows")
+            see(rows).scroll(Direction.DOWN, 1f)
             see(context.getString(R.string.archive)).click()
             see(By.descContains("Soon in the archive. "))
             // It would be there for eight seconds.
