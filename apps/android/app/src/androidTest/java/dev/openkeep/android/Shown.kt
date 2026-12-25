@@ -1,5 +1,6 @@
 package dev.openkeep.android
 
+import android.app.Activity
 import android.os.SystemClock
 import android.view.View
 import androidx.activity.ComponentActivity
@@ -93,6 +94,13 @@ internal fun write(what: BySelector, text: String) =
             null
         }
     }
+
+/** What [look] finds in the activity. */
+internal fun <A : Activity, T> ActivityScenario<A>.ask(look: (A) -> T): T {
+    var found: Result<T>? = null
+    onActivity { found = runCatching { look(it) } }
+    return checkNotNull(found).getOrThrow()
+}
 
 internal fun miss(what: BySelector) =
     soon("$what has left the screen") { if (device.hasObject(what)) null else Unit }

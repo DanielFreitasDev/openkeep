@@ -43,6 +43,7 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.core.view.children
 import androidx.core.view.doOnLayout
+import androidx.core.view.doOnNextLayout
 import androidx.core.view.get
 import androidx.core.view.insets.GradientProtection
 import androidx.core.view.insets.ProtectionLayout
@@ -388,16 +389,7 @@ internal abstract class BoardPane(
                 context.resources.getInteger(R.integer.board_columns)
             else 1
         if (grid.spanCount != columns) grid.spanCount = columns
-        // Keep's header stays put while there is nothing to scroll or a screen reader is on.
-        val still = page.selecting || page.empty || context.exploredByTouch()
-        val flags =
-            if (still) SCROLL_FLAG_NO_SCROLL
-            else SCROLL_FLAG_SCROLL or SCROLL_FLAG_ENTER_ALWAYS or SCROLL_FLAG_SNAP
-        val params = header.layoutParams as AppBarLayout.LayoutParams
-        if (params.scrollFlags != flags) {
-            params.scrollFlags = flags
-            header.requestLayout()
-        }
+        steer()
         offers.show(page)
         tiles.isVisible = page.tiles
         spinner.waiting = page.loading
@@ -406,6 +398,26 @@ internal abstract class BoardPane(
         field.hint = page.hint
         clear.isVisible = page.query.isNotEmpty()
         updatePull()
+    }
+
+    /**
+     * Keep's header stays put while notes are chosen, there is none to scroll or a screen reader is
+     * on. It has to be back before that: the library moves its content along only while the header
+     * may scroll, and would leave it out of sight.
+     */
+    private fun steer() {
+        val still = page.selecting || page.empty || context.exploredByTouch()
+        if (still && !atTop) {
+            bar.setExpanded(true, false)
+            return bar.doOnNextLayout { bar.post(::steer) }
+        }
+        val flags =
+            if (still) SCROLL_FLAG_NO_SCROLL
+            else SCROLL_FLAG_SCROLL or SCROLL_FLAG_ENTER_ALWAYS or SCROLL_FLAG_SNAP
+        val params = header.layoutParams as AppBarLayout.LayoutParams
+        if (params.scrollFlags == flags) return
+        params.scrollFlags = flags
+        header.requestLayout()
     }
 
     private fun updatePull() {

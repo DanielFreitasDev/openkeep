@@ -1,5 +1,6 @@
 package dev.openkeep.android
 
+import android.graphics.Rect
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
@@ -143,6 +144,53 @@ class BoardTest {
         write(By.clazz("android.widget.EditText"), "plan")
         card("Old plans")
         noCard("Lemon cake")
+    }
+
+    /** How far the bar at the top has gone out of sight. */
+    private val away
+        get() = shown.scenario.ask { -it.findViewById<View>(R.id.board_bar).top }
+
+    private fun manyNotes(archived: Boolean = false) {
+        notes =
+            List(60) {
+                newNote()
+                    .put("title", "Note $it")
+                    .put("position", "a${'b' + it % 20}$it")
+                    .put("archived", archived)
+            }
+    }
+
+    /**
+     * Drags what is on the screen, too slowly for it to go on by itself, until it is so. A busy
+     * device may cut a touch short.
+     */
+    private fun drag(down: Boolean, what: String, reached: () -> Boolean) {
+        val x = device.displayWidth / 4
+        val (near, far) = device.displayHeight.let { it / 3 to it * 3 / 5 }
+        soon(what) {
+            if (down) device.swipe(x, near, x, far - 100, 100)
+            else device.swipe(x, far, x, near, 100)
+            true.takeIf { reached() }
+        }
+    }
+
+    @Test
+    fun whoeverChoosesANoteHasTheButtonsForItInSight() {
+        manyNotes(archived = true)
+        button(R.string.a11y_drawer_open).click()
+        see(words(R.string.archive)).click()
+        card("Note 0")
+        drag(down = false, "the bar goes away") { away > 0 }
+        device.findObjects(By.descContains("Note ")).let { it[it.size / 2] }.longClick()
+        soon("a note is chosen, with the bar back") {
+            true.takeIf { chosen.isNotEmpty() && away == 0 }
+        }
+        shown.scenario.onActivity { activity ->
+            val bar = activity.findViewById<View>(R.id.board_selection)
+            val seen = Rect()
+            assertTrue(bar.getGlobalVisibleRect(seen))
+            assertEquals("all of it", bar.height, seen.height())
+        }
     }
 
     @Test

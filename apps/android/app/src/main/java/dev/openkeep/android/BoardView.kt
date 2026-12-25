@@ -461,7 +461,6 @@ internal class SectionPane(
     override fun showSelection(on: Boolean) {
         (if (page.searching) search else toolbar).isInvisible = on
         selection.isInvisible = !on
-        if (on) bar.setExpanded(true, false)
         lift(on)
     }
 
