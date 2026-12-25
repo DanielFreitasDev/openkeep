@@ -15,7 +15,7 @@
     "@openkeep/config": "workspace:*",
     "@openkeep/shared": "workspace:*",
     "@types/chrome": "0.3.10",
-    "@types/node": "^24.10.1",
+    "@types/node": "^26.6.12",
     "esbuild": "0.28.1",
     "happy-dom": "21.0.4",
     "typescript": "7.0.2",
