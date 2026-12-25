@@ -8,6 +8,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -101,6 +103,17 @@ internal fun <A : Activity, T> ActivityScenario<A>.ask(look: (A) -> T): T {
     onActivity { found = runCatching { look(it) } }
     return checkNotNull(found).getOrThrow()
 }
+
+/** Waits until the keyboard has come, or gone. */
+internal fun <A : Activity> ActivityScenario<A>.keyboard(on: Boolean) =
+    soon(if (on) "a keyboard" else "no keyboard") {
+        var there = !on
+        onActivity {
+            val insets = ViewCompat.getRootWindowInsets(it.window.decorView)
+            there = insets?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        }
+        Unit.takeIf { there == on }
+    }
 
 internal fun miss(what: BySelector) =
     soon("$what has left the screen") { if (device.hasObject(what)) null else Unit }

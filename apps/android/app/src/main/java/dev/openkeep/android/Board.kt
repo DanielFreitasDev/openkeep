@@ -36,9 +36,8 @@ import org.json.JSONObject
 /**
  * The board: decides which notes are on screen and in what order, and hands them to [BoardView],
  * which draws them with the View classes Keep itself is made of. The open [note] lies over it, but
- * under its drawer and "Edit labels". It is handed what opens those labels and other pages, and is
- * asked to [leave] when somebody goes to another section. While it has the board [covered], the
- * cards follow the notes at their leisure.
+ * under its drawer and "Edit labels", and is asked to [leave] when somebody goes to another section.
+ * While it has the board [covered], the cards follow the notes at their leisure.
  */
 @Composable
 internal fun Board(
@@ -61,12 +60,14 @@ internal fun Board(
     look: BoardContext = boardContext(),
     stage: NoteStage = remember { NoteStage(look) },
     covered: Boolean = false,
+    labelling: Bundle? = null,
+    closeLabels: () -> Unit = {},
     leave: () -> Unit = {},
     entrance: Entrance = Entrance.Launch,
     first: BoardPlace = BoardPlace(R.string.notes),
     accounts: Int = 1,
     turnAccount: (Boolean, () -> Unit) -> Unit = { _, _ -> },
-    note: @Composable (turn: (String) -> Unit) -> Unit = {},
+    note: @Composable () -> Unit = {},
 ) {
     // To lay the cards out anew for every letter that is typed over them would slow the typing.
     val rested = rested(notes, wait = covered)
@@ -105,7 +106,6 @@ internal fun Board(
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         if (activity?.isChangingConfigurations != true) sorting = false
     }
-    var labelling by rememberSaveable { mutableStateOf<Bundle?>(null) }
     var banner by remember { mutableStateOf(!prefs.getBoolean("trash_banner_closed", false)) }
 
     val place = BoardPlace(section, label)
@@ -231,19 +231,12 @@ internal fun Board(
 
             override fun mutate(action: String, notes: List<JSONObject>) = mutate(action, notes)
 
-            override fun menu(page: String) =
-                when (page) {
-                    "editLabels" -> labelling = LabelEditor.start(creating = false)
-                    "newLabel" -> labelling = LabelEditor.start(creating = true)
-                    else -> menu(page)
-                }
+            override fun menu(page: String) = menu(page)
 
             override fun turnAccount(forward: Boolean, refused: () -> Unit) =
                 turnAccount(forward, refused)
 
-            override fun closeLabels() {
-                labelling = null
-            }
+            override fun closeLabels() = closeLabels()
         }
     val chosen = remember(notes, selected) { notes.filter { it.id in selected } }
     val page =
@@ -294,10 +287,9 @@ internal fun Board(
     AndroidView({ view }, Modifier.fillMaxSize()) {
         Snapshot.withoutReadObservation { view.show(page) }
     }
-    note(events::menu)
-    // The last one to come here answers. These two can also come over an open note, by way of the
-    // key that opens the drawer.
-    if (labelling != null) BackHandler { labelling = null }
+    note()
+    // The last one to come here answers. These two can also come over an open note.
+    if (labelling != null) BackHandler { closeLabels() }
     if (view.drawerOpen) BackHandler { view.shut() }
     DisposableEffect(view) {
         val shortcuts = (activity as? MainActivity)?.shortcuts

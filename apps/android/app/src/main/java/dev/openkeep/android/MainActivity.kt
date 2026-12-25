@@ -248,6 +248,8 @@ private fun Workspace(
     var farewell by remember { mutableStateOf<(suspend () -> Unit)?>(null) }
     var menu by rememberSaveable { mutableStateOf("") }
     var settings by rememberSaveable { mutableStateOf(false) }
+    /** The state of "Edit labels" while that is open. */
+    var labelling by rememberSaveable { mutableStateOf<Bundle?>(null) }
     /** The state of the label picker while it is open. */
     var picking by rememberSaveable { mutableStateOf<Bundle?>(null) }
     /** The state of the screen of the people on a note while it is open. */
@@ -404,9 +406,9 @@ private fun Workspace(
         sharing = null
         selected = emptySet()
     }
-    /** Goes from the open note to the board. */
-    fun goUp() {
-        val note = current
+    /** Has the board show the section that the open note is in. */
+    fun joinBoard() {
+        val note = notes.find { it.id == opened }
         if (alone && note != null)
             section =
                 when {
@@ -415,6 +417,10 @@ private fun Workspace(
                     else -> R.string.notes
                 }
         alone = false
+    }
+    /** Goes from the open note to the board. */
+    fun goUp() {
+        joinBoard()
         close()
     }
     /** Goes back to where whoever opened the app for one note came from. */
@@ -497,6 +503,11 @@ private fun Workspace(
         menu = ""
         when (page) {
             "settings" -> settings = true
+            "editLabels",
+            "newLabel" -> {
+                joinBoard()
+                labelling = LabelEditor.start(creating = page == "newLabel")
+            }
             "labels" -> {
                 picking = LabelPicker.start(targets)
                 selected = emptySet()
@@ -706,30 +717,31 @@ private fun Workspace(
         animated = false
         arriving = null
     }
-    val editor: @Composable (turn: (String) -> Unit) -> Unit = { turn ->
-        val shown = notes.find { it.id == stage.shown }
-        if (shown != null)
-            key(shown.id) {
-                Editor(
-                    shown,
-                    held[shown.id],
-                    made = shown.id == arriving,
-                    start,
-                    account,
-                    book,
-                    look,
-                    stage,
-                    notices,
-                    ::save,
-                    turn,
-                    { mutate(it, listOf(shown)) },
-                    permit,
-                    ::close,
-                    ::goUp,
-                )
-            }
-    }
-    if (alone) NoteAlone(stage, notices) { editor(::turn) }
+    val editor =
+        @Composable {
+            val shown = notes.find { it.id == stage.shown }
+            if (shown != null)
+                key(shown.id) {
+                    Editor(
+                        shown,
+                        held[shown.id],
+                        made = shown.id == arriving,
+                        start,
+                        account,
+                        book,
+                        look,
+                        stage,
+                        notices,
+                        ::save,
+                        ::turn,
+                        { mutate(it, listOf(shown)) },
+                        permit,
+                        ::close,
+                        ::goUp,
+                    )
+                }
+        }
+    if (alone) NoteAlone(stage, notices, editor)
     else
         Board(
             account,
@@ -762,6 +774,8 @@ private fun Workspace(
             look,
             stage,
             covered = target != null && stage.covering,
+            labelling,
+            { labelling = null },
             ::close,
             entrance,
             BoardPlace(section),

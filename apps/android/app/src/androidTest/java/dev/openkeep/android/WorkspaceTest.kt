@@ -48,6 +48,32 @@ class WorkspaceTest {
     }
 
     @Test
+    fun aNoteFromOutsideLeadsToTheLabelsOverItsBoard() {
+        // Nobody listens there.
+        val grant = obj("access" to "none", "until" to Long.MAX_VALUE)
+        val account =
+            Account.connected(context, "http://127.0.0.1:9", "${UUID.randomUUID()}", "l@l", grant)
+        val note = newNote().put("title", "In want of a label")
+        try {
+            account.db.save(note)
+            repeat(LABELS_MAX) { account.db.createLabel("Label $it") }
+            ActivityScenario.launch<MainActivity>(noteIntent(context, note.id)).use { app ->
+                see(context.getString(R.string.ed_note)).click()
+                app.keyboard(on = true)
+                InstrumentationRegistry.getInstrumentation().sendStringSync("#one")
+                see(context.getString(R.string.ed_suggest_label, "one")).click()
+                see(context.getString(R.string.label_view)).click()
+                see(context.getString(R.string.edit_labels_title))
+                see("Label 0")
+                device.pressBack()
+                see("In want of a label")
+            }
+        } finally {
+            account.logout()
+        }
+    }
+
+    @Test
     fun whatIsMovedGoesToTheTopInItsOrderAndUndoPutsItBack() {
         val account = login()
         val word = "Place " + UUID.randomUUID().toString().take(8)
