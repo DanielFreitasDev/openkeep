@@ -1,3 +1,61 @@
+# [1.64.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.63.0...v1.64.0) (2026-12-25)
+
+
+### Bug Fixes
+
+* **android:** begin at the search bar for whoever has a keyboard ([98f0926](https://github.com/DanielFreitasDev/openKeep/commit/98f0926f8508368e0e4efa373dd2f0928ae88d5e))
+* **android:** bring notes back to their old place with Undo ([0e2e21a](https://github.com/DanielFreitasDev/openKeep/commit/0e2e21adf7a746ce5d057437fa2a89d28becf1f3))
+* **android:** close the drawer with Back after a turn on Android 8 to 12 ([c7a65a1](https://github.com/DanielFreitasDev/openKeep/commit/c7a65a17d9abd8c83784c8512d6e9e3474c84bad))
+* **android:** give the window for repeats the width that Keep's has ([92d17d3](https://github.com/DanielFreitasDev/openKeep/commit/92d17d3cd6bd0de5ffbfa704d0e812f062bc125b))
+* **android:** keep an old note that is empty ([d6c2970](https://github.com/DanielFreitasDev/openKeep/commit/d6c29705b6b05f92b5fa1f69ca472f307a91d0c0))
+* **android:** keep the buttons for chosen notes in sight ([3ac3813](https://github.com/DanielFreitasDev/openKeep/commit/3ac3813d09e742131d71a3e02ae5f8b8797803de))
+* **android:** keep the line to write in sight as the keyboard comes ([45d05aa](https://github.com/DanielFreitasDev/openKeep/commit/45d05aafcdd64cab8380921363f2a8a83c18e248))
+* **android:** keep the notes on the screen when the device turns ([abc056b](https://github.com/DanielFreitasDev/openKeep/commit/abc056b932a579eb233b2e27fde3f8620d0ff9ab))
+* **android:** keep what others change while one goes on writing ([b6e7edf](https://github.com/DanielFreitasDev/openKeep/commit/b6e7edf7dfc4df1b9a17261ec9530d42c9636a6b))
+* **android:** lead from a note opened from outside to the labels ([4363336](https://github.com/DanielFreitasDev/openKeep/commit/43633360ac30b141cb58ec2b5f39c4ff19da9be2))
+* **android:** mirror for right to left what Keep mirrors ([58c06bd](https://github.com/DanielFreitasDev/openKeep/commit/58c06bdd5ab69e7fed209f3d571d5190524005cd))
+* **android:** open a note from outside alone in the window ([785681c](https://github.com/DanielFreitasDev/openKeep/commit/785681c3527448f865be088a878a87989f0085c6))
+* **android:** read out that a note is empty and what is behind it ([868c366](https://github.com/DanielFreitasDev/openKeep/commit/868c3666e7cc20697e1b4645e08b2f77bac0f970))
+* **android:** say how to allow the microphone again ([320b2ed](https://github.com/DanielFreitasDev/openKeep/commit/320b2edd574f8a0cfe513cf91d0032db4a8790e3))
+* **android:** search the way Keep does ([e6aaf9c](https://github.com/DanielFreitasDev/openKeep/commit/e6aaf9cc028d9f44e38b3dc56a204d2a4a5a2d30))
+* **android:** show the bars of a note plain again after an absence ([e78a8e1](https://github.com/DanielFreitasDev/openKeep/commit/e78a8e183bd23613940cea6e90e1f4e14f6ac7f6))
+
+
+### Features
+
+* **android:** begin a note, a list or a search for other apps ([b061350](https://github.com/DanielFreitasDev/openKeep/commit/b061350df9a99fc0080964ab15c986530c6570a1))
+* **android:** bring Keep's three widgets to the home screen ([37eead7](https://github.com/DanielFreitasDev/openKeep/commit/37eead783f97d62e58272639fecf58a3551806f9))
+* **android:** change accounts with a swipe over the disc ([731969a](https://github.com/DanielFreitasDev/openKeep/commit/731969af1eddc8b9d9b4c61b77924856fcd0e7f4))
+* **android:** draw scenes of our own behind notes ([b1e5284](https://github.com/DanielFreitasDev/openKeep/commit/b1e5284b43bcf2916403cf61de717bce0a09568d))
+* **android:** give the shortcuts of the icon Keep's look ([a328332](https://github.com/DanielFreitasDev/openKeep/commit/a328332a9cedac1c685aa11eea415210afb38904))
+* **android:** lay the smaller screens out for tablets ([9610a47](https://github.com/DanielFreitasDev/openKeep/commit/9610a47239ba4cf78cf50596b3993d63a359cc18))
+* **android:** offer what a note can do in popups on tablets ([6d37eea](https://github.com/DanielFreitasDev/openKeep/commit/6d37eea7060255627ab891aea9199607d554babf))
+* **android:** open a note in only one window at a time ([04466f6](https://github.com/DanielFreitasDev/openKeep/commit/04466f615d67cd3b6fab97804e52d7ec342d3b62))
+* **android:** show the accounts in a card on tablets ([814c2cf](https://github.com/DanielFreitasDev/openKeep/commit/814c2cf0db4e3a3f2182b5e80776a773b7a29125))
+* **android:** show the accounts on a page like Google's ([a30a749](https://github.com/DanielFreitasDev/openKeep/commit/a30a7491de1de23589ab5baac7cae9a38f2239ef))
+* **android:** show the board and the note side by side on tablets ([1858ed4](https://github.com/DanielFreitasDev/openKeep/commit/1858ed41f5f147fdfc70202e8b66e2c49dee9b80))
+
+
+### Performance Improvements
+
+* **android:** read the account before the first frame ([6407a09](https://github.com/DanielFreitasDev/openKeep/commit/6407a09f502e8c437fd87b417dfe50099a9a5410))
+
+
+### Android 1.64.0
+
+[Download the signed APK](https://github.com/DanielFreitasDev/openkeep/releases/download/v1.64.0/OpenKeep-Android.apk)
+and [verify the checksum](https://github.com/DanielFreitasDev/openkeep/releases/download/v1.64.0/OpenKeep-Android.apk.sha256).
+
+### Run it
+
+```sh
+docker pull ghcr.io/danielfreitasdev/openkeep:1.64.0
+```
+
+Or download `compose.yml` below (image pinned to `1.64.0`), set the env vars it lists,
+and `docker compose up -d`. Deployment guide:
+[docs/DEPLOYMENT.md](https://github.com/DanielFreitasDev/openkeep/blob/v1.64.0/docs/DEPLOYMENT.md).
+
 # [1.63.0](https://github.com/DanielFreitasDev/openKeep/compare/v1.62.0...v1.63.0) (2026-12-24)
 
 
