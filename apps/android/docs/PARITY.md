@@ -133,6 +133,16 @@ The page behind the letter in the header is the one Google's apps share, with th
   Keep leaves an empty window open.
 - A new audio note opens the app's own recorder, not Google's dialog for speech.
 
+### What other apps ask for
+
+Another app, or the assistant of the phone, can ask for a new note, a new list or a search.
+
+- Whoever asks for a list gets one. In Keep that is a text note, unless the other app knows a private
+  word for it.
+- The words for a new note may come under the names that Google documents for them. Keep only knows
+  the names that Android has for what is shared, and otherwise opens a blank note.
+- A search may name its words the way Android does. Keep then shows the board.
+
 ### Not taken over from Keep
 
 - The dark layer that stays over the "+" button after creating a note with a hardware

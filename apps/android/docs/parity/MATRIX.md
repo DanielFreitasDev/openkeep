@@ -118,6 +118,7 @@ OpenKeep stands. [PARITY.md](../PARITY.md) explains each difference and the
 |Shortcuts of the app icon|Same|Pixels|By hand||
 |A note opened from a widget, a shortcut or a link|Same|Values|Automated|Alone in its window; Back leaves the app|
 |Links to a note|Same|Values|By hand|`openkeep://note/…` in place of keep.google.com|
+|A new note, a new list or a search that another app asks for|Same|Pixels|Automated||
 |Turning the device|Same|Pixels|Automated||
 |Split screen|Same|Values|By hand||
 |Two panes on tablets, with a divider to drag|Same|Pixels|Automated||
@@ -180,7 +181,8 @@ What Keep's manifest declares, without the double entry each one has for its pub
 
 |Entry point|Purpose|State|
 |---|---|---|
-|`BrowseActivity`|The app itself, also for "create note" and search from outside|Same, without those two|
+|`BrowseActivity`|The app itself; lists, drawings and searches that other apps ask for|Same|
+|`VoiceActionActivity`|New notes that other apps ask for|Same|
 |`ShareReceiverActivity`|Saves what other apps share|Same|
 |`GalleryActivity`|Picture viewer|Same|
 |`LinkResolverActivity`|Asks what to do with a link that is tapped|Same|
@@ -193,7 +195,7 @@ What Keep's manifest declares, without the double entry each one has for its pub
 |`QuickAddWidgetProvider`, `QuickWidgetConfigureActivity`, `NoteTypePickerActivity`|Widget for quick capture|Same|
 |`WidgetIntentResolverActivity`|Opens a note from a widget|Same|
 |`SignInActivity`, `AccountChangeActivity`|Google account|Own: server and account|
-|`VoiceActionActivity`, `AddToListActivity`|Google Assistant|Not needed|
+|`AddToListActivity`|Google Assistant|Not needed|
 |`WebUrlResolver…`, `SharingUrlResolverActivity`|Links to keep.google.com|Not needed|
 |`KeepMessagingExtensionAppService`, `BubbleFileProvider`|Keep inside Google Messages|Not needed|
 |`SystemLockscreen…`, `SystemLauncherActivity`, `SecureDrawing…`|Notes on the lock screen|Missing|

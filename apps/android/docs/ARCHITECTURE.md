@@ -74,6 +74,10 @@ icon (`res/xml/shortcuts.xml`), from reminders and from links. An address names 
 One that leads to a single note opens it alone in the window (`NoteAlone`), without a board under it:
 Back returns to where the user came from, and the arrow at the top leads to the board.
 
+`Requests.kt` answers other apps that ask for a new note, a new list or a search. It has no screen of
+its own. A note that would begin with words of the other app goes to `ShareActivity`, where the user
+decides whether to keep it.
+
 ## Accounts and the session
 
 `Account` stands for one user on one server. It checks the address before it attaches cookies

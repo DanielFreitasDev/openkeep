@@ -56,7 +56,8 @@ Since 1.63.0, not released yet:
 
 - Google's page for the accounts, and the swipe that changes them.
 - Keep's three widgets with their setup, and the shortcuts of the app icon with their pictures.
-- Notes that are opened from outside are alone in their window.
+- Notes that are opened from outside are alone in their window. Other apps can ask for a new note, a new
+  list or a search.
 - Nine scenes of our own for the backgrounds.
 - Large screens: Keep's two panes, its popups and columns, and a note in a window of its own.
 - Screens that read from right to left.

@@ -42,6 +42,7 @@ import org.json.JSONObject
  * which draws them with the View classes Keep itself is made of. The open [note] lies over it or
  * beside it, but under its drawer and "Edit labels", and is asked to [leave] when somebody goes to
  * another section. While it has the board [covered], the cards follow the notes at their leisure.
+ * Another app may have [wanted] something looked for, which is what the board begins with.
  */
 @Composable
 internal fun Board(
@@ -69,6 +70,7 @@ internal fun Board(
     leave: () -> Unit = {},
     entrance: Entrance = Entrance.Launch,
     first: BoardPlace = BoardPlace(R.string.notes),
+    wanted: String = "",
     accounts: Int = 1,
     turnAccount: (Boolean, () -> Unit) -> Unit = { _, _ -> },
     note: @Composable () -> Unit = {},
@@ -101,9 +103,11 @@ internal fun Board(
     LaunchedEffect(Unit) { arriving = null }
     var section by rememberSaveable { mutableIntStateOf(first.section) }
     var label by rememberSaveable { mutableStateOf(first.label) }
-    var searching by rememberSaveable { mutableStateOf(false) }
-    var query by rememberSaveable { mutableStateOf("") }
-    var asked by rememberSaveable { mutableStateOf("") }
+    var searching by rememberSaveable { mutableStateOf(wanted.isNotEmpty()) }
+    /** Whether that is the search another app asked for. As in Keep, Back leads to that app. */
+    var foreign by rememberSaveable { mutableStateOf(searching) }
+    var query by rememberSaveable { mutableStateOf(wanted) }
+    var asked by rememberSaveable { mutableStateOf(wanted) }
     var filter by rememberSaveable { mutableStateOf("") }
     // As in Keep, the menu of the "+" button and the orders stay when the device is turned. The
     // orders go when the app leaves the screen.
@@ -166,6 +170,7 @@ internal fun Board(
 
     fun leaveSearch() {
         searching = false
+        foreign = false
         query = ""
         asked = ""
         filter = ""
@@ -296,7 +301,7 @@ internal fun Board(
             events = events,
         )
 
-    BackHandler(searching || selected.isNotEmpty() || section != R.string.notes) {
+    BackHandler(searching && !foreign || selected.isNotEmpty() || section != R.string.notes) {
         when {
             selected.isNotEmpty() -> select(emptySet())
             searching -> leaveSearch()

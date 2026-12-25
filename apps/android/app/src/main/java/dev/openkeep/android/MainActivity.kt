@@ -883,6 +883,7 @@ private fun Workspace(
             ::close,
             entrance,
             BoardPlace(section),
+            intent.wanted,
             residents.accounts.size,
             { forward, refused ->
                 val all = residents.accounts
