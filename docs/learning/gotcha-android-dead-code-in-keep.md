@@ -13,5 +13,6 @@ date: 2026-12-24
 - Type the cases into Keep and note the result. Only then read the code, to find the cases that nobody would think of.
 - One run says nothing about a race. Whether the keyboard stays when the device turns looked like "no" once and was "yes" fourteen times; what had been written after the first run had to go.
 - jadx can turn conditions around. Where it matters, read the bytecode with `dexdump -d`.
+- On an emulator whose image has `ro.debuggable=1`, `am profile start com.google.android.keep FILE`, the gesture and `am profile stop com.google.android.keep` write down every method that ran. That names the class behind a behavior in minutes.
 
 **Evidence:** `EditorTest.onlyASignWithRoomAfterItMakesAList` and its neighbors hold what was measured on Keep 5.26.

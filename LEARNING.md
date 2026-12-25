@@ -42,6 +42,9 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [Turning the device closed the screen of a note's people](docs/learning/bug-android-screen-closed-by-a-turn.md) — the notes are read again after a turn; a missing note means nothing while `loading`.
 - [A lost answer made one's own words pass for somebody else's](docs/learning/bug-android-lost-answer-doubled-words.md) — the base remembers what was sent last; new items are found by the id in their position.
 - [Only a note that was just made may go for being blank](docs/learning/bug-android-old-blank-note-deleted.md) — closing an old empty note deleted it for good.
+- [Whoever went on writing took back what somebody else had just changed](docs/learning/bug-android-news-taken-back-while-writing.md) — an edit is compared with the version that was on the screen; hand `save` both.
+- [The bar for chosen notes was out of sight](docs/learning/bug-android-selection-bar-out-of-sight.md) — bring an app bar back before its scroll flags go; a hidden child with flags keeps it dark.
+- [Undo put an archived note at the top](docs/learning/bug-android-undo-lost-the-place.md) — the server moves a note up unless it is told the place; `Position.kt` decides.
 
 ## Environment, dependency and library gotchas
 
@@ -120,7 +123,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [A "#84" in a commit message becomes "closes #84" in the release notes](docs/learning/gotcha-commit-body-hash-numbers.md) — write "decision 84"; `#` is for issues that exist.
 - [Read Keep's views from dumpsys](docs/learning/gotcha-android-view-state-from-dumpsys.md) — bounds and pressed/selected flags of every view, also of a release build; check conditions in the bytecode.
 - [Testing Android reminders](docs/learning/gotcha-android-lab-alarms-clock-permission.md) — `am force-stop` cancels alarms; jobs obey the clock; the permission is asked twice at most, then refused silently.
-- [Views and Compose in one Android window](docs/learning/gotcha-android-views-in-compose.md) — order of disposal, focus that wanders, fields that scroll by themselves, autofill that commits on rotation.
+- [Views and Compose in one Android window](docs/learning/gotcha-android-views-in-compose.md) — order of disposal, focus that wanders, fields that scroll by themselves, state that the old and the new composition share after a turn.
 - [Material Components themes differ from Keep's](docs/learning/gotcha-android-material-theme-traps.md) — action bar overlay, button paddings, old alert overlay, contrast setting in the palette.
 - [Shared, dropped and pasted content is readable only for a while](docs/learning/gotcha-android-shared-content-lifetime.md) — copy the bytes before the activity ends; ask for the drop permission before the type.
 - [What looks right on Android 15 breaks on Android 8 to 12](docs/learning/gotcha-android-versions-before-12.md) — color selectors as backgrounds, plain window colors, shadow colors, bar colors, white buttons over sheets.
@@ -128,6 +131,8 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [What a widget's views cannot do](docs/learning/gotcha-android-widgets.md) — few classes, rows used again without being cleared, the theme of the list around, less below Android 12.
 - [A gray veil over the board is Android's focus highlight](docs/learning/gotcha-android-focus-highlight.md) — after real key events, in Keep as well; replay there before calling it a defect.
 - [Where a pixel goes in an Android layout](docs/learning/gotcha-android-pixel-traps.md) — translucent tints, vectors at fractions, includes without margins, weights, tinted cards.
+- [Android from right to left](docs/learning/gotcha-android-right-to-left.md) — `debug.force_rtl` needs a restart of the framework; recycled views forget their direction, popups take START as left.
+- [Android on large screens](docs/learning/gotcha-android-large-screens.md) — a tablet by `wm size`, which qualifiers win, 580 dp popups, a split screen makes the first window anew.
 
 ## Architecture decisions
 
@@ -142,6 +147,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [A note changed on two devices is joined by Keep's rules, without a question](docs/learning/decision-android-changes-on-both-sides.md) — an edit brings a note back from the trash, deleting for good wins; cross all pairs after changing `Sync.kt`.
 - [The Android backgrounds are scenes of our own, drawn to be written on](docs/learning/decision-android-background-scenes.md) — one vector with named colors; measure the contrast of text over them, by night most of all.
 - [A note opened from outside has no board under it](docs/learning/decision-android-note-alone.md) — Back ends the window; the launch screen waits for the note.
+- [Tablets have Keep's two panes, made by a view of our own](docs/learning/decision-android-tablets.md) — resources decide, a note is open in one window only; run the device tests at both sizes.
 
 - [Keep web merges offline text edits; the Help Center's conflict dialog does not exist there](docs/learning/decision-merge-offline-edits-like-keep.md) — measured before building; DECISIONS #75 supersedes #63's rule.
 

@@ -4,6 +4,7 @@ description: RemoteViews take only some classes, reuse rows and layouts without 
 type: project
 category: gotcha
 date: 2026-12-24
+updated: 2026-12-25
 ---
 A widget is a description (`RemoteViews`) that the launcher turns into views in its own process.
 
@@ -20,6 +21,7 @@ A widget is a description (`RemoteViews`) that the launcher turns into views in 
 - It tells the lists of two widgets apart by the `data` of the service's intent only.
 - A fill-in intent on the root of a row goes through the list, whose selector draws the ripple. On a view inside, that view takes the touch.
 - `widgetFeatures="reconfigurable"` puts a pencil over the corner of a widget that is being resized.
+- It leaves 8 dp free on either side of a widget on a phone and 12 dp on a tablet. One that was given 260 dp has 236 dp there, and may take its smaller form. Keep's does as well.
 - `getAppWidgetInfo(id)` can turn null while the widget is drawn, because somebody just removed it.
 
 **The platform's themes press darker from Android 12 on** (20 %, Material Components 12 %). Set `android:colorControlHighlight`.
