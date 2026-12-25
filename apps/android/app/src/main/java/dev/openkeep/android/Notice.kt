@@ -2,6 +2,9 @@ package dev.openkeep.android
 
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.google.android.material.R as MaterialR
 import com.google.android.material.snackbar.BaseTransientBottomBar.BaseCallback.DISMISS_EVENT_CONSECUTIVE
 import com.google.android.material.snackbar.Snackbar
@@ -14,7 +17,11 @@ import com.google.android.material.snackbar.Snackbar
 internal class Notices {
     /** The views the snackbars of the board and of the open note appear in. */
     private var board: (() -> ViewGroup)? = null
-    private var editor: ViewGroup? = null
+    private var editor by mutableStateOf<ViewGroup?>(null)
+
+    /** Whether there is an open note to show any in. */
+    val hasEditor
+        get() = editor != null
 
     /** Takes those of the open note if that has a pane of its own, also once it is closed. */
     var beside: ViewGroup? = null

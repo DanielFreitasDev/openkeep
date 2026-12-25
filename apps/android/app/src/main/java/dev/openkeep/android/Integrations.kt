@@ -9,6 +9,9 @@ import androidx.core.net.toUri
 /** Has the app begin a new note. */
 internal const val CREATE = "dev.openkeep.NEW"
 
+/** Whether a note opened from outside comes over the board, or beside it, all the same. */
+private const val OVER_BOARD = "overBoard"
+
 /** An address in the app, of the [account] with that key or else of the one in use. */
 private fun address(place: String, account: String?, more: Uri.Builder.() -> Unit = {}): Uri {
     val address = "openkeep://$place".toUri().buildUpon()
@@ -33,6 +36,10 @@ internal val Intent.isForNote
         action == CREATE && kind != "image" ||
             action == Intent.ACTION_VIEW && data?.lastPathSegment != null
 
+/** Whether that note is one that got a window of its own. */
+internal val Intent.isNewWindow
+    get() = getBooleanExtra(OVER_BOARD, false)
+
 /** The label that a new note at this address gets, if any. */
 internal val Uri.label
     get() = getQueryParameter("label")
@@ -53,6 +60,18 @@ internal fun noteIntent(
     val place = address("note/$id", account) { if (remind) appendQueryParameter("remind", "true") }
     return opening(c, Intent.ACTION_VIEW, place)
 }
+
+/** Opens the note [id] in a window of its own, next to the one there is if the screen is large. */
+internal fun windowIntent(c: Context, id: String) =
+    Intent(c, MainActivity::class.java)
+        .setAction(Intent.ACTION_VIEW)
+        .setData(noteAddress(id, null))
+        .putExtra(OVER_BOARD, true)
+        .addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
+                Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
+        )
 
 /** Opens the app at the board. */
 internal fun boardIntent(c: Context, account: String) =

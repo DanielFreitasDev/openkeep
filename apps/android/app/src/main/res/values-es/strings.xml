@@ -64,6 +64,7 @@
     <string name="empty_trash">Vaciar papelera</string>
     <string name="rename">Cambiar nombre</string>
     <string name="new_window">Abrir en otra ventana</string>
+    <string name="closed_elsewhere">Esta nota se ha cerrado en tus otras ventanas.</string>
     <string name="markdown">Copiar como Markdown</string>
     <string name="sort">Ordenar notas</string>
     <string name="manual">Personalizado (predeterminado)</string>

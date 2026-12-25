@@ -15,7 +15,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import kotlinx.coroutines.*
 import org.json.JSONArray
 import org.json.JSONObject
@@ -119,7 +118,7 @@ internal fun Options(
         )
         return
     }
-    if (kind in setOf("copy", "window", "markdown", "snooze", "calendar")) {
+    if (kind in setOf("copy", "markdown", "snooze", "calendar")) {
         LaunchedEffect(Unit) {
             if (n == null) return@LaunchedEffect dismiss()
             when (kind) {
@@ -130,10 +129,6 @@ internal fun Options(
                         val snooze = obj("until" to until.toString())
                         account.request("POST", "$path/reminder/snooze", snooze)
                     }
-                "window" -> {
-                    c.startActivity(noteWindow(c, n))
-                    dismiss()
-                }
                 "markdown" -> {
                     copyMarkdown(c, n)
                     dismiss()
@@ -314,17 +309,6 @@ private fun DocCopies(account: Account, notes: List<JSONObject>, dismiss: () -> 
     if (failed) Text(stringResource(R.string.service))
     else if (copies.size < notes.size) CircularProgressIndicator()
 }
-
-/** Has the system open the note in a window next to this one. */
-private fun noteWindow(c: android.content.Context, note: JSONObject) =
-    Intent(c, MainActivity::class.java)
-        .setAction(Intent.ACTION_VIEW)
-        .setData("openkeep://note/${note.id}".toUri())
-        .addFlags(
-            Intent.FLAG_ACTIVITY_NEW_DOCUMENT or
-                Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
-                Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
-        )
 
 /** Asks the device's calendar for an event at the time of the [reminder] of [note]. */
 private fun calendarEvent(note: JSONObject, reminder: JSONObject) =

@@ -66,6 +66,7 @@
     <string name="empty_trash">Empty Trash</string>
     <string name="rename">Rename</string>
     <string name="new_window">Open in new window</string>
+    <string name="closed_elsewhere">This note has been closed in your other windows.</string>
     <string name="markdown">Copy as Markdown</string>
     <string name="sort">Sort notes</string>
     <string name="manual">Custom (Default)</string>

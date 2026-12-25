@@ -35,6 +35,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewModelScope
 import java.time.Instant
 import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.flow.drop
 import org.json.JSONArray
 import org.json.JSONObject
@@ -239,10 +240,12 @@ private fun Workspace(
      * Keep, to leave it is to leave the app, unless by the arrow. That one leads to a board, which
      * begins with this [section]. A board beside the note only waits to know that section.
      */
-    var alone by rememberSaveable { mutableStateOf(intent.isForNote) }
+    var alone by rememberSaveable { mutableStateOf(intent.isForNote && !intent.isNewWindow) }
     var section by rememberSaveable { mutableIntStateOf(R.string.notes) }
     /** Whether the note is closed that was all there is to this window. */
     var over by rememberSaveable { mutableStateOf(false) }
+    /** The open note, once no other window has it. */
+    var claimed by rememberSaveable { mutableStateOf<String?>(null) }
     /** A note that is only made once there is a picture or a recording for it. */
     var planned by rememberSaveable { mutableStateOf<String?>(null) }
     var asksForPicture by rememberSaveable { mutableStateOf(false) }
@@ -298,8 +301,13 @@ private fun Workspace(
     }
     val open = remember { ViewModelProvider(c as FragmentActivity)[OpenNote::class.java] }
     val notices = remember { Notices() }
+    /** Follows up on something that has just been saved. */
+    fun saved() {
+        revision++
+        NoteWindow.renew(writer = c)
+    }
     val labels = retain { mutableStateOf(emptyList<JSONObject>()) }
-    val book = remember { LabelBook(account, labels) { revision++ } }
+    val book = remember { LabelBook(account, labels, ::saved) }
     val current = notes.find { it.id == opened }
     fun targets() = notes.filter { it.id in subject }
     suspend fun reload() {
@@ -383,7 +391,7 @@ private fun Workspace(
     /** Shows [n] as it is kept now, and has it sent. */
     fun show(n: JSONObject) {
         notes = listOf(n) + notes.filterNot { it.id == n.id }
-        revision++
+        saved()
     }
     /** Keeps the new note [n]. */
     fun add(n: JSONObject) {
@@ -427,6 +435,7 @@ private fun Workspace(
         opened = null
         made = null
         start = null
+        claimed = null
         over = alone && !beside
         finish(note = true)
     }
@@ -522,6 +531,16 @@ private fun Workspace(
                 else it.cloneNote().put("labelIds", JSONArray(it.ids() - gone))
             }
     }
+    /** The open note while it is said that another window had to close it. */
+    var taken by rememberSaveable { mutableStateOf<String?>(null) }
+    val window = remember {
+        NoteWindow(c as FragmentActivity, { opened }, { claimed }, { taken = it }, ::close)
+    }
+    DisposableEffect(window) {
+        window.enter()
+        onDispose(window::leave)
+    }
+    LaunchedEffect(window) { window.news.consumeEach { reload() } }
     val outbound =
         rememberLauncherForActivityResult(StartActivityForResult()) {
             if (!byNote) selected = emptySet()
@@ -541,7 +560,7 @@ private fun Workspace(
         subject = about
         byNote = note
         // As in Keep these end the selection before they begin.
-        if (!note && page in setOf("labels", "copy", "docs")) selected = emptySet()
+        if (!note && page in setOf("labels", "copy", "docs", "window")) selected = emptySet()
         when (page) {
             "settings" -> settings = true
             "editLabels",
@@ -558,6 +577,7 @@ private fun Workspace(
                         PeopleScreen.start(it, look = "look" in page, view = "view" in page)
                     }
             "send" -> targets().singleOrNull()?.let(::send)
+            "window" -> about.singleOrNull()?.let { c.startActivity(windowIntent(c, it)) }
             "shortcuts" -> (c as? android.app.Activity)?.requestShowKeyboardShortcuts()
             else -> menu = page
         }
@@ -618,6 +638,7 @@ private fun Workspace(
         val puts =
             action == "trash" || action == "purge" || action == "archive" && (archive || !note)
         val leaving = puts && opened in ids
+        if (puts) window.claim(ids)
         if (waiting) held = held + old.associateBy { it.id }
         // As in Keep these go to the top, where they keep their order. Only the pin of the open
         // note leaves it in its place.
@@ -704,6 +725,7 @@ private fun Workspace(
             Intent.ACTION_VIEW -> {
                 val note = intent.data?.lastPathSegment
                 opened = note
+                if (intent.isNewWindow) divider.giveAll()
                 if (intent.data?.getQueryParameter("remind") != null) start = Start.Remind
                 // It takes a reminder to know the account.
                 if (note != null && intent.data?.account == account.key)
@@ -734,7 +756,14 @@ private fun Workspace(
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     val view = androidx.compose.ui.platform.LocalView.current
     LaunchedEffect(target, stage, over) {
-        if (target != null) notices.leave()
+        if (target != null) {
+            notices.leave()
+            if (target != claimed) {
+                taken = null
+                window.take(target)
+            } else if (window.hasLost(target)) return@LaunchedEffect close()
+            claimed = target
+        }
         // What is still to be said of the note that this one takes the place of.
         val parting = farewell.takeIf { target != null }
         when {
@@ -804,6 +833,14 @@ private fun Workspace(
                         ::goBack,
                         ::goUp,
                     )
+                    if (taken == shown.id && notices.hasEditor)
+                        LaunchedEffect(Unit) {
+                            val words = resources.getString(R.string.closed_elsewhere)
+                            notices.show(words, inEditor = true)
+                            // The other window goes, and this one is made anew with its room.
+                            delay(NOTICE_MS.toLong())
+                            taken = null
+                        }
                 }
         }
     if (alone && !beside) NoteAlone(stage, notices, editor)

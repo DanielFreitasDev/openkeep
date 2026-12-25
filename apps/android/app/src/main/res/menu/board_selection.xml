@@ -19,6 +19,7 @@
     <item android:id="@+id/board_accept" android:title="@string/accept" app:showAsAction="never" />
     <item android:id="@+id/board_delete" android:title="@string/delete" app:showAsAction="never" />
     <item android:id="@+id/board_copy" android:title="@string/copy" app:showAsAction="never" />
+    <item android:id="@+id/board_window" android:title="@string/new_window" app:showAsAction="never" />
     <item android:id="@+id/board_send" android:title="@string/share" app:showAsAction="never" />
     <item android:id="@+id/board_docs" android:title="@string/doc_copy" app:showAsAction="never" />
 </menu>

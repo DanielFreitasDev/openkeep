@@ -180,6 +180,8 @@ internal class BoardPage(
     val hidden: String?,
     /** Whether a note or another screen lies over the board. No finger pulls the drawer then. */
     val locked: Boolean,
+    /** Whether a note may open in a window next to this one. */
+    val windows: Boolean,
     val notices: Notices,
     val events: BoardEvents,
 ) {
@@ -596,6 +598,7 @@ internal abstract class BoardPane(
         set(R.id.board_accept, !trash && page.chosen.any { !it.isNull("pendingShareAt") })
         set(R.id.board_delete, true) { setTitle(if (trash) R.string.purge else R.string.delete) }
         set(R.id.board_copy, !trash && one)
+        set(R.id.board_window, page.windows && !trash && one)
         set(R.id.board_send, !trash && one)
         set(R.id.board_docs, !trash)
     }
@@ -613,6 +616,7 @@ internal abstract class BoardPane(
             R.id.board_labels -> events.menu("labels")
             R.id.board_delete -> events.menu(if (page.place.trash) "purge" else "confirmTrash")
             R.id.board_copy -> events.menu("copy")
+            R.id.board_window -> events.menu("window")
             R.id.board_send -> events.menu("send")
             R.id.board_docs -> events.menu("docs")
             else -> return false

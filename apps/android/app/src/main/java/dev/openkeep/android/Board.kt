@@ -3,6 +3,7 @@ package dev.openkeep.android
 import android.content.SharedPreferences
 import android.content.res.Resources
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.text.Html
 import androidx.activity.compose.BackHandler
@@ -288,6 +289,9 @@ internal fun Board(
             expanded = expanded,
             hidden = stage.hidden,
             locked = labelling != null || stage.covers,
+            windows =
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S_V2 &&
+                    (stage is PaneStage || activity?.isInMultiWindowMode == true),
             notices = notices,
             events = events,
         )

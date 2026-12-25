@@ -1,5 +1,6 @@
 package dev.openkeep.android
 
+import android.app.ActivityManager
 import android.view.KeyEvent
 import android.view.View
 import androidx.lifecycle.Lifecycle
@@ -407,6 +408,29 @@ class WorkspaceTest {
         assertEquals(listOf(old.id), left.map { it.id })
         account.forget(old)
         account.db.deleteLabel(label.id)
+    }
+
+    @Test
+    fun aNoteIsOpenInOnlyOneWindow() {
+        val account = login()
+        val note = newNote().put("title", "Wanted twice")
+        account.db.save(note)
+        val wide = sideBySide
+        ActivityScenario.launch<MainActivity>(noteIntent(context, note.id)).use { first ->
+            see("Wanted twice")
+            first.onActivity { it.startActivity(windowIntent(it, note.id)) }
+            see(context.getString(R.string.closed_elsewhere))
+            see("Wanted twice")
+            // Side by side the first window goes on with its board.
+            if (wide) see(disc(account))
+            else
+                soon("the first window is gone") {
+                    Unit.takeIf { first.state == Lifecycle.State.DESTROYED }
+                }
+        }
+        val tasks = context.getSystemService(ActivityManager::class.java).appTasks
+        tasks.forEach { it.finishAndRemoveTask() }
+        account.forget(note)
     }
 
     @Test

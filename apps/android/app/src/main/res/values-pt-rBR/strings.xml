@@ -65,7 +65,8 @@
     <string name="edit_label">Editar marcador</string>
     <string name="empty_trash">Esvaziar lixeira</string>
     <string name="rename">Renomear</string>
-    <string name="new_window">Abrir em outra janela</string>
+    <string name="new_window">Abrir em uma nova janela</string>
+    <string name="closed_elsewhere">Esta nota foi fechada nas suas outras janelas.</string>
     <string name="markdown">Copiar como Markdown</string>
     <string name="sort">Ordenar notas</string>
     <string name="manual">Personalizada (padrão)</string>
