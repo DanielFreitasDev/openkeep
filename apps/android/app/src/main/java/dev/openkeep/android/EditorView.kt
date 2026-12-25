@@ -283,7 +283,6 @@ internal class EditorView(
         val length = field.length()
         val start = minOf(caret.at ?: length, length)
         field.setSelection(start, (caret.end ?: length).coerceIn(start, length))
-        Typing.start(field)
     }
 
     /** Scrolls to a place that has these words, or to all of the item it is in if that fits. */
@@ -311,6 +310,9 @@ internal class EditorView(
     private fun write(name: String, at: Int? = null) {
         draft.caret = Caret(name, at)
         place()
+        // Where the caret comes to by itself, only a field that did not have it brings the
+        // keyboard.
+        field?.let(Typing::start)
     }
 
     /** Goes on writing at the end of the note. */

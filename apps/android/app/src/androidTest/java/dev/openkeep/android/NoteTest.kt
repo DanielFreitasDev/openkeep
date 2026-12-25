@@ -1,5 +1,7 @@
 package dev.openkeep.android
 
+import android.os.SystemClock
+import android.text.Editable
 import android.view.View
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.SideEffect
@@ -60,6 +62,18 @@ class NoteTest {
         return answer as T
     }
 
+    /** Asks the note something once the keyboard is there and the list no longer moves for it. */
+    private fun <T> askAtRest(what: EditorView.() -> T): T {
+        shown.scenario.keyboard(on = true)
+        var last: Any? = null
+        soon("the list is at rest") {
+            SystemClock.sleep(200)
+            val now = ask { list.rows.run { scrollY to height } }
+            Unit.takeIf { now == last }.also { last = now }
+        }
+        return ask(what)
+    }
+
     @After
     fun close() {
         shown.close()
@@ -93,7 +107,7 @@ class NoteTest {
             draft.split(last.id, ITEM_MAX, ITEM_MAX)
         }
         val (row, caret) =
-            ask {
+            askAtRest {
                 val field = checkNotNull(field)
                 val text = field.layout
                 val line = item.top + field.top + field.totalPaddingTop + text.getLineBottom(0)
@@ -115,11 +129,34 @@ class NoteTest {
         }
         // As when undoing something that was done to an item far away.
         goTo("Item 40")
-        val below = ask { item.bottom - bottom() }
+        val below = askAtRest { item.bottom - bottom() }
         assertTrue("it ends $below pixels below the edge", below in 0..<ask { item.height })
         goTo("Item 5")
-        val above = ask { list.rows.scrollY - item.top }
+        val above = askAtRest { list.rows.scrollY - item.top }
         assertTrue("it starts $above pixels above the edge", above in 0..<ask { item.height })
+    }
+
+    @Test
+    fun theKeyboardOnlyComesUpAgainInAFieldThatDidNotHaveTheCaret() {
+        open(list("one", "two"))
+        fun change(item: String, how: Editable.() -> Unit) {
+            see(item).click()
+            soon("$item has the caret") { Unit.takeIf { ask { "${field?.text}" == item } } }
+            shown.scenario.keyboard(on = true)
+            ask { checkNotNull(field?.text).how() }
+        }
+        // To type and to erase are two steps, however soon one follows the other.
+        change("two") { append("!") }
+        change("one") { delete(0, 1) }
+        device.pressBack()
+        shown.scenario.keyboard(on = false)
+        ask { draft.step(back = true) }
+        see("one")
+        SystemClock.sleep(600)
+        shown.scenario.keyboard(on = false)
+        ask { draft.step(back = true) }
+        see("two")
+        shown.scenario.keyboard(on = true)
     }
 
     /** The item that is being written in. */

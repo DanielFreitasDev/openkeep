@@ -94,6 +94,9 @@ internal class RowList(context: Context, attrs: AttributeSet?) : ViewGroup(conte
     private var heading = 0
     private var remembered: Bundle? = null
 
+    /** What the list scrolls to have in sight, for as long as it is on its way there. */
+    private var aim: Rect? = null
+
     /** The key of a row that has a view wherever the list is, in place of the one written in. */
     var held: Any? = null
 
@@ -378,6 +381,11 @@ internal class RowList(context: Context, attrs: AttributeSet?) : ViewGroup(conte
         onMove()
     }
 
+    private fun halt() {
+        scroller.forceFinished(true)
+        aim = null
+    }
+
     override fun computeScroll() {
         if (!scroller.computeScrollOffset()) return
         val wanted = scroller.currY
@@ -385,7 +393,7 @@ internal class RowList(context: Context, attrs: AttributeSet?) : ViewGroup(conte
         if (scrollY != wanted) {
             // It ran into an end.
             (if (scrollY < wanted) foot else head).onAbsorb(scroller.currVelocity.toInt())
-            scroller.forceFinished(true)
+            halt()
         }
         postInvalidateOnAnimation()
     }
@@ -422,7 +430,7 @@ internal class RowList(context: Context, attrs: AttributeSet?) : ViewGroup(conte
                     ): Boolean {
                         if (abs(vy) < config.scaledMinimumFlingVelocity) return false
                         if (!dragging && down != null && down.strays(up)) return false
-                        scroller.forceFinished(true)
+                        halt()
                         val speed = -vy.toInt()
                         if (if (speed <= 0) scrollY > 0 else scrollY < range - room) {
                             val ends = Int.MIN_VALUE to Int.MAX_VALUE
@@ -467,7 +475,7 @@ internal class RowList(context: Context, attrs: AttributeSet?) : ViewGroup(conte
         super.onInterceptTouchEvent(event) || !scroller.isFinished || gestures.onTouchEvent(event)
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (!scroller.isFinished) scroller.forceFinished(true)
+        if (!scroller.isFinished) halt()
         gestures.onTouchEvent(event)
         if (event.actionMasked in listOf(MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL)) {
             head.onRelease()
@@ -493,7 +501,13 @@ internal class RowList(context: Context, attrs: AttributeSet?) : ViewGroup(conte
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        // As the keyboard comes up, the line being written stays in sight.
+        // The keyboard may come up while the list is on its way to the line that is to be written.
+        val aim = aim
+        if (aim != null && !scroller.isFinished) {
+            reveal(aim, now = false)
+            return
+        }
+        // As it comes up, the line being written stays in sight.
         val field = findFocus()?.takeIf { it !== this } ?: return
         val caret = Rect().also(field::getFocusedRect)
         offsetDescendantRectToMyCoords(field, caret)
@@ -523,7 +537,7 @@ internal class RowList(context: Context, attrs: AttributeSet?) : ViewGroup(conte
 
     /** Scrolls no farther than it takes to have [bounds] in sight. */
     private fun reveal(bounds: Rect, now: Boolean): Boolean {
-        scroller.forceFinished(true)
+        halt()
         val above = bounds.top - scrollY - paddingTop
         val below = bounds.bottom - scrollY - height + paddingBottom
         val by =
@@ -534,6 +548,7 @@ internal class RowList(context: Context, attrs: AttributeSet?) : ViewGroup(conte
             }
         if (now) scrollBy(0, by)
         else {
+            aim = Rect(bounds)
             scroller.startScroll(0, scrollY, 0, by)
             postInvalidateOnAnimation()
         }

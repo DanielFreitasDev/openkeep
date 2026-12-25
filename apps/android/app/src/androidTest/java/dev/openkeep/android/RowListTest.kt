@@ -1,5 +1,6 @@
 package dev.openkeep.android
 
+import android.graphics.Rect
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -42,6 +43,17 @@ class RowListTest {
                 }
             assertEquals(List(seen) { 0 }, starts)
         }
+    }
+
+    @Test
+    fun theWayToARowGetsLongerWhenTheKeyboardComesUpMeanwhile() {
+        show(rows = 20, sight = 4 * TALL + TALL / 2)
+        val row = soonHas("a row that shows in part") { list.view(4)?.takeIf { it.isLaidOut } }
+        shown.scenario.onActivity {
+            row.requestRectangleOnScreen(Rect(0, 0, WIDE, TALL), false)
+            list.updateLayoutParams { height = 2 * TALL }
+        }
+        soonHas("all of the row shows") { Unit.takeIf { list.scrollY == 3 * TALL } }
     }
 
     /** A list of so many [rows] with so much of it in [sight]. */
