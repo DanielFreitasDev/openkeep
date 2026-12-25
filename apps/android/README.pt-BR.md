@@ -40,9 +40,10 @@ O OpenKeep para Android é o cliente móvel do [OpenKeep](../../README.pt-BR.md)
 | **Busca que entende suas notas** | Filtre por tipo, marcador, cor e pelas pessoas com quem você compartilha. A seção *Coisas* agrupa notas sobre livros, comida, filmes, lugares e mais, como o Keep faz. |
 | **Lembretes** | Horários rápidos como *Mais tarde hoje* e *Amanhã de manhã*, seletor de data e hora e lembretes que se repetem. Eles tocam no minuto certo para todas as contas do celular, mesmo com o app fechado, e oferecem *Concluída* e *Reprogramar*. |
 | **Funciona offline** | Todas as notas ficam no celular. Escreva, desenhe, adicione imagens, use marcadores e compartilhe sem conexão: tudo sincroniza quando a rede volta. Se uma nota mudou em dois aparelhos, as duas alterações são juntadas pelas regras do Keep. |
-| **Compartilhamento** | Adicione colaboradores por e-mail, com uma opção do OpenKeep para quem só pode ler. Salve textos, links, imagens e gravações de outros apps em qualquer uma das suas contas. |
+| **Compartilhamento** | Adicione colaboradores por e-mail, com uma opção do OpenKeep para quem só pode ler. Salve textos, links, imagens e gravações de outros apps em qualquer uma das suas contas, e deixe que eles iniciem uma nota para você. |
 | **Seu servidor, suas contas** | Entre com e-mail e senha, com um provedor de identidade ou com uma chave de acesso no navegador, com verificação em duas etapas. Use várias contas e servidores no mesmo aparelho. |
 | **Na tela inicial** | Os três widgets do Keep: uma coleção de notas, uma única nota com itens que dá para marcar ali mesmo, e a captura rápida. Os atalhos do ícone criam uma nota de texto, uma lista, uma gravação ou uma foto. |
+| **Telas grandes** | No tablet, o quadro e a nota aberta ficam lado a lado, com uma divisória que você arrasta. Os menus abrem junto ao botão, e uma nota pode ter uma janela só dela. |
 | **Teclado físico** | Os atalhos do Keep para escrever, passar de uma nota para outra e buscar. |
 | **Claro e escuro** | Segue o tema e as cores do papel de parede do sistema, ou escolha o tema no próprio app. |
 
@@ -57,7 +58,7 @@ O OpenKeep para Android é o cliente móvel do [OpenKeep](../../README.pt-BR.md)
 O Keep é feito de views do Android, Material Components e Glide, e as telas do OpenKeep também são: o texto quebra, as listas se acomodam e os painéis se movem como lá porque o código é o mesmo. Depois, telas inteiras são comparadas com o Keep no mesmo emulador, com as mesmas notas, pixel a pixel. Onde o OpenKeep precisa ser diferente, a diferença é intencional e documentada:
 
 - **Login** pede o endereço do seu servidor, porque o OpenKeep roda na sua própria instância.
-- **Marca**: nome, logo e ilustrações de fundo são do OpenKeep.
+- **Marca**: o app tem nome próprio e a lâmpada da versão web. Os cenários atrás das notas são desenhos do próprio OpenKeep.
 - **Fonte**: Google Sans Text e Google Sans, entregues pelo provedor de fontes do Google Play do mesmo jeito que o Keep as recebe. Sem o Google Play, o app usa a Google Sans de código aberto. A Product Sans, que o Keep usa só nos títulos de seção, não é disponibilizada para outros apps.
 - **Serviços do Google** como o Gemini dão lugar ao que o seu servidor oferece, como resumos por IA do provedor configurado pelo dono da instância. Esses extras têm seções próprias, chamadas *Extras do OpenKeep*, e ficam fora dos menus do Keep.
 

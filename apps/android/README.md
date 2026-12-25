@@ -35,14 +35,15 @@ OpenKeep for Android is the mobile client of [OpenKeep](../../README.md), the se
 
 | | |
 |---|---|
-| **Notes as in Keep** | Text notes with rich formatting, checklists with drag to reorder, images and audio recordings. Pin, color, background art, labels, archive and trash. |
+| **Notes as in Keep** | Text notes with rich formatting, checklists with drag to reorder, images and audio recordings. Pin, color, background scenes, labels, archive and trash. |
 | **Drawings** | Pen, marker and highlighter with Keep's stroke widths and colors, an eraser, selecting and moving strokes, grids and zoom. Draw on a photo, too. |
 | **Search that knows your notes** | Filter by type, label, color and the people you share with. The *Things* section groups notes about books, food, movies, places and more, as Keep does. |
 | **Reminders** | Quick times such as *Later today* and *Tomorrow morning*, a date and time picker and repeating reminders. They ring to the minute for every account on the phone, also while the app is closed, and offer *Mark completed* and *Reschedule*. |
 | **Works offline** | Every note lives on the phone. Write, draw, add pictures, label and share without a connection; everything syncs when the network returns. If a note changed on two devices, both changes are joined by Keep's rules. |
-| **Sharing** | Add collaborators by email, with an OpenKeep option for people who may only read. Save text, links, pictures and recordings from other apps, into any of your accounts. |
+| **Sharing** | Add collaborators by email, with an OpenKeep option for people who may only read. Save text, links, pictures and recordings from other apps, into any of your accounts, and let them begin a note for you. |
 | **Your server, your accounts** | Sign in with email and password, an identity provider or a passkey in the browser, with two-step verification. Keep several accounts and servers on one device. |
 | **On the home screen** | Keep's three widgets: a collection of notes, a single note whose items you can check, and quick capture. Launcher shortcuts start a text note, a list, a recording or a photo. |
+| **Large screens** | On a tablet the board and the open note stand side by side, with a line to drag between them. Menus open at their button, and a note can have a window of its own. |
 | **Hardware keyboard** | Keep's shortcuts for writing, moving between notes and searching. |
 | **Light and dark** | Follows the system theme and wallpaper colors, or set it per app. |
 
@@ -57,7 +58,7 @@ OpenKeep for Android is the mobile client of [OpenKeep](../../README.md), the se
 Keep is made of Android views, Material Components and Glide, so OpenKeep's screens are too: text wraps, lists settle and sheets move the way they do there because the same code does it. Whole screens are then compared with Keep on the same emulator, with the same notes, pixel by pixel. Where OpenKeep must differ, the difference is deliberate and recorded:
 
 - **Sign-in** asks for your server address, because OpenKeep runs on your own instance.
-- **Brand** marks are OpenKeep's own: name, logo and background art.
+- **Brand**: the app has a name of its own and the lightbulb of the web app. The scenes behind the notes are OpenKeep's own drawings.
 - **Type** uses Google Sans Text and Google Sans, served by Google Play's font provider the same way Keep gets them. Without Google Play, the app falls back to the open-source Google Sans. Product Sans, which Keep uses only for section titles, is not available to other apps.
 - **Google services** such as Gemini are replaced by what your server offers, such as AI summaries from the provider its owner configures. These extras have sections of their own, named *OpenKeep extras*, and stay out of Keep's menus.
 
