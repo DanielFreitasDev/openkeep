@@ -58,7 +58,7 @@ import java.util.concurrent.TimeUnit
 internal class BoardView(
     private val look: BoardContext,
     first: BoardPage,
-    private val stage: NoteStage = NoteStage(look),
+    private val stage: NoteStage = CoverStage(look),
 ) : DrawerLayout(look) {
     private var page = first
 
@@ -83,7 +83,7 @@ internal class BoardView(
         content.addView(stage)
         stage.screen = this
         stage.board = panes
-        stage.card = ::card
+        (stage as CoverStage).card = ::card
         addView(drawer)
         pane = build()
         panes.addView(pane.root)

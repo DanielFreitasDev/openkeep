@@ -684,7 +684,7 @@ private fun Workspace(
     val permit = rememberReminderPermit(notes.takeUnless { loading })
     val look = boardContext()
     // A view can only lie in one place.
-    val stage = remember(alone) { NoteStage(look) }
+    val stage = remember(alone) { CoverStage(look) }
     val target = current?.id
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     val view = androidx.compose.ui.platform.LocalView.current

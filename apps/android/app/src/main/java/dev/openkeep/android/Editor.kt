@@ -179,7 +179,7 @@ internal fun Editor(
             view.media.say = null
             if (!activity.isChangingConfigurations) open.draft = null
             view.leave()
-            stage.removeView(view.root)
+            stage.leave(view.root)
         }
     }
     SideEffect { show() }
@@ -220,7 +220,7 @@ internal fun Editor(
         say = view::say,
         notices,
         look,
-        over = stage,
+        over = stage.over,
     )
     val permitting by rememberUpdatedState(permit)
     val sheets = remember { EditorSheets(view, account, { asking = it }) { permitting() } }

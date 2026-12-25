@@ -59,7 +59,7 @@ internal fun Board(
     mutate: (String, List<JSONObject>) -> Unit = { _, _ -> },
     notices: Notices = remember { Notices() },
     look: BoardContext = boardContext(),
-    stage: NoteStage = remember { NoteStage(look) },
+    stage: NoteStage = remember { CoverStage(look) },
     covered: Boolean = false,
     labelling: Bundle? = null,
     closeLabels: () -> Unit = {},
@@ -284,7 +284,7 @@ internal fun Board(
             loading = loading,
             expanded = expanded,
             hidden = stage.hidden,
-            locked = labelling != null || stage.shown != null,
+            locked = labelling != null || stage.covers,
             notices = notices,
             events = events,
         )

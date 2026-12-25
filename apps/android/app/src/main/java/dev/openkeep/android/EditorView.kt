@@ -163,10 +163,7 @@ internal class EditorView(
         }
         // The library's bar would make room for the bars of the system once more.
         ViewCompat.setOnApplyWindowInsetsListener(bottom) { _, insets -> insets }
-        root.doOnAttach {
-            ViewCompat.getRootWindowInsets(it)?.let { insets -> inset(insets.edges) }
-            notices.inEditor(host)
-        }
+        root.doOnAttach { notices.inEditor(host) }
         root.addOnLayoutChangeListener { _, _, from, _, to, _, before, _, after ->
             if (to - from != after - before) root.post(::fit)
         }

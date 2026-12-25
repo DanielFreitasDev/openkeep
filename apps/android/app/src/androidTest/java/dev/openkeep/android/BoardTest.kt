@@ -64,7 +64,7 @@ class BoardTest {
         val book = LabelBook(account) {}
         shown.content {
             val look = boardContext()
-            stage = remember { NoteStage(look) }
+            stage = remember { CoverStage(look) }
             Board(
                 account,
                 notes,
