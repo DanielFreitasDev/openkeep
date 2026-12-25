@@ -74,6 +74,18 @@ class WorkspaceTest {
     }
 
     @Test
+    fun whoeverHasKeysBeginsAtTheSearch() {
+        login()
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        ActivityScenario.launch(MainActivity::class.java).use { app ->
+            soon("the search bar has the focus") {
+                true.takeIf { app.ask { it.currentFocus?.id } == R.id.board_search_bar }
+            }
+        }
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
+    }
+
+    @Test
     fun whatIsMovedGoesToTheTopInItsOrderAndUndoPutsItBack() {
         val account = login()
         val word = "Place " + UUID.randomUUID().toString().take(8)

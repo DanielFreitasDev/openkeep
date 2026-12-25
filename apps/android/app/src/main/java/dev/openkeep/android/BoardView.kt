@@ -29,6 +29,7 @@ import androidx.core.graphics.Insets
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.children
+import androidx.core.view.doOnLayout
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.insets.ProtectionLayout
 import androidx.core.view.isInvisible
@@ -88,6 +89,9 @@ internal class BoardView(
         showEditor(slides = false)
         fillDrawer()
         lock()
+        // The window looks for who gets the focus before there is a board. As in Keep that is the
+        // search bar, unless the app is used by touch.
+        doOnLayout { if (!isInTouchMode && rootView.findFocus() == null) restoreDefaultFocus() }
         addDrawerListener(
             object : SimpleDrawerListener() {
                 // Once the drawer moves, nothing is chosen any more.
