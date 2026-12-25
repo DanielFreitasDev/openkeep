@@ -197,6 +197,12 @@
     <string name="a11y_single_column">Single-column view</string>
     <string name="a11y_multi_column">Multi-column view</string>
     <string name="a11y_navigate_up">Navigate up</string>
+    <string name="pane_full">Full screen</string>
+    <string name="pane_dual">Dual pane</string>
+    <string name="pane_empty">Select a note to view its contents.</string>
+    <string name="a11y_divider">Draggable divider handler</string>
+    <string name="a11y_left_pane">Left pane expanded</string>
+    <string name="a11y_right_pane">Right pane expanded</string>
     <string name="a11y_action">Action</string>
     <string name="a11y_show_formatting">Show formatting controls</string>
     <string name="color_swatch">Color %s</string>

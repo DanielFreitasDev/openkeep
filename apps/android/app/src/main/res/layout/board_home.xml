@@ -12,6 +12,7 @@
         android:id="@+id/board_refresh"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:layout_marginStart="@dimen/board_start"
         app:layout_behavior="dev.openkeep.android.UnderSearchBar">
 
         <include layout="@layout/board_list" />
@@ -30,6 +31,8 @@
         android:id="@+id/board_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:paddingStart="@dimen/board_bar_start"
+        android:paddingEnd="0dp"
         android:touchscreenBlocksFocus="false"
         app:liftOnScroll="true">
 
@@ -63,8 +66,9 @@
                     style="@style/BoardSearchBar"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="8dp"
                     android:layout_marginVertical="4dp"
+                    android:layout_marginStart="@dimen/board_search_start"
+                    android:layout_marginEnd="8dp"
                     android:focusedByDefault="true"
                     android:hint="@string/search"
                     app:layout_constraintBottom_toBottomOf="parent"

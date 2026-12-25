@@ -204,6 +204,12 @@
     <string name="a11y_single_column">Visualização de uma coluna</string>
     <string name="a11y_multi_column">Visualização de várias colunas</string>
     <string name="a11y_navigate_up">Navegar para cima</string>
+    <string name="pane_full">Tela cheia</string>
+    <string name="pane_dual">Painel duplo</string>
+    <string name="pane_empty">Selecione uma nota para ver o conteúdo.</string>
+    <string name="a11y_divider">Divisor arrastável</string>
+    <string name="a11y_left_pane">Painel esquerdo aberto</string>
+    <string name="a11y_right_pane">Painel direito aberto</string>
     <string name="a11y_action">Ação</string>
     <string name="a11y_show_formatting">Mostrar os controles de formatação</string>
     <string name="color_swatch">Cor %s</string>

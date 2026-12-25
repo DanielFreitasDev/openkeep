@@ -103,6 +103,13 @@ internal class RowList(context: Context, attrs: AttributeSet?) : ViewGroup(conte
     /** Called after the rows moved: scrolled, or laid out anew. */
     var onMove: () -> Unit = {}
 
+    /** Whether the rows are out of sight. As they go, Keep's scrollbar comes up once more. */
+    var bare = false
+        set(on) {
+            field = on
+            if (on) awakenScrollBars() else invalidate()
+        }
+
     private val View.slot
         get() = layoutParams as Slot
 
@@ -344,6 +351,10 @@ internal class RowList(context: Context, attrs: AttributeSet?) : ViewGroup(conte
     /** Goes back to a [place] once the rows are there. */
     fun restore(place: Bundle?) {
         remembered = place?.takeIf { it.containsKey(ROW) }
+    }
+
+    override fun dispatchDraw(canvas: Canvas) {
+        if (!bare) super.dispatchDraw(canvas)
     }
 
     override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {

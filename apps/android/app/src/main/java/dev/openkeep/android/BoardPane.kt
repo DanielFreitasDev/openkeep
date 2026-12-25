@@ -3,7 +3,6 @@ package dev.openkeep.android
 import android.animation.LayoutTransition
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.Parcelable
@@ -25,6 +24,7 @@ import android.widget.FrameLayout
 import android.widget.RelativeLayout
 import android.widget.TextView
 import androidx.annotation.ColorInt
+import androidx.annotation.DrawableRes
 import androidx.annotation.LayoutRes
 import androidx.annotation.StringRes
 import androidx.appcompat.widget.Toolbar
@@ -205,6 +205,8 @@ internal abstract class BoardPane(
     parent: ViewGroup,
     @LayoutRes layout: Int,
     first: BoardPage,
+    /** How many cards there is room for side by side. */
+    private val columns: () -> Int,
 ) {
     val root = LayoutInflater.from(context).inflate(layout, parent, false) as CoordinatorLayout
 
@@ -229,6 +231,8 @@ internal abstract class BoardPane(
     /** The swiped card on its way out. */
     var leaving: ViewPropertyAnimator? = null
 
+    /** Whether a note can be open beside the board. The bars do not stand out from it then. */
+    protected val beside = context.resources.getBoolean(R.bool.board_beside_note)
     protected val bar: AppBarLayout = root.findViewById(R.id.board_bar)
     protected val header: ViewGroup = root.findViewById(R.id.board_header)
     protected val selection: MaterialToolbar = root.findViewById(R.id.board_selection)
@@ -406,11 +410,18 @@ internal abstract class BoardPane(
         say(context.resources.getQuantityString(R.plurals.search_results, count, count))
     }
 
+    /** Follows a board that has become wide or narrow enough for another number of columns. */
+    fun regroup() {
+        val before = grid.spanCount
+        arrange()
+        if (grid.spanCount == before) return
+        // Rows that are new to the list are what has the cards move to their places.
+        stale = true
+        showRows()
+    }
+
     private fun arrange() {
-        val columns =
-            if (page.layout == BoardLayout.Grid)
-                context.resources.getInteger(R.integer.board_columns)
-            else 1
+        val columns = if (page.layout == BoardLayout.Grid) columns() else 1
         if (grid.spanCount != columns) grid.spanCount = columns
         // The search tiles do not count: under them that is as it was before they came up.
         if (!page.tiles) bare = page.empty
@@ -466,26 +477,21 @@ internal abstract class BoardPane(
                 else -> R.drawable.board_lightbulb to R.string.empty
             }
         val words = context.getString(message)
-        if (emptyText.text.toString() == words) return
-        val size = context.pixels(120f)
-        val image: Drawable = context.getDrawable(icon)!!.mutate()
-        image.setTint(if (page.dark) 0xffe8eaed.toInt() else 0xfffbbc04.toInt())
-        image.setBounds(0, 0, size, size)
-        emptyText.setCompoundDrawables(null, image, null, null)
-        emptyText.text = words
+        if (emptyText.text.toString() != words) emptyText.tellEmpty(icon, words, page.dark)
     }
 
     protected open fun inset(insets: Insets) {
+        val edge = dimension(R.dimen.board_edge)
         list.updatePadding(
-            left = dimension(R.dimen.board_edge) + insets.left,
-            right = dimension(R.dimen.board_edge_end) + insets.right,
+            left = edge + insets.left,
+            right = edge + insets.right,
             bottom = context.pixels(120f) + insets.bottom,
         )
         empty.updatePadding(left = insets.left, right = insets.right, bottom = insets.bottom)
-        val edge = dimension(R.dimen.board_tiles_edge)
+        // Keep does not mirror the room beside these.
         tiles.updatePadding(
-            left = edge + insets.left,
-            right = edge + insets.right,
+            left = dimension(R.dimen.board_tiles_left) + insets.left,
+            right = dimension(R.dimen.board_tiles_right) + insets.right,
             bottom = context.pixels(24f) + insets.bottom,
         )
     }
@@ -921,6 +927,16 @@ internal class QueryBar(context: Context, attrs: AttributeSet?) : RelativeLayout
 internal class UnderSearchBar(context: Context, attrs: AttributeSet?) :
     AppBarLayout.ScrollingViewBehavior(context, attrs) {
     override fun shouldHeaderOverlapScrollingChild() = true
+}
+
+/** Says that there is nothing to show, under a large picture of what there could be. */
+internal fun TextView.tellEmpty(@DrawableRes icon: Int, words: String, dark: Boolean) {
+    val size = context.pixels(120f)
+    val image = checkNotNull(context.getDrawable(icon)).mutate()
+    image.setTint(if (dark) 0xffe8eaed.toInt() else 0xfffbbc04.toInt())
+    image.setBounds(0, 0, size, size)
+    setCompoundDrawables(null, image, null, null)
+    text = words
 }
 
 /** Lets [color] fade in towards the top, so the status bar stays readable over the list. */

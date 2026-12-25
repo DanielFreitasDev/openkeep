@@ -22,6 +22,8 @@
     <string name="keys_item_down">Move list item to next position</string>
     <string name="keys_item_up">Move list item to previous position</string>
     <string name="keys_drawer">Toggle drawer</string>
+    <string name="keys_full_screen">Toggle full screen</string>
+    <string name="keys_resize">Resize dual pane</string>
     <string name="keys_new_note">Compose new note</string>
     <string name="keys_new_list">Compose new list</string>
     <string name="keys_help">Open shortcut help</string>

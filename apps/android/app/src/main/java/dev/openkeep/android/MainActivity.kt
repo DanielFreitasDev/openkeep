@@ -231,13 +231,18 @@ private fun Workspace(
      * The open note, if it was made for that. As in Keep only such a one goes if it stays blank.
      */
     var made by rememberSaveable { mutableStateOf<String?>(null) }
+    /** Whether the open note has a pane beside the board, in a window with room for both. */
+    val beside = resources.getBoolean(R.bool.board_beside_note)
+    val divider = remember { ViewModelProvider(c as FragmentActivity)[Divider::class.java] }
     /**
      * Whether no board lies under the note. That is so for one opened from outside the app: as in
      * Keep, to leave it is to leave the app, unless by the arrow. That one leads to a board, which
-     * begins with this [section].
+     * begins with this [section]. A board beside the note only waits to know that section.
      */
     var alone by rememberSaveable { mutableStateOf(intent.isForNote) }
     var section by rememberSaveable { mutableIntStateOf(R.string.notes) }
+    /** Whether the note is closed that was all there is to this window. */
+    var over by rememberSaveable { mutableStateOf(false) }
     /** A note that is only made once there is a picture or a recording for it. */
     var planned by rememberSaveable { mutableStateOf<String?>(null) }
     var asksForPicture by rememberSaveable { mutableStateOf(false) }
@@ -250,6 +255,12 @@ private fun Workspace(
     /** What to do once the closing note is back in its card. */
     var farewell by remember { mutableStateOf<(suspend () -> Unit)?>(null) }
     var menu by rememberSaveable { mutableStateOf("") }
+    /** The notes that a page is about, and whether that is the open one or those on the board. */
+    var subject by
+        rememberSaveable(stateSaver = listSaver({ it.toList() }, { it.toSet() })) {
+            mutableStateOf(emptySet<String>())
+        }
+    var byNote by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
     /** The state of "Edit labels" while that is open. */
     var labelling by rememberSaveable { mutableStateOf<Bundle?>(null) }
@@ -269,7 +280,7 @@ private fun Workspace(
     /** Whether they have been read from it. */
     val read = retain { CompletableDeferred<Unit>() }
     /** Whether a note is yet to come on stage, which the launch screen waits for. */
-    var expects by remember { mutableStateOf(alone || opened != null) }
+    var expects by remember { mutableStateOf(intent.isForNote || opened != null) }
     if (!expects) SideEffect(reveal)
     val residents = remember { ViewModelProvider(c as FragmentActivity)[Residents::class.java] }
     /** Whether this window is about to go on with another account. */
@@ -290,7 +301,7 @@ private fun Workspace(
     val labels = retain { mutableStateOf(emptyList<JSONObject>()) }
     val book = remember { LabelBook(account, labels) { revision++ } }
     val current = notes.find { it.id == opened }
-    val targets = if (current != null) listOf(current) else notes.filter { it.id in selected }
+    fun targets() = notes.filter { it.id in subject }
     suspend fun reload() {
         val start = revision
         val shown = notes
@@ -386,30 +397,38 @@ private fun Workspace(
         if (old.bell() != n.bell()) Alarms.checkSoon(c)
         show(n)
     }
-    /** Deletes the note [id] for good unless there is something in it, and may [say] so. */
-    suspend fun discard(id: String, say: Boolean) {
-        // A picture may still be on its way into it.
-        open.media?.settle()
+    /**
+     * Deletes the note [id] for good unless there is something in it, and may [say] so. Its [media]
+     * may still be on its way there.
+     */
+    suspend fun discard(id: String, media: EditorMedia?, say: Boolean) {
+        media?.settle()
         val left = withContext(Dispatchers.IO) { account.db.notes().find { it.id == id } }
         if (left?.isBlankNote() != true) return
         save(left.cloneNote().put("purge", true).put("discard", true), left)
-        if (say) notices.show(resources.getString(R.string.empty_note_discarded))
+        if (say) notices.show(resources.getString(R.string.empty_note_discarded), inEditor = beside)
+    }
+    /** Ends what was asked about the open [note], or about the selection and that as well. */
+    fun finish(note: Boolean) {
+        menu = ""
+        picking = null
+        sharing = null
+        if (!note) selected = emptySet()
     }
     fun close() {
         val id = opened
         val told = farewell
+        val media = open.media
         if (id != null && id == made)
             farewell = {
                 told?.invoke()
-                discard(id, say = told == null)
+                discard(id, media, say = told == null)
             }
         opened = null
         made = null
         start = null
-        menu = ""
-        picking = null
-        sharing = null
-        selected = emptySet()
+        over = alone && !beside
+        finish(note = true)
     }
     /** Has the board show the section that the open note is in. */
     fun joinBoard() {
@@ -425,8 +444,14 @@ private fun Workspace(
     }
     /** Goes from the open note to the board. */
     fun goUp() {
+        if (beside) return divider.toggle()
         joinBoard()
         close()
+    }
+    /** Goes back from the open note, which may be out of sight. */
+    fun goBack() {
+        if (beside && divider.at == Snap.Board) (c as? android.app.Activity)?.moveTaskToBack(true)
+        else close()
     }
     /** Goes back to where whoever opened the app for one note came from. */
     fun leave() {
@@ -437,6 +462,8 @@ private fun Workspace(
         (c as? android.app.Activity)?.finish()
     }
     fun create(n: JSONObject, with: Start? = null) {
+        if (opened != null) close()
+        selected = emptySet()
         arriving = n.id
         add(n)
         opened = n.id
@@ -496,16 +523,25 @@ private fun Workspace(
             }
     }
     val outbound =
-        rememberLauncherForActivityResult(StartActivityForResult()) { selected = emptySet() }
+        rememberLauncherForActivityResult(StartActivityForResult()) {
+            if (!byNote) selected = emptySet()
+        }
     fun send(note: JSONObject) {
         scope.launch {
             val chooser = withContext(Dispatchers.IO) { account.sending(c, note) }
             runCatching { outbound.launch(chooser) }
         }
     }
-    /** Opens one of the app's screens, dialogs or sheets; an empty name closes what is open. */
-    fun turn(page: String) {
+    /**
+     * Opens one of the app's screens, dialogs or sheets; an empty name closes what is open. The
+     * page is [about] some notes, which may be the open [note].
+     */
+    fun turn(page: String, about: Set<String> = subject, note: Boolean = byNote) {
         menu = ""
+        subject = about
+        byNote = note
+        // As in Keep these end the selection before they begin.
+        if (!note && page in setOf("labels", "copy", "docs")) selected = emptySet()
         when (page) {
             "settings" -> settings = true
             "editLabels",
@@ -513,18 +549,15 @@ private fun Workspace(
                 joinBoard()
                 labelling = LabelEditor.start(creating = page == "newLabel")
             }
-            "labels" -> {
-                picking = LabelPicker.start(targets)
-                selected = emptySet()
-            }
+            "labels" -> picking = LabelPicker.start(targets())
             "collab",
             "collab/look",
             "collab/view" ->
                 sharing =
-                    targets.singleOrNull()?.let {
+                    targets().singleOrNull()?.let {
                         PeopleScreen.start(it, look = "look" in page, view = "view" in page)
                     }
-            "send" -> targets.singleOrNull()?.let(::send)
+            "send" -> targets().singleOrNull()?.let(::send)
             "shortcuts" -> (c as? android.app.Activity)?.requestShowKeyboardShortcuts()
             else -> menu = page
         }
@@ -565,26 +598,30 @@ private fun Workspace(
             }
         }
     }
-    fun mutate(change: String, all: List<JSONObject> = targets) {
+    /** Does [change] to [some] notes, as the open [note] has it or else the board. */
+    fun mutate(change: String, some: List<JSONObject>, note: Boolean) {
         val action = change.substringBefore("/reminders")
+        // The board may show them as they were a moment ago.
+        val all = some.map { item -> notes.find { it.id == item.id } ?: item }
         // As in Keep, what is pinned already has no part in pinning the others.
         val old = all.filterNot { action == "pin" && it.optBoolean("pinned") }.ifEmpty { all }
         if (old.any { it.id in held }) return
+        val ids = old.map { it.id }.toSet()
         val archive = !old.all { it.optBoolean("archived") }
-        val editing = current != null
         val unarchiving =
             action == "pin" && old.any { it.optBoolean("archived") && !it.optBoolean("pinned") }
         // Keep announces these first and lets the change show only once the snackbar has faded in.
         // It is saved right away all the same, in case the app never gets that far.
         val waiting = action == "archive" || action == "trash" || action == "restore"
-        // Trashing or archiving the open note closes it into its card before that. Taking it out
-        // of the archive or the trash leaves it open, with the snackbar inside the editor.
-        val leaving = editing && (action == "trash" || action == "archive" && archive)
-        val staying = editing && !leaving && (waiting || action == "pin")
+        // The open note closes when it is put away, and into its card before that if it does so
+        // itself. Its own menus leave it open when they take it out of the archive.
+        val puts =
+            action == "trash" || action == "purge" || action == "archive" && (archive || !note)
+        val leaving = puts && opened in ids
         if (waiting) held = held + old.associateBy { it.id }
         // As in Keep these go to the top, where they keep their order. Only the pin of the open
         // note leaves it in its place.
-        val rises = action == "archive" || action == "restore" || action == "pin" && !editing
+        val rises = action == "archive" || action == "restore" || action == "pin" && !note
         var top = notes.top()
         for (item in if (rises) old.sortedWith(byPosition.reversed()) else old) {
             val n = item.cloneNote()
@@ -610,12 +647,14 @@ private fun Workspace(
             }
             save(n, item)
         }
-        menu = ""
-        val told = { announce(action, old, staying) { held = held - old.map { it.id }.toSet() } }
+        finish(note)
+        val inEditor = note && (beside || !leaving)
+        val told = { announce(action, old, inEditor) { held = held - ids } }
+        val later = leaving && note
         // There is nobody left to tell when the app goes with the note.
-        if (leaving && !alone) farewell = { told() }
-        if (!staying) close()
-        if (waiting && !leaving || unarchiving) told()
+        if (later && waiting && !alone) farewell = { told() }
+        if (leaving) close()
+        if (waiting && !later || unarchiving) told()
     }
     LaunchedEffect(revision) {
         if (revision > 0) {
@@ -658,6 +697,9 @@ private fun Workspace(
     }
     LaunchedEffect(Unit) {
         markHandled()
+        if (!divider.adapt(beside, opened != null)) close()
+        // A board that comes up with the note is to have the others by then.
+        if (beside) read.await()
         when (intent.action) {
             Intent.ACTION_VIEW -> {
                 val note = intent.data?.lastPathSegment
@@ -676,28 +718,38 @@ private fun Workspace(
             }
         }
         read.await()
-        if (opened != null && notes.none { it.id == opened }) {
+        if (beside) joinBoard()
+        if (opened == null && beside || opened != null && notes.none { it.id == opened }) {
             alone = false
             expects = false
+            divider.uncover()
         }
     }
     val permit = rememberReminderPermit(notes.takeUnless { loading })
     val look = boardContext()
     // A view can only lie in one place.
-    val stage = remember(alone) { CoverStage(look) }
+    val stage =
+        remember(alone && !beside) { if (beside) PaneStage(look, divider) else CoverStage(look) }
     val target = current?.id
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     val view = androidx.compose.ui.platform.LocalView.current
-    LaunchedEffect(target) {
+    LaunchedEffect(target, stage, over) {
         if (target != null) notices.leave()
+        // What is still to be said of the note that this one takes the place of.
+        val parting = farewell.takeIf { target != null }
         when {
             target == null -> {
                 arriving = null
+                if (opened == null && !expects) divider.uncover()
                 // Keep puts the keyboard away as the note starts to close.
                 c.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
                     .hideSoftInputFromWindow(view.windowToken, 0)
-                (c as? android.app.Activity)?.currentFocus?.clearFocus()
-                focus.clearFocus(force = true)
+                // A card beside the note keeps the focus, and the first one gets that of the note.
+                if (stage.hasFocus()) {
+                    (c as? android.app.Activity)?.currentFocus?.clearFocus()
+                    focus.clearFocus(force = true)
+                    if (!stage.covers && !stage.isInTouchMode) stage.board?.requestFocus()
+                }
                 val last = farewell
                 if (!alone)
                     try {
@@ -707,7 +759,7 @@ private fun Workspace(
                         // Not in here, where another note may already be on its way.
                         scope.launch(start = CoroutineStart.UNDISPATCHED) { last?.invoke() }
                     }
-                else if (stage.shown != null) {
+                else if (over) {
                     stage.clear()
                     last?.invoke()
                     open.media?.settle()
@@ -715,8 +767,15 @@ private fun Workspace(
                 }
             }
             // Keep animates notes opened from its board; links, shares and restores just appear.
-            animated -> stage.open(target, new = arriving == target)
+            animated -> {
+                divider.makeRoom()
+                stage.open(target, new = arriving == target)
+            }
             else -> stage.present(target)
+        }
+        if (parting != null) {
+            farewell = null
+            parting()
         }
         if (target != null) expects = false
         animated = false
@@ -738,43 +797,46 @@ private fun Workspace(
                         stage,
                         notices,
                         ::save,
-                        ::turn,
-                        { mutate(it, listOf(shown)) },
+                        { turn(it, setOf(shown.id), note = true) },
+                        { mutate(it, listOf(shown), note = true) },
                         permit,
                         ::close,
+                        ::goBack,
                         ::goUp,
                     )
                 }
         }
-    if (alone) NoteAlone(stage, notices, editor)
-    else
+    if (alone && !beside) NoteAlone(stage, notices, editor)
+    else if (!alone)
         Board(
             account,
             notes
-                .filterNot { it.optBoolean("purge") || it.id == arriving }
+                .filterNot { it.optBoolean("purge") || it.id == arriving && !beside }
                 .map { held[it.id] ?: it },
             book,
             selected,
             { selected = it },
             {
-                if (!stage.closing) {
+                if (opened == it) divider.makeRoom()
+                else if (beside || !stage.closing) {
+                    close()
                     animated = true
                     opened = it
                 }
             },
-            { note, kind -> if (!stage.closing) make(note, kind) },
+            { note, kind -> if (beside || !stage.closing) make(note, kind) },
             { text, pictures ->
                 animated = true
                 if (!receive(text, pictures))
                     notices.show(resources.getString(R.string.share_failed))
             },
             ::save,
-            ::turn,
+            { turn(it, selected, note = false) },
             busy,
             loading,
             status,
             { if (status == R.string.expired) signIn() else retry() },
-            { action, notes -> mutate(action, notes) },
+            { action, notes -> mutate(action, notes, note = false) },
             notices,
             look,
             stage,
@@ -823,9 +885,8 @@ private fun Workspace(
                 notes,
                 { now, leaving ->
                     sharing = null
-                    val next = shared.cloneNote().put("collaborators", JSONArray(now))
-                    save(next, shared)
-                    if (leaving) mutate("trash", listOf(next))
+                    save(shared.cloneNote().put("collaborators", JSONArray(now)), shared)
+                    if (leaving) mutate("trash", listOf(shared), note = true)
                     else {
                         val told = resources.getString(R.string.collab_updated)
                         notices.show(told, inEditor = true, time = 4000)
@@ -859,13 +920,13 @@ private fun Workspace(
         Options(
             menu,
             account,
-            targets,
+            targets(),
             book,
             ::deleteLabel,
             ::save,
             ::add,
-            { mutate(it) },
-            ::turn,
+            { mutate(it, targets(), byNote) },
+            { turn(it) },
             permit,
         ) { work ->
             menu = ""

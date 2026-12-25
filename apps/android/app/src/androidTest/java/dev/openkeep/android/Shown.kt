@@ -68,6 +68,10 @@ private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
 internal val device: UiDevice by lazy { UiDevice.getInstance(instrumentation) }
 
+/** Whether this device shows an open note beside the board. A phone shows it over the board. */
+internal val sideBySide
+    get() = instrumentation.targetContext.resources.getBoolean(R.bool.board_beside_note)
+
 /** Asks [look] again and again until it has an answer. Fails when that takes too long. */
 internal fun <T> soon(what: Any, look: () -> T?): T {
     val end = SystemClock.uptimeMillis() + 10_000

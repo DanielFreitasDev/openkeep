@@ -7,6 +7,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.os.Parcelable
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.KeyEvent
@@ -52,7 +53,8 @@ import java.util.concurrent.TimeUnit
 
 /**
  * The board under its navigation drawer. Every section gets a pane of its own, and the panes change
- * the way Keep's screens do: once the drawer is shut, with a short slide for some of them.
+ * the way Keep's screens do: once the drawer is shut, with a short slide for some of them. The open
+ * note comes over them or has a pane beside them, as the [stage] has it.
  */
 @SuppressLint("ViewConstructor")
 internal class BoardView(
@@ -70,6 +72,7 @@ internal class BoardView(
 
     private val content = FrameLayout(look)
     private val panes = FrameLayout(look)
+    private val beside = (stage as? PaneStage)?.let { TwoPanes(look, panes, it) }
     private val drawer =
         LayoutInflater.from(look).inflate(R.layout.board_drawer, this, false) as NavigationView
     private val rows = DrawerRows(look, ::head, ::turn, ::sync, ::help, ::listShortcuts)
@@ -80,14 +83,20 @@ internal class BoardView(
     init {
         id = R.id.board
         addView(content, LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        content.addView(panes)
-        content.addView(stage)
         stage.screen = this
         stage.board = panes
-        (stage as CoverStage).card = ::card
+        when (stage) {
+            is PaneStage -> stage.over = content
+            is CoverStage -> stage.card = ::card
+        }
+        content.addView(beside ?: panes)
+        if (beside == null) content.addView(stage)
         addView(drawer)
         pane = build()
         panes.addView(pane.root)
+        beside?.regroup = { pane.regroup() }
+        beside?.let { first.notices.beside = it.snackbars }
+        stage.reach()
         showEditor(slides = false)
         fillDrawer()
         lock()
@@ -120,6 +129,12 @@ internal class BoardView(
     private fun lock() =
         setDrawerLockMode(if (page.locked) LOCK_MODE_LOCKED_CLOSED else LOCK_MODE_UNLOCKED)
 
+    /** As in Keep, a drawer that was open before the device was turned is not beside a note. */
+    override fun onRestoreInstanceState(state: Parcelable?) {
+        super.onRestoreInstanceState(state)
+        if (beside != null) shut()
+    }
+
     private fun fillDrawer() {
         // Raised as it is, the sheet is a shade darker than its list. That shows beside the camera.
         drawer.background = MaterialShapeDrawable.createWithElevationOverlay(look, drawer.elevation)
@@ -151,6 +166,9 @@ internal class BoardView(
     private fun card(id: String) = pane.card(id)
 
     fun shut() = closeDrawer(drawer)
+
+    /** Puts the keyboard away if it was for the search. */
+    fun leaveSearch() = pane.leaveField()
 
     private fun turn(to: String) {
         shut()
@@ -198,6 +216,11 @@ internal class BoardView(
             KeyEvent.KEYCODE_C -> return alone && create("text")
             KeyEvent.KEYCODE_L -> return (ctrl || alone) && create("list")
             KeyEvent.KEYCODE_G -> if (ctrl) page.events.switchLayout() else return false
+            KeyEvent.KEYCODE_COMMA,
+            KeyEvent.KEYCODE_PERIOD -> {
+                if (!ctrl || !shift || beside == null) return false
+                beside.step(on = event.keyCode == KeyEvent.KEYCODE_PERIOD)
+            }
             KeyEvent.KEYCODE_J,
             KeyEvent.KEYCODE_K -> {
                 val back = event.keyCode == KeyEvent.KEYCODE_K
@@ -234,8 +257,11 @@ internal class BoardView(
         page = new
         if (new.tags != last.tags || new.place != last.place) rows.show(new.tags, next ?: new.place)
         if (new.locked != last.locked) lock()
+        beside?.turn()
         showEditor(slides = true)
         if (new.place == last.place) return pane.show(new)
+        // One beside the board would outlive the section that it came up over.
+        new.notices.leave()
         val old = pane.root
         pane = build()
         panes.addView(pane.root, 0)
@@ -261,7 +287,8 @@ internal class BoardView(
                     page.events.menu("deleteLabel/$it")
                 }
             editor = new
-            val over = Cover(content, new.root) { page.events.closeLabels() }
+            val still = beside?.shared == true
+            val over = Cover(content, new.root, still) { page.events.closeLabels() }
             over.enter(back = !slides)
             cover = over
         } else if (memory == null && open != null) {
@@ -280,8 +307,9 @@ internal class BoardView(
 
     private fun build(): BoardPane {
         val open = { openDrawer(drawer) }
-        return if (page.place.home) HomePane(look, panes, page, open)
-        else SectionPane(look, panes, page, open)
+        val columns = { beside?.columns ?: resources.getInteger(R.integer.board_columns) }
+        return if (page.place.home) HomePane(look, panes, page, columns, open)
+        else SectionPane(look, panes, page, columns, open)
     }
 
     private val BoardPlace.slides
@@ -293,8 +321,9 @@ internal class HomePane(
     context: BoardContext,
     parent: ViewGroup,
     first: BoardPage,
+    columns: () -> Int,
     openDrawer: () -> Unit,
-) : BoardPane(context, parent, R.layout.board_home, first) {
+) : BoardPane(context, parent, R.layout.board_home, first, columns) {
     private val searchBar: SearchBar = root.findViewById(R.id.board_search_bar)
     private val scrim: View = root.findViewById(R.id.board_scrim)
     private val menu: View = root.findViewById(R.id.board_menu)
@@ -334,6 +363,7 @@ internal class HomePane(
         bar.setBackgroundColor(context.themeColor(colorSurfaceContainer))
         val fill = context.themeColor(colorSurfaceContainer)
         search.backgroundTintList = ColorStateList.valueOf(fill)
+        if (beside) selection.backgroundTintList = ColorStateList.valueOf(fill)
         if (greeting) greet() else searchBar.centerView = null
         start()
     }
@@ -366,7 +396,7 @@ internal class HomePane(
         super.inset(insets)
         // What was at the very top stays there, wherever that is now.
         val atTop = list.isNotEmpty() && !list.canScrollVertically(-1)
-        list.updatePadding(top = insets.top + context.pixels(80f) + dimension(R.dimen.board_top))
+        list.updatePadding(top = insets.top + context.pixels(80f))
         if (atTop) list.scrollToPosition(0)
         header.updateLayoutParams<ViewGroup.MarginLayoutParams> {
             topMargin = insets.top
@@ -404,8 +434,10 @@ internal class HomePane(
     }
 
     override fun showSelection(on: Boolean) {
-        steady(on)
-        tint(if (on) colorSurfaceBright else colorSurfaceContainer)
+        if (!beside) {
+            steady(on)
+            tint(if (on) colorSurfaceBright else colorSurfaceContainer)
+        }
         when {
             page.searching -> {
                 search.isInvisible = on
@@ -427,8 +459,9 @@ internal class SectionPane(
     context: BoardContext,
     parent: ViewGroup,
     first: BoardPage,
+    columns: () -> Int,
     openDrawer: () -> Unit,
-) : BoardPane(context, parent, R.layout.board_section, first) {
+) : BoardPane(context, parent, R.layout.board_section, first, columns) {
     private val toolbar: MaterialToolbar = root.findViewById(R.id.board_toolbar)
 
     init {
@@ -446,7 +479,8 @@ internal class SectionPane(
             }
             true
         }
-        list.updatePadding(top = context.pixels(8f) + dimension(R.dimen.board_top))
+        list.updatePadding(top = dimension(R.dimen.board_top))
+        if (beside) bar.setBackgroundColor(context.themeColor(colorSurfaceContainer))
         start()
     }
 

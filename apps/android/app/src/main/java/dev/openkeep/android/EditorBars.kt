@@ -187,6 +187,7 @@ internal class EditorBars(private val screen: EditorView) {
             redo.isVisible = true
         }
         showMarks()
+        showWay()
         wear()
     }
 
@@ -207,6 +208,15 @@ internal class EditorBars(private val screen: EditorView) {
         val place = IntArray(2)
         button.getLocationInWindow(place)
         return Corner(button, Gravity.BOTTOM or Gravity.LEFT, place[0] + margin, low)
+    }
+
+    /** The arrow leads to the board. One beside the note needs none, but can be taken away. */
+    private fun showWay() {
+        val full = screen.page.full ?: return
+        val name = look.getString(if (full) R.string.pane_dual else R.string.pane_full)
+        if (toolbar.navigationContentDescription == name) return
+        toolbar.navigationContentDescription = name
+        toolbar.setNavigationIcon(if (full) R.drawable.pane_dual else R.drawable.pane_full)
     }
 
     private fun toggle(mark: String) {

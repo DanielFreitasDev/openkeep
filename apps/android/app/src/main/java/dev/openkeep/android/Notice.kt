@@ -16,6 +16,9 @@ internal class Notices {
     private var board: (() -> ViewGroup)? = null
     private var editor: ViewGroup? = null
 
+    /** Takes those of the open note if that has a pane of its own, also once it is closed. */
+    var beside: ViewGroup? = null
+
     /** The latest one that leaves by itself. */
     private var passing: Snackbar? = null
 
@@ -36,7 +39,7 @@ internal class Notices {
     ) {
         // The library drops a snackbar that waits for its turn when yet another one comes.
         announced?.invoke()
-        val host = if (inEditor) editor else board?.invoke()
+        val host = if (inEditor) beside ?: editor else board?.invoke()
         if (host == null) return shown()
         var pending: (() -> Unit)? = shown
         val carryOut = {

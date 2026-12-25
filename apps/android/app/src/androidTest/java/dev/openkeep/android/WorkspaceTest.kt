@@ -18,6 +18,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assume.assumeFalse
 import org.junit.Test
 
 /** The whole app, signed in to the lab's server. */
@@ -28,6 +29,7 @@ class WorkspaceTest {
 
     @Test
     fun turningTheDeviceKeepsTheSelectionAndTheOrdersOnOffer() {
+        assumeFalse(sideBySide)
         val note = newNote().put("title", "Turned over")
         login().db.save(note)
         ActivityScenario.launch(MainActivity::class.java).use { app ->
@@ -184,6 +186,23 @@ class WorkspaceTest {
     }
 
     @Test
+    fun turningTheDeviceKeepsTheDrawerOpenUnlessTheNoteIsBeside() {
+        login()
+        val row = context.getString(R.string.new_label)
+        ActivityScenario.launch(MainActivity::class.java).use { app ->
+            see(button(R.string.a11y_drawer_open)).click()
+            see(row)
+            app.recreate()
+            if (!sideBySide) {
+                see(row)
+                device.pressBack()
+            }
+            miss(row)
+            see(button(R.string.a11y_drawer_open))
+        }
+    }
+
+    @Test
     fun whatIsMovedGoesToTheTopInItsOrderAndUndoPutsItBack() {
         val account = login()
         val word = "Place " + UUID.randomUUID().toString().take(8)
@@ -219,7 +238,7 @@ class WorkspaceTest {
             placed("two", "three", "one") { it.optBoolean("pinned") }
             see(button(R.string.ed_unpin)).click()
             // What is pinned already stays below what now is as well.
-            see(button(R.string.a11y_navigate_up)).click()
+            if (!sideBySide) see(button(R.string.a11y_navigate_up)).click()
             see(card("one")).longClick()
             see(card("two")).click()
             see(button(R.string.ed_pin)).click()
@@ -323,6 +342,7 @@ class WorkspaceTest {
 
     @Test
     fun whoOpensANoteFromOutsideGoesBackThere() {
+        assumeFalse(sideBySide)
         val account = login()
         val note = newNote().put("title", "From outside")
         account.db.save(note)
@@ -350,6 +370,7 @@ class WorkspaceTest {
 
     @Test
     fun theArrowOfANoteFromOutsideLeadsToWhereTheNoteIs() {
+        assumeFalse(sideBySide)
         val account = login()
         val note = newNote().put("title", "Put away").put("archived", true)
         account.db.save(note)
@@ -364,6 +385,7 @@ class WorkspaceTest {
 
     @Test
     fun onlyANoteThatWasJustMadeGoesForBeingBlank() {
+        assumeFalse(sideBySide)
         val account = login()
         val label = account.db.createLabel("Blank " + UUID.randomUUID().toString().take(8))
         val old = newNote().put("labelIds", JSONArray().put(label.id))
@@ -385,6 +407,26 @@ class WorkspaceTest {
         assertEquals(listOf(old.id), left.map { it.id })
         account.forget(old)
         account.db.deleteLabel(label.id)
+    }
+
+    @Test
+    fun whatWasSaidOfASectionGoesWithIt() {
+        val account = login()
+        val note = newNote().put("title", "Soon in the archive").placeAbove(account.db.notes())
+        account.db.save(note)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            see(By.descContains("Soon in the archive. ")).longClick()
+            see(button(androidx.appcompat.R.string.abc_action_menu_overflow_description)).click()
+            see(context.getString(R.string.archive)).click()
+            val said = context.resources.getQuantityString(R.plurals.notes_archived, 1)
+            see(said)
+            see(button(R.string.a11y_drawer_open)).click()
+            see(context.getString(R.string.archive)).click()
+            see(By.descContains("Soon in the archive. "))
+            // It would be there for eight seconds.
+            assertFalse(device.hasObject(By.text(said)))
+        }
+        account.forget(note)
     }
 
     /** What opens the accounts, once [account] is the one in use. */

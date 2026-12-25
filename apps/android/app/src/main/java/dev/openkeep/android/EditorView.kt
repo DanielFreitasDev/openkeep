@@ -45,13 +45,18 @@ internal data class EditorPage(
     val folded: Boolean = false,
     /** When the reminder last came to look another way. */
     val time: Instant = Instant.EPOCH,
+    /** Whether the note has the window to itself, or null where it always does. */
+    val full: Boolean? = null,
 )
 
 /** What an open note asks of the app around it. */
 internal interface EditorEvents {
     fun close()
 
-    /** Goes to the board, also if there has been none so far. */
+    /**
+     * Goes to the board, also if there has been none so far. Where that is beside the note, it goes
+     * out of sight or comes back.
+     */
     fun up()
 
     /** Opens a sheet or a screen of the app for the note. */

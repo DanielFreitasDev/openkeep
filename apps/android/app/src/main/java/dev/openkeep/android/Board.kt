@@ -16,9 +16,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -36,9 +38,9 @@ import org.json.JSONObject
 
 /**
  * The board: decides which notes are on screen and in what order, and hands them to [BoardView],
- * which draws them with the View classes Keep itself is made of. The open [note] lies over it, but
- * under its drawer and "Edit labels", and is asked to [leave] when somebody goes to another section.
- * While it has the board [covered], the cards follow the notes at their leisure.
+ * which draws them with the View classes Keep itself is made of. The open [note] lies over it or
+ * beside it, but under its drawer and "Edit labels", and is asked to [leave] when somebody goes to
+ * another section. While it has the board [covered], the cards follow the notes at their leisure.
  */
 @Composable
 internal fun Board(
@@ -70,8 +72,9 @@ internal fun Board(
     turnAccount: (Boolean, () -> Unit) -> Unit = { _, _ -> },
     note: @Composable () -> Unit = {},
 ) {
-    // To lay the cards out anew for every letter that is typed over them would slow the typing.
-    val rested = rested(notes, wait = covered)
+    // To lay the cards out anew for every letter that is typed would slow the typing.
+    val rested =
+        if (stage is PaneStage) paced(notes, stage.shown) else rested(notes, wait = covered)
     val context = LocalContext.current
     val resources = LocalResources.current
     val prefs = remember { Account.prefs(context) }
@@ -301,7 +304,13 @@ internal fun Board(
         Snapshot.withoutReadObservation { view.show(page) }
     }
     note()
-    // The last one to come here answers. These can also come over an open note.
+    // Nobody sees the board any more, so nothing is chosen or looked for there.
+    if (stage.full == true)
+        LaunchedEffect(Unit) {
+            select(emptySet())
+            view.leaveSearch()
+        }
+    // The last one to come here answers. These can also come over an open note, or beside it.
     if (expanded) BackHandler { expanded = false }
     if (labelling != null) BackHandler { closeLabels() }
     if (view.drawerOpen) BackHandler { view.shut() }
@@ -340,6 +349,25 @@ private fun <T> rested(value: T, wait: Boolean): T {
         last = value
     }
     return if (wait) last else value
+}
+
+/** [notes], with the [open] one as it was at some moment within the last second. */
+@Composable
+private fun paced(notes: List<JSONObject>, open: String?): List<JSONObject> {
+    val now by rememberUpdatedState(notes.find { it.id == open })
+    var last by remember { mutableStateOf(now) }
+    LaunchedEffect(open) {
+        snapshotFlow { now }
+            .collect {
+                last = it
+                delay(REST_MS)
+            }
+    }
+    val shown = last
+    return remember(notes, shown) {
+        if (shown == null || shown.id != open) notes
+        else notes.map { if (it.id == open) shown else it }
+    }
 }
 
 private const val REST_MS = 1000L

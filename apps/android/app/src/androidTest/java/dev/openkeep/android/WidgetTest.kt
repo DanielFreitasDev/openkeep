@@ -226,7 +226,8 @@ class WidgetTest {
         Shown().use {
             it.place(id, 330, 60)
             for (kind in kinds + R.string.widget_new_photo) see(By.desc(words(kind)))
-            it.place(id, 260, 60)
+            // Of this the system leaves 8 dp free on either side, and 12 on a tablet.
+            it.place(id, 280, 60)
             miss(By.desc(words(R.string.widget_new_photo)))
             for (kind in kinds) see(By.desc(words(kind)))
             it.place(id, 200, 60)

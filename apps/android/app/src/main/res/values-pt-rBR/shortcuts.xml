@@ -22,6 +22,8 @@
     <string name="keys_item_down">Mover o item da lista para a próxima posição</string>
     <string name="keys_item_up">Mover o item da lista para a posição anterior</string>
     <string name="keys_drawer">Alternar gaveta</string>
+    <string name="keys_full_screen">Ativar/desativar tela cheia</string>
+    <string name="keys_resize">Redimensionar painel duplo</string>
     <string name="keys_new_note">Criar nota</string>
     <string name="keys_new_list">Criar lista</string>
     <string name="keys_help">Abrir ajuda do atalho</string>

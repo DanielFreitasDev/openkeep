@@ -22,6 +22,8 @@
     <string name="keys_item_down">Mover el elemento de la lista a la posición siguiente</string>
     <string name="keys_item_up">Mover el elemento de la lista a la posición anterior</string>
     <string name="keys_drawer">Mostrar u ocultar el panel lateral</string>
+    <string name="keys_full_screen">Activar o desactivar la pantalla completa</string>
+    <string name="keys_resize">Cambiar el tamaño del panel doble</string>
     <string name="keys_new_note">Crear una nota</string>
     <string name="keys_new_list">Crear una lista</string>
     <string name="keys_help">Abrir la ayuda de combinaciones de teclas</string>

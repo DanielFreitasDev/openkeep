@@ -1,5 +1,9 @@
 <resources>
-    <dimen name="board_edge">18dp</dimen>
-    <dimen name="board_edge_end">10dp</dimen>
+    <bool name="board_beside_note">true</bool>
+    <dimen name="board_edge">0dp</dimen>
+    <dimen name="board_start">18dp</dimen>
+    <dimen name="board_tiles_left">18dp</dimen>
     <dimen name="board_top">12dp</dimen>
+    <dimen name="board_bar_start">12dp</dimen>
+    <dimen name="board_search_start">13dp</dimen>
 </resources>

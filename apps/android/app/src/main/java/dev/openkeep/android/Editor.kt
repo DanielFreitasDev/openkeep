@@ -44,7 +44,8 @@ internal class OpenNote : ViewModel() {
 /**
  * Has the user read and write [note] on the [stage]. Its buttons still show the note as it was
  * [before] an action until the snackbar for that is up. One that was [made] just now waits to be
- * written in. It may [start] with something else than text.
+ * written in. It may [start] with something else than text. The gesture that goes [back] mostly has
+ * it [close].
  */
 @Composable
 internal fun Editor(
@@ -62,6 +63,7 @@ internal fun Editor(
     mutate: (String) -> Unit,
     permit: () -> Unit,
     close: () -> Unit,
+    back: () -> Unit,
     up: () -> Unit,
 ) {
     val activity = checkNotNull(LocalActivity.current) as FragmentActivity
@@ -69,6 +71,7 @@ internal fun Editor(
     val turning by rememberUpdatedState(turn)
     val mutating by rememberUpdatedState(mutate)
     val closing by rememberUpdatedState(close)
+    val returning by rememberUpdatedState(back)
     val rising by rememberUpdatedState(up)
     val popups = look.resources.getBoolean(R.bool.editor_popups)
     // As in Keep a dialog or a sheet comes back after a turn of the device, and a popup does not.
@@ -149,6 +152,7 @@ internal fun Editor(
             view.links.shown,
             folded,
             reminderTime(remember(note) { listOf(note) }),
+            stage.full,
         )
     fun show() {
         draft.apart = account.setting("moveCheckedToBottom")
@@ -208,7 +212,7 @@ internal fun Editor(
         var first: BackEventCompat? = null
         try {
             events.collect { event -> stage.hold(event, first ?: event.also { first = it }) }
-            closing()
+            returning()
         } catch (e: CancellationException) {
             stage.release()
             throw e

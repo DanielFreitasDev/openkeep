@@ -52,7 +52,7 @@ internal val Context.hasKeyboard
 internal val Context.lettersAct
     get() = hasKeyboard && !getSystemService(InputMethodManager::class.java).isAcceptingText
 
-/** What Android's help page lists for this app: Keep's list, less what only its two panes need. */
+/** What Android's help page lists for this app: Keep's list. */
 internal fun Context.shortcutHelp(): List<KeyboardShortcutGroup> {
     val alone = if (lettersAct) 0 else META_CTRL_ON
     fun key(@StringRes name: Int, code: Int, meta: Int = META_CTRL_ON) =
@@ -80,6 +80,9 @@ internal fun Context.shortcutHelp(): List<KeyboardShortcutGroup> {
             key(R.string.keys_item_down, KeyEvent.KEYCODE_O, META_CTRL_ON or META_SHIFT_ON),
             key(R.string.keys_item_up, KeyEvent.KEYCODE_P, META_CTRL_ON or META_SHIFT_ON),
             key(R.string.keys_drawer, KeyEvent.KEYCODE_M),
+            key(R.string.keys_full_screen, KeyEvent.KEYCODE_T, META_CTRL_ON or META_SHIFT_ON),
+            key(R.string.keys_resize, KeyEvent.KEYCODE_COMMA, META_CTRL_ON or META_SHIFT_ON),
+            key(R.string.keys_resize, KeyEvent.KEYCODE_PERIOD, META_CTRL_ON or META_SHIFT_ON),
         ),
         group(
             R.string.keys_application,

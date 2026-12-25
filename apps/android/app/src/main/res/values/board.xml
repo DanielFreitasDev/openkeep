@@ -2,16 +2,23 @@
 <resources>
     <!-- Whether the orders of the notes come in a menu, for want of height or for plenty of width. -->
     <bool name="board_sort_menu">false</bool>
+    <!-- Whether the open note has a pane of its own, beside the board rather than over it. -->
+    <bool name="board_beside_note">false</bool>
     <!-- Whether screens such as the one for labels stand in a column over the window. -->
     <bool name="screens_framed">false</bool>
     <!-- Whether a board that cannot be pulled down with a finger has a button that renews it. -->
     <bool name="board_refresh_button">false</bool>
     <dimen name="board_gap">8dp</dimen>
+    <!-- The room beside the cards: within the list, and before it. -->
     <dimen name="board_edge">4dp</dimen>
-    <dimen name="board_edge_end">4dp</dimen>
-    <dimen name="board_top">0dp</dimen>
+    <dimen name="board_start">0dp</dimen>
+    <!-- The room over the first card of a section, and what is before the bar over that. -->
+    <dimen name="board_top">8dp</dimen>
+    <dimen name="board_bar_start">0dp</dimen>
+    <dimen name="board_search_start">8dp</dimen>
     <dimen name="board_tile">88dp</dimen>
-    <dimen name="board_tiles_edge">8dp</dimen>
+    <dimen name="board_tiles_left">8dp</dimen>
+    <dimen name="board_tiles_right">8dp</dimen>
     <dimen name="board_padding">16dp</dimen>
     <dimen name="board_card_height">36dp</dimen>
     <!-- What the first row of a pinned note leaves for a pin. -->

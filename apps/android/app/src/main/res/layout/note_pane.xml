@@ -1,0 +1,23 @@
+<!-- The pane beside the board while no note is open in it. The open one comes between the two. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <TextView
+        android:id="@+id/pane_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:drawablePadding="16dp"
+        android:gravity="center"
+        android:paddingLeft="14dp"
+        android:paddingTop="8dp"
+        android:paddingRight="14dp"
+        android:text="@string/pane_empty"
+        android:textColor="?attr/colorOnSurface" />
+
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
+        android:id="@+id/pane_snackbars"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center|bottom"
+        android:layout_marginBottom="72dp" />
+</merge>

@@ -44,7 +44,10 @@ import androidx.core.view.isNotEmpty
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-/** What the open note is on, and what brings it there and back. */
+/**
+ * What the open note is on. It comes and goes the way Keep's does, which is not the same
+ * [over the board][CoverStage] and [beside it][PaneStage].
+ */
 @SuppressLint("ViewConstructor")
 internal abstract class NoteStage(look: BoardContext) : FrameLayout(look) {
     /** The note on stage: opening, open or closing. */

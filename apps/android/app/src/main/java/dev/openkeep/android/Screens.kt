@@ -18,13 +18,22 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.ViewModelProvider
 
 /**
- * One of Keep's full screens over everything else in [window], where it slides in and out. A large
- * window on its side has the [screen] in a column instead, over a veil that leads back.
+ * One of Keep's full screens over everything else in [window]. It slides in and out, unless it is
+ * to be [still]. A large window on its side has the [screen] in a column instead, over a veil that
+ * leads back.
  */
-internal class Cover(private val window: ViewGroup, screen: ViewGroup, close: () -> Unit) {
+internal class Cover(
+    private val window: ViewGroup,
+    screen: ViewGroup,
+    still: Boolean,
+    close: () -> Unit,
+) {
     private val framed = window.resources.getBoolean(R.bool.screens_framed)
+    private val slides = !framed && !still
     private val view = if (framed) frame(screen, close) else screen
 
     private fun frame(screen: ViewGroup, close: () -> Unit): View {
@@ -39,13 +48,13 @@ internal class Cover(private val window: ViewGroup, screen: ViewGroup, close: ()
     fun enter(back: Boolean = false) {
         window.addView(view)
         window.requestApplyInsets()
-        if (!framed && !back)
+        if (slides && !back)
             view.startAnimation(AnimationUtils.loadAnimation(window.context, R.anim.board_enter))
     }
 
     /** The window draws a screen until its animation is over, but no touch reaches it any more. */
     fun leave() {
-        if (!framed)
+        if (slides)
             view.startAnimation(AnimationUtils.loadAnimation(window.context, R.anim.board_leave))
         window.removeView(view)
     }
@@ -54,14 +63,16 @@ internal class Cover(private val window: ViewGroup, screen: ViewGroup, close: ()
 /** Shows [screen] over everything else in the window, for as long as it is composed. */
 @Composable
 internal fun ShowScreen(screen: ViewGroup, close: () -> Unit) {
-    val activity = checkNotNull(LocalActivity.current)
+    val activity = checkNotNull(LocalActivity.current) as FragmentActivity
     val closing by rememberUpdatedState(close)
     // Turning the device brings the screen back without the slide.
     var shown by rememberSaveable { mutableStateOf(false) }
     DisposableEffect(Unit) {
         val window: ViewGroup = activity.findViewById(android.R.id.content)
         val covered = window.children.filterIsInstance<ViewGroup>().toList()
-        val cover = Cover(window, screen) { closing() }
+        val beside = activity.resources.getBoolean(R.bool.board_beside_note)
+        val shared = beside && ViewModelProvider(activity)[Divider::class.java].at != Snap.Board
+        val cover = Cover(window, screen, still = shared) { closing() }
         cover.enter(back = shown)
         shown = true
         covered.forEach { it.reachable = false }

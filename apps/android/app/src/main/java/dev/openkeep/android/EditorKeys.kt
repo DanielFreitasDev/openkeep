@@ -27,6 +27,7 @@ internal fun EditorView.press(event: KeyEvent): Boolean {
         KeyEvent.KEYCODE_RIGHT_BRACKET ->
             ctrl && editable && indent(event.keyCode == KeyEvent.KEYCODE_RIGHT_BRACKET)
         KeyEvent.KEYCODE_F -> ctrl && carryOut { find.open() }
+        KeyEvent.KEYCODE_T -> ctrl && shift && page.full != null && carryOut { events.up() }
         KeyEvent.KEYCODE_B -> ctrl && mark("strong")
         KeyEvent.KEYCODE_I -> ctrl && mark("em")
         KeyEvent.KEYCODE_U -> ctrl && mark("u")
