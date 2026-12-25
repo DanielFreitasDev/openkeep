@@ -109,6 +109,43 @@ class BoardOrderTest {
         assertEquals(emptyList<Any>(), notes.on(R.string.labels, label = "gone"))
     }
 
+    /** Taken from `positionBefore` in packages/shared/src/lib/fractional.ts. */
+    @Test
+    fun thePlaceAboveIsTheOneThatTheServerWouldGive() {
+        val expected =
+            mapOf(
+                null to "a0",
+                "a0" to "Zz",
+                "a5" to "a4",
+                "a5V" to "a5",
+                "b00" to "az",
+                "b10" to "b0z",
+                "bz0V" to "bz0",
+                "c000" to "bzz",
+                "Zz" to "Zy",
+                "Z0" to "Yzz",
+                "Yz0" to "Yyz",
+                "Y00" to "Xzzz",
+            )
+        assertEquals(expected, expected.mapValues { (first, _) -> positionBefore(first) })
+        var place = positionBefore(null)
+        repeat(4000) { place = positionBefore(place).also { assertTrue(it < place) } }
+    }
+
+    @Test
+    fun aNewNoteGoesAboveAllOthersEvenThoseThatTheServerHasYetToPlace() {
+        val old = listOf(note("a", "position" to "a1"), note("b", "position" to "a0V"))
+        val new = note("c").placeAbove(old)
+        assertEquals("a0", new.getString("position"))
+        assertEquals("the server will put it at Zz", "Zy", (old + note("d") + note("e")).top())
+        val alone = note("f").placeAbove(emptyList())
+        assertFalse("nothing is known of the others", alone.has("position"))
+        assertEquals(
+            listOf(null to listOf("f", "c", "b", "a")),
+            (old + new + alone).on(R.string.notes),
+        )
+    }
+
     @Test
     fun aDragHandsEachNoteThePlaceItTook() {
         val notes = listOf("a", "b", "c", "d").map { note(it, "position" to "p$it") }

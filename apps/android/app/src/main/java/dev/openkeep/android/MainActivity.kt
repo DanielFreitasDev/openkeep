@@ -369,7 +369,7 @@ private fun Workspace(
     }
     /** Keeps the new note [n]. */
     fun add(n: JSONObject) {
-        account.db.save(n)
+        account.db.save(n.placeAbove(notes))
         if (n.bell() != null) Alarms.checkSoon(c)
         show(n)
     }
@@ -544,12 +544,15 @@ private fun Workspace(
                 n.put("pinned", prior.optBoolean("pinned"))
                 n.put("trashedAt", prior.opt("trashedAt") ?: JSONObject.NULL)
                 n.put("reminder", prior.opt("reminder") ?: JSONObject.NULL)
+                n.put("position", prior.opt("position"))
                 save(n, now)
             }
         }
     }
-    fun mutate(change: String, old: List<JSONObject> = targets) {
+    fun mutate(change: String, all: List<JSONObject> = targets) {
         val action = change.substringBefore("/reminders")
+        // As in Keep, what is pinned already has no part in pinning the others.
+        val old = all.filterNot { action == "pin" && it.optBoolean("pinned") }.ifEmpty { all }
         if (old.any { it.id in held }) return
         val archive = !old.all { it.optBoolean("archived") }
         val editing = current != null
@@ -563,7 +566,11 @@ private fun Workspace(
         val leaving = editing && (action == "trash" || action == "archive" && archive)
         val staying = editing && !leaving && (waiting || action == "pin")
         if (waiting) held = held + old.associateBy { it.id }
-        old.forEach { item ->
+        // As in Keep these go to the top, where they keep their order. Only the pin of the open
+        // note leaves it in its place.
+        val rises = action == "archive" || action == "restore" || action == "pin" && !editing
+        var top = notes.top()
+        for (item in if (rises) old.sortedWith(byPosition.reversed()) else old) {
             val n = item.cloneNote()
             when (action) {
                 "pin" -> {
@@ -580,6 +587,10 @@ private fun Workspace(
                 "purge" -> n.put("purge", true)
                 "accept" -> n.put("pendingShareAt", JSONObject.NULL)
                 else -> n.put("color", action.substringAfter("color/"))
+            }
+            if (rises) {
+                n.put("position", top)
+                top = positionBefore(top)
             }
             save(n, item)
         }

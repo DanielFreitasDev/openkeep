@@ -10,6 +10,7 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
 import java.util.UUID
 import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -44,6 +45,51 @@ class WorkspaceTest {
             miss(context.getString(R.string.sort_by))
         }
         login().forget(note)
+    }
+
+    @Test
+    fun whatIsMovedGoesToTheTopInItsOrderAndUndoPutsItBack() {
+        val account = login()
+        val word = "Place " + UUID.randomUUID().toString().take(8)
+        for (name in listOf("three", "two", "one")) account.db.save(
+            newNote().put("title", "$word $name").placeAbove(account.db.notes())
+        )
+        fun all() = account.db.notes().filter { word in it.getString("title") }
+        fun card(name: String) = By.descContains("$word $name. ")
+        /** Waits until these are the notes from top to bottom, whether pinned or not. */
+        fun placed(vararg names: String, all: (JSONObject) -> Boolean = { true }) =
+            soon(names.joinToString()) {
+                val now = all().sortedWith(byPosition)
+                val expected = names.map { "$word $it" }
+                Unit.takeIf { now.map { it.getString("title") } == expected && now.all(all) }
+            }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            placed("one", "two", "three")
+            // In whichever order they are chosen.
+            see(card("three")).longClick()
+            see(card("two")).click()
+            see(button(androidx.appcompat.R.string.abc_action_menu_overflow_description)).click()
+            see(context.getString(R.string.archive)).click()
+            placed("two", "three", "one")
+            see(context.getString(R.string.ed_undo)).click()
+            placed("one", "two", "three") { !it.optBoolean("archived") }
+            see(card("three")).longClick()
+            see(card("two")).click()
+            see(button(R.string.ed_pin)).click()
+            placed("two", "three", "one")
+            // The pin of an open note leaves it where it is.
+            see(card("one")).click()
+            see(button(R.string.ed_pin)).click()
+            placed("two", "three", "one") { it.optBoolean("pinned") }
+            see(button(R.string.ed_unpin)).click()
+            // What is pinned already stays below what now is as well.
+            see(button(R.string.a11y_navigate_up)).click()
+            see(card("one")).longClick()
+            see(card("two")).click()
+            see(button(R.string.ed_pin)).click()
+            placed("one", "two", "three") { it.optBoolean("pinned") }
+        }
+        for (note in all()) account.forget(note)
     }
 
     @Test

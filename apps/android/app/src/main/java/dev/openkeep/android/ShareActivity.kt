@@ -191,7 +191,7 @@ internal class Sharing(app: Application) : AndroidViewModel(app) {
                     File(folder, "$index").let { it to context.copyPicture(uri, it) }
                 }
             val recording = content.recording?.let { copyRecording(it, File(folder, "recording")) }
-            account.db.save(note)
+            account.db.save(note.placeAbove(account.db.notes()))
             for ((file, type) in pictures) account.attach(note.id, file, "attachments", type)
             if (recording != null) account.attach(note.id, recording, "audio", "audio/wav")
         } finally {

@@ -729,6 +729,48 @@ class SyncTest {
         discard(a, note.id)
     }
 
+    /** The server moves notes to the top by itself, but not against the word of this device. */
+    @Test
+    fun aNoteStaysWhereItWasPutHere(): Unit = runBlocking {
+        val a = login()
+        a.sync()
+        fun local(id: String) = a.db.notes().single { it.id == id }
+        fun there(id: String) =
+            JSONObject(a.request("GET", "/api/notes/$id")).getString("position").also {
+                assertEquals("known here as well", it, local(id).getString("position"))
+            }
+        val other = newNote().put("title", "Other").placeAbove(a.db.notes())
+        val note = newNote().put("title", "Placed").placeAbove(a.db.notes() + other)
+        a.db.save(other)
+        a.db.save(note)
+        // Another device was faster. The server tells the two apart.
+        val elsewhere = JSONObject(a.request("POST", "/api/notes", obj("title" to "Elsewhere")))
+        a.sync()
+        val place = there(note.id)
+        assertEquals(3, setOf(place, there(other.id), there(elsewhere.id)).size)
+        assertTrue(place < there(other.id))
+
+        suspend fun change(edit: JSONObject.() -> Unit) {
+            val seen = local(note.id)
+            a.save(seen.cloneNote().apply(edit), seen)
+            a.sync()
+        }
+        a.request("PATCH", "/api/notes/${other.id}/state", obj("archived" to true))
+        a.sync()
+        val top = a.db.notes().top()
+        assertTrue(top < there(other.id) && there(other.id) < place)
+        change { put("archived", true).put("position", top) }
+        assertEquals(top, there(note.id))
+        change { put("archived", false).put("position", place) }
+        assertEquals("undone", place, there(note.id))
+        change { put("pinned", true) }
+        assertEquals("pinned while it is open", place, there(note.id))
+        change { put("pinned", false).put("trashedAt", "${Instant.now()}") }
+        change { put("trashedAt", JSONObject.NULL) }
+        assertEquals("back from the trash", place, there(note.id))
+        for (id in listOf(note.id, other.id, elsewhere.id)) discard(a, id)
+    }
+
     /**
      * Whoever has a note open goes on writing while the news of somebody else's changes comes in.
      */

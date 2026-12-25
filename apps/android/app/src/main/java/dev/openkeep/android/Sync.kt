@@ -197,7 +197,7 @@ private fun Account.push(change: Change) {
             )
         if (base == null) db.startCreate(n, create)
         request("POST", "/api/notes", create)
-        base = create
+        base = create.cloneNote().put("archived", false)
     }
     base = (base ?: remote ?: throw ApiFailure(409)).arrived(remote)
     try {
@@ -221,8 +221,8 @@ private fun Account.send(from: JSONObject, to: JSONObject, remote: JSONObject?) 
     val path = "/api/notes/${n.id}"
     // Whoever goes on with a note takes it out of the trash that somebody else put it in.
     val restored = !base.isNull("trashedAt") && n.isNull("trashedAt")
-    if (remote?.isNull("trashedAt") == false && (restored || n.goesOnFrom(base)))
-        request("POST", "$path/restore")
+    val comesBack = remote?.isNull("trashedAt") == false && (restored || n.goesOnFrom(base))
+    if (comesBack) request("POST", "$path/restore")
     if (base.isList != n.isList) {
         val before = remote ?: fetch(n.id) ?: throw ApiFailure(409)
         var made: String? = null
@@ -250,6 +250,12 @@ private fun Account.send(from: JSONObject, to: JSONObject, remote: JSONObject?) 
         request("PATCH", path, patch)
     }
     val state = n.delta(base, *stateFields)
+    // Two devices could have given their new notes the same place. The server does not.
+    if (n.optString("position") == n.optString(MADE_AT)) state.remove("position")
+    // At any of these it puts the note at the top, unless it hears where that is to be.
+    val rises = comesBack || state.has("pinned") || state.has("archived")
+    if (rises && remote != null && !state.has("position"))
+        state.put("position", remote.getString("position"))
     if (state.length() > 0) request("PATCH", "$path/state", state)
     if (n.isList && n.rows("items").toString() != base.rows("items").toString())
         syncItems(path, base, n, fetch(n.id) ?: throw ApiFailure(409))

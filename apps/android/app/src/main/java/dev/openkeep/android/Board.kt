@@ -362,8 +362,6 @@ private fun JSONObject.archived() = optBoolean("archived")
 
 internal fun JSONObject.template() = optBoolean("isTemplate")
 
-private val byPosition = compareBy<JSONObject> { it.optString("position") }
-
 private val byLastEdit =
     compareByDescending<JSONObject> { it.optString("updatedAt") }.then(byPosition)
 
