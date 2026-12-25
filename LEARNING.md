@@ -35,6 +35,7 @@ Read the entries related to your task. Details live in `docs/learning/`; the for
 - [A listener that swipes a card must cancel the card's own touch](docs/learning/bug-android-swipe-also-clicks.md) — a quick swipe also opened the link; use `Swipe`.
 - [Insets can make a view inside an AndroidView ask for a layout nobody does](docs/learning/bug-android-insets-lost-under-compose.md) — the board stayed empty; pass the request on to Compose's holder.
 - [Every sync drew all cards anew](docs/learning/bug-android-board-rebound-at-every-sync.md) — cards are compared by identity; `renewed()` keeps the objects that did not change.
+- [A drawer that is restored open tells nobody](docs/learning/bug-android-restored-drawer-and-back.md) — on Android 8 to 12 Back left the app after a turn; ask `isDrawerOpen` after the restore.
 - [The drawer took long touches near the edge of an open note](docs/learning/bug-android-drawer-over-an-open-note.md) — lock it while something covers the board; add its `BackHandler` last.
 - [The items of a list were lost when it was text in between](docs/learning/bug-android-list-items-lost-over-text.md) — the server gives them new ids each time; follow `Account.itemId` to the end.
 - [Keys reached the board under an open note](docs/learning/bug-android-focus-under-an-open-note.md) — use `ViewGroup.reachable`; Compose clears the focus on Back.
