@@ -114,6 +114,7 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
     }
     private val padding = context.resources.getDimensionPixelSize(R.dimen.board_padding)
     private val gap = context.pixels(8f)
+    private val pinRoom = context.resources.getDimensionPixelSize(R.dimen.board_pin_room)
 
     /** The color of the line around the card, which tells the note's own even over a drawing. */
     @ColorInt private var edge = 0
@@ -189,7 +190,7 @@ internal class NoteHolder(val card: BoardCard) : RecyclerView.ViewHolder(card) {
 
     private fun bindBody(words: CharSequence, rows: List<JSONObject>, done: Int, look: CardLook) {
         // Keep leaves room for a pin at the end of a pinned note's first row.
-        val pin = if (note.optBoolean("pinned")) context.pixels(24f) else 0
+        val pin = if (note.optBoolean("pinned")) pinRoom else 0
         val ink = if (look.dark) 1f else .71f
         text.isVisible = words.isNotEmpty()
         text.alpha = ink
@@ -557,7 +558,7 @@ internal class BoardAdapter(private val pane: BoardPane) :
             }
             is BoardRow.Banner -> {
                 view.findViewById<TextView>(R.id.banner_text).apply {
-                    keepType(14f, tracking = CAPTION_TRACKING)
+                    if (tag == null) keepType(14f, tracking = CAPTION_TRACKING)
                     text = row.text
                 }
                 view.findViewById<View>(R.id.banner_close).setOnClickListener {

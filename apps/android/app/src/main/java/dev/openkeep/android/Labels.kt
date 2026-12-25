@@ -6,92 +6,26 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.AnimationUtils
 import android.view.inputmethod.EditorInfo
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.TextView
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.LocalActivity
 import androidx.annotation.LayoutRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.core.view.children
 import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
-import androidx.core.view.updatePadding
 import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
 import org.json.JSONObject
-
-/** Slides [view] in over the others, the way Keep's full screens come and go. */
-internal fun ViewGroup.slideIn(view: View) {
-    addView(view)
-    requestApplyInsets()
-    view.startAnimation(AnimationUtils.loadAnimation(context, R.anim.board_enter))
-}
-
-/** The layout draws [view] until its animation is over, but no touch reaches it any more. */
-internal fun ViewGroup.slideOut(view: View) {
-    view.startAnimation(AnimationUtils.loadAnimation(context, R.anim.board_leave))
-    removeView(view)
-}
-
-/** Shows [screen] over everything else in the window, for as long as it is composed. */
-@Composable
-internal fun ShowScreen(screen: ViewGroup, close: () -> Unit) {
-    val activity = checkNotNull(LocalActivity.current)
-    // Turning the device brings the screen back without the slide.
-    var shown by rememberSaveable { mutableStateOf(false) }
-    DisposableEffect(Unit) {
-        val window: ViewGroup = activity.findViewById(android.R.id.content)
-        val covered = window.children.filterIsInstance<ViewGroup>().toList()
-        if (shown) window.addView(screen) else window.slideIn(screen)
-        shown = true
-        covered.forEach { it.reachable = false }
-        val shortcuts = (activity as? MainActivity)?.shortcuts
-        shortcuts?.covered = true
-        onDispose {
-            shortcuts?.covered = false
-            // The window goes as well, and what has the focus in it is to have it in the next.
-            if (activity.isChangingConfigurations) return@onDispose
-            covered.forEach { it.reachable = true }
-            Typing.stop(screen)
-            window.slideOut(screen)
-        }
-    }
-    BackHandler(onBack = close)
-}
-
-/** Keeps the [toolbar] of this screen and the [list] under it clear of what the system shows. */
-internal fun ViewGroup.keepClear(toolbar: View, list: View) =
-    ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
-        val taken =
-            insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or
-                    WindowInsetsCompat.Type.displayCutout() or
-                    WindowInsetsCompat.Type.ime()
-            )
-        toolbar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            leftMargin = taken.left
-            rightMargin = taken.right
-        }
-        list.updatePadding(left = taken.left, right = taken.right, bottom = taken.bottom)
-        insets
-    }
 
 /**
  * A list of labels under an app bar, made of the same classes as Keep's. [memory] is what outlives
@@ -613,6 +547,10 @@ internal fun PickLabels(
     val picker = remember {
         LabelPicker(context, book, memory, { closing() }) { id, on -> putting(id, on) }
     }
-    LaunchedEffect(notes, book.labels) { picker.show(notes) }
+    // Before the screen shows: a list that fills up later fades its rows in.
+    DisposableEffect(notes, book.labels) {
+        picker.show(notes)
+        onDispose {}
+    }
     ShowScreen(picker.root, close)
 }

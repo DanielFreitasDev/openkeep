@@ -1,5 +1,7 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:id="@+id/board_renew" android:icon="@drawable/board_refresh"
+        android:title="@string/refresh" android:visible="false" app:showAsAction="always" />
     <item android:id="@+id/board_search" android:icon="@drawable/board_search"
         android:title="@string/board_search" app:showAsAction="always" />
     <item android:id="@+id/board_to_list" android:icon="@drawable/board_view_agenda"

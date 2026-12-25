@@ -1,4 +1,5 @@
 <resources>
+    <item name="board_banner" type="layout">@layout/board_banner_line</item>
     <dimen name="board_gap">12dp</dimen>
     <integer name="board_columns">3</integer>
 </resources>

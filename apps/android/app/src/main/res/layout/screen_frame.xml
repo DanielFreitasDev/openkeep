@@ -1,0 +1,29 @@
+<!-- A full screen in a column over a veil, as large windows on their side have it. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <FrameLayout
+        android:id="@+id/frame_veil"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="?attr/boardVeil"
+        android:focusable="false"
+        android:importantForAccessibility="no" />
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <!-- The shade keeps the room for itself on both sides. -->
+        <FrameLayout
+            android:id="@+id/frame_column"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:background="@drawable/screen_shade"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintWidth_percent="0.64" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</FrameLayout>

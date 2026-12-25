@@ -75,6 +75,7 @@ internal class BoardView(
     private val rows = DrawerRows(look, ::head, ::turn, ::sync, ::help, ::listShortcuts)
     private var pane: BoardPane
     private var editor: LabelEditor? = null
+    private var cover: Cover? = null
 
     init {
         id = R.id.board
@@ -260,10 +261,12 @@ internal class BoardView(
                     page.events.menu("deleteLabel/$it")
                 }
             editor = new
-            if (slides) content.slideIn(new.root) else content.addView(new.root)
+            val over = Cover(content, new.root) { page.events.closeLabels() }
+            over.enter(back = !slides)
+            cover = over
         } else if (memory == null && open != null) {
             editor = null
-            content.slideOut(open.root)
+            cover?.leave()
         } else open?.show()
         if (stage.covered != (memory != null)) stage.covered = memory != null
     }
@@ -315,7 +318,11 @@ internal class HomePane(
         searchBar.textView.keepType(16f)
         searchBar.inflateMenu(R.menu.board_home)
         searchBar.setOnMenuItemClickListener { item ->
-            if (item.itemId == R.id.board_order) events.sort() else events.switchLayout()
+            when (item.itemId) {
+                R.id.board_renew -> renew()
+                R.id.board_order -> events.sort()
+                else -> events.switchLayout()
+            }
             true
         }
         searchBar.setOnClickListener { events.search(true) }
@@ -371,6 +378,7 @@ internal class HomePane(
 
     override fun showMenu() {
         val offered = !greeting && !selecting
+        searchBar.menu.offerRefresh(offered)
         searchBar.menu.offerLayout(offered)
         searchBar.menu.findItem(R.id.board_order).apply {
             setIcon(
@@ -428,6 +436,7 @@ internal class SectionPane(
         toolbar.inflateMenu(R.menu.board_section)
         toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                R.id.board_renew -> renew()
                 R.id.board_search -> events.search(true)
                 R.id.board_to_list,
                 R.id.board_to_grid -> events.switchLayout()
@@ -453,6 +462,7 @@ internal class SectionPane(
         toolbar.write(page.title, 18f)
         val label = page.place.section == R.string.labels && !selecting
         val trash = page.place.trash
+        toolbar.menu.offerRefresh(!trash)
         toolbar.menu.offerLayout(!trash)
         toolbar.menu.findItem(R.id.board_search).isVisible = !trash
         toolbar.menu.findItem(R.id.board_rename_label).isVisible = label

@@ -1,5 +1,7 @@
 <resources>
+    <bool name="board_refresh_button">true</bool>
     <dimen name="board_gap">22dp</dimen>
     <dimen name="board_padding">12dp</dimen>
+    <dimen name="board_pin_room">30dp</dimen>
     <dimen name="board_tiles_edge">106dp</dimen>
 </resources>

@@ -38,6 +38,7 @@
     <string name="conflict">Cambios pendientes · comprueba el servidor</string>
     <string name="expired">Vuelve a iniciar sesión</string>
     <string name="sync">Sincronizar</string>
+    <string name="refresh">Actualizar</string>
     <string name="delete">Eliminar</string>
     <string name="purge">Eliminar definitivamente</string>
     <string name="purge_this">¿Eliminar esta nota definitivamente?</string>

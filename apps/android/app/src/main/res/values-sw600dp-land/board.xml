@@ -1,3 +1,5 @@
 <resources>
+    <item name="board_banner" type="layout">@layout/board_banner_line</item>
+    <bool name="screens_framed">true</bool>
     <integer name="board_columns">3</integer>
 </resources>

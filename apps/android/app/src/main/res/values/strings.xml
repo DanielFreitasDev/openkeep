@@ -39,6 +39,7 @@
     <string name="conflict">Changes pending · check the server</string>
     <string name="expired">Sign in again</string>
     <string name="sync">Sync</string>
+    <string name="refresh">Refresh</string>
     <string name="delete">Delete</string>
     <string name="purge">Delete forever</string>
     <string name="purge_this">Delete this note forever?</string>

@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.Parcelable
 import android.os.SystemClock
 import android.util.AttributeSet
+import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.Menu
@@ -265,7 +266,12 @@ internal abstract class BoardPane(
     /** The row that gets the focus once the list has scrolled to it. */
     private var awaited = RecyclerView.NO_POSITION
     private var atTop = true
-    private var pulled = false
+    private var renewing = false
+
+    /** Whether a button renews the board, for who has a keyboard or a mouse and not a finger. */
+    private val renewable =
+        context.resources.getBoolean(R.bool.board_refresh_button) &&
+            (context.hasKeyboard || hasMouse())
 
     init {
         list.setHasFixedSize(true)
@@ -298,12 +304,7 @@ internal abstract class BoardPane(
         refresh.setProgressViewOffset(true, context.pixels(40f), context.pixels(144f))
         refresh.setProgressBackgroundColorSchemeColor(context.themeColor(colorPrimaryContainer))
         refresh.setColorSchemeColors(context.themeColor(androidx.appcompat.R.attr.colorPrimary))
-        refresh.setOnRefreshListener {
-            pulled = true
-            events.refresh()
-            // The sync may have ended before the board could hear of it.
-            refresh.postDelayed({ if (!page.busy) refresh.isRefreshing = false }, 1000)
-        }
+        refresh.setOnRefreshListener(::renew)
         root
             .findViewById<ProtectionLayout>(R.id.board_protection)
             .veil(context.themeColor(colorSurfaceContainer))
@@ -372,8 +373,8 @@ internal abstract class BoardPane(
             list.doOnNextLayout { list.requestFocus() }
         cards().forEach(::settle)
         if (next.order != last.order || next.ascending != last.ascending) list.scrollToPosition(0)
-        if (pulled && last.busy && !next.busy) {
-            pulled = false
+        if (renewing && last.busy && !next.busy) {
+            renewing = false
             refresh.isRefreshing = false
         }
         arrange()
@@ -615,8 +616,28 @@ internal abstract class BoardPane(
 
     private fun mutate(action: String) = events.mutate(action, page.chosen)
 
+    /** Syncs, with the spinner on screen until that is done. */
+    protected fun renew() {
+        renewing = true
+        refresh.isRefreshing = true
+        events.refresh()
+        showMenu()
+        // The sync may have ended before the board could hear of it.
+        refresh.postDelayed(
+            {
+                if (!page.busy) refresh.isRefreshing = false
+                showMenu()
+            },
+            1000,
+        )
+    }
+
     /** Brings the screen's own menu up to date. */
     protected abstract fun showMenu()
+
+    protected fun Menu.offerRefresh(offered: Boolean) {
+        findItem(R.id.board_renew).isVisible = offered && renewable && !refresh.isRefreshing
+    }
 
     /** Shows the button that leads to the other layout. */
     protected fun Menu.offerLayout(offered: Boolean) {
@@ -810,6 +831,11 @@ internal abstract class BoardPane(
         showRows()
     }
 }
+
+private fun hasMouse() =
+    InputDevice.getDeviceIds().any {
+        InputDevice.getDevice(it)?.supportsSource(InputDevice.SOURCE_MOUSE) == true
+    }
 
 /** A spinner for waits of more than a second. Once it shows it stays for a moment at least. */
 internal class LateSpinner(context: Context, attrs: AttributeSet?) : FrameLayout(context, attrs) {

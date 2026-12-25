@@ -22,6 +22,7 @@
                 android:id="@+id/settings_toolbar"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:paddingStart="0dp"
                 android:touchscreenBlocksFocus="false"
                 app:navigationContentDescription="@string/navigate_up"
                 app:navigationIcon="@drawable/board_arrow_back"

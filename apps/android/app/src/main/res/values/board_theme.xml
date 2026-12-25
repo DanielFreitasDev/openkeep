@@ -47,6 +47,7 @@
         <item name="android:colorEdgeEffect">#353535</item>
         <item name="elevationOverlayColor">#6991D6</item>
         <item name="boardHairline">#28202124</item>
+        <item name="boardVeil">#80000000</item>
         <item name="boardInk">#202124</item>
         <item name="boardIcon">#5F6368</item>
         <item name="boardHint">#4D000000</item>
@@ -99,6 +100,7 @@
         <item name="android:colorEdgeEffect">#000000</item>
         <item name="elevationOverlayColor">#D1E1FF</item>
         <item name="boardHairline">#28E8EAED</item>
+        <item name="boardVeil">#99000000</item>
         <item name="boardInk">#FFFFFF</item>
         <item name="boardIcon">#9AA0A6</item>
         <item name="boardHint">#9AA0A6</item>
