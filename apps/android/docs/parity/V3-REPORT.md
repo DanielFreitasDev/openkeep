@@ -140,6 +140,14 @@ where one chooses it and in the widget: everything but the picture is in the sam
 them was measured as well. By day it falls short of a contrast of 3:1 on at most 0.5 % of a scene, in
 Keep on up to 8 %. By night it is at most 0.7 %, in Keep up to 4 %.
 
+**Large screens.** Compared at 1280 × 800, 800 × 1280 and 1600 × 1000 dp, on emulators made to look like
+tablets: the board beside a note, the divider between them, popups, dialogs and screens in a column,
+by day, by night and from right to left. Views are in the same places and of the same sizes but for
+the differences in [PARITY.md](../PARITY.md#large-screens). These screens are not in the tables.
+
+**Searching** was compared by what it finds and in which order, by where the board begins and ends, and
+by the motion and the colors of its bar.
+
 **The page of the accounts** was compared open, folded, scrolled, in landscape, in the dark theme, at font
 scales from 1.0 to 2.0 and in Portuguese. Keep was signed in to a single account; how several look comes
 from its code.
@@ -165,9 +173,9 @@ themes, turning the device while typing, and the way through the browser.
 
 |Check|Result|
 |---|---|
-|Unit tests|156 pass|
+|Unit tests|160 pass|
 |Lint, debug and release|No errors|
-|Instrumented tests, API 35 and API 26|101 pass on each|
+|Instrumented tests, API 35 at the size of a phone and of a tablet, and API 26|160 pass; 4 more, for what other apps ask for, only ran at the size of a phone|
 |Update from 1.61.0 with changes made offline in two accounts|Reminders of both ring before the app is opened, and every change arrives once|
 |One note changed on both sides, 276 pairs of changes|The device and the server agree after each, and nothing keeps waiting|
 
@@ -178,7 +186,7 @@ themes, turning the device while typing, and the way through the browser.
 - The motion of the rebuilt editor, of labels, the drawer, pictures and drawings with an optimized
   build. Until now their durations and curves come from Keep's code.
 - The dark theme from beginning to end.
-- Tablets and foldables, where Keep has two panes. OpenKeep does not have them yet.
+- A physical tablet or foldable.
 - Keep in Portuguese and Spanish. The words come from its translations, but the screens were
   compared in English only.
 - The page of the accounts with several accounts in Keep.
