@@ -4,7 +4,7 @@
     android:layout_height="wrap_content">
 
     <LinearLayout
-        android:layout_width="300dp"
+        android:layout_width="@dimen/repeat_width"
         android:layout_height="match_parent"
         android:background="?attr/repeatBody"
         android:orientation="vertical">

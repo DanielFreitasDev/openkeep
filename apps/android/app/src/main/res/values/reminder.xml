@@ -1,4 +1,6 @@
 <resources>
+    <dimen name="repeat_width">300dp</dimen>
+
     <!-- "Pick a date & time", in Keep's words -->
     <string-array name="next_days">
         <item>Next Monday</item>
