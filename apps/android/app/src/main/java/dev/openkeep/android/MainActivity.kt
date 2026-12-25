@@ -17,6 +17,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
@@ -112,7 +113,8 @@ class MainActivity : FragmentActivity() {
         )
         setContent {
             val scheme = openKeepColors(dark)
-            var ready by remember { mutableStateOf(false) }
+            // What has been read is still there after a turn of the device, before the first frame.
+            var ready by retain { mutableStateOf(false) }
             val density = LocalDensity.current
             val typography = remember(ready, density) { density.keepTypography() }
             MaterialTheme(
@@ -120,8 +122,8 @@ class MainActivity : FragmentActivity() {
                 typography = typography,
                 motionScheme = MotionScheme.expressive(),
             ) {
-                var account by remember { mutableStateOf<Account?>(null) }
-                var accounts by remember { mutableStateOf(false) }
+                var account by retain { mutableStateOf<Account?>(null) }
+                var accounts by rememberSaveable { mutableStateOf(false) }
                 var adding by rememberSaveable { mutableStateOf(false) }
                 var entrance by remember { mutableStateOf(Entrance.Launch) }
                 var requestHandled by rememberSaveable { mutableStateOf(false) }
@@ -146,7 +148,8 @@ class MainActivity : FragmentActivity() {
                         }
                 }
                 LaunchedEffect(Unit) {
-                    account = restoring.await()
+                    val saved = restoring.await()
+                    if (!ready) account = saved
                     ready = true
                     withContext(Dispatchers.IO) {
                         runCatching { dropOldShortcuts(applicationContext) }
@@ -217,7 +220,7 @@ private fun Workspace(
     val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current
-    var notes by remember { mutableStateOf(emptyList<JSONObject>()) }
+    var notes by retain { mutableStateOf(emptyList<JSONObject>()) }
     var selected by
         rememberSaveable(stateSaver = listSaver({ it.toList() }, { it.toSet() })) {
             mutableStateOf(emptySet<String>())
@@ -262,9 +265,9 @@ private fun Workspace(
     /** Whether something has changed since the sync under way began. */
     var again by remember { mutableStateOf(false) }
     /** Whether the notes are yet to be read from the device, or to reach it for the first time. */
-    var loading by remember { mutableStateOf(true) }
+    var loading by retain { mutableStateOf(true) }
     /** Whether they have been read from it. */
-    val read = remember { CompletableDeferred<Unit>() }
+    val read = retain { CompletableDeferred<Unit>() }
     /** Whether a note is yet to come on stage, which the launch screen waits for. */
     var expects by remember { mutableStateOf(alone || opened != null) }
     if (!expects) SideEffect(reveal)
@@ -284,7 +287,8 @@ private fun Workspace(
     }
     val open = remember { ViewModelProvider(c as FragmentActivity)[OpenNote::class.java] }
     val notices = remember { Notices() }
-    val book = remember { LabelBook(account) { revision++ } }
+    val labels = retain { mutableStateOf(emptyList<JSONObject>()) }
+    val book = remember { LabelBook(account, labels) { revision++ } }
     val current = notes.find { it.id == opened }
     val targets = if (current != null) listOf(current) else notes.filter { it.id in selected }
     suspend fun reload() {
@@ -332,7 +336,8 @@ private fun Workspace(
             try {
                 reload()
             } finally {
-                loading = false
+                // After a turn of the device it is the next window that goes on waiting.
+                if (currentCoroutineContext().isActive) loading = false
                 busy = false
             }
         }
@@ -849,7 +854,8 @@ private fun Workspace(
         ) {
             menu = ""
         }
-    else if (menu.isNotEmpty())
+    // What it says of the notes it can only say once they are there.
+    else if (menu.isNotEmpty() && !loading)
         Options(
             menu,
             account,

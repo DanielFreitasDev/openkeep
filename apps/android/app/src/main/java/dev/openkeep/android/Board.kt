@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
@@ -100,9 +101,10 @@ internal fun Board(
     var query by rememberSaveable { mutableStateOf("") }
     var asked by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf("") }
-    var expanded by remember { mutableStateOf(false) }
+    // As in Keep, the menu of the "+" button and the orders stay when the device is turned. The
+    // orders go when the app leaves the screen.
+    var expanded by retain { mutableStateOf(false) }
     var sorting by rememberSaveable { mutableStateOf(false) }
-    // As in Keep, the orders stay when the device is turned and go when the app leaves the screen.
     val activity = LocalActivity.current
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         if (activity?.isChangingConfigurations != true) sorting = false
@@ -287,9 +289,8 @@ internal fun Board(
             events = events,
         )
 
-    BackHandler(expanded || searching || selected.isNotEmpty() || section != R.string.notes) {
+    BackHandler(searching || selected.isNotEmpty() || section != R.string.notes) {
         when {
-            expanded -> expanded = false
             selected.isNotEmpty() -> select(emptySet())
             searching -> leaveSearch()
             else -> go(BoardPlace(R.string.notes))
@@ -300,7 +301,8 @@ internal fun Board(
         Snapshot.withoutReadObservation { view.show(page) }
     }
     note()
-    // The last one to come here answers. These two can also come over an open note.
+    // The last one to come here answers. These can also come over an open note.
+    if (expanded) BackHandler { expanded = false }
     if (labelling != null) BackHandler { closeLabels() }
     if (view.drawerOpen) BackHandler { view.shut() }
     DisposableEffect(view) {

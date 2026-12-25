@@ -21,8 +21,13 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.LayoutRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.ViewCompat
 import androidx.core.view.doOnLayout
@@ -100,8 +105,11 @@ internal sealed class SheetRow(@param:LayoutRes val layout: Int) {
     }
 }
 
-/** One of Keep's sheets for an open note, which takes on the color of the note. */
-internal class NoteSheet(look: BoardContext) : BottomSheetDialog(look) {
+/**
+ * One of Keep's sheets for an open note, which takes on the color of the note. It keeps [clear] of
+ * the bars and the camera at the edges of the window.
+ */
+internal class NoteSheet(look: BoardContext, clear: Boolean) : BottomSheetDialog(look) {
     private val adapter = Rows()
 
     init {
@@ -112,7 +120,7 @@ internal class NoteSheet(look: BoardContext) : BottomSheetDialog(look) {
         setContentView(list)
         behavior.state = BottomSheetBehavior.STATE_EXPANDED
         // Where the sheet has a dark bar at the bottom, the window has to see to the insets itself.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S_V2)
+        if (clear && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S_V2)
             window?.let {
                 ViewCompat.setOnApplyWindowInsetsListener(it.decorView) { decor, insets ->
                     val edges = insets.edges
@@ -169,7 +177,11 @@ internal fun ShowSheet(
     @ColorInt color: Int,
     close: () -> Unit,
 ) {
-    val sheet = remember { NoteSheet(look) }
+    // Keep sees to the edges when it opens a sheet, and not when one comes back after a turn of the
+    // device. It then lies in the middle of the whole window.
+    var opened by rememberSaveable { mutableStateOf(false) }
+    val sheet = remember { NoteSheet(look, clear = !opened) }
+    LaunchedEffect(Unit) { opened = true }
     ShowDialog(sheet, close)
     SideEffect { sheet.show(rows, color) }
 }

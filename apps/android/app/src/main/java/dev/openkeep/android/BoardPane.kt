@@ -6,6 +6,7 @@ import android.content.Context
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Bundle
+import android.os.Parcelable
 import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.KeyEvent
@@ -36,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.graphics.Insets
+import androidx.core.os.BundleCompat
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -257,6 +259,9 @@ internal abstract class BoardPane(
     /** Whether there was no note to show the last time that notes were asked for. */
     private var bare = false
 
+    /** Whether the board has just been on the screen, before a turn of the device. */
+    private val returns = !parent.isLaidOut && !first.empty
+
     /** The row that gets the focus once the list has scrolled to it. */
     private var awaited = RecyclerView.NO_POSITION
     private var atTop = true
@@ -331,9 +336,10 @@ internal abstract class BoardPane(
 
     /** Fills the pane for the first time. Subclasses call it once they are ready. */
     protected fun start() {
-        // The notes come once the list has been laid out, which is what makes them fade in.
+        // The notes come once the list has been laid out, which is what makes them fade in. Only
+        // after a turn of the device they are there from the start.
         stale = true
-        list.doOnLayout { list.post(::showRows) }
+        if (returns) fill() else list.doOnLayout { list.post(::showRows) }
         arrange()
         showMenu()
         if (page.searching) {
@@ -383,7 +389,10 @@ internal abstract class BoardPane(
         list.children.mapNotNull { list.getChildViewHolder(it) as? NoteHolder }.toList()
 
     private fun showRows() {
-        if (!stale || !list.isLaidOut) return
+        if (stale && list.isLaidOut) fill()
+    }
+
+    private fun fill() {
         stale = false
         // A card swiped away comes back into sight with its note's next state, if it stays at all.
         swept.values.retainAll { note -> page.rows.any { it is BoardRow.Note && it.note === note } }
@@ -831,7 +840,10 @@ internal class LateSpinner(context: Context, attrs: AttributeSet?) : FrameLayout
     }
 }
 
-/** The search field and its buttons. As in Keep, the keyboard comes up as soon as they show. */
+/**
+ * The search field and its buttons. As in Keep the keyboard comes up as soon as they show, but
+ * after a turn of the device only if the field has had the focus until then.
+ */
 internal class QueryBar(context: Context, attrs: AttributeSet?) : RelativeLayout(context, attrs) {
     var whenShown: (() -> Unit)? = null
 
@@ -847,12 +859,33 @@ internal class QueryBar(context: Context, attrs: AttributeSet?) : RelativeLayout
         whenShown = null
     }
 
+    override fun onSaveInstanceState(): Parcelable {
+        val state = super.onSaveInstanceState()
+        return Bundle().apply {
+            putParcelable(STATE, state)
+            putBoolean(FOCUSED, findViewById<View>(R.id.board_query).hasFocus())
+        }
+    }
+
+    override fun onRestoreInstanceState(state: Parcelable?) {
+        val saved = state as Bundle
+        super.onRestoreInstanceState(
+            BundleCompat.getParcelable(saved, STATE, Parcelable::class.java)
+        )
+        if (!saved.getBoolean(FOCUSED)) whenShown = null
+    }
+
     /**
      * Holds the size the bar has two frames from now, for as long as the search bar would fold it
      * up. Keep's list gets its notes back at that moment, and the layout this causes sets off the
      * transition above, which overrules the folding: the field just fades where it is.
      */
     fun hold() = postOnAnimation { postOnAnimation(::requestLayout) }
+
+    private companion object {
+        const val STATE = "state"
+        const val FOCUSED = "focused"
+    }
 }
 
 /**

@@ -1,6 +1,7 @@
 package dev.openkeep.android
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -17,8 +18,12 @@ internal const val LABEL_NAME_MAX = 50
  * The account's labels as the screens know them. What is done to one is kept on the device at once
  * and reaches the server with the next sync, so nothing here waits for the network.
  */
-internal class LabelBook(private val account: Account, private val changed: () -> Unit) {
-    var labels by mutableStateOf(emptyList<JSONObject>())
+internal class LabelBook(
+    private val account: Account,
+    known: MutableState<List<JSONObject>> = mutableStateOf(emptyList()),
+    private val changed: () -> Unit,
+) {
+    var labels by known
         private set
 
     fun show(labels: List<JSONObject>) {

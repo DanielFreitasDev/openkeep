@@ -409,25 +409,12 @@ class BoardTest {
         shown.scenario.onActivity { activity ->
             val window = activity.window.decorView
             val board = activity.findViewById<ViewGroup>(R.id.board)
-            fun measure() =
-                window.measure(
-                    MeasureSpec.makeMeasureSpec(window.width, MeasureSpec.EXACTLY),
-                    MeasureSpec.makeMeasureSpec(window.height, MeasureSpec.EXACTLY),
-                )
             board.requestLayout()
             generateSequence(board.parent) { it.parent }
                 .filterIsInstance<View>()
                 .forEach(View::forceLayout)
-            measure()
-            val bars = Insets.of(0, 300, 0, 0)
-            ViewCompat.dispatchApplyWindowInsets(
-                window,
-                WindowInsetsCompat.Builder()
-                    .setInsets(WindowInsetsCompat.Type.systemBars(), bars)
-                    .build(),
-            )
-            measure()
-            window.layout(0, 0, window.width, window.height)
+            window.measureAgain()
+            window.coverTop(300)
             // Compose has a view of its own that nobody ever lays out.
             val waiting =
                 board.descendants.filter {
@@ -435,6 +422,37 @@ class BoardTest {
                 }
             assertEquals(emptyList<View>(), waiting.toList())
         }
+    }
+
+    /** In a window that has just opened the insets can come after the notes. */
+    @Test
+    fun aBoardAtItsTopStaysThereWhateverCoversIt() {
+        notes =
+            List(60) { newNote().put("title", "Note $it").put("position", "a${'b' + it % 20}$it") }
+        card("Note 0")
+        shown.scenario.onActivity { activity ->
+            val window = activity.window.decorView
+            val list = activity.findViewById<RecyclerView>(R.id.board_list)
+            assertTrue("there is more than fits", list.canScrollVertically(1))
+            window.coverTop(300)
+            assertFalse(list.canScrollVertically(-1))
+        }
+    }
+
+    private fun View.measureAgain() =
+        measure(
+            MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY),
+        )
+
+    /** Has the system's bars cover [height] pixels at the top of this window. */
+    private fun View.coverTop(height: Int) {
+        val bars = Insets.of(0, height, 0, 0)
+        val type = WindowInsetsCompat.Type.systemBars()
+        val insets = WindowInsetsCompat.Builder().setInsets(type, bars).build()
+        ViewCompat.dispatchApplyWindowInsets(this, insets)
+        measureAgain()
+        layout(0, 0, width, this.height)
     }
 
     @Test

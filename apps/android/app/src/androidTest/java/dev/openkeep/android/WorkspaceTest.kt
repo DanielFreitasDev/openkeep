@@ -3,15 +3,20 @@ package dev.openkeep.android
 import android.view.KeyEvent
 import android.view.View
 import androidx.lifecycle.Lifecycle
+import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
+import java.net.ServerSocket
+import java.net.Socket
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -45,6 +50,79 @@ class WorkspaceTest {
             miss(context.getString(R.string.sort_by))
         }
         login().forget(note)
+    }
+
+    @Test
+    fun turningTheDeviceKeepsTheMenuOfTheButton() {
+        login()
+        val kind = context.getString(R.string.audio)
+        ActivityScenario.launch(MainActivity::class.java).use { app ->
+            see(button(R.string.create)).click()
+            see(kind)
+            repeat(2) {
+                app.recreate()
+                see(kind)
+            }
+            device.pressBack()
+            miss(kind)
+        }
+    }
+
+    @Test
+    fun turningTheDeviceKeepsTheNotesOnTheScreen() {
+        val note = newNote().put("title", "Turned with a color").put("color", "coral")
+        login().db.save(note)
+        ActivityScenario.launch(MainActivity::class.java).use { app ->
+            see(By.descContains("Turned with a color. ")).longClick()
+            see(button(R.string.board_color)).click()
+            val coral = context.resources.getStringArray(R.array.color_names)[1]
+            val marked = By.desc(context.getString(R.string.ed_color_swatch_selected, coral))
+            see(marked)
+            app.recreate()
+            val cards =
+                app.ask { it.findViewById<RecyclerView>(R.id.board_list).adapter?.itemCount }
+            assertNotEquals("they need not be read again", 0, cards)
+            see(marked)
+        }
+        login().forget(note)
+    }
+
+    /** Waits until the app asks for its notes, and leaves that without an answer. */
+    private fun ServerSocket.askedForNotes(): Socket {
+        while (true) {
+            val socket = accept()
+            val request = socket.getInputStream().bufferedReader().readLine().orEmpty()
+            if ("/api/notes?" in request) return socket
+            socket.close()
+        }
+    }
+
+    @Test
+    fun turningTheDeviceGoesOnWaitingForTheFirstNotes() {
+        ServerSocket(0).use { server ->
+            server.soTimeout = 10_000
+            val url = "http://127.0.0.1:${server.localPort}"
+            val user = "${UUID.randomUUID()}"
+            val grant = obj("access" to "none", "until" to Long.MAX_VALUE)
+            val account = Account.connected(context, url, user, "late@example.com", grant)
+            try {
+                ActivityScenario.launch(MainActivity::class.java).use { app ->
+                    server.askedForNotes().use {
+                        see(context.getString(R.string.downloading_notes))
+                        app.recreate()
+                    }
+                    // The window before has given up, and this one asks in its turn.
+                    server.askedForNotes().use {
+                        see(context.getString(R.string.downloading_notes))
+                        device.waitForIdle()
+                        assertFalse(device.hasObject(By.text(context.getString(R.string.empty))))
+                    }
+                    see(context.getString(R.string.empty))
+                }
+            } finally {
+                account.logout()
+            }
+        }
     }
 
     @Test
@@ -83,6 +161,26 @@ class WorkspaceTest {
             }
         }
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
+    }
+
+    @Test
+    fun turningTheDeviceBringsTheKeyboardBackToASearch() {
+        login()
+        ActivityScenario.launch(MainActivity::class.java).use { app ->
+            see(context.getString(R.string.search)).click()
+            app.keyboard(on = true)
+            // It goes away, but the field is still the one to type in.
+            device.pressBack()
+            app.keyboard(on = false)
+            app.recreate()
+            app.keyboard(on = true)
+            // Whoever is done typing has it out of the way from then on.
+            device.pressEnter()
+            app.keyboard(on = false)
+            app.recreate()
+            assertFalse(see(By.clazz("android.widget.EditText")).isFocused)
+            app.keyboard(on = false)
+        }
     }
 
     @Test

@@ -33,6 +33,7 @@ import androidx.core.view.doOnLayout
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.insets.ProtectionLayout
 import androidx.core.view.isInvisible
+import androidx.core.view.isNotEmpty
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
@@ -354,7 +355,10 @@ internal class HomePane(
 
     override fun inset(insets: Insets) {
         super.inset(insets)
+        // What was at the very top stays there, wherever that is now.
+        val atTop = list.isNotEmpty() && !list.canScrollVertically(-1)
         list.updatePadding(top = insets.top + context.pixels(80f) + dimension(R.dimen.board_top))
+        if (atTop) list.scrollToPosition(0)
         header.updateLayoutParams<ViewGroup.MarginLayoutParams> {
             topMargin = insets.top
             leftMargin = insets.left
