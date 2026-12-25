@@ -304,7 +304,9 @@ internal class HomePane(
         menu.setOnClickListener { openDrawer() }
         account.setOnClickListener { events.menu("account") }
         val letter: TextView = root.findViewById(R.id.board_initial)
-        letter.show(page.account, 16f)
+        // The reference drops what the second of these gaps has over a whole pixel.
+        val gap = context.pixels(3f) + (6 * context.resources.displayMetrics.density).toInt()
+        letter.show(page.account, context.pixels(48f) - 2 * gap)
         val disc =
             AccountDisc(account, letter, { page.accounts }) { forward, refused ->
                 events.turnAccount(forward, refused)

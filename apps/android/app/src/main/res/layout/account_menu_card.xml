@@ -1,0 +1,29 @@
+<!-- The page of the accounts on a large screen: a card over the rest, as high as it has to be. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:filterTouchesWhenObscured="true">
+
+    <FrameLayout
+        android:id="@+id/account_menu_veil"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no" />
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/account_menu_card"
+        android:layout_width="380dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginHorizontal="16dp"
+        app:cardBackgroundColor="?attr/colorSurfaceContainer"
+        app:cardCornerRadius="@dimen/account_menu_corner"
+        app:cardElevation="0dp"
+        app:cardMaxElevation="0dp"
+        app:cardPreventCornerOverlap="false"
+        app:strokeWidth="0dp">
+
+        <include layout="@layout/account_menu_page" />
+    </com.google.android.material.card.MaterialCardView>
+</FrameLayout>

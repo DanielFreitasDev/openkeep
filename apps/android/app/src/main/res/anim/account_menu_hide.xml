@@ -1,0 +1,5 @@
+<alpha xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="150"
+    android:fromAlpha="1"
+    android:interpolator="@interpolator/account_menu_leave"
+    android:toAlpha="0" />

@@ -84,8 +84,8 @@
                                         <TextView
                                             android:id="@+id/account_menu_letter"
                                             style="@style/AccountMenu.Letter"
-                                            android:layout_width="57.4dp"
-                                            android:layout_height="57.4dp"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
                                             android:layout_gravity="center" />
                                     </FrameLayout>
 
@@ -228,8 +228,8 @@
             <TextView
                 android:id="@+id/account_menu_small_letter"
                 style="@style/AccountMenu.Letter"
-                android:layout_width="23.4dp"
-                android:layout_height="23.4dp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:layout_gravity="center" />
         </FrameLayout>
 

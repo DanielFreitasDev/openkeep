@@ -16,9 +16,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.core.net.toUri
+import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.ViewModel
 import com.bumptech.glide.Glide
 import java.io.File
+import kotlin.math.roundToInt
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
@@ -33,12 +35,25 @@ internal val Account.initial
     get() = email.take(1).uppercase()
 
 /**
- * Writes the letter for [account] on its disc, which is a picture: as large, in [size] dp, whatever
- * the size of the letters on the device.
+ * How many pixels the disc of an account is across in [room] dp. Google's apps leave place around
+ * it for a gap and a ring, which is thinner where there would be too little left.
  */
-internal fun TextView.show(account: Account, size: Float) {
-    keepType(size, 500)
-    setTextSize(TypedValue.COMPLEX_UNIT_PX, context.pixels(size).toFloat())
+internal fun Context.discIn(room: Float): Int {
+    fun disc(ring: Float) = pixels(room) - 2 * (pixels(ring) + pixels(2f) + 1)
+    return disc(3f).takeIf { it >= pixels(25f) } ?: disc(2f)
+}
+
+/**
+ * Makes this the disc of [account], [across] pixels wide. It stands for a picture: its letter is as
+ * large as that asks for, whatever the size of the letters on the device.
+ */
+internal fun TextView.show(account: Account, across: Int) {
+    updateLayoutParams {
+        width = across
+        height = across
+    }
+    keepType(16f, 500)
+    setTextSize(TypedValue.COMPLEX_UNIT_PX, (across * .52f).roundToInt().toFloat())
     text = account.initial
 }
 

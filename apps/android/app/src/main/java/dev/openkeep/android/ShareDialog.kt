@@ -172,7 +172,7 @@ class ShareDialog : DialogFragment() {
 
     private fun showAccount(row: View, account: Account) {
         row.view<TextView>(R.id.share_address).text = account.address(sharing.accounts)
-        row.view<TextView>(R.id.share_initial).show(account, 12f)
+        row.view<TextView>(R.id.share_initial).show(account, row.context.pixels(24f))
     }
 
     /** Has the list of the accounts grow over the form, as far as it needs to. */

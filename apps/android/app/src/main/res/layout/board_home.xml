@@ -94,8 +94,8 @@
 
                     <TextView
                         android:id="@+id/board_initial"
-                        android:layout_width="30.5dp"
-                        android:layout_height="30.5dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:layout_gravity="center"
                         android:background="@drawable/board_circle"
                         android:backgroundTint="?attr/colorPrimary"

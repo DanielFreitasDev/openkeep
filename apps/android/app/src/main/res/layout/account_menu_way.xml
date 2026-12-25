@@ -1,11 +1,10 @@
 <!-- Something to do about the accounts on the device. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/account_menu_press"
-    android:gravity="center_vertical"
     android:minHeight="56dp"
-    android:orientation="horizontal"
     android:paddingHorizontal="@dimen/account_menu_side"
     android:paddingVertical="8dp">
 
@@ -14,13 +13,19 @@
         android:layout_width="24dp"
         android:layout_height="24dp"
         android:layout_marginStart="4dp"
-        android:layout_marginEnd="16dp"
-        android:importantForAccessibility="no" />
+        android:importantForAccessibility="no"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <TextView
         android:id="@+id/account_menu_text"
         style="@style/AccountMenu.Text"
         android:layout_width="0dp"
-        android:layout_weight="1"
-        android:maxLines="2" />
-</LinearLayout>
+        android:layout_marginStart="16dp"
+        android:maxLines="2"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@id/account_menu_icon"
+        app:layout_constraintTop_toTopOf="parent" />
+</androidx.constraintlayout.widget.ConstraintLayout>

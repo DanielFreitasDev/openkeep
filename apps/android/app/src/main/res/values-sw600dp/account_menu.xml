@@ -1,0 +1,3 @@
+<resources>
+    <item name="account_menu" type="layout">@layout/account_menu_card</item>
+</resources>

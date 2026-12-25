@@ -13,6 +13,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.animation.AnimationUtils
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -31,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.core.graphics.Insets
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -60,8 +62,9 @@ internal interface AccountEvents {
 /**
  * The page behind the disc of the [account] in use, with the other ones of [everyone] here to
  * change to. It is built like the page that Google's apps have there, and like that one it slides
- * in from the side, unless it is only there again after the device was turned. [folded] then says
- * whether its list was folded, which [keep] is told for that.
+ * in from the side, or fades in as a card on a large screen, unless it is only there again after
+ * the device was turned. [folded] then says whether its list was folded, which [keep] is told for
+ * that.
  */
 internal class AccountMenu(
     look: BoardContext,
@@ -70,11 +73,12 @@ internal class AccountMenu(
     private val folded: Boolean?,
     private val keep: (folded: Boolean) -> Unit,
     private val events: AccountEvents,
-) : ComponentDialog(look, if (folded == null) R.style.AccountMenu else R.style.AccountMenu_Again) {
+) : ComponentDialog(look, R.style.AccountMenu) {
     private val dark = look.dark
     private val inflater = LayoutInflater.from(context)
     @SuppressLint("InflateParams")
     private val root = inflater.inflate(R.layout.account_menu, null) as ViewGroup
+    private val card: View? = root.findViewById(R.id.account_menu_card)
     private val current: View = root.findViewById(R.id.account_menu_current)
     private val mark: ImageView = root.findViewById(R.id.account_menu_mark)
     private val bar: ViewGroup = root.findViewById(R.id.account_menu_bar)
@@ -85,7 +89,7 @@ internal class AccountMenu(
         super.onCreate(savedInstanceState)
         setContentView(root)
         ViewCompat.setAccessibilityPaneTitle(
-            root,
+            card ?: root,
             listOf(R.string.a11y_account, R.string.account_menu_dialog)
                 .joinToString("\n", transform = context::getString),
         )
@@ -134,6 +138,15 @@ internal class AccountMenu(
     private fun fillTheWindow() {
         val window = checkNotNull(window)
         window.setLayout(MATCH_PARENT, MATCH_PARENT)
+        val again = folded != null
+        window.setWindowAnimations(
+            when {
+                card == null && again -> R.style.AccountMenu_Page_Again
+                card == null -> R.style.AccountMenu_Page
+                again -> R.style.AccountMenu_Card_Again
+                else -> R.style.AccountMenu_Card
+            }
+        )
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowCompat.getInsetsController(window, root).apply {
             isAppearanceLightStatusBars = !dark
@@ -145,34 +158,56 @@ internal class AccountMenu(
                 if (now > 0 != before > 0) raise(now > 0)
             }
         )
-        val page: View = root.findViewById(R.id.account_menu_page)
-        val side = context.pixels(4f)
-        // The reference takes 4 and 6 dp off without what is over a whole pixel, and puts 10 back.
-        val density = context.resources.displayMetrics.density
-        val over = context.pixels(10f) - (4 * density).toInt() - (6 * density).toInt()
+        if (card != null) {
+            keepClear(scroll, Insets.NONE)
+            return float(card)
+        }
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
-            val taken =
-                insets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-                )
-            bar.updatePadding(taken.left + side, taken.top, taken.right + side)
-            scroll.updatePadding(left = taken.left, right = taken.right)
-            scroll.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                topMargin = taken.top + context.pixels(48f) + over
-            }
-            page.updatePadding(bottom = taken.bottom)
+            val bars = WindowInsetsCompat.Type.systemBars()
+            keepClear(scroll, insets.getInsets(bars or WindowInsetsCompat.Type.displayCutout()))
             WindowInsetsCompat.CONSUMED
         }
     }
 
+    /** Places what is on the page inside of what the system has [taken] at its edges. */
+    private fun keepClear(scroll: View, taken: Insets) {
+        val side = context.pixels(4f)
+        // The reference takes 4 and 6 dp off without what is over a whole pixel, and puts 10 back.
+        val density = context.resources.displayMetrics.density
+        val over = context.pixels(10f) - (4 * density).toInt() - (6 * density).toInt()
+        bar.updatePadding(taken.left + side, taken.top, taken.right + side)
+        scroll.updatePadding(left = taken.left, right = taken.right)
+        scroll.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            topMargin = taken.top + context.pixels(48f) + over
+        }
+        root.findViewById<View>(R.id.account_menu_page).updatePadding(bottom = taken.bottom)
+    }
+
+    /** Has the page unroll as a [card] over the rest, which a tap beside it leads back to. */
+    private fun float(card: View) {
+        root.findViewById<View>(R.id.account_menu_veil).setOnClickListener { dismiss() }
+        val least = context.resources.getDimensionPixelSize(R.dimen.account_menu_low)
+        ViewCompat.setOnApplyWindowInsetsListener(card) { _, insets ->
+            val taken = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            card.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                topMargin = taken.top + context.pixels(60f)
+                bottomMargin = if (taken.bottom < least) least else least + taken.bottom
+            }
+            insets
+        }
+        if (folded == null)
+            card.startAnimation(AnimationUtils.loadAnimation(context, R.anim.account_menu_unroll))
+    }
+
     private fun showCurrent() {
-        root.describe(account, 20f, 14f, 30f)
+        root.describe(account, 20f, 14f, 68f)
         root.findViewById<TextView>(R.id.account_menu_name).apply {
             keepType(20f, 500, display = true)
             // The only text whose size the reference does not round to whole pixels.
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
         }
-        root.findViewById<TextView>(R.id.account_menu_small_letter).show(account, 12f)
+        val small: TextView = root.findViewById(R.id.account_menu_small_letter)
+        small.show(account, context.discIn(32f))
         root.findViewById<TextView>(R.id.account_menu_title).apply {
             keepType(14f, 500)
             text = account.address(everyone)
@@ -244,7 +279,7 @@ internal class AccountMenu(
 
     private fun addOther(other: Account) {
         val row = inflater.inflate(R.layout.account_menu_other, rest, false)
-        row.describe(other, 14f, 12f, 15f)
+        row.describe(other, 14f, 12f, 40f)
         row.setOnClickListener {
             dismiss()
             events.choose(other)
@@ -254,8 +289,8 @@ internal class AccountMenu(
         rest.addView(rule())
     }
 
-    /** Writes who [who] is in the views for it, in these sizes. */
-    private fun View.describe(who: Account, name: Float, address: Float, letter: Float) {
+    /** Writes who [who] is in the views for it, in these sizes, and with a disc in [room] dp. */
+    private fun View.describe(who: Account, name: Float, address: Float, room: Float) {
         val told = who.address(everyone)
         findViewById<TextView>(R.id.account_menu_name).apply {
             keepType(name, 500)
@@ -266,7 +301,7 @@ internal class AccountMenu(
             text = told
             isVisible = who.name != null
         }
-        findViewById<TextView>(R.id.account_menu_letter).show(who, letter)
+        findViewById<TextView>(R.id.account_menu_letter).show(who, context.discIn(room))
     }
 
     private fun addWay(
