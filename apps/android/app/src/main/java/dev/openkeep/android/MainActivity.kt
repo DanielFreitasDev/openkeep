@@ -362,12 +362,22 @@ private fun Workspace(
                 )
         }
     }
-    fun save(n: JSONObject) {
-        val old = notes.find { it.id == n.id }
-        account.db.save(n)
-        if (old?.bell() != n.bell()) Alarms.checkSoon(c)
+    /** Shows [n] as it is kept now, and has it sent. */
+    fun show(n: JSONObject) {
         notes = listOf(n) + notes.filterNot { it.id == n.id }
         revision++
+    }
+    /** Keeps the new note [n]. */
+    fun add(n: JSONObject) {
+        account.db.save(n)
+        if (n.bell() != null) Alarms.checkSoon(c)
+        show(n)
+    }
+    /** Keeps [n], which was made of the note [old]. */
+    fun save(n: JSONObject, old: JSONObject) {
+        account.save(n, old)
+        if (old.bell() != n.bell()) Alarms.checkSoon(c)
+        show(n)
     }
     /** Deletes the note [id] for good unless there is something in it, and may [say] so. */
     suspend fun discard(id: String, say: Boolean) {
@@ -375,7 +385,7 @@ private fun Workspace(
         open.media?.settle()
         val left = withContext(Dispatchers.IO) { account.db.notes().find { it.id == id } }
         if (left?.isBlankNote() != true) return
-        save(left.put("purge", true).put("discard", true))
+        save(left.cloneNote().put("purge", true).put("discard", true), left)
         if (say) notices.show(resources.getString(R.string.empty_note_discarded))
     }
     fun close() {
@@ -417,7 +427,7 @@ private fun Workspace(
     }
     fun create(n: JSONObject, with: Start? = null) {
         arriving = n.id
-        save(n)
+        add(n)
         opened = n.id
         made = n.id
         start = with
@@ -463,7 +473,7 @@ private fun Workspace(
     fun label(targets: List<JSONObject>, id: String, on: Boolean) {
         for (note in targets) {
             val ids = if (on) note.ids() + id else note.ids() - id
-            save(note.cloneNote().put("labelIds", JSONArray(ids)))
+            save(note.cloneNote().put("labelIds", JSONArray(ids)), note)
         }
     }
     fun deleteLabel(id: String) {
@@ -528,12 +538,13 @@ private fun Workspace(
             shown,
         ) {
             old.forEach { prior ->
-                val n = notes.find { it.id == prior.id }?.cloneNote() ?: return@forEach
+                val now = notes.find { it.id == prior.id } ?: return@forEach
+                val n = now.cloneNote()
                 n.put("archived", prior.optBoolean("archived"))
                 n.put("pinned", prior.optBoolean("pinned"))
                 n.put("trashedAt", prior.opt("trashedAt") ?: JSONObject.NULL)
                 n.put("reminder", prior.opt("reminder") ?: JSONObject.NULL)
-                save(n)
+                save(n, now)
             }
         }
     }
@@ -570,7 +581,7 @@ private fun Workspace(
                 "accept" -> n.put("pendingShareAt", JSONObject.NULL)
                 else -> n.put("color", action.substringAfter("color/"))
             }
-            save(n)
+            save(n, item)
         }
         menu = ""
         val told = { announce(action, old, staying) { held = held - old.map { it.id }.toSet() } }
@@ -783,9 +794,9 @@ private fun Workspace(
                 { now, leaving ->
                     sharing = null
                     val next = shared.cloneNote().put("collaborators", JSONArray(now))
+                    save(next, shared)
                     if (leaving) mutate("trash", listOf(next))
                     else {
-                        save(next)
                         val told = resources.getString(R.string.collab_updated)
                         notices.show(told, inEditor = true, time = 4000)
                     }
@@ -821,6 +832,7 @@ private fun Workspace(
             book,
             ::deleteLabel,
             ::save,
+            ::add,
             { mutate(it) },
             ::turn,
             permit,

@@ -204,7 +204,7 @@ class EditorTest {
     fun checkboxesBecomeTextAndUndoBringsTheSameItemsBack() {
         val draft = Draft(newNote(true).put("bodyHtml", "<p>Header</p>"))
         val saved = mutableListOf<JSONObject>()
-        draft.save = saved::add
+        draft.save = { note, _ -> saved.add(note) }
         assertTrue(draft.add())
         val item = draft.items().single().id
         assertEquals(Caret(item), draft.caret)
@@ -252,7 +252,7 @@ class EditorTest {
     fun aLineTooLongForAnItemLeavesTheNoteAsItIs() {
         val source = "<p>First</p><p>" + "x".repeat(ITEM_MAX + 1) + "</p>"
         val draft = draft(source)
-        draft.save = { fail("nothing has changed") }
+        draft.save = { _, _ -> fail("nothing has changed") }
         assertEquals(R.string.ed_line_too_long, draft.convert())
         assertEquals(source, draft.current.getString("bodyHtml"))
         assertEquals("text", draft.current.getString("type"))

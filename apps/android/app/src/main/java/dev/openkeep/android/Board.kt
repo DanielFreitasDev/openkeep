@@ -50,7 +50,7 @@ internal fun Board(
     open: (String) -> Unit,
     create: (JSONObject, String) -> Unit,
     receive: (String, List<Uri>) -> Unit,
-    save: (JSONObject) -> Unit,
+    save: (JSONObject, JSONObject) -> Unit,
     menu: (String) -> Unit,
     busy: Boolean,
     loading: Boolean,
@@ -177,7 +177,7 @@ internal fun Board(
 
             override fun reorder(before: List<String>, after: List<String>): Boolean {
                 val moved = notes.reordered(before, after) ?: return false
-                moved.forEach(save)
+                for (note in moved) save(note, notes.first { it.id == note.id })
                 return true
             }
 

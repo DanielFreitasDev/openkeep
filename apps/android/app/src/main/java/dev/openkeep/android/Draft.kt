@@ -101,7 +101,8 @@ internal class Draft(initial: JSONObject) {
     var current by mutableStateOf(initial)
         private set
 
-    var save: (JSONObject) -> Unit = {}
+    /** Keeps what has become of the note, given what that was before. */
+    var save: (JSONObject, JSONObject) -> Unit = { _, _ -> }
 
     /** Hears of every change right after it. */
     var changed: () -> Unit = {}
@@ -198,8 +199,9 @@ internal class Draft(initial: JSONObject) {
     }
 
     private fun become(next: JSONObject) {
+        val before = current
         current = next
-        save(next)
+        save(next, before)
         changed()
     }
 

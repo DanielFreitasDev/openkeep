@@ -70,7 +70,7 @@ class BoardTest {
                 { opened += it },
                 { note, _ -> created += note },
                 { _, _ -> },
-                {},
+                { _, _ -> },
                 { menus += it },
                 busy = false,
                 loading = false,

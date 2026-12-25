@@ -56,7 +56,7 @@ internal fun Editor(
     look: BoardContext,
     stage: NoteStage,
     notices: Notices,
-    save: (JSONObject) -> Unit,
+    save: (JSONObject, JSONObject) -> Unit,
     turn: (String) -> Unit,
     mutate: (String) -> Unit,
     permit: () -> Unit,
@@ -154,7 +154,7 @@ internal fun Editor(
     }
     DisposableEffect(view) {
         open.draft = draft
-        draft.save = { saving(it) }
+        draft.save = { note, before -> saving(note, before) }
         draft.changed = view::render
         draft.here = view::caret
         view.media.say = { view.say(it) }
@@ -173,7 +173,7 @@ internal fun Editor(
         shortcuts?.note = view::press
         onDispose {
             shortcuts?.note = null
-            draft.save = {}
+            draft.save = { _, _ -> }
             draft.changed = {}
             draft.here = { null }
             view.media.say = null

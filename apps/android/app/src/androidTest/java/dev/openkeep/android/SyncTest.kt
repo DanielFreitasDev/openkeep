@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import org.json.JSONArray
 import org.json.JSONObject
@@ -464,8 +465,9 @@ class SyncTest {
         val a = login()
         for (writing in listOf(false, true)) {
             val note = newNote(true).put("title", "Turned " + UUID.randomUUID().toString().take(8))
+            a.db.save(note)
             val draft = Draft(note)
-            draft.save = { a.db.save(it) }
+            draft.save = a::save
             fun accept() = draft.accept(a.db.notes().single { it.id == note.id }, a::itemId)
             suspend fun sync() {
                 a.sync()
@@ -502,8 +504,9 @@ class SyncTest {
         for (elsewhere in listOf("items", "convert")) {
             val note = newNote(true).put("title", "Merged " + UUID.randomUUID().toString().take(8))
             val path = "/api/notes/${note.id}"
+            a.db.save(note)
             val draft = Draft(note)
-            draft.save = { a.db.save(it) }
+            draft.save = a::save
             draft.append("one\ntwo")
             a.sync()
             draft.accept(a.db.notes().single { it.id == note.id }, a::itemId)
@@ -658,6 +661,15 @@ class SyncTest {
         return listOfNotNull(lines, color, trash).joinToString(" ")
     }
 
+    /** The account in use, with every request going through [watch]. */
+    private fun watched(watch: Interceptor): Account {
+        val account = Account.restore(c)!!
+        val field = Account::class.java.getDeclaredField("client").apply { isAccessible = true }
+        val client = (field.get(account) as OkHttpClient).newBuilder()
+        field.set(account, client.addInterceptor(watch).build())
+        return account
+    }
+
     @Test
     fun whatWasSentIsKnownAlsoIfTheAnswerGotLost(): Unit = runBlocking {
         val a = login()
@@ -669,10 +681,7 @@ class SyncTest {
         /** Has [change] sent, which arrives, although this device never hears of it. */
         suspend fun lose(method: String, change: JSONObject.() -> Unit) {
             a.db.save(local().apply(change))
-            val b = Account.restore(c)!!
-            val field = Account::class.java.getDeclaredField("client").apply { isAccessible = true }
-            val client = (field.get(b) as OkHttpClient).newBuilder()
-            client.addInterceptor { chain ->
+            val b = watched { chain ->
                 val answer = chain.proceed(chain.request())
                 if (chain.request().method == method) {
                     answer.close()
@@ -680,7 +689,6 @@ class SyncTest {
                 }
                 answer
             }
-            field.set(b, client.build())
             assertThrows(IOException::class.java) { runBlocking { b.sync() } }
         }
         fun JSONObject.write(line: Int, text: String) {
@@ -718,6 +726,58 @@ class SyncTest {
         )
         a.sync()
         assertTrue(JSONObject(a.request("GET", path)).sharees().isEmpty())
+        discard(a, note.id)
+    }
+
+    /**
+     * Whoever has a note open goes on writing while the news of somebody else's changes comes in.
+     */
+    @Test
+    fun whatIsWrittenAsNewsArrivesDoesNotTakeThemBack(): Unit = runBlocking {
+        val a = login()
+        val note = newNote(true).put("title", "News")
+        a.db.save(note.put("items", JSONArray(listOf("one", "two").map(::entry))))
+        a.sync()
+        val path = "/api/notes/" + note.id
+        fun local() = a.db.notes().single { it.id == note.id }.cloneNote()
+        fun there() = JSONObject(a.request("GET", path))
+        // Between the moment that the change is sent and the one that the answer is known.
+        val item = there().rows("items")[0].id
+        a.request("PATCH", path, obj("title" to "News there"))
+        a.request("PATCH", "$path/items/$item", obj("text" to "one there"))
+        a.request("PATCH", "$path/state", obj("color" to "mint"))
+        fun JSONObject.write(line: Int, text: String) = apply {
+            rows("items")[line].put("text", text).put("html", "<p>$text</p>")
+        }
+        a.db.save(local().write(1, "two here"))
+        var typed = false
+        with(
+            watched { chain ->
+                chain.proceed(chain.request()).also {
+                    if (chain.request().method == "PATCH" && !typed) {
+                        typed = true
+                        a.db.save(local().write(1, "two here too"))
+                    }
+                }
+            }
+        ) {
+            sync()
+        }
+        assertTrue(typed)
+        a.sync()
+        assertEquals("[]one there,[]two here too mint", there().told())
+        assertEquals("News there", there().getString("title"))
+        // Between the moment that it is known and the one that the screen shows it.
+        a.request("PATCH", path, obj("title" to "News again"))
+        a.request("PATCH", "$path/items/$item", obj("text" to "one again"))
+        a.request("PATCH", "$path/state", obj("color" to "coral"))
+        val shown = local().write(1, "two")
+        a.db.save(shown)
+        a.sync()
+        a.save(shown.cloneNote().write(1, "two at last"), shown)
+        a.sync()
+        assertEquals("[]one again,[]two at last coral", there().told())
+        assertEquals("News again", there().getString("title"))
         discard(a, note.id)
     }
 

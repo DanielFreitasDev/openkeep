@@ -106,6 +106,31 @@ private fun JSONObject.roles() = sharees().mapValues { it.value.optString("role"
 private val stateFields =
     arrayOf("color", "pinned", "archived", "background", "position", "isTemplate", "pendingShareAt")
 
+/** Keeps [n], which is what somebody has made of the note that they have [seen]. */
+internal fun Account.save(n: JSONObject, seen: JSONObject) = db.save(n) { known(it, seen) }
+
+/**
+ * What somebody who has [seen] the note this way knows of the one that is [there]. What changed on
+ * the server since is left out: the next that they do to it is not done to that, and would seem to
+ * take it back.
+ */
+private fun Account.known(there: JSONObject, seen: JSONObject): JSONObject {
+    val known = there.cloneNote()
+    for (field in arrayOf("type", "title", *stateFields)) if (seen.has(field))
+        known.put(field, seen.get(field))
+    for (field in listOf("trashedAt", "reminder")) known.put(
+        field,
+        seen.opt(field) ?: JSONObject.NULL,
+    )
+    for (field in listOf("labelIds", "collaborators")) known.put(field, seen.opt(field))
+    // The server may write the same text another way, which is no reason to have the two merged.
+    val body = seen.optString("bodyHtml")
+    if (encodeBody(decodeBody(body)) != encodeBody(decodeBody(there.optString("bodyHtml"))))
+        known.put("bodyHtml", body)
+    val items = seen.rows("items").map { it.cloneNote().put("id", itemId(it.id)) }
+    return known.put("items", JSONArray(items))
+}
+
 /** This list as the text that hiding its checkboxes makes of it. */
 private fun JSONObject.asTextNote() =
     cloneNote().put("type", "text").put("bodyHtml", asText()).put("items", JSONArray())
@@ -148,7 +173,7 @@ private fun Account.push(change: Change) {
                     if (n.optBoolean("discard")) !remote.isBlankNote()
                     else base?.isNull("trashedAt") == false
                 if (stays) {
-                    db.ack(change, remote)
+                    db.ack(change, remote) { known(it, n) }
                     return
                 }
                 request("POST", "$path/trash")
@@ -183,7 +208,7 @@ private fun Account.push(change: Change) {
     }
     if (leaving) request("DELETE", "$path/collaborators/$user")
     else if (n.isTrashedSince(base)) request("POST", "$path/trash")
-    db.ack(change, if (leaving) null else fetch(n.id) ?: throw ApiFailure(409))
+    db.ack(change, if (leaving) null else fetch(n.id) ?: throw ApiFailure(409)) { known(it, n) }
 }
 
 private fun JSONObject.isTrashedSince(base: JSONObject) =

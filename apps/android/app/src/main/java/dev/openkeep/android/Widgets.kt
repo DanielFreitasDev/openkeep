@@ -107,12 +107,13 @@ class NoteWidget : Widget() {
 
     /** Checks an item, or unchecks it, the way the editor does. */
     private fun Account.check(id: String, item: String) {
-        val note = db.notes().find { it.id == id }?.cloneNote() ?: return
+        val seen = db.notes().find { it.id == id } ?: return
+        val note = seen.cloneNote()
         val list = Checklist(note.rows("items").toMutableList(), setting("moveCheckedToBottom"))
         val now = list.items.find { it.id == item }?.checked
         if (now == null || !note.isWritable) return
         list.check(item, !now)
-        db.save(note.put("items", JSONArray(list.items)))
+        save(note.put("items", JSONArray(list.items)), seen)
         announce()
         Widgets.refresh(context)
     }

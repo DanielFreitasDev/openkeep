@@ -28,7 +28,8 @@ internal fun Options(
     notes: List<JSONObject>,
     book: LabelBook,
     deleteLabel: (String) -> Unit,
-    save: (JSONObject) -> Unit,
+    save: (JSONObject, JSONObject) -> Unit,
+    add: (JSONObject) -> Unit,
     mutate: (String) -> Unit,
     menu: (String) -> Unit,
     permit: () -> Unit,
@@ -41,7 +42,7 @@ internal fun Options(
     var value by remember(page) { mutableStateOf("") }
     fun dismiss() = menu("")
     fun update(field: String, data: Any) {
-        notes.forEach { save(it.cloneNote().put(field, data)) }
+        notes.forEach { save(it.cloneNote().put(field, data), it) }
         dismiss()
     }
     fun remind(reminder: JSONObject) {
@@ -122,7 +123,7 @@ internal fun Options(
         LaunchedEffect(Unit) {
             if (n == null) return@LaunchedEffect dismiss()
             when (kind) {
-                "copy" -> copyNote(n, account, path, save, runRemote, ::dismiss)
+                "copy" -> copyNote(n, account, path, add, runRemote, ::dismiss)
                 "snooze" ->
                     runRemote {
                         val until = java.time.Instant.now().plusSeconds(3600)
@@ -354,7 +355,7 @@ private fun copyNote(
     n: JSONObject,
     account: Account,
     path: String,
-    save: (JSONObject) -> Unit,
+    add: (JSONObject) -> Unit,
     runRemote: (() -> Unit) -> Unit,
     dismiss: () -> Unit,
 ) {
@@ -362,7 +363,7 @@ private fun copyNote(
     if (n.rows("attachments").isEmpty()) {
         copy.put("collaborators", JSONArray()).put("role", "owner").remove("position")
         copy.rows("items").forEach { it.put("id", java.util.UUID.randomUUID().toString()) }
-        save(copy)
+        add(copy)
         dismiss()
     } else runRemote { account.request("POST", "$path/copy") }
 }

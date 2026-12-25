@@ -221,13 +221,31 @@ class Store internal constructor(private val c: Context, key: String) :
                 }
             }
 
+    /** Keeps the note [n], which may be new here. */
     fun save(n: JSONObject) = transaction {
         execSQL("INSERT OR IGNORE INTO notes(id,value) VALUES(?,?)", arrayOf(n.id, n.toString()))
+        change(n)
+    }
+
+    /**
+     * Keeps [n], which was a note of this device before. The latest sync may have changed that one,
+     * unknown to whoever changed it here: [known] tells what they know of the server's version. A
+     * note that is gone by now stays so.
+     */
+    fun save(n: JSONObject, known: (JSONObject) -> JSONObject) = transaction {
+        val synced = read("SELECT base FROM notes WHERE id=? AND dirty=0 AND base NOT NULL", n.id)
+        for (base in synced) execSQL(
+            "UPDATE notes SET base=? WHERE id=?",
+            arrayOf(known(base).toString(), n.id),
+        )
+        change(n)
+    }
+
+    private fun SQLiteDatabase.change(n: JSONObject) =
         execSQL(
             "UPDATE notes SET value=?,rev=rev+1,dirty=1 WHERE id=?",
             arrayOf(n.toString(), n.id),
         )
-    }
 
     // Persist exactly what the first POST will send before it can reach the server.
     fun startCreate(n: JSONObject, sent: JSONObject) {
@@ -254,24 +272,35 @@ class Store internal constructor(private val c: Context, key: String) :
         if (here != null && reminder()?.lagsBehind(here) == true) put("reminder", here)
     }
 
-    fun ack(change: Change, canonical: JSONObject?) = transaction {
-        val id = change.local.id
-        canonical?.taken(change.local.reminder())
-        if (canonical == null) {
-            val gone = delete("notes", "id=? AND rev=?", arrayOf(id, change.revision.toString()))
-            // What was still to be attached to it goes along.
-            if (gone > 0) delete("uploads", "value LIKE ?", arrayOf("%\"note\":\"$id\"%"))
-        } else {
-            execSQL(
-                "UPDATE notes SET base=?,media=? WHERE id=?",
-                arrayOf(canonical.toString(), canonical.media(), id),
-            )
-            execSQL(
-                "UPDATE notes SET value=?,dirty=0 WHERE id=? AND rev=?",
-                arrayOf<Any>(canonical.toString(), id, change.revision),
-            )
+    /**
+     * The server has [change] and what [canonical] tells of it, or the note is gone there. If it
+     * has changed here once more by then, that was done to a note of which only so much was
+     * [known].
+     */
+    fun ack(change: Change, canonical: JSONObject?, known: (JSONObject) -> JSONObject = { it }) =
+        transaction {
+            val id = change.local.id
+            canonical?.taken(change.local.reminder())
+            if (canonical == null) {
+                val gone =
+                    delete("notes", "id=? AND rev=?", arrayOf(id, change.revision.toString()))
+                // What was still to be attached to it goes along.
+                if (gone > 0) delete("uploads", "value LIKE ?", arrayOf("%\"note\":\"$id\"%"))
+            } else {
+                val row =
+                    ContentValues().apply {
+                        put("value", canonical.toString())
+                        put("base", canonical.toString())
+                        put("media", canonical.media())
+                        put("dirty", 0)
+                    }
+                if (update("notes", row, "id=? AND rev=?", arrayOf(id, "${change.revision}")) == 0)
+                    execSQL(
+                        "UPDATE notes SET base=?,media=? WHERE id=?",
+                        arrayOf(known(canonical).toString(), canonical.media(), id),
+                    )
+            }
         }
-    }
 
     fun createLabel(name: String): JSONObject {
         val label = obj("id" to UUID.randomUUID().toString(), "name" to name)

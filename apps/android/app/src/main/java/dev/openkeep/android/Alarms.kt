@@ -245,7 +245,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
     private fun Account.complete(id: String) {
         val note = db.reminded().find { it.id == id } ?: return
-        db.save(note.put("reminder", note.reminder()!!.completed()))
+        save(note.cloneNote().put("reminder", note.reminder()!!.completed()), note)
         announce()
     }
 
