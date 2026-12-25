@@ -16,10 +16,7 @@ Components and Glide. Compose holds the state and draws what only OpenKeep has. 
 reasons are in
 [the learning notes](../../../docs/learning/decision-android-built-from-keeps-views.md).
 
-Next, in this order:
-
-1. Tablets.
-2. The checks named in [the validation report](parity/V3-REPORT.md#not-compared-yet).
+Next are the checks named in [the validation report](parity/V3-REPORT.md#not-compared-yet).
 
 The Web app's own progress files are out of scope here.
 
@@ -55,9 +52,23 @@ app. Put them back if a measurement changes them, and use notes of your own for 
 The published installers up to 1.61.0, and 1.63.0, were downloaded, verified and installed over the
 one before, with the session and a note written offline still there.
 
-Since 1.63.0, not released yet: Google's page for the accounts and the swipe that changes them, Keep's
-three widgets with their setup, the shortcuts of the app icon with their pictures, notes that are
-opened from outside alone in their window, and nine scenes of our own for the backgrounds.
+Since 1.63.0, not released yet:
+
+- Google's page for the accounts, and the swipe that changes them.
+- Keep's three widgets with their setup, and the shortcuts of the app icon with their pictures.
+- Notes that are opened from outside are alone in their window.
+- Nine scenes of our own for the backgrounds.
+- Large screens: Keep's two panes, its popups and columns, and a note in a window of its own.
+- Screens that read from right to left.
+- Notes go where Keep puts them when they are pinned, archived or restored, also with Undo.
+- The search reads words, signs and phrases by Keep's rules, finds notes by what they are about, and
+  moves and colors its bar like Keep's.
+- Turning the device keeps the notes, the dialogs and the menu of the "+" button on the screen.
+- The keyboard and the focus follow Keep's rules, also with a hardware keyboard.
+- **Buttons out of sight, fixed:** in the archive, the trash, the reminders and the notes of a label,
+  the bar for chosen notes stayed empty once the list had been scrolled. 1.63.0 does this.
+- **A loss of text, fixed:** whoever went on writing in a note while a change to it arrived from
+  somebody else took that change back. Every version up to 1.63.0 does this.
 
 **A mistake in 1.61.0:** a checked item took 640 ms to move, after a pause of 35 ms. Keep takes
 250 ms and does not wait. The time had been read from slowed recordings, and Keep's code says

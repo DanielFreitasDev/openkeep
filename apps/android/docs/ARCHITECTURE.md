@@ -14,12 +14,13 @@ the state of the open screen and draws what Keep does not have, such as signing 
 
 |Part|Where|Notes|
 |---|---|---|
-|Activity and state|`MainActivity.kt`|One activity for the board and the open note. It is made anew when the device turns or shares its screen, so everything a user has begun lives in saved state or a `ViewModel`.|
+|Activity and state|`MainActivity.kt`|One activity for the board and the open note. It is made anew when the device turns or shares its screen, so everything a user has begun lives in saved state or a `ViewModel`. The notes that were read are retained, for the board to be there in the first frame.|
 |Board|`Board.kt`, `BoardView.kt`, `BoardPane.kt`, `BoardCards.kt`, `BoardGestures.kt`, `Swipe.kt`|`Board` decides which notes show and in what order; `BoardView` draws them. While a note covers the board, the cards wait until the note has been left alone for a second.|
 |Drawer, search, sorting, labels, settings|`BoardDrawer.kt`, `BoardSearch.kt`, `Sorting.kt`, `Labels.kt`, `Settings.kt`|What only OpenKeep has sits in groups named "OpenKeep extras", after everything of Keep's.|
 |Collaborators|`Collaborators.kt`|A screen over everything else. It changes nothing before "Save", and then only the note on the device; `Sync.kt` tells the server.|
 |Open note|`Editor.kt`, `EditorView.kt`, `EditorRows.kt`, `RowList.kt`, `EditorField.kt`, `Draft.kt`|A second screen inside the drawer's layout. `Draft` holds the text, the steps to undo and the checklist rules and knows no views.|
 |Moving between the two|`NoteStage.kt`, `Motion.kt`|The card grows into the note and back.|
+|Large screens|`Panes.kt`, `Screens.kt`, `NoteWindow.kt`|See [below](#large-screens-and-several-windows).|
 |Page of the accounts|`AccountMenu.kt`, `AccountDisc.kt`, `Accounts.kt`|A dialog of views behind the letter in the header. A swipe over the letter changes the account without it.|
 |Widgets|`Widgets.kt`, `WidgetRows.kt`, `WidgetSetup.kt`|See [below](#widgets-and-other-ways-in).|
 |Sheets and dialogs|`NoteSheet.kt`, `EditorSheets.kt`, `Dialogs.kt`, `ReminderDialog.kt`, `RepeatDialog.kt`, `Options.kt`|Material Components' own bottom sheets, alert dialogs and pickers.|
@@ -31,6 +32,27 @@ the state of the open screen and draws what Keep does not have, such as signing 
 
 Two Kotlin helpers carry the views' part of the theme: `boardContext()` dresses a context with
 Keep's theme, and `BoardFactory` has layouts inflate the classes that Keep's do.
+
+## Large screens and several windows
+
+Resources decide how a window is laid out, by its width and by the smallest width of the device. The
+code asks for the answers by name:
+
+|Resource|Where|What it does|
+|---|---|---|
+|`board_beside_note`|From 600 dp of smallest and 840 dp of available width|The open note has a pane beside the board|
+|`editor_popups`|From 600 dp of smallest width|Popups in place of the sheets of an open note|
+|`screens_framed`|From 600 dp of smallest width, in landscape|Labels and people come in a column over a veil|
+|`account_menu`|The same as popups|The page of the accounts is a card|
+
+- `NoteStage` is what the open note is on. `CoverStage` has it grow out of its card over the board,
+  `PaneStage` has it beside the board.
+- `TwoPanes` lays the two out and moves the divider between them. `Divider` knows where that belongs
+  and keeps what the user has chosen.
+- With two panes "the note" is no longer the only thing on screen. What a menu or a dialog is about is
+  kept with it (`subject` and `byNote` in `MainActivity.kt`), never looked up from the open note.
+- `NoteWindow` has every window of the app hear what another one has saved, and sees to it that a note
+  is open in one of them only.
 
 ## Widgets and other ways in
 

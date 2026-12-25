@@ -34,6 +34,17 @@ The instrumented tests need a server of their own.
 
 The server takes ten sign-ins a minute, so `SyncTest` runs in a minute of its own.
 
+Run the tests once more at the size of a tablet. `TabletTest` only runs there, and some others only
+on a phone:
+
+```sh
+adb shell wm size 2560x1600
+adb shell wm density 320
+scripts/test-lab.sh "$LAB"
+adb shell wm size reset
+adb shell wm density reset
+```
+
 ## Things to know
 
 - **Restarting the app.** `am force-stop` also cancels alarms and notifications, which a phone
@@ -77,5 +88,5 @@ For the signed installer follow [release operations](RELEASE.md#build-and-verify
 ## Not covered
 
 - Physical devices: camera, microphone, launchers other than the emulator's, battery.
-- Tablets and foldables.
+- Physical tablets and foldables, and what a hinge changes.
 - Long outages with hundreds of changes, a full disk, and power loss during an update.

@@ -63,7 +63,7 @@ OpenKeep stands. [PARITY.md](../PARITY.md) explains each difference and the
 |Suggestions for items|Same|Values|By hand|No grocery items: those come from Google|
 |Find in note|Same|Pixels|Automated||
 |Undo and redo|Same|Values|Automated|The title is no part of it, as in Keep|
-|Hardware keyboard: shortcuts and where the focus is|Same|Pixels|Automated|Without the shortcuts for two panes|
+|Hardware keyboard: shortcuts and where the focus is|Same|Pixels|Automated||
 |Colors and backgrounds|Same|Pixels|Automated|The pictures are OpenKeep's own|
 |Snoozed, passed and completed reminders|Same|Pixels|Automated||
 
@@ -120,7 +120,10 @@ OpenKeep stands. [PARITY.md](../PARITY.md) explains each difference and the
 |Links to a note|Same|Values|By hand|`openkeep://note/…` in place of keep.google.com|
 |Turning the device|Same|Pixels|Automated||
 |Split screen|Same|Values|By hand||
-|Two panes on tablets|Missing|Read|No|The layout of phones|
+|Two panes on tablets, with a divider to drag|Same|Pixels|Automated||
+|Popups in place of sheets, screens in a column|Same|Pixels|Automated|Where the screen is large|
+|A note in a window of its own|Same|Values|Automated|In no more than one window at a time|
+|From right to left|Same|Values|Automated|The languages of the app are read from left to right|
 |Back, also by gesture|Same|Pixels|Automated||
 |Gestures or three buttons|Same|Pixels|By hand||
 |Dynamic colors and contrast|Same|Pixels|Automated||
@@ -161,9 +164,10 @@ They have nothing to be compared with. They use Keep's fonts, colors, shapes and
 |---|---|---|
 |Header of the notes|Refresh, single or multiple columns, sort|Same|
 |Header of other screens|Search, columns, rename label, delete label, empty trash|Same|
-|Header on tablets|Two panes on or off|Missing|
+|Header on tablets|Two panes on or off|Same|
 |Chosen notes|Pin, reminder, color, labels, archive, restore, delete, delete forever, copy, send, copy to Docs|Same|
-|Chosen notes, hidden by Keep|Copy as Markdown, new window, remove annotation|The first two are extras of an open note|
+|Chosen notes, on tablets and in split screen|Open in new window|Same|
+|Chosen notes, hidden by Keep|Copy as Markdown, remove annotation|The first one is an extra of an open note|
 |Open note|Pin, reminder, collaborator, archive|Same|
 |Checked items|Hide checkboxes, uncheck all, delete|Same|
 |Link card|Copy link, remove|Same|

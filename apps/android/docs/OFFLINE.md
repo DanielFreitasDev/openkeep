@@ -26,9 +26,14 @@ what was waiting in them.
 2. A background job sends it as soon as there is a network. While the app is open it does not
    wait for the job.
 3. The server's answer becomes the new base. If the note has changed again by then, that
-   change stays and goes next.
+   change stays and goes next. The answer may bring something that was not on the screen yet,
+   such as a line that somebody else wrote. To go on writing does not take that back.
 4. The notes, labels and settings of the server are taken in. Notes with something to send are
    left as they are.
+
+The device also decides where a note is on the board. What is pinned, archived or restored goes
+to the top, and "Undo" puts it back where it was. Only a new note gets its final place from the
+server, because two devices could have chosen the same one.
 
 A note is created with an id from the device, so a repeated request does not make a second
 one. A new picture, recording or file carries an id too, and the position of a new list item

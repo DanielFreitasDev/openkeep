@@ -2,16 +2,14 @@
 
 ## To equal Keep
 
-1. **Tablets.** Two panes on large screens, and menus in place of sheets. The page of the accounts
-   is a small window there.
-
-The [matrix](parity/MATRIX.md) lists the details, the [validation report](parity/V3-REPORT.md)
-what was compared.
+Every feature of Keep that OpenKeep means to have is there. The [matrix](parity/MATRIX.md) lists
+them, and the [validation report](parity/V3-REPORT.md) says what is still to be compared.
 
 ## To check
 
 - On a physical phone: camera, microphone, notifications, fonts, colors of a real wallpaper,
   battery and a screen reader.
+- On a physical tablet and a foldable. Large screens have only been seen on emulators.
 - On a device without Google Play services, for longer than the lab runs.
 - Shared notes with somebody who loses access while they are offline.
 - Android 8 to 11, where dynamic colors and exact alarms work differently.

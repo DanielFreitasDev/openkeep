@@ -89,6 +89,11 @@ The page behind the letter in the header is the one Google's apps share, with th
 - A selected card looks pressed only after a change to its own note. In Keep other changes can
   cause that, too.
 
+### Searching
+
+- The words of a search may be spread over a note, such as one in the title and another in a label.
+  Keep wants all of them in the same place.
+
 ### Collaborators
 
 - A note is shared with people who have an account on the same server. Whoever cannot be added is
@@ -136,7 +141,31 @@ The page behind the letter in the header is the one Google's apps share, with th
   stays on the card underneath, and Tab does nothing.
 - Going to another section by the drawer over an open note does not show the notes for a moment
   in between.
-- The shortcuts that move between Keep's two panes (Ctrl+Shift+T, comma and period).
+- With a hardware keyboard the app begins at the search bar. Keep names it as the one to begin at,
+  but most of the time ends up at the picture of the account.
+- After the device was turned, the keyboard of a search is always back, and the page of the accounts
+  is where it was before. In Keep the one now and then stays away and the other can end up lower.
+
+### Large screens
+
+- The popup with times to be reminded at is a little wider than Keep's, because it says "Tomorrow
+  morning" and "Tomorrow evening". Keep cuts these short.
+- When one side has the window to itself, the divider tells a screen reader which one. Keep has the
+  words for that and never says them. A screen reader can also move the divider step by step, not
+  only from one edge to the other.
+- After a note was opened with Enter, the focus stays on its card. Keep hands it to the first card.
+- Pinning the open note shows on the board at once. In Keep that takes some three seconds.
+- A new drawing shows on its card at once. Keep has a gray square there until the picture is ready.
+- A screen reader does not get to the board and the note while labels or people lie over them.
+- When a note in a window of its own is put away in the other window while its pictures are open, the
+  board takes its place. Keep leaves that window blank.
+
+### Screen readers
+
+- The round pictures under the headings of the search have names, and so has the switch that turns a
+  repetition on. In Keep they are silent.
+- In the list of labels for a note a screen reader reads the box, with the name of its label. Keep
+  has it read the row.
 
 ### Older versions of Android
 
@@ -154,7 +183,6 @@ Android 8 on and looks the same there, as far as the system allows:
 
 |What|Keep|OpenKeep|
 |---|---|---|
-|Tablets|Two panes, and menus in place of sheets|The layout of phones|
 |Lock-screen notes|On devices that offer them|None|
 
 ## Comparing the two apps
